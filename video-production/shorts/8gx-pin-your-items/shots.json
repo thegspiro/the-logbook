@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GX",
+  "title": "Putting Your Own Items First",
+  "callout": "Inventory → the pin on a row",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The items list is in alphabetical order, so the gear you handle every day sits between things you touch once a year.",
+      "caption": "Inventory: A to Z"
+    },
+    {
+      "id": "pin",
+      "say": "Tap the pin at the right of a row. The item moves to a Pinned section, above Available and Unavailable.",
+      "caption": "Tap the pin → Pinned"
+    },
+    {
+      "id": "more",
+      "say": "Pin the other two everyday items the same way. Each one joins the end of the list.",
+      "caption": "Three everyday items, pinned"
+    },
+    {
+      "id": "reorder",
+      "say": "To change the order on a phone, use the up and down arrows beside each pinned item. Dragging does not work on a phone.",
+      "caption": "On a phone: the up and down arrows"
+    },
+    {
+      "id": "yours",
+      "say": "Pins are yours alone. Another quartermaster's pins never change your list. You can pin up to twenty-five items.",
+      "caption": "Your pins only · up to 25 items"
+    }
+  ]
+}

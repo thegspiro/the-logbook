@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.alias_generators import to_camel
+from pydantic.networks import validate_email
 
 from app.models.storefront import (
     StoreFulfillmentMethod,
@@ -35,7 +36,13 @@ from app.utils.embroidery import (
     thread_color_hex,
     uses_thread_color,
 )
-from app.utils.storefront_payments import normalize_cashtag, normalize_zelle_handle
+from app.utils.external_url import validate_picture_url
+from app.utils.storefront_payments import (
+    normalize_cashtag,
+    normalize_paypal_me,
+    normalize_venmo_handle,
+    normalize_zelle_handle,
+)
 
 _RESPONSE_CONFIG = ConfigDict(
     from_attributes=True,
@@ -135,7 +142,40 @@ class StoreSettingsUpdate(BaseModel):
         # Members paste the handle with or without the leading @; the deep-link
         # builder needs it bare.
         cleaned = _strip_or_none(v)
-        return cleaned.lstrip("@") if cleaned else cleaned
+        if cleaned is None:
+            return None
+        normalized = normalize_venmo_handle(cleaned)
+        if not normalized:
+            raise ValueError(
+                "Enter a valid Venmo username (3 to 30 letters, digits, dashes "
+                "and underscores)"
+            )
+        return normalized
+
+    @field_validator("paypal_me_url")
+    @classmethod
+    def _clean_paypal_me(cls, v: Optional[str]) -> Optional[str]:
+        cleaned = _strip_or_none(v)
+        if cleaned is None:
+            return None
+        normalized = normalize_paypal_me(cleaned)
+        if not normalized:
+            raise ValueError("Enter a PayPal.Me link, such as paypal.me/yourdepartment")
+        return normalized
+
+    @field_validator("notify_emails")
+    @classmethod
+    def _check_notify_emails(cls, v: Optional[List[str]]) -> Optional[List[str]]:
+        # A mistyped address was stored and mailed into nothing.
+        if v is None:
+            return None
+        addresses = [entry.strip() for entry in v if entry.strip()]
+        for address in addresses:
+            try:
+                validate_email(address)
+            except ValueError as exc:
+                raise ValueError(f"{address} is not a valid email address") from exc
+        return addresses
 
     @field_validator("cash_app_cashtag")
     @classmethod
@@ -284,6 +324,9 @@ class StoreProductBase(BaseModel):
     sku: Optional[str] = Field(None, max_length=100)
     description: Optional[str] = None
     image_url: Optional[str] = Field(None, max_length=500)
+    _validate_image_url = field_validator("image_url", mode="before")(
+        validate_picture_url
+    )
     category: Optional[str] = Field(None, max_length=100)
     inventory_item_id: Optional[str] = Field(None, max_length=36)
     price: Decimal = Field(..., ge=0, le=MONEY_MAX)
@@ -332,6 +375,9 @@ class StoreProductUpdate(BaseModel):
     sku: Optional[str] = Field(None, max_length=100)
     description: Optional[str] = None
     image_url: Optional[str] = Field(None, max_length=500)
+    _validate_image_url = field_validator("image_url", mode="before")(
+        validate_picture_url
+    )
     category: Optional[str] = Field(None, max_length=100)
     inventory_item_id: Optional[str] = Field(None, max_length=36)
     price: Optional[Decimal] = Field(None, ge=0, le=MONEY_MAX)
@@ -720,6 +766,11 @@ class StoreOrderCreate(BaseModel):
     fulfillment_method: StoreFulfillmentMethod = StoreFulfillmentMethod.PICKUP
     shipping_address: Optional[str] = None
     member_notes: Optional[str] = None
+    # Repeated by the browser when it sends the same checkout again, so the
+    # order is placed once; see StorefrontService.create_order.
+    client_request_id: Optional[str] = Field(
+        None, min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+    )
 
     @model_validator(mode="after")
     def _shipping_needs_address(self) -> "StoreOrderCreate":
@@ -1204,8 +1255,9 @@ class StorePaymentEventApply(BaseModel):
     model_config = _REQUEST_CONFIG
 
     # Supplied when an administrator attaches a payment the matcher could not
-    # place; omitted to accept the order the matcher already found.
-    order_id: Optional[str] = None
+    # place; omitted to accept the order the matcher already found. Either the
+    # order's number (what the review queue's box takes) or its id.
+    order_id: Optional[str] = Field(None, max_length=36)
 
 
 class StorePaymentEventIgnore(BaseModel):

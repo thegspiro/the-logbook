@@ -8,6 +8,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ConfirmProvider } from '@/contexts/ConfirmContext';
+import { createMockApiError } from '@/test/utils';
 
 let storeState: Record<string, unknown> = {};
 vi.mock('../store/financeStore', () => ({
@@ -155,5 +156,13 @@ describe('marking a purchase request ordered', () => {
 
     await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith('Marked as ordered'));
     expect(mockMarkOrdered).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the server's reason when it refuses", async () => {
+    mockMarkOrdered.mockRejectedValue(createMockApiError('FY2025 is locked', 400));
+    const user = userEvent.setup();
+    renderPage('approved');
+    await user.click(await screen.findByRole('button', { name: /Mark Ordered/ }));
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith(expect.stringContaining('FY2025 is locked')));
   });
 });

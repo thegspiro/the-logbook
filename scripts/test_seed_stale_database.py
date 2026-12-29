@@ -310,7 +310,8 @@ class TestTheRestrictedBallotIsNotAlsoGatedOnAttendance(unittest.TestCase):
         seeder._seed_restricted_election([])
         _, path, payload = api.writes[0]
         assert path == "/elections"
-        assert payload["eligibility_rules"] is None
+        # Not null, which leaves the membership tiers' own attendance rule on.
+        assert payload["eligibility_rules"] == {"version": 2, "types": {}}
         assert payload["eligibility_override_reason"]
         assert payload["ballot_items"][0]["eligible_voter_types"] == ["operational"]
 

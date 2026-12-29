@@ -1130,8 +1130,10 @@ async def is_rate_limited(
         # Count requests in current window
         pipe.zcard(rate_limit_key)
 
-        # Add current request with timestamp as score
-        pipe.zadd(rate_limit_key, {str(current_time): current_time})
+        # The suffix keeps two requests in one clock tick apart: a sorted set
+        # holds each member once, so they would otherwise count as one.
+        member = f"{current_time}:{secrets.token_hex(8)}"
+        pipe.zadd(rate_limit_key, {member: current_time})
 
         # Set expiry on the key to auto-cleanup
         pipe.expire(rate_limit_key, window_seconds)

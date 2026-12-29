@@ -20,10 +20,24 @@ organization as well as on the permissions below.
 <!-- video: 8ea-campaign-on-public-website-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8hl-pledge-payments-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8hy-business-donor-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ij-grant-opportunity-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8im-record-donation-vertical.mp4 -->
+<!-- /video -->
+
 - **Grant opportunity library** — funding programs the department may apply
   to (agency, award range, match requirement, deadline type and date, category,
-  required documents, federal program code), filterable by category and
-  active/inactive. A program is edited from its card and retired (set
+  federal program code), searchable and filterable by category and
+  active/inactive. The API also stores a required-documents list, which the
+  form does not edit. A range whose largest award is below its smallest, and
+  a fixed deadline with no date, are refused by the form and the API alike. A program is edited from its card and retired (set
   inactive, never deleted) when it closes, so applications started from it
   keep their program; **Show retired** lists retired ones to reinstate. Every
   department starts with AFG, SAFER, FP&S and the Firehouse Subs Public
@@ -33,8 +47,9 @@ organization as well as on the permissions below.
   (see [Application lifecycle](#application-lifecycle)); the applications page
   has a pipeline (one column per status) and a server-paged, server-sorted
   table view with search.
-- **Budget and expenditures** — budget line items per application with
-  federal share / local match split; expenditures are recorded against the
+- **Budget and expenditures** — budget line items per application (the API
+  also stores a federal share / local match split, which the screens neither
+  set nor show), listed in the order they were added; expenditures are recorded against the
   application and optionally a budget line, which keeps the line's spent and
   remaining amounts current.
 - **Spending through Finance** — a Finance purchase request, check request or
@@ -78,8 +93,10 @@ organization as well as on the permissions below.
   **Active** and the website's **List fundraising goals** switch is on.
   _(2026-12-09)_ While listed it also has a page of its own on the website,
   `/support/<publicSlug>`. `publicSlug` is set by the server from the name
-  when the campaign is made, is reported on every campaign, and cannot be
-  sent or changed.
+  when the campaign is made and is reported on every campaign; a rename does
+  not change it. _(2026-12-22)_ It can be edited (**Web address**) until the
+  campaign is first listed, then `publicAddressFixed` is true and a change is
+  refused.
   _(2026-12-06)_ Under **Donors** it also chooses what is said about donors
   (`publicDonorDisplay`: `off`, the default; `count`, completed gifts,
   anonymous ones included; or `names`). Names are reviewed in **Names to
@@ -91,9 +108,8 @@ organization as well as on the permissions below.
   kept against the exact text reviewed (`donations.public_name`,
   `public_name_decision`), so an edited name waits for review again; a batch
   leaves any gift whose name changed since the list loaded and reports it.
-  An approval survives moving the gift to another campaign, and marking the
-  gift or donor anonymous and then un-marking it (GF2-48, open owner
-  decision).
+  Moving the gift to another campaign, or marking the gift or donor anonymous
+  and then un-marking it, sends the name back to review _(2026-12-22, GF2-48)_.
   No amount is ever printed beside a name. _(2026-12-07)_ While names are
   waiting, the Campaigns page says how many at the top and puts an **N names
   to review** badge beside the campaign's **Public website** button, and
@@ -102,14 +118,19 @@ organization as well as on the permissions below.
   donated, donation count, first and last donation date, kept current as
   donations are recorded), tags and communication preferences.
 - **Donations and pledges** — donations with payment method and status,
-  recurring flag, dedications (in honor / in memory), receipt and thank-you
-  tracking; pledges with fulfilled amount, due date and status. A donation
-  can pay toward an open pledge of the same donor (`pledgeId`); a completed
-  one moves the pledge's fulfilled amount and status, and editing or
+  recurring flag, dedications (in honor / in memory); pledges with fulfilled
+  amount, due date and status. Receipts and thank-you letters are not tracked
+  (the Receipt column is never filled; see `docs/KNOWN_LIMITATIONS.md`). A
+  donation can pay toward an open pledge of the same donor (`pledgeId`); a
+  completed one moves the pledge's fulfilled amount and status, and editing or
   refunding it moves them back by the difference.
 - **Fundraising events** — dinners, galas, auctions, raffles, golf outings and
   walkathons, with ticketing, attendance, revenue goal, actual revenue and
-  expenses; optionally linked to a calendar event.
+  expenses; optionally linked to a calendar event. _(2026-12-26)_ An event
+  linked to a campaign adds its actual revenue less expenses, never below zero,
+  to the campaign's raised total, the main dashboard's campaign progress and a
+  restricted fund's received. The Grants dashboard's **Total Raised** and the
+  Fundraising report count donations only.
 - **Zeffy** _(2026-11-01)_ — donations, event tickets and memberships sold
   through [Zeffy](Integration-Zeffy) are read in and recorded on a linked
   fundraising campaign, fundraising event or dues schedule. Read-only: nothing
@@ -134,13 +155,10 @@ not match anonymous donors. Amounts, dates, campaign and payment fields stay
 visible, since the totals are built from them. The logic lives in
 `app/services/donor_privacy.py`.
 
-Not covered (GF2-28 in `docs/KNOWN_LIMITATIONS.md`; owner decision
-2026-12-16, not yet built: mask payer and receipt on anonymous gifts for
-view-only callers and stop copying the receipt URL into notes):
-`GET /grants/zeffy/payments` is open to `fundraising.view` and returns
-`payer_name`, `receipt_url` and `donation_id` unmasked, so a view-only member
-can name the payer of a Zeffy gift the donation list shows as anonymous. A
-Zeffy donation's `notes` also carry the receipt address.
+_(2026-12-22, GF2-28)_ `GET /grants/zeffy/payments` follows the same rule: on
+an anonymous gift, a caller who holds only `fundraising.view` does not get the
+payer or the receipt. The receipt address is no longer copied into a Zeffy
+donation's `notes`.
 
 ### Dates
 
@@ -155,6 +173,9 @@ the organization's timezone, falling back to UTC when none is set
 ---
 
 ## Pages
+
+<!-- video: 8id-fundraising-event-vertical.mp4 -->
+<!-- /video -->
 
 Every page requires the `grants` module to be enabled.
 
@@ -179,8 +200,9 @@ Every page requires the `grants` module to be enabled.
 | `/grants/reports`                    | Reports (Grants / Fundraising tabs) | `fundraising.view`   |
 
 Campaigns, donors, pledges and fundraising events have no separate detail
-routes; they are created and edited in dialogs on their list pages, which offer
-those actions only to `fundraising.manage`. The applications page accepts
+routes; they are created and edited on their list pages (campaigns in a form
+on the page itself, the others in dialogs), which offer those actions
+only to `fundraising.manage`. The applications page accepts
 `?status=<status>` or `?group=active|pending|funded` (the dashboard's KPI cards
 link with `group`).
 
@@ -190,6 +212,9 @@ Routes are defined in `frontend/src/modules/grants-fundraising/routes.tsx`.
 
 ## API Endpoints
 
+<!-- video: 8iq-retire-opportunity-vertical.mp4 -->
+<!-- /video -->
+
 All endpoints are under `/api/v1/grants`, gated on the `grants` module. Reads
 require `fundraising.view`; every create, update and delete requires
 `fundraising.manage`. Updates use `PUT`. Request and response bodies are
@@ -197,7 +222,7 @@ camelCase (`alias_generator=to_camel` in `app/schemas/grant.py`).
 
 ```
 # Grant opportunities
-GET    /grants                                          # List (category, active_only)
+GET    /grants                                          # List (category, active_only, search)
 POST   /grants                                          # Create
 GET    /grants/{opportunity_id}                         # Get
 PUT    /grants/{opportunity_id}                         # Update
@@ -236,7 +261,7 @@ GET    /grants/applications/{app_id}/notes              # List
 POST   /grants/applications/{app_id}/notes              # Add
 
 # Campaigns
-GET    /grants/campaigns                                # List (status)
+GET    /grants/campaigns                                # List (status, campaign_type)
 POST   /grants/campaigns                                # Create
 GET    /grants/campaigns/{campaign_id}                  # Get
 PUT    /grants/campaigns/{campaign_id}                  # Update
@@ -287,6 +312,12 @@ logic is in `app/services/grant_service.py` and
 
 ## Application lifecycle
 
+<!-- video: 8hs-application-stages-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8in-grant-application-vertical.mp4 -->
+<!-- /video -->
+
 `application_status` takes one of: `researching`, `preparing`,
 `internal_review`, `submitted`, `under_review`, `awarded`, `denied`, `active`,
 `reporting`, `closed`.
@@ -315,6 +346,9 @@ reporting, closed), defined once in `APPLICATION_STATUS_GROUPS`.
 
 ### Auto-generated compliance tasks
 
+<!-- video: 8hn-award-creates-tasks-vertical.mp4 -->
+<!-- /video -->
+
 The first time an application becomes `awarded`, the service creates (once —
 guarded by the application's `compliance_tasks_generated` flag):
 
@@ -336,6 +370,9 @@ for, so a deleted task stays deleted. The update locks the application's row, so
 two at once make one set _(2026-12-22, GF2-3, GF2-34)_.
 
 ### Dashboard figures _(2026-11-27)_
+
+<!-- video: 8ip-event-results-vertical.mp4 -->
+<!-- /video -->
 
 - **Outstanding pledges** sums `greatest(pledged − fulfilled, 0)` over
   pending, partial and **overdue** pledges, the set the reminders treat as
@@ -363,6 +400,12 @@ two at once make one set _(2026-12-22, GF2-3, GF2-34)_.
 ### Reminders
 
 <!-- video: 8ei-donor-names-waiting-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8hv-record-a-pledge-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8hw-compliance-tasks-vertical.mp4 -->
 <!-- /video -->
 
 The daily `grant_reminders` scheduled task
@@ -398,6 +441,9 @@ Departments with the module switched off are skipped.
 
 ## Data Model
 
+<!-- video: 8io-grant-budget-items-vertical.mp4 -->
+<!-- /video -->
+
 Eleven tables, all in `backend/app/models/grant.py`. Tables carrying
 `organization_id` are org-scoped directly; budget items, expenditures,
 compliance tasks and notes are scoped through their application.
@@ -420,6 +466,9 @@ The full column list for each table is in the generated
 [database schema reference](https://github.com/thegspiro/the-logbook/blob/main/docs/DATABASE_SCHEMA.md).
 
 ### Enums
+
+<!-- video: 8ie-create-campaign-vertical.mp4 -->
+<!-- /video -->
 
 | Enum                     | Values                                                                                                                                  |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -499,10 +548,12 @@ The full column list for each table is in the generated
   points at ("This campaign has … recorded against it, so it cannot be
   removed. Set its status to Completed or Cancelled instead."), because those
   break quietly once the campaign reads as not found.
-- **Money edits are not audit-logged** (GF2-29; owner decision 2026-12-16,
-  not yet built: hand edits to all four are audited): donation, pledge,
-  budget-line and expenditure writes call no `log_audit_event`; Zeffy's own
-  writes are audited. _(2026-12-05, GF2-31)_ A campaign's public-website
+- **Money edits are audit-logged** _(2026-12-22, GF2-29)_: hand edits to
+  donations, pledges, budget lines and expenditures, as Zeffy's own writes
+  already were. A row names a changed donor only as a changed field.
+  _(2026-12-26)_ A fundraising event's revenue, expenses and campaign are
+  recorded the same way, since they count toward the campaign.
+  _(2026-12-05, GF2-31)_ A campaign's public-website
   choices are: `campaign_public_website_changed` names the user and each
   changed choice's old and new value. _(2026-12-10, GF2-45)_ The **Donors**
   choice (`public_donor_display`) is in that record too; before, it was the
@@ -511,6 +562,9 @@ The full column list for each table is in the generated
 ---
 
 ## Permissions
+
+<!-- video: 8ib-grant-expenditure-vertical.mp4 -->
+<!-- /video -->
 
 | Permission           | Grants                                                                       |
 | -------------------- | ---------------------------------------------------------------------------- |

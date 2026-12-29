@@ -15,6 +15,12 @@ const TRIGGER_LABELS: Record<string, string> = {
   volunteer_call: 'Volunteer call to the membership',
 };
 
+// These two email members, not the requester, and a request template is only
+// ever sent to the requester, so attaching one to them would do nothing.
+const MEMBER_ONLY_TRIGGERS = ['on_assigned', 'volunteer_call'];
+
+const TEMPLATE_TRIGGERS = Object.entries(TRIGGER_LABELS).filter(([key]) => !MEMBER_ONLY_TRIGGERS.includes(key));
+
 const EmailSection: React.FC<EmailSectionProps> = ({
   settings,
   saving,
@@ -103,6 +109,12 @@ const EmailSection: React.FC<EmailSectionProps> = ({
           yet.
         </p>
 
+        <p className="text-theme-text-muted mb-3 text-xs">
+          A template set to send automatically replaces the built-in email for that stage; if two share a stage, the
+          newest is sent. {'{{decline_reason}}'} adds the reason a request was declined, and {'{{message}}'} the note on
+          a postponement.
+        </p>
+
         {showTemplateForm && (
           <div className="border-theme-surface-border bg-theme-surface-secondary/30 mb-4 space-y-3 rounded-lg border p-4">
             <input
@@ -134,7 +146,7 @@ const EmailSection: React.FC<EmailSectionProps> = ({
                 aria-label="Send automatically"
               >
                 <option value="">Manual send only</option>
-                {Object.entries(TRIGGER_LABELS).map(([key, triggerLabel]) => (
+                {TEMPLATE_TRIGGERS.map(([key, triggerLabel]) => (
                   <option key={key} value={key}>
                     {triggerLabel}
                   </option>

@@ -30,14 +30,26 @@ set -euo pipefail
 ENV_FILE="$(dirname "$0")/../.env"
 
 # Print the last value assigned to key $1 in $ENV_FILE, stripping an optional
-# `export ` prefix, a trailing CR, and one level of surrounding quotes. The
-# file is only ever read, never executed.
+# `export ` prefix, spaces around the value, a trailing CR, one level of surrounding quotes, and a
+# ` # comment` after the value, as docker compose does. The file is only ever
+# read, never executed.
 env_file_get() {
     local key="$1" line
     line="$(grep -E "^[[:space:]]*(export[[:space:]]+)?${key}=" "$ENV_FILE" 2>/dev/null | tail -n1)"
     [[ -n "$line" ]] || return 0
     line="${line#*=}"
+    if [[ "$line" == [[:space:]]* ]]; then
+        line="${line#"${line%%[![:space:]]*}"}"
+        # `KEY= # note` is an unset key, not a value starting with "#".
+        [[ "$line" != \#* ]] || return 0
+    fi
     line="${line%$'\r'}"
+    if [[ "$line" =~ ^(\"[^\"]*\"|\'[^\']*\')[[:space:]]+#.*$ ]]; then
+        line="${BASH_REMATCH[1]}"
+    elif [[ "$line" != [\"\']* ]]; then
+        line="${line%%[[:space:]]#*}"
+        line="${line%"${line##*[![:space:]]}"}"
+    fi
     if [[ ${#line} -ge 2 && "$line" == \"*\" && "$line" == *\" ]]; then
         line="${line#\"}"
         line="${line%\"}"
@@ -50,7 +62,8 @@ env_file_get() {
 
 if [[ -f "$ENV_FILE" ]]; then
     for _key in DB_HOST DB_PORT DB_USER DB_PASSWORD DB_NAME DB_CONTAINER BACKEND_CONTAINER \
-        BACKUP_LOCATION BACKUP_RETENTION_DAYS BACKUP_KEYS_DIR \
+        LOGBOOK_CONTAINER_PREFIX \
+        BACKUP_LOCATION BACKUP_RETENTION_DAYS BACKUP_RETENTION_MONTHS BACKUP_KEYS_DIR \
         BACKUP_ENCRYPT_EXISTING VERSION ENVIRONMENT \
         AWS_S3_BUCKET AZURE_STORAGE_ACCOUNT AZURE_STORAGE_CONTAINER \
         GCS_BUCKET; do
@@ -71,6 +84,7 @@ DB_PASSWORD="${DB_PASSWORD:-}"
 DB_NAME="${DB_NAME:-}"
 DB_CONTAINER="${DB_CONTAINER:-}"
 BACKEND_CONTAINER="${BACKEND_CONTAINER:-}"
+LOGBOOK_CONTAINER_PREFIX="${LOGBOOK_CONTAINER_PREFIX:-}"
 AWS_S3_BUCKET="${AWS_S3_BUCKET:-}"
 AZURE_STORAGE_ACCOUNT="${AZURE_STORAGE_ACCOUNT:-}"
 AZURE_STORAGE_CONTAINER="${AZURE_STORAGE_CONTAINER:-}"
@@ -83,13 +97,17 @@ BACKUP_DIR="${BACKUP_LOCATION:-$PROJECT_DIR/backups}"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 BACKUP_NAME="logbook_backup_${TIMESTAMP}"
 RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-30}"
+RETENTION_MONTHS="${BACKUP_RETENTION_MONTHS:-12}"
 export BACKUP_KEYS_DIR="${BACKUP_KEYS_DIR:-$PROJECT_DIR/backup-keys}"
+DESTINATION="${DESTINATION:-local}"
 # Set by compress_backup: the file that was published, and whether it is encrypted.
 ARCHIVE_PATH=""
 ARCHIVE_ENCRYPTED=false
 
 # shellcheck source=backup_crypto.sh
 source "$SCRIPT_DIR/backup_crypto.sh"
+# shellcheck source=backup_retention.sh
+source "$SCRIPT_DIR/backup_retention.sh"
 # shellcheck source=db_tls.sh
 source "$SCRIPT_DIR/db_tls.sh"
 # A remote DB_HOST is reached over TLS when scripts/tls-setup.sh has written
@@ -122,9 +140,39 @@ print_info() { echo -e "${BLUE}ℹ $1${NC}"; }
 # a genuinely remote DB_HOST must never be shadowed by a coincidentally-running
 # local container, or a restore would land in the wrong database.
 
+# Prints the first running container named in the arguments.
+first_running() {
+    local running name
+    running="$(docker ps --format '{{.Names}}' 2>/dev/null)" || return 0
+    for name in "$@"; do
+        if grep -qxF -- "$name" <<<"$running"; then
+            printf '%s\n' "$name"
+            return 0
+        fi
+    done
+}
+
+# Prints the first of the named containers that exists and is not running.
+first_stopped() {
+    local all name
+    all="$(docker ps -a --format '{{.Names}}' 2>/dev/null)" || return 0
+    for name in "$@"; do
+        if grep -qxF -- "$name" <<<"$all" && [[ -z "$(first_running "$name")" ]]; then
+            printf '%s\n' "$name"
+            return 0
+        fi
+    done
+}
+
+# With LOGBOOK_CONTAINER_PREFIX set (one of several departments on this host),
+# only this install's own containers count. The default names then belong to a
+# different department, whose data a restore would overwrite.
 detect_db_container() {
-    docker ps --format '{{.Names}}' 2>/dev/null \
-        | grep -m1 -E '^(logbook-db|intranet-mysql)$' || true
+    if [[ -n "$LOGBOOK_CONTAINER_PREFIX" ]]; then
+        first_running "$LOGBOOK_CONTAINER_PREFIX-mysql"
+    else
+        first_running logbook-db intranet-mysql
+    fi
 }
 
 # Fills DB_PORT_ARGS with the -P option for a direct connection to DB_HOST.
@@ -172,7 +220,9 @@ resolve_db_target() {
 
 create_backup_dir() {
     mkdir -p "$BACKUP_DIR"
+    # It holds every member's records in plain text until the run ends.
     mkdir -p "/tmp/$BACKUP_NAME"
+    chmod 700 "/tmp/$BACKUP_NAME"
     print_success "Backup directory created"
 }
 
@@ -213,15 +263,20 @@ backup_database() {
 
     # MySQL's mysqldump cannot skip only the data for one table in a full dump.
     local dump="/tmp/$BACKUP_NAME/database.sql" dump_version
-    local -a schema_options=(--no-data)
+    local -a schema_options=(--no-data) client_options=()
     dump_version="$(dump_database --version)"
     # Only the main dump should carry MySQL GTID metadata. MariaDB's client
     # does not support --set-gtid-purged or emit that metadata by default.
     if [[ "$dump_version" != *MariaDB* ]]; then
         schema_options+=(--set-gtid-purged=OFF)
+        # MySQL's client otherwise reads a statistics table that a MariaDB
+        # server (docker-compose.arm.yml) does not have, and fails.
+        client_options+=(--column-statistics=0)
     fi
-    dump_database --ignore-table="${DB_NAME}.sessions" "$DB_NAME" > "$dump"
-    dump_database "${schema_options[@]}" "$DB_NAME" sessions >> "$dump"
+    dump_database ${client_options[@]+"${client_options[@]}"} \
+        --ignore-table="${DB_NAME}.sessions" "$DB_NAME" > "$dump"
+    dump_database ${client_options[@]+"${client_options[@]}"} \
+        "${schema_options[@]}" "$DB_NAME" sessions >> "$dump"
 
     # Compress database backup
     gzip "/tmp/$BACKUP_NAME/database.sql"
@@ -236,39 +291,68 @@ backup_database() {
 # container. The main compose stack keeps that in the named volume `uploads`
 # and the Unraid stacks bind it from /mnt/user/appdata/the-logbook/uploads;
 # neither puts anything at $PROJECT_DIR/uploads, so on a Docker install the
-# files are only reachable through the backend container. The traditional
-# (non-Docker) layout keeps them at $PROJECT_DIR/uploads.
+# files are only reachable through the backend container. A traditional
+# (non-Docker) install has the same fixed path on the host itself.
 
 UPLOADS_CONTAINER_PATH="/app/uploads"
 
 detect_backend_container() {
-    docker ps --format '{{.Names}}' 2>/dev/null \
-        | grep -m1 -E '^(logbook-backend|intranet-backend)$' || true
+    if [[ -n "$LOGBOOK_CONTAINER_PREFIX" ]]; then
+        first_running "$LOGBOOK_CONTAINER_PREFIX-backend"
+    else
+        first_running logbook-backend intranet-backend
+    fi
 }
 
-# Sets UPLOADS_SOURCE to "container" (UPLOADS_CONTAINER names it), "host"
-# ($PROJECT_DIR/uploads), or "" when neither holds the uploads.
-resolve_uploads_source() {
-    UPLOADS_SOURCE=""
-    UPLOADS_CONTAINER="${BACKEND_CONTAINER:-}"
-    if [[ -z "$UPLOADS_CONTAINER" ]] && command -v docker >/dev/null 2>&1; then
-        UPLOADS_CONTAINER="$(detect_backend_container)"
+# The backend container that exists but is not running, if there is one. A
+# restore is done before the backend starts, and the stopped container still
+# names the volume its uploads are on.
+detect_stopped_backend_container() {
+    if [[ -n "${BACKEND_CONTAINER:-}" ]]; then
+        first_stopped "$BACKEND_CONTAINER"
+    elif [[ -n "$LOGBOOK_CONTAINER_PREFIX" ]]; then
+        first_stopped "$LOGBOOK_CONTAINER_PREFIX-backend"
+    else
+        first_stopped logbook-backend intranet-backend
     fi
-    if [[ -n "$UPLOADS_CONTAINER" ]]; then
+}
+
+# Sets UPLOADS_SOURCE to "container" (UPLOADS_CONTAINER names it), "stopped"
+# (the same, not running), "host" (UPLOADS_HOST_PARENT/uploads), or "" when
+# none of them holds the uploads.
+resolve_uploads_source() {
+    local stopped=""
+    UPLOADS_SOURCE=""
+    UPLOADS_HOST_PARENT="$PROJECT_DIR"
+    UPLOADS_CONTAINER="${BACKEND_CONTAINER:-}"
+    if command -v docker >/dev/null 2>&1; then
+        [[ -n "$UPLOADS_CONTAINER" ]] || UPLOADS_CONTAINER="$(detect_backend_container)"
+        [[ -n "$UPLOADS_CONTAINER" && -z "${BACKEND_CONTAINER:-}" ]] \
+            || stopped="$(detect_stopped_backend_container)"
+    fi
+    if [[ -n "$stopped" ]]; then
+        UPLOADS_SOURCE="stopped"
+        UPLOADS_CONTAINER="$stopped"
+    elif [[ -n "$UPLOADS_CONTAINER" ]]; then
         UPLOADS_SOURCE="container"
+    elif [[ -d "$UPLOADS_CONTAINER_PATH" ]]; then
+        UPLOADS_SOURCE="host"
+        UPLOADS_HOST_PARENT="${UPLOADS_CONTAINER_PATH%/*}"
     elif [[ -d "$PROJECT_DIR/uploads" ]]; then
         UPLOADS_SOURCE="host"
+        UPLOADS_HOST_PARENT="$PROJECT_DIR"
     fi
 }
 
 backup_uploads() {
     print_info "Backing up uploaded files..."
 
-    local archive="/tmp/$BACKUP_NAME/uploads.tar.gz"
+    local archive="/tmp/$BACKUP_NAME/uploads.tar.gz" wanted="logbook-backend or intranet-backend"
+    [[ -z "$LOGBOOK_CONTAINER_PREFIX" ]] || wanted="$LOGBOOK_CONTAINER_PREFIX-backend"
     resolve_uploads_source
     case "$UPLOADS_SOURCE" in
-        container)
-            if ! docker exec "$UPLOADS_CONTAINER" test -d "$UPLOADS_CONTAINER_PATH"; then
+        container|stopped)
+            if [[ "$UPLOADS_SOURCE" == "container" ]] && ! docker exec "$UPLOADS_CONTAINER" test -d "$UPLOADS_CONTAINER_PATH"; then
                 print_warning "Uploaded files were NOT backed up: $UPLOADS_CONTAINER_PATH does not exist in container $UPLOADS_CONTAINER"
                 return 0
             fi
@@ -283,10 +367,10 @@ backup_uploads() {
             fi
             ;;
         host)
-            tar -czf "$archive" -C "$PROJECT_DIR" uploads
+            bk_archive_folder "$UPLOADS_HOST_PARENT" uploads "$archive" || return 1
             ;;
         *)
-            print_warning "Uploaded files were NOT backed up: no running backend container (logbook-backend or intranet-backend — start the stack, or set BACKEND_CONTAINER for another name) and no $PROJECT_DIR/uploads directory"
+            print_warning "Uploaded files were NOT backed up: no running backend container ($wanted — start the stack, or set BACKEND_CONTAINER for another name) and no $UPLOADS_CONTAINER_PATH or $PROJECT_DIR/uploads directory"
             return 0
             ;;
     esac
@@ -386,7 +470,7 @@ compress_backup() {
     # Built outside $BACKUP_DIR so that, once a key exists, the plaintext
     # archive never lands on the backups share.
     local plain="/tmp/$BACKUP_NAME.tar.gz"
-    (cd /tmp && tar -czf "$plain" "$BACKUP_NAME")
+    (umask 077 && cd /tmp && tar -czf "$plain" "$BACKUP_NAME")
 
     if bk_encryption_configured; then
         ARCHIVE_PATH="$BACKUP_DIR/$BACKUP_NAME.tar.gz.enc"
@@ -416,12 +500,23 @@ cleanup_temp() {
     print_success "Cleanup completed"
 }
 
+# Runs when a backup stops early, however it stops.
+abandon_backup() {
+    rm -rf "/tmp/$BACKUP_NAME" "/tmp/$BACKUP_NAME.tar.gz"
+    print_error "The backup did not finish"
+    bk_write_status "$BACKUP_DIR" false "$ARCHIVE_ENCRYPTED" || true
+}
+
 cleanup_old_backups() {
-    print_info "Cleaning up old backups (older than $RETENTION_DAYS days)..."
+    print_info "Cleaning up old backups (older than $RETENTION_DAYS days, except one a month for $RETENTION_MONTHS months)..."
 
-    find "$BACKUP_DIR" -name "logbook_backup_*.tar.gz*" -type f -mtime +"$RETENTION_DAYS" -delete
-
-    print_success "Old backups removed"
+    # The new archive is already published: a pruning problem, such as another
+    # run deleting the same files, must not stop its offsite upload.
+    if br_prune "$BACKUP_DIR" "$RETENTION_DAYS" "$RETENTION_MONTHS"; then
+        print_success "Old backups removed"
+    else
+        print_warning "Old backups were not all removed"
+    fi
 }
 
 # Offsite copies carry ciphertext only. A plaintext archive holds every
@@ -497,8 +592,44 @@ upload_to_gcs() {
 # Restore Functions
 # ============================================
 
+# Prints the SQL for a restore of dump $1: drop the tables that are there now
+# (listed in $2), then load the dump. The dump replaces only the tables it
+# holds, so one added by a newer release would otherwise stay behind and stop
+# that release's migration from creating it again.
 database_restore_sql() {
+    local table
+    if [[ -n "${2:-}" ]]; then
+        printf 'SET FOREIGN_KEY_CHECKS=0;\n'
+        while IFS= read -r table; do
+            printf 'DROP TABLE IF EXISTS `%s`;\n' "${table//\`/\`\`}"
+        done <<<"$2"
+        printf 'SET FOREIGN_KEY_CHECKS=1;\n'
+    fi
     gunzip -c "$1" && printf '\nDELETE FROM `sessions`;\nCOMMIT;\n'
+}
+
+# Runs the mysql client against the target resolve_db_target chose.
+mysql_client() {
+    if [[ -n "$MYSQL_CONTAINER" ]]; then
+        docker exec -i -e MYSQL_PWD="${DB_PASSWORD}" "$MYSQL_CONTAINER" mysql \
+            -u"${DB_USER}" \
+            "$@" \
+            "${DB_NAME}"
+    else
+        MYSQL_PWD="${DB_PASSWORD}" mysql \
+            -h"${DB_HOST:-localhost}" \
+            ${DB_PORT_ARGS[@]+"${DB_PORT_ARGS[@]}"} \
+            -u"${DB_USER}" \
+            ${DB_TLS_ARGS[@]+"${DB_TLS_ARGS[@]}"} \
+            "$@" \
+            "${DB_NAME}"
+    fi
+}
+
+# The restore's temporary folders hold the records in plain text.
+cleanup_restore() {
+    [[ -z "${RESTORE_DIR:-}" ]] || rm -rf "$RESTORE_DIR"
+    [[ -z "${DECRYPTED_DIR:-}" ]] || rm -rf "$DECRYPTED_DIR"
 }
 
 restore_backup() {
@@ -531,24 +662,24 @@ restore_backup() {
 
     # Extract backup
     print_info "Extracting backup..."
-    RESTORE_DIR="/tmp/logbook_restore_$(date +%s)"
-    mkdir -p "$RESTORE_DIR"
-    local extract_from="$backup_file" decrypted_dir
+    DECRYPTED_DIR=""
+    RESTORE_DIR="$(mktemp -d "/tmp/logbook_restore_XXXXXX")"
+    trap cleanup_restore EXIT
+    local extract_from="$backup_file"
     if bk_is_encrypted_archive "$backup_file"; then
         # Decrypted into its own directory so the extraction below still sees
         # exactly one top-level directory in RESTORE_DIR.
-        decrypted_dir="$(mktemp -d "/tmp/logbook_decrypt_XXXXXX")"
-        extract_from="$decrypted_dir/archive.tar.gz"
+        DECRYPTED_DIR="$(mktemp -d "/tmp/logbook_decrypt_XXXXXX")"
+        extract_from="$DECRYPTED_DIR/archive.tar.gz"
         print_info "Decrypting backup..."
         if ! bk_decrypt_file "$backup_file" "$extract_from" "$drill_key_file" "$private_key_file"; then
-            rm -rf "$decrypted_dir" "$RESTORE_DIR"
             print_error "Could not decrypt the backup. Use --drill-key FILE (the key from $BACKUP_KEYS_DIR) or --private-key FILE (the offline key)"
             exit 1
         fi
         print_success "Backup decrypted"
     fi
     python3 "$SCRIPT_DIR/safe_extract_tar.py" "$extract_from" "$RESTORE_DIR"
-    [[ -n "${decrypted_dir:-}" ]] && rm -rf "$decrypted_dir"
+    [[ -z "$DECRYPTED_DIR" ]] || rm -rf "$DECRYPTED_DIR"
 
     # Find the backup directory (it will be the only directory in RESTORE_DIR)
     mapfile -t extracted_dirs < <(find "$RESTORE_DIR" -mindepth 1 -maxdepth 1 -type d)
@@ -558,28 +689,55 @@ restore_backup() {
     fi
     BACKUP_EXTRACT_DIR="${extracted_dirs[0]}"
 
+    # Before anything is dropped, for the same reason as the dump check below.
+    # A database in a container means a Docker install, whose uploads are only
+    # on the backend's volume; a folder beside this script is not where the
+    # backend looks, and files put there read as restored when they are lost.
+    if [[ -f "$BACKUP_EXTRACT_DIR/uploads.tar.gz" ]]; then
+        resolve_db_target
+        resolve_uploads_source
+        # BACKEND_CONTAINER is taken at its word above, but `docker compose
+        # down` removes the container it names.
+        if [[ "$UPLOADS_SOURCE" == "container" ]] \
+            && ! docker container inspect "$UPLOADS_CONTAINER" >/dev/null 2>&1; then
+            print_error "There is no container named $UPLOADS_CONTAINER (BACKEND_CONTAINER), so the uploaded files have nowhere to go. Nothing was changed."
+            print_error "Create it without starting it, then restore again:"
+            print_error "  docker compose create backend"
+            exit 1
+        fi
+        if [[ -n "$MYSQL_CONTAINER" ]] && {
+            [[ -z "$UPLOADS_SOURCE" ]] ||
+            [[ "$UPLOADS_SOURCE" == "host" && ! -d "$UPLOADS_CONTAINER_PATH" ]]
+        }; then
+            print_error "There is no backend container, so the uploaded files have nowhere to go. Nothing was changed."
+            print_error "Create it without starting it, then restore again:"
+            print_error "  docker compose create backend"
+            print_error "Set BACKEND_CONTAINER if yours has another name."
+            exit 1
+        fi
+    fi
+
     # Restore database. In the compose stacks MySQL's port is not published
     # to the host, so restore through the container when DB_HOST points at the
     # bundled database; a configured remote DB_HOST is restored to directly —
     # never hijacked by a coincidentally-running local container.
     if [[ -f "$BACKUP_EXTRACT_DIR/database.sql.gz" ]]; then
         print_info "Restoring database..."
+        # Before anything is dropped: half a dump would leave half a database.
+        if ! gunzip -t "$BACKUP_EXTRACT_DIR/database.sql.gz"; then
+            print_error "The database dump in this backup is damaged; nothing was changed"
+            exit 1
+        fi
         resolve_db_target
         if [[ -n "$MYSQL_CONTAINER" ]]; then
             print_info "Restoring through MySQL container: $MYSQL_CONTAINER"
-            database_restore_sql "$BACKUP_EXTRACT_DIR/database.sql.gz" | docker exec -i -e MYSQL_PWD="${DB_PASSWORD}" "$MYSQL_CONTAINER" mysql \
-                -u"${DB_USER}" \
-                "${DB_NAME}"
         else
             db_tls_args || exit 1
             db_port_args || exit 1
-            database_restore_sql "$BACKUP_EXTRACT_DIR/database.sql.gz" | MYSQL_PWD="${DB_PASSWORD}" mysql \
-                -h"${DB_HOST:-localhost}" \
-                ${DB_PORT_ARGS[@]+"${DB_PORT_ARGS[@]}"} \
-                -u"${DB_USER}" \
-                ${DB_TLS_ARGS[@]+"${DB_TLS_ARGS[@]}"} \
-                "${DB_NAME}"
         fi
+        local current_tables
+        current_tables="$(mysql_client -N -B -e "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE'" </dev/null)"
+        database_restore_sql "$BACKUP_EXTRACT_DIR/database.sql.gz" "$current_tables" | mysql_client
         print_success "Database restored; all browser sessions invalidated"
     fi
 
@@ -601,7 +759,7 @@ restore_uploads() {
 
     print_info "Restoring uploads..."
     resolve_uploads_source
-    if [[ "$UPLOADS_SOURCE" == "container" ]]; then
+    if [[ "$UPLOADS_SOURCE" == "container" || "$UPLOADS_SOURCE" == "stopped" ]]; then
         # Validate on the host first: safe_extract_tar.py rejects traversal,
         # links and special files, and tar inside the container has no such
         # guard. Only the vetted tree is streamed in.
@@ -614,10 +772,19 @@ restore_uploads() {
         print_info "Restoring into $UPLOADS_CONTAINER_PATH in container: $UPLOADS_CONTAINER"
         # --no-overwrite-dir leaves the mount point's own owner and mode alone;
         # the app user cannot change them, and trying fails the extraction.
+        local -a unpack=(docker exec -i "$UPLOADS_CONTAINER" tar)
+        if [[ "$UPLOADS_SOURCE" == "stopped" ]]; then
+            # The backend's own image, so the files belong to the user it runs
+            # as, on the volumes of the container that has not started yet.
+            local image
+            image="$(docker inspect --type container --format '{{.Image}}' "$UPLOADS_CONTAINER")"
+            unpack=(docker run --rm -i --network none --volumes-from "$UPLOADS_CONTAINER"
+                --entrypoint tar "$image")
+        fi
         tar -cf - -C "$staged/uploads" . \
-            | docker exec -i "$UPLOADS_CONTAINER" tar -xf - --no-overwrite-dir -C "$UPLOADS_CONTAINER_PATH"
+            | "${unpack[@]}" -xf - --no-overwrite-dir -C "$UPLOADS_CONTAINER_PATH"
     else
-        python3 "$SCRIPT_DIR/safe_extract_tar.py" "$archive" "$PROJECT_DIR"
+        python3 "$SCRIPT_DIR/safe_extract_tar.py" "$archive" "$UPLOADS_HOST_PARENT"
     fi
     print_success "Uploads restored"
 }
@@ -647,6 +814,7 @@ list_backups() {
 run_backup() {
     print_info "Starting backup process..."
 
+    trap abandon_backup EXIT
     create_backup_dir
     backup_database
     backup_uploads
@@ -658,7 +826,7 @@ run_backup() {
     cleanup_old_backups
 
     # Upload to cloud if specified
-    case "${DESTINATION:-local}" in
+    case "$DESTINATION" in
         s3)
             upload_to_s3
             ;;
@@ -671,11 +839,9 @@ run_backup() {
         local)
             print_info "Backup stored locally"
             ;;
-        *)
-            print_warning "Unknown destination: $DESTINATION, keeping backup local"
-            ;;
     esac
 
+    trap - EXIT
     bk_write_status "$BACKUP_DIR" true "$ARCHIVE_ENCRYPTED" || true
     print_success "Backup completed successfully!"
     print_info "Backup location: $ARCHIVE_PATH"
@@ -714,7 +880,14 @@ main() {
             list_backups
             ;;
         --destination)
-            DESTINATION="${2:-local}"
+            DESTINATION="${2:-}"
+            case "$DESTINATION" in
+                local|s3|azure|gcs) ;;
+                *)
+                    print_error "Unknown destination: ${DESTINATION:-none given}. Use local, s3, azure or gcs"
+                    exit 1
+                    ;;
+            esac
             run_backup
             ;;
         --help|-h)
@@ -747,8 +920,12 @@ For more information, see docs/BACKUP.md
 EOF
             exit 0
             ;;
-        *)
+        "")
             run_backup
+            ;;
+        *)
+            print_error "Unknown option: $1 (see $0 --help)"
+            exit 1
             ;;
     esac
 }

@@ -15,9 +15,9 @@ inventoryGuide(
   '/inventory/admin',
   async ({ page, shot, open, top, ring, beat, inbox, hub }) => {
     const waiting = page.getByRole('heading', { name: 'Waiting for action' });
-    const figure = (label: string) => page.getByText(label, { exact: true }).locator('xpath=ancestor-or-self::*[2]');
+    const figures = page.getByRole('list', { name: 'Headline metrics' });
+    const figure = (label: string) => figures.getByRole('listitem').filter({ hasText: label });
     const area = (name: string) => page.getByRole('tab', { name });
-    const card = (name: string) => area(name).locator('xpath=..');
 
     await waiting.waitFor();
     await shot('hook', async () => {
@@ -37,9 +37,9 @@ inventoryGuide(
         await tap(page, area('Catalog'));
         await page.getByRole('heading', { name: 'Inventory Items', exact: true }).waitFor();
         await beat(2);
-        await ring(card('Readiness & Compliance'));
+        await ring(area('Readiness & Compliance'));
         await beat(2.5);
-        await ring(card('Setup & Tools'));
+        await ring(area('Setup & Tools'));
       },
       () => hub('/inventory/admin', waiting)
     );
@@ -57,17 +57,21 @@ inventoryGuide(
             .first()
         );
       },
+      () => open('/inventory/admin/quartermaster')
+    );
+    await shot(
+      'split',
+      async () => {
+        await beat(4);
+        await ring(page.getByRole('heading', { name: 'Quartermaster', level: 1 }));
+      },
       () => open('/inventory/admin')
     );
-    await shot('split', async () => {
-      await beat(3);
-      await ring(card('Issuance & Members'));
-    });
     await shot(
       'agree',
       async () => {
         await beat(1.5);
-        await ring(card('Catalog'));
+        await ring(area('Catalog'));
       },
       () => inbox('Luis Ortega, Quartermaster', lowStockEmail)
     );
@@ -83,7 +87,7 @@ inventoryGuide(
     });
     await shot('next', async () => {
       await top(area('Overview'), 200);
-      await ring(card('Setup & Tools'));
+      await ring(area('Setup & Tools'));
     });
   }
 );

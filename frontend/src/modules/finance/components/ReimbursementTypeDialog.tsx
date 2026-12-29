@@ -23,6 +23,10 @@
  * - The completion deadline is days after the course end date to send the
  *   completion claim; blank means an approval never lapses
  *   (`app/services/reimbursement_request_expiry.py`).
+ * - The training course, when one is chosen, gives the member a scheduled
+ *   training record for it when a request is approved. The request never
+ *   completes it; the training officer does
+ *   (`app/services/reimbursement_request_training.py`).
  */
 
 import React, { useId, useMemo, useState } from 'react';
@@ -30,9 +34,11 @@ import { Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Modal } from '../../../components/Modal';
 import { FormField } from '../../../components/ux/FormField';
+import { placeApiError, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { blankToNull } from '../../../utils/formValues';
+import { saveExceptRefused } from '../../../utils/saveExceptRefused';
 import { reimbursementTypeService } from '../services/reimbursementApi';
 import {
   REIMBURSEMENT_COMPLETION_KIND_LABELS,
@@ -45,9 +51,12 @@ import {
   ReimbursementPayoutPayee,
   type ApprovalChain,
   type BudgetCategory,
+  type ReimbursementCommitmentStart,
+  type ReimbursementRepaymentRule,
   type ReimbursementGatesPayload,
   type ReimbursementRequestTypeRecord,
   type ReimbursementStoredGates,
+  type ReimbursementTrainingCourseOption,
   type ReimbursementTypePayload,
 } from '../types';
 
@@ -98,7 +107,114 @@ interface StatusGateDraft {
   value: string[];
 }
 
+/** Bounds the backend holds too (schemas/reimbursement_request.py). */
+const MAX_COMMITMENT_MONTHS = 120;
+const COMMITMENT_TEXT_MAX = 5000;
+const MAX_REPAYMENT_TIERS = 12;
+const PERCENT_PATTERN = /^\d{1,3}(\.\d{1,2})?$/;
+
+interface TierDraft {
+  throughMonth: string;
+  percent: string;
+}
+
+interface CommitmentDraft {
+  on: boolean;
+  months: string;
+  startsFrom: ReimbursementCommitmentStart;
+  startQuestion: string;
+  text: string;
+  repayment: ReimbursementRepaymentRule;
+  tiers: TierDraft[];
+}
+
+const startOf = (value: string): ReimbursementCommitmentStart =>
+  value === 'course_end' || value === 'certification' ? value : 'last_payout';
+
+const repaymentOf = (value: string | undefined): ReimbursementRepaymentRule =>
+  value === 'prorated' || value === 'tiers' ? value : 'full';
+
+/** Why the tiers cannot be saved, or null. The backend holds the same rules. */
+function tierProblem(tiers: TierDraft[], months: number): string | null {
+  if (tiers.length === 0) return 'Add at least one repayment tier.';
+  let previous = 0;
+  for (const tier of tiers) {
+    const through = tier.throughMonth.trim();
+    const percent = tier.percent.trim();
+    if (!/^\d+$/.test(through) || Number(through) < 1) return 'Give each tier the month it ends in, such as 12.';
+    if (!PERCENT_PATTERN.test(percent) || Number(percent) > 100)
+      return 'Give each tier a percent from 0 to 100, such as 50.';
+    if (Number(through) <= previous) return 'Each repayment tier must end later than the one before it.';
+    previous = Number(through);
+  }
+  if (previous > months) return 'The last repayment tier cannot end after the commitment does.';
+  return null;
+}
+
 type NumberGate = 'minMembershipMonths' | 'maxPerRequest' | 'maxPerMemberPerYear' | 'maxRequestsPerYear';
+
+/**
+ * The dialog's fields as the single-save rule refuses them, and the payload
+ * key each one writes. Every gate writes the one `gates` object, so a gate
+ * left wrong keeps all of the stored gates.
+ */
+type TypeField =
+  | 'name'
+  | 'lines'
+  | 'vendors'
+  | 'docs'
+  | 'questions'
+  | 'stages'
+  | 'windowDays'
+  | 'commitment'
+  | 'allowedStatuses'
+  | NumberGate;
+
+const TYPE_FIELD_KEYS: Record<TypeField, readonly string[]> = {
+  name: ['name'],
+  lines: ['costLines'],
+  vendors: ['preferredVendors'],
+  docs: ['documents'],
+  questions: ['completionQuestions'],
+  stages: ['payoutStages'],
+  windowDays: ['completionWindowDays'],
+  commitment: ['serviceCommitment'],
+  allowedStatuses: ['gates'],
+  minMembershipMonths: ['gates'],
+  maxPerRequest: ['gates'],
+  maxPerMemberPerYear: ['gates'],
+  maxRequestsPerYear: ['gates'],
+};
+
+/** For placing a server 422 on its field; the ids are not focused here. */
+const TYPE_FIELD_SPECS: FieldSpecs<
+  'name' | 'lines' | 'vendors' | 'docs' | 'questions' | 'stages' | 'windowDays' | 'commitment'
+> = {
+  name: { id: 'reimbursement-type-name', label: 'Name' },
+  lines: { id: 'reimbursement-type-lines', label: 'Cost lines', apiKeys: ['costLines', 'cost_lines'] },
+  vendors: {
+    id: 'reimbursement-type-vendors',
+    label: 'Preferred vendors',
+    apiKeys: ['preferredVendors', 'preferred_vendors'],
+  },
+  docs: { id: 'reimbursement-type-docs', label: 'Documents', apiKeys: ['documents'] },
+  questions: {
+    id: 'reimbursement-type-questions',
+    label: 'Completion questions',
+    apiKeys: ['completionQuestions', 'completion_questions'],
+  },
+  stages: { id: 'reimbursement-type-stages', label: 'Payout plan', apiKeys: ['payoutStages', 'payout_stages'] },
+  windowDays: {
+    id: 'reimbursement-type-window',
+    label: 'Completion deadline',
+    apiKeys: ['completionWindowDays', 'completion_window_days'],
+  },
+  commitment: {
+    id: 'reimbursement-type-commitment',
+    label: 'Service commitment',
+    apiKeys: ['serviceCommitment', 'service_commitment'],
+  },
+};
 
 const NUMBER_GATES: {
   key: NumberGate;
@@ -169,11 +285,26 @@ interface Props {
   existing?: ReimbursementRequestTypeRecord | undefined;
   categories: BudgetCategory[];
   chains: ApprovalChain[];
+  /** Active training courses; empty when they could not be loaded. */
+  courses?: ReimbursementTrainingCourseOption[] | undefined;
+  /** The courses could not be loaded, so only the stored one is listed. */
+  coursesUnavailable?: boolean | undefined;
   onClose: () => void;
   onSaved: () => void;
+  /** An edit saved except a refused field; the dialog stays open on it. */
+  onPartlySaved?: () => void;
 }
 
-export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories, chains, onClose, onSaved }) => {
+export const ReimbursementTypeDialog: React.FC<Props> = ({
+  existing,
+  categories,
+  chains,
+  courses = [],
+  coursesUnavailable = false,
+  onClose,
+  onSaved,
+  onPartlySaved,
+}) => {
   const uid = useId();
   const isEdit = Boolean(existing);
   const storedGates: ReimbursementStoredGates = existing?.gates ?? {};
@@ -183,6 +314,7 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
   const [isActive, setIsActive] = useState(existing?.isActive ?? true);
   const [categoryId, setCategoryId] = useState(existing?.budgetCategoryId ?? '');
   const [chainId, setChainId] = useState(existing?.approvalChainId ?? '');
+  const [courseId, setCourseId] = useState(existing?.trainingCourseId ?? '');
   const [lines, setLines] = useState<LineDraft[]>(
     (existing?.costLines ?? []).map((line) => ({ label: line.label, required: Boolean(line.required) }))
   );
@@ -214,6 +346,19 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
   const [windowDays, setWindowDays] = useState(
     existing?.completionWindowDays == null ? '' : String(existing.completionWindowDays)
   );
+  const storedCommitment = existing?.serviceCommitment;
+  const [commitment, setCommitment] = useState<CommitmentDraft>({
+    on: Boolean(storedCommitment),
+    months: storedCommitment ? String(storedCommitment.months) : '',
+    startsFrom: storedCommitment?.starts_from ?? 'last_payout',
+    startQuestion: storedCommitment?.start_question ?? '',
+    text: storedCommitment?.text ?? '',
+    repayment: repaymentOf(storedCommitment?.repayment),
+    tiers: (storedCommitment?.tiers ?? []).map((t) => ({
+      throughMonth: String(t.through_month),
+      percent: String(Number(t.percent)),
+    })),
+  });
   const [statusGate, setStatusGate] = useState<StatusGateDraft>({
     on: Boolean(statusStored),
     mode: modeOf(statusStored?.mode),
@@ -231,25 +376,41 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
     }
     return out;
   });
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Partial<Record<TypeField | 'form', string>>>({});
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [savedExcept, setSavedExcept] = useState(false);
 
   const touch = () => setDirty(true);
   const requestClose = useDiscardGuard({ isDirty: dirty, onClose });
 
+  // The type's stored chain stays listed after it is turned off: showing
+  // Default would hide it, and the save would send it back all the same.
+  const storedChainId = existing?.approvalChainId ?? null;
   const reimbursementChains = useMemo(
-    () => chains.filter((chain) => chain.appliesTo === 'reimbursement_request' && chain.isActive),
-    [chains]
+    () =>
+      chains.filter(
+        (chain) => chain.appliesTo === 'reimbursement_request' && (chain.isActive || chain.id === storedChainId)
+      ),
+    [chains, storedChainId]
   );
+
+  // The stored course stays listed when it is turned off or the list could
+  // not load, so the save sends it back rather than clearing it unseen.
+  const storedCourseId = existing?.trainingCourseId ?? null;
+  const courseOptions = useMemo(() => {
+    if (!storedCourseId || courses.some((course) => course.id === storedCourseId)) return courses;
+    const stored = existing?.trainingCourseName ?? 'The course chosen before';
+    return [{ id: storedCourseId, name: `${stored} (turned off or not listed; starts nothing)` }, ...courses];
+  }, [courses, storedCourseId, existing?.trainingCourseName]);
 
   const vendorList = vendors
     .split('\n')
     .map((v) => v.trim())
     .filter(Boolean);
 
-  const validate = (): boolean => {
-    const next: Record<string, string> = {};
+  const validate = (): Partial<Record<TypeField, string>> => {
+    const next: Partial<Record<TypeField, string>> = {};
     if (!name.trim()) next.name = 'Name the type, such as EMT school.';
     const seen = (labels: string[]) => new Set(labels.map((l) => l.toLowerCase())).size !== labels.length;
     const lineLabels = lines.map((l) => l.label.trim());
@@ -271,6 +432,24 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
     const windowText = windowDays.trim();
     if (windowText && (!/^\d+$/.test(windowText) || Number(windowText) < 1 || Number(windowText) > MAX_WINDOW_DAYS))
       next.windowDays = `Enter a whole number of days from 1 to ${String(MAX_WINDOW_DAYS)}, or leave it blank.`;
+    if (commitment.on) {
+      const monthsText = commitment.months.trim();
+      const dateQuestions = questions
+        .filter((q) => q.kind === ReimbursementCompletionKind.DATE)
+        .map((q) => q.label.trim().toLowerCase());
+      if (!/^\d+$/.test(monthsText) || Number(monthsText) < 1 || Number(monthsText) > MAX_COMMITMENT_MONTHS)
+        next.commitment = `Enter a whole number of months from 1 to ${String(MAX_COMMITMENT_MONTHS)}.`;
+      else if (!commitment.text.trim()) next.commitment = 'Enter the commitment the member agrees to.';
+      else if (
+        commitment.startsFrom === 'certification' &&
+        !dateQuestions.includes(commitment.startQuestion.trim().toLowerCase())
+      )
+        next.commitment = 'Choose the date question whose answer starts the commitment.';
+      else if (commitment.repayment === 'tiers') {
+        const problem = tierProblem(commitment.tiers, Number(monthsText));
+        if (problem) next.commitment = problem;
+      }
+    }
     if (vendorList.length > MAX_VENDORS) next.vendors = `List up to ${String(MAX_VENDORS)} vendors.`;
     else if (vendorList.some((v) => v.length > VENDOR_MAX)) next.vendors = 'Keep each vendor to 300 characters.';
     else if (seen(vendorList)) next.vendors = 'A vendor is listed twice.';
@@ -287,8 +466,7 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
           : `Enter a whole number from 1 to ${String(gate.max)}.`;
       }
     }
-    setErrors(next);
-    return Object.keys(next).length === 0;
+    return next;
   };
 
   const gatesPayload = (): ReimbursementGatesPayload => {
@@ -316,7 +494,16 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!validate()) return;
+    const problems = validate();
+    setSavedExcept(false);
+    // A new type is added only once nothing is refused. An edit is a single
+    // save (owner rule 2026-11-05, docs/KNOWN_LIMITATIONS.md "Forms — Save
+    // With an Error"): a refused field is left out, so the type keeps its
+    // stored value, the rest saves, and the field stays flagged.
+    if (!existing && Object.keys(problems).length > 0) {
+      setErrors(problems);
+      return;
+    }
     // Every field the dialog owns, a cleared one as null (CLAUDE.md pitfall #1).
     const payload: ReimbursementTypePayload = {
       name: name.trim(),
@@ -324,6 +511,7 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
       isActive,
       budgetCategoryId: categoryId || null,
       approvalChainId: chainId || null,
+      trainingCourseId: courseId || null,
       costLines: lines.map((l) => ({ label: l.label.trim(), required: l.required })),
       preferredVendors: vendorList,
       documents: docs.map((d) => ({
@@ -345,21 +533,55 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
         payee: st.payee,
       })),
       completionWindowDays: windowDays.trim() ? Number(windowDays.trim()) : null,
+      serviceCommitment: commitment.on
+        ? {
+            months: Number(commitment.months.trim()),
+            startsFrom: commitment.startsFrom,
+            startQuestion: commitment.startsFrom === 'certification' ? commitment.startQuestion.trim() : null,
+            text: commitment.text.trim(),
+            repayment: commitment.repayment,
+            tiers:
+              commitment.repayment === 'tiers'
+                ? commitment.tiers.map((t) => ({
+                    throughMonth: Number(t.throughMonth.trim()),
+                    percent: Number(t.percent.trim()).toFixed(2),
+                  }))
+                : null,
+          }
+        : null,
     };
+    setErrors({});
     setSaving(true);
     try {
-      if (existing) await reimbursementTypeService.update(existing.id, payload);
-      else await reimbursementTypeService.create(payload);
-      toast.success(isEdit ? 'Request type saved' : 'Request type added');
-      onSaved();
+      if (!existing) {
+        await reimbursementTypeService.create(payload);
+        toast.success('Request type added');
+        onSaved();
+        return;
+      }
+      const { refused } = await saveExceptRefused<TypeField, unknown>({
+        payload: { ...payload },
+        refused: problems,
+        keysFor: (field) => TYPE_FIELD_KEYS[field],
+        send: (body) => reimbursementTypeService.update(existing.id, body),
+        place: (err) => placeApiError(TYPE_FIELD_SPECS, err),
+      });
+      if (Object.keys(refused).length === 0) {
+        toast.success('Request type saved');
+        onSaved();
+        return;
+      }
+      setErrors(refused);
+      setSavedExcept(true);
+      onPartlySaved?.();
     } catch (err: unknown) {
-      setErrors({ form: getErrorMessage(err, 'Could not save the request type') });
+      setErrors({ ...problems, form: getErrorMessage(err, 'Could not save the request type') });
     } finally {
       setSaving(false);
     }
   };
 
-  const fieldError = (key: string) =>
+  const fieldError = (key: TypeField | 'form') =>
     errors[key] ? (
       <p role="alert" className="mt-1 text-sm text-red-800 dark:text-red-300">
         {errors[key]}
@@ -459,7 +681,27 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
                 <option value="">Default</option>
                 {reimbursementChains.map((chain) => (
                   <option key={chain.id} value={chain.id}>
-                    {chain.name}
+                    {chain.isActive ? chain.name : `${chain.name} (turned off; Default is used)`}
+                  </option>
+                ))}
+              </select>
+            )}
+          </FormField>
+          <FormField
+            id={`${uid}-course`}
+            label="Training course"
+            hint={
+              coursesUnavailable
+                ? 'The training courses could not be loaded, so none can be chosen now.'
+                : 'Approval puts the member on this course as scheduled training. The training officer completes it as usual.'
+            }
+          >
+            {(field) => (
+              <select {...field} value={courseId} onChange={(e) => setCourseId(e.target.value)} className="form-input">
+                <option value="">None</option>
+                {courseOptions.map((course) => (
+                  <option key={course.id} value={course.id}>
+                    {course.name}
                   </option>
                 ))}
               </select>
@@ -779,7 +1021,7 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
                     prev.map((st, i) => (i === index ? { ...st, after: afterOf(e.target.value) } : st))
                   )
                 }
-                className="form-input w-52"
+                className="form-input w-full sm:w-auto"
               >
                 {Object.entries(REIMBURSEMENT_PAYOUT_AFTER_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -798,7 +1040,7 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
                     prev.map((st, i) => (i === index ? { ...st, payee: payeeOf(e.target.value) } : st))
                   )
                 }
-                className="form-input w-44"
+                className="form-input w-full sm:w-auto"
               >
                 {Object.entries(REIMBURSEMENT_PAYOUT_PAYEE_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -841,6 +1083,206 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
             </button>
           )}
           {fieldError('stages')}
+        </fieldset>
+
+        <fieldset id={TYPE_FIELD_SPECS.commitment.id} className="space-y-2">
+          <legend className="form-label">Service commitment</legend>
+          <p className="text-theme-text-secondary text-xs">
+            How long a member must stay once the department pays, in words they agree to when they submit. A request
+            keeps the words it was agreed to, so a change here applies only to requests submitted after it.
+          </p>
+          <label className="text-theme-text-primary flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="form-checkbox"
+              checked={commitment.on}
+              onChange={(e) => {
+                touch();
+                setCommitment((c) => ({ ...c, on: e.target.checked }));
+              }}
+            />
+            Ask for a service commitment
+          </label>
+          {commitment.on && (
+            <div className="space-y-3 pl-6">
+              <div className="flex flex-wrap gap-3">
+                <div>
+                  <label htmlFor={`${uid}-commitment-months`} className="form-label">
+                    Months
+                  </label>
+                  <input
+                    id={`${uid}-commitment-months`}
+                    type="text"
+                    inputMode="numeric"
+                    value={commitment.months}
+                    onChange={(e) => {
+                      touch();
+                      setCommitment((c) => ({ ...c, months: e.target.value }));
+                    }}
+                    className="form-input w-24"
+                  />
+                </div>
+                <div>
+                  <label htmlFor={`${uid}-commitment-start`} className="form-label">
+                    Counted from
+                  </label>
+                  <select
+                    id={`${uid}-commitment-start`}
+                    value={commitment.startsFrom}
+                    onChange={(e) => {
+                      touch();
+                      setCommitment((c) => ({ ...c, startsFrom: startOf(e.target.value) }));
+                    }}
+                    className="form-input"
+                  >
+                    <option value="last_payout">The last payment</option>
+                    <option value="course_end">The course end date</option>
+                    <option value="certification">A date on the completion claim</option>
+                  </select>
+                </div>
+                {commitment.startsFrom === 'certification' && (
+                  <div>
+                    <label htmlFor={`${uid}-commitment-question`} className="form-label">
+                      Date question
+                    </label>
+                    <select
+                      id={`${uid}-commitment-question`}
+                      value={commitment.startQuestion}
+                      onChange={(e) => {
+                        touch();
+                        setCommitment((c) => ({ ...c, startQuestion: e.target.value }));
+                      }}
+                      className="form-input"
+                    >
+                      <option value="">Choose a question</option>
+                      {questions
+                        .filter((q) => q.kind === ReimbursementCompletionKind.DATE && q.label.trim())
+                        .map((q) => (
+                          <option key={q.label} value={q.label.trim()}>
+                            {q.label.trim()}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+              <div>
+                <label htmlFor={`${uid}-commitment-text`} className="form-label">
+                  What the member agrees to
+                </label>
+                <textarea
+                  id={`${uid}-commitment-text`}
+                  rows={3}
+                  maxLength={COMMITMENT_TEXT_MAX}
+                  value={commitment.text}
+                  onChange={(e) => {
+                    touch();
+                    setCommitment((c) => ({ ...c, text: e.target.value }));
+                  }}
+                  className="form-input"
+                />
+              </div>
+              <div className="space-y-2">
+                <div>
+                  <label htmlFor={`${uid}-commitment-repayment`} className="form-label">
+                    If they leave during the months, they repay
+                  </label>
+                  <select
+                    id={`${uid}-commitment-repayment`}
+                    value={commitment.repayment}
+                    onChange={(e) => {
+                      touch();
+                      const repayment = repaymentOf(e.target.value);
+                      setCommitment((c) => ({
+                        ...c,
+                        repayment,
+                        tiers:
+                          repayment === 'tiers' && c.tiers.length === 0 ? [{ throughMonth: '', percent: '' }] : c.tiers,
+                      }));
+                    }}
+                    className="form-input"
+                  >
+                    <option value="full">Everything paid</option>
+                    <option value="prorated">A share for the whole months left</option>
+                    <option value="tiers">A percent by when they leave</option>
+                  </select>
+                </div>
+                <p className="text-theme-text-secondary text-xs">
+                  Leaving before the months start repays everything paid so far, and leaving after they end repays
+                  nothing. The finance office can waive what is owed, with a reason.
+                </p>
+                {commitment.repayment === 'tiers' && (
+                  <div className="space-y-2">
+                    {commitment.tiers.map((tier, index) => (
+                      <div key={index} className="flex flex-wrap items-center gap-2 text-sm">
+                        <label htmlFor={`${uid}-tier-month-${String(index)}`} className="text-theme-text-primary">
+                          Leaving before the end of month
+                        </label>
+                        <input
+                          id={`${uid}-tier-month-${String(index)}`}
+                          type="text"
+                          inputMode="numeric"
+                          value={tier.throughMonth}
+                          onChange={(e) => {
+                            touch();
+                            setCommitment((c) => ({
+                              ...c,
+                              tiers: c.tiers.map((t, i) => (i === index ? { ...t, throughMonth: e.target.value } : t)),
+                            }));
+                          }}
+                          className="form-input w-20"
+                        />
+                        <label htmlFor={`${uid}-tier-percent-${String(index)}`} className="text-theme-text-primary">
+                          repays
+                        </label>
+                        <input
+                          id={`${uid}-tier-percent-${String(index)}`}
+                          type="text"
+                          inputMode="decimal"
+                          value={tier.percent}
+                          onChange={(e) => {
+                            touch();
+                            setCommitment((c) => ({
+                              ...c,
+                              tiers: c.tiers.map((t, i) => (i === index ? { ...t, percent: e.target.value } : t)),
+                            }));
+                          }}
+                          className="form-input w-20"
+                        />
+                        <span className="text-theme-text-primary">%</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            touch();
+                            setCommitment((c) => ({ ...c, tiers: c.tiers.filter((_, i) => i !== index) }));
+                          }}
+                          className="btn-icon text-theme-text-secondary hover:text-theme-text-primary"
+                          aria-label={`Remove repayment tier ${String(index + 1)}`}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                    <p className="text-theme-text-secondary text-xs">Months after the last tier repay nothing.</p>
+                    {commitment.tiers.length < MAX_REPAYMENT_TIERS && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          touch();
+                          setCommitment((c) => ({ ...c, tiers: [...c.tiers, { throughMonth: '', percent: '' }] }));
+                        }}
+                        className="btn-secondary inline-flex items-center gap-1.5 text-sm"
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        Add a tier
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          {fieldError('commitment')}
         </fieldset>
 
         <fieldset className="space-y-3">
@@ -938,6 +1380,11 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
           })}
         </fieldset>
 
+        {savedExcept && (
+          <p role="status" className="alert-warning text-sm">
+            Saved, except the fields flagged above, which keep their stored values. Fix them and save again.
+          </p>
+        )}
         {errors.form && (
           <p role="alert" className="text-sm text-red-800 dark:text-red-300">
             {errors.form}

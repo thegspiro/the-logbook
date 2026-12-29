@@ -1,0 +1,59 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/18-historian-guide.md — EPISODE 10",
+  "series": "The Historian's Guide",
+  "chapter": "Episode 10",
+  "title": "The Timeline and Today in History",
+  "callout": "Chief missing? Tick the title. Add the date.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "It builds itself",
+      "say": "You haven't typed a single thing into this page. The timeline reads the records you already made, and puts them in order."
+    },
+    {
+      "id": "what",
+      "say": "Events are here. So is every truck going into service and coming out, every station opening and closing, and the members lost in the line of duty. If a date's wrong, fix it on the record, and the timeline fixes itself."
+    },
+    {
+      "id": "chiefs",
+      "section": "Get the chiefs on it",
+      "say": "People always ask where the chiefs are. That takes two things. In your titles list, On the timeline has to be ticked for chief."
+    },
+    {
+      "id": "date",
+      "say": "And on each chief's record, there has to be a date they took the job, not just the year they joined. Miss either one, and they won't show up."
+    },
+    {
+      "id": "there",
+      "say": "With both of those done, there they are."
+    },
+    {
+      "id": "today",
+      "section": "Today in history",
+      "say": "This is the part your members will actually notice. If something in the archive happened on today's date, it's on everybody's dashboard. On a day with nothing, the card stays out of the way."
+    },
+    {
+      "id": "exact",
+      "say": "It only works with an exact day. A record that just says 1962 is on the timeline, but it'll never be today."
+    },
+    {
+      "id": "gold",
+      "say": "So when you find a clipping with a date printed across the top, that's gold. Go back and change Year only to Exact day."
+    },
+    {
+      "id": "guess",
+      "section": "Don't guess",
+      "say": "But only when you know. If you put down a day you're not sure of, every member will read it on their dashboard as a fact. Year only is an honest answer."
+    }
+  ]
+}

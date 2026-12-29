@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GZ",
+  "title": "Saved Ballot Templates",
+  "callout": "Election → Ballot → Save as Template",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "You elect the same officers every year. Save this year's ballot while the election is still a draft.",
+      "caption": "Save this year's ballot"
+    },
+    {
+      "id": "name",
+      "say": "On the Ballot page, tap Save as Template, and name it Annual officer election.",
+      "caption": "Save as Template"
+    },
+    {
+      "id": "keeps",
+      "say": "A template keeps the structure only: the items, positions, voting method, winning rules, write-ins and who can vote.",
+      "caption": "Structure only"
+    },
+    {
+      "id": "save",
+      "say": "It never keeps candidates, voters or votes. Then tap the Save Template button.",
+      "caption": "Never candidates, voters or votes"
+    },
+    {
+      "id": "next",
+      "say": "Next year, open the new draft election's ballot and tap Use Template. Your saved ballots are at the top.",
+      "caption": "Next year: Use Template"
+    },
+    {
+      "id": "replace",
+      "say": "Pick Annual officer election, then tap Replace. It replaces the whole ballot.",
+      "caption": "Replace"
+    },
+    {
+      "id": "result",
+      "say": "The same questions are back, with nobody nominated. Add this year's candidates, and check the voting method it brought.",
+      "caption": "Same questions, nobody nominated"
+    }
+  ]
+}

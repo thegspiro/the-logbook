@@ -1,0 +1,78 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/18-historian-guide.md — EPISODE 4",
+  "series": "The Historian's Guide",
+  "chapter": "Episode 4",
+  "title": "Import the Old Roster",
+  "callout": "Blank means unknown. Present means still serving.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "It's already typed",
+      "say": "Somebody before you already typed up the whole roster. A hundred and twenty names in a spreadsheet. You don't have to type them again."
+    },
+    {
+      "id": "template",
+      "section": "Get the file ready",
+      "say": "In Past Members, choose Import, and download the template."
+    },
+    {
+      "id": "columns",
+      "say": "It shows you the columns: names, badge number, when they joined and left, titles, and a few more. Line your spreadsheet up with it, and save it as a CSV."
+    },
+    {
+      "id": "dates",
+      "say": "Dates can be messy. A year is fine. So is June 1952. Put a c and a period in front if it's a guess.",
+      "speak": "Dates can be messy. A year is fine. So is June 1952. Put a see, and a period, in front if it's a guess."
+    },
+    {
+      "id": "present",
+      "say": "If somebody still serves, type present in the Left column. If you leave it blank, that means you don't know."
+    },
+    {
+      "id": "upload",
+      "section": "Nothing happens yet",
+      "say": "Upload it, and relax. Nothing has gone into the archive. This is a draft for you to go through, and you can come back to it. It's deleted only if nobody touches it for thirty days."
+    },
+    {
+      "id": "addto",
+      "section": "Decide row by row",
+      "say": "Each line is a person. The Logbook looks for them, and makes a suggestion. Add to means there's already a history record that looks like them.",
+      "speak": "Each line is a person. The [[lˈɒɡ bˌʊk]] looks for them, and makes a suggestion. Add to means there's already a history record that looks like them."
+    },
+    {
+      "id": "linkto",
+      "say": "Link to means there's a member account with that name. And if neither is right, choose New record. Or Skip."
+    },
+    {
+      "id": "clear",
+      "say": "Accept clear suggestions does the easy ones all at once. It takes every row with exactly one suggestion, and makes a new record for every row with none. One suggestion doesn't mean it's the right one, though. So scroll through before you press it."
+    },
+    {
+      "id": "titles",
+      "say": "If the file has titles that aren't on your list, answer each one once. It'll remember for next time."
+    },
+    {
+      "id": "import",
+      "section": "Import, and undo",
+      "say": "When nothing's left to decide, choose Import. New people come in as drafts, and existing records only gain what they were missing. Nothing you wrote gets overwritten, and nobody gets a login."
+    },
+    {
+      "id": "undo",
+      "say": "If it was the wrong file, Remove this import's records takes back the ones nobody has touched since."
+    },
+    {
+      "id": "read",
+      "say": "Otherwise, start reading. There's no button to publish them all, and that's not a bad thing. Every one of those lines is a person."
+    }
+  ]
+}

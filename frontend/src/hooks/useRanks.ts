@@ -5,6 +5,8 @@ import { getCachedRanks, setCachedRanks, invalidateRanksCache } from './ranksCac
 import { getResourcePrefix, invalidateByPrefix } from '../utils/apiCache';
 import type { RanksCacheKey } from './ranksCache';
 import { useAuthStore } from '../stores/authStore';
+import { canAssign } from '../utils/positions';
+import type { SelectOption } from '../utils/storedOption';
 
 export { invalidateRanksCache } from './ranksCache';
 
@@ -121,7 +123,11 @@ export function useRanks(activeOnly = true, { enabled = true }: UseRanksOptions 
     await fetchRanks();
   }, [cacheKey, fetchRanks]);
 
-  const rankOptions = ranks.map((r: OperationalRankResponse) => ({ value: r.rank_code, label: r.display_name }));
+  const rankOptions: SelectOption[] = ranks.map((r: OperationalRankResponse) => ({
+    value: r.rank_code,
+    label: r.display_name,
+    ...(canAssign(r) ? {} : { disabled: true }),
+  }));
 
   const formatRank = useCallback(
     (code: string | null | undefined): string => {

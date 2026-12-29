@@ -1,0 +1,57 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KF",
+  "title": "Posting Cash Advances to QuickBooks",
+  "callout": "Finance → QuickBooks Export → Cash advances",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Paying out cash advances? Before they go to QuickBooks, open Finance, then QuickBooks Export.",
+      "caption": "Finance › QuickBooks Export"
+    },
+    {
+      "id": "blocked",
+      "say": "Until both accounts are set under Cash advances, the export is refused whenever the period holds an advance.",
+      "caption": "Refused until both are set"
+    },
+    {
+      "id": "accounts",
+      "say": "Set the Advances account: an Other Current Asset you create in QuickBooks first. Then Paid from and returned to, your bank.",
+      "caption": "Advances account · Paid from and returned to"
+    },
+    {
+      "id": "saved",
+      "say": "Save, and it reads Ready.",
+      "caption": "Ready"
+    },
+    {
+      "id": "check",
+      "say": "The check for an advance moves money from the bank to the advances account.",
+      "caption": "The check: bank → advances account"
+    },
+    {
+      "id": "report",
+      "say": "The expense report that accounts for it draws on the advances account up to the advance, and on the bank beyond that.",
+      "caption": "The expense report: from the advance first"
+    },
+    {
+      "id": "returned",
+      "say": "Returned cash moves from the advances account back to the bank.",
+      "caption": "Returned cash: back to the bank"
+    },
+    {
+      "id": "download",
+      "say": "Now the file downloads, with the advance in it.",
+      "caption": "QuickBooks file downloaded"
+    },
+    {
+      "id": "balance",
+      "say": "In QuickBooks, that account's balance is what members still owe. It should match Finance, Reports, Cash advances.",
+      "caption": "Finance › Reports › Cash advances"
+    }
+  ]
+}

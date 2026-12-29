@@ -9,6 +9,9 @@ A gift's donor is never a value in the row: the donation screens hide who gave
 an anonymous gift from anyone without ``fundraising.manage``, and the audit log
 is read by people who do not hold it. A change of donor is still named in
 ``fields_changed``.
+
+A fundraising event's money and campaign are recorded too, since they count
+toward the campaign's total and so toward what a restricted fund may spend.
 """
 
 from decimal import Decimal
@@ -19,16 +22,23 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
-from app.models.grant import Donation, GrantBudgetItem, GrantExpenditure, Pledge
+from app.models.grant import (
+    Donation,
+    FundraisingEvent,
+    GrantBudgetItem,
+    GrantExpenditure,
+    Pledge,
+)
 from app.models.user import User
 
-MoneyRow = Donation | Pledge | GrantBudgetItem | GrantExpenditure
+MoneyRow = Donation | Pledge | GrantBudgetItem | GrantExpenditure | FundraisingEvent
 
 _AMOUNTS_AND_STATUS = {
     Donation: ("amount", "payment_status"),
     Pledge: ("pledged_amount", "fulfilled_amount", "status"),
     GrantBudgetItem: ("amount_budgeted", "federal_share", "local_match"),
     GrantExpenditure: ("amount",),
+    FundraisingEvent: ("actual_revenue", "expenses"),
 }
 _PARENT_IDS = ("campaign_id", "application_id", "budget_item_id")
 _NAMES = {
@@ -36,6 +46,7 @@ _NAMES = {
     Pledge: "pledge",
     GrantBudgetItem: "grant_budget_line",
     GrantExpenditure: "grant_expenditure",
+    FundraisingEvent: "fundraising_event",
 }
 
 

@@ -323,7 +323,7 @@ class TestWhoIsListed:
 
         assert (await _run(db_session, scene.org))["members_listed"] == 1
         text_body = mailer.await_args.kwargs["text_body"]
-        assert "Firefighter (training)" in text_body
+        assert "Firefighter Candidate" in text_body
 
     async def test_a_clearance_that_lapses_before_the_shift(
         self, db_session, mailer, viewers

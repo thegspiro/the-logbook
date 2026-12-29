@@ -148,6 +148,32 @@ describe('StoreAdminPage overview', () => {
     expect(await screen.findByText(/Orders filter: ordered/)).toBeInTheDocument();
   });
 
+  it('opens the recent order whose Manage button was pressed, and counts its units', async () => {
+    mockGetDashboard.mockResolvedValue({
+      ...dashboard,
+      recentOrders: [
+        {
+          id: 'order-7',
+          orderNumber: 'ORD-2026-0007',
+          customerName: 'C. Member',
+          status: 'paid',
+          paymentStatus: 'paid',
+          total: '40.00',
+          submittedAt: '2026-08-14T10:00:00Z',
+          items: [{ id: 'i1', quantity: 3 }],
+          events: [],
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    render(<StoreAdminPage />, { wrapper: MemoryRouter });
+
+    expect(await screen.findByText(/3 items/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Manage' }));
+
+    expect(await screen.findByText(/detail: order-7/)).toBeInTheDocument();
+  });
+
   it('opens the exact order selected from weekly activity', async () => {
     const user = userEvent.setup();
     render(<StoreAdminPage />, { wrapper: MemoryRouter });
@@ -373,7 +399,7 @@ describe('StoreAdminPage — tabs in the URL', () => {
     expect(await screen.findByText(/Orders filter: ordered/)).toBeInTheDocument();
   });
 
-  // The backend links its "payments to match" item to this tab; the area card
+  // The backend links its "payments to match" item to this tab; the area tab
   // and the page tab both carry the count, read from the same queue the frame
   // shows.
   it('describes each area and badges the page the attention queue points at', async () => {
@@ -475,7 +501,7 @@ describe('StoreAdminPage — a store that is switched off', () => {
 
     await user.click(await screen.findByRole('button', { name: /Store is offline/ }));
 
-    expect(screen.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Store Settings' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('says nothing of the kind once the store is on', async () => {

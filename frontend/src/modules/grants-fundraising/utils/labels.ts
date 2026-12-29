@@ -3,6 +3,7 @@
  */
 
 import {
+  ApplicationStatus,
   BUDGET_ITEM_CATEGORY_LABELS,
   FundraisingEventStatus,
   FundraisingEventType,
@@ -40,6 +41,15 @@ export const donorDisplayName = (donor: Donor): string => {
   if (donor.companyName) return name ? `${name} (${donor.companyName})` : donor.companyName;
   return name || 'Unnamed donor';
 };
+
+const BEFORE_SUBMISSION: ReadonlySet<string> = new Set([
+  ApplicationStatus.RESEARCHING,
+  ApplicationStatus.PREPARING,
+  ApplicationStatus.INTERNAL_REVIEW,
+]);
+
+/** Whether the funder's application deadline is still ahead of the department. */
+export const awaitsSubmission = (status: string): boolean => BEFORE_SUBMISSION.has(status);
 
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   cash: 'Cash',
@@ -116,6 +126,7 @@ export const ZEFFY_STATE_LABELS: Record<string, string> = {
   [ZeffyPaymentState.APPLIED]: 'Applied',
   [ZeffyPaymentState.REVERSED]: 'Reversed',
   [ZeffyPaymentState.NEEDS_REVIEW]: 'Needs review',
+  [ZeffyPaymentState.HANDLED]: 'Handled',
 };
 
 export const ZEFFY_STATE_COLORS: Record<string, string> = {
@@ -127,6 +138,7 @@ export const ZEFFY_STATE_COLORS: Record<string, string> = {
   [ZeffyPaymentState.APPLIED]: 'bg-green-100 text-green-900 dark:bg-green-500/20 dark:text-green-300',
   [ZeffyPaymentState.REVERSED]: 'bg-purple-100 text-purple-900 dark:bg-purple-500/20 dark:text-purple-300',
   [ZeffyPaymentState.NEEDS_REVIEW]: 'bg-red-100 text-red-900 dark:bg-red-500/20 dark:text-red-300',
+  [ZeffyPaymentState.HANDLED]: 'bg-gray-100 text-gray-700 dark:bg-gray-500/20 dark:text-gray-300',
 };
 
 /** Zeffy also takes CAD, and nothing converts it, so a non-USD amount says which. */

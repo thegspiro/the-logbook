@@ -463,7 +463,7 @@ class TestInventoryStatus:
                 row["Available"],
                 row["Low Stock"],
             )
-            for row in DictReader(csv_bytes.decode("utf-8").splitlines())
+            for row in DictReader(csv_bytes.decode("utf-8-sig").splitlines())
         } == {
             name: (str(total), str(issued), str(available), str(low).lower())
             for name, (total, issued, available, low) in expected.items()
@@ -523,7 +523,7 @@ class TestInventoryStatus:
         assert report["low_stock_count"] == 1
 
         csv_bytes = render_report_csv(build_export_table("inventory_status", report))
-        (csv_row,) = DictReader(csv_bytes.decode("utf-8").splitlines())
+        (csv_row,) = DictReader(csv_bytes.decode("utf-8-sig").splitlines())
         assert (csv_row["Available"], csv_row["Total Qty"], csv_row["Low Stock"]) == (
             "0",
             "2",

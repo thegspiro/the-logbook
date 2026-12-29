@@ -10,6 +10,13 @@ export type { AttendancePetitionStatus, EventType, RSVPStatus };
 export type AttendanceMode = 'in_person' | 'virtual' | 'hybrid';
 
 /**
+ * Where a restricted meeting's published minutes may be read beyond its
+ * audience (owner decision, 2026-12-19: the department chooses). Only the
+ * published copy opens; the minutes themselves stay with the audience.
+ */
+export type MinutesPublishTarget = 'none' | 'library' | 'public' | 'both';
+
+/**
  * Who a restricted event is for. Positions are live: whoever holds one sees
  * the event. Added and removed members belong to the date they are saved on.
  * An edit that sends a list replaces what is stored; one that omits it
@@ -20,6 +27,7 @@ export interface EventAudienceFields {
   attendance_mode?: AttendanceMode | undefined;
   /** An https:// address; null clears it on an edit. */
   virtual_meeting_url?: string | null | undefined;
+  minutes_publish_target?: MinutesPublishTarget | undefined;
   audience_position_ids?: string[] | undefined;
   audience_added_member_ids?: string[] | undefined;
   audience_removed_member_ids?: string[] | undefined;
@@ -87,6 +95,7 @@ export interface Event {
   attendance_mode?: AttendanceMode;
   /** Only ever sent to someone who sees the whole event. */
   virtual_meeting_url?: string | null;
+  minutes_publish_target?: MinutesPublishTarget;
   audience_position_ids?: string[];
   audience_added_member_ids?: string[];
   audience_removed_member_ids?: string[];
@@ -173,6 +182,9 @@ export interface Event {
    * stored; they may still answer (owner decision 2026-12-01).
    */
   user_on_leave?: boolean;
+  /** The caller sees this private meeting without being in its audience
+   * (an events manager), so the API refuses any RSVP answer from them. */
+  user_outside_audience?: boolean;
 
   /** How many members are waiting, and where the current user sits in that
    * queue (1-based). Position is null unless the caller is waitlisted. */
@@ -380,6 +392,9 @@ export interface EventListItem {
    * stored; they may still answer (owner decision 2026-12-01).
    */
   user_on_leave?: boolean;
+  /** The caller sees this private meeting without being in its audience
+   * (an events manager), so the API refuses any RSVP answer from them. */
+  user_outside_audience?: boolean;
 
   /**
    * Fields the list needs to rank an event by urgency without a per-card
@@ -951,6 +966,15 @@ export interface EventTemplate {
   audience_position_ids?: string[];
   attendance_mode?: AttendanceMode;
   virtual_meeting_url?: string | null;
+  minutes_publish_target?: MinutesPublishTarget;
+  /** One of the department's own event categories. */
+  custom_category?: string | null;
+  /** Only while mandatory; null is every member. */
+  mandatory_membership_types?: string[] | null;
+  /** null is the default pair, Going and Not Going. */
+  allowed_rsvp_statuses?: RSVPStatus[] | null;
+  allow_guest_check_in?: boolean;
+  guest_check_in_creates_prospect?: boolean;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -993,6 +1017,12 @@ export interface EventTemplateCreate {
   audience_position_ids?: string[] | undefined;
   attendance_mode?: AttendanceMode | undefined;
   virtual_meeting_url?: string | null | undefined;
+  minutes_publish_target?: MinutesPublishTarget | undefined;
+  custom_category?: string | null | undefined;
+  mandatory_membership_types?: string[] | null | undefined;
+  allowed_rsvp_statuses?: RSVPStatus[] | null | undefined;
+  allow_guest_check_in?: boolean | undefined;
+  guest_check_in_creates_prospect?: boolean | undefined;
 }
 
 export interface RecurringEventCreate extends EventAudienceFields {

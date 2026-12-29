@@ -150,6 +150,7 @@ test('capture 13-store-06-paypal', async ({ page }) => {
       auto_apply_payments: true,
       paypal_me_url: '',
       account_email: '',
+      webhook_id: '',
     },
   });
   expect(state.updated?.config).toMatchObject({ webhook_id: WEBHOOK_ID, auto_apply_payments: true });

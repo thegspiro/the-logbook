@@ -1,7 +1,7 @@
 import { test, type Locator, type Page, type Route } from '@playwright/test';
 
 import { signIn, TEST_USER } from '../../../frontend/src/e2e/helpers';
-import { SCALE, SCREEN, ZONE, centre, offCamera, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { SCALE, SCREEN, ZONE, centre, choose, offCamera, prepare, recordShots, settle, tap } from '../../lib/recorder';
 
 /**
  * Short 12B — "Test Ballots: Practice Without Polluting the Results".
@@ -178,7 +178,7 @@ test('capture 12b-test-ballots', async ({ page }) => {
   await settle(page);
 
   const seen = (loc: Locator) => loc.locator('visible=true').first();
-  const choose = async (name: string) => {
+  const pick = async (name: string) => {
     const option = seen(page.getByRole('radio', { name }));
     await centre(page, option);
     await tap(page, option);
@@ -193,8 +193,7 @@ test('capture 12b-test-ballots', async ({ page }) => {
     // frozen frame sits under that shot's narration rather than the next one's.
     await shot('send', async () => {
       await page.waitForTimeout(900);
-      await tap(page, select);
-      await select.selectOption(ELECTION);
+      await choose(page, select, ELECTION);
       await page.waitForTimeout(600);
       await tap(page, seen(page.getByRole('button', { name: 'Send Test Ballot' })));
       await seen(page.getByText('Test ballot sent to your email')).waitFor();
@@ -208,8 +207,8 @@ test('capture 12b-test-ballots', async ({ page }) => {
     });
     await shot('vote', async () => {
       await page.waitForTimeout(2200);
-      await choose('Sam Ortiz');
-      await choose('Priya Natarajan');
+      await pick('Sam Ortiz');
+      await pick('Priya Natarajan');
       const submit = seen(page.getByRole('button', { name: 'Submit Ballot' }));
       await centre(page, submit);
       await tap(page, submit);

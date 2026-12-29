@@ -1,5 +1,283 @@
 # Screenshot currency
 
+## Queued by the tabbed Edit Member page _(2026-12-28)_
+
+**Replace** `01-07-admin-member-edit`: the page now shows one section at a time
+under six tabs. `01-36-membership-number-field`, `01-58-member-class-status` and
+`08-200-admin-page-header` show the same fields and header in a wider, three
+column layout. The manifest already opens the right tab for each.
+
+## Queued by the December 27 – 28 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-27--28-2026).
+Nothing was captured by this pass. Each Replace image was opened and compared
+with the code. The queues below are still open as well.
+
+**Replace (18 images)**
+
+| Guide | Image | What is out of date |
+| --- | --- | --- |
+| 05 | `05-97-needs-attention-pending-return`, `05-132-departure-clearance-needs-attention` | **Take these first.** The captions describe the Quartermaster's Desk; the pictures still show **Waiting for action** on Inventory Administration |
+| 05 | `05-11-allowances`, `05-12-new-allowance-modal`, `05-27-equipment-kit-modal`, `05-31-equipment-kits` | Now under **Quartermaster → Kits & Limits** |
+| 05 | `05-45-impact-planner`, `05-59-impact-planner-results`, `05-71-impact-planner-replacement` | The same |
+| 05 | `05-68-equipment-request-states` | Now under **Quartermaster → Requests & Returns** |
+| 05 | `05-14-reorder-requests` | Now under **Catalog**; the Issuance & Members and Requests & Approvals areas are gone |
+| 05 | `05-54-admin-hub-assign`, `05-60-admin-hub-groups` | The same two areas, and the old header |
+| 00 | `00-16-sidebar-admin`, `00-26-sidebar-officer-operations` | No **Quartermaster** in the Administration menu |
+| 01 | `01-07-admin-member-edit` | No photo, notification, Account Status, Service History, Reports To or Qualifications controls |
+| 01 | `01-49-anonymize-member` | **Kept** does not list the donor record |
+| 02 | `02-101-expired-enrollment-reopen` | Says the new deadline is optional; it is required |
+
+**Create (7)**
+
+| Guide | Screen |
+| --- | --- |
+| 05 | The Quartermaster's **Desk** with a name typed, one match showing **Hand out** and **Take back**, and the Asking for gear and Coming back lists filled |
+| 14 | **Past meetings** with several meetings waiting |
+| 14 | **Check attendance** after pasting names, with one under **Names to check** |
+| 14 | The yellow notice on the Elections list, with **Confirm past meetings** |
+| 08 | **Settings → Email** as an officer who is not the IT Manager: the platform shown but locked |
+| 03 | A pending driver exception as the chief who raised it: **Withdraw request** and no **Approve** |
+| 10 | **Open the notification?** on a phone, over a half-filled form |
+
+Use invented members and names.
+
+**Check (1):** `03-630-driver-exception-request-apparatus` (browser frame and the
+old Scheduling Administration header).
+
+The 08 row in the queue below for Public Website settings with **Fire station**
+chosen is now the **Look** tab. `08-131`, `08-133`, `08-142` and `08-179` were
+retaken by #5885 and are current.
+
+## Queued by the one-screen Member Gear page _(2026-12-28)_
+
+**Replace** `05-24-member-inventory`: the page is now the member list beside one
+member's gear. Open a member who has a loan, assigned gear and saved sizes.
+`05-46-size-preferences`, `05-57-assign-scan-modal`, `05-58-return-items-modal`,
+`05-138-scan-tap-nfc` and `05-139-scan-member-id-tap-card` show the same windows
+as before with the old page behind them.
+
+## Queued by the December 26 – 27 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-26--27-2026).
+Nothing was captured by this pass. Each Replace image was opened and compared
+with the code. The two queues below are still open as well; in the December
+25 – 26 one, **Your work** is now on **My Department**, not **Personal** (#5826),
+and its rows were corrected.
+
+**Replace (9 images)**
+
+| Guide | Image | What is out of date |
+| --- | --- | --- |
+| 01 | `01-01-member-directory`, `01-114-roster-former-tile` | No page buttons and **Per page** above the list |
+| 01 | `01-02-member-profile` | **Membership** shows class and status on two lines; they are now one, **Member type** |
+| 17 | `17-03-profile-as-officer` | **Member type** leaves out the class; it now reads like "Operational · Active member" |
+| 17 | `17-04-profile-as-member`, `17-05-dropped-member-anonymize` | Class and status on two lines. Change the caption of `17-05` with it: it names the two old lines |
+| 02 (knowledge tests) | `02-258-knowledge-test-settings` | No **Leaving the test** setting |
+| 02 (knowledge tests) | `02-158-knowledge-scenario` | The question sits across the top edge of its box; missed by the last pass |
+| 08 | `08-136-public-website-news-list` | No **Add photo** on each post |
+
+`02-262-knowledge-test-phone` is already queued below. Retake it with the app's
+menus hidden, which is how an open test now looks.
+
+**Create (9)**
+
+| Guide | Screen |
+| --- | --- |
+| 02 (knowledge tests) | The **Before you start** window, with the box ticked |
+| 02 (knowledge tests) | **You left the test**, after leaving once |
+| 02 (knowledge tests) | **Questions & results** with the **Left the test** column, one member having left twice |
+| 10 | The **No signal** screen on a phone |
+| 08 | Public Website settings with **Fire station** chosen: the engine drawing, color sets and **Name on the cab** |
+| 08 | The public home page in the **Fire station** look, with no photos |
+| 08 | The **Add photo** window with a picture chosen and described |
+| 04 | Event settings, **Attendance → Meeting waivers** |
+| 01 | Editing **Service History**, the first row saying it is also the hire date |
+
+Use invented members, and photos nobody can be recognized in. Leaving a test in a
+capture counts: use a test made for the purpose.
+
+**Check (2):** `01-79-roster-time-in-seat` and `01-75-member-roster-tablet`
+(page buttons above the list).
+
+## Queued by the shorter administration header _(2026-12-26)_
+
+**Every picture of an administration page's header is out of date.** The
+headline numbers are one line under the title, the needs attention list opens
+from a red button, areas and pages are two rows of tabs with a line describing
+the open one, and the **ADMINISTRATION** label is gone. Events and Training
+Administration no longer show their sections strip.
+
+**Replace first**, because the text beside them describes the new layout:
+`01-22`, `03-48`, `03-51`, `04-121`, `05-25`,
+`08-90`, `08-91`, `08-200`, `11-01`, `18-02`, `20-16`. `02-201` showed the Training
+strip above the hub and was removed.
+
+## Queued by the December 25 – 26 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-25--26-2026).
+Nothing was captured by this pass. Each Replace image was opened and compared
+with the code. The December 23 – 24 queue below is still open as well.
+
+**Replace (38 images)**
+
+| Guide | Image | What is out of date |
+| --- | --- | --- |
+| 00, 08 | `00-04-dashboard-overview`, `00-07-dashboard-panels`, `00-20-member-dashboard`, `00-24-dashboard-my-department`, `00-36-mfa-grace-banner`, `08-76-org-dashboard-without-finance`, `08-87-dashboard-next-30-days` | The **Personal** tab: old red **Needs you** panel and large **Log Training** button |
+| 10 | `10-04-mobile-dashboard`, `10-10-mobile-minimum-text` | The same, on a phone |
+| 00 | `00-32-dashboard-needs-you-sign-off` | **Needs you** is now a plain card with colored icons and edges |
+| 00 | `00-25-dashboard-organization` | **My Department**: shows removed panels, totals, seven staffing tiles and zero-count asset cards |
+| 08 | `08-75-org-dashboard-with-finance`, `08-105-pulse-customize` | Shows the removed **Cash flow**, **Application stages** and **Community engagement** cards |
+| 02 (knowledge tests) | The 19 question pictures, `02-160-knowledge-single-choice` to `02-178-knowledge-file-upload`, and `02-262-knowledge-test-phone` | The question sat across the top edge of its box; it is now inside |
+| 02 | `02-197-evaluation-preview-goal-review-member` | The same, for the **Last year's goals** title |
+| 04 | `04-104-type-role-preset` | The same, for **Roles a Fire Safety Demo usually needs** |
+| 01 | `01-94-history-station-form` | The same, for **Name 1** |
+| 12 | `12-19-zeffy-page` | No **Handled** filter or **Mark as handled** button |
+| 12 | `12-21-zeffy-confirm-dues` | The same, in the page behind the window |
+
+Take `02-160` to `02-178` in one run: they are the same test. The numbers `02-161`
+and `02-165` are each used twice; `02-161-evaluation-goal-review` and
+`02-165-evaluation-goals-list` are different pictures and are not in this list.
+
+**Create (6)**
+
+| Guide | Screen |
+| --- | --- |
+| 00 | **Your work as Captain** on the **My Department** tab, with an **Urgent** row and **Also waiting** |
+| 00 | The same section with **Choose areas** open |
+| 11 | **Payment history** with the **Reverse payment** form open and a reason typed |
+| 11 | **Payment history** with one payment crossed out and marked **Reversed** |
+| 11 | **My Dues** as the member, showing the reversed payment and its reason |
+| 12 | The **Mark as handled** window on a payment that needs review |
+
+Use invented members, and a reason such as "Check returned unpaid".
+
+**Check (5):** `03-60-dashboard-my-shifts` and `03-62-dashboard-signup-positions`
+(the colored bars in the timeline changed), `02-184-dashboard-cant-opens-rsvp`
+(the dashboard behind the window changed), `08-60-dashboard-notification-cards`,
+and `11-21-approvals-admin-view` (it must not list the viewer's own requests).
+
+## December 25 documentation pass: nothing new
+
+No screen changed between `859316c5` and `eee2b8ff`, so this pass adds nothing to
+create or replace. Everything in the December 23 – 24 queue below is still open:
+**11 to replace, 9 to create, 6 to check**.
+
+`04-197-event-form-who-can-see-it` and `08-53-audit-log-expanded` sit beside text
+this pass changed. The text describes behavior, not the screen, so neither needs
+retaking.
+
+## Queued by the December 23 – 24 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-23--24-2026).
+Nothing was captured by this pass. Each Replace image was opened and compared
+with the code. The Check images were not opened.
+
+**Replace (11 images)**
+
+| Guide | Image | What is out of date |
+| --- | --- | --- |
+| 08 | `20-05-members-settings-ranks`, `08-80-members-settings-tiers` | The section row has no **Leaving Members** |
+| 01 | `01-100-suspension-settings` | The same |
+| 08 | `08-88-membership-id-fiscal-year` | The same, and no **Suspension** or **Hours Board** |
+| 01 | `01-51-rejoin-status-dialog` | No line on what happens when the old rank or roles had more access than the officer's |
+| 02 | `02-66-compliance-matrix` | Old filter chip "Non-compliant + at risk only", "biannual" and "1 shifts" |
+| 02 | `02-100-checklist-steps-editor` | Grip handles; the steps now have up and down arrows |
+| 02 | `02-101-expired-enrollment-reopen` | "Verified" on an unfinished item, "1 courses" |
+| 05 | `05-10-bulk-add-items` | Counted lines with no quantity, which are now refused; old hint text |
+| 18 | `18-01-member-storefront` | Cards say **Size**; they now say **Option** |
+
+`11-36-reimbursement-type-dialog` also needs replacing: it was taken before the
+**Training course** field was added (#5799).
+
+**Create**
+
+| Guide | Screen |
+| --- | --- |
+| 04 | Events calendar as an ordinary member, a day open on a **Private meeting** block |
+| 11 | A request marked **Closed: member left**, **Repayment** section with one repayment recorded |
+| 11 | **Screening Invoices**: an open invoice, visits ticked, a difference shown |
+| 02 | Training **Settings & Data → Categories**: an active list, a subcategory and a retired one |
+| 08 | **Settings → Authentication** with Google chosen, "The server is not set up for Google yet" |
+| 08 | **Operational Ranks** with one rank marked **Retired** |
+| 01 | Members settings, **Leaving Members** |
+| 05 | A partly received reorder with **Close short** |
+| 05 | **Bulk Issue** with one member refused |
+
+Optional: guide 06, the inspection dialog with **The corrective actions are
+done**; guide 05, a kit with **Leave this item out** (`05-95-kit-issue-confirm`
+is still right).
+
+**Check:** `02-177-possible-double-credit`, `02-63-print-program`,
+`02-40-member-training-history`, `02-62-print-member-history`,
+`02-124-my-training-upcoming`, and `05-49-variant-stock-matrix` (the cards behind
+the matrix have no variant counts).
+
+## Captured 2026-12-24, later: screens changed by that morning's merges
+
+On `main` at `962571bf`, after #5781, #5782, #5788 and #5793.
+
+- **Replaced:** `00-01-login-page`, `00-21-login-sso-options`,
+  `00-27-login-password-changed`, `04-197-event-form-who-can-see-it`,
+  `04-201-event-template-who-can-see-it`, `11-36-reimbursement-type-dialog`,
+  `12-22-campaign-public-website`, `19-41-my-admin-hours`.
+- **`00-21`** showed Google and Microsoft together. A department uses one
+  provider, so the picture and the text beside it now show one button.
+- **`12-22`** showed a progress bar with the goal hidden, which the app no
+  longer allows.
+- **Checked and unchanged:** `00-23-login-two-factor`,
+  `04-198-event-form-who-can-see-it-read-only`,
+  `11-37-reimbursement-request-blocked`,
+  `11-40-reimbursement-completion-claim`, `11-41-reimbursement-payouts`.
+
+## Captured 2026-12-24: one pass over everything still waiting
+
+Taken after the thirteen combined batches landed, on `main` at `bd516557`.
+Every open Create, Replace and Check row from the December 21 – 23 queues, the
+rotating check-in code, and the December 22 "Waiting on open work" table was
+captured, and each picture was compared with the committed copy and its
+caption. The whole of guide 03 and guide 13 was retaken with them. **No
+placeholder is open in any guide, and those rows are closed.**
+
+- **New (6):** `04-197-event-form-who-can-see-it`, `04-198-event-form-who-can-see-it-read-only`, `04-199-event-form-how-members-attend`, `04-200-event-page-join-the-meeting`, `04-201-event-template-who-can-see-it`, `04-215-check-in-members-dialog`. `04-198` and `04-200` use a
+  served event, because the demo has no restricted or hybrid one.
+- **`07-09` was a picture of the Dashboard.** Its shot opened a route the send
+  log no longer has. It now opens `/notifications?tab=log` and asserts the
+  page's own text, so it has left `landing_assertion_baseline.txt`.
+- **`13-51`** now shows positions chosen from a list and the current cost note.
+- **The setup wizard has twelve steps.** `20-02` is step 4; `20-03`, `20-09` and
+  `20-10` are step 5. `08-116` and `08-117` were checked and have not changed.
+- **The training seat pictures (`03-631` to `03-635`)** show the whole Shift
+  Details window where the seat has moved to the crew board.
+
+**Checked and unchanged:** `04-41-event-create-layout`,
+`06-27-event-room-picker-path`.
+
+**Not retaken:** `03-97-shift-reminder-expanded` (the demo's reminder is no
+longer on the first page of the inbox; the committed image still matches),
+`03-630` (captured by hand in a headed browser), `04-113` (needs map tiles),
+`13-14` and `13-50` (rendered emails).
+
+### Replaced 2026-12-24
+
+| Guide | Count | Images |
+| --- | ---: | --- |
+| 00 | 1 | `00-19-change-password` |
+| 01 | 3 | `01-48-reset-password-rules`, `01-53-id-cards-roster`, `01-75-member-roster-tablet` |
+| 03 | 148 | `03-01-scheduling-tabs`, `03-02-shift-detail-panel`, `03-04-my-shifts`, `03-05-assignment-form`, `03-05-open-shifts`, `03-08-calls-runs-section`, `03-09-log-call-form`, `03-11-swap-requests-tab`, `03-12-shift-templates`, `03-13-shift-patterns`, `03-14-scheduling-reports`, `03-15-scheduling-settings`, `03-16-platoon-management`, `03-22-equipment-check-builder`, `03-24-equipment-check-reports`, `03-25-equipment-checks-tab`, `03-31-shift-edit-times`, `03-32-settings-general-closeout`, `03-33-settings-eligibility`, `03-35-settings-form-sections`, `03-36-settings-apparatus-skills`, `03-37-settings-rating-scale`, `03-38-notifications-assignment`, `03-39-notifications-reminders`, `03-40-settings-position-eligibility`, `03-43-time-off-request-form`, `03-44-month-calendar`, `03-45-finalize-checklist`, `03-46-finalized-badge`, `03-47-settings-desktop`, `03-48-settings-phone`, `03-49-report-card-names`, `03-50-vehicle-preset-picker`, `03-51-admin-subpage-header`, `03-52-apparatus-required-evoc`, `03-53-template-position-required`, `03-54-crew-board-open-slots`, `03-55-staffing-status-cards`, `03-56-bulk-confirm-shifts`, `03-57-shift-assignment-controls`, `03-58-assign-member-form`, `03-59-open-shifts-signup`, `03-59-supply-worklist`, `03-60-dashboard-my-shifts`, `03-60-report-used-sheet`, `03-61-review-queue-batch`, `03-62-dashboard-signup-positions`, `03-62-flagged-queue`, `03-63-batch-report-form`, `03-63-offline-banner`, `03-64-skill-score-buttons`, `03-65-review-modal-full`, `03-66-print-report`, `03-67-swap-request-dialog`, `03-68-inventory-match-dialog`, `03-69-catalog-quick-add`, `03-70-check-form-carryover`, `03-71-set-all-to-par-confirm`, `03-72-check-item-controls`, `03-73-flat-check-form-header`, `03-74-settings-call-count-toggle`, `03-75-closeout-step1-attendance`, `03-76-closeout-step2-calls`, `03-77-closeout-step3-confirm`, `03-78-swap-review-blocked`, `03-79-requests-load-more`, `03-80-submitted-check-phone`, `03-81-closeout-override`, `03-82-call-volume-count-only`, `03-83-call-volume-detailed`, `03-84-platoon-roster-scheduler`, `03-85-platoon-roster-member`, `03-95-apparatus-inventory`, `03-96-lots-aboard-sheet`, `03-98-incomplete-check-warning`, `03-99-checklists-resume`, `03-100-open-shifts-member`, `03-101-call-types-editor`, `03-102-shift-details-modal`, `03-103-shift-details-modal-phone`, `03-104-my-shifts-hours`, `03-105-open-shifts-admin`, `03-106-exchange-swap-dialog`, `03-107-approve-without-qualification`, `03-108-member-outside-shifts`, `03-109-log-outside-shift-dialog`, `03-110-outside-apparatus-settings`, `03-111-member-hours-outside-tables`, `03-112-member-outside-dialog-driver`, `03-113-member-hours-with-outside`, `03-114-check-out-early`, `03-115-requests-nothing-pending`, `03-116-shift-reports-none-yet`, `03-117-reporting-summary`, `03-118-report-card-phone`, `03-119-pattern-generate-nothing-new`, `03-120-history-import-list`, `03-121-history-import-members`, `03-122-member-hours-report-outside`, `03-123-scheduling-setup-guide`, `03-124-empty-week-next-shift`, `03-125-apparatus-inventory-filtered`, `03-126-my-checklists-phone`, `03-127-pattern-weekly-split`, `03-128-pattern-list-glyphs`, `03-129-template-reactivate`, `03-130-pattern-paused`, `03-131-pattern-generate-not-seated`, `03-132-pattern-template-inactive`, `03-133-pattern-form-template-inactive`, `03-134-basic-apparatus-inactive`, `03-135-builder-publish-list`, `03-136-check-form-present`, `03-137-check-form-replacement-date`, `03-138-closeout-own-row-locked`, `03-139-history-import-existing-undo`, `03-140-history-import-units`, `03-141-history-import-rows-overlap`, `03-142-overtime-hours-limit-error`, `03-143-template-saved-except-name`, `03-144-template-discard-changes`, `03-145-my-shifts-past-credited`, `03-146-hours-month-selected`, `03-147-template-delete-confirm`, `03-155-outreach-credit-card`, `03-156-outreach-sheet-details`, `03-157-assign-leave-requested`, `03-158-create-shift-custom-times`, `03-159-signup-on-leave`, `03-160-crew-on-leave-badge`, `03-161-platoon-roster-time-off`, `03-162-shift-details-crew-load-failed`, `03-163-shift-reports-load-failed`, `03-164-settings-reset-confirm`, `03-165-outreach-sheet-event-wording`, `03-167-outside-shifts-awaiting-approval`, `03-168-coverage-report-phone`, `03-169-availability-report-phone`, `03-631-training-seats-section`, `03-632-training-seat-trainer-needed`, `03-633-training-seat-trainer-evaluator`, `03-634-seat-trainers-card`, `03-635-custom-seat-trainer-needed`, `03-636-medical-clearance-card`, `03-637-clearance-override-prompt`, `03-638-crew-clearance-badges`, `03-640-give-up-end-standing-series`, `03-650-cancel-shift-attendance-refused` |
+| 04 | 3 | `04-04-event-qr-code`, `04-38-rolling-recurrence`, `04-97-event-qr-page-guest-code` |
+| 05 | 3 | `05-14-reorder-requests`, `05-32-variant-groups`, `05-140-nfc-tag-register` |
+| 06 | 1 | `06-13-facility-maintenance` |
+| 07 | 11 | `07-05-form-sharing`, `07-08-notification-rules`, `07-09-notification-send-log`, `07-10-create-rule-modal`, `07-28-notification-stack`, `07-29-notification-stack-expanded`, `07-30-rule-equipment-request`, `07-32-member-notification-preferences`, `07-46-rule-edit-dialog`, `07-54-my-notifications-load-failed`, `07-59-notification-rules-phone` |
+| 08 | 2 | `08-34-email-templates`, `08-64-email-footers-tab` |
+| 09 | 1 | `09-04-template-builder` |
+| 10 | 2 | `10-27-phone-nav-bar-setting`, `10-30-expiring-certs-phone` |
+| 11 | 1 | `11-17-approval-step-delete` |
+| 13 | 25 | `13-01-medical-landing`, `13-02-requirements-tab`, `13-03-records-tab`, `13-04-compliance-tab`, `13-05-add-requirement`, `13-06-expiring-screenings`, `13-07-add-record-linkage-notice`, `13-08-delete-requirement-confirm`, `13-09-compliance-by-frequency-waiver`, `13-10-compliance-not-applicable-row`, `13-11-panel-waiver-expired`, `13-12-physicals-page-member`, `13-13-info-page-tab-editor`, `13-15-applicant-physicals-page`, `13-16-dashboard-physicals-link`, `13-17-record-form-time-and-confirm`, `13-22-your-physicals-panel`, `13-42-mark-done-dialog-hours`, `13-43-physicals-page-load-failed`, `13-44-start-from-standard-dialog`, `13-45-member-view-setting`, `13-46-your-physicals-determination-only`, `13-47-your-physicals-full-record`, `13-51-requirement-cost-section`, `13-52-record-visit-cost` |
+| 15 | 7 | `15-05-applicant-actions`, `15-08-election-package`, `15-09-bulk-action-result`, `15-09-convert-modal`, `15-10-pipeline-settings`, `15-14-applicant-drawer-overview`, `15-15-meeting-stage-config` |
+| 18 | 1 | `18-04-my-orders-unpaid` |
+| 20 | 7 | `20-01-onboarding-prepare`, `20-02-onboarding-progress-order`, `20-03-onboarding-rank-ladder`, `20-08-onboarding-member-numbering`, `20-09-onboarding-tier-rights`, `20-10-onboarding-permission-rows`, `20-14-applicant-meeting-stage-hint` |
+
 ## Captured 2026-12-23: Finance Administration, and the last placeholder
 
 #5536 put the finance officer pages inside Finance Administration, and #5537
@@ -21,6 +299,9 @@ guide.**
 
 ## Queued by the December 22 – 23 documentation pass
 
+**Closed 2026-12-24:** every open row below was captured or checked. See
+[the December 24 pass](#captured-2026-12-24-one-pass-over-everything-still-waiting).
+
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-22--23-2026).
 Nothing was captured by this pass. The Replace images were opened and show the
 old screen; the Check rows were not opened. The finance pictures were retaken in
@@ -38,6 +319,24 @@ old screen; the Check rows were not opened. The finance pictures were retaken in
 | 07, 08, 09 | Share Form switch, email footers, skill sheet builder at phone width (#5579) | Check `07-05-form-sharing`, `08-64-email-footers-tab`, `09-04-template-builder` |
 | 11, 18 | Approval chain steps; My Orders with a payment recorded has no **Cancel order** (#5561) | Check `11-17-approval-step-delete`, `18-04-my-orders-unpaid` |
 | 15 | Convert dialog and interview stage (#5568) | Check `15-09-convert-modal` |
+
+## Captured 2026-12-22: `12-09-campaign-detail`
+
+The image was a picture of **Page not found**. Its shot opened
+`/grants/campaigns/<id>`, and there is no campaign detail route: a campaign is a
+card on **Fundraising Campaigns**. The shot now photographs `/grants/campaigns`
+and asserts the page's subtitle, so it has left
+`landing_assertion_baseline.txt`. The id and file name are unchanged.
+
+Taken on a demo department on `main` at `dddaad767b`, with malware scanning on,
+by `capture.mjs --only 12-09` after `seed_demo_data.py`, and checked by eye. It
+shows three campaign cards, each with its progress bar, pencil and bin (#5179),
+**Marked for the public website** with the `/support/…` line (#5083) and
+**Public website** (#4949), so the Check rows for `12-09` in the December 4 – 5,
+9 – 10 and 12 – 13 queues are closed, as is the older "Campaigns page subtitle
+changed" row. The alt text now reads "Fundraising
+campaigns, each card with its goal progress bar", in the guide and in
+`manifest.mjs`. `audit_images.py` reports no new findings.
 
 ## Captured 2026-12-22: the missing screenshots, and the ones the app outgrew
 
@@ -66,6 +365,9 @@ gained `training-knowledge-test`, `apparatus-events-take-seat` and
   `08-65`, `15-42` and `02-230` for doubled rows after a new seed.
 
 ### Waiting on open work
+
+**Closed 2026-12-24:** every open row below was captured or checked. See
+[the December 24 pass](#captured-2026-12-24-one-pass-over-everything-still-waiting).
 
 Retake these once the change named has merged. They were left alone because
 the screen is about to change again.
@@ -119,8 +421,8 @@ has not changed.
 cards use a served response, because a real cover stops the demo administrator
 deciding the requests other shots picture. Their rows in the queues below are closed.
 
-**Still to create:** the **Check In Members** dialog (guide 04). #5603 changes
-its wording, so it waits for that.
+The **Check In Members** dialog (guide 04) waited for #5603 and was captured on
+2026-12-24 as `04-215-check-in-members-dialog`.
 
 The other author notes left in guides 01, 02, 04, 08 and 17 are gone: the
 images they asked for are these, or existed already (`01-49`, `01-53` to
@@ -184,6 +486,9 @@ row are still open.
 
 ## Queued by the December 21 – 22 documentation pass
 
+**Closed 2026-12-24:** every open row below was captured or checked. See
+[the December 24 pass](#captured-2026-12-24-one-pass-over-everything-still-waiting).
+
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-21--22-2026).
 Nothing was captured by this pass. Every Create row has a
 `> **Screenshot needed**` placeholder in its guide. The three images marked
@@ -204,6 +509,9 @@ were not opened.
 | 02 | My Training's upcoming list at phone width: the expiry pill is under the name (#5546); laptop shots are unchanged | Check `10-30-expiring-certs-phone` if it shows that list |
 
 ## Queued by the rotating check-in code (EV2-10, 2026-12-22)
+
+**Closed 2026-12-24:** every open row below was captured or checked. See
+[the December 24 pass](#captured-2026-12-24-one-pass-over-everything-still-waiting).
 
 | Guide | Screen | Action |
 | --- | --- | --- |
@@ -236,9 +544,9 @@ have no screen yet, so no capture is queued for them.
 | 01 | The roster's tiles changed: no Retired tile, **Former** for managers (#5492) | Replaced 2026-12-22: `01-01-member-directory` |
 | 11 | An approvals administrator with a pending cover sees **Cover approvals** above the table (#5494) | Replaced 2026-12-23: `11-21-approvals-admin-view` |
 | 11 | The by-requirement table may show **Not linked to a requirement** (#5443) | Checked 2026-12-22: `11-38-screening-costs-report` |
-| 13 | The requirement form's cost note was reworded 2026-12-22 ("No one is billed from them") | **RESHOOT** `13-51-requirement-cost-section` |
-| 13 | Requirement form: **Applies to Positions** and the position prices are now chosen from the department's positions, not typed (#5518) | Replace `13-05-add-requirement`, `13-51-requirement-cost-section` |
-| 13 | Medical Screening's four sections are described boxes, not underline tabs (#5518) | Replace every capture showing the top of `/medical-screening` |
+| 13 | The requirement form's cost note was reworded 2026-12-22 ("No one is billed from them") | Replaced 2026-12-24: `13-51-requirement-cost-section` |
+| 13 | Requirement form: **Applies to Positions** and the position prices are now chosen from the department's positions, not typed (#5518) | Replaced 2026-12-24: `13-05-add-requirement`, `13-51-requirement-cost-section` |
+| 13 | Medical Screening's four sections are described boxes, not underline tabs (#5518) | Replaced 2026-12-24: every capture showing the top of `/medical-screening` |
 
 ## Queued by the December 18 – 20 documentation pass
 
@@ -557,9 +865,9 @@ collide.
 
 | Guide | Screen | Action |
 | --- | --- | --- |
-| 03 | A future shift's **Training seats** section: **Make this a training shift**, an open **Driver/Operator (training)** seat, the Move form (#5120) | Captured in `03-631-training-seats-section` |
-| 03 | A trainee row with the amber "Driver/Operator trainer needed." note (#5131, #5139) | Captured in `03-632-training-seat-trainer-needed` |
-| 03 | **Driver/Operator trainer:** with a name, and **Make … the evaluator for …'s report** (#5131) | Captured in `03-633-training-seat-trainer-evaluator` |
+| 03 | A future shift's **Training seats** section: **Make this a training shift**, an open **Driver/Operator (training)** seat, the Move form (#5120) | Captured in `03-631-training-seats-section`; **re-capture**, the seats read Driver Trainer and Driving Candidate since 2026-12-22 |
+| 03 | A trainee row with the amber "Driver/Operator trainer needed." note (#5131, #5139) | Captured in `03-632-training-seat-trainer-needed`; **re-capture**, the seats read Driver Trainer and Driving Candidate since 2026-12-22 |
+| 03 | **Driver/Operator trainer:** with a name, and **Make … the evaluator for …'s report** (#5131) | Captured in `03-633-training-seat-trainer-evaluator`; **re-capture**, the seats read Driver Trainer and Driving Candidate since 2026-12-22 |
 | 02 | The three **Monthly training emails** cards on the **Thresholds** tab (#5095) | Captured in `02-203-monthly-training-emails-settings` |
 | 02 | The requirement form's **Tell the chief after this many days out of compliance** field (#5095) | Captured in `02-204-requirement-escalation-limit` |
 | 02 | Waiver decision with **Waivers used** "3 of 3 … (0 left)" and the warning in **Decide** (#5127) | Captured in `02-205-waiver-decision-limit-reached` |
@@ -2367,7 +2675,7 @@ Nothing was captured by this pass.
 | Guide  | Screen                                                                                                       | Action                                                                             |
 | ------ | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
 | 05     | Kit editor with a sized line on **Member's size**; the issue review listing resolved sizes                   | Create; re-check `05-27-equipment-kit-modal.png` and `05-95-kit-issue-confirm.png` |
-| 01     | Members roster with linked names; profile **Status: Active · Change** chip and Change Status dialog          | Re-check `01-29-status-change-modal.png` and the roster shots                      |
+| 01     | Members roster with linked names; profile status badge, **Change status** button and Change Status dialog          | Re-check `01-29-status-change-modal.png` and the roster shots                      |
 | 01     | Remove Member dialog, Permanently Delete tab, with the itemized Records affected list                        | Re-check `01-24-delete-member-modal.png`                                           |
 | 04     | Delete Event dialog with **Delete this and future events in this series**                                    | Replace `04-39-delete-event-series.png`                                            |
 | 02     | Programs list with **Show inactive**, an Inactive badge and **Reactivate**; requirement delete outcome toast | Create                                                                             |
@@ -2910,7 +3218,7 @@ unchanged.
 
 | `06-01-apparatus-list.png` | **CURRENT** 2026-10-17 | The stat tile above the list reads **Maintenance Due** (was "Maint. Due"), and an empty fleet reads "No apparatus have been added yet." Re-shoot the list with the stat tiles in frame — re-shot 2026-10-17 |
 | `06-03-apparatus-detail.png` | **CURRENT** 2026-10-17 | The Overview's dates card is **Expiration Dates** (was "Important Dates"). Re-shoot the Overview tab with that card in frame; check also that the header's **Edit** / **Archive** buttons sit as they now wrap — re-shot 2026-10-17 |
-| `06-05-apparatus-fuel-tab.png` | **CHECK** | The alt text says "calculated efficiency", but the tab calculates no miles per gallon (columns: Date, Fuel Type, Gallons, Price/Gal, Cost, Mileage, Full Tank). The alt text is kept for `manifest.mjs`; confirm the frame shows no efficiency figure |
+| `06-05-apparatus-fuel-tab.png` | **CHECK** | The tab calculates no miles per gallon (columns: Date, Fuel Type, Gallons, Price/Gal, Cost, Mileage, Full Tank). The alt text said "calculated efficiency" until 2026-12-21; it now names those columns, in the handbook and in `manifest.mjs` alike. Confirm the frame shows no efficiency figure |
 | `06-06-apparatus-equipment-tab.png` | **CHECK** | The alt text says "with condition"; the tab shows quantity, location and Required / Mounted / Present badges, with no condition field |
 | `06-09-facilities-dashboard.png` | **CURRENT** 2026-10-17 | The header button reads **Print Labels** (was "Print Page Labels"), and the facility cards size by the grid's own width (`card-grid`, 2026-10-03/04), so a laptop frame with the sidebar open shows fewer, wider cards. An empty dashboard reads "No facilities yet. Select Add Facility to add one." Re-shoot at laptop width — re-shot 2026-10-17 |
 | Facility detail **Files** tab | **REPLACE** | The folder structure is visible, and the audience is different (photos for every facilities role, documents for the sensitive tier only) |
@@ -2943,7 +3251,7 @@ placeholders, image file names and alt text are unchanged.
 | Image                               | Disposition            | Why                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ----------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `11-01-finance-dashboard.png`       | **CURRENT** 2026-10-17 | The header subtitle now reads "Budgets, spending, and requests at a glance"; the Quick Links begin with **Approvals** for a `finance.approve` holder, and the dues link is titled **Dues** ("Track member dues and payments"). Capture as the Treasurer so the Approvals link and the linked Pending Approvals card both show. — re-shot 2026-10-17                                                                               |
-| `11-06-approval-chains.png`         | **CURRENT** 2026-10-17 | The page subtitle now reads "Set who approves purchase requests, expense reports, and check requests", and an expanded chain now carries an **Add step** button, a pencil (**Edit chain**) beside the trash icon in its header, and on each step **Move up** / **Move down**, **Edit step** and **Delete step** controls. Capture one chain expanded with two or three steps, one of them an Email approver. — re-shot 2026-10-17 |
+| `11-06-approval-chains.png`         | **CURRENT** 2026-10-17 | The page subtitle now reads "Set who approves purchase requests, expense reports, check requests and reimbursement requests" (reworded 2026-12-22; the 2026-10-17 shot shows the three-type wording), and an expanded chain now carries an **Add step** button, a pencil (**Edit chain**) beside the trash icon in its header, and on each step **Move up** / **Move down**, **Edit step** and **Delete step** controls. Capture one chain expanded with two or three steps, one of them an Email approver. — re-shot 2026-10-17 |
 | `11-08-create-purchase-request.png` | **CURRENT** 2026-10-17 | The subtitle now reads "Saved as a draft. Submit it for approval from the next page.", the budget field is labelled **Budget** (was Budget Category), the description placeholder reads "What you're buying and why", and the button is **Create Request**. — re-shot 2026-10-17                                                                                                                                                  |
 | `11-12-purchase-request-detail.png` | **CURRENT** 2026-10-17 | The action buttons read **Submit for Approval** / **Cancel Request**, a pending request now shows the yellow "Waiting on … You can approve or deny this step." panel with **Approve** and **Deny** to a `finance.approve` holder, and a draft's timeline reads "Approval steps are added when you submit this request." Capture a pending request as the Treasurer (not the requester). — re-shot 2026-10-17                      |
 | `11-10-create-expense-report.png`   | **CURRENT** 2026-10-17 | The subtitle now reads "Saved as a draft. Submit it for approval from the next page." and the empty line-item list reads "No line items yet. Use “Add Item” to add each expense."; the expense type list is unchanged. — re-shot 2026-10-17                                                                                                                                                                                       |
@@ -4149,7 +4457,7 @@ and this file cannot disagree.
 | Disposition                     | Image                               | What the new frame must show                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **CURRENT** 2026-10-17          | `11-01-finance-dashboard.png`       | The header subtitle now reads "Budgets, spending, and requests at a glance"; the Quick Links begin with **Approvals** for a `finance.approve` holder, and the dues link is titled **Dues** ("Track member dues and payments"). Capture as the Treasurer so the Approvals link and the linked Pending Approvals card both show. — re-shot 2026-10-17                                                                               |
-| **CURRENT** 2026-10-17          | `11-06-approval-chains.png`         | The page subtitle now reads "Set who approves purchase requests, expense reports, and check requests", and an expanded chain now carries an **Add step** button, a pencil (**Edit chain**) beside the trash icon in its header, and on each step **Move up** / **Move down**, **Edit step** and **Delete step** controls. Capture one chain expanded with two or three steps, one of them an Email approver. — re-shot 2026-10-17 |
+| **CURRENT** 2026-10-17          | `11-06-approval-chains.png`         | The page subtitle now reads "Set who approves purchase requests, expense reports, check requests and reimbursement requests" (reworded 2026-12-22; the 2026-10-17 shot shows the three-type wording), and an expanded chain now carries an **Add step** button, a pencil (**Edit chain**) beside the trash icon in its header, and on each step **Move up** / **Move down**, **Edit step** and **Delete step** controls. Capture one chain expanded with two or three steps, one of them an Email approver. — re-shot 2026-10-17 |
 | **CURRENT** 2026-10-17          | —                                   | Finance → Settings → Approval Chains → expand a chain → **Add step**, with Step type **Approval**, Approver type **Email**, an approver email filled in, the **Allow self-approval by email** box and the **Auto-approve under ($)** field visible, and the help text under Approver type readable. — captured 2026-10-17 as `11-18-approval-step-email`                                                                          |
 | **CURRENT** 2026-10-17, in part | —                                   | Finance → Approvals as the Treasurer, with three or four waiting requests of mixed types (purchase request, expense report, check request) showing the Request, Type, Requested by, Amount, Step and Submitted columns and the Approve / Deny buttons on each row. — 2026-10-17: `11-21-approvals-admin-view` pictures the Treasurer's queue; see the batch table at the top for why this placeholder stays open                  |
 | **NEW**                         | —                                   | A purchase request detail page in Pending Approval with no approval chain configured, viewed by the Treasurer: the "No approval chain applies to this request. Approve or deny it here." panel with its Approve and Deny buttons, and the approval timeline reading "This request has no approval steps."                                                                                                                         |
@@ -4618,7 +4926,7 @@ the guides describe:
 | Night-time vehicle extrication drill             | Named, **Accepted**, internal note, a reviewer reply and her answer, one screenshot                                                            |
 | More hands-on SCBA time for probationary members | **Anonymous**, **Under review**, internal note, a reviewer question and the **Anonymous submitter**'s reply, **forwarded to Training Officer** |
 | Station 2 bay door sensor keeps sticking         | Always-anonymous box, **New**, untouched                                                                                                       |
-| A second thermal imaging camera for Ladder 1     | One-way box, named, **New**                                                                                                                    |
+| A second thermal imaging camera for Ladder 4     | One-way box, named, **New**                                                                                                                    |
 
 **Which account to shoot from.** The reviewer is the **Secretary** position, held
 by `okittredge` — the manifest's existing `auth: "secretary"` account — so item

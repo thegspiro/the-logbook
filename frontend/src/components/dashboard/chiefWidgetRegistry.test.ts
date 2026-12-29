@@ -10,4 +10,9 @@ describe('chief widget registry', () => {
   it('permits a leader with one underlying management permission', () => {
     expect(canViewChiefDashboard((permission) => permission === 'notifications.manage')).toBe(true);
   });
+
+  it.each(['members.manage', 'events.manage', 'training.manage'])('opens no tab for %s alone', (held) => {
+    // Their figures were plain totals; what waits on them is in "Your work".
+    expect(canViewChiefDashboard((permission) => permission === held)).toBe(false);
+  });
 });

@@ -1,49 +1,30 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router';
 import type { LucideIcon } from 'lucide-react';
 import { adminHubService } from '../../services/adminHubService';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { useFirstLoadHold } from '../../hooks/useFirstLoadHold';
 import type { AdminHubSummary } from '../../types/adminHub';
-import { attentionCountsForTabs } from './attentionCounts';
 import AdminAttentionQueue from './AdminAttentionQueue';
-import AdminMetricsRow from './AdminMetricsRow';
-import AdminHubCardTabs from './AdminHubCardTabs';
+import AdminMetricsLine from './AdminMetricsLine';
+import AdminStatLine, { type AdminStat } from './AdminStatLine';
 import type { BreadcrumbItem } from '../ux/Breadcrumbs';
 import AdminPageHeader from './AdminPageHeader';
 
 /**
  * The shared administration-page frame.
  *
- * Header, four metrics, "Needs attention" queue, tab bar, body — in that order,
- * in the same place, on every admin page. An officer who works across Members,
- * Training and Inventory learns the page once; what changes module to module is
- * the content of the queue, and that is the only part they have to read
- * carefully.
+ * Title, the headline numbers and attention count on one line, section tabs,
+ * body: in that order, in the same place, on every admin page. An officer who
+ * works across Members, Training and Inventory learns the page once.
  *
- * On a phone the queue moves above the metrics, because it is the only thing
- * worth a phone visit. Both live in one flex column so the swap is a CSS
- * `order`, not a second render path that could drift from the first.
+ * The numbers used to be four tiles and the attention queue a list above the
+ * tabs, which put 500 to 800px between the title and the work. The queue now
+ * opens from the count (owner decision, 2026-12-26).
  *
- * A caller supplies its own tab bar through `tabs` (URL-synced by the caller)
- * or `nav` for a module whose navigation is already something else. Neither is
- * required — Inventory's body is a card grid. Tabs given a `description` and an
- * `icon` each are drawn as described cards with attention counts
- * (`AdminHubCardTabs`, which Training's area row also uses); otherwise the
- * standard underline bar.
+ * A caller supplies its section navigation as `nav`: `AdminHubAreaNav` for tabs
+ * of one route, or `AdminHubCardTabs` and `AdminHubLinkRow` in an
+ * `AdminHubNavCard` for pages that are routes.
  */
-
-export interface AdminHubTab<K extends string = string> {
-  id: K;
-  label: string;
-  /**
-   * One line saying what the tab holds. When every tab has one and an `icon`,
-   * the bar is drawn as described cards (`AdminHubCardTabs`) instead of bare
-   * underline tabs, each badged with the attention items that link to it.
-   */
-  description?: string | undefined;
-  icon?: LucideIcon | undefined;
-}
 
 export interface AdminHubAction {
   key: string;
@@ -54,7 +35,7 @@ export interface AdminHubAction {
   busy?: boolean | undefined;
 }
 
-interface AdminHubFrameProps<K extends string> {
+interface AdminHubFrameProps {
   /** Module key the summary endpoint is keyed on. */
   moduleKey: string;
   /**
@@ -67,12 +48,16 @@ interface AdminHubFrameProps<K extends string> {
    * showing an error for a figure the viewer was never entitled to.
    */
   summary?: boolean;
+  /**
+   * Headline figures the caller works out itself, drawn in place of the
+   * summary's. For a hub with no summary of its own on the server; pass
+   * `summary={false}` with it.
+   */
+  stats?: AdminStat[] | undefined;
   title: string;
   description: string;
-  /** Small caps line above the title. */
-  eyebrow?: string;
   /**
-   * Overrides the trail above the eyebrow. Omit and it is generated from the
+   * Overrides the trail above the title. Omit and it is generated from the
    * URL, which is what every hub wants: a hub's own path names its module and
    * itself, and `breadcrumbRoutes.ts` supplies the labels and decides which
    * crumbs this viewer may follow.
@@ -92,10 +77,7 @@ interface AdminHubFrameProps<K extends string> {
    */
   headerAside?: React.ReactNode;
 
-  tabs?: AdminHubTab<K>[] | undefined;
-  activeTab?: K | undefined;
-  onTabChange?: ((tab: K) => void) | undefined;
-  /** Replaces the standard tab bar for a module with its own navigation. */
+  /** The hub's section navigation, drawn in an `AdminHubNavCard`. */
   nav?: React.ReactNode;
   /**
    * The caller's `nav` cannot be drawn yet — Inventory and Scheduling build
@@ -118,9 +100,6 @@ interface AdminHubFrameProps<K extends string> {
    */
   onSummaryChange?: ((summary: AdminHubSummary | null) => void) | undefined;
 
-  /** A module's section strip, drawn between the trail and the title. */
-  sectionNav?: React.ReactNode;
-
   /**
    * Print the body alone. For a page whose body is a document an officer
    * prints, such as a board report, where the hub's title, metrics and queue
@@ -131,43 +110,37 @@ interface AdminHubFrameProps<K extends string> {
   children: React.ReactNode;
 }
 
-export function AdminHubFrame<K extends string>({
+export function AdminHubFrame({
   moduleKey,
   summary: wantsSummary = true,
+  stats,
   title,
   description,
-  eyebrow = 'Administration',
   breadcrumbs,
   actions = [],
   primaryAction,
   headerAside,
-  tabs,
-  activeTab,
-  onTabChange,
   nav,
   navPending = false,
   refreshToken,
   showAttentionQueue = true,
   onSummaryChange,
-  sectionNav,
   printBodyOnly = false,
   children,
-}: AdminHubFrameProps<K>) {
+}: AdminHubFrameProps) {
   const [summary, setSummary] = useState<AdminHubSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  // The attention queue exists only when the summary carries items, so until
-  // the first summary settles nothing can know whether it will take ~290px
-  // above the tabs and the body, and drawn in the meantime they were pushed
-  // down when it arrived, on every hub route. A nav the caller cannot build
-  // yet is the same. The body is a card row that scrolls its selected card into
-  // view on mount, which is why this hides with `visibility`: see
+  // The numbers line can wrap to a second row once its figures and attention
+  // button arrive, and a nav the caller cannot build yet takes its rows then,
+  // so what sits below waits for the first summary rather than being pushed
+  // down by it. This hides with `visibility`, not by leaving the body out: see
   // useFirstLoadHold. The wrappers are ordinary boxes, not `display: contents`:
   // a hub card in a box-less wrapper stopped taking clicks in WebKit (the
   // Mobile Safari job), with or without the hold.
   const [summaryPending, setSummaryPending] = useState(wantsSummary && showAttentionQueue);
   const held = useFirstLoadHold(summaryPending || navPending);
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [queueOpen, setQueueOpen] = useState(false);
   // Held in a ref so a caller passing an inline callback does not re-run the
   // fetch on every render.
   const onSummaryChangeRef = useRef(onSummaryChange);
@@ -207,52 +180,38 @@ export function AdminHubFrame<K extends string>({
     // refreshToken is a deliberate re-run trigger, not a value load() reads.
   }, [load, refreshToken]);
 
-  // On a phone the tab strip scrolls sideways, and a deep link such as
-  // `?tab=settings` landed with the active tab — Settings is always last —
-  // scrolled out of sight, so nothing on screen said which tab was open. Only
-  // the strip's own scrollLeft moves: `scrollIntoView` would also scroll the
-  // page vertically, jumping past the header and metrics on first load.
-  useEffect(() => {
-    if (!activeTab) return;
-    const tab = tabRefs.current[activeTab];
-    const strip = tab?.parentElement;
-    if (!tab || !strip) return;
-    const tabRect = tab.getBoundingClientRect();
-    const stripRect = strip.getBoundingClientRect();
-    if (tabRect.left >= stripRect.left && tabRect.right <= stripRect.right) return;
-    strip.scrollLeft += tabRect.left - stripRect.left - (stripRect.width - tabRect.width) / 2;
-  }, [activeTab]);
+  const attention = showAttentionQueue ? (summary?.attention ?? []) : [];
+  const queueCount = attention.length;
+  const queueId = `admin-hub-${moduleKey}-attention`;
 
-  const { pathname } = useLocation();
-  const idPrefix = `admin-hub-${moduleKey}`;
-  // Cards only when every tab is described: a half-described bar would be a
-  // mix of two designs, so a hub opts in completely or not at all.
-  const attentionCounts = attentionCountsForTabs(summary?.attention ?? [], pathname);
-  const describedTabs = (tabs ?? []).flatMap(({ id, label, description, icon }) =>
-    description && icon ? [{ id, label, description, icon, count: attentionCounts[id] }] : []
+  // The metrics take the description's line. A viewer with none -- a finance
+  // officer without the manage grant, or a summary that failed -- reads the
+  // description there instead.
+  const underTitle = stats ? (
+    <AdminStatLine stats={stats} label={`${title} figures`} />
+  ) : loading && summary === null ? (
+    <div className="shimmer-skeleton h-6 w-80 max-w-full rounded" aria-hidden="true" />
+  ) : summary && ((summary.metrics ?? []).length > 0 || queueCount > 0) ? (
+    <AdminMetricsLine
+      metrics={summary.metrics ?? []}
+      queueCount={queueCount}
+      queueOpen={queueOpen}
+      onToggleQueue={() => setQueueOpen((open) => !open)}
+      queueId={queueId}
+    />
+  ) : (
+    <>
+      {description}
+      {error && !loading && (
+        <p className="mt-1 text-xs" role="status">
+          {error}{' '}
+          <button type="button" onClick={() => void load()} className="text-theme-accent-red font-semibold underline">
+            Try again
+          </button>
+        </p>
+      )}
+    </>
   );
-  // A single card would be a control that does nothing — Inventory and
-  // Scheduling show only Overview to an officer who cannot edit their
-  // metrics — so one described tab draws no nav at all.
-  const cardTabs = tabs && tabs.length > 1 && describedTabs.length === tabs.length ? describedTabs : undefined;
-  const singleDescribedTab = tabs?.length === 1 && describedTabs.length === 1;
-
-  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (!tabs || !activeTab || !onTabChange) return;
-    const ids = tabs.map((tab) => tab.id);
-    const current = ids.indexOf(activeTab);
-    let next: number | undefined;
-    if (event.key === 'ArrowRight') next = (current + 1) % ids.length;
-    if (event.key === 'ArrowLeft') next = (current - 1 + ids.length) % ids.length;
-    if (event.key === 'Home') next = 0;
-    if (event.key === 'End') next = ids.length - 1;
-    if (next === undefined) return;
-    event.preventDefault();
-    const nextId = ids[next];
-    if (nextId === undefined) return;
-    onTabChange(nextId);
-    tabRefs.current[nextId]?.focus();
-  };
 
   return (
     <div>
@@ -263,20 +222,18 @@ export function AdminHubFrame<K extends string>({
           the Events tabs carried the same duplicate and lost it with this. */}
       <div
         data-testid="admin-hub-chrome"
-        className={`mx-auto flex max-w-7xl flex-col gap-5 ${printBodyOnly ? 'print:hidden' : ''}`}
+        className={`mx-auto flex max-w-7xl flex-col gap-3 ${printBodyOnly ? 'print:hidden' : ''}`}
       >
         {/* 0 & 1 — Trail and header, shared with every non-hub admin page
             through AdminPageHeader so the two cannot drift. The trail ends at
-            the PARENT: the eyebrow and the <h1> already name this page, and a
+            the PARENT: the <h1> already names this page, and a
             crumb repeating the <h1> immediately above it is a name announced
             twice to a screen reader. Icon actions and a single red primary;
             never two reds. */}
         <AdminPageHeader
           title={title}
-          description={description}
-          eyebrow={eyebrow}
+          description={underTitle}
           breadcrumbs={breadcrumbs}
-          belowTrail={sectionNav}
           actions={
             actions.length > 0 || primaryAction || headerAside ? (
               <>
@@ -308,112 +265,23 @@ export function AdminHubFrame<K extends string>({
           }
         />
 
-        {/* 2 & 3 — Metrics and queue. Source order is the desktop order; the
-            phone swaps them, because the queue is the only thing worth a phone
-            visit and four metric cards would push it under the fold. */}
-        <div className="flex flex-col gap-4">
-          <AdminMetricsRow
-            metrics={summary?.metrics ?? []}
-            loading={loading && summary === null}
-            // On a phone the queue is drawn above the metrics, so they wait too.
-            className={`order-2 sm:order-1 ${held ? 'max-sm:invisible' : ''}`}
-            queueShown={Boolean(summary) && showAttentionQueue}
-          />
-          {summary && showAttentionQueue && (
-            // `?? []` for the same reason `metrics` above has it, and the
-            // asymmetry was the bug: a summary that arrived without `attention`
-            // is truthy, so the queue rendered and died on `items.length`,
-            // taking the whole page to the ErrorBoundary. The field is required
-            // by the API schema, so this is defence against a shape surprise
-            // rather than a case anyone has seen in production — but the cost of
-            // that surprise was a white screen instead of a missing card.
-            <AdminAttentionQueue items={summary.attention ?? []} moduleLabel={title} className="order-1 sm:order-2" />
-          )}
-          {error && !loading && (
-            <p className="text-theme-text-muted order-1 text-xs sm:order-2" role="status">
-              {error}{' '}
-              <button
-                type="button"
-                onClick={() => void load()}
-                className="text-theme-accent-red font-semibold underline"
-              >
-                Try again
-              </button>
-            </p>
-          )}
-        </div>
+        {queueCount > 0 && queueOpen && (
+          <div id={queueId}>
+            <AdminAttentionQueue items={attention} moduleLabel={title} />
+          </div>
+        )}
 
-        {/* 4 — Tab bar. Underline tabs, red-500 active border, Settings last;
-            scrolls horizontally on a phone rather than wrapping. The attribute
-            declares that scroll as intentional to the mobile overflow check; no
-            tabIndex, because a tablist stays out of the tab order (its tabs use
-            roving tabindex) and the tabs themselves reach the hidden end. */}
         {/* The column's own gap, so the tabs and nav sit as they would without
             it; `empty:hidden` keeps a nav that renders nothing from adding one. */}
         <div data-held={held || undefined} className={`flex flex-col gap-5 empty:hidden ${held ? 'invisible' : ''}`}>
-          {cardTabs && activeTab && onTabChange && (
-            <AdminHubCardTabs<K>
-              tabs={cardTabs}
-              activeTab={activeTab}
-              onTabChange={onTabChange}
-              label={`${title} sections`}
-              idPrefix={idPrefix}
-            />
-          )}
-          {tabs && !cardTabs && !singleDescribedTab && activeTab && onTabChange && (
-            <div className="border-theme-surface-border border-b">
-              <div
-                className="tab-scroll border-b-0"
-                role="tablist"
-                aria-label={`${title} tabs`}
-                data-mobile-scroll-region
-              >
-                {tabs.map((tab) => {
-                  const isActive = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      ref={(node) => {
-                        tabRefs.current[tab.id] = node;
-                      }}
-                      role="tab"
-                      type="button"
-                      aria-selected={isActive}
-                      tabIndex={isActive ? 0 : -1}
-                      onClick={() => onTabChange(tab.id)}
-                      onKeyDown={handleTabKeyDown}
-                      className={`focus:ring-theme-focus-ring touch:py-3 border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors focus:ring-2 focus:outline-hidden ${
-                        isActive
-                          ? 'text-theme-text-primary border-red-500'
-                          : 'text-theme-text-muted hover:text-theme-text-primary hover:border-theme-surface-border border-transparent'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
           {nav}
         </div>
       </div>
 
       {/* 5 — Body. Free: table, form, calendar, card grid — the module's own.
-          Under card tabs it is their tabpanel, so the selected card's
-          aria-controls resolves to it. */}
+          The caller renders its own tabpanels. */}
       <div data-testid="admin-hub-body" data-held={held || undefined} className={held ? 'invisible' : undefined}>
-        {cardTabs && activeTab ? (
-          <div
-            id={`${idPrefix}-panel-${activeTab}`}
-            role="tabpanel"
-            aria-labelledby={`${idPrefix}-tab-${activeTab}-label`}
-          >
-            {children}
-          </div>
-        ) : (
-          children
-        )}
+        {children}
       </div>
     </div>
   );

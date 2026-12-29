@@ -120,7 +120,7 @@ export const ApprovalRoutePreview: React.FC<ApprovalRoutePreviewProps> = ({ enti
                       <span className="font-medium">{step.name}</span>
                       <span className="text-theme-text-secondary">
                         {step.stepType === ApprovalStepType.NOTIFICATION
-                          ? ' — notified, nothing to approve'
+                          ? ' — for information, nothing to approve'
                           : step.autoApproved
                             ? ' — approved automatically at this amount'
                             : ` — waits on ${step.assigneeLabel ?? 'any finance approver'}`}

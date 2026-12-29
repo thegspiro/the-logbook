@@ -1,13 +1,118 @@
-import React from 'react';
-import { Loader2, Shield, Key, Lock, Info, Eye, EyeOff } from 'lucide-react';
-import type { AuthSettings } from '../../types/user';
+import React, { useCallback, useEffect, useState } from 'react';
+import { AlertTriangle, CheckCircle2, Loader2, Shield, Key, Lock, Info } from 'lucide-react';
+import { organizationService } from '../../services/api';
+import type { AuthServerStatus, AuthSettings } from '../../types/user';
+
+/** What the server's .env needs for each provider, as the backend checks it. */
+const SSO_PROVIDERS: Record<keyof AuthServerStatus, { name: string; env: string[] }> = {
+  google: {
+    name: 'Google',
+    env: ['GOOGLE_OAUTH_ENABLED', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI'],
+  },
+  microsoft: {
+    name: 'Microsoft',
+    env: [
+      'AZURE_AD_ENABLED',
+      'AZURE_AD_TENANT_ID',
+      'AZURE_AD_CLIENT_ID',
+      'AZURE_AD_CLIENT_SECRET',
+      'AZURE_AD_REDIRECT_URI',
+    ],
+  },
+  authentik: {
+    name: 'Authentik',
+    env: [
+      'AUTHENTIK_ENABLED',
+      'AUTHENTIK_ISSUER_URL',
+      'AUTHENTIK_CLIENT_ID',
+      'AUTHENTIK_CLIENT_SECRET',
+      'AUTHENTIK_REDIRECT_URI',
+    ],
+  },
+};
+
+const isSsoProvider = (provider: string): provider is keyof AuthServerStatus =>
+  provider === 'google' || provider === 'microsoft' || provider === 'authentik';
+
+const ServerSetupStatus: React.FC<{ provider: keyof AuthServerStatus }> = ({ provider }) => {
+  const [status, setStatus] = useState<AuthServerStatus | 'loading' | 'failed'>('loading');
+
+  const load = useCallback(async () => {
+    setStatus('loading');
+    try {
+      setStatus(await organizationService.getAuthServerStatus());
+    } catch {
+      setStatus('failed');
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const { name, env } = SSO_PROVIDERS[provider];
+
+  if (status === 'loading') {
+    return (
+      <p role="status" className="text-theme-text-muted flex items-center gap-2 text-sm">
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        Checking whether the server is set up for {name}...
+      </p>
+    );
+  }
+
+  if (status === 'failed') {
+    return (
+      <div role="alert" className="alert-danger flex flex-wrap items-center justify-between gap-3 text-sm">
+        <p>Could not check whether the server is set up for {name}.</p>
+        <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (status[provider]) {
+    return (
+      <div role="status" className="alert-success flex items-start gap-3">
+        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+        <div className="text-sm">
+          <p className="font-medium">The server is set up for {name}</p>
+          <p className="mt-1">
+            All of its {name} settings are filled in. They have not been tested with {name}, so try the button on the
+            sign-in page after you save.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div role="status" className="alert-warning flex items-start gap-3">
+      <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+      <div className="min-w-0 text-sm">
+        <p className="font-medium">The server is not set up for {name} yet</p>
+        <p className="mt-1">
+          The server administrator sets these in the server&apos;s .env file, then runs{' '}
+          <code>docker compose up -d</code> to apply them. Until all of them are set, members keep signing in with their
+          passwords and can reset them.
+        </p>
+        <ul className="mt-2 space-y-1">
+          {env.map((key) => (
+            <li key={key}>
+              <code className="break-all">{key}</code>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+};
 
 interface AuthSettingsSectionProps {
   authSettings: AuthSettings;
   onAuthSettingsChange: React.Dispatch<React.SetStateAction<AuthSettings>>;
   savingAuth: boolean;
-  authSecretVisible: boolean;
-  onToggleSecretVisible: () => void;
   onSave: () => void;
 }
 
@@ -15,8 +120,6 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
   authSettings,
   onAuthSettingsChange,
   savingAuth,
-  authSecretVisible,
-  onToggleSecretVisible,
   onSave,
 }) => {
   return (
@@ -67,183 +170,7 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
         </div>
       </div>
 
-      {/* Pitfall 19: these fields are stored but no sign-in reads them. The
-          server's environment holds the credentials it actually uses. */}
-      {authSettings.provider !== 'local' && (
-        <div
-          role="note"
-          className="border-theme-surface-border bg-theme-surface-secondary flex items-start gap-3 rounded-lg border p-4"
-        >
-          <Info className="text-theme-text-secondary mt-0.5 h-5 w-5 shrink-0" />
-          <p className="text-theme-text-secondary text-sm">
-            Set by the server administrator. Single sign-on uses the credentials in the server&apos;s configuration (
-            {authSettings.provider === 'google'
-              ? 'GOOGLE_*'
-              : authSettings.provider === 'microsoft'
-                ? 'AZURE_AD_*'
-                : 'AUTHENTIK_*'}{' '}
-            settings). The fields below are kept for your records and are not used to sign anyone in. Until the server
-            is configured, members keep signing in with their passwords and can reset them.
-          </p>
-        </div>
-      )}
-
-      {/* Google OAuth config */}
-      {authSettings.provider === 'google' && (
-        <div className="border-theme-surface-border space-y-4 border-t pt-4">
-          <p className="text-theme-text-primary text-sm font-medium">Google OAuth Configuration</p>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="auth-google-client-id" className="text-theme-text-muted mb-1 block text-xs">
-                Client ID
-              </label>
-              <input
-                id="auth-google-client-id"
-                type="text"
-                value={authSettings.google_client_id || ''}
-                onChange={(e) => onAuthSettingsChange((s) => ({ ...s, google_client_id: e.target.value }))}
-                placeholder="123456789-abc.apps.googleusercontent.com"
-                className="form-input"
-              />
-            </div>
-            <div>
-              <label htmlFor="auth-google-client-secret" className="text-theme-text-muted mb-1 block text-xs">
-                Client Secret
-              </label>
-              <div className="relative">
-                <input
-                  id="auth-google-client-secret"
-                  type={authSecretVisible ? 'text' : 'password'}
-                  value={authSettings.google_client_secret || ''}
-                  onChange={(e) => onAuthSettingsChange((s) => ({ ...s, google_client_secret: e.target.value }))}
-                  className="form-input pr-12"
-                />
-                <button
-                  type="button"
-                  onClick={onToggleSecretVisible}
-                  aria-label={authSecretVisible ? 'Hide client secret' : 'Show client secret'}
-                  className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone absolute top-1/2 right-0 flex -translate-y-1/2 items-center justify-center px-2"
-                >
-                  {authSecretVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Microsoft Azure AD config */}
-      {authSettings.provider === 'microsoft' && (
-        <div className="border-theme-surface-border space-y-4 border-t pt-4">
-          <p className="text-theme-text-primary text-sm font-medium">Microsoft Azure AD Configuration</p>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="auth-microsoft-tenant-id" className="text-theme-text-muted mb-1 block text-xs">
-                Tenant ID
-              </label>
-              <input
-                id="auth-microsoft-tenant-id"
-                type="text"
-                value={authSettings.microsoft_tenant_id || ''}
-                onChange={(e) => onAuthSettingsChange((s) => ({ ...s, microsoft_tenant_id: e.target.value }))}
-                placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                className="form-input"
-              />
-            </div>
-            <div>
-              <label htmlFor="auth-microsoft-client-id" className="text-theme-text-muted mb-1 block text-xs">
-                Client ID (Application ID)
-              </label>
-              <input
-                id="auth-microsoft-client-id"
-                type="text"
-                value={authSettings.microsoft_client_id || ''}
-                onChange={(e) => onAuthSettingsChange((s) => ({ ...s, microsoft_client_id: e.target.value }))}
-                placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                className="form-input"
-              />
-            </div>
-          </div>
-          <div>
-            <label htmlFor="auth-microsoft-client-secret" className="text-theme-text-muted mb-1 block text-xs">
-              Client Secret
-            </label>
-            <div className="relative sm:w-1/2">
-              <input
-                id="auth-microsoft-client-secret"
-                type={authSecretVisible ? 'text' : 'password'}
-                value={authSettings.microsoft_client_secret || ''}
-                onChange={(e) => onAuthSettingsChange((s) => ({ ...s, microsoft_client_secret: e.target.value }))}
-                className="form-input pr-12"
-              />
-              <button
-                type="button"
-                onClick={onToggleSecretVisible}
-                aria-label={authSecretVisible ? 'Hide client secret' : 'Show client secret'}
-                className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone absolute top-1/2 right-0 flex -translate-y-1/2 items-center justify-center px-2"
-              >
-                {authSecretVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Authentik SSO config */}
-      {authSettings.provider === 'authentik' && (
-        <div className="border-theme-surface-border space-y-4 border-t pt-4">
-          <p className="text-theme-text-primary text-sm font-medium">Authentik SSO Configuration</p>
-          <div>
-            <label htmlFor="auth-authentik-url" className="text-theme-text-muted mb-1 block text-xs">
-              Authentik Server URL
-            </label>
-            <input
-              id="auth-authentik-url"
-              type="text"
-              value={authSettings.authentik_url || ''}
-              onChange={(e) => onAuthSettingsChange((s) => ({ ...s, authentik_url: e.target.value }))}
-              placeholder="https://auth.yourdomain.com"
-              className="form-input sm:w-1/2"
-            />
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="auth-authentik-client-id" className="text-theme-text-muted mb-1 block text-xs">
-                Client ID
-              </label>
-              <input
-                id="auth-authentik-client-id"
-                type="text"
-                value={authSettings.authentik_client_id || ''}
-                onChange={(e) => onAuthSettingsChange((s) => ({ ...s, authentik_client_id: e.target.value }))}
-                className="form-input"
-              />
-            </div>
-            <div>
-              <label htmlFor="auth-authentik-client-secret" className="text-theme-text-muted mb-1 block text-xs">
-                Client Secret
-              </label>
-              <div className="relative">
-                <input
-                  id="auth-authentik-client-secret"
-                  type={authSecretVisible ? 'text' : 'password'}
-                  value={authSettings.authentik_client_secret || ''}
-                  onChange={(e) => onAuthSettingsChange((s) => ({ ...s, authentik_client_secret: e.target.value }))}
-                  className="form-input pr-12"
-                />
-                <button
-                  type="button"
-                  onClick={onToggleSecretVisible}
-                  aria-label={authSecretVisible ? 'Hide client secret' : 'Show client secret'}
-                  className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone absolute top-1/2 right-0 flex -translate-y-1/2 items-center justify-center px-2"
-                >
-                  {authSecretVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {isSsoProvider(authSettings.provider) && <ServerSetupStatus provider={authSettings.provider} />}
 
       {/* Local passwords info */}
       {authSettings.provider === 'local' && (

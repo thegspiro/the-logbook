@@ -15,17 +15,19 @@ from a total loss. Business-continuity alignment context (ISO 22301) lives in
 | `config/`         | `.env.example`, `docker-compose.yml`, and a **sanitized** `.env` template  | Values are stripped — see the warning below                    |
 
 Uploads are read from `/app/uploads` inside the running backend container
-(`intranet-backend`, or `logbook-backend` on Unraid; set `BACKEND_CONTAINER`
-in `.env` for any other name), which reaches the `uploads` volume or the
+(`intranet-backend`, or `logbook-backend` on Unraid; an install with
+`LOGBOOK_CONTAINER_PREFIX` in `.env` uses only its own `<prefix>-backend` and
+`<prefix>-mysql`; set `BACKEND_CONTAINER` for any other name), which reaches the `uploads` volume or the
 Unraid appdata bind mount. On a traditional install with no backend container
-they are read from `uploads/` in the install directory. If neither exists the
+they are read from `/app/uploads` on the host, where the backend keeps them
+there too, or else from `uploads/` in the install directory. If none exists the
 backup still completes, but prints a warning that uploaded files were **not**
 backed up — so run the script while the stack is up. A restore writes the
 files back to the same place.
 
 Destinations: local disk (default `./backups`), S3, Azure Blob, or Google
-Cloud Storage via `--destination`. Old local backups are pruned after
-`BACKUP_RETENTION_DAYS` (default 30).
+Cloud Storage via `--destination`. Old local backups are pruned; see
+[How long backups are kept](#how-long-backups-are-kept).
 
 ```bash
 ./scripts/backup.sh                    # local backup
@@ -39,6 +41,39 @@ Schedule it (02:00 daily shown; align frequency with your RPO, below):
 ```cron
 0 2 * * * /path/to/the-logbook/scripts/backup.sh
 ```
+
+## How long backups are kept
+
+`scripts/backup.sh` and the nightly backup service prune their directory by the
+same rule, after each successful backup:
+
+- **Every backup from the last 30 days** (`BACKUP_RETENTION_DAYS`).
+- **The first backup of each month, for the twelve months before this one**
+  (`BACKUP_RETENTION_MONTHS`, default 12; `0` turns it off). These are for
+  damage that goes unnoticed for longer than 30 days.
+
+The first backup of a month is the earliest one still in the directory, so in
+the month you upgrade it is the oldest backup you have left. Monthly backups
+build up from then on; the ones already pruned do not come back.
+
+Plan for it:
+
+- **Disk space.** Each archive is a full copy of the database and every
+  uploaded file, so allow for up to 12 more of them.
+- **Keys.** Keep any `ENCRYPTION_KEY`, drill key or private key you replace for
+  at least 13 months. An old backup opens only with the keys it was made with.
+- **Member data.** Something deleted from the application stays in the monthly
+  backups for up to 13 months. Lower the number if your records policy is
+  shorter.
+- **Offsite copies** are not pruned by these settings. If your storage has a
+  rule that deletes old files, set it to at least 13 months to keep the monthly
+  backups there too.
+
+Before a month's other backups are deleted, its first one is checked against its
+checksum. A damaged one is passed over for the next, and if none can be confirmed
+all of that month's backups stay and the log says so.
+
+If either setting is not a whole number, nothing is pruned and the log says so.
 
 ## Encrypted backups
 
@@ -70,12 +105,53 @@ compromise, and the only way back if the drill key is lost. **If both are
 lost, every encrypted backup is unrecoverable.** The script asks you to type
 `SAVED` before it keeps anything.
 
+If it stops with **"belongs to another user"** (or, before this check existed,
+`chmod: ... Operation not permitted`), the containers were started before the
+keys existed and Docker created `backup-keys/` as root. Nothing was changed.
+Take ownership of the folder and run the script again:
+
+```bash
+sudo chown "$(id -u):$(id -g)" backup-keys
+./scripts/backup-keygen.sh
+```
+
+The backup container runs as root, so it can still read the keys.
+
+Once the keys are in place the script runs an encrypted backup, which can take
+several minutes. Reload the page when it finishes and the notice is gone
+(`--no-backup` skips this and waits for the nightly run). If the script says it
+could not run one, or you set the keys up before the script did this, run it
+yourself:
+
+```bash
+docker compose exec -e RUN_ONCE=1 backup bash /scripts/backup-sidecar.sh
+```
+
+The notice describes the last backup, so it stays up until one runs with the
+key. If it is still there after that, check that the backup service can see the
+keys:
+
+```bash
+docker compose exec backup ls -l /keys
+```
+
+It should list `backup-drill.key` and `backup-recipient.pem`. If it does not:
+
+- **`backup-keys/` in the install directory is empty too:** the script was not
+  confirmed with `SAVED`, so it kept nothing. Run it again.
+- **The files are in `backup-keys/`:** the service started without that folder.
+  Run `docker compose up -d --force-recreate backup` and check again.
+- **On Unraid,** the service reads only
+  `/mnt/user/appdata/the-logbook/backup-keys`. If you ran the script from a copy
+  of the project in another folder, the keys are in that copy's `backup-keys/`.
+  Copy both files into the folder above and check again.
+
 Options: `--import-certificate FILE` to use a certificate whose private key
 you made elsewhere (recommended if you have an offline machine);
 `--private-key-out FILE` to write the private key to a path outside
 `backup-keys/` instead of printing it; `--drill-key-only` for no certificate
-(not recommended); `--force` to replace keys (archives made with the old keys
-need the old keys).
+(not recommended); `--force` to replace keys. Archives made with the old keys
+need the old keys, so those are kept beside the new ones as `*.old.<date>`.
 
 ### What a backup looks like
 
@@ -115,11 +191,25 @@ conversion off with `BACKUP_ENCRYPT_EXISTING=false`, or run it by hand with
 ./scripts/backup.sh --restore X.tar.gz.enc --private-key /path/to/private.pem
 ./scripts/backup.sh --restore X.tar.gz.enc --drill-key /path/to/backup-drill.key
 
-# Prove an archive restores without touching production:
-./scripts/verify_backup.sh X.tar.gz.enc --private-key /path/to/private.pem
+# Prove an archive in ./backups restores without touching production. This
+# runs in the backup service's image, with a private MySQL server of its own:
+docker compose run --rm --no-deps --entrypoint bash \
+  -v "$PWD/backups:/check:ro" -v /path/to/private.pem:/private.pem:ro \
+  backup /scripts/verify_backup.sh /check/X.tar.gz.enc --private-key /private.pem
 ```
 
-Plaintext archives restore as before.
+`scripts/verify_backup.sh` can also be run on the host, but there it needs the
+`mysql` client, a MySQL server it can reach (`DB_HOST`, `DB_PORT`) and
+`MYSQL_ROOT_PASSWORD`. A Docker install does not publish its MySQL port, so use
+the command above.
+
+**Uploaded files go to the backend container's volume**, so that container has
+to exist, running or not. If it does not, as after `docker compose down`, the
+restore stops before changing anything. Create it without starting it with
+`docker compose create backend`, then restore again.
+
+Plaintext archives restore as before. A restore first drops every table now in
+the database, including any that a newer release added after the backup.
 
 ### Offsite copies
 
@@ -226,7 +316,7 @@ Production deployments don't need the host cron: `docker-compose.prod.yml`
 includes a `backup` service (`scripts/backup-sidecar.sh`) that runs nightly
 at `BACKUP_TIME` (default 02:00 UTC), writing restore-compatible archives of
 the database, uploads, and audit archives to the `backups` volume, pruning
-after `BACKUP_RETENTION_DAYS`.
+old ones as described in [How long backups are kept](#how-long-backups-are-kept).
 
 **It also drills itself:** every `VERIFY_EVERY_N_BACKUPS` runs (default 7),
 `scripts/verify_backup.sh` decrypts the archive with the drill key, loads the
@@ -400,7 +490,8 @@ recovering them.
 <!-- /video -->
 
 - [ ] Nightly cron installed and writing to an **offsite** destination
-- [ ] `BACKUP_RETENTION_DAYS` set to your retention policy (≥30 recommended)
+- [ ] `BACKUP_RETENTION_DAYS` set to your retention policy (≥30 recommended),
+      and `BACKUP_RETENTION_MONTHS` (default 12) for the monthly backups
 - [ ] Backup keys created (`scripts/backup-keygen.sh`), the private key and a
       copy of `backup-drill.key` stored away from the server
 - [ ] Secrets (`ENCRYPTION_KEY`, `ENCRYPTION_SALT`, `SECRET_KEY`, DB/Redis

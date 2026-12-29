@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HY",
+  "title": "A Business Donor Needs No Contact Name",
+  "callout": "Donors → Add Donor → Donor Type",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "When a business gives to the department, there may be no person to name. Open the Donors page, and tap Add Donor.",
+      "caption": "Donors → Add Donor"
+    },
+    {
+      "id": "individual",
+      "say": "The type of donor starts at Individual, and an individual needs a first and last name. Both are marked required.",
+      "caption": "Individual: First Name * · Last Name *"
+    },
+    {
+      "id": "business",
+      "say": "Change the type of donor to Business. The names become an optional contact, and an Organization Name box appears.",
+      "caption": "Business: Organization Name · contact optional"
+    },
+    {
+      "id": "empty",
+      "say": "Save with nothing filled in, and the form asks for the organization's name, or the first and last name of a contact.",
+      "caption": "The organization's name, or a contact's full name"
+    },
+    {
+      "id": "fill",
+      "say": "Enter the organization's name, and leave the contact empty. Foundation, Government and Other work the same way.",
+      "caption": "Foundation · Government · Other: the same"
+    },
+    {
+      "id": "saved",
+      "say": "At the foot of the form, tap Save Donor. The new donor is listed by its organization name, sorted among the surnames.",
+      "caption": "Listed by its organization name"
+    }
+  ]
+}

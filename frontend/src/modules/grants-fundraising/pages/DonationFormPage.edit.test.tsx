@@ -43,6 +43,7 @@ vi.mock('../services/api', () => ({
   },
 }));
 
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import DonationFormPage from './DonationFormPage';
 import DonationsPage from './DonationsPage';
 
@@ -79,10 +80,12 @@ const DONATION = {
 const renderAt = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/grants/donations" element={<DonationsPage />} />
-        <Route path="/grants/donations/:donationId/edit" element={<DonationFormPage />} />
-      </Routes>
+      <ConfirmProvider>
+        <Routes>
+          <Route path="/grants/donations" element={<DonationsPage />} />
+          <Route path="/grants/donations/:donationId/edit" element={<DonationFormPage />} />
+        </Routes>
+      </ConfirmProvider>
     </MemoryRouter>
   );
 

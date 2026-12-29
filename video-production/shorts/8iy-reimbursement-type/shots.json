@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IY",
+  "title": "Setting Up a Reimbursement Type",
+  "callout": "Finance → Reimbursement Types → Add type",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Members can ask the department to pay for a course. From Finance, open Reimbursement Types, and tap Add type.",
+      "caption": "Finance → Reimbursement Types → Add type"
+    },
+    {
+      "id": "name",
+      "say": "Name the type, say what it covers, and choose the budget category it is paid from.",
+      "caption": "Name, What it covers, Budget category"
+    },
+    {
+      "id": "costs",
+      "say": "Add cost lines for Tuition and Books. Tick Required on Tuition, so every request prices it.",
+      "caption": "Cost lines: Tuition (required), Books"
+    },
+    {
+      "id": "questions",
+      "say": "Then the completion questions: Passed the course, yes or no, and Certificate date, a date that needs proof.",
+      "caption": "Completion questions"
+    },
+    {
+      "id": "deadline",
+      "say": "Members get sixty days after the course ends to send the completion claim.",
+      "caption": "Completion deadline: 60 days"
+    },
+    {
+      "id": "payout",
+      "say": "In the payout plan, pay half to the vendor once approved, and half to the member once completion is verified. The shares must add up to one hundred percent.",
+      "caption": "Payout plan: 50% + 50%"
+    },
+    {
+      "id": "save",
+      "say": "Tap Add type. The new type is listed with its budget category and its costs.",
+      "caption": "Request type added"
+    }
+  ]
+}

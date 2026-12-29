@@ -55,6 +55,8 @@ test('an officer creates a shift and opens it on the refreshed calendar', async 
       apparatus_id: apparatusId,
       apparatus_unit_number: unit,
       positions,
+      // The server sends the shift's own seats here when the apparatus lists none.
+      apparatus_positions: positions,
       attendee_count: 0,
       call_count: 0,
       is_finalized: false,
@@ -88,6 +90,8 @@ test('an officer creates a shift and opens it on the refreshed calendar', async 
   ]);
   const detail = page.getByRole('dialog', { name: 'Shift Details' });
   await expect(detail.getByText(notes)).toBeVisible();
-  await expect(detail.getByText('No crew assigned yet')).toBeVisible();
+  await expect(detail.getByRole('heading', { name: /^Crew Board/ })).toBeVisible();
+  await expect(detail.getByText('Open position')).toBeVisible();
+  await expect(detail.getByText(/^0 assigned/)).toBeVisible();
   await expect(detail.getByText('No calls logged for this shift.')).toBeVisible();
 });

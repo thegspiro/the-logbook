@@ -54,6 +54,7 @@ from app.models.historical_import import (
 )
 from app.models.meeting import (
     AttendanceRecordedVia,
+    AttendanceReview,
     Meeting,
     MeetingAttendee,
     MeetingStatus,
@@ -88,12 +89,15 @@ from app.services.external_course_mapping import (
     normalize_course_title,
 )
 from app.services.historical_import_undo import meeting_content
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.membership_tier_service import current_stint_start
 from app.services.shift_history_import_service import (
     ShiftHistoryImportService,
     member_mapping_entries,
 )
-from app.utils.csv_reading import readable_csv
+from app.utils.counted import counted
+from app.utils.csv_reading import readable_csv, surplus_values_problem
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_timezone import (
     resolve_scheduling_timezone,
     scheduling_timezone,
@@ -150,6 +154,9 @@ def _read_csv_rows(
     for cells in reader:
         if not any(c.strip() for c in cells):
             continue
+        problem = surplus_values_problem(f"Line {reader.line_num}", cells, len(headers))
+        if problem:
+            raise ValueError(problem)
         rows.append(
             (
                 reader.line_num,
@@ -335,12 +342,16 @@ class HistoricalImportService:
     async def get(
         self, organization_id: str, import_id: str, *, for_update: bool = False
     ) -> HistoricalImport:
+        if for_update:
+            # Before the row: matching sign-ups holds this and then reads every
+            # import's row, so taking them the other way round would deadlock.
+            await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         query = select(HistoricalImport).where(
             HistoricalImport.id == str(import_id),
             HistoricalImport.organization_id == str(organization_id),
         )
         if for_update:
-            query = query.with_for_update()
+            query = query.with_for_update().execution_options(populate_existing=True)
         found: Optional[HistoricalImport] = (
             await self.db.execute(query)
         ).scalar_one_or_none()
@@ -1076,7 +1087,7 @@ class HistoricalImportService:
         if plan.long_rows and confirm_long_rows != plan.long_rows_key:
             changed = " They are not the rows you checked." if confirm_long_rows else ""
             raise HistoricalImportNotReady(
-                f"{len(plan.long_rows)} administrative row(s) hold more than "
+                f"{counted(len(plan.long_rows), 'administrative row holds', 'administrative rows hold')} more than "
                 f"{engine.ADMIN_ROW_CONFIRM_HOURS:,} hours.{changed} Confirm that "
                 "they are correct before importing."
             )
@@ -1109,6 +1120,7 @@ class HistoricalImportService:
                 clock_in_at=span[0],
                 clock_out_at=span[1],
                 duration_minutes=item.minutes,
+                times_assumed=not engine.has_clock_times(item),
                 description=(description or note)[:5000],
                 entry_method=AdminHoursEntryMethod.IMPORT,
                 status=AdminHoursEntryStatus.APPROVED,
@@ -1146,6 +1158,8 @@ class HistoricalImportService:
             "committed_by": str(committed_by),
         }
         record.results = results
+        # These hours may answer sign-ups the roster left unbacked.
+        await ImportedSignupService(self.db).recheck(org_id)
         await self.db.commit()
         logger.info(
             "Historical import {} committed {} admin hours entries for org {}",
@@ -1614,6 +1628,8 @@ class HistoricalImportService:
             "committed_by": str(committed_by),
         }
         record.results = results
+        # These hours may answer sign-ups the roster left unbacked.
+        await ImportedSignupService(self.db).recheck(org_id)
         await self.db.commit()
         logger.info(
             "Historical import {} committed {} training records for org {}",
@@ -1891,6 +1907,8 @@ class HistoricalImportService:
             requires_rsvp=False,
             send_reminders=False,
             created_by=created_by,
+            # One time for both: a later close is then an officer's.
+            created_at=now,
             attendance_finalized_at=now,
             attendance_finalized_by=created_by,
         )
@@ -2345,8 +2363,8 @@ class HistoricalImportService:
 
         One Business Meeting event and its draft meeting record per date, the
         members on its rows present and every other current member whose
-        stint had begun listed absent, so the secretary corrects attendance and
-        grants waivers on the meeting itself. Ledgered per date, so running it
+        stint had begun listed absent. None counts toward voting until a
+        secretary confirms it (``PastMeetingService``). Ledgered per date, so running it
         again creates nothing twice, and a meeting the department deleted is
         not made again behind its back.
         """
@@ -2393,6 +2411,8 @@ class HistoricalImportService:
                 requires_rsvp=False,
                 send_reminders=False,
                 created_by=str(committed_by),
+                # One time for both: a later close is then an officer's.
+                created_at=now,
                 attendance_finalized_at=now,
                 attendance_finalized_by=str(committed_by),
             )
@@ -2407,6 +2427,7 @@ class HistoricalImportService:
                 end_time=span.end_time,
                 event_id=event.id,
                 status=MeetingStatus.DRAFT,
+                attendance_review=AttendanceReview.PENDING,
                 created_by=str(committed_by),
             )
             self.db.add(meeting)

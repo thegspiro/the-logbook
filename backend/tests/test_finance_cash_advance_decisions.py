@@ -33,6 +33,7 @@ from app.core.database import get_db
 from app.models.finance import (
     AdvanceStatement,
     ApprovalEntityType,
+    ApprovalStepType,
     Budget,
     CheckRequest,
     CheckRequestStatus,
@@ -378,6 +379,116 @@ class TestTheRaiserCannotApproveOrIssueIt:
         assert issued.status == CheckRequestStatus.ISSUED
 
 
+class TestTheDetailPageOffersOnlyWhatTheServerAllows:
+    """The check request's page reports what approve and issue would say to
+    the viewer, from the checks those paths run, so the raiser is not offered
+    a button that is refused on press."""
+
+    async def test_the_raiser_is_told_why_and_another_officer_may_approve(
+        self, db_session, dept
+    ):
+        officer_id, raiser = await _officer(
+            db_session, dept["org_id"], ("finance.manage", "finance.approve")
+        )
+        _second, other = await _officer(
+            db_session, dept["org_id"], ("finance.manage", "finance.approve")
+        )
+        cr = await _approved_on_behalf(db_session, dept, officer_id)
+        async with raiser:
+            mine = (await raiser.get(f"/finance/check-requests/{cr.id}")).json()
+        async with other:
+            theirs = (await other.get(f"/finance/check-requests/{cr.id}")).json()
+
+        assert mine["status"] == "pending_approval"
+        assert mine["approveRefusal"].startswith(
+            "You raised this cash advance for the member, so you cannot approve it."
+        )
+        assert theirs["approveRefusal"] is None
+
+    async def test_the_raiser_sees_no_approve_on_its_chain_step(self, db_session, dept):
+        officer_id, raiser = await _officer(
+            db_session, dept["org_id"], ("finance.manage", "finance.approve")
+        )
+        _second, other = await _officer(
+            db_session, dept["org_id"], ("finance.manage", "finance.approve")
+        )
+        await FinanceService(db_session).create_approval_chain(
+            org_id=dept["org_id"],
+            created_by=officer_id,
+            name="Checks",
+            applies_to=ApprovalEntityType.CHECK_REQUEST,
+            is_default=True,
+            steps=[
+                {
+                    "step_order": 1,
+                    "name": "Any approver",
+                    "step_type": ApprovalStepType.APPROVAL,
+                    "approver_type": None,
+                    "approver_value": None,
+                }
+            ],
+        )
+        cr = await _approved_on_behalf(db_session, dept, officer_id)
+        async with raiser:
+            (mine,) = (await raiser.get(f"/finance/check-requests/{cr.id}")).json()[
+                "approvalSteps"
+            ]
+        async with other:
+            (theirs,) = (await other.get(f"/finance/check-requests/{cr.id}")).json()[
+                "approvalSteps"
+            ]
+
+        # Deny stays open to the raiser, as deny_step allows; approve does not.
+        assert mine["canAct"] is True
+        assert "You raised this cash advance" in mine["approveRefusal"]
+        assert theirs["canAct"] is True
+        assert theirs["approveRefusal"] is None
+
+    async def test_only_another_officer_is_offered_the_issue(self, db_session, dept):
+        officer_id, raiser = await _officer(db_session, dept["org_id"])
+        second_id, other = await _officer(db_session, dept["org_id"])
+        cr = await _approved_on_behalf(db_session, dept, officer_id)
+        async with raiser, other:
+            pending = (await other.get(f"/finance/check-requests/{cr.id}")).json()
+            await FinanceService(db_session).manual_approve(
+                ApprovalEntityType.CHECK_REQUEST,
+                cr.id,
+                second_id,
+                org_id=dept["org_id"],
+            )
+            mine = (await raiser.get(f"/finance/check-requests/{cr.id}")).json()
+            theirs = (await other.get(f"/finance/check-requests/{cr.id}")).json()
+
+        assert pending["canIssue"] is False
+        assert mine["status"] == "approved"
+        assert mine["canIssue"] is False
+        assert theirs["canIssue"] is True
+
+    async def test_it_names_who_raised_it_for_whom_before_it_is_issued(
+        self, db_session, dept
+    ):
+        officer_id, raiser = await _officer(db_session, dept["org_id"])
+        (await db_session.get(User, officer_id)).first_name = "Ruth"
+        member = await db_session.get(User, dept["member_id"])
+        member.first_name, member.last_name = "Alice", "Member"
+        await db_session.flush()
+        cr = await FinanceService(db_session).create_check_request(
+            dept["org_id"],
+            dept["member_id"],
+            raised_by=officer_id,
+            fiscal_year_id=dept["fy_id"],
+            is_advance=True,
+            payee_name="Alice Member",
+            amount=Decimal("80.00"),
+        )
+        async with raiser:
+            body = (await raiser.get(f"/finance/check-requests/{cr.id}")).json()
+
+        assert body["status"] == "draft"
+        assert body["raisedByName"] == "Ruth Treasurer"
+        assert body["advanceHolderName"] == "Alice Member"
+
+
 # ============================================
 # 2. Periodic statements
 # ============================================
@@ -639,6 +750,72 @@ class TestStatementEmails:
         assert await statements.send_advance_statements(db_session, org) == 1
         assert await statements.send_advance_statements(db_session, org) == 0
         assert len(mailer.sends) == 1
+
+    async def _unsent(self, db, dept, day) -> AdvanceStatement:
+        row = AdvanceStatement(
+            organization_id=dept["org_id"],
+            advance_id=dept["advance"].id,
+            statement_date=day,
+            due_date=day + timedelta(days=120),
+            outstanding=Decimal("300.00"),
+        )
+        db.add(row)
+        await db.flush()
+        return row
+
+    async def test_an_unsent_statement_states_what_is_owed_when_it_goes_out(
+        self, db_session, dept, mailer
+    ):
+        """Claimed, not delivered, and part returned before the next run."""
+        dept["advance"].advance_return_method = PERIODIC
+        org = await self._org(db_session, dept)
+        row = await self._unsent(
+            db_session,
+            dept,
+            statements.latest_statement_date(
+                date(2026, 3, 10), datetime.now(timezone.utc).date()
+            ),
+        )
+        officer = await _user(db_session, dept["org_id"])
+        service = FinanceService(db_session)
+        await service.record_advance_return(
+            dept["org_id"], dept["advance"].id, officer, Decimal("100.00")
+        )
+
+        assert await statements.send_advance_statements(db_session, org) == 1
+        assert "$200.00" in mailer.sends[0]["subject"]
+        assert row.outstanding == Decimal("200.00")
+
+    async def test_an_unsent_statement_for_a_settled_advance_is_not_sent(
+        self, db_session, dept, mailer
+    ):
+        dept["advance"].advance_return_method = PERIODIC
+        org = await self._org(db_session, dept)
+        await self._unsent(
+            db_session,
+            dept,
+            statements.latest_statement_date(
+                date(2026, 3, 10), datetime.now(timezone.utc).date()
+            ),
+        )
+        officer = await _user(db_session, dept["org_id"])
+        await FinanceService(db_session).record_advance_return(
+            dept["org_id"], dept["advance"].id, officer, Decimal("300.00")
+        )
+
+        assert await statements.send_advance_statements(db_session, org) == 0
+        assert mailer.sends == []
+
+    async def test_an_older_quarters_unsent_statement_is_not_sent_late(
+        self, db_session, dept, mailer
+    ):
+        """The latest quarter's statement lists the same balance."""
+        dept["advance"].advance_return_method = PERIODIC
+        org = await self._org(db_session, dept)
+        await self._unsent(db_session, dept, date(2026, 3, 31))
+
+        assert await statements.send_advance_statements(db_session, org) == 1
+        assert "March 31, 2026" not in mailer.sends[0]["text"]
 
     async def test_fixed_date_and_settled_advances_get_none(
         self, db_session, dept, mailer

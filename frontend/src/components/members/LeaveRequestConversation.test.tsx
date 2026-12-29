@@ -126,6 +126,9 @@ describe('LeaveMemberActions', () => {
       />
     );
 
+    expect(screen.getByLabelText('Your answer')).toHaveAccessibleDescription(
+      'The people deciding your request and officers who manage members can read this. It is never emailed.'
+    );
     await user.type(screen.getByLabelText('Your answer'), 'All of March.');
     await user.click(screen.getByRole('button', { name: 'Send answer' }));
 

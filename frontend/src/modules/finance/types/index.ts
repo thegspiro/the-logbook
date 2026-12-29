@@ -401,6 +401,8 @@ export interface Budget {
   categoryName?: string | null;
   fiscalYearName?: string | null;
   fiscalYearStatus?: FiscalYearStatus | null;
+  /** The year is locked: no amendment or reversal can be made. */
+  fiscalYearLocked?: boolean;
   stationId?: string | null;
   /** The facility name — the same one the request forms label the line with. */
   stationName?: string | null;
@@ -908,12 +910,17 @@ export interface ApprovalStepRecord {
   /**
    * For the viewer, decided by the backend's approver matching: true only on
    * the step the request is waiting on, when the viewer is its named approver.
-   * Separation of duties is not folded in — the approve call still refuses a
-   * requester with its own message.
+   * Deny is then theirs; Approve is too unless `approveRefusal` says otherwise.
    */
   canAct?: boolean;
   /** True only for an approvals admin who is not the named approver: they may act by giving an override reason. */
   requiresOverride?: boolean;
+  /**
+   * Set when approving would refuse the viewer on separation of duties (their
+   * own request, or a cash advance they raised for a member), in the words the
+   * approve call would use. Deny stays open to them.
+   */
+  approveRefusal?: string | null;
 }
 
 export interface PendingApproval {
@@ -934,6 +941,11 @@ export interface PendingApproval {
   canAct: boolean;
   /** The viewer is an approvals admin who is not the named approver, and must give an override reason to act. */
   requiresOverride: boolean;
+  /**
+   * The viewer's own request, or a cash advance they raised. They may not
+   * decide it; it is listed only so an approvals admin can re-send its link.
+   */
+  isOwnRequest?: boolean;
   /** Expense reports: lines submitted after the substantiation deadline; approving must acknowledge them. */
   lateLineCount?: number;
   /** How far it would take its restricted funds past what they have left; null when it fits. */
@@ -1096,7 +1108,8 @@ export interface PurchaseRequest extends FunctionalClassFields, FundFields, Gran
   title: string;
   description?: string | null;
   vendor?: string | null;
-  estimatedAmount: MonetaryAmount;
+  /** Null, with `amountsWithheld`, for a reader who sees the request only as its cover line's owner. */
+  estimatedAmount: MonetaryAmount | null;
   actualAmount?: MonetaryAmount;
   /**
    * Once paid, what was paid less what was approved (negative when under);
@@ -1121,6 +1134,8 @@ export interface PurchaseRequest extends FunctionalClassFields, FundFields, Gran
   firstApprovedBy?: string | null;
   firstApprovedAt?: string | null;
   awaitingSecondApproval?: boolean;
+  /** Detail responses: why approving would refuse the viewer on separation of duties, or null. */
+  approveRefusal?: string | null;
   denialReason?: string;
   orderedAt?: string;
   receivedAt?: string;
@@ -1233,6 +1248,8 @@ export interface ExpenseReport {
   firstApprovedBy?: string | null;
   firstApprovedAt?: string | null;
   awaitingSecondApproval?: boolean;
+  /** Detail responses: why approving would refuse the viewer on separation of duties, or null. */
+  approveRefusal?: string | null;
   denialReason?: string;
   paidAt?: string;
   paymentMethod?: string;
@@ -1260,6 +1277,8 @@ export interface ExpenseReport {
   budgetCommittedAt?: string | null;
   /** How far its lines would take their restricted funds past what they have left, until approved (detail responses only). */
   fundShortfall?: MonetaryAmount | null;
+  /** Whether there is a shortfall, for every viewer; the amount is sent only to a viewer of the fund's figures. */
+  fundOverspent?: boolean;
   /** The purchase request this report claims back. */
   purchaseRequestId?: string | null;
   purchaseRequestNumber?: string | null;
@@ -1296,9 +1315,19 @@ export interface CheckRequest extends FunctionalClassFields, FundFields, GrantFi
   advanceHolderId?: string | undefined;
   /** The finance officer who raised this advance on the member's behalf. */
   raisedBy?: string | null;
+  /** Detail responses, when `raisedBy` is set: the officer's and the member's names. */
+  raisedByName?: string | null;
+  advanceHolderName?: string | null;
+  /**
+   * Detail responses: whether the viewer may issue the check now, decided by
+   * the backend from the rule issue_check enforces (neither its requester nor
+   * the officer who raised it). The receipt rule is `receiptRequired`.
+   */
+  canIssue?: boolean;
   payeeName: string;
   payeeAddress?: string;
-  amount: MonetaryAmount;
+  /** Null, with `amountsWithheld`, for a reader who sees the request only as its cover line's owner. */
+  amount: MonetaryAmount | null;
   memo?: string;
   purpose?: string;
   status: CheckRequestStatus;
@@ -1312,6 +1341,8 @@ export interface CheckRequest extends FunctionalClassFields, FundFields, GrantFi
   firstApprovedBy?: string | null;
   firstApprovedAt?: string | null;
   awaitingSecondApproval?: boolean;
+  /** Detail responses: why approving would refuse the viewer on separation of duties, or null. */
+  approveRefusal?: string | null;
   denialReason?: string;
   checkNumber?: string;
   checkDate?: string;
@@ -1366,11 +1397,22 @@ export interface DuesSchedule {
   updatedAt: string;
 }
 
+/** A period a dues schedule can bill now. */
+export interface DuesPeriod {
+  key: string;
+  label: string;
+  dueDate: string;
+  membersBilled: number;
+  suggested: boolean;
+}
+
 export interface MemberDues {
   id: string;
   organizationId: string;
   duesScheduleId: string;
   userId: string;
+  /** "2027", "2027-H1", "2027-Q2" or "2027-03", by the schedule's frequency. */
+  billingPeriod: string;
   amountDue: MonetaryAmount;
   amountPaid: MonetaryAmount;
   status: DuesStatus;
@@ -1446,6 +1488,10 @@ export interface DuesPayment {
   recordedBy?: string | null;
   /** Who recorded it, by name; null when their account is gone. */
   recordedByName?: string | null;
+  /** Set when a returned or refunded payment was taken back off the dues; it then counts in no total. */
+  reversedAt?: string | null;
+  reversedByName?: string | null;
+  reversalReason?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1456,6 +1502,9 @@ export interface MyDuesPayment {
   amount: MonetaryAmount;
   paymentMethod?: string | null;
   receivedAt: string;
+  /** Set when the payment was returned or refunded; it is not in `amountPaid`. */
+  reversedAt?: string | null;
+  reversalReason?: string | null;
 }
 
 /** One of the signed-in member's own dues records (`GET /finance/my-dues`). */
@@ -1564,8 +1613,11 @@ export interface ExportRunPayload {
   dateRangeEnd: string;
   /** Send again payments an earlier export already carried. */
   includeExported: boolean;
-  /** Send them even where their file was confirmed as imported (otherwise a 409, `LB-FIN-001`). */
-  confirmReimport?: boolean;
+  /**
+   * Files confirmed as imported whose entries were deleted in QuickBooks since. Payments any other imported
+   * file holds are refused with a 409, `LB-FIN-001`, whose detail names those files in `exportIds`.
+   */
+  deletedExportIds?: string[];
 }
 
 export interface ExportReadiness {
@@ -1783,7 +1835,6 @@ export interface FinanceDashboard {
   pendingCheckRequests: number;
   pendingReimbursementRequests: number;
   duesCollectionRate: number;
-  recentTransactions: Record<string, unknown>[];
 }
 
 // =============================================================================
@@ -1986,6 +2037,8 @@ export interface FundFields {
   fundName?: string | null;
   /** How far it would take its fund past what it has left, until approved; null when it fits (detail responses). */
   fundShortfall?: MonetaryAmount | null;
+  /** Whether there is a shortfall, for every viewer; the amount is sent only to a viewer of the fund's figures. */
+  fundOverspent?: boolean;
 }
 
 /** `GET /finance/funds`: an active restricted fund a payment may be charged to. */
@@ -1993,7 +2046,8 @@ export interface FundOption {
   campaignId: string;
   name: string;
   purpose?: string | null;
-  available: MonetaryAmount;
+  /** Null for a viewer who may not read the fund's figures; the form asks `fundService.isShort` instead. */
+  available: MonetaryAmount | null;
 }
 
 /** A grant budget line a payment may be charged to (`GET /finance/grant-lines`): its name only. */
@@ -2053,6 +2107,11 @@ export interface GrantCoverFields {
   coverPortion?: MonetaryAmount | null;
   /** The cover line owner's decision; detail responses only. */
   coverApproval?: CoverApproval | null;
+  /**
+   * Detail responses: true when the viewer reads the request only as its
+   * cover line's owner, so every amount and the receipt are withheld.
+   */
+  amountsWithheld?: boolean;
 }
 
 /** The cover line owner's decision (`GET /finance/cover-approvals/pending`, and on a request's detail). */
@@ -2068,7 +2127,9 @@ export interface CoverApproval {
   overridden: boolean;
   /**
    * What the owner is asked to fund; the pending list only. The document's
-   * own amount, never the grant/cover split.
+   * own amount only for a viewer who may read grant figures (otherwise null:
+   * it less the cover share their line later shows is what the grant had
+   * left), never the grant/cover split.
    */
   entityTitle?: string | null;
   entityNumber?: string | null;
@@ -2373,6 +2434,8 @@ export const ReimbursementRequestStatus = {
   PAID: 'paid',
   /** No completion claim was sent by the deadline; its hold is released. */
   EXPIRED: 'expired',
+  /** The member left during the service commitment; unpaid stages are dropped. */
+  MEMBER_LEFT: 'member_left',
 } as const;
 export type ReimbursementRequestStatus = (typeof ReimbursementRequestStatus)[keyof typeof ReimbursementRequestStatus];
 
@@ -2384,6 +2447,7 @@ export const REIMBURSEMENT_REQUEST_STATUS_COLORS: Record<string, string> = {
   cancelled: 'bg-gray-200 text-gray-700 dark:bg-gray-500/20 dark:text-gray-300',
   paid: 'bg-blue-100 text-blue-900 dark:bg-blue-500/20 dark:text-blue-300',
   expired: 'bg-orange-100 text-orange-900 dark:bg-orange-500/20 dark:text-orange-300',
+  member_left: 'bg-orange-100 text-orange-900 dark:bg-orange-500/20 dark:text-orange-300',
 };
 
 export const REIMBURSEMENT_REQUEST_STATUS_LABELS: Record<string, string> = {
@@ -2394,6 +2458,7 @@ export const REIMBURSEMENT_REQUEST_STATUS_LABELS: Record<string, string> = {
   cancelled: 'Cancelled',
   paid: 'Paid',
   expired: 'Lapsed',
+  member_left: 'Closed: member left',
 };
 
 export const ReimbursementGateMode = {
@@ -2567,6 +2632,76 @@ export interface ReimbursementGatesPayload {
   maxRequestsPerYear?: ReimbursementGate<number> | null;
 }
 
+/** Where a service commitment's months count from. */
+export type ReimbursementCommitmentStart = 'last_payout' | 'course_end' | 'certification';
+
+/**
+ * What a member who leaves during the months repays of what was paid: all
+ * of it, the share for the whole months left, or the percent of the tier
+ * they left in. Leaving before the months start repays everything paid.
+ */
+export type ReimbursementRepaymentRule = 'full' | 'prorated' | 'tiers';
+
+/** Leaving before the end of month `through_month` repays `percent`. */
+export interface ReimbursementStoredRepaymentTier {
+  through_month: number;
+  percent: number | string;
+}
+
+export interface ReimbursementRepaymentTierPayload {
+  throughMonth: number;
+  percent: string;
+}
+
+/** A type's service commitment as stored (snake_case), and as a request keeps it. */
+export interface ReimbursementStoredCommitment {
+  months: number;
+  starts_from: ReimbursementCommitmentStart;
+  /** The date question whose answer starts it; with `certification` only. */
+  start_question?: string | null;
+  /** The words the member agrees to. */
+  text: string;
+  /** Absent on terms agreed before repayment rules existed: read as `full`. */
+  repayment?: ReimbursementRepaymentRule;
+  tiers?: ReimbursementStoredRepaymentTier[] | null;
+}
+
+/** A service commitment as a type is saved. */
+export interface ReimbursementCommitmentPayload {
+  months: number;
+  startsFrom: ReimbursementCommitmentStart;
+  startQuestion?: string | null;
+  text: string;
+  repayment: ReimbursementRepaymentRule;
+  tiers: ReimbursementRepaymentTierPayload[] | null;
+}
+
+/** A line of what a member who left has settled. */
+export interface ReimbursementRepayment {
+  id: string;
+  /** `repaid`: money back; `waived`: the rest written off, with a reason. */
+  kind: 'repaid' | 'waived';
+  amount: MonetaryAmount;
+  receivedOn?: string | null;
+  method?: string | null;
+  reference?: string | null;
+  note?: string | null;
+  recordedBy?: string | null;
+  createdAt: string;
+}
+
+/** `POST /finance/reimbursement-requests/{id}/repayments`. */
+export interface ReimbursementRepaymentPayload {
+  kind: 'repaid' | 'waived';
+  amount?: string | undefined;
+  receivedOn?: string | undefined;
+  method?: string | undefined;
+  reference?: string | undefined;
+  note?: string | undefined;
+  /** What the page showed as owed; a different figure now is refused. */
+  expectedOutstanding: string;
+}
+
 export interface ReimbursementRequestTypeRecord {
   id: string;
   name: string;
@@ -2586,10 +2721,21 @@ export interface ReimbursementRequestTypeRecord {
   payoutStages: ReimbursementPayoutStageDefinition[];
   /** Days after the course end date to send the completion claim; null never lapses. */
   completionWindowDays?: number | null;
+  /** Null: the type asks for no service commitment. */
+  serviceCommitment?: ReimbursementStoredCommitment | null;
+  /** The training course approval puts the member on, as a scheduled record; null starts none. */
+  trainingCourseId?: string | null;
+  trainingCourseName?: string | null;
   /** Requests filed under it; reported to `finance.manage` only. */
   requestCount: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/** A training course a request type can start, as the dialog lists it. */
+export interface ReimbursementTrainingCourseOption {
+  id: string;
+  name: string;
 }
 
 /** `POST`/`PUT /finance/reimbursement-types`. A null clears a field. */
@@ -2606,6 +2752,8 @@ export interface ReimbursementTypePayload {
   completionQuestions?: ReimbursementCompletionQuestionDefinition[];
   payoutStages?: ReimbursementPayoutStageDefinition[];
   completionWindowDays?: number | null;
+  serviceCommitment?: ReimbursementCommitmentPayload | null;
+  trainingCourseId?: string | null;
 }
 
 export interface ReimbursementCostLine {
@@ -2702,9 +2850,32 @@ export interface ReimbursementRequestRecord {
   completionDueExtensionReason?: string | null;
   /** When it lapsed for want of a claim. */
   expiredAt?: string | null;
+  /** The service commitment the member agreed to at submission; null when none. */
+  commitment?: ReimbursementStoredCommitment | null;
+  commitmentAcceptedAt?: string | null;
+  /** When the commitment's months began and end (YYYY-MM-DD); null until the event they count from. */
+  commitmentStartsOn?: string | null;
+  commitmentEndsOn?: string | null;
+  /** A draft's type commitment as it stands, to agree to on submitting. */
+  serviceCommitment?: ReimbursementStoredCommitment | null;
+  /** The day the member left during the commitment (YYYY-MM-DD). */
+  memberLeftOn?: string | null;
+  /** What they owed back when they left; null when nothing was owed. */
+  repaymentDue?: MonetaryAmount | null;
+  /** When repayments and a waiver covered it all. */
+  repaymentSettledAt?: string | null;
+  /** The scheduled training record approval started; null before, or with no course. */
+  trainingRecordId?: string | null;
   createdAt: string;
   updatedAt: string;
   // Detail responses only.
+  /** That record's course, or before a decision the course approval will start. */
+  trainingCourseName?: string | null;
+  /** What is still owed back; null when nothing was ever owed. */
+  repaymentOutstanding?: MonetaryAmount | null;
+  repayments?: ReimbursementRepayment[];
+  /** Whether the viewer may record a repayment or waive the rest. */
+  canRecordRepayment?: boolean;
   attachments: ReimbursementAttachment[];
   /** A draft's required documents not yet attached. */
   missingDocuments: string[];
@@ -2717,11 +2888,16 @@ export interface ReimbursementRequestRecord {
   otherRequestsThisYear: MemberYearRequest[];
   approvalSteps: ApprovalStepRecord[];
   awaitingSecondApproval: boolean;
+  /** Detail responses: why approving would refuse the viewer on separation of duties, or null. */
+  approveRefusal?: string | null;
   /** The type's questions as they stand, for the claim form. */
   completionQuestions: ReimbursementStoredCompletionQuestion[];
   /** Questions that need proof and have no file yet. */
   missingProof: string[];
   canClaim: boolean;
+  /** Approved, no claim sent, and the claim's deadline has passed: no claim
+   * is taken while the request waits to lapse. */
+  completionPastDue: boolean;
   canVerify: boolean;
   /** Whether the viewer may move the claim's deadline later. */
   canExtendDeadline: boolean;

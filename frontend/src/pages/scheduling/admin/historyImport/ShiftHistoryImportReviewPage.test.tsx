@@ -196,6 +196,51 @@ describe('ShiftHistoryImportReviewPage', () => {
     mockDecideAll.mockResolvedValue(draft());
   });
 
+  describe('how many names still need a decision', () => {
+    const unit = (name: string, status: string) => ({
+      key: `|${name.toLowerCase()}`,
+      unit: name,
+      agency: '',
+      status,
+      candidates: [],
+      new_agency_name: '',
+      new_unit_name: '',
+      row_count: 1,
+      remembered: false,
+    });
+
+    it.each([
+      [[unit('M7', 'unmatched')], '1 of 1 unit name needs a decision.'],
+      [[unit('M7', 'unmatched'), unit('M8', 'unmatched')], '2 of 2 unit names need a decision.'],
+      [[unit('M7', 'matched')], 'The one unit name is settled.'],
+      [[unit('M7', 'matched'), unit('M8', 'matched')], 'All 2 unit names are settled.'],
+    ])('reads right for the units %#', async (units, sentence) => {
+      mockGet.mockResolvedValue(draft({ units }));
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(await screen.findByRole('tab', { name: /Units/ }));
+
+      expect(screen.getByText(sentence, { exact: false })).toBeInTheDocument();
+    });
+
+    it('counts no unit names as settled when the file has none yet', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(await screen.findByRole('tab', { name: /Units/ }));
+
+      expect(screen.getByText(/No units yet/)).toBeInTheDocument();
+      expect(screen.queryByText(/unit names are settled/)).not.toBeInTheDocument();
+    });
+
+    it('reads right for one member', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(await screen.findByRole('tab', { name: /Members/ }));
+
+      expect(screen.getByText('1 of 1 person needs a decision.')).toBeInTheDocument();
+    });
+  });
+
   it('shows the time zone the file is read in without offering another', async () => {
     const user = userEvent.setup();
     renderPage();

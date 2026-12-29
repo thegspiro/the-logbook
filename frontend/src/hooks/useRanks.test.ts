@@ -53,6 +53,23 @@ describe('useRanks cache keys', () => {
     setOrganization('org-1');
   });
 
+  it('marks a rank the officer may not give, as the server decided', async () => {
+    mockGetRankLadder.mockResolvedValueOnce([
+      { ...rank('fire_chief'), can_assign: false },
+      { ...rank('captain'), can_assign: true },
+      rank('lieutenant'),
+    ]);
+
+    const { result } = renderHook(() => useRanks());
+    await waitFor(() =>
+      expect(result.current.rankOptions).toEqual([
+        { value: 'fire_chief', label: 'fire_chief', disabled: true },
+        { value: 'captain', label: 'captain' },
+        { value: 'lieutenant', label: 'lieutenant' },
+      ])
+    );
+  });
+
   it('leaves retired ranks out of the pickers, and still names one', async () => {
     mockGetRankLadder.mockResolvedValueOnce([rank('captain'), retired('commodore')]);
 

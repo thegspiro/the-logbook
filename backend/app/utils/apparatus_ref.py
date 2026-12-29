@@ -181,6 +181,8 @@ class ApparatusDisplay:
     apparatus_type: Optional[str] = None
     min_staffing: Optional[int] = None
     positions: Optional[Any] = None
+    #: Seats in the vehicle. Only the full record states it.
+    seating_capacity: Optional[int] = None
 
     @property
     def label(self) -> str:
@@ -231,6 +233,7 @@ async def resolve_apparatus_display_map(
             apparatus_type=type_code or (type_name.lower() if type_name else None),
             min_staffing=row.min_staffing,
             positions=row.crew_positions,
+            seating_capacity=row.seating_capacity,
         )
 
     remaining = ids - set(found)

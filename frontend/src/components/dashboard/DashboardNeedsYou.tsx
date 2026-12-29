@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { ChevronDown, ShieldAlert, Loader2 } from 'lucide-react';
+import { ChevronDown, Loader2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import type { WorkAreaId } from '../../services/communicationsServices';
+import { WORK_AREAS } from './workAreas';
 
 /**
  * One thing the signed-in member has to do. The panel renders rows in the
@@ -13,8 +15,10 @@ export interface NeedsYouItem {
   detail?: string | undefined;
   actionLabel: string;
   onAction: () => void;
-  /** Weight of the row's action. Reserve `primary` for the single most urgent row. */
-  tone?: 'primary' | 'warning' | 'neutral' | undefined;
+  /** Colors the row's icon, as that part of the page is colored elsewhere. */
+  area: WorkAreaId;
+  /** Already past due, so the edge is red rather than amber. */
+  urgent?: boolean | undefined;
   busy?: boolean | undefined;
 }
 
@@ -29,13 +33,6 @@ interface DashboardNeedsYouProps {
  * a member has at 2am. Every row is still one tap away.
  */
 const MOBILE_ROWS_SHOWN = 2;
-
-const TONE_CLASSES: Record<NonNullable<NeedsYouItem['tone']>, string> = {
-  primary: 'border border-transparent bg-red-800 text-white hover:bg-red-900 active:bg-red-900',
-  warning:
-    'border-theme-alert-warning-border bg-theme-alert-warning-bg text-theme-alert-warning-title hover:bg-theme-alert-warning-bg/70 border',
-  neutral: 'border-theme-surface-border bg-theme-surface text-theme-text-primary hover:bg-theme-surface-hover border',
-};
 
 /**
  * The dashboard's single call-to-action panel.
@@ -67,25 +64,17 @@ const DashboardNeedsYou: React.FC<DashboardNeedsYouProps> = ({ items }) => {
   if (items.length === 0) return null;
 
   return (
-    <section
-      aria-labelledby="needs-you-heading"
-      className="card border-theme-alert-danger-border border-l-theme-alert-danger-icon overflow-hidden border-l-4"
-    >
-      <div className="bg-theme-alert-danger-bg border-theme-alert-danger-border flex items-center gap-2.5 border-b px-4 py-3 sm:px-5">
-        <ShieldAlert className="text-theme-alert-danger-icon h-4.5 w-4.5 shrink-0" aria-hidden="true" />
-        <h2
-          id="needs-you-heading"
-          className="text-theme-alert-danger-title text-[11px] font-bold tracking-[0.14em] uppercase"
-        >
+    <section aria-labelledby="needs-you-heading" className="card overflow-hidden">
+      <div className="border-theme-surface-border flex items-center gap-2.5 border-b px-4 py-3 sm:px-5">
+        <h2 id="needs-you-heading" className="text-theme-text-primary text-base font-bold">
           Needs you
         </h2>
         <span
-          className="bg-theme-alert-danger-icon inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold text-white tabular-nums dark:text-slate-950"
+          className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-100 px-1.5 text-[13px] font-bold text-amber-950 tabular-nums dark:bg-amber-900 dark:text-amber-100"
           aria-label={`${items.length} item${items.length === 1 ? '' : 's'} need your attention`}
         >
           {items.length}
         </span>
-        <span className="text-theme-alert-danger-text ml-auto hidden text-sm sm:inline">Clears as you finish</span>
       </div>
 
       <ul>
@@ -94,12 +83,17 @@ const DashboardNeedsYou: React.FC<DashboardNeedsYouProps> = ({ items }) => {
             key={item.id}
             ref={index === MOBILE_ROWS_SHOWN ? firstCollapsedRowRef : undefined}
             tabIndex={index === MOBILE_ROWS_SHOWN ? -1 : undefined}
-            className={`border-theme-surface-hover focus:ring-theme-focus-ring items-center gap-3 border-t px-4 py-3 first:border-t-0 focus:ring-2 focus:outline-hidden focus:ring-inset sm:gap-4 sm:px-5 ${
-              collapsedOnMobile && index >= MOBILE_ROWS_SHOWN ? 'hidden sm:flex' : 'flex'
-            }`}
+            className={`border-theme-surface-hover focus:ring-theme-focus-ring flex-wrap items-center gap-x-3 gap-y-2 border-t border-l-4 px-3 py-3 first:border-t-0 focus:ring-2 focus:outline-hidden focus:ring-inset sm:flex-nowrap sm:gap-4 sm:px-4 ${
+              item.urgent ? 'border-l-theme-alert-danger-icon' : 'border-l-theme-alert-warning-icon'
+            } ${collapsedOnMobile && index >= MOBILE_ROWS_SHOWN ? 'hidden sm:flex' : 'flex'}`}
           >
-            <item.icon className="text-theme-text-muted hidden h-5 w-5 shrink-0 sm:block" aria-hidden="true" />
-            <div className="min-w-0 flex-1">
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${WORK_AREAS[item.area].tint}`}
+            >
+              <item.icon className="h-5 w-5" aria-hidden="true" />
+            </span>
+            {/* The button wraps beneath the text on a phone, as in Your work. */}
+            <div className="min-w-0 grow basis-[calc(100%-4rem)] sm:basis-0">
               <p className="text-theme-text-primary text-[15px] leading-snug font-semibold sm:text-base">
                 {item.title}
               </p>
@@ -109,9 +103,7 @@ const DashboardNeedsYou: React.FC<DashboardNeedsYouProps> = ({ items }) => {
               type="button"
               onClick={item.onAction}
               disabled={item.busy}
-              className={`focus:ring-theme-focus-ring inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold whitespace-nowrap transition-colors focus:ring-2 focus:outline-hidden disabled:pointer-events-none disabled:opacity-60 sm:text-[15px] ${
-                TONE_CLASSES[item.tone ?? 'neutral']
-              }`}
+              className="btn-secondary btn-auto ml-13 inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 text-sm font-semibold whitespace-nowrap disabled:pointer-events-none disabled:opacity-60 sm:ml-0"
             >
               {item.busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {item.actionLabel}

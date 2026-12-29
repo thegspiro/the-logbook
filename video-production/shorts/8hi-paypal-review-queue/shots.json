@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HI",
+  "title": "Working the Review Queue",
+  "callout": "Orders & Payments → Payments",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "When a PayPal payment can't settle an order by itself, it waits here, on the store's Payments tab.",
+      "caption": "Orders & Payments → Payments"
+    },
+    {
+      "id": "outcomes",
+      "say": "Each card says why. No order found, needs a decision, or matched, but not applied.",
+      "caption": "Each one says why"
+    },
+    {
+      "id": "guess",
+      "say": "Nothing is matched by the payer's name or amount. Two members can easily owe the same amount, and crediting the wrong one is worse than a short wait.",
+      "caption": "No guessing by name or amount"
+    },
+    {
+      "id": "apply",
+      "say": "This one found its order, but automatic settlement is off. Select Apply to order.",
+      "caption": "Apply to order"
+    },
+    {
+      "id": "settled",
+      "say": "That settles the order as if it was marked paid by hand. Its history, the receipt email, and the window totals all update.",
+      "caption": "As if marked paid by hand"
+    },
+    {
+      "id": "dismiss",
+      "say": "A donation is not a store order. Tap Dismiss, and it leaves the queue.",
+      "caption": "Not an order? Dismiss"
+    },
+    {
+      "id": "locked",
+      "say": "Turn on Show resolved. Once applied, a payment has no buttons left, and can't be dismissed.",
+      "caption": "Applied can't be dismissed"
+    }
+  ]
+}

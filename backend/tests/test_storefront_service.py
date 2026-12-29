@@ -2696,7 +2696,7 @@ class TestTypedOverpayment:
         service, org, order = await self._unpaid_order(db_session)
         order_id, org_id = str(order.id), str(org.id)
 
-        with pytest.raises(ValueError, match="more than the 15.00 still owed"):
+        with pytest.raises(ValueError, match=r"more than the \$15.00 still owed"):
             await service.record_payment(
                 order_id, org_id, Decimal("150.00"), None, notify_member=False
             )

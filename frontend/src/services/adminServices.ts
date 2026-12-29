@@ -17,6 +17,8 @@ import type {
   CommunityPeriod,
   DashboardPulseLayout,
   DashboardPulseResponse,
+  DashboardWork,
+  DashboardWorkLayout,
   MainDashboardWidgets,
   WidgetPeriod,
 } from './communicationsServices';
@@ -335,6 +337,7 @@ export interface AuditLogFilters {
 interface AuditLogExportFilters {
   event_category?: string | undefined;
   severity?: AuditSeverity | undefined;
+  search?: string | undefined;
 }
 
 export const auditLogService = {
@@ -413,6 +416,18 @@ export const dashboardService = {
   },
   async resetDepartmentPulseLayout(): Promise<DashboardPulseResponse> {
     const response = await api.delete<DashboardPulseResponse>('/dashboard/pulse-layout/default');
+    return response.data;
+  },
+  async getWork(): Promise<DashboardWork> {
+    const response = await api.get<DashboardWork>('/dashboard/work');
+    return response.data;
+  },
+  async saveWorkLayout(layout: DashboardWorkLayout): Promise<DashboardWorkLayout> {
+    const response = await api.put<DashboardWorkLayout>('/dashboard/work-layout', layout);
+    return response.data;
+  },
+  async resetWorkLayout(): Promise<DashboardWorkLayout> {
+    const response = await api.delete<DashboardWorkLayout>('/dashboard/work-layout');
     return response.data;
   },
   async getAssetWidgets(): Promise<import('../components/dashboard/AssetWidgetRegistry').AssetWidgetData[]> {
@@ -959,10 +974,14 @@ export const memberStatusService = {
   /** Replaces the member's whole stint list; the backend validates it as a set. */
   async replaceServicePeriods(
     userId: string,
-    periods: import('../types/user').ServicePeriodInput[]
+    periods: import('../types/user').ServicePeriodInput[],
+    revision: string,
+    hireDate: string | null
   ): Promise<import('../types/user').ServiceHistory> {
     const response = await api.put<import('../types/user').ServiceHistory>(`/users/${userId}/service-periods`, {
       periods,
+      revision,
+      hire_date: hireDate,
     });
     return response.data;
   },

@@ -136,7 +136,7 @@ test('capture 8t-csv-import', async ({ page }) => {
       await centre(page, seen(page.getByRole('heading', { name: 'Step 2: Preview Data' })));
     });
     await shot('reasons', async () => {
-      await seen(page.getByText('3 row(s) will not be imported')).waitFor();
+      await seen(page.getByText('3 rows will not be imported')).waitFor();
       const line = seen(page.getByText('Line 10', { exact: true }));
       await centre(page, line);
     });

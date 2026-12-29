@@ -77,7 +77,9 @@ from app.models.user import User
 from app.schemas.knowledge_test import (
     MAX_QUESTIONS_PER_TEST,
     AnswersUpdate,
+    AttemptLeave,
     AttemptResponse,
+    AttemptReturn,
     AttemptReview,
     AttemptSummary,
     DrawRuleResponse,
@@ -128,6 +130,7 @@ from app.services.knowledge_test_questions import (
     snapshot_entry,
 )
 from app.services.program_milestones import process_user as process_milestones_for_user
+from app.utils.counted import counted
 from app.utils.model_updates import apply_updates
 from app.utils.org_locks import KNOWLEDGE_TEST_EVIDENCE, lock_organization_scope
 from app.utils.safe_formula import FormulaError
@@ -139,6 +142,8 @@ DEFAULT_PASSING_SCORE = 70.0
 # arrives a moment after it; this much lateness is the network, not cheating.
 ANSWER_GRACE_SECONDS = 30
 LIST_MAX = 200
+# Leaves kept per attempt; only a test with no leave limit can pass a few.
+LEAVES_MAX = 500
 
 _SATISFIED = (
     RequirementProgressStatus.COMPLETED,
@@ -739,6 +744,7 @@ async def owned_content(
 
 
 def _summary(attempt: KnowledgeTestAttempt, name: str | None = None) -> AttemptSummary:
+    leaves = attempt.leaves or []
     return AttemptSummary(
         id=attempt.id,
         test_id=attempt.test_id,
@@ -754,7 +760,29 @@ def _summary(attempt: KnowledgeTestAttempt, name: str | None = None) -> AttemptS
         credited=bool(attempt.credited),
         credit_note=attempt.credit_note,
         reviewed_at=attempt.reviewed_at,
+        leave_count=len(leaves),
+        away_seconds=sum(int(leave["seconds"] or 0) for leave in leaves),
+        leave_limit=attempt.leave_limit,
+        ended_by_leaving=bool(attempt.ended_by_leaving),
     )
+
+
+def _open_leave(attempt: KnowledgeTestAttempt) -> dict[str, Any] | None:
+    """The leave the member has not come back from, if they are away."""
+    if not attempt.leaves or attempt.leaves[-1]["seconds"] is not None:
+        return None
+    return attempt.leaves[-1]
+
+
+def _end_leave(attempt: KnowledgeTestAttempt, at: datetime) -> None:
+    """Record how long the member was away, up to *at*."""
+    leave = _open_leave(attempt)
+    if leave is None:
+        return
+    left_at = datetime.fromisoformat(leave["left_at"])
+    seconds = max(0, int((at - left_at).total_seconds()))
+    # A new list: a plain JSON column does not see a change made in place.
+    attempt.leaves = [*(attempt.leaves or [])[:-1], {**leave, "seconds": seconds}]
 
 
 async def attempt_history(
@@ -970,6 +998,7 @@ async def _test_responses(
                 retake_fresh_draw=bool(t.retake_fresh_draw),
                 retake_cooldown_hours=t.retake_cooldown_hours,
                 retake_requires_unlock=bool(t.retake_requires_unlock),
+                leave_limit=t.leave_limit,
                 status=t.status,
                 # A member is told how many questions they will be asked,
                 # never how big the bank behind them is.
@@ -1129,6 +1158,7 @@ def _attempt_response(
     expires = _utc(attempt.expires_at)
     if expires is not None and in_progress:
         remaining = max(0, int((expires - _now()).total_seconds()))
+    open_leave = _open_leave(attempt) if in_progress else None
     summary = _summary(attempt, owner_name)
     return AttemptResponse(
         **summary.model_dump(),
@@ -1154,6 +1184,7 @@ def _attempt_response(
             for e in evidence
         ],
         seconds_remaining=remaining,
+        open_leave_id=open_leave["id"] if open_leave else None,
     )
 
 
@@ -1279,6 +1310,8 @@ async def _finalize(
     results = grade_attempt(attempt.questions_snapshot or [], attempt.answers or {})
     attempt.question_results = results
     attempt.submitted_at = _now()
+    expires = _utc(attempt.expires_at)
+    _end_leave(attempt, min(attempt.submitted_at, expires or attempt.submitted_at))
     if pending_count(results):
         attempt.status = KnowledgeAttemptStatus.PENDING_REVIEW.value
         await db.commit()
@@ -1337,6 +1370,44 @@ async def _open_for_answers(
         raise _conflict("Time is up. The answers saved before it ran out were graded.")
 
 
+def _clean_answers(
+    attempt: KnowledgeTestAttempt, answers: dict[str, Any]
+) -> dict[str, Any]:
+    """*answers* as they may be stored on the attempt: 400 for one its question
+    cannot take, 409 for one that changes a locked answer."""
+    snapshot = attempt.questions_snapshot or []
+    questions = {q["id"]: q for q in snapshot}
+    stored = attempt.answers or {}
+    locked_scenarios = _locked_scenario_ids(snapshot)
+    if any(qid not in questions for qid in answers):
+        raise _bad("An answer refers to a question not on this paper")
+    cleaned: dict[str, Any] = {}
+    for q in snapshot:
+        qid = q["id"]
+        if q["question_type"] == "file_upload":
+            # Server-held: set by the evidence upload route only.
+            if stored.get(qid) is not None:
+                cleaned[qid] = stored[qid]
+            continue
+        try:
+            value = clean_answer(q, answers.get(qid))
+        except AnswerError as e:
+            raise _bad(str(e)) from None
+        if _is_answer_locked(q, stored, locked_scenarios):
+            if qid in answers and value != stored.get(qid):
+                raise _conflict("A locked answer cannot be changed")
+            cleaned[qid] = stored[qid]
+            continue
+        if value is not None:
+            cleaned[qid] = value
+    for sid in locked_scenarios:
+        group = [q for q in snapshot if (q.get("scenario") or {}).get("id") == sid]
+        answered = [cleaned.get(q["id"]) is not None for q in group]
+        if any(later and not earlier for earlier, later in zip(answered, answered[1:])):
+            raise _conflict("Answer this scenario's questions in order")
+    return cleaned
+
+
 # ---------------------------------------------------------------- attempts
 # Declared before the /{test_id} routes so "attempts" is never read as an id.
 
@@ -1385,37 +1456,7 @@ async def save_answers(
     """
     attempt, test = await _load_attempt(db, attempt_id, current_user, owner_only=True)
     await _open_for_answers(db, attempt, str(current_user.organization_id))
-    snapshot = attempt.questions_snapshot or []
-    questions = {q["id"]: q for q in snapshot}
-    stored = attempt.answers or {}
-    locked_scenarios = _locked_scenario_ids(snapshot)
-    if any(qid not in questions for qid in data.answers):
-        raise _bad("An answer refers to a question not on this paper")
-    cleaned: dict[str, Any] = {}
-    for q in snapshot:
-        qid = q["id"]
-        if q["question_type"] == "file_upload":
-            # Server-held: set by the evidence upload route only.
-            if stored.get(qid) is not None:
-                cleaned[qid] = stored[qid]
-            continue
-        try:
-            value = clean_answer(q, data.answers.get(qid))
-        except AnswerError as e:
-            raise _bad(str(e)) from None
-        if _is_answer_locked(q, stored, locked_scenarios):
-            if qid in data.answers and value != stored.get(qid):
-                raise _conflict("A locked answer cannot be changed")
-            cleaned[qid] = stored[qid]
-            continue
-        if value is not None:
-            cleaned[qid] = value
-    for sid in locked_scenarios:
-        group = [q for q in snapshot if (q.get("scenario") or {}).get("id") == sid]
-        answered = [cleaned.get(q["id"]) is not None for q in group]
-        if any(later and not earlier for earlier, later in zip(answered, answered[1:])):
-            raise _conflict("Answer this scenario's questions in order")
-    attempt.answers = cleaned
+    attempt.answers = _clean_answers(attempt, data.answers)
     await db.commit()
     await db.refresh(attempt)
     return await _respond(db, attempt, test, current_user, current_user.display_name)
@@ -1461,7 +1502,7 @@ async def upload_evidence(
             raise _conflict("A locked answer cannot be changed")
         limit = int((question.get("config") or {}).get("max_files") or 1)
         if len(answers.get(question_id) or []) >= limit:
-            raise _bad(f"This question takes at most {limit} file(s)")
+            raise _bad(f"This question takes at most {counted(limit, 'file')}")
         return attempt, test, question
 
     attempt, test, question = await _checked()
@@ -1653,6 +1694,113 @@ async def download_evidence(
     )
 
 
+async def _log_submitted(
+    db: AsyncSession, attempt: KnowledgeTestAttempt, user: User
+) -> None:
+    await log_audit_event(
+        db=db,
+        event_type="knowledge_test_submitted",
+        event_category="training",
+        severity="info",
+        event_data={
+            "attempt_id": attempt.id,
+            "test_id": attempt.test_id,
+            "status": attempt.status,
+            "score": attempt.score,
+            "passed": attempt.passed,
+            "credited": attempt.credited,
+            "leave_count": len(attempt.leaves or []),
+            "ended_by_leaving": attempt.ended_by_leaving,
+        },
+        user_id=str(user.id),
+        username=user.username,
+    )
+
+
+@router.post("/attempts/{attempt_id}/leave", response_model=AttemptResponse)
+async def leave_attempt(
+    attempt_id: UUID,
+    data: AttemptLeave,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Record that the member left an open test, and submit it when that reaches
+    the attempt's leave limit.
+
+    Only the member sitting it. Safe to repeat: a leave already recorded, one
+    reported while the member is still away, or one on a submitted attempt
+    changes nothing. Unsaved answers sent along are saved first; ones that
+    cannot be saved are dropped, and the leave still counts.
+
+    **Authentication required**
+    """
+    attempt, test = await _load_attempt(db, attempt_id, current_user, owner_only=True)
+    org_id = str(current_user.organization_id)
+    leaves = attempt.leaves or []
+    leave_id = str(data.leave_id)
+    open_now = attempt.status == KnowledgeAttemptStatus.IN_PROGRESS.value
+    if open_now and _expired(attempt, ANSWER_GRACE_SECONDS):
+        await _finalize(db, attempt, org_id)
+    elif (
+        open_now
+        and _open_leave(attempt) is None
+        and all(leave["id"] != leave_id for leave in leaves)
+        and len(leaves) < LEAVES_MAX
+    ):
+        if data.answers is not None:
+            try:
+                attempt.answers = _clean_answers(attempt, data.answers)
+            except HTTPException as e:
+                logger.info(
+                    "Answers sent on leaving attempt {} not saved: {}",
+                    attempt.id,
+                    e.detail,
+                )
+        now = _now()
+        left_at = max(
+            now - timedelta(seconds=data.seconds_ago),
+            _utc(attempt.started_at) or now,
+        )
+        attempt.leaves = [
+            *leaves,
+            {"id": leave_id, "left_at": left_at.isoformat(), "seconds": None},
+        ]
+        if attempt.leave_limit and len(attempt.leaves) >= attempt.leave_limit:
+            attempt.ended_by_leaving = True
+            await _finalize(db, attempt, org_id)
+            await _log_submitted(db, attempt, current_user)
+        else:
+            await db.commit()
+        await db.refresh(attempt)
+    return await _respond(db, attempt, test, current_user, current_user.display_name)
+
+
+@router.post("/attempts/{attempt_id}/return", response_model=AttemptResponse)
+async def return_to_attempt(
+    attempt_id: UUID,
+    data: AttemptReturn,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Record that the member came back to an open test after leaving it. Only the
+    member sitting it; repeating it changes nothing.
+
+    **Authentication required**
+    """
+    attempt, test = await _load_attempt(db, attempt_id, current_user, owner_only=True)
+    leave = _open_leave(attempt)
+    if attempt.status == KnowledgeAttemptStatus.IN_PROGRESS.value:
+        if _expired(attempt):
+            await _finalize(db, attempt, str(current_user.organization_id))
+        elif leave is not None and leave["id"] == str(data.leave_id):
+            _end_leave(attempt, _now())
+            await db.commit()
+            await db.refresh(attempt)
+    return await _respond(db, attempt, test, current_user, current_user.display_name)
+
+
 @router.post("/attempts/{attempt_id}/submit", response_model=AttemptResponse)
 async def submit_attempt(
     attempt_id: UUID,
@@ -1671,22 +1819,7 @@ async def submit_attempt(
     attempt, test = await _load_attempt(db, attempt_id, current_user, owner_only=True)
     if attempt.status == KnowledgeAttemptStatus.IN_PROGRESS.value:
         await _finalize(db, attempt, str(current_user.organization_id))
-        await log_audit_event(
-            db=db,
-            event_type="knowledge_test_submitted",
-            event_category="training",
-            severity="info",
-            event_data={
-                "attempt_id": attempt.id,
-                "test_id": test.id,
-                "status": attempt.status,
-                "score": attempt.score,
-                "passed": attempt.passed,
-                "credited": attempt.credited,
-            },
-            user_id=str(current_user.id),
-            username=current_user.username,
-        )
+        await _log_submitted(db, attempt, current_user)
     return await _respond(db, attempt, test, current_user, current_user.display_name)
 
 
@@ -1744,7 +1877,9 @@ async def review_attempt(
     if finalizing:
         waiting = pending_count(results)
         if waiting:
-            raise _conflict(f"{waiting} answer(s) still need a grade")
+            raise _conflict(
+                f"{counted(waiting, 'answer still needs', 'answers still need')} a grade"
+            )
         attempt.reviewed_by = str(current_user.id)
         attempt.reviewed_at = _now()
     if finalizing or (final and data.grades):
@@ -1961,6 +2096,7 @@ async def create_knowledge_test(
         retake_fresh_draw=data.retake_fresh_draw,
         retake_cooldown_hours=data.retake_cooldown_hours,
         retake_requires_unlock=data.retake_requires_unlock,
+        leave_limit=data.leave_limit,
         status=KnowledgeTestStatus.DRAFT.value,
         created_by=str(current_user.id),
     )
@@ -2823,6 +2959,8 @@ async def start_attempt(
         answers={},
         passing_score=_effective_passing(test, requirements),
         show_correct_answers=bool(test.show_correct_answers),
+        leave_limit=test.leave_limit,
+        leaves=[],
     )
     db.add(attempt)
     await db.flush()

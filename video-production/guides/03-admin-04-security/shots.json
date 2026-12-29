@@ -79,7 +79,7 @@
     {
       "id": "alerts",
       "section": "Security alerts",
-      "say": "Under Organization Settings, Security Alerts shows what the security monitor flagged. Ten failed sign-ins from one address within an hour raise a brute-force alert."
+      "say": "Under Organization Settings, Security Alerts shows what the security monitor flagged. A member mistyping a password won't raise one. What raises one is, for example, one address failing on five or more members' accounts within an hour."
     },
     {
       "id": "lockout",

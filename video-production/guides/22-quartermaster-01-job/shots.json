@@ -4,7 +4,7 @@
   "series": "The Quartermaster's Guide",
   "chapter": "Episode 1",
   "title": "Your Job and Your Front Page",
-  "callout": "New requests don't email you. Check the list.",
+  "callout": "The email is a nudge. The list is the job.",
   "endCard": {
     "headline": "Try The Logbook",
     "sub": "Free & Open Source",
@@ -23,30 +23,30 @@
     {
       "id": "home",
       "section": "Your front page",
-      "say": "In the menu, open Administration, then Inventory Administration. This is home base."
+      "say": "In the menu, open Administration, then Quartermaster. This page is called the Desk, and it's home base."
     },
     {
       "id": "areas",
-      "say": "Two of these areas are most of your week. Issuance and Members is gear going out and coming back. Requests and Approvals is people asking for things."
+      "say": "The tabs across the top are the rest of your job. Member Gear is who has what. Requests and Returns is people asking for things, or bringing them back. Loans is gear that's due back on a date."
     },
     {
       "id": "assign",
-      "say": "Up top there's a button that says Assign to Member. When somebody's standing at the counter, start there."
+      "say": "The first thing on the Desk is a question. Who is at the counter? When somebody's standing there, start with that box. Type their name, or scan their ID card."
     },
     {
       "id": "waiting",
       "section": "What's waiting for you",
-      "say": "Now look at Waiting for action. That's your to-do list: gear requests to review, returns to receive, loans to check in. Each row has a button that takes you to the job."
+      "say": "Everything under it is your to-do list. Asking for gear is requests to review. Coming back is late loans, and returns members have told you about. Each row has a button that takes you to the job."
     },
     {
-      "id": "noemail",
-      "say": "Here's something to know on day one. When a member asks for gear, The Logbook does not email you. It goes on this list and waits. So come and look, every shift you work, or at least twice a week.",
-      "speak": "Here's something to know on day one. When a member asks for gear, The Log Book does not email you. It goes on this list and waits. So come and look, every shift you work, or at least twice a week."
+      "id": "nudge",
+      "say": "Here's something to know on day one. When a member asks for gear, The Logbook emails you. But that email is just the knock on the door. The request waits on this list until somebody answers it. So come and look, at least twice a week.",
+      "speak": "Here's something to know on day one. When a member asks for gear, The Log Book emails you. But that email is just the knock on the door. The request waits on this list until somebody answers it. So come and look, at least twice a week."
     },
     {
       "id": "stops",
       "section": "Where the job stops",
-      "say": "The catalog, reorders, repairs and write-offs have their own series, for the inventory manager. If that's you too, watch both. This one is about people, and the gear in their hands.",
+      "say": "The catalog, reorders and repairs are on another page, Inventory Administration. They have their own series, for the inventory manager. If that's you too, watch both. This one is about people, and the gear in their hands.",
       "speak": "The catalog, re-orders, repairs and write-offs have their own series, for the inventory manager. If that's you too, watch both. This one is about people, and the gear in their hands."
     }
   ]

@@ -50,7 +50,8 @@ it (see [Publishing](#publishing)).
 Seeded holders:
 
 - `minutes.manage` and `meetings.manage` — Chief, Deputy Chief, Assistant
-  Chief, President, Vice President, Secretary and Assistant Secretary.
+  Chief, President, Vice President, Secretary, Assistant Secretary and the
+  administrative aides to the Chief and the President.
 - `minutes.view` — every member, through the Member position.
 - `settings.manage` — Chief and President.
 - The IT Manager holds `*`.
@@ -140,7 +141,7 @@ check-ins (guests included), or the active member list with everyone absent.
 
 **Adopted minutes keep the bar they were graded against** _(2026-12-15,
 #5260)_. `meeting_minutes` gains `quorum_required` and `quorum_basis` (the
-description, such as "50.0% of 40 active members = 20 required"; migration
+description, such as "50% of 40 active members = 20 required"; migration
 `5d393e8331be`, nullable, no backfill). `QuorumService.calculate_quorum`
 writes them beside `quorum_met` / `quorum_count` on every calculation and, for
 approved minutes that have them, returns all four as stored without reading
@@ -308,6 +309,13 @@ default**:
 - The public copy can be taken down without touching the library copy.
 - The public page answers only on a deployment that hosts **exactly one**
   organization.
+- **Minutes of a private meeting** _(2026-12-24)_ (one linked to a restricted
+  event, directly or through its meeting record) publish where that meeting's
+  **When final minutes are approved, publish to** says: nowhere (publishing is
+  refused), the members' library, the public page or both. The switches above
+  still apply on top of it. Only the published copy opens to members outside
+  the audience; see
+  [Where its minutes publish](Module-Events#where-its-minutes-publish).
 
 ## Other record keeping
 
@@ -387,7 +395,8 @@ attended or was on leave, by the same rule _(2026-12-22, MM7-9)_.
   logged; the write goes through `create_log_entry`'s savepoint, so a failed
   audit never fails the read.
 - **Member waiver requests** _(2026-11-13)_: members can ask to be excused from
-  a business meeting once **Waiver settings** has **Members may ask to be
+  a business meeting once **Meeting waivers** (Events Administration, Settings,
+  Attendance) has **Members may ask to be
   excused** ticked. Requests are decided at **Waiver requests**
   (`/meetings/waiver-requests`); an approval is written onto the minutes roll
   call as an excused absence. _(2026-11-21)_ The emails' **Approve**/**Deny**

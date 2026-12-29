@@ -1,7 +1,7 @@
 /**
  * Scheduling Administration's navigation: seven areas, each a short list of
  * destinations, drawn the way Training and Inventory Administration draw their
- * own (area cards above a strip of the area's pages).
+ * own (area tabs above a strip of the area's pages).
  *
  * The destinations are the hub's existing cards (`schedulingHubCards.ts`), so
  * a destination carries the gate of the route it opens and the registry's
@@ -65,7 +65,7 @@ export const SCHEDULING_ADMIN_AREAS: SchedulingAdminArea[] = [
   {
     id: 'after-shift',
     label: 'Close-Out & History',
-    description: 'Ended shifts to close, and past shifts to import',
+    description: 'Ended shifts to close, past shifts to import, and imported sign-ups to settle',
     icon: History,
     section: 'After the shift',
   },
@@ -117,6 +117,7 @@ export const SCHEDULING_ADMIN_SHELL_PATHS: ReadonlySet<string> = new Set([
   '/scheduling/admin/closeout',
   '/scheduling/admin/history-import',
   '/scheduling/admin/history-import/:importId',
+  '/scheduling/admin/signup-reviews',
   '/scheduling/admin/reports',
   '/scheduling/admin/platoons',
   '/scheduling/admin/positions',

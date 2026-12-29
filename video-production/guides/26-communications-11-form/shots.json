@@ -1,0 +1,55 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 11",
+  "series": "The Communications Guide",
+  "chapter": "Episode 11",
+  "title": "Build a Form",
+  "callout": "Fewer questions. More answers.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Start from a template",
+      "say": "Somebody has to type this in. And that says either Karen or Kevin. Let's make a form instead."
+    },
+    {
+      "id": "starter",
+      "say": "Open Forms, then Starter Templates. There's one for people who want to join, one for a member survey, one for equipment inspections. Choose Use Template, and you've got a form. Or choose Create Form, and start your own."
+    },
+    {
+      "id": "field",
+      "section": "Add a question",
+      "say": "Choose Add Field, and pick the kind of answer you want. If there are only a few right answers, use a list. You'll thank yourself later, because you can count a list. You can't count forty ways of spelling 'Station Two.'"
+    },
+    {
+      "id": "required",
+      "say": "Mark it Required only if you'd really turn somebody away without it."
+    },
+    {
+      "id": "only",
+      "section": "Only ask who it applies to",
+      "say": "Some questions only fit some people. If you ask for the details of somebody's fire experience, only show it when they said they have some. That's under Conditional Visibility. Pick the question, and pick the answer."
+    },
+    {
+      "id": "hidden",
+      "say": "Everybody else never sees it."
+    },
+    {
+      "id": "private",
+      "section": "The private ones",
+      "say": "And if you have to ask something private, like a driving record, tick Sensitive before you publish. Those answers get locked away, and only people with a special permission can read them."
+    },
+    {
+      "id": "try",
+      "say": "Then open Preview and Submit, and fill it in yourself. If you get bored, take a question out."
+    }
+  ]
+}

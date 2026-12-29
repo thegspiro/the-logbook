@@ -49,10 +49,14 @@ from app.services.integration_services.zeffy_service import ZeffyRateLimited
 from app.services.zeffy_sync_service import (
     AWAITING_NO_SUGGESTION,
     AWAITING_SUGGESTED,
+    HANDLED_BY_HAND,
     NOT_AWAITING,
+    NOT_FOR_REVIEW,
+    REVIEW_CHANGED,
     SYNC_WINDOW,
     ZeffyPaymentNotFound,
     ZeffySyncService,
+    dues_review_detail,
 )
 
 pytestmark = [pytest.mark.integration]
@@ -194,6 +198,7 @@ async def _dues(
     dues = MemberDues(
         organization_id=org_id,
         dues_schedule_id=schedule.id,
+        billing_period="2027",
         user_id=member_id,
         amount_due=Decimal("120.00"),
         amount_paid=Decimal("0.00"),
@@ -607,6 +612,28 @@ class TestEventTickets:
         assert row is not None
         assert row.state == ZeffyPaymentState.REVERSED
 
+    async def test_ticket_sales_move_the_events_campaign(self, db_session, org):
+        org_id, _ = org
+        campaign = await _campaign(db_session, org_id)
+        event = await _event(db_session, org_id)
+        event.campaign_id = campaign.id
+        event.expenses = Decimal("20.00")
+        await db_session.flush()
+        await _link(db_session, org_id, ZeffyLinkTarget.FUNDRAISING_EVENT, event.id)
+        service = ZeffySyncService(db_session)
+
+        await service.record_payment(org_id, "pay_1", zeffy_payment(amount=4000))
+        await db_session.refresh(campaign)
+        assert campaign.current_amount == Decimal("120.00")
+
+        await service.record_payment(
+            org_id,
+            "pay_1",
+            zeffy_payment(amount=4000, refunds=refunded(4000), refund_status="full"),
+        )
+        await db_session.refresh(campaign)
+        assert campaign.current_amount == Decimal("80.00")
+
 
 # ---------------------------------------------------------------------------
 # Dues
@@ -736,6 +763,7 @@ class TestMembershipDues:
         later = MemberDues(
             organization_id=org_id,
             dues_schedule_id=schedule.id,
+            billing_period="2028",
             user_id=member_id,
             amount_due=Decimal("120.00"),
             amount_paid=Decimal("0.00"),
@@ -935,6 +963,358 @@ class TestTreasurerConfirmsDues:
 
         with pytest.raises(ZeffyPaymentNotFound):
             await _confirm(ZeffySyncService(db_session), org_id, officer_id, officer_id)
+
+
+class TestMarkHandled:
+    """A payment that needs review, cleared once somebody has dealt with it."""
+
+    async def _refunded_dues(self, db_session, org, refund=12000, status="full"):
+        """A confirmed dues payment that Zeffy has since refunded."""
+        org_id, officer_id = org
+        member_id = await _member(db_session, org_id, "dana@fd.test")
+        schedule, dues = await _dues(db_session, org_id, officer_id, member_id)
+        await _link(db_session, org_id, ZeffyLinkTarget.DUES_SCHEDULE, schedule.id)
+        service = ZeffySyncService(db_session)
+        await service.record_payment(
+            org_id, "pay_1", zeffy_payment(amount=12000, email="dana@fd.test")
+        )
+        await _confirm(service, org_id, member_id, officer_id)
+        row = await self._read(service, org_id, refund, status)
+        assert row.state == ZeffyPaymentState.NEEDS_REVIEW
+        return service, row, dues
+
+    @staticmethod
+    async def _read(service, org_id, refund, status) -> ZeffyPayment:
+        row = await service.record_payment(
+            org_id,
+            "pay_1",
+            zeffy_payment(
+                amount=12000,
+                email="dana@fd.test",
+                refunds=refunded(refund),
+                refund_status=status,
+            ),
+        )
+        assert row is not None
+        return row
+
+    @staticmethod
+    async def _handle(service, org_id, officer_id, row, note="Set the dues back."):
+        return await service.mark_handled(
+            org_id,
+            "pay_1",
+            handled_by=officer_id,
+            note=note,
+            reviewed_detail=row.state_detail,
+            reviewed_refunded_amount=row.refunded_amount,
+        )
+
+    async def test_it_records_who_when_and_why_and_moves_no_money(
+        self, db_session, org
+    ):
+        org_id, officer_id = org
+        service, row, dues = await self._refunded_dues(db_session, org)
+
+        handled = await self._handle(service, org_id, officer_id, row)
+
+        assert handled.state == ZeffyPaymentState.HANDLED
+        assert handled.handled_by == officer_id
+        assert handled.handled_at is not None
+        assert handled.handled_note == "Set the dues back."
+        assert handled.handled_net == Decimal("0.00")
+        assert handled.applied_amount == Decimal("120.00")
+        await db_session.refresh(dues)
+        assert dues.amount_paid == Decimal("120.00")
+
+    async def test_reading_the_same_payment_again_leaves_it_handled(
+        self, db_session, org
+    ):
+        """The hourly sync re-reads a week of payments, and webhooks repeat."""
+        org_id, officer_id = org
+        service, row, _ = await self._refunded_dues(db_session, org)
+        await self._handle(service, org_id, officer_id, row)
+
+        again = await self._read(service, org_id, 12000, "full")
+        assert again.state == ZeffyPaymentState.HANDLED
+        gone = await service.record_payment(org_id, "pay_1", None)
+        assert gone is not None
+        assert gone.state == ZeffyPaymentState.HANDLED
+
+    async def test_a_further_refund_asks_for_review_again(self, db_session, org):
+        org_id, officer_id = org
+        service, row, _ = await self._refunded_dues(
+            db_session, org, refund=2000, status="partial"
+        )
+        await self._handle(service, org_id, officer_id, row)
+        assert row.handled_net == Decimal("100.00")
+
+        again = await self._read(service, org_id, 12000, "full")
+
+        assert again.state == ZeffyPaymentState.NEEDS_REVIEW
+        assert again.state_detail == (
+            "Changed in Zeffy after $120.00 was credited to dues; it now stands at "
+            "$0.00. Last marked as handled at $100.00. Reverse the payment in "
+            "Finance > Dues, then mark this as handled."
+        )
+        assert again.handled_note == "Set the dues back."
+
+    async def test_the_donation_part_of_an_overpayment_is_named(self, db_session, org):
+        """Recording all that was kept as dues would count the gift twice."""
+        org_id, officer_id = org
+        member_id = await _member(db_session, org_id, "dana@fd.test")
+        schedule, _ = await _dues(db_session, org_id, officer_id, member_id)
+        await _link(db_session, org_id, ZeffyLinkTarget.DUES_SCHEDULE, schedule.id)
+        service = ZeffySyncService(db_session)
+        await service.record_payment(org_id, "pay_1", zeffy_payment(amount=15000))
+        await _confirm(service, org_id, member_id, officer_id, excess_as_donation=True)
+
+        row = await service.record_payment(
+            org_id,
+            "pay_1",
+            zeffy_payment(
+                amount=15000, refunds=refunded(1000), refund_status="partial"
+            ),
+        )
+
+        assert row is not None
+        assert row.state_detail == (
+            "Changed in Zeffy after $150.00 was credited, $30.00 as a donation; "
+            "it is now $140.00. Reverse this in Finance > Dues, "
+            "record the dues kept, correct the donation, then mark this as handled."
+        )
+
+    @pytest.mark.parametrize("donation", [Decimal("0"), Decimal("9999999999.99")])
+    def test_nothing_kept_means_no_dues_to_record_again(self, donation):
+        detail = dues_review_detail(Decimal("150"), Decimal("0"), donation, None)
+        assert "kept" not in detail
+
+    @pytest.mark.parametrize("donation", [Decimal("0"), Decimal("9999999999.99")])
+    def test_the_reason_fits_its_column_at_the_largest_amounts(self, donation):
+        """A longer one is refused by MySQL, and the refund is then lost."""
+        most = Decimal("9999999999.99")
+        detail = dues_review_detail(most, most, donation, most)
+        limit = ZeffyPayment.__table__.c.state_detail.type.length
+        assert "Last marked as handled at $9999999999.99" in detail
+        assert len(detail) <= limit
+
+    @pytest.mark.parametrize(
+        "target_type",
+        [ZeffyLinkTarget.FUNDRAISING_CAMPAIGN, ZeffyLinkTarget.FUNDRAISING_EVENT],
+    )
+    async def test_a_payment_whose_record_was_deleted_stays_handled(
+        self, db_session, org, target_type
+    ):
+        org_id, officer_id = org
+        if target_type == ZeffyLinkTarget.FUNDRAISING_CAMPAIGN:
+            target = await _campaign(db_session, org_id)
+        else:
+            target = await _event(db_session, org_id)
+        await _link(db_session, org_id, target_type, target.id)
+        service = ZeffySyncService(db_session)
+        row = await service.record_payment(org_id, "pay_1", zeffy_payment())
+        assert row is not None
+        await db_session.execute(
+            text(
+                "UPDATE zeffy_payments SET donation_id = NULL, "
+                "fundraising_event_id = NULL WHERE id = :i"
+            ),
+            {"i": row.id},
+        )
+        await db_session.refresh(row)
+        await service.record_payment(org_id, "pay_1", zeffy_payment())
+        assert row.state == ZeffyPaymentState.NEEDS_REVIEW
+
+        await self._handle(service, org_id, officer_id, row, "Entered twice.")
+        await service.record_payment(org_id, "pay_1", zeffy_payment())
+        assert row.state == ZeffyPaymentState.HANDLED
+
+        await service.record_payment(
+            org_id,
+            "pay_1",
+            zeffy_payment(refunds=refunded(5000), refund_status="full"),
+        )
+        assert row.state == ZeffyPaymentState.NEEDS_REVIEW
+
+    async def test_a_payment_that_changed_since_it_was_shown_is_refused(
+        self, db_session, org
+    ):
+        """A refund that lands while the note is typed is not cleared unseen."""
+        org_id, officer_id = org
+        service, row, _ = await self._refunded_dues(
+            db_session, org, refund=2000, status="partial"
+        )
+        shown = row.state_detail
+        await self._read(service, org_id, 12000, "full")
+
+        with pytest.raises(ValueError, match=REVIEW_CHANGED):
+            await service.mark_handled(
+                org_id,
+                "pay_1",
+                handled_by=officer_id,
+                note="Took $20 off.",
+                reviewed_detail=shown,
+                reviewed_refunded_amount=Decimal("20.00"),
+            )
+        assert row.state == ZeffyPaymentState.NEEDS_REVIEW
+        assert row.handled_at is None
+
+    async def test_handling_it_twice_keeps_the_first_note(self, db_session, org):
+        org_id, officer_id = org
+        service, row, _ = await self._refunded_dues(db_session, org)
+        await self._handle(service, org_id, officer_id, row, "First.")
+
+        with pytest.raises(ValueError, match=NOT_FOR_REVIEW):
+            await self._handle(service, org_id, officer_id, row, "Second.")
+        assert row.handled_note == "First."
+
+    async def test_another_departments_payment_is_not_found(self, db_session, org):
+        _, officer_id = org
+        service, row, _ = await self._refunded_dues(db_session, org)
+        other_org = await _org(db_session)
+
+        with pytest.raises(ZeffyPaymentNotFound):
+            await self._handle(service, other_org, officer_id, row)
+
+
+class TestMarkHeldDuesHandled:
+    """A membership payment recorded by hand, so nobody will confirm it here.
+
+    Owner decision, 2026-12-26. It used to stay at Awaiting confirmation for
+    good.
+    """
+
+    async def _held(self, db_session, org):
+        org_id, officer_id = org
+        member_id = await _member(db_session, org_id, "dana@fd.test")
+        schedule, dues = await _dues(db_session, org_id, officer_id, member_id)
+        await _link(db_session, org_id, ZeffyLinkTarget.DUES_SCHEDULE, schedule.id)
+        service = ZeffySyncService(db_session)
+        row = await self._read(service, org_id)
+        assert row.state == ZeffyPaymentState.UNMATCHED
+        return service, row, dues, member_id
+
+    @staticmethod
+    async def _read(service, org_id, refund=0, status=None) -> ZeffyPayment:
+        extra = {"refunds": refunded(refund), "refund_status": status} if refund else {}
+        row = await service.record_payment(
+            org_id, "pay_1", zeffy_payment(amount=12000, email="dana@fd.test", **extra)
+        )
+        assert row is not None
+        return row
+
+    @staticmethod
+    async def _handle(service, org_id, officer_id, **changes):
+        return await service.mark_handled(
+            org_id,
+            "pay_1",
+            **{
+                "handled_by": officer_id,
+                "note": "Recorded by hand on Dana's dues.",
+                "reviewed_detail": AWAITING_SUGGESTED,
+                "reviewed_refunded_amount": Decimal("0.00"),
+                **changes,
+            },
+        )
+
+    async def test_it_leaves_the_queue_and_credits_nobody(self, db_session, org):
+        org_id, officer_id = org
+        service, _, dues, _ = await self._held(db_session, org)
+
+        row = await self._handle(service, org_id, officer_id)
+
+        assert row.state == ZeffyPaymentState.HANDLED
+        assert row.state_detail == HANDLED_BY_HAND
+        assert row.handled_by == officer_id
+        assert row.handled_net == Decimal("120.00")
+        assert row.applied_target_type is None
+        assert await _ledger(db_session, dues.id) == []
+
+    async def test_the_sync_and_a_repeat_webhook_leave_it_handled(
+        self, db_session, org
+    ):
+        org_id, officer_id = org
+        service, _, _, _ = await self._held(db_session, org)
+        await self._handle(service, org_id, officer_id)
+
+        assert (await self._read(service, org_id)).state == ZeffyPaymentState.HANDLED
+        await service.retry_unapplied(org_id)
+        await service.retry_unapplied(org_id, "camp_1")
+        row = await service._locked_row(org_id, "pay_1")
+        assert row.state == ZeffyPaymentState.HANDLED
+
+    async def test_it_can_no_longer_be_confirmed_onto_a_member(self, db_session, org):
+        """The money is already on the dues; crediting it here would pay twice."""
+        org_id, officer_id = org
+        service, _, dues, member_id = await self._held(db_session, org)
+        await self._handle(service, org_id, officer_id)
+
+        with pytest.raises(ValueError, match=NOT_AWAITING):
+            await _confirm(service, org_id, member_id, officer_id)
+        assert await _ledger(db_session, dues.id) == []
+
+    @pytest.mark.parametrize(
+        ("refund", "status", "left"),
+        [(2000, "partial", "$100.00"), (12000, "full", "$0.00")],
+    )
+    async def test_a_refund_afterwards_asks_for_review(
+        self, db_session, org, refund, status, left
+    ):
+        org_id, officer_id = org
+        service, _, _, _ = await self._held(db_session, org)
+        await self._handle(service, org_id, officer_id)
+
+        for _ in range(2):
+            row = await self._read(service, org_id, refund, status)
+            assert row.state == ZeffyPaymentState.NEEDS_REVIEW
+            assert row.state_detail == (
+                "Changed in Zeffy after it was marked as handled at $120.00; it now "
+                f"stands at {left}. Correct what was recorded by hand."
+            )
+
+        again = await self._handle(
+            service,
+            org_id,
+            officer_id,
+            reviewed_detail=row.state_detail,
+            reviewed_refunded_amount=row.refunded_amount,
+        )
+        assert again.state == ZeffyPaymentState.HANDLED
+        row = await self._read(service, org_id, refund, status)
+        assert row.state == ZeffyPaymentState.HANDLED
+
+    async def test_a_refund_that_lands_while_the_note_is_typed_is_not_missed(
+        self, db_session, org
+    ):
+        org_id, officer_id = org
+        service, _, _, _ = await self._held(db_session, org)
+        # Still awaiting, with the same words under it.
+        row = await self._read(service, org_id, 2000, "partial")
+        assert row.state_detail == AWAITING_SUGGESTED
+
+        with pytest.raises(ValueError, match=REVIEW_CHANGED):
+            await self._handle(service, org_id, officer_id)
+        assert row.state == ZeffyPaymentState.UNMATCHED
+
+    async def test_a_new_email_suggestion_does_not_get_in_the_way(
+        self, db_session, org
+    ):
+        org_id, officer_id = org
+        service, _, _, _ = await self._held(db_session, org)
+        row = await self._handle(
+            service, org_id, officer_id, reviewed_detail=AWAITING_NO_SUGGESTION
+        )
+        assert row.state == ZeffyPaymentState.HANDLED
+
+    async def test_a_payment_that_waits_on_a_link_is_not_for_marking(
+        self, db_session, org
+    ):
+        org_id, officer_id = org
+        service = ZeffySyncService(db_session)
+        row = await service.record_payment(org_id, "pay_1", zeffy_payment())
+        assert row is not None
+        assert row.state == ZeffyPaymentState.UNLINKED
+        with pytest.raises(ValueError, match=NOT_FOR_REVIEW):
+            await self._handle(service, org_id, officer_id)
 
 
 # ---------------------------------------------------------------------------

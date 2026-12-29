@@ -60,8 +60,10 @@ async def test_create_application_resolves_note_author_names():
 
 
 async def test_update_application_resolves_note_author_names():
-    fake_application = SimpleNamespace(id="app-1", grant_notes=["raw-note"])
-    resolved_payload = SimpleNamespace(grant_notes=None)
+    fake_application = SimpleNamespace(
+        id="app-1", grant_notes=["raw-note"], expenditures=[]
+    )
+    resolved_payload = SimpleNamespace(grant_notes=None, expenditures=None)
     current_user = SimpleNamespace(id="u1", organization_id="org-1")
     db = AsyncMock()
 

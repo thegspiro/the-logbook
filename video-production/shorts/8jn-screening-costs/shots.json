@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JN",
+  "title": "Forecasting Screening Costs",
+  "callout": "Finance → Reports → Screening costs",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "What will physicals cost this year? Open Finance, then Reports, then Screening costs.",
+      "caption": "Finance → Reports → Screening costs"
+    },
+    {
+      "id": "year",
+      "say": "It opens on the active fiscal year, and counts from today to the end of that year.",
+      "caption": "From today to the year's end"
+    },
+    {
+      "id": "expected",
+      "say": "Expected is the total. Booked is screenings already scheduled; due is each member's next screening and renewals.",
+      "caption": "Expected · Booked / due"
+    },
+    {
+      "id": "budget",
+      "say": "Under Budget is the year's budget for the category chosen in Finance settings.",
+      "caption": "Budget: the category from Finance settings"
+    },
+    {
+      "id": "months",
+      "say": "By month, each visit lands in the month the clinic bills it: per visit, monthly, or after the quarter ends.",
+      "caption": "Billed in: when the clinic bills"
+    },
+    {
+      "id": "after",
+      "say": "A bill that falls after the year ends is listed, but left out of this year's total.",
+      "caption": "After the year ends: not in this year's total"
+    },
+    {
+      "id": "requirements",
+      "say": "By requirement, a visit is priced at the highest of the member's position prices, or the cost per visit.",
+      "caption": "Highest position price, else cost per visit"
+    },
+    {
+      "id": "private",
+      "say": "No member's name or result reaches Finance: only how many visits, when, and what they cost.",
+      "caption": "No names or results reach Finance"
+    }
+  ]
+}

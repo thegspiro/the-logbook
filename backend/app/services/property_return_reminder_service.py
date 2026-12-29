@@ -44,6 +44,7 @@ from app.services.member_service_history_service import (
     MemberServiceHistoryService,
     effective_separation_at,
 )
+from app.utils.counted import counted
 from app.utils.held_positions import holds_any_position
 from app.utils.item_value import unit_value
 from app.utils.org_timezone import scheduling_timezone
@@ -342,6 +343,7 @@ class PropertyReturnReminderService:
         """
         assignment_filter: list[ColumnElement[bool]] = []
         checkout_filter: list[ColumnElement[bool]] = []
+        issuance_filter: list[ColumnElement[bool]] = []
         if not include_settled:
             assignment_filter.append(
                 ItemAssignment.id.not_in(
@@ -351,6 +353,11 @@ class PropertyReturnReminderService:
             checkout_filter.append(
                 CheckOutRecord.id.not_in(
                     settled_clearance_sources(user_id, organization_id, "checkout")
+                )
+            )
+            issuance_filter.append(
+                ItemIssuance.id.not_in(
+                    settled_clearance_sources(user_id, organization_id, "issuance")
                 )
             )
 
@@ -389,6 +396,7 @@ class PropertyReturnReminderService:
                 ItemIssuance.organization_id == organization_id,
                 ItemIssuance.user_id == user_id,
                 ItemIssuance.is_returned.is_(False),
+                *issuance_filter,
             )
             .options(selectinload(ItemIssuance.item))
         )
@@ -698,7 +706,7 @@ class PropertyReturnReminderService:
             subject=admin_subject[:500],
             message=(
                 f"{reminder_label} property return reminder for "
-                f"{member.display_name}: {items_info['count']} item(s) "
+                f"{member.display_name}: {counted(items_info['count'], 'item')} "
                 f"outstanding (${items_info['total_value']:,.2f})."
                 + ("" if member_sent else f" The member was not emailed: {why_not}.")
             ),

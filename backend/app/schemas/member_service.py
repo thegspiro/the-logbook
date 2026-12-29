@@ -35,6 +35,9 @@ class ServiceHistoryResponse(BaseModel):
     user_id: str
     hire_date: Optional[date] = None
     periods: List[ServicePeriodResponse]
+    revision: str = Field(
+        ..., description="Sent back with an edit, so one made from an older list fails"
+    )
     credited_days: int
     credited_years: int
     prior_days: int
@@ -57,7 +60,11 @@ class ServicePeriodItem(BaseModel):
 
     id: Optional[str] = Field(None, max_length=36)
     start_date: Optional[date] = Field(
-        None, description="None means the member's hire date"
+        None,
+        description=(
+            "None means the member's current hire date. The earliest stint "
+            "saved sets the hire date"
+        ),
     )
     end_date: Optional[date] = Field(None, description="None means still serving")
     counts_toward_service: bool = True
@@ -67,6 +74,12 @@ class ServicePeriodItem(BaseModel):
 
 class ServiceHistoryReplace(BaseModel):
     periods: List[ServicePeriodItem] = Field(..., max_length=100)
+    revision: str = Field(
+        ..., max_length=64, description="The revision the history was read with"
+    )
+    hire_date: Optional[date] = Field(
+        ..., description="The hire date the history was read with, null if none"
+    )
 
 
 class RejoinServiceOptions(BaseModel):

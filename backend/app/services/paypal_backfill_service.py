@@ -39,6 +39,7 @@ organization id.
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
+import httpx
 from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -47,11 +48,13 @@ from app.core.audit import log_audit_event
 from app.models.integration import Integration
 from app.models.storefront import StorePaymentEvent
 from app.services.integration_services.paypal_service import (
+    PayPalError,
     credentials_from_integration,
     extract_capture,
     fetch_completed_capture,
     get_access_token,
     paypal_auto_apply,
+    redact_payer,
     search_incoming_transactions,
 )
 from app.services.storefront_service import StorefrontService
@@ -64,7 +67,7 @@ PROVIDER = "paypal"
 LOOKBACK = timedelta(days=7)
 
 # Capture reads per integration per run. Each is one PayPal call; the rest of
-# a large gap is picked up by the next run while still inside LOOKBACK.
+# a large gap is picked up by the next daily run while still inside LOOKBACK.
 MAX_CAPTURE_READS = 200
 
 
@@ -122,8 +125,9 @@ async def backfill_paypal_captures(
     """Record completed captures for one integration that the ledger lacks.
 
     Raises ``PayPalError`` when PayPal refuses the credentials or the search,
-    so the scheduled task can put it in front of the department; per-capture
-    outcomes are counted, not raised.
+    so the scheduled task can put it in front of the department. A capture
+    PayPal will not let this run read is raised too, but only once every other
+    one has been recorded: one bad id must not hold back the rest.
     """
     organization_id = str(integration.organization_id)
     base_url, client_id, client_secret, _ = credentials_from_integration(integration)
@@ -152,8 +156,25 @@ async def backfill_paypal_captures(
     recorded = 0
     raced = 0
     not_captures = 0
+    unreadable = 0
+    # An id that is not a capture is never recorded, so it is listed again every
+    # day. Starting each day where the last one stopped keeps such ids from
+    # using up every run's reads while a real capture waits behind them.
+    if len(missing) > MAX_CAPTURE_READS:
+        offset = end.toordinal() * MAX_CAPTURE_READS % len(missing)
+        missing = missing[offset:] + missing[:offset]
     for capture_id in missing[:MAX_CAPTURE_READS]:
-        resource = await fetch_completed_capture(base_url, token, capture_id)
+        try:
+            resource = await fetch_completed_capture(base_url, token, capture_id)
+        except (PayPalError, httpx.HTTPError) as exc:
+            unreadable += 1
+            logger.warning(
+                "PayPal backfill for org {} could not read capture {}: {}",
+                organization_id,
+                capture_id,
+                exc,
+            )
+            continue
         if resource is None:
             not_captures += 1
             continue
@@ -164,7 +185,7 @@ async def backfill_paypal_captures(
         if capture is None:
             not_captures += 1
             continue
-        raw_payload = {"source": "paypal_backfill", "resource": resource}
+        raw_payload = redact_payer({"source": "paypal_backfill", "resource": resource})
         event = await service.record_external_payment(
             organization_id,
             PROVIDER,
@@ -204,6 +225,12 @@ async def backfill_paypal_captures(
             organization_id,
             recorded,
             deferred,
+        )
+    if unreadable:
+        noun = "payment" if unreadable == 1 else "payments"
+        raise PayPalError(
+            f"{unreadable} {noun} could not be read from PayPal. "
+            "The next daily run tries again."
         )
     return {
         "organization_id": organization_id,

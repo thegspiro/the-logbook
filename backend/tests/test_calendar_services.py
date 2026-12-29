@@ -464,7 +464,7 @@ class TestOutlookEvents:
 
     async def test_test_connection_counts_calendars(self):
         service, _ = _outlook([httpx.Response(200, json={"value": [{}, {}]})])
-        assert await service.test_connection() == "Connected to Outlook (2 calendar(s))"
+        assert await service.test_connection() == "Connected to Outlook (2 calendars)"
 
 
 class TestOutlookErrors:

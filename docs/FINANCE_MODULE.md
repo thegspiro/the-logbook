@@ -790,7 +790,10 @@ takes (`finance.manage`), each audited. Migration `af92f1496c43`.
   expense reports and check requests `submitted`, `pending_approval` or
   `approved`; reimbursement requests `pending_approval`, or `approved` with a
   stage still unpaid _(2026-12-22)_, listed at what is left to pay. Drafts are not open items — they
-  moved no money, and once the year is locked they can no longer be submitted.
+  moved no money, and once the year is locked they can no longer be submitted
+  or edited. _(2026-12-26)_ They can still be cancelled: `cancel_purchase_request`,
+  `cancel_expense_report` and `cancel_check_request` skip the locked-year check
+  for a draft, which changes no figure of the year.
   The lock reads them with NOWAIT locking reads, so a submission that
   committed while it waited for the year is seen, and a request being changed
   at that moment refuses the lock with "try again" rather than waiting. Each item carries `blocksLock`. The lock re-reads the
@@ -832,11 +835,17 @@ Receipts**, linked by `receipt_document_id`, migration `c0bf0b155719`).
   (`user_matches_step`, the rule approve/deny enforce), anyone who has acted
   on one of its steps, an approvals administrator, and, for a submitted report
   no chain applies to, any `finance.approve` holder (they approve it by hand).
-  A draft has no approvers. Everyone else gets 404. Before this, the approvals
+  A draft has no approvers, and nor does a request cancelled before it was
+  ever submitted _(2026-12-26)_: the routes ask whether it has a
+  `submitted_at`, not whether its status is still draft, for purchase
+  requests, check requests, expense reports and reimbursement requests alike.
+  `submit_*` stamps the time the first time a purchase or check request leaves
+  draft (`_stamp_submitted`). Everyone else gets 404. Before this, the approvals
   queue linked an approver without `finance.manage` to a report that answered 404.
 - **The year's close.** Attaching a receipt also passes
   `require_year_accepts`, which refuses it only in a locked year: a closing
-  year still takes late reports, so it takes their receipts too.
+  year still takes late reports, so it takes their receipts too. Purchase
+  and check requests follow the same rule _(2026-12-23)_.
 - **Screen.** _Expense report_ disables **Submit for Approval** while any line
   has no receipt, with the count of lines still missing one beside it.
 
@@ -1076,9 +1085,9 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   the active members holding the line's owner position who can open the cover
   queue (`finance.request` or `finance.approve`), never the requester
   (`finance_cover_requested`, kind `FINANCE_DUTIES`, email only, sent after the
-  commit and skipped if the cover was decided by then): the request's title,
-  amount and requester and the line's name, with a link to **Approvals**, never
-  the split (owner decision of 2026-12-21). A holder of the
+  commit and skipped if the cover was decided by then): the request's title
+  and requester and the line's name, with a link to **Approvals**, never an
+  amount (owner decisions of 2026-12-21 and 2026-12-28). A holder of the
   line's owner position (resolved at the moment they act, so an owner change
   while pending is honoured) approves or denies it from **Approvals**, never the
   requester, even one who has since come to hold that position. A user who may
@@ -1105,11 +1114,22 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   `GET /finance/approvals/unrouted`, and `ManualApprovalPanel` shows _"This
   request is waiting for the owner of (line) to approve covering what its
   grant line cannot pay. It can be approved once they have."_ with Deny only. Each
-  pending cover shows the request's title, number, requester and its own
-  amount (never the split, which would tell the owner what the grant has
-  left), and the owner counts as one of the document's approvers
-  (`reviews_entity`), so they can open its detail page with the grant figures
-  still withheld.
+  pending cover shows the request's title, number and requester, and the owner
+  counts as one of the document's approvers (`reviews_entity`), so they can
+  open its detail page.
+- **The cover owner sees no amount** _(owner decision, 2026-12-28)_. Once the
+  split is fixed, the cover line's own transactions and committed total show
+  the cover share, and the request's amount less that share is what the grant
+  line had left. So a reader who sees the request only as its cover line's
+  owner (`FinanceService.reads_only_as_cover_owner`: not its requester, not
+  one of its chain approvers, and holding none of `fundraising.view`,
+  `finance.view`, `finance.approve`, `finance.manage`) gets no amount
+  anywhere: the pending list's `entityAmount` is null, the email carries none,
+  and the detail response sets every amount and the receipt fields to null
+  with `amountsWithheld: true`, which the page explains in a note. The receipt
+  download is a 404 to them, since a receipt shows what was paid. An owner
+  whom a chain step also names, or who holds a grant-figure permission, needs
+  or already has the figures and keeps them.
 - **On the detail page.** Purchase and check request details carry
   `coverBudgetName` and `coverApproval` (status, and the reason on a denial),
   which are not figures and are not redacted, so the requester sees what the
@@ -1170,7 +1190,9 @@ Approval asked for **before** a member spends, to be paid back later (EMT
 school, say). Five planned changes: the first covered request types, filing
 and approval; the second (2026-12-18) the budget hold; the third, in parts,
 the completion claim (2026-12-18), payouts (2026-12-19) and expiry
-(2026-12-19). Service commitments are not built.
+(2026-12-19), and the service commitment, in parts: the terms and the
+member's agreement (2026-12-23), then repayment on leaving early
+(2026-12-24); the fifth (2026-12-24) the training record approval starts.
 
 - **Models** (`app/models/reimbursement_request.py`, migration
   `5999bec5c672`, three new tables): `ReimbursementRequestType` (name unique
@@ -1178,16 +1200,23 @@ the completion claim (2026-12-18), payouts (2026-12-19) and expiry
   `approval_chain_id`, `cost_lines`, `preferred_vendors`, `documents`,
   `gates`), `ReimbursementRequest` (numbered `RR-YYYY-NNNN` per fiscal year;
   statuses `draft`, `pending_approval`, `approved`, `denied`, `cancelled`,
-  and since the payout and expiry changes `paid` and `expired` (shown
-  **Lapsed**); `gate_warnings` frozen at submit) and `ReimbursementRequestDocument` (a file
+  and since the payout, expiry and repayment changes `paid`, `expired` (shown
+  **Lapsed**) and `member_left` (**Closed: member left**); `gate_warnings` frozen at submit) and `ReimbursementRequestDocument` (a file
   in Documents, with the label of the type's document it answers).
+- **Editing a type** (`ReimbursementTypeDialog`, 2026-12-23) follows the
+  single-save rule ("Forms — Save With an Error" in `KNOWN_LIMITATIONS.md`):
+  a field it refuses is left out of the update, so the type keeps its stored
+  value, the rest saves and the field stays flagged. The gates are one
+  `gates` object, so one wrong gate keeps all the stored gates. Adding a type
+  still waits until nothing is refused.
 - **Gates** (`app/services/reimbursement_request_gates.py`, the one
   definition read by the form, the detail page and submit):
   `allowed_statuses`, `min_membership_months` (credited service from
   `MemberServiceHistoryService.service_since_for`), `max_per_request`,
   `max_per_member_per_year`, `max_requests_per_year`. Each is `block` or
   `warn`. The yearly gates count the member's other requests of the type in
-  the fiscal year that are `pending_approval` or `approved`, with a locking
+  the fiscal year that are `pending_approval`, `approved` or `paid`, and the
+  paid part of an `expired` or `member_left` one, with a locking
   read (CLAUDE.md pitfall #27).
 - **Submit** (`ReimbursementRequestService.submit_request`) re-checks the
   type is active, the year is not locked (`require_year_accepts`; a closing
@@ -1340,6 +1369,82 @@ either}]`, up to ten, with unique labels and shares adding up to exactly 100. A 
   - Past the deadline, the detail view offers no claim (`can_claim`) even
     while the request waits for the daily pass.
   - Downgrade refuses once any request has lapsed (see `docs/UPGRADING.md`).
+- **Service commitment** (`app/services/reimbursement_request_commitment.py`,
+  migration `dc096694675f`; owner decisions 2026-12-16). A type's
+  `service_commitment` (null: none) is `{months, starts_from, start_question,
+text, repayment, tiers}`; `starts_from` is `last_payout` (the default), `course_end` or
+  `certification`, which names a date question the type asks. Saving a type
+  refuses a certification start whose question it does not ask, or asks with
+  another kind of answer.
+  - **Agreeing**: submitting a request of such a type takes
+    `{"acceptedCommitment": "<the words>"}`. The words must be the type's
+    current text, or the submit is refused, and only the member may submit
+    it (`can_submit` is false for anyone else). The request keeps a copy in
+    `commitment`, with `commitment_accepted_at` / `_by`.
+  - **When it runs**: `commitment_starts_on` / `commitment_ends_on` on the
+    detail view are derived on each read, never stored: the department-time
+    date of the last stage paid once the request is `paid`, the course end
+    date once approved, or the verified claim's answer to the named
+    question. The end is the start plus the months (the month's last day
+    when it is shorter). A cancelled, denied or lapsed request has none.
+  - **Repayment rule** (`repayment`, one per type): `full` (the default;
+    terms agreed before the rule existed read as it), `prorated` (the share
+    for the whole months left) or `tiers`: up to 12 `{through_month,
+percent}`, each ending later than the last, the last within the
+    months; leaving before the end of a tier's month repays its percent,
+    after the last tier nothing.
+  - **Leaving** (`app/services/reimbursement_request_repayment.py`,
+    migration `1c5c29f79f15`; owner decisions 2026-12-16 and 2026-12-24).
+    The daily `reimbursement_commitment_departures` task (08:40 department
+    time) finds approved or paid requests with a commitment whose member's
+    status is dropped (voluntary or involuntary), retired or archived. Leave
+    and suspension trigger nothing. The day they left is the department-time
+    date of `users.status_changed_at`. It records `member_left_on` and
+    `repayment_due`, worked out on what was **paid**, never the approved
+    total: everything paid if they left before the months started (2026-12-24),
+    the rule's share during them, nothing once they ended. A request whose
+    months had not ended becomes `member_left`: unpaid stages are dropped,
+    what was still held is released and `budget_held_at` cleared. One whose
+    months had ended keeps its status and stages. A request with a submitted
+    payment under way, or held in a locked year with stages unpaid, waits for
+    the next run. Each departure commits in its own savepoint and then emails
+    the `finance.manage` holders (`FINANCE_DUTIES`, not the member, email
+    only) when something is owed or stages were dropped. `member_left_on`
+    makes a second run a no-op.
+  - **Settling**: `POST /finance/reimbursement-requests/{id}/repayments`
+    (`finance.manage`, not on your own request, audited as
+    `finance.reimbursement_repayment_recorded` / `_waived`) takes
+    `{kind: repaid|waived, amount, receivedOn, method, reference, note,
+expectedOutstanding}`. A repayment needs an amount no more than what is
+    owed and a day not after today; a waiver needs a reason and covers the
+    rest. `expectedOutstanding` must equal what is owed now, so a second tap
+    is refused. Rows go to `reimbursement_request_repayments`;
+    `repayment_settled_at` is set once nothing is owed. The detail view adds
+    `repayment_outstanding`, `repayments` and `can_record_repayment`.
+  - A `member_left` request counts like a lapsed one: its paid part in the
+    yearly gates, its stages on the page, and a voided check on a member's
+    report for one of its stages cancels the report. Repayments are not in
+    the QuickBooks export, and a void of a paid stage after the departure
+    does not lower `repayment_due`.
+  - Downgrade of `dc096694675f` refuses once any member has agreed to a
+    commitment, and of `1c5c29f79f15` once a departure or repayment is
+    recorded (see `docs/UPGRADING.md`).
+- **Training link** (PR 5, `services/reimbursement_request_training.py`,
+  migration `abe8f723731a`): a type may name a training course
+  (`training_course_id`, org-scoped, must be active when chosen; one turned
+  off later stays named and starts nothing). Approval, inside the same
+  transaction as the hold and the payout stages, gives the member a
+  `scheduled` training record for it (course name, code and type, the
+  request's start date, 0 hours, created by the final approver) and stores it
+  as `reimbursement_requests.training_record_id`; a scheduled, unvoided record
+  the member already has for that course is adopted instead of a second.
+  The request never moves the record on: verifying the completion claim,
+  cancelling, lapsing or closing the request all leave it to the training
+  officer (owner decision 2026-12-16, accepted default: "a scheduled training
+  record"). Responses carry `training_course_id`/`training_course_name` on the
+  type, and `training_record_id` plus `training_course_name` (the record's
+  course, or before a decision the course approval will start) on a request.
+  Downgrade refuses once any request has started a record.
 - **Endpoints** (`api/v1/endpoints/reimbursement_requests.py`):
   `GET /finance/reimbursement-types` (`finance.request`, `.view` or
   `.manage`), `POST`/`PUT`/`DELETE` (`finance.manage`; delete is 409 while
@@ -1378,13 +1483,13 @@ else, or spending more than was given, breaches the donor's terms. A
 **Balance** (`fund_balances`, `app/services/restricted_funds.py`), computed
 from the records rather than kept as a running total, so it cannot drift:
 
-| Figure            | Counts                                                                                                       |
-| ----------------- | ------------------------------------------------------------------------------------------------------------ |
-| received          | `donations` with `payment_status = completed` — the campaign's raised total                                  |
-| spent             | purchase requests `paid` (actual, else estimate), checks `issued`, lines on `paid` reports                   |
-| committed         | purchase requests `approved`/`ordered`/`received` (estimate), checks `approved`, lines on `approved` reports |
-| awaiting approval | `submitted` / `pending_approval` — reported, not subtracted                                                  |
-| available         | received − spent − committed                                                                                 |
+| Figure            | Counts                                                                                                                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| received          | `donations` with `payment_status = completed`, plus each linked `fundraising_events` row's `actual_revenue − expenses`, never below zero _(2026-12-26)_ — the campaign's raised total (`app/services/campaign_money.py`) |
+| spent             | purchase requests `paid` (actual, else estimate), checks `issued`, lines on `paid` reports                                                                                                                               |
+| committed         | purchase requests `approved`/`ordered`/`received` (estimate), checks `approved`, lines on `approved` reports                                                                                                             |
+| awaiting approval | `submitted` / `pending_approval` — reported, not subtracted                                                                                                                                                              |
+| available         | received − spent − committed                                                                                                                                                                                             |
 
 **Overspending** — organization setting `finance.fund_overspend_mode`
 (`app/utils/finance_settings.py`): `warn` (default), `block` or `off`, written
@@ -1400,12 +1505,32 @@ as locking reads (Pitfall #27). An expense report's lines are summed per fund.
 
 - Detail responses carry `fundName` (per line on an expense report) and, until
   approval, `fundShortfall`: how far the payment would take its funds past what
-  they have left, excluding its own charge. `GET /finance/approvals/pending`
-  and `/approvals/unrouted` carry `fundShortfall` per row; the pending list
-  projects whether a row charges a fund in its one query, so payments charging
-  none cost nothing extra.
+  they have left, excluding its own charge, and `fundOverspent`, whether it
+  would at all. `GET /finance/approvals/pending` and `/approvals/unrouted`
+  (`finance.approve`) carry `fundShortfall` per row; the pending list projects
+  whether a row charges a fund in its one query, so payments charging none cost
+  nothing extra.
 - `GET /finance/funds` (`finance.request` and up) — the active restricted funds
   with `available`, for the request forms' picker.
+- **A fund's figures are for its readers** _(owner decision, 2026-12-28)_.
+  `available` and `fundShortfall` are sent only to a holder of
+  `fundraising.view`, `finance.view`, `finance.approve` or `finance.manage`
+  (`viewer_sees_fund_figures`, the same set that reads a grant's figures); for
+  anyone else both are null, since the shortfall is the balance read
+  backwards. Such a requester sees the picker as fund names alone, and the
+  detail page's notice reads _"This is more than its restricted fund has
+  left."_ with no amount (`fundOverspent`). The form's warning asks
+  `POST /finance/funds/{campaign_id}/shortfall-check` (`finance.request` or
+  `finance.manage`; an active restricted fund of the caller's department, else 404) and gets `{"short": bool}`, worded _"This is more than the fund has
+  left."_ and then the department rule's consequence. As for a grant line, a
+  member without the figures gets 10 checks per fund in any 24 hours
+  (`check_rate_limit`, scope `fund_shortfall_check`, keyed on the fund's stored
+  id), then 429 _"Too many checks on this fund today. Save the request and
+  Finance will review the amount."_, shown in one muted line; every answered
+  check writes `finance.fund_shortfall_checked` (fund id, amount, result).
+  Under `off` the form does not ask. The 409 that refuses an approval or a
+  payment under `block` still names the amount: it goes to whoever is deciding
+  the payment, not to the requester.
 - `GET /finance/reports/fund-balances?format` (`finance.view`) —
   **Finance › Reports › Restricted funds**: every restricted fund, closed ones
   included, with the five figures and totals. CSV via `SafeCsvWriter`.
@@ -1582,7 +1707,9 @@ preferences — the deadline runs from it. Each is recorded in
 `emailed_at`), unique per advance and quarter: a run claims the row, commits,
 then sends and stamps `emailed_at`, so a second run sends nothing and a row a
 crash left unstamped goes out on the next one (at least once). A quarter the
-scheduler misses entirely is not sent late. The advance's page lists the
+scheduler misses entirely is not sent late, and _(2026-12-23)_ nor is a row left
+unstamped once a newer quarter is due or the advance is settled; one sent on a
+later run states what is outstanding then. The advance's page lists the
 statements — those emailed, with what each listed, the ones due so far and
 the next.
 
@@ -1808,6 +1935,29 @@ spreadsheet will total. A text cell beginning `-` would have been escaped as a
 formula. Filenames come from `descriptive_filename` and name the year or
 period.
 
+## Screening invoices _(2026-12-22)_
+
+A clinic's bill and the screening visits it covers (owner decision 2026-12-18;
+`services/screening_invoice_service.py`, page `/finance/screening-invoices`).
+Every endpoint takes `finance.manage` **or** `medical_screening.manage`, and
+reads that name a member are audited. A visit carries member, date and cost,
+never the screening type or result.
+
+- `GET /finance/screening-visits?start&end`: visits an invoice could still
+  cover (paid by the department, on no invoice), newest first, at most 1,000.
+- `GET /finance/screening-invoices?paid_year`: open ones first, at most 500,
+  each with the billed amount, the marked visits' total and the difference.
+- `POST /finance/screening-invoices`, `GET`/`PATCH`/`DELETE …/{id}`: a clinic's
+  invoice number twice is 400; `PATCH {status: "paid", paidOn}` settles it and
+  `{status: "open"}` reopens it; a paid invoice cannot be deleted.
+- `PUT …/{id}/visits` with `chargeIds`: replaces the whole set; refused once
+  paid.
+
+While an invoice is paid, the screening side refuses to change its visits'
+date, cost or payer. Nothing is posted to a budget line. Finance
+Administration lists the page under **Reports** _(2026-12-27)_, and Medical
+Screening's **Clinic invoices** button opens it too.
+
 ## Context
 
 Fire departments need internal financial workflows (budgets, purchase approvals, dues, expense reimbursements) but most use external accounting software like QuickBooks for actual bookkeeping. This module fills the gap: it provides the **internal operational finance workflows** that QuickBooks doesn't handle, with export capabilities to feed data into external accounting tools.
@@ -1857,7 +2007,7 @@ Budget categories are the department's own; none are seeded.
   and `GET /finance/fiscal-years/{id}/open-items` — see "Starting, closing and
   locking a year"
 - `GET/POST /finance/budget-categories`
-- `PUT/DELETE /finance/budget-categories/{id}`
+- `PUT/DELETE /finance/budget-categories/{id}` — a delete deactivates instead when the category is in use: by a budget line, budget request or approval chain, and _(2026-12-23)_ by a sub-category, a reimbursement type or the medical screening cost forecast
 - `GET/POST /finance/budgets`
 - `GET/PUT /finance/budgets/{id}`
 - `GET /finance/budgets/summary` (aggregated budget-vs-actual). `percentUsed` is spent plus encumbered over total budgeted, two decimals, as on every budget line and as `totalRemaining` counts it _(2026-12-14, #5252; it was spent alone, so 20% spent and 30% committed read 20% used beside 50% left)_
@@ -2123,7 +2273,7 @@ rather than refusing the first.
 Pages:
 
 - **ApprovalChainsSettingsPage** — `/finance/settings/approval-chains` — create and delete chains; edit a chain's name, description and active flag; add, edit, delete and reorder (move up/down) its steps. Protected: `finance.configure_approvals`. As built, the step form offers what the backend reads: step type, approver type and value (positions, permissions and members from their lists when the viewer can load them), auto-approve threshold, and self-approval for Email approvers only. It does not offer `notification_emails`, `email_template_id` or `required`, because nothing reads them yet (CLAUDE.md pitfall #19); a notification step is marked SENT without sending email. Only a step's named approver can act on it (see **Who may act on a step**), and a step's approver is checked when it is saved; a refused value shows the API's "Approver value …" message. The page also loads `GET /finance/approval-chains/approver-coverage` (and re-loads it after every chain or step change): a step nobody can act on carries a warning chip — "No position chosen" (or member / permission / email), "That position / member / permission no longer exists", "No active member can act on this step", "Not a valid email address" — with "N requests waiting" when any are, its chain's header says how many of its steps need an approver, and a page banner counts them all. The step form's help text says only the named approver (or, with None, any `finance.approve` holder) can act, that an approvals admin can override with a reason, and that the Email type also sends a link. A step or chain that any request has been routed through cannot be deleted: its `approval_step_records` (each request's record of who approved or denied the step) cascade with it, so `delete_chain_step` / `delete_approval_chain` refuse with a 400 telling the admin to edit the step or turn the chain off (clear **Active**) instead; the page's confirmations say so and the refusal is shown as a toast. Chain update/delete and step add/update/delete are audited as `finance.approval_chain_updated` / `_deleted` and `finance.approval_chain_step_added` / `_updated` / `_deleted`
-- **ApprovalsPage** — `/finance/approvals` — "Requests waiting on you.": the requests waiting on an approval step the viewer is the named approver of, with a **Waiting on** column (`assigneeLabel`) and Approve (optional notes) / Deny (reason required) for that step. Protected: `finance.approve` or `finance.request` (since 2026-12-20, for a cover line's owner; the step lists load only for `finance.approve`, and above them `CoverApprovalsSection` lists the covers waiting on the viewer, see [Covering a grant overrun](#covering-a-grant-overrun-2026-12-20)). Linked from the dashboard's Pending Approvals KPI and an Approvals quick link, both shown only to `finance.approve` holders. An approvals admin also sees the steps assigned to others (`requiresOverride`), badged "Not assigned to you" with secondary-styled "Approve as admin" / "Deny as admin" actions whose dialog requires an override reason (up to 2000 characters, recorded in the audit log); the header tells them so. Empty state: "Nothing is waiting on you." The page reads `canAct` / `requiresOverride` and does not re-derive the matching rule
+- **ApprovalsPage** — `/finance/approvals` — "Requests waiting on you.": the requests waiting on an approval step the viewer is the named approver of, with a **Waiting on** column (`assigneeLabel`) and Approve (optional notes) / Deny (reason required) for that step. Protected: `finance.approve` or `finance.request` (since 2026-12-20, for a cover line's owner; the step lists load only for `finance.approve`, and above them `CoverApprovalsSection` lists the covers waiting on the viewer, see [Covering a grant overrun](#covering-a-grant-overrun-2026-12-20)). Linked from the dashboard's Pending Approvals KPI and an Approvals quick link, both shown only to `finance.approve` holders. An approvals admin also sees the steps assigned to others (`requiresOverride`), badged "Not assigned to you" with secondary-styled "Approve as admin" / "Deny as admin" actions whose dialog requires an override reason (up to 2000 characters, recorded in the audit log); the header tells them so. Empty state: "No approval step is waiting on you." The page reads `canAct` / `requiresOverride` and does not re-derive the matching rule. _(2026-12-26)_ The viewer's own requests, and cash advances they raised for a member, are left out of every list on the page and of the Administration count. The one exception is an approvals admin's own request waiting on an emailed link: it stays, marked **Your own request**, with **Re-send link** and no decision
 
 Components:
 
@@ -2291,8 +2441,8 @@ Pages:
 **Additional tables in `finance.py`:**
 
 - **`dues_schedules`** — id, organization_id, name (e.g., "2026 Annual Dues"), amount `Numeric(12,2)`, frequency (ANNUAL, SEMI_ANNUAL, QUARTERLY, MONTHLY), due_date, grace_period_days, late_fee_amount `Numeric(12,2)` (nullable), fiscal_year_id, applies_to_membership_types (JSON array of membership tier ids; empty bills everyone), is_active, notes, created_by, created_at, updated_at
-- **`member_dues`** — id, organization_id, dues_schedule_id (FK), user_id (FK users), amount_due `Numeric(12,2)`, amount_paid `Numeric(12,2)`, status (enum), due_date, paid_date, payment_method, transaction_reference, late_fee_applied `Numeric(12,2)`, waived_by (FK users, nullable), waived_at, waive_reason, notes, created_at, updated_at
-- **`dues_payments`** _(2026-08-02)_ — id, organization_id, member_dues_id (FK, CASCADE), amount `Numeric(12,2)`, payment_method, transaction_reference, notes, received_at, recorded_by (FK users, `SET NULL`, nullable — a ledger row must outlive the member who recorded it), created_at, updated_at. Unique on `(member_dues_id, transaction_reference)`.
+- **`member_dues`** — id, organization_id, dues_schedule_id (FK), user_id (FK users), billing_period, amount_due `Numeric(12,2)`, amount_paid `Numeric(12,2)`, status (enum), due_date, paid_date, payment_method, transaction_reference, late_fee_applied `Numeric(12,2)`, waived_by (FK users, nullable), waived_at, waive_reason, notes, created_at, updated_at
+- **`dues_payments`** _(2026-08-02)_ — id, organization_id, member_dues_id (FK, CASCADE), amount `Numeric(12,2)`, payment_method, transaction_reference, notes, received_at, recorded_by (FK users, `SET NULL`, nullable — a ledger row must outlive the member who recorded it), created_at, updated_at. Unique on `(member_dues_id, transaction_reference)`. _(2026-12-26, migration `9e3b7c51d2a8`)_ reversed_at, reversed_by (FK users, `SET NULL`), reversal_reason, and the QuickBooks accounts the payment was exported to (qb_deposit_account, qb_income_account) with qb_reversal_exported_at and qb_reversal_export_log_id.
 
 > **`member_dues` payment columns are derived, not authoritative.** `amount_paid`
 > is the **sum of the ledger**, recomputed by `_apply_payment_totals` on every
@@ -2311,37 +2461,52 @@ Pages:
 Enums:
 
 - `DuesStatus`: PENDING, PAID, PARTIAL, OVERDUE, WAIVED, EXEMPT
-  - `EXEMPT` is currently unreachable — nothing in the codebase sets it. It is
-    guarded alongside `WAIVED` on the payment path, but has no reversal route.
+  - `EXEMPT` _(owner decision 2026-12-23)_ is set per member by
+    `POST /finance/dues/{id}/exempt`. Who, when and why are kept in the
+    `waived_by` / `waived_at` / `waive_reason` columns: a record is waived or
+    exempt, never both, and the status says which. The unpaid part of an exempt
+    record is left out of what is expected (`expected_portion`), where a waived
+    one stays expected and is reported as waived.
 
 **Endpoints:**
 
 - `GET/POST /finance/dues-schedules`
 - `PUT /finance/dues-schedules/{id}`
-- `POST /finance/dues-schedules/{id}/generate` (bulk-create member_dues for all eligible members — see "Schedule terms" below). _(2026-11-27)_ It locks the schedule row and reads the already-billed members with a locking read, so two runs at once no longer bill every member twice. _(2026-12-22, FIN2-4)_ `uq_member_dues_schedule_user` makes a second record for one member and schedule impossible
+- `GET /finance/dues-schedules/{id}/periods` _(2026-12-23)_ — the periods the schedule can bill now (`key`, `label`, `dueDate`, `membersBilled`, `suggested`). `finance.manage`
+- `POST /finance/dues-schedules/{id}/generate` (bulk-create member_dues for all eligible members — see "Schedule terms" and "Billing periods" below). Optional body `{"period": "2027-Q2"}`, one of the keys above; without it the last period billed is run again, or the first. Returns `{"generated", "exempt"}`. _(2026-11-27)_ It locks the schedule row and reads the already-billed members with a locking read, so two runs at once no longer bill every member twice. _(2026-12-22, FIN2-4)_ `uq_member_dues_schedule_user_period` makes a second record for one member, schedule and period impossible. An inactive schedule is refused (400) _(2026-12-23)_
 - `GET /finance/dues-schedules/membership-type-options` _(2026-11-06)_ — the department's membership tiers (`id`, `name`), for the schedule form's "Applies to". `finance.manage`
 - `GET /finance/dues` (list with member/status filters). Each row carries `memberName` _(2026-10-11)_ — the member's display name, joined in the query, because the Treasurer reading the Dues page holds `finance.manage` but not necessarily `users.view`. The single-record write responses (payment, waive, unwaive) do not carry it; the page re-reads the list after every write
 - `PUT /finance/dues/{id}` (record payment — appends to the ledger; idempotent on `transaction_reference`; refuses `WAIVED`/`EXEMPT`). A resubmitted reference records nothing and, _(2026-11-27)_, writes no audit event; it used to be audited as a second payment
 - `GET /finance/dues/{id}/payments` _(2026-08-02)_ — the payment ledger, oldest first. Each row carries `recordedByName` _(2026-11-06)_, the display name of whoever recorded it (null when that account is gone or nobody did, as for a Zeffy payment credited before 2026-11-21; one a treasurer confirmed since then carries the treasurer). `finance.view` or `finance.manage`; a `finance.view` holder sees only their own, because the handler narrows to the caller for anyone without `finance.manage`. The only place earlier payments can be read back, since the dues record itself carries only the derived total and the newest payment's detail
+- `POST /finance/dues/{id}/payments/{payment_id}/reverse` _(2026-12-26)_ — take a payment that did not stand (a returned check, a refund) back off the dues. `finance.manage`, `reason` required (500 characters); the caller's own dues are refused. The ledger row stays with `reversed_at`, `reversed_by` and `reversal_reason`, and `_apply_payment_totals` leaves it out; `WAIVED`/`EXEMPT` dues keep their status. Refused (400) when already reversed. Audited as `finance.dues_payment_reversed`, without the reason. A new payment may not reuse a reversed payment's reference on the same dues
 - `POST /finance/dues/{id}/waive` — locks the row; refuses (400) dues already `WAIVED` ("These dues are already waived.") so a repeat cannot overwrite who waived, when and why. Reverse with `unwaive` to re-record
 - `POST /finance/dues/{id}/unwaive` _(2026-08-02; reason handling reversed 2026-08-13)_ — reverse a waiver. `finance.manage`, reason required. Restores whatever the ledger says (PENDING / PARTIAL / PAID) and writes a `finance.dues_waiver_reversed` audit event. **Free-text reasons are kept out of the immutable audit log**: the original waive reason is erased from the record and _not_ copied into the event (it may carry personal information that must remain eligible for privacy scrubbing) — the event records only the dues id and restored status
+- `POST /finance/dues/{id}/exempt` and `POST /finance/dues/{id}/unexempt` _(2026-12-23)_ — mark a member's dues exempt, and undo it. `finance.manage`, reason required; the caller's own dues are refused. `exempt` takes only dues still owing (400 when already exempt, waived or paid in full). `unexempt` erases the reason and restores what the ledger says. Audited as `finance.dues_exempted` and `finance.dues_exemption_removed`, without the reason
 - `GET /finance/dues/summary` (collection rates, outstanding totals). `total_waived` is `waived_portion` summed: amount due less amount paid for each `WAIVED` record, never below zero _(2026-11-27; it was the whole amount due, which double-counted money paid before the waiver and could take `total_outstanding` negative)_. `total_outstanding = expected − collected − waived`; `collection_rate = collected ÷ (expected − waived)` _(2026-12-22, FIN2-5; waived dues were in the denominator before)_, and `POST /finance/dues/{id}/waive` refuses a record paid in full. Needs only `finance.view` and is department-wide, while `GET /finance/dues` narrows a non-manager to their own rows (KNOWN_LIMITATIONS, FIN2-9). `members_overdue` counts distinct members with an effectively overdue record (`effective_dues_status`), the same count as the delinquency report _(2026-12-17; it counted records, so a member with two overdue bills counted twice)_; `members_paid` and `members_waived` still count records
 - `GET /finance/my-dues` _(2026-11-06)_ — the caller's own dues, any signed-in member, no permission: schedule name, `amountDue` (including any late fee charged), `amountPaid`, `balance`, effective `status`, `dueDate`, `lateFeeApplied`, a late fee still to come (`lateFeeAmount`, `lateFeeAfter`) and the payments. Status and fee come from `effective_dues_status` and `late_fee_deadline`, the rules the Treasurer's list and the late-fee task use (`app/services/my_dues.py`)
+
+**Billing periods** _(owner decision 2026-12-23; `app/services/dues_periods.py`)_. One schedule bills each member once per period, so a quarterly schedule is generated again each quarter. `dues_schedules.due_date` is the first period's; later ones fall due the same number of months on, on the last day of a shorter month. `member_dues.billing_period` names the period by where its due day falls on the department's calendar (`2027`, `2027-H1`, `2027-Q2`, `2027-03`) and is part of the unique key, so moving a due date within a period cannot bill it twice.
+
+- Periods offered run from the first to the one after the last billed, or the first still to fall due, whichever is later. With a fiscal year on the schedule, only those due inside it.
+- The frequency cannot change once anyone has been billed (400): a year and a quarter of it are different periods.
+- A member whose latest earlier dues on the schedule are Exempt starts the new period Exempt, with the same reason, officer and date. A waiver does not carry over.
+- Nothing bills by itself. A treasurer runs each period.
 
 **Schedule terms** _(owner decision 2026-11-01, built 2026-11-06; `app/services/dues_terms.py`)_. A schedule's grace period, late fee, fiscal year and membership types apply once `dues_schedules.terms_effective_at` is set — on create, and on the first save of a schedule that existed at upgrade (migration `ba80cc574948` leaves those NULL, so they keep billing every active member and charging nothing until saved):
 
 - **Membership types** — generation bills a member only when their standing is one of the listed tier ids (`member_holds_tier`, the rule an event's "mandatory for" list uses). Empty or absent bills everyone; the stored list is cleaned to trimmed, de-duplicated ids, or NULL.
 - **Fiscal year** — create and update refuse a due date outside the year, on the department's calendar (the year's bounds read as stored dates); generation is refused once the year is closing or locked.
-- **Late fee** — the daily `dues_late_fees` task (`apply_late_fees`) charges dues still owing (`PENDING`, `OVERDUE`, `PARTIAL` with a balance) once the last grace day (due date plus `grace_period_days`) has ended on the department's calendar and that day had not already ended when `terms_effective_at` was set _(2026-12-22, FIN2-6; it was the start of that day)_: `late_fee_applied` is set and `amount_due` grows by the fee. A stored charge, not an on-read rule, so every reader that totals `amount_due` agrees. The UPDATE requires `late_fee_applied IS NULL`, so a second or concurrent run is a no-op (pitfall #36). A charged fee is not re-priced when the schedule's fee changes.
+- **Late fee** — the daily `dues_late_fees` task (`apply_late_fees`) charges dues still owing (`PENDING`, `OVERDUE`, `PARTIAL` with a balance) once the last grace day (due date plus `grace_period_days`) has ended on the department's calendar and that day had not already ended when `terms_effective_at` was set _(2026-12-22, FIN2-6; it was the start of that day)_: `late_fee_applied` is set and `amount_due` grows by the fee. A stored charge, not an on-read rule, so every reader that totals `amount_due` agrees. The UPDATE requires `late_fee_applied IS NULL`, so a second or concurrent run is a no-op (pitfall #36). A charged fee is not re-priced when the schedule's fee changes. A schedule that is not active is skipped _(owner decision 2026-12-26)_, and making it active again sets `terms_effective_at` to that moment, so a grace period that ended while it was retired is not charged for.
 
-**Reminders** _(2026-11-06; `app/services/dues_reminders.py`)_. The daily `dues_reminders` task emails the member once when their dues fall due within 7 days and once when they become overdue (only for dues overdue 30 days or less). Email only, never SMS; the optional `dues_reminders` email kind ("Your dues"), on by default. Markers `member_dues.due_reminder_sent_at` / `overdue_reminder_sent_at`; send-then-stamp (at least once), a failed send left unstamped for the next run, a member who opted out stamped without an email.
+**Reminders** _(2026-11-06; `app/services/dues_reminders.py`)_. The daily `dues_reminders` task emails the member once when their dues fall due within 7 days and once when they become overdue (only for dues overdue 30 days or less). Email only, never SMS; the optional `dues_reminders` email kind ("Your dues"), on by default. Markers `member_dues.due_reminder_sent_at` / `overdue_reminder_sent_at`; send-then-stamp (at least once), a failed send left unstamped for the next run, a member who opted out stamped without an email. Dues from a schedule that is not active are skipped _(2026-12-26)_.
 
 > **The dues screen calls every write endpoint.** `duesService` in
 > `modules/finance/services/api.ts` wraps schedule create and update, dues
 > generation, payment recording, the payment ledger, waive and unwaive, and
 > **Finance › Dues** (`DuesManagementPage`) offers each to a `finance.manage`
 > holder: **New schedule** / **Edit schedule**, **Generate dues**, **Record
-> payment**, **Waive**, **Reverse waiver** and **Payment history**. The schedule
+> payment**, **Waive**, **Reverse waiver**, **Mark exempt**, **Remove exemption**
+> and **Payment history**. The schedule
 > form also offers the grace period, late fee, fiscal year and membership types
 > _(2026-11-06)_, and warns before a schedule saved earlier has them applied.
 
@@ -2368,7 +2533,7 @@ Pages:
 
 **Administration hub** _(2026-12-22, #5536)_. The eleven officer pages are
 wrapped in `FinanceAdminLayout` (`modules/finance/hub/`): the shared
-administration header, with area cards from `financeHubCards.ts`, each carrying
+administration header, with area tabs from `financeHubCards.ts`, each carrying
 the gate of the route it opens. The metrics and attention queue come from
 `GET /admin-hub/finance/summary` (`finance.manage`), which reads the same
 `FinanceService` figures as the dashboard. A viewer with no finance officer grant
@@ -2385,8 +2550,6 @@ gets the page without the header.
   `pendingExpenseReports` and `pendingCheckRequests` — requests in
   `pending_approval`
 - `duesCollectionRate`: the collection rate across all dues schedules
-- `recentTransactions`: always an empty list — the field is declared but
-  nothing fills it
 
 The dashboard carries no grant figures.
 
@@ -2421,7 +2584,7 @@ Export format:
 
 - **CSV — QuickBooks Online journal-entry import** _(2026-10-08)_. Columns `Journal No, Journal Date, Memo, Account Name, Debits, Credits, Description`, the names the QuickBooks Online **Journal Entries** importer maps by. Every transaction is a balanced entry: a debit to its budget category's account and an equal credit to the offset account it was paid from, both under the transaction's request number (`PR-…`, `CK-…`, `ER-…`, unique across types). An expense report is one entry with a pair of lines per line item, each charged to its own budget line. Paid purchase requests, issued check requests, paid expense reports and, _(2026-10-14)_, dues payments are exported.
   - **Accounts.** The debit account is the category's `qb_account_name`, or else the account on the export mapping whose `internal_category` matches the category name (trimmed, case-insensitive). The credit account is that mapping's `qb_offset_account_name`. Subaccounts are written `Parent:Child`, the way QuickBooks expects them.
-  - **Dues payments** _(2026-10-14, migration `0d32069fea4d`)_. Each `DuesPayment` received in the period is one entry, Journal No `DUES-<first 8 of its id>`, dated the day it was received, memo `Dues: <schedule>`, description the member's name with the payment method and reference: a debit to the **deposit** account and a credit to the **income** account. `dues_schedules.qb_income_account` / `qb_deposit_account` name a schedule's own; a blank one takes the department's default, kept in the organization settings' `finance` section (`qb_dues_income_account`, `qb_dues_deposit_account`) and set by `PUT /finance/export/dues-accounts` (`finance.manage`, audit-logged `finance.dues_export_accounts_set`; the write deep-copies the settings, pitfall #12). **Off until set up**: while the department has no dues account anywhere (no default and no schedule naming one), dues payments are left out of the export as they were before this change, so an upgrade does not refuse every export of a department that books its dues another way (readiness `dues.enabled`). Once one is set, a schedule with payments in the period but no usable account adds "dues '<name>' has no income account" (or deposit, or payable/receivable) to the export's refusal; a schedule with none in the period does not block it. Payments are append-only, so there is nothing to reverse. `dues_payments.qb_exported_at` / `qb_export_log_id` mark what a complete export carried, as for the other payments, and `includeExported` resends them. Readiness carries `dues` — the defaults and each schedule's accounts, their source (`schedule` or `default`) and status.
+  - **Dues payments** _(2026-10-14, migration `0d32069fea4d`)_. Each `DuesPayment` received in the period is one entry, Journal No `DUES-<first 8 of its id>`, dated the day it was received, memo `Dues: <schedule>`, description the member's name with the payment method and reference: a debit to the **deposit** account and a credit to the **income** account. `dues_schedules.qb_income_account` / `qb_deposit_account` name a schedule's own; a blank one takes the department's default, kept in the organization settings' `finance` section (`qb_dues_income_account`, `qb_dues_deposit_account`) and set by `PUT /finance/export/dues-accounts` (`finance.manage`, audit-logged `finance.dues_export_accounts_set`; the write deep-copies the settings, pitfall #12). **Off until set up**: while the department has no dues account anywhere (no default and no schedule naming one), dues payments are left out of the export as they were before this change, so an upgrade does not refuse every export of a department that books its dues another way (readiness `dues.enabled`). Once one is set, a schedule with payments in the period but no usable account adds "dues '<name>' has no income account" (or deposit, or payable/receivable) to the export's refusal; a schedule with none in the period does not block it. Payment rows are never edited or deleted; a returned payment is reversed (below). `dues_payments.qb_exported_at` / `qb_export_log_id` mark what a complete export carried, as for the other payments, and `includeExported` resends them. Readiness carries `dues` — the defaults and each schedule's accounts, their source (`schedule` or `default`) and status. _(2026-12-26)_ A reversed payment that was exported gets one entry the other way round, Journal No `DUES-…-V`, dated `reversed_at`, on the accounts stored with the payment when it was exported; one never exported is in neither file.
   - **Cash advances** _(2026-10-14, migration `a39a1999776f`)_. Two department accounts in the `finance` settings section, `qb_advances_account` (the asset account an advance is owed on, e.g. _Employee Advances_) and `qb_advances_cash_account` (the bank it is paid from and returned to), set by `PUT /finance/export/advance-accounts` (`finance.manage`, audit-logged `finance.advance_export_accounts_set`, deep-copied). An advance's check debits the advances account and credits the bank, and those accounts are stored on it like any exported check's, so a void reverses exactly that. A report accounting for an advance debits each line's expense account as usual, but its lines are credited to the **advances account** up to `advance_applied`, in line order, and the rest to the line's offset as before; the line the advance runs out on is split, so the entry has one extra row (counted against the 1,000-row limit). Returned cash is its own entry, Journal No `ADVR-<first 8 of its id>`, memo `Advance returned: <advance number>`: a debit to the bank and a credit to the advances account; `advance_returns.qb_exported_at` / `qb_export_log_id` send it once. An export carrying any of these with either account blank (or on A/P or A/R) is refused, in the same message as missing category or dues accounts; a department with no advances never needs them. Readiness carries `advances` (`status`, `advancesAccount`, `cashAccount`).
   - **A subcategory inherits** _(2026-10-14)_. Whichever of the two accounts a category lacks comes from its nearest ancestor that has it (`_resolve_category_accounts`), so mapping Operations covers Turnout gear under it unless Turnout gear says otherwise; each account is inherited separately, so a subcategory naming its own expense account still takes its parent's paid-from account. A category with more than one mapping inherits nothing (it is `duplicate_mappings` until the treasurer picks one), and the walk stops after 20 levels, so a hand-written cycle cannot loop. Readiness and the export run the same resolver.
   - **Refusal.** If any transaction in the range has no budget line, or its category has no account, no offset account, more than one matching mapping, or an account the import cannot post to (below), the export is refused with a 400 naming the problems. Nothing is logged and no file is produced. A partial file would leave the books silently short, which is worse than no file.
@@ -2434,7 +2597,7 @@ Export format:
   - **Voided checks are reversed** _(2026-10-11)_. `void_check` records `voided_at`. A check voided after an export carried it gets a reversing entry in the export whose period covers the void date: Journal No `CK-…-V`, dated the void day, memo `Void: …`, description `… voided`, with the debit and credit swapped so the money goes back to the account the check was drawn on. It posts to the accounts the original entry used, stored on the check when it was exported (`qb_export_account`, `qb_export_offset_account`), not to whatever the category maps to by then; a check exported before this change has none stored and is reversed against the category's current accounts. `qb_void_exported_at` / `qb_void_export_log_id` stamp the reversal so it goes out once. A check voided before any export carried it is in neither file. Reversals come last in the file, so a check exported and voided within one period is posted before it is reversed. Sending a period again (`include_exported`) reproduces what was sent for it: a check voided since still has its original entry in that period's file.
   - **Checked against the chart of accounts** _(2026-10-18, migration `a33ffa561e4f`)_. The import matches accounts by name, so a misspelled or renamed account otherwise fails inside QuickBooks after the file has left. The Treasurer exports **Reports › Account List** from QuickBooks Online and uploads it on the settings page; `app/utils/quickbooks_chart.py` finds the header row under the report's title block (a column named `Full name`, `Account name`, `Account` or `Name`, best first, and `Type`), skips rows with no type (title, total and footer lines) and stores the names in `finance_qb_chart_accounts`, each upload replacing the last under the `quickbooks_export` lock. While a chart is on file, `_resolve_category_accounts` and the dues and cash-advance readers report an account it lacks as `not_in_chart`, with `accountsNotInChart` naming it, and an export posting to one is refused in the same message as every other account problem. Names match exactly, case and spacing included, since only an exact match is one the check can promise QuickBooks accepts. With no chart on file nothing is checked, so a department sees no change until it uploads one. Readiness carries `chartUploaded`.
   - **Account names starting with `=`, `+`, `-` or `@`** _(2026-10-18)_ are refused when saved (400) and reported as `unsafe_account_name` when already stored, chart or no chart: `SafeCsvWriter` escapes such a cell with a leading apostrophe against formula injection, and QuickBooks would then not recognize the account.
-  - **Confirmed as imported** _(2026-10-18)_. `finance_export_logs.imported_at` / `imported_by` record the Treasurer's confirmation that a file was imported, which the export cannot see for itself. Sending again (`includeExported`) payments that went out in a confirmed file — counted per payment through each record's `qb_export_log_id` (a void's reversal through `qb_void_export_log_id`) — is refused with **409 `LB-FIN-001`** naming how many, and nothing is logged; the request goes through with `confirmReimport: true`, which the settings page sends once the Treasurer says the earlier entries were deleted in QuickBooks. Payments from files never confirmed resend as before.
+  - **Confirmed as imported** _(2026-10-18)_. `finance_export_logs.imported_at` / `imported_by` record the Treasurer's confirmation that a file was imported, which the export cannot see for itself. Sending again (`includeExported`) payments that went out in a confirmed file — counted per payment through `finance_export_entries`, which holds every complete file each payment and each reversal went out in _(2026-12-26, migration `6c2f9d40a7b1`)_; a record's own `qb_export_log_id` names only the newest, so before that a period sent twice was not refused when the first file was the one imported — is refused with **409 `LB-FIN-001`** naming how many and, in `detail.exportIds`, which files hold them, and nothing is logged. The request goes through once it lists those files in `deletedExportIds`, which the settings page sends when the Treasurer says their entries were deleted in QuickBooks. A file marked as imported after the question was asked is not covered by the answer: it is refused in turn, or stays protected if the export was already running. The listed files then no longer count as holding those payments (`deleted_in_quickbooks`) until one is marked as imported anew. Payments from files never confirmed resend as before.
   - **One export at a time** _(2026-10-11)_. Two exports running together would each pick the payments the other had not stamped yet. `_begin_export` takes the department's `quickbooks_export` lock (`app/utils/org_locks.py`) and refuses (**409** "Another QuickBooks export is still being prepared…", `ExportInProgressError`) while a `pending` transactions export younger than `QB_EXPORT_IN_PROGRESS_WINDOW` (15 minutes) exists; its read is a locking read, so it sees one committed while it waited (CLAUDE.md pitfall #27). An export a crashed process left pending stops blocking after the window.
   - **Upgrade backfill.** The migration stamps what earlier successful exports carried: for each, oldest first, every payment paid (or check issued) in its date range no later than the export itself, and a check voided since only if it was voided after that export — its reversal then goes out with the next export covering the void date. `voided_at` is filled from `updated_at` for checks already voided. Partial and failed exports stamp nothing.
   - **Date** is the department's calendar day: `paid_at` / `check_date` are converted through `resolve_scheduling_timezone` (the organization's timezone, `America/New_York` when unset) before formatting, so an evening payment no longer books on the next UTC day. The lookup runs inside the export's `try`, so a failure is recorded on the export log like any other interruption

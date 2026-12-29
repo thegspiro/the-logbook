@@ -64,6 +64,7 @@ const open = async (page: Page, path: string, viewport: { width: number; height:
 const HUB_ROUTES = [
   '/members/admin',
   '/inventory/admin',
+  '/inventory/admin/quartermaster',
   '/training/admin?page=setup&tab=pipelines',
   '/scheduling/admin/planning',
   '/events/admin?tab=create',
@@ -113,19 +114,23 @@ test.describe('WCAG A/AA at tablet width', () => {
   });
 });
 
-test.describe('A hub card is clickable across its whole face', () => {
-  // The description moved out of the button for 2.5.3; the button's ::after
-  // is what keeps a click on it selecting the section.
-  test('a click on the description selects the card', async ({ page }) => {
+test.describe('The line under the section tabs says what each section holds', () => {
+  // The tabs replaced cards that each carried their description (2026-12-26),
+  // so pointing at a tab has to be enough to read what is behind it.
+  test('pointing at a tab previews it, and leaving puts the open section back', async ({ page }) => {
     await open(page, '/members/admin', { width: 1440, height: 900 });
-    const tab = page.locator('[role="tab"]').nth(1);
+    const line = page.getByTestId('admin-hub-hint');
+    const openSection = (await line.textContent()) ?? '';
+    const tab = page.locator('[role="tab"][data-hub-hint][aria-selected="false"]').first();
+    const description = (await tab.getAttribute('data-hub-hint')) ?? '';
+    expect(description).not.toBe('');
+    expect(openSection).not.toContain(description);
+
+    await tab.hover();
+    await expect(line).toContainText(description);
     await expect(tab).toHaveAttribute('aria-selected', 'false');
-    const describedBy = await tab.getAttribute('aria-describedby');
-    // By position: the ::after covering the description is the point, and a
-    // locator click refuses an element something else lies over.
-    const box = await page.locator(`[id="${describedBy}"]`).boundingBox();
-    if (!box) throw new Error('the description has no box at desktop width');
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(tab).toHaveAttribute('aria-selected', 'true');
+
+    await page.getByRole('heading', { level: 1 }).hover();
+    await expect(line).toHaveText(openSection);
   });
 });

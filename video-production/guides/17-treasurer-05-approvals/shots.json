@@ -1,0 +1,73 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/17-treasurer-guide.md — EPISODE 5: WORK THE APPROVALS LIST",
+  "series": "Treasurer Guide",
+  "chapter": "Chapter 5",
+  "title": "Work the Approvals List",
+  "callout": "Stuck? Look at Waiting on, then text them",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Your list",
+      "say": "This is the page to open with your coffee. Finance, then Approvals. Everything on it is waiting for a decision."
+    },
+    {
+      "id": "row",
+      "say": "Each row says who's asking, how much, which step it's on, and who it's waiting on. Tap one to read the whole request before you decide."
+    },
+    {
+      "id": "check",
+      "section": "Decide",
+      "say": "Check three things. Is it something the department should pay for? Is it charged to the right budget line? And does the amount make sense?"
+    },
+    {
+      "id": "deny",
+      "say": "Then approve it, or deny it and say why."
+    },
+    {
+      "id": "encumber",
+      "say": "When you approve a purchase, the estimated cost is set aside on that budget line right away. So two people can't both be promised the same last thousand dollars."
+    },
+    {
+      "id": "waiting",
+      "section": "When it's stuck",
+      "say": "Sooner or later someone will ask, where's my request? Look at Waiting on. It names who has it."
+    },
+    {
+      "id": "email",
+      "say": "When a request reaches somebody's step, The Logbook emails them once, unless they've turned those emails off. It also sits on their Approvals page. But email gets buried, so if something's been waiting, a quick text to the captain usually fixes it.",
+      "speak": "When a request reaches somebody's step, The [[lˈɒɡ bˌʊk]] emails them once, unless they've turned those emails off. It also sits on their Approvals page. But email gets buried, so if something's been waiting, a quick text to the captain usually fixes it."
+    },
+    {
+      "id": "resend",
+      "say": "A step set to an email address works differently. That person gets a link that's good for seven days, and you can send a fresh one with Re-send link."
+    },
+    {
+      "id": "override",
+      "section": "The override",
+      "say": "There's also Approve as admin, for when an approver is truly unreachable. It asks for a reason, and it goes in the audit log with your name on it."
+    },
+    {
+      "id": "glass",
+      "say": "Use it like the glass on a fire alarm. And it still won't let you approve your own request."
+    },
+    {
+      "id": "second",
+      "section": "The second table",
+      "say": "Check the lower table too. Those are requests with no approval chain, ones that need a second approver, and expenses that came in late."
+    },
+    {
+      "id": "own",
+      "say": "You decide those on the request's own page, so tap through and finish them there."
+    }
+  ]
+}

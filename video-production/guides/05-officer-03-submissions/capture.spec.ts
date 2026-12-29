@@ -372,9 +372,10 @@ test('capture 05-officer-03-submissions', async ({ page }) => {
 
   await recordShots(page, '05-officer-03-submissions', async (shot) => {
     await shot('queue', async () => {
-      await page.getByText('3 training submissions awaiting approval').first().waitFor();
+      const tab = main.getByRole('tab', { name: 'Submissions to Review 3 need attention' });
+      await tab.waitFor();
       await page.waitForTimeout(1500);
-      await centre(page, main.getByRole('tab', { name: /^Submissions to Review/ }));
+      await centre(page, tab);
       await expect(header('CPR and AED Recertification')).toBeVisible();
     });
     await shot('open', async () => {
@@ -488,7 +489,7 @@ test('capture 05-officer-03-submissions', async ({ page }) => {
     });
     await shot('voided', async () => {
       const voided = row('Vehicle Extrication Workshop');
-      await expect(voided.getByText('voided', { exact: true })).toBeVisible();
+      await expect(voided.getByText('Voided', { exact: true })).toBeVisible();
       await expect(voided.getByText(`Reason: ${VOID_REASON}`)).toBeVisible();
       await expect(voided.getByRole('button', { name: /^(Edit|Void) / })).toHaveCount(0);
       await centre(page, voided);

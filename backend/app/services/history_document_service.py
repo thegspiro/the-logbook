@@ -157,7 +157,7 @@ DEFAULT_DOCUMENT_TYPES = (
     "Minutes",
     "Newspaper clipping",
     "Certificate",
-    "Programme",
+    "Program",
     "Report",
     "Other",
 )

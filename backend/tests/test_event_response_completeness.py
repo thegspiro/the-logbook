@@ -122,6 +122,11 @@ CALLER_SUPPLIED = {
     # decision 2026-12-01): per caller, detail endpoint and lists only; False
     # is the honest default on create and update responses.
     "user_on_leave",
+    # Whether this caller sees a private meeting from outside its audience,
+    # so answers no RSVP on it: per caller, detail endpoint and lists only;
+    # False is the honest default on create and update responses, which the
+    # screens refetch the detail after.
+    "user_outside_audience",
     # This caller's seat on the crew signup for the event's apparatus, looked
     # up per member. Detail endpoint only; None is the honest default on the
     # create and update responses, which imply no one member.

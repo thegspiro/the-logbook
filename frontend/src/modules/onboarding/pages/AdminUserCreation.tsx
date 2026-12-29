@@ -13,7 +13,7 @@ import { useApiRequest } from '../hooks';
 import { useOnboardingStore } from '../store';
 import { apiClient } from '../services/api-client';
 import { isValidEmail } from '../utils/validation';
-import { hasKeyboardPattern, hasRepeatedCharacters, hasSequentialCharacters } from '../../../utils/passwordValidation';
+import { PASSWORD_MAX_LENGTH, validatePasswordStrength } from '../../../utils/passwordValidation';
 import { nextStepName, nextStepPath } from '../config/steps';
 
 const SystemOwnerCreation: React.FC = () => {
@@ -67,26 +67,7 @@ const SystemOwnerCreation: React.FC = () => {
     };
   }, [departmentName, navigate]);
 
-  // Password strength checker. The last two are rules the server enforces
-  // too; listing them here means a password that breaks one is caught before
-  // submitting, rather than refused afterwards with both fields cleared. They
-  // only read as met once something has been typed.
-  const checkPasswordStrength = (password: string) => {
-    const checks = {
-      length: password.length >= 12,
-      uppercase: /[A-Z]/.test(password),
-      lowercase: /[a-z]/.test(password),
-      number: /[0-9]/.test(password),
-      special: /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password),
-      noSequence: password.length > 0 && !hasSequentialCharacters(password) && !hasKeyboardPattern(password),
-      noRepeat: password.length > 0 && !hasRepeatedCharacters(password),
-    };
-
-    const allPassed = Object.values(checks).every(Boolean);
-    return { checks, allPassed };
-  };
-
-  const passwordStrength = checkPasswordStrength(formData.password);
+  const passwordStrength = validatePasswordStrength(formData.password);
 
   // Form validation
   const validateField = (name: string, value: string): string => {
@@ -114,6 +95,8 @@ const SystemOwnerCreation: React.FC = () => {
       case 'password':
         if (!value) return 'Password is required';
         if (value.length < 12) return 'Password must be at least 12 characters';
+        if (!passwordStrength.checks.maxLength)
+          return `Password must be no more than ${PASSWORD_MAX_LENGTH} characters`;
         if (!passwordStrength.checks.uppercase) return 'Password must contain at least one uppercase letter';
         if (!passwordStrength.checks.lowercase) return 'Password must contain at least one lowercase letter';
         if (!passwordStrength.checks.number) return 'Password must contain at least one number';
@@ -273,7 +256,7 @@ const SystemOwnerCreation: React.FC = () => {
   const isFormValid =
     requiredFields.every((key) => formData[key].trim() !== '') &&
     Object.values(errors).every((error) => error === '') &&
-    passwordStrength.allPassed;
+    passwordStrength.isValid;
 
   return (
     <div className="from-theme-bg-from via-theme-bg-via to-theme-bg-to safe-top flex min-h-screen flex-col bg-linear-to-br">

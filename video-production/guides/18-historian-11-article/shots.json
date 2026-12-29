@@ -1,0 +1,64 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/18-historian-guide.md — EPISODE 11",
+  "series": "The Historian's Guide",
+  "chapter": "Episode 11",
+  "title": "Write the Story",
+  "callout": "Publish the photos first, then the article.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Record or story",
+      "say": "A record tells you there was a fire on Mill Street in 1962. A story tells you why people still talk about it. You've got the records. Now write the story."
+    },
+    {
+      "id": "write",
+      "section": "Start writing",
+      "say": "Open Articles, and choose Write an article. Give it a title, and start typing."
+    },
+    {
+      "id": "byline",
+      "say": "If somebody else wrote it, put their name in the byline. Leave that blank, and it uses yours."
+    },
+    {
+      "id": "photo",
+      "say": "To add a picture, choose Add photo, and pick one from the archive. So upload it there first. Each picture gets its own caption."
+    },
+    {
+      "id": "links",
+      "section": "Show your work",
+      "say": "Under In this article, link the people, the events and the trucks it's about. The article then shows up on their pages too."
+    },
+    {
+      "id": "sources",
+      "say": "Your linked documents and events, and the photos you used, are listed as sources by themselves. For anything else, like a book, an old newspaper, or a talk with somebody's widow, choose Add a reference. Then save it as a draft."
+    },
+    {
+      "id": "skip",
+      "section": "Check the photos",
+      "say": "Before you publish, check the pictures. A member only sees the photos that are published to members. If one's still a draft, the article just skips it."
+    },
+    {
+      "id": "box",
+      "say": "And before an article goes public, every photo in it has to be public too. This box lists the ones that aren't."
+    },
+    {
+      "id": "take",
+      "section": "Take it with you",
+      "say": "Anybody who can read the article can download it, as a PDF or a Word file, with your department's name on it."
+    },
+    {
+      "id": "print",
+      "say": "Print it for the banquet. Mail it to the family. Hang it on the wall at the station."
+    }
+  ]
+}

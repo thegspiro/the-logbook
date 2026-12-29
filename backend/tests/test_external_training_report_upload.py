@@ -591,13 +591,18 @@ class TestStagingTakesTheProviderLock:
 
         service = ExternalTrainingSyncService(_Db())
         try:
-            provider = SimpleNamespace(id="prov-1", organization_id="org-1")
+            provider = SimpleNamespace(
+                id="prov-1",
+                organization_id="org-1",
+                provider_type=ExternalProviderType.TARGET_SOLUTIONS,
+            )
             log = SimpleNamespace(id="log-1")
             await service._stage_records(provider, log, [])
         finally:
             await service.close()
 
-        (lock,) = statements
+        matching, lock = statements
+        assert "organization_locks" in str(matching)
         assert lock._for_update_arg is not None
         assert "external_training_providers" in str(lock)
         assert log.records_fetched == 0
@@ -650,7 +655,7 @@ class TestPolicyAcknowledgments:
         )
 
         assert response.training_records_created == 2
-        assert "1 same-day repeat acknowledgment(s) set aside" in response.message
+        assert "1 same-day repeat acknowledgment set aside" in response.message
         assert [
             r.external_record_id for r in await _records_for(db_session, provider)
         ] == [

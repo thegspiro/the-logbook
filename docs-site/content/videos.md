@@ -29,16 +29,19 @@ beside the guide section it demonstrates. See docs-site/README.md.
 
 !youtube _mSMqeXZKQU Closing, Results and Quorum
 
-
 ## Installing The Logbook
 
 !youtube ysX1e0CS2uo Manual Docker Setup
-
 
 ## Member Guide
 
 !youtube TQhQRMcWh4g Your Profile & Personal Settings
 
+## Overview
+
+!youtube 2IpX0L0YqGU The Logbook in 30 seconds
+
+!youtube hDuN_dWOHOk The Binder Retires: The Logbook in 60 seconds
 
 ## Secretary & Administrative Officer
 
@@ -49,7 +52,6 @@ beside the guide section it demonstrates. See docs-site/README.md.
 !youtube i8m9ubMJ-qA Email Templates
 
 !youtube X3-RAT0PYCM The Secretary's Weekly Workflow
-
 
 ## Training Officer, Part 1
 

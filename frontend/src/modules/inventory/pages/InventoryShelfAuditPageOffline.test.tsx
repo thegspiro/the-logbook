@@ -132,12 +132,12 @@ describe('InventoryShelfAuditPage without signal', () => {
     renderWithRouter(<InventoryShelfAuditPage />);
     await tap('SHELFA');
     await tap('ITEM1');
-    expect(await within(auditCard()).findByText(/1 item\(s\) tapped/)).toBeInTheDocument();
+    expect(await within(auditCard()).findByText(/1 item tapped/)).toBeInTheDocument();
 
     await setOnline(false);
     await tap('ITEM2');
     await tap('ITEM2');
-    expect(within(auditCard()).getByText(/1 tag\(s\) read without signal/)).toBeInTheDocument();
+    expect(within(auditCard()).getByText(/1 tag read without signal/)).toBeInTheDocument();
     expect(service.resolveAnyNfcTag).toHaveBeenCalledTimes(2);
 
     await user.click(screen.getByRole('button', { name: 'Finish audit' }));
@@ -182,7 +182,7 @@ describe('InventoryShelfAuditPage without signal', () => {
 
     await setOnline(true);
 
-    expect(await within(auditCard()).findByText(/Auditing/)).toHaveTextContent('Shelf A: 2 item(s) tapped');
+    expect(await within(auditCard()).findByText(/Auditing/)).toHaveTextContent('Shelf A: 2 items tapped');
     expect(within(auditCard()).getByText('Helmet')).toBeInTheDocument();
     expect(within(auditCard()).getByText('Light')).toBeInTheDocument();
     expect(queue.size).toBe(0);
@@ -194,7 +194,7 @@ describe('InventoryShelfAuditPage without signal', () => {
     renderWithRouter(<InventoryShelfAuditPage />);
     await tap('SHELFA');
     await tap('ITEM1');
-    await within(auditCard()).findByText(/1 item\(s\) tapped/);
+    await within(auditCard()).findByText(/1 item tapped/);
 
     await user.click(screen.getByRole('button', { name: 'Finish audit' }));
 
@@ -213,11 +213,11 @@ describe('InventoryShelfAuditPage without signal', () => {
   it('keeps a read that loses signal mid-request instead of dropping it', async () => {
     renderWithRouter(<InventoryShelfAuditPage />);
     await tap('SHELFA');
-    await within(auditCard()).findByText(/0 item\(s\) tapped/);
+    await within(auditCard()).findByText(/0 items tapped/);
     service.resolveAnyNfcTag.mockRejectedValueOnce({ request: {}, message: 'Network Error' });
 
     await tap('ITEM1');
 
-    expect(within(auditCard()).getByText(/1 tag\(s\) read without signal/)).toBeInTheDocument();
+    expect(within(auditCard()).getByText(/1 tag read without signal/)).toBeInTheDocument();
   });
 });

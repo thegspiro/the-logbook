@@ -1,5 +1,211 @@
 # Script currency
 
+## 2026-12-28 documentation pass
+
+Covers #5856 to #5894. The recorded narration was searched for what changed.
+Footage was not watched, and nothing was recorded. **#5893, merged on
+2026-12-28, rewrites most of what these changes made wrong**, so its scripts were
+left alone here:
+
+- **22 Quartermaster (all 15 episodes) and 23 Inventory manager (1, 14)**: the
+  Issuance & Members and Requests & Approvals areas are gone; that work is under
+  **Quartermaster**.
+- **26 Communications (7)**: only the IT Manager can change the mail server.
+- **Public website**: each page has its own screen.
+- **12 Elections (1), 07 Secretary (7) and 03 Historical import**: confirming past
+  meetings. `07-secretary-07-elections` is **already on YouTube**, without this step, so the upload
+  needs replacing.
+
+**Narration still true, with something to add at the next re-record:**
+
+- **Short 8BB (former member)**: **Restart at zero** now also brings a Life member
+  back as Regular.
+- **`02-setup-03-positions`**: the same line about restarting service.
+
+**Voice:** videos are now narrated with Kokoro's Heart voice (#5871). See
+`video-production/README.md` before recording.
+
+**Edited:** 03 (what is encrypted, the header note), 04 (the header note) and 08
+(8BB).
+
+**Candidate new shorts:** confirming a past meeting from its minutes, handing out
+gear from the Quartermaster's Desk, and taking back a driver exception request.
+
+## 2026-12-27 documentation pass
+
+Covers #5817 and #5823 to #5859. The recorded narration was searched for what
+changed and the matching lines were read. Footage was not watched, and nothing
+was recorded.
+
+**Re-record: the narration is now wrong**
+
+- **`6-member-10-knowledge-tests`**: "You can leave and come back." Leaving is now
+  counted and can submit the test. **Do this one first**: a member who follows it
+  can lose a test.
+- **`27-testing-02-knowledge-test`**: "Press Start, and the clock is running." A
+  rules window comes first.
+- **Shorts 8ID (`8id-fundraising-event`) and 8IP (`8ip-event-results`)**: "It isn't
+  added to the campaign's total." It is now.
+- **Short 8IE (`8ie-create-campaign`)**: "Only completed donations count toward
+  it."
+- **Short 8ET (`8et-requests-from-the-chief`)**: already marked by #5859.
+
+None of these six has a YouTube link yet, so correct them before uploading.
+
+**Filming will stop:** the capture specs for `6-member-10`, `27-testing-02` and
+`09-pipelines-officer-06-journey` press **Start** and expect the questions. Each
+now needs the box ticked and **Start the test** pressed. `6-member-10` also
+leaves the test on purpose. The narration of `09-pipelines-officer-06` is still
+true.
+
+**Updated 2026-12-28:** #5872 has since rewritten the narration and the capture of
+`6-member-10` and `04-chief-01` for the new screens, and #5893 those of
+`27-testing-02`. `6-member-10` and `27-testing-02` were recorded again on
+2026-12-28; `04-chief-01` still needs recording.
+
+**Narration still roughly true, picture out of date:**
+
+- **`6-member-07-profile`**, **already on YouTube**: names class and status as two
+  things on the Membership card. They are now one line. Replace it at the next
+  re-record.
+- **`26-communications-16-website`**: three looks on screen; there are four.
+- **`04-chief-01-dashboard`** (already queued): film **Your work** on **My
+  Department**.
+
+**Edited:** 04, 06, 07, 08 (8ID, 8IE, 8IP), 26 and 27.
+
+**Candidate new shorts:** putting your photos on the public website, choosing your
+apparatus colors, and what to do when the app says **No signal**.
+
+## 2026-12-26 documentation pass
+
+Covers #5806 to #5822. The recorded narration of the guides below was read
+against the changed code. Their footage was not watched, and nothing was
+recorded.
+
+**Re-record: the narration is now wrong** (all from #5822, the dashboard):
+
+- **`04-chief-01-dashboard`**: names Operational readiness, Membership health,
+  Upcoming command dates, active members, upcoming events, today's staffing and
+  the cash flow card. All are gone. Its script also expects the
+  **All clear · 5 checks** line and the command-dates panel, so filming may stop.
+- **`04-chief-08-daily`**: opens Events from **Next thirty days**, which is gone,
+  and says the **Action Items** tile opens every open item. It is now **Overdue
+  Action Items** and opens the overdue ones.
+- **`07-secretary-09-weekly`**, **already on YouTube, so the upload needs
+  replacing**: uses the **Active members** and **Next thirty days** rows.
+- **`6-member-02-dashboard`**: says **Log Training** "gets the big button". The
+  three buttons are now the same size.
+
+**Narration still true, picture out of date:**
+
+- **`6-member-08-your-scope`** and **`07-secretary-00-intro`**: old dashboard.
+- **`27-testing-02-knowledge-test`**: question titles are now inside their boxes.
+- **Short 8JY (dues payment history)**: each payment now has **Reverse payment**.
+- **Short 8JH (retire a dues schedule)**: the **Active** box has a new label.
+
+**Edited:** 02 (first look at the dashboard), 04 (dashboard overview and the
+staffing tiles), 08 (note on 8JY), 17 (new unfilmed beats for a bounced check and
+**Mark as handled** in Episode 9).
+
+**Candidate new shorts:** reversing a bounced dues check, and choosing the areas
+in **Your work**.
+
+## 2026-12-25 documentation pass
+
+No screen changed after the last pass, so no script needs an edit or a
+re-record.
+
+**If the private-minutes short is made** (a candidate in the next section), do
+not say that nobody else can find out what a private meeting is. The **Audit
+Log** shows its title to officers who can read it. Use a plain title, such as
+"Executive session", on screen.
+
+## 2026-12-24 documentation pass
+
+Covers #5594 to #5800. The recordings made on 2026-12-24 are in the next
+section. The scripts were searched for changed terms, not read line by line.
+
+**Edited:**
+
+- **04 Fire chief**, the staffing tiles: the tiles now open filtered (#5562), so
+  this beat **can be filmed**. The narration names open slots and a platoon, and
+  the note says to skip **Incomplete Closeouts**.
+- **08 Quick tips:** 8DJ quotes the new ballot message. 8HI notes that applying a
+  payment by order number works now. 8BB notes the exception for a member who had
+  more access than the officer.
+- **12 Elections, 19 Event manager:** quoted screen text corrected.
+- **22 Quartermaster**, Episode 12's note: issued stock counts toward return
+  reminders.
+
+**Check at the next re-record:**
+
+- **8AK (the seal):** "the check still fails" is true only when the count is under
+  the item's minimum. The footage was not checked.
+- **8IY (reimbursement type):** the form gained **Service commitment** and
+  **Training course**. The narration is still true.
+
+**Candidate new shorts:** choosing where a private meeting's minutes publish
+(#5788), and recording what a member repays after leaving a commitment (#5782).
+
+## 2026-12-24 pass
+
+Covers the combined batches. All 229 shorts and the 14 treasurer
+episodes were replayed on the last batch, their frames compared with the
+published ones and their narration read against the documentation changes. The
+narration of the older guides (install, setup, IT manager, fire chief, training
+officer, secretary, pipelines and member) and of the elections, store, cohort,
+skills, compliance, reports and training guides was read the same way, and the
+filming of all 150 was replayed.
+
+**Re-recorded:**
+
+- **Shorts 8D and 8CR**, with new narration, and **8AK, 8BK, 8CO, 8DG, 8DH and
+  15G**, whose screens changed.
+- **17 Treasurer, Episodes 6, 9 and 13**, with new narration, and **Episode 5**,
+  where the date column is now headed Created.
+- **`04-chief-21-guest-qr`**: the member check-in code changes every minute and
+  is shown on a screen, not printed.
+
+**Re-recorded with new narration.** What the earlier take got wrong is listed
+with each. `01-install-02-manual-docker` and `07-secretary-08-email-templates`
+were already on YouTube, so their uploads need replacing:
+
+- **`01-install-01-quick-install`**: the production setup now reads the
+  database settings the minimal profile writes.
+- **`01-install-02-manual-docker`**: the full settings template has about 160
+  settings, not nearly two hundred.
+- **`01-install-03-platforms`**: Allowed Origins starts blank in the Unraid
+  template, not as the server's own address.
+- **`02-setup-03-positions`** and **`03-admin-03-positions`**: editing the
+  position that mirrors a rank now changes what everyone with that rank can do.
+- **`03-admin-01-organization`**: Organization Settings has nine sections, with
+  IT & Backup Contacts, and a logo can be up to 5 MB.
+- **`03-admin-02-members`**: a membership number is optional when numbers are
+  given out by hand, not required.
+- **`03-admin-04-security`**: ten failed sign-ins from one address no longer
+  raise an alert by themselves.
+- **`03-admin-07-monitoring`**: the Error Monitor opens with the audit log
+  permission alone.
+- **`03-admin-08-maintenance`**: a restart no longer sends the low stock email
+  a second time.
+- **`04-chief-07-reports`**: the Chief position can save and schedule reports.
+- **`04-chief-09-reminders`**: a member who answered Not Going gets no reminder.
+- **`04-chief-15-pipeline-decisions`**: a new member is emailed a link to choose
+  a password, not a temporary password.
+- **`07-secretary-08-email-templates`**: there are 105 emails, and eight cannot
+  be switched off.
+- **`6-member-05-scheduling`**: the other member accepts an exchange before it
+  goes to an officer.
+- **`15-skills-03-validate`**: a candidate whose unaccepted test is voided is
+  told so, without the reason. It no longer keeps reading Awaiting validation.
+
+**Checked, words still true, screen changed:** **`04-chief-19`** and
+**`04-chief-23`**, whose budget and approval pages now sit under the Finance
+Administration header and tabs. Other guides differ only in small labels
+(plurals, an added field, a reworded message); pick those up at their next
+re-record. Their captures are updated to run on the current app.
+
 ## 2026-12-23 pass
 
 Covers #5458 to #5593.
@@ -77,7 +283,8 @@ last-day waiver request (#5485) or the by-requirement screening costs table
 chief (the QR page's screen direction) and 06 Member (the "printed sheet"
 line), each with a dated note.
 
-**Needs re-recording:** `8d-qr-check-in-vertical.mp4`, `04-chief-21-guest-qr.mp4`
+**Needs re-recording** _(the short and the chief guide were re-recorded
+2026-12-24)_: `8d-qr-check-in-vertical.mp4`, `04-chief-21-guest-qr.mp4`
 and the member guide's QR check-in chapter, wherever a **Print QR Code** button
 or a printed member code is seen or spoken of. Room signs (8AF) are not
 affected: they open the room's kiosk page, which shows the current code.

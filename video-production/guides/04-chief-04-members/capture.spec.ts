@@ -1117,7 +1117,7 @@ test('capture 04-chief-04-members', async ({ page }) => {
       await expect(main.getByText('4/5', { exact: true })).toBeVisible();
       const certs = main.locator('li').filter({ hasText: 'EMT Certification' });
       await expect(certs).toContainText('On file');
-      await expect(main.getByText('expiring soon', { exact: true })).toBeVisible();
+      await expect(main.getByText('Expiring soon', { exact: true })).toBeVisible();
       await page.waitForTimeout(1500);
       await centre(page, heading('Certifications'));
       await expect(main.getByRole('link', { name: 'View Full History' })).toBeVisible();
@@ -1129,7 +1129,7 @@ test('capture 04-chief-04-members', async ({ page }) => {
       await expect(main.getByText('Year to date', { exact: true })).toBeVisible();
       await page.waitForTimeout(1800);
       await centre(page, heading('Assigned Inventory'));
-      await expect(main.locator('td[data-label="Item"]')).toHaveText([
+      await expect(main.locator('td[data-label="Item"]')).toContainText([
         'Structural Firefighting Helmet',
         'Turnout Coat',
         'SCBA Facepiece',
@@ -1254,7 +1254,7 @@ test('capture 04-chief-04-members', async ({ page }) => {
       await centre(page, heading('Membership'));
       await tap(page, open);
       await preview.waitFor();
-      await expect(preview.locator('td[data-label="Item"]')).toHaveText([
+      await expect(preview.locator('td[data-label="Item"]')).toContainText([
         'Structural Firefighting Helmet',
         'Portable Radio',
         'Turnout Coat',

@@ -1,0 +1,67 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/18-historian-guide.md — EPISODE 12",
+  "series": "The Historian's Guide",
+  "chapter": "Episode 12",
+  "title": "Publish It",
+  "callout": "Cleared isn't published. You still press the button.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "To members",
+      "say": "You've checked the dates and spelled the names right. It's time to let people read it. On the record's page, find Publication, and choose Publish to members."
+    },
+    {
+      "id": "all",
+      "say": "That's all it takes. No one has to approve it, and everyone who signs in can see it."
+    },
+    {
+      "id": "submit",
+      "section": "To the public",
+      "say": "Public takes another step, if your department has a clearance list. Choose Submit for public clearance. The first person on the list gets an email and a notification."
+    },
+    {
+      "id": "chief",
+      "say": "Here's what your chief sees. It's waiting on the History overview, under Awaiting my clearance."
+    },
+    {
+      "id": "review",
+      "say": "The record, the way a member would read it, and two buttons. Clear this step passes it along. Return for changes sends it back to you, and they have to say why."
+    },
+    {
+      "id": "last",
+      "say": "When everybody's cleared it, it still isn't public. It comes back to you, and you choose Publish to the public. You get the last word."
+    },
+    {
+      "id": "minor",
+      "section": "Minor or substantial",
+      "say": "Later you'll fix something, and it'll ask what kind of change this is. Minor means spelling and formatting, and on a public record it goes live right away."
+    },
+    {
+      "id": "substantial",
+      "say": "Substantial means new facts, and the public keeps seeing the old version until the new one's been cleared."
+    },
+    {
+      "id": "honest",
+      "say": "Be honest with this one. On a person's record, it takes your word for it. If you changed what it says about somebody, that's substantial, even if it was only one word."
+    },
+    {
+      "id": "down",
+      "section": "Taking it back",
+      "say": "If a family calls and asks you to take something down, take it down. Choose Return to draft, and members and the public stop seeing it right away. Then you can talk."
+    },
+    {
+      "id": "changes",
+      "say": "The change history keeps track of who published it, who cleared it, and what they said."
+    }
+  ]
+}

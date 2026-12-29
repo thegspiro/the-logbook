@@ -87,14 +87,15 @@ inventoryGuide(
     await shot(
       'retiring',
       () => ring(page.getByText('Expected Retirement').locator('xpath=..')),
-      () => hub('/inventory/admin/not-seen', page.getByRole('heading', { name: 'Items Not Seen', level: 2 }))
+      () =>
+        hub('/inventory/admin/not-seen', page.getByRole('heading', { name: 'Items Not Seen', level: 2, exact: true }))
     );
     await shot(
       'unseen',
       async () => {
         await choose(page, page.getByRole('combobox', { name: 'Not seen in' }), { label: '365 days' });
         await settle(page);
-        await top(page.getByRole('heading', { name: 'Items Not Seen', level: 2 }));
+        await top(page.getByRole('heading', { name: 'Items Not Seen', level: 2, exact: true }));
       },
       () => open('/inventory/storage-areas')
     );

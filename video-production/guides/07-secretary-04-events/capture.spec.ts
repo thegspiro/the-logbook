@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
+import { attentionButton, openAttention } from '../../lib/adminHub';
 import {
   SCALE,
   ZONE,
@@ -27,8 +28,8 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * deadline at 9 AM the day before, and the default Flexible check-in window.
  * Create Event is asserted to POST exactly that payload.
  *
- * Then the hub itself: its metrics, one public request under Needs attention,
- * and the four area cards. Past Events opens last night's business meeting,
+ * Then the hub itself: its figures, one public request in the list its attention
+ * button opens, and the four area tabs. Past Events opens last night's business meeting,
  * whose check-in has closed: the Check In dialog's Add a member form records
  * Riley Park from 7:30 to 9 PM (asserted: the add-attendee body, then the
  * override body), the roster shows a member Excused by an approved request,
@@ -572,6 +573,7 @@ test('capture 07-secretary-04-events', async ({ page }) => {
           guest_check_in_creates_prospect: false,
           is_draft: false,
           is_restricted: false,
+          minutes_publish_target: 'none',
           attendance_mode: 'in_person',
         });
         await page.waitForURL(`**/events/${NEW_ID}`);
@@ -580,14 +582,17 @@ test('capture 07-secretary-04-events', async ({ page }) => {
       },
       async () => {
         await page.goto('/events/admin');
-        await page.getByRole('group', { name: 'Needs attention' }).waitFor({ timeout: 15_000 });
+        await attentionButton(page).waitFor({ timeout: 15_000 });
         await settle(page);
       }
     );
 
     await shot('hub', async () => {
       await expect(page.getByRole('heading', { name: 'Events Administration' })).toBeVisible();
-      await expect(page.getByRole('group', { name: 'Upcoming' })).toContainText('in the next 30 days');
+      const figures = main.getByRole('list', { name: 'Headline metrics' });
+      await expect(figures.getByRole('listitem').filter({ hasText: 'Upcoming' })).toContainText('4');
+      await page.waitForTimeout(3000);
+      await openAttention(page);
       const request = page.getByText('1 public event request awaiting a reply');
       await centre(page, request);
       await expect(page.getByRole('link', { name: 'Open requests' })).toBeVisible();
@@ -625,8 +630,10 @@ test('capture 07-secretary-04-events', async ({ page }) => {
       await expect(dialog.getByRole('combobox', { name: 'Departure time hour' })).toHaveValue('9');
       await tap(page, dialog.getByRole('button', { name: 'Record attendance' }));
       await expect.poll(() => state.overrides.length).toBe(1);
-      expect(state.added).toEqual([{ user_id: RILEY.id, status: 'going', checked_in: false }]);
+      // One request adds the member and records the times.
+      expect(state.added).toEqual([]);
       expect(state.overrides[0]).toEqual({
+        add_member: true,
         override_check_in_at: iso(RILEY_IN),
         override_check_out_at: iso(LAST_END),
       });

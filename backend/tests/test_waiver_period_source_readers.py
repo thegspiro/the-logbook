@@ -51,6 +51,10 @@ REVIEWED = {
     ("services/training_waiver_service.py", "leave_months_in"): (
         "keeps only SOURCE_LEAVE periods, so an excusal never reaches month_waivers"
     ),
+    ("services/admin_hours_service.py", "get_user_hours_compliance"): (
+        "keeps only SOURCE_LEAVE periods, so neither an override nor an "
+        "excusal reaches adjust_required"
+    ),
     ("services/leave_workflow_notices.py", "resume_note"): (
         "builds one SOURCE_LEAVE period from the leave itself; no excusal is "
         "ever fetched"

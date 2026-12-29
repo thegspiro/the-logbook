@@ -1,0 +1,84 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/21-physicals-coordinator-guide.md — EPISODE 2",
+  "series": "The Physicals Coordinator's Guide",
+  "chapter": "Episode 2",
+  "title": "Who Can See the Results",
+  "callout": "View is status. Details is what the doctor wrote. Every look is logged.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Who will see this?",
+      "say": "Before anybody hands you a medical form, they'll want to know one thing. Who's going to see this? You should be able to answer without guessing."
+    },
+    {
+      "id": "two",
+      "section": "On day one",
+      "say": "When a department first sets up The Logbook, only two positions can open Medical Screening. One is the IT manager, because that position can open everything. The other is yours, the physicals coordinator.",
+      "speak": "When a department first sets up The [[lˈɒɡ bˌʊk, ]] only two positions can open Medical Screening. One is the I T manager, because that position can open everything. The other is yours, the physicals coordinator."
+    },
+    {
+      "id": "chief",
+      "say": "The chief can't. The safety officer can't. If your department wants them to, it has to choose that."
+    },
+    {
+      "id": "gap",
+      "say": "The chief does get one small page, called First Annual Approvals. It lists names and dates, for new members whose first yearly physical would come late. It has no results on it."
+    },
+    {
+      "id": "assign",
+      "section": "Three permissions",
+      "say": "Nobody holds the position until it's given to them, so ask your IT manager to assign it to you. It comes with three permissions, and it helps to know what each one does.",
+      "speak": "Nobody holds the position until it's given to them, so ask your I T manager to assign it to you. It comes with three permissions, and it helps to know what each one does."
+    },
+    {
+      "id": "view",
+      "say": "View shows who's due, the dates, and whether they passed."
+    },
+    {
+      "id": "details",
+      "say": "View details adds the provider, the result summary and the notes."
+    },
+    {
+      "id": "manage",
+      "say": "Manage lets you add and change things, and it can read those details too."
+    },
+    {
+      "id": "limit",
+      "say": "If a scheduling officer only needs to know who's cleared, give them view, and stop there.",
+      "speak": "If a sked-yooling officer only needs to know who's cleared, give them view, and stop there."
+    },
+    {
+      "id": "second",
+      "say": "Anyone with even one of these has to sign in with a second step, like a code from their phone. If you haven't set that up, do it today."
+    },
+    {
+      "id": "own",
+      "section": "What everyone else sees",
+      "say": "No member ever sees anybody else's screenings. What they see of their own is up to your department."
+    },
+    {
+      "id": "choices",
+      "say": "On the Info Page tab, you can show just whether they're cleared, or their requirements and due dates, or their full record. Requirements and due dates is where it starts."
+    },
+    {
+      "id": "download",
+      "say": "Whichever you choose, a member can still download their own data, and their screening records are in it. So write every note as if they'll read it, because they can."
+    },
+    {
+      "id": "logged",
+      "section": "It's written down",
+      "say": "And every time someone opens these records, The Logbook writes down who looked, and when. That includes you. So look when you need to, and not because you're curious.",
+      "speak": "And every time someone opens these records, The [[lˈɒɡ bˌʊk]] writes down who looked, and when. That includes you. So look when you need to, and not because you're curious."
+    }
+  ]
+}

@@ -28,7 +28,8 @@ The full operator reference is
   only the difference.
 - **Refunds followed.** A donation is lowered or marked refunded, and event
   revenue is taken back. A refunded dues payment is left for the treasurer and
-  marked **Needs review**.
+  marked **Needs review** until they mark it as handled, with a note. A
+  membership payment they recorded by hand can be marked the same way.
 - **Settings on a connected card.** The API key and signing secret can be
   changed without disconnecting. A box left blank keeps what is saved.
 
@@ -138,16 +139,17 @@ encrypted and is not returned by the payments list.
 
 ## Payment Statuses
 
-| Status                | Meaning                                                                            |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| Applied               | Recorded on the linked record                                                      |
-| Processing            | Zeffy has not finished the payment                                                 |
-| Campaign not linked   | Its campaign has no link, or the linked record was deleted                         |
-| Before link start     | Made before the link's start date                                                  |
-| Awaiting confirmation | A dues payment waiting for a treasurer to confirm whose dues it pays               |
-| Not counted           | Failed, deleted, or refunded before it was applied                                 |
-| Reversed              | Applied, then refunded, deleted or lost to a dispute, and taken back               |
-| Needs review          | Changed in Zeffy after it was applied in a way The Logbook will not undo by itself |
+| Status                | Meaning                                                                                |
+| --------------------- | -------------------------------------------------------------------------------------- |
+| Applied               | Recorded on the linked record                                                          |
+| Processing            | Zeffy has not finished the payment                                                     |
+| Campaign not linked   | Its campaign has no link, or the linked record was deleted                             |
+| Before link start     | Made before the link's start date                                                      |
+| Awaiting confirmation | A dues payment waiting for a treasurer to confirm whose dues it pays                   |
+| Not counted           | Failed, deleted, or refunded before it was applied                                     |
+| Reversed              | Applied, then refunded, deleted or lost to a dispute, and taken back                   |
+| Needs review          | Changed in Zeffy after it was applied in a way The Logbook will not undo by itself     |
+| Handled               | Needed review or a confirmation, and a treasurer dealt with it by hand and left a note |
 
 ---
 
@@ -163,10 +165,9 @@ encrypted and is not returned by the payments list.
 - _(2026-12-22, GF2-27)_ The sync changes a Zeffy-created donation only when
   Zeffy's own figure for the payment changed, so a treasurer's hand edit stands
   until then. Before, it was put back within the hour.
-- _(GF2-28; owner decision 2026-12-16, not yet built: masked on anonymous
-  gifts for view-only callers, and the receipt URL no longer copied into
-  notes)_ The payments list returns the payer's name and receipt to
-  `fundraising.view` callers, including for gifts marked anonymous.
+- _(2026-12-22, GF2-28)_ The payments list hides the payer's name and receipt
+  on gifts marked anonymous from callers who hold only `fundraising.view`, and
+  the receipt address is no longer copied into the donation's notes.
 - _(2026-12-01, GF2-23)_ A donor is created in the same savepoint as its
   donation, so a payment that cannot be recorded (typically a retired linked
   campaign) leaves no donor behind on each hourly retry.
@@ -180,5 +181,5 @@ More in
 
 - [Grants & Fundraising Module](Module-Grants-Fundraising)
 - [PayPal Integration](Integration-PayPal), the store counterpart
-- [Training: Integrations → Zeffy](https://github.com/thegspiro/the-logbook/blob/main/docs/training/16-integrations.md#zeffy--fundraising-payments)
-- [Training: Grants & Fundraising → Zeffy](https://github.com/thegspiro/the-logbook/blob/main/docs/training/12-grants-fundraising.md#zeffy--online-donations-tickets-and-memberships)
+- [Training: Integrations → Zeffy](https://github.com/thegspiro/the-logbook/blob/main/docs/training/16-integrations.md#zeffy-fundraising-payments)
+- [Training: Grants & Fundraising → Zeffy](https://github.com/thegspiro/the-logbook/blob/main/docs/training/12-grants-fundraising.md#zeffy-online-donations-tickets-and-memberships)

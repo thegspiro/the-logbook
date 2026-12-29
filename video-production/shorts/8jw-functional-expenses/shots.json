@@ -1,0 +1,43 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JW",
+  "title": "Classifying Expenses for the Annual Return",
+  "callout": "Finance → Reports → Functional expenses",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your annual return reports spending by purpose. In Finance Settings, tap the edit button beside Gear.",
+      "caption": "Finance Settings → Edit Gear"
+    },
+    {
+      "id": "class",
+      "say": "Set Expense classification to Program services, and tap Save. Gloves and Helmets, under Gear, are left Not set, so they take the same class.",
+      "caption": "Program services · subcategories follow Gear"
+    },
+    {
+      "id": "payment",
+      "say": "One payment is different: these gloves were raffle prizes. On the purchase request, its class comes from the category.",
+      "caption": "One payment: gloves for raffle prizes"
+    },
+    {
+      "id": "override",
+      "say": "Change it to Fundraising, for this payment alone. Use the category's class would put it back.",
+      "caption": "Fundraising, for this payment alone"
+    },
+    {
+      "id": "report",
+      "say": "In Finance Reports, open Functional expenses. Payments are listed under each class, then by budget category, each with a subtotal.",
+      "caption": "Reports → Functional expenses"
+    },
+    {
+      "id": "unclassified",
+      "say": "Anything without a class is listed as Unclassified, with a reminder. Download the CSV for your accountant.",
+      "speak": "Anything without a class is listed as Unclassified, with a reminder. Download the C S V for your accountant.",
+      "caption": "Unclassified, with a reminder · Download CSV"
+    }
+  ]
+}

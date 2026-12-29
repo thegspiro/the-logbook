@@ -28,11 +28,12 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.core.database import Base
 from app.core.encrypted_types import EncryptedJSON, EncryptedText
 from app.core.utils import generate_uuid
+from app.utils.link_tokens import link_token_hash
 
 if TYPE_CHECKING:
     from app.models.apparatus import Apparatus
@@ -272,6 +273,18 @@ class ExportFormat(str, enum.Enum):
 
     CSV = "csv"
     IIF = "iif"
+
+
+class ExportEntryType(str, enum.Enum):
+    """What one entry of a QuickBooks export file records"""
+
+    PURCHASE_REQUEST = "purchase_request"
+    EXPENSE_REPORT = "expense_report"
+    CHECK_REQUEST = "check_request"
+    CHECK_VOID = "check_void"
+    DUES_PAYMENT = "dues_payment"
+    DUES_REVERSAL = "dues_reversal"
+    ADVANCE_RETURN = "advance_return"
 
 
 class ExportMappingType(str, enum.Enum):
@@ -1035,8 +1048,13 @@ class ApprovalStepRecord(Base):
         DateTime(timezone=True), nullable=True
     )
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    approval_token: Mapped[Optional[str]] = mapped_column(
-        String(255), nullable=True, unique=True
+    # The emailed approve/deny link's bearer credential. approval_token_hash is
+    # the only column a lookup may match on; the token is encrypted, because
+    # with it anyone can approve the request. Assign approval_token only: the
+    # validator keeps the hash in step.
+    approval_token: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
+    approval_token_hash: Mapped[Optional[str]] = mapped_column(
+        String(64), unique=True, index=True, nullable=True
     )
     token_expires_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -1084,6 +1102,11 @@ class ApprovalStepRecord(Base):
         "User", foreign_keys=[assigned_to]
     )
     actor: Mapped[Optional["User"]] = relationship("User", foreign_keys=[acted_by])
+
+    @validates("approval_token")
+    def _sync_approval_token_hash(self, _key: str, token: str | None) -> str | None:
+        self.approval_token_hash = link_token_hash(token) if token else None
+        return token
 
     __table_args__ = (
         Index(
@@ -1186,6 +1209,13 @@ class PurchaseRequest(Base):
         ),
         nullable=False,
         default=PurchaseRequestStatus.DRAFT,
+    )
+    # When it was first submitted. Null on one never submitted, including a
+    # draft that was cancelled: the approvers' read access (``reviews_entity``)
+    # opens only to a request that was submitted, and its status alone cannot
+    # tell a draft cancelled from one cancelled after it was submitted.
+    submitted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
     priority: Mapped[PurchaseRequestPriority] = mapped_column(
         SQLEnum(
@@ -1742,6 +1772,13 @@ class CheckRequest(Base):
         nullable=False,
         default=CheckRequestStatus.DRAFT,
     )
+    # When it was first submitted. Null on one never submitted, including a
+    # draft that was cancelled: the approvers' read access (``reviews_entity``)
+    # opens only to a request that was submitted, and its status alone cannot
+    # tell a draft cancelled from one cancelled after it was submitted.
+    submitted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     approved_by: Mapped[Optional[str]] = mapped_column(
         String(36),
         ForeignKey("users.id", ondelete="SET NULL"),
@@ -2052,6 +2089,9 @@ class MemberDues(Base):
     user_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
+    # Which period of the schedule these dues are for: "2027", "2027-H1",
+    # "2027-Q2" or "2027-03" (app/services/dues_periods.period_key).
+    billing_period: Mapped[str] = mapped_column(String(10), nullable=False)
     amount_due: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     amount_paid: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, default=0
@@ -2128,9 +2168,13 @@ class MemberDues(Base):
         Index("ix_member_dues_org_id", "organization_id"),
         Index("ix_member_dues_user", "user_id", "status"),
         Index("ix_member_dues_schedule", "dues_schedule_id", "status"),
-        # A schedule bills a member once (FIN2-4).
+        # A schedule bills a member once per period (FIN2-4, and the owner's
+        # decision of 2026-12-23 to bill each period from one schedule).
         UniqueConstraint(
-            "dues_schedule_id", "user_id", name="uq_member_dues_schedule_user"
+            "dues_schedule_id",
+            "user_id",
+            "billing_period",
+            name="uq_member_dues_schedule_user_period",
         ),
     )
 
@@ -2150,6 +2194,10 @@ class DuesPayment(Base):
     ``_apply_payment_totals``. That makes the total recomputable rather than
     accumulated, which is what allows a double-submission to be rejected
     without guessing.
+
+    A payment that did not stand (a returned check, a refund) is reversed, not
+    deleted: the row stays with who reversed it, when and why, and the totals
+    leave it out (owner decision 2026-12-26).
     """
 
     __tablename__ = "dues_payments"
@@ -2187,6 +2235,32 @@ class DuesPayment(Base):
         DateTime(timezone=True), nullable=True
     )
     qb_export_log_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("finance_export_logs.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    # The accounts that export posted it to, so a reversal cancels exactly
+    # that entry even if the schedule's accounts have changed since.
+    qb_deposit_account: Mapped[Optional[str]] = mapped_column(
+        String(200), nullable=True
+    )
+    qb_income_account: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    # Set once, together; a reversed payment counts in no total.
+    reversed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    reversed_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    reversal_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # When a complete export carried the reversing entry. Needed only for a
+    # payment QuickBooks had already received.
+    qb_reversal_exported_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    qb_reversal_export_log_id: Mapped[Optional[str]] = mapped_column(
         String(36),
         ForeignKey("finance_export_logs.id", ondelete="SET NULL"),
         nullable=True,
@@ -2332,6 +2406,57 @@ class ExportLog(Base):
     exporter: Mapped["User"] = relationship("User", foreign_keys=[exported_by])
 
     __table_args__ = (Index("ix_export_logs_org_id", "organization_id"),)
+
+
+class ExportEntry(Base):
+    """One payment, or the reversal of one, that a complete export carried.
+
+    Each payment's own ``qb_export_log_id`` names only the newest file it went
+    out in. A period sent twice is in two files, and the one the Treasurer
+    imported may be the first, so the check for payments QuickBooks already
+    holds reads every file from here.
+    """
+
+    __tablename__ = "finance_export_entries"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    export_log_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("finance_export_logs.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    entry_type: Mapped[ExportEntryType] = mapped_column(
+        SQLEnum(ExportEntryType, values_callable=lambda x: [e.value for e in x]),
+        nullable=False,
+    )
+    # The payment's id, in the table ``entry_type`` names. No foreign key: it
+    # points into one of five tables.
+    entry_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    # The Treasurer said this file's entry was deleted in QuickBooks before
+    # sending the payment again. Marking the file as imported anew clears it.
+    deleted_in_quickbooks: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "export_log_id",
+            "entry_type",
+            "entry_id",
+            name="uq_finance_export_entries_entry",
+        ),
+        Index(
+            "ix_finance_export_entries_entry",
+            "organization_id",
+            "entry_type",
+            "entry_id",
+        ),
+    )
 
 
 class QuickBooksChartAccount(Base):

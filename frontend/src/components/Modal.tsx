@@ -56,6 +56,12 @@ interface ModalProps {
   isDirty?: boolean | undefined;
   /** Replaces the default "What you entered in this form has not been saved" wording. */
   discardMessage?: string | undefined;
+  /**
+   * Draw above every page dialog, some of which sit higher than this one does.
+   * For a question asked over whatever is open: beneath a dialog's backdrop,
+   * its answers cannot be tapped.
+   */
+  onTop?: boolean;
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -74,6 +80,7 @@ export const Modal: React.FC<ModalProps> = ({
   showCloseButton = true,
   isDirty,
   discardMessage,
+  onTop = false,
 }) => {
   const generatedTitleId = useId();
   const titleId = titleIdProp ?? generatedTitleId;
@@ -110,7 +117,10 @@ export const Modal: React.FC<ModalProps> = ({
           </button>
         )}
       </header>
-      <div className="modal-content min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6" data-testid="modal-content">
+      <div
+        className="modal-content relative min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6"
+        data-testid="modal-content"
+      >
         {children}
       </div>
       {footer && (
@@ -129,7 +139,7 @@ export const Modal: React.FC<ModalProps> = ({
   return (
     <DialogPortal>
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        className={`fixed inset-0 flex items-center justify-center p-4 ${onTop ? 'z-70' : 'z-50'}`}
         aria-labelledby={titleId}
         role="dialog"
         aria-modal="true"

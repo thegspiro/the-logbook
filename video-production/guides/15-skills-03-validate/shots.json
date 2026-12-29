@@ -67,7 +67,7 @@
     },
     {
       "id": "hidden",
-      "say": "Your reason is not shown to the candidate. It was never a result, so on their side it still reads awaiting validation. If they should test again, tell them yourself."
+      "say": "The candidate is told the test was voided, but not your reason, and not how they did. If they should test again, tell them yourself."
     },
     {
       "id": "kept",

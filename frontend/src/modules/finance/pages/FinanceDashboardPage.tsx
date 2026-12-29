@@ -50,7 +50,9 @@ interface BudgetGaugeProps {
 }
 
 const BudgetGauge: React.FC<BudgetGaugeProps> = ({ label, amount, total, colorClass }) => {
-  const pct = total > 0 ? Math.min((amount / total) * 100, 100) : 0;
+  const pct = total > 0 ? (amount / total) * 100 : 0;
+  // The bar stops at its ends; the figure beside it still says how far over.
+  const barWidth = Math.min(Math.max(pct, 0), 100);
 
   return (
     <div>
@@ -59,7 +61,7 @@ const BudgetGauge: React.FC<BudgetGaugeProps> = ({ label, amount, total, colorCl
         <span className="text-theme-text-primary font-medium">{formatCurrencyWhole(amount)}</span>
       </div>
       <div className="bg-theme-surface-secondary h-2.5 w-full overflow-hidden rounded-full">
-        <div className={`h-full rounded-full transition-all ${colorClass}`} style={{ width: `${String(pct)}%` }} />
+        <div className={`h-full rounded-full transition-all ${colorClass}`} style={{ width: `${String(barWidth)}%` }} />
       </div>
       <p className="text-theme-text-secondary mt-0.5 text-xs">
         {pct.toFixed(1)}% of {formatCurrencyWhole(total)}
@@ -162,7 +164,7 @@ const FinanceDashboardPage: React.FC = () => {
 const FinanceDashboard: React.FC = () => {
   const shell = useFinanceAdminShell();
   // Inside the hub the metrics row above already shows these figures, and its
-  // area cards open every officer page, so the dashboard keeps only what the
+  // area tabs open every officer page, so the dashboard keeps only what the
   // header does not: budget health, the pending requests by kind, and the
   // request lists.
   const showKpis = !shell?.canManage;

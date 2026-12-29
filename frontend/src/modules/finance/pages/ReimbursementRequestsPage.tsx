@@ -63,6 +63,8 @@ const ReimbursementRequestsPage: React.FC = () => {
       })
       .catch((err: unknown) => {
         if (!current) return;
+        // The rows on screen belong to the filter chosen before this one.
+        setRequests([]);
         setError(getErrorMessage(err, 'Could not load reimbursement requests'));
       })
       .finally(() => {

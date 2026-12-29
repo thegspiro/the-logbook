@@ -499,7 +499,7 @@ async def enroll_member(
 1. Checks the program exists and is active
 2. Checks the member is in the caller's organization and has not left the department
 3. Checks prerequisite programs completed
-4. Takes the organization's enrollment lock and refuses a second active enrollment in the same program
+4. Takes the organization's enrollment lock and refuses a second open (active or on hold) enrollment in the same program
 5. Calculates target completion date from the program's time limit when none is given
 6. Determines initial phase (for phase-based) and the first recertification reset date
 7. Creates enrollment
@@ -820,7 +820,9 @@ Processes certification expiration alerts for all organizations:
 
 - 90/60/30/7-day tiered notifications (in-app + email)
 - Expired certification escalation to training, compliance, and chief officers
-- Each tier sent only once per certification (tracked by `alert_*_sent_at` timestamps)
+- Each tier sent only once per certification (tracked by `alert_*_sent_at` timestamps); changing the record's `expiration_date` clears them
+- A failed reminder email is retried on the next three daily runs without a second in-app notice
+- Officers are emailed at the 30- and 7-day tiers even when the member has certification emails turned off
 
 ### Categories
 
@@ -830,8 +832,8 @@ Training categories for organizing courses and requirements.
 GET    /api/v1/training/categories              # List all categories
 POST   /api/v1/training/categories              # Create new category
 GET    /api/v1/training/categories/{id}         # Get category by ID
-PATCH  /api/v1/training/categories/{id}         # Update category
-DELETE /api/v1/training/categories/{id}         # Delete category (soft delete)
+PATCH  /api/v1/training/categories/{id}         # Update, retire or restore (active) a category
+DELETE /api/v1/training/categories/{id}         # Retire category (400 while it has active subcategories)
 ```
 
 **List Categories Query Parameters:**
@@ -1331,14 +1333,14 @@ Contains 14 requirements, one per NFPA standard:
 ### EMS Requirements (NREMT)
 
 One file per provider level, so a department imports only the levels it staffs.
-Each holds the level's national component and its life-support certifications:
+Each holds the level's two-year recertification hours and its life-support certifications:
 
-| File                          | Requirements                                          |
-| ----------------------------- | ----------------------------------------------------- |
-| `emr_requirements.json`       | NREMR national component, CPR/BLS                     |
-| `emt_requirements.json`       | NREMT national component, CPR/BLS, PHTLS              |
-| `aemt_requirements.json`      | NRAEMT national component, CPR/BLS, ACLS, PALS, PHTLS |
-| `paramedic_requirements.json` | NRP national component, CPR/BLS, ACLS, PALS, PHTLS    |
+| File                          | Requirements                         |
+| ----------------------------- | ------------------------------------ |
+| `emr_requirements.json`       | 16 hours, CPR/BLS                    |
+| `emt_requirements.json`       | 40 hours, CPR/BLS, PHTLS             |
+| `aemt_requirements.json`      | 50 hours, CPR/BLS, ACLS, PALS, PHTLS |
+| `paramedic_requirements.json` | 60 hours, CPR/BLS, ACLS, PALS, PHTLS |
 
 ### Pro Board Requirements
 

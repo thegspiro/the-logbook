@@ -687,7 +687,7 @@ async def list_document_types(
 ):
     """
     The department's managed list of document types. A department with none
-    starts with Letter, Minutes, Newspaper clipping, Certificate, Programme,
+    starts with Letter, Minutes, Newspaper clipping, Certificate, Program,
     Report and Other.
 
     **Authentication required**

@@ -26,6 +26,7 @@ import { ReportContentDisplay } from '../modules/scheduling/components/ReportCon
 import { FORMER_MEMBER_LABEL, attributionName } from '../utils/memberName';
 import { evaluationAverageLabel, formatEvaluationAverage } from '../utils/shiftEvaluations';
 import { StatGrid } from '@/components/ux/StatGrid';
+import { countOf } from '@/utils/countOf';
 
 // ==================== Report Card ====================
 
@@ -83,7 +84,7 @@ const ReportCard: React.FC<{
           <ReportContentDisplay report={report} />
           {report.requirements_progressed && report.requirements_progressed.length > 0 && (
             <div className="rounded-sm border border-blue-500/30 bg-blue-500/10 p-2 text-xs text-blue-700 dark:text-blue-300">
-              Updated {report.requirements_progressed.length} pipeline requirement(s)
+              Updated {countOf(report.requirements_progressed.length, 'pipeline requirement')}
             </div>
           )}
           <div className="text-theme-text-muted text-xs">

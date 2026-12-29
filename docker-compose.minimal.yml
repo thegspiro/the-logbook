@@ -12,16 +12,20 @@
 # docs/FILE_STORAGE_HARDENING.md).
 #
 # Usage:
-#   docker compose -f docker-compose.yml -f docker-compose.minimal.yml up -d
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+#     -f docker-compose.minimal.yml up -d
 #
 # Or set in .env:
-#   COMPOSE_FILE=docker-compose.yml:docker-compose.minimal.yml
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.minimal.yml
+#
+# Without docker-compose.prod.yml the stack starts in its development
+# configuration.
 # ============================================
 
 services:
   # MySQL with minimal resources
-  # Note: On ARM/Raspberry Pi, layer the ARM override which switches to MariaDB:
-  #   docker compose -f docker-compose.yml -f docker-compose.minimal.yml -f docker-compose.arm.yml up -d
+  # On ARM (Raspberry Pi), also add docker-compose.arm.yml last; it switches to
+  # MariaDB.
   mysql:
     command: >
       --character-set-server=utf8mb4

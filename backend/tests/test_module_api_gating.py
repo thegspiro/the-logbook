@@ -254,6 +254,8 @@ EXPECTED_GATES = {
     "/api/v1/meetings": "minutes",
     "/api/v1/minutes-records": "minutes",
     "/api/v1/notifications": "notifications",
+    # Confirming past attendance serves voter rules, so it follows Elections.
+    "/api/v1/past-meetings": "elections",
     "/api/v1/prospective-members": "prospective_members",
     "/api/v1/public-portal": "public_info",
     "/api/v1/public-site": "public_info",
@@ -276,6 +278,7 @@ DELIBERATELY_UNGATED = {
     "/api/v1/labels": "label printing for apparatus, facilities, prospects and members alike",
     "/api/v1/nfc-tags": "tag scanning shared across modules",
     "/api/v1/nfc-activity": "card taps by room and by event; the room half serves the Locations stand-in when Facilities is off",
+    "/api/v1/signup-reviews": "imported shift and event sign-ups, each held to its own permission; its shifts are left out while Scheduling is off (get_signup_kinds)",
     "/api/v1/email-templates": "templates behind mail the app sends regardless of which screens exist",
     "/api/v1/analytics": "reads across several modules at once",
     "/api/v1/compliance": "reads across several modules at once",

@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
+import { NO_WORK } from '../../lib/dashboardWork';
 import {
   SCALE,
   ZONE,
@@ -414,7 +415,7 @@ const BACKUPS_NOTICE = {
   severity: 'critical',
   title: 'Backups are not encrypted',
   detail:
-    "The nightly backup holds every member's records and uploaded files as readable data, on the server's disk and anywhere it is copied. Ask whoever runs the server to run scripts/backup-keygen.sh and store the private key it prints somewhere other than the server (see docs/BACKUP.md). Backups encrypt from the next run, and existing ones are converted.",
+    "The nightly backup holds every member's records and uploaded files as readable data, on the server's disk and anywhere it is copied. Ask whoever runs the server to run scripts/backup-keygen.sh and store the private key it prints somewhere other than the server (see docs/BACKUP.md). The script then runs an encrypted backup, which clears this notice and converts the existing ones.",
   action: null,
 };
 
@@ -684,6 +685,9 @@ async function mockMaintenance(page: Page) {
   await page.route('**/api/v1/users/me/email-choices**', (route) =>
     json(route, { email_notifications: true, choices: [], always_sent: [] })
   );
+
+  // The owner's work list is not this chapter's subject, so it is empty.
+  await page.route('**/api/v1/dashboard/work', (route) => json(route, NO_WORK));
 
   // ── The dashboard's personal reads, answered as for an account with no
   // shifts, events, training, gear or hours of its own. ──

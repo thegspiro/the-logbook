@@ -294,7 +294,9 @@ def test_officer_facilities_view_migration_covers_the_registry_change():
         if slug in OPERATIONAL_RANKS
         and "facilities.view" not in (DEFAULT_POSITIONS[slug].get("permissions") or [])
     }
-    assert registry_lost >= set(migration._SLUGS)
+    # The Chief holds it again so that office can assign the ones that carry it
+    # (2026-12-23, migration 8e2d5c71a9f4, which runs after this one).
+    assert registry_lost >= set(migration._SLUGS) - {"fire_chief"}
 
     engine = sa.create_engine("sqlite://")
     metadata = sa.MetaData()

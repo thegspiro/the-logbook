@@ -25,7 +25,7 @@ import { useTimezone } from '../../hooks/useTimezone';
 import { formatCalendarDate, formatTime } from '../../utils/dateFormatting';
 import { formatHours, formatHoursExact } from '../../utils/hoursFormatting';
 import { ASSIGNMENT_STATUS_COLORS } from '../../constants/enums';
-import { SeatName } from '../../modules/scheduling/components/SeatName';
+import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
 import OutreachTag from '../../modules/scheduling/components/OutreachTag';
 import { outreachTitle } from '../../modules/scheduling/utils/shiftBoard';
 import {
@@ -194,9 +194,7 @@ const ShiftRow: React.FC<{
             {assignment.outreach_role_label ? (
               `Role: ${assignment.outreach_role_label}`
             ) : (
-              <>
-                Position: <SeatName position={assignment.position} />
-              </>
+              <>Position: {positionLabel(assignment.position)}</>
             )}
           </span>
           <span className={`rounded-full border px-2 py-0.5 text-xs font-medium capitalize sm:hidden ${statusColor}`}>
@@ -366,7 +364,7 @@ export const PastShiftsHistory: React.FC<PastShiftsHistoryProps> = ({
       <div className="card overflow-clip">
         {months.map((group) => (
           <section key={group.key} id={sectionId(group.key)} aria-labelledby={`${sectionId(group.key)}-heading`}>
-            <div className="surface-secondary-opaque border-theme-surface-border sticky top-0 z-10 flex items-baseline justify-between gap-3 border-y px-4 py-2 sm:px-5">
+            <div className="surface-secondary-opaque border-theme-surface-border mobile-header-inset sticky z-10 flex items-baseline justify-between gap-3 border-y px-4 py-2 sm:px-5 md:top-[env(safe-area-inset-top)]">
               <h3
                 id={`${sectionId(group.key)}-heading`}
                 className="text-theme-text-primary text-sm font-semibold tracking-wide uppercase"

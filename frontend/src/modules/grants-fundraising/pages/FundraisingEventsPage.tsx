@@ -25,8 +25,6 @@ import {
   FUNDRAISING_EVENT_TYPE_LABELS,
 } from '../utils/labels';
 
-const LIST_LIMIT = 1000;
-
 const STATUS_TABS: { value: string; label: string }[] = [
   { value: '', label: 'All' },
   ...Object.values(FundraisingEventStatus).map((value) => ({
@@ -55,10 +53,7 @@ const FundraisingEventsPage: React.FC = () => {
   const loadEvents = useCallback(async () => {
     const request = ++loadRequest.current;
     try {
-      const rows = await fundraisingService.listFundraisingEvents({
-        ...(statusFilter ? { status: statusFilter } : {}),
-        limit: LIST_LIMIT,
-      });
+      const rows = await fundraisingService.listFundraisingEvents(statusFilter ? { status: statusFilter } : undefined);
       if (request !== loadRequest.current) return;
       setEvents(rows);
       setLoadFailed(false);
@@ -78,7 +73,7 @@ const FundraisingEventsPage: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     fundraisingService
-      .listCampaigns({ limit: LIST_LIMIT })
+      .listCampaigns()
       .then((rows) => {
         if (!cancelled) setCampaigns(rows);
       })

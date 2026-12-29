@@ -255,16 +255,74 @@ describe('buildSeats', () => {
       roster,
     });
 
-  it('lists a training seat after the crew, without using up a crew seat', () => {
+  it('lists a spare training seat after the seat it trains for, without using up a crew seat', () => {
     const seats = buildSeats(
       trainingShift([seat('u1', 'firefighter', 'Fern Ito'), seat('u2', 'training:driver', 'Cody Park')])
     );
 
     expect(seats.map((s) => [s.position, s.member?.user_id ?? null, s.isTraining ?? false])).toEqual([
       ['driver', null, false],
-      ['firefighter', 'u1', false],
       ['training:driver', 'u2', true],
+      ['firefighter', 'u1', false],
     ]);
+  });
+
+  describe('on a full four-seat engine', () => {
+    const engine = (countsAsCrew: boolean) =>
+      shift({
+        positions: ['officer', 'driver', 'firefighter', 'firefighter'].map((position) => ({
+          position,
+          required: true,
+        })),
+        training_positions: [{ position: 'driver', seat: 'training:driver', in_place_of: 'firefighter' }],
+        roster: [
+          seat('u1', 'officer', 'Olive Ray'),
+          seat('u2', 'driver', 'Dana Ruiz'),
+          seat('u3', 'firefighter', 'Fern Ito'),
+          {
+            ...seat('u4', 'training:driver', 'Cody Park'),
+            crew_seat: 'firefighter',
+            counts_as_crew: countsAsCrew,
+          },
+        ],
+        attendee_count: countsAsCrew ? 4 : 3,
+      });
+
+    it('seats four people, with the trainee beside the trainer', () => {
+      const seats = buildSeats(engine(true));
+      expect(seats.map((s) => [s.position, s.member?.user_id, s.besideTrainee])).toEqual([
+        ['officer', 'u1', false],
+        ['driver', 'u2', true],
+        ['training:driver', 'u4', false],
+        ['firefighter', 'u3', false],
+      ]);
+    });
+
+    it('counts a trainee cleared for the seat they ride in', () => {
+      const info = shiftStatusInfo(engine(true), null);
+      expect(chipLabel(info)).toBe('Full 4/4');
+      expect(info.shortBy).toBe(0);
+    });
+
+    it('is short, with no seat to offer, when the trainee is not cleared for it', () => {
+      const info = shiftStatusInfo(engine(false), null);
+      expect(info.shortBy).toBe(1);
+      expect(info.openSeats).toBe(0);
+      expect(chipLabel(info)).toBe('Short 3/4');
+      expect(statusBadgeLabel(info)).toBe('Crew short by 1, no open seats');
+    });
+  });
+
+  it('lists a trainee last on a shift that names no seats', () => {
+    const seats = buildSeats(
+      shift({
+        positions: null,
+        min_staffing: 2,
+        training_positions: [{ position: 'driver', seat: 'training:driver' }],
+        roster: [seat('u1', 'firefighter', 'Fern Ito'), seat('u2', 'training:driver', 'Cody Park')],
+      })
+    );
+    expect(seats.map((s) => s.member?.user_id ?? null)).toEqual(['u1', null, 'u2']);
   });
 
   it('does not count a trainee towards the crew', () => {
@@ -369,7 +427,7 @@ describe('labels', () => {
 
   it('spells the badge with the seat count', () => {
     expect(statusBadgeLabel(shiftStatusInfo(shift({ attendee_count: 2 }), ME))).toBe('2 of 4 seats open');
-    expect(statusBadgeLabel(shiftStatusInfo(shift({ attendee_count: 3 }), ME))).toBe('1 of 4 seat open');
+    expect(statusBadgeLabel(shiftStatusInfo(shift({ attendee_count: 3 }), ME))).toBe('1 of 4 seats open');
     expect(statusBadgeLabel(shiftStatusInfo(shift({ attendee_count: 4 }), ME))).toBe('Fully staffed');
     expect(statusBadgeLabel(shiftStatusInfo(shift({ roster: [seat(ME, 'driver')] }), ME))).toBe("You're on it");
   });

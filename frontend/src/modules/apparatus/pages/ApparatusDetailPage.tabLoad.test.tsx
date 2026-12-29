@@ -4,11 +4,17 @@
  * Record…"), inviting a duplicate entry for work already on file.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
 const mockGetMaintenance = vi.fn();
+const mockReloadApparatus = vi.fn();
+const mockToastError = vi.fn();
+
+vi.mock('react-hot-toast', () => ({
+  default: { error: (...a: unknown[]) => mockToastError(...a) as unknown },
+}));
 
 vi.mock('../services/api', () => ({
   apparatusMaintenanceService: {
@@ -29,6 +35,7 @@ vi.mock('../store/apparatusStore', () => ({
     isLoading: false,
     error: null,
     fetchApparatus: vi.fn(),
+    reloadApparatus: (...a: unknown[]) => mockReloadApparatus(...a) as unknown,
     fetchTypes: vi.fn(),
     fetchStatuses: vi.fn(),
     clearError: vi.fn(),
@@ -43,6 +50,14 @@ vi.mock('../components/ApparatusDetailHeader', () => ({ ApparatusDetailHeader: (
 vi.mock('../components/MaintenanceTab', () => ({
   MaintenanceTab: ({ maintenanceRecords }: { maintenanceRecords: unknown[] }) => (
     <p>{maintenanceRecords.length === 0 ? 'No maintenance records yet.' : `${maintenanceRecords.length} records`}</p>
+  ),
+}));
+
+vi.mock('../components/FuelLogsTab', () => ({
+  FuelLogsTab: ({ onRefresh }: { onRefresh: () => void }) => (
+    <button type="button" onClick={onRefresh}>
+      Fuel log saved
+    </button>
   ),
 }));
 
@@ -80,5 +95,48 @@ describe('ApparatusDetailPage tab loading', () => {
     renderMaintenance();
 
     expect(await screen.findByText('No maintenance records yet.')).toBeInTheDocument();
+  });
+});
+
+// A fuel log can raise the vehicle's mileage or hours, and the Overview showed
+// the old figure until the page was reopened: saving one reloaded the tab's
+// list but not the vehicle.
+describe('ApparatusDetailPage after a fuel log is saved', () => {
+  beforeEach(() => {
+    mockReloadApparatus.mockReset();
+    mockReloadApparatus.mockResolvedValue(undefined);
+    mockToastError.mockReset();
+  });
+
+  it('re-reads the vehicle, so its mileage and hours are current', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/apparatus/ap-1?tab=fuel']}>
+        <Routes>
+          <Route path="/apparatus/:id" element={<ApparatusDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Fuel log saved' }));
+
+    expect(mockReloadApparatus).toHaveBeenCalledWith('ap-1');
+  });
+
+  it('says so when the vehicle could not be re-read', async () => {
+    mockReloadApparatus.mockRejectedValue(new Error('offline'));
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/apparatus/ap-1?tab=fuel']}>
+        <Routes>
+          <Route path="/apparatus/:id" element={<ApparatusDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Fuel log saved' }));
+
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
+    expect(String(mockToastError.mock.calls[0]?.[0])).toMatch(/could not be refreshed/);
   });
 });

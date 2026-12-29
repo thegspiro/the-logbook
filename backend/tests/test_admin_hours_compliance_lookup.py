@@ -19,7 +19,7 @@ unfixed code.
 """
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -29,7 +29,14 @@ from app.models.admin_hours import (
     AdminHoursEntryStatus,
 )
 from app.models.compliance_config import ComplianceConfig, ComplianceProfile
-from app.models.user import Organization, Position, User, UserStatus
+from app.models.user import (
+    LeaveType,
+    MemberLeaveOfAbsence,
+    Organization,
+    Position,
+    User,
+    UserStatus,
+)
 from app.services.admin_hours_service import AdminHoursService
 
 pytestmark = [pytest.mark.integration]
@@ -364,3 +371,68 @@ class TestEqualPriorityTieBreak:
         )
 
         assert [r["required_hours"] for r in results] == [6]
+
+
+async def _leave_on_record(db_session, org, user, start, end, **extra) -> None:
+    db_session.add(
+        MemberLeaveOfAbsence(
+            id=str(uuid.uuid4()),
+            organization_id=org.id,
+            user_id=user.id,
+            leave_type=LeaveType.MEDICAL,
+            start_date=start,
+            end_date=end,
+            active=True,
+            **extra,
+        )
+    )
+    await db_session.flush()
+
+
+class TestLeaveOnRecordLowersTheTarget:
+    """Owner decision 2026-12-24: the leave rows themselves reach the grader,
+    under the department's month rule (``full_month`` by default)."""
+
+    async def test_two_months_of_leave_lower_a_yearly_target(self, db_session):
+        org = await _org(db_session)
+        user, _ = await _member_with_position(db_session, org)
+        category = await _category(db_session, org)
+        await _profile_requiring(db_session, org, category, required_hours=24)
+        year = datetime.now(timezone.utc).year
+        await _leave_on_record(
+            db_session, org, user, date(year, 3, 10), date(year, 4, 20)
+        )
+
+        row = (
+            await AdminHoursService(db_session).get_user_hours_compliance(
+                organization_id=org.id, user_id=user.id, year=year
+            )
+        )[0]
+
+        assert row["base_required_hours"] == 24
+        assert row["required_hours"] == 20.0
+        assert row["waived_months"] == 2
+
+    async def test_a_leave_that_keeps_requirements_lowers_nothing(self, db_session):
+        org = await _org(db_session)
+        user, _ = await _member_with_position(db_session, org)
+        category = await _category(db_session, org)
+        await _profile_requiring(db_session, org, category, required_hours=24)
+        year = datetime.now(timezone.utc).year
+        await _leave_on_record(
+            db_session,
+            org,
+            user,
+            date(year, 3, 10),
+            date(year, 4, 20),
+            exempt_from_training_waiver=True,
+        )
+
+        row = (
+            await AdminHoursService(db_session).get_user_hours_compliance(
+                organization_id=org.id, user_id=user.id, year=year
+            )
+        )[0]
+
+        assert row["required_hours"] == 24
+        assert row["waived_months"] == 0

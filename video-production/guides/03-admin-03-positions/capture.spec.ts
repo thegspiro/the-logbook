@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
+import { NOTHING_WAITING } from '../../lib/dashboardWork';
 import { SCALE, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
@@ -583,6 +584,22 @@ const SEEDED: [string, string, string, number, string, string][] = [
     'users.view users.view_contact members.view members.manage members.manage_id_cards members.check_in positions.view organization.view storefront.view storefront.order settings.view legal.propose meetings.view meetings.manage events.view apparatus_events.signup minutes.view minutes.manage documents.view documents.manage notifications.view',
   ],
   [
+    'chief_administrative_aide',
+    'Administrative Aide to the Chief',
+    "Handles the Chief's office work; not an operational position",
+    55,
+    'office',
+    'members.view organization.view training.view scheduling.view scheduling.swap inventory.check_submit inventory.view storefront.view storefront.order meetings.view elections.view events.view apparatus_events.signup forms.view minutes.view documents.view locations.view finance.request users.view users.view_contact events.manage crr.record meetings.manage minutes.manage documents.manage forms.manage reports.view compliance.view apparatus.view facilities.view',
+  ],
+  [
+    'president_administrative_aide',
+    'Administrative Aide to the President',
+    "Handles the President's office work; not an operational position",
+    55,
+    'office',
+    'members.view organization.view training.view scheduling.view scheduling.swap inventory.check_submit inventory.view storefront.view storefront.order meetings.view elections.view events.view apparatus_events.signup forms.view minutes.view documents.view locations.view finance.request users.view users.view_contact events.manage crr.record meetings.manage minutes.manage documents.manage forms.manage reports.view compliance.view',
+  ],
+  [
     'scheduling_officer',
     'Scheduling Officer',
     'Manages duty rosters and shift scheduling',
@@ -725,6 +742,8 @@ const TRAINING_SEEDED = [...TRAINING.permissions];
 
 /** What the Training Officer is saved with: two scheduling grants more. */
 const TRAINING_SAVED = [...TRAINING_SEEDED, 'scheduling.manage', 'scheduling.assign'];
+const AIDE = roleBy('chief_administrative_aide');
+const AIDE_SAVED = [...AIDE.permissions, 'notifications.manage'];
 
 const SOCIAL = {
   name: 'Social Media Coordinator',
@@ -1238,6 +1257,7 @@ async function mockPositions(page: Page) {
 
   // ── The dashboard's personal reads, answered as for an account with no
   // shifts, events, training, gear or hours yet. ──
+  await page.route('**/api/v1/dashboard/work', (route) => json(route, NOTHING_WAITING));
   await page.route('**/api/v1/scheduling/my-hours-history**', (route) =>
     json(route, { current_month: { hours: 0, shifts: 0, calls: 0 }, months: [], years: [], all_time: { hours: 0 } })
   );
@@ -1487,6 +1507,35 @@ test('capture 03-admin-03-positions', async ({ page }) => {
       await centre(page, card('IT Manager'));
     });
 
+    // ── The two administrative aides ──
+
+    const aide = roleDialog(`Edit Role: ${AIDE.name}`);
+
+    await shot('aides', async () => {
+      const chiefs = card(AIDE.name);
+      await centre(page, chiefs);
+      await expect(chiefs.getByText('System Role', { exact: true })).toBeVisible();
+      await page.waitForTimeout(3500);
+      await centre(page, card('Administrative Aide to the President'));
+    });
+
+    await shot('aides-edit', async () => {
+      await tap(page, card(AIDE.name).getByRole('button', { name: `Edit ${AIDE.name}`, exact: true }));
+      await aide.waitFor();
+      const announce = permission(aide, 'notifications.manage');
+      await centre(page, announce);
+      await expect(announce).not.toBeChecked();
+      await page.waitForTimeout(1500);
+      await tap(page, announce);
+      await expect(announce).toBeChecked();
+      await page.waitForTimeout(800);
+      await tap(page, aide.getByRole('button', { name: 'Save Changes', exact: true }));
+      // The code entered for the Training Officer still covers this save.
+      await expect.poll(() => state.roleUpdates.at(-1)).toEqual({ id: AIDE.id, body: { permissions: AIDE_SAVED } });
+      await expect(aide).toHaveCount(0);
+      await settle(page);
+    });
+
     // ── Creating a position ──
 
     const create = roleDialog('Create New Role');
@@ -1564,7 +1613,7 @@ test('capture 03-admin-03-positions', async ({ page }) => {
       await tap(page, permission(regular, 'links.view'));
       await tap(page, regular.getByRole('button', { name: 'Cancel', exact: true }));
       await expect(regular).toHaveCount(0);
-      expect(state.roleUpdates).toHaveLength(1);
+      expect(state.roleUpdates).toHaveLength(2);
     });
 
     await shot('mirrors', async () => {

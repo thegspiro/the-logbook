@@ -15,6 +15,7 @@ import type {
 import type { TrainingRequirementEnhanced } from '@/types/training';
 import { formatDateTime } from '@/utils/dateFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
+import { describeLeaves } from '../shared/leaves';
 import { OwnedContentPanel } from './OwnedContentPanel';
 import { TestSettingsEditor } from './TestSettingsEditor';
 import { RetakeUnlocks } from './RetakeUnlocks';
@@ -262,6 +263,7 @@ function AttemptResults({ attempts }: { attempts: KnowledgeAttemptSummary[] }) {
           <th scope="col">Member</th>
           <th scope="col">Started</th>
           <th scope="col">Score</th>
+          <th scope="col">Left the test</th>
           <th scope="col">Requirement</th>
         </tr>
       </thead>
@@ -279,6 +281,7 @@ function AttemptResults({ attempts }: { attempts: KnowledgeAttemptSummary[] }) {
                     ? '—'
                     : `${attempt.score}% (${attempt.passed ? 'pass' : 'fail'})`}
             </td>
+            <td data-label="Left the test">{describeLeaves(attempt)}</td>
             <td data-label="Requirement">{attempt.credited ? 'Recorded' : (attempt.credit_note ?? '—')}</td>
           </tr>
         ))}

@@ -1,0 +1,43 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IB",
+  "title": "Recording Outside Spending on a Grant",
+  "callout": "Expenditures → Record Expenditure",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Spending paid through Finance shows up on a grant's Expenditures tab by itself. Record only money spent outside Finance.",
+      "caption": "Record only spending outside Finance"
+    },
+    {
+      "id": "blank",
+      "say": "With the Finance manager permission, tap Record Expenditure. Saved blank, each required box says what it needs.",
+      "caption": "Description, Amount and Date are required"
+    },
+    {
+      "id": "fill",
+      "say": "Enter a description, the amount and the date it was spent.",
+      "caption": "Description · Amount · Date"
+    },
+    {
+      "id": "optional",
+      "say": "Vendor and the invoice or PO number are optional. Pick the equipment budget item.",
+      "speak": "Vendor and the invoice or P O number are optional. Pick the equipment budget item.",
+      "caption": "Vendor · Invoice / PO · Budget Item"
+    },
+    {
+      "id": "save",
+      "say": "Tap the Record Expenditure button. It is listed as recorded outside Finance.",
+      "caption": "Source: Recorded outside Finance"
+    },
+    {
+      "id": "budget",
+      "say": "On the Budget tab, the equipment line's spent figure went up. Overspending a line or the award warns you, but is still recorded.",
+      "caption": "The line's Spent moves"
+    }
+  ]
+}

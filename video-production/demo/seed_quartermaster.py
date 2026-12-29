@@ -17,6 +17,7 @@ the past, and the DB_* variables must be exported.
 
 import argparse
 import os
+import uuid
 from datetime import datetime, timedelta, timezone
 
 # seed_inventory puts seed_demo_data's folder on the path, so items and pick
@@ -315,7 +316,11 @@ class Counter(Seeder):
         for name, member, quantity, _days in ISSUED:
             self.api.post(
                 f"/inventory/items/{self.stock[name]}/issue",
-                {"user_id": self.users[member], "quantity": quantity},
+                {
+                    "user_id": self.users[member],
+                    "quantity": quantity,
+                    "idempotency_key": str(uuid.uuid4()),
+                },
             )
         for name, member, _days, due in LOANS:
             self.api.post(

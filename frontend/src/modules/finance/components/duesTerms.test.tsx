@@ -71,6 +71,25 @@ beforeEach(() => {
 });
 
 describe('the schedule form', () => {
+  it('says how a schedule bills its later periods', () => {
+    render(<DuesScheduleDialog schedule={schedule()} onClose={vi.fn()} onSaved={vi.fn()} />);
+    expect(screen.getByLabelText(/^Frequency/)).toHaveAccessibleDescription(
+      'How often members owe it. Generate dues once each period; it is fixed once members have been billed.'
+    );
+    expect(screen.getByLabelText(/^Due date/)).toHaveAccessibleDescription(
+      'When the first period is due. Later periods fall due on the same day of the month.'
+    );
+  });
+
+  it('says where a schedule made inactive goes', () => {
+    render(<DuesScheduleDialog schedule={schedule()} onClose={vi.fn()} onSaved={vi.fn()} />);
+    expect(
+      screen.getByLabelText(
+        'Active — an inactive schedule is listed last, generates no dues, adds no late fees and sends no reminders. Dues already generated from it are still owed.'
+      )
+    ).toBeChecked();
+  });
+
   it('sends the grace period, late fee, fiscal year and membership types', async () => {
     const user = userEvent.setup();
     render(<DuesScheduleDialog onClose={vi.fn()} onSaved={vi.fn()} />);
@@ -167,12 +186,29 @@ describe('the schedule form', () => {
   });
 });
 
+describe('the edit form says what an edit and retiring reach', () => {
+  it('names the terms that reach dues already generated, and that a retired schedule stays listed', () => {
+    render(<DuesScheduleDialog schedule={schedule()} onClose={vi.fn()} onSaved={vi.fn()} />);
+    const dialog = screen.getByRole('dialog');
+    // apply_late_fees reads the schedule's current grace period and late fee,
+    // and DuesManagementPage keeps an inactive schedule listed as "inactive".
+    expect(dialog).toHaveTextContent(
+      'A new amount or due date applies to dues generated from now on. A new grace period or late fee also applies to unpaid dues not yet charged one.'
+    );
+    expect(dialog).toHaveTextContent(
+      'Active — an inactive schedule is listed last, generates no dues, adds no late fees and sends no reminders. Dues already generated from it are still owed.'
+    );
+    expect(dialog).not.toHaveTextContent('hidden from the schedule list');
+  });
+});
+
 describe('the payment history', () => {
   const dues: MemberDues = {
     id: 'd-1',
     organizationId: 'org',
     duesScheduleId: 'sch-1',
     userId: 'u-terry',
+    billingPeriod: '2027',
     amountDue: '120.00',
     amountPaid: '40.00',
     status: 'partial',

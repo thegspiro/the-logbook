@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GQ",
+  "title": "The Performance Evaluations Header",
+  "callout": "Evaluations → Templates & periods",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Every evaluations page opens with a strip of its sections, and the strip carries counts.",
+      "caption": "Counts on the section strip"
+    },
+    {
+      "id": "mine",
+      "say": "My evaluations counts your own evaluations waiting on you: a self-evaluation, or one to acknowledge.",
+      "caption": "Waiting on you"
+    },
+    {
+      "id": "overdue",
+      "say": "If you conduct or manage evaluations, the next section counts the ones that are overdue.",
+      "caption": "Overdue, for conductors and managers"
+    },
+    {
+      "id": "buttons",
+      "say": "In the header, New review period shows for those who manage evaluations, and New template for those who configure them.",
+      "caption": "New review period · New template"
+    },
+    {
+      "id": "phone",
+      "say": "On a phone, each button takes a full row.",
+      "caption": "A full row each on a phone"
+    },
+    {
+      "id": "period",
+      "say": "Tap New review period, name it, set when it starts and ends, and tap Open period.",
+      "caption": "Open a review period"
+    },
+    {
+      "id": "opened",
+      "say": "The new period is listed, marked Open.",
+      "caption": "Listed as Open"
+    },
+    {
+      "id": "email",
+      "say": "Emails about evaluations are worded in Email Templates, linked from the line under the title.",
+      "caption": "Email Templates, in the subtitle"
+    }
+  ]
+}

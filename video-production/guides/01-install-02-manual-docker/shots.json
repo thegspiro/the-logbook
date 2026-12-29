@@ -18,17 +18,19 @@
     {
       "id": "intro",
       "section": "Why go manual",
-      "say": "This time, we set The Logbook up by hand with Docker. It is the same set of services the installer builds, but you write the settings file yourself and see every step."
+      "say": "This time, we set The Logbook up by hand with Docker. It is the same set of services the installer builds, but you write the settings file yourself and see every step.",
+      "speak": "This time, we set The [[lˈɒɡ bˌʊk]] up by hand with Docker. It is the same set of services the installer builds, but you write the settings file yourself and see every step."
     },
     {
       "id": "clone",
       "section": "Clone the repository",
-      "say": "First, clone the repository and change into its folder. Everything The Logbook needs to run lives in that one folder."
+      "say": "First, clone the repository and change into its folder. Everything The Logbook needs to run lives in that one folder.",
+      "speak": "First, clone the repository and change into its folder. Everything The [[lˈɒɡ bˌʊk]] needs to run lives in that one folder."
     },
     {
       "id": "templates",
       "section": "The settings file",
-      "say": "The settings file starts from one of two templates. The short one has about forty settings and is all most departments need. The full one has nearly two hundred. Copy the short one, and bring single settings across from the full one when you need them."
+      "say": "The settings file starts from one of two templates. The short one has about forty settings and is all most departments need. The full one has about a hundred and sixty. Copy the short one, and bring single settings across from the full one when you need them."
     },
     {
       "id": "secrets",

@@ -346,7 +346,7 @@ test('capture 09-pipelines-officer-01-enrolling', async ({ page }) => {
     });
     await shot('result', async () => {
       await tap(page, dialog.getByRole('button', { name: 'Enroll 4 Members' }));
-      await page.getByText(`Enrolled 4 member(s) in ${PROGRAM.name}`).first().waitFor();
+      await page.getByText(`Enrolled 4 members in ${PROGRAM.name}`).first().waitFor();
       const ids = JSON.stringify(state.bulk?.user_ids ?? []);
       if (
         ids !== JSON.stringify([AVERY.id, BROOKE.id, CALEB.id, DANA.id]) ||

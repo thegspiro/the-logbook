@@ -2,7 +2,7 @@
 
 import copy
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -16,6 +16,7 @@ from app.models.directory_account import (
     DirectoryAccountStatus,
     DirectoryProvider,
 )
+from app.models.election import Election, ElectionStatus
 from app.models.forms import Form, FormSubmission
 from app.models.inventory import MemberSizePreferences
 from app.models.medical_screening import ScreeningRecord, ScreeningType
@@ -316,6 +317,145 @@ class TestAnonymizeMember:
         assert package.coordinator_notes is None
         assert "supporting_statement" not in package.package_config
         assert package.package_config["recommended_ballot_item"] == {"title": "Approve"}
+
+    @pytest.mark.parametrize(
+        ("statement", "before", "after"),
+        [
+            (True, "Pat has been a great help", None),
+            (True, "Pat has been a great help\n\nFrom July 1.", "From July 1."),
+            # Reworded by an officer, so what is left of it cannot be told apart.
+            (True, "Pat is a great help", None),
+            # Nothing personal was copied: the officer's terms are the record.
+            (False, "From July 1, on probation.", "From July 1, on probation."),
+        ],
+    )
+    async def test_clears_the_statement_copied_onto_the_ballot(
+        self, db_session, statement, before, after
+    ):
+        org = await _make_org(db_session)
+        user = await _make_departed_member(db_session, org)
+        prospect = ProspectiveMember(
+            organization_id=org.id,
+            first_name="Pat",
+            last_name="Firefighter",
+            email="pat.ballot@example.org",
+            transferred_user_id=user.id,
+        )
+        now = datetime.now(UTC)
+        election = Election(
+            organization_id=org.id,
+            title="Membership Vote",
+            election_type="general",
+            start_date=now - timedelta(days=2),
+            end_date=now - timedelta(days=1),
+            status=ElectionStatus.CLOSED,
+        )
+        db_session.add_all([prospect, election])
+        await db_session.flush()
+        package = ProspectElectionPackage(
+            prospect_id=prospect.id,
+            status="elected",
+            election_id=election.id,
+            package_config=(
+                {"ballot_statement": "Pat has been a great help"} if statement else {}
+            ),
+        )
+        db_session.add(package)
+        await db_session.flush()
+        budget = {"id": "budget", "title": "Budget", "description": "For 2027"}
+        question = {
+            "id": "pkg_1",
+            "title": "Approve Pat Firefighter for Regular Membership",
+            "description": before,
+            "prospect_package_id": package.id,
+        }
+        election.ballot_items = [budget, question]
+        await db_session.flush()
+
+        await MemberAnonymizationService(db_session).anonymize_member(user)
+        await db_session.flush()
+        await db_session.refresh(election)
+
+        assert election.ballot_items == [budget, {**question, "description": after}]
+        assert "ballot_statement" not in package.package_config
+
+    async def test_clears_the_statement_from_copies_of_the_election(self, db_session):
+        """A clone copies the question, and its id, without the package link."""
+        org = await _make_org(db_session)
+        other_org = await _make_org(db_session, name="Other FD")
+        user = await _make_departed_member(db_session, org)
+        prospect = ProspectiveMember(
+            organization_id=org.id,
+            first_name="Pat",
+            last_name="Firefighter",
+            email="pat.copy@example.org",
+            transferred_user_id=user.id,
+        )
+        now = datetime.now(UTC)
+        statement = "Pat has been a great help"
+
+        def election(organization, items):
+            return Election(
+                organization_id=organization.id,
+                title="Membership Vote",
+                election_type="general",
+                start_date=now - timedelta(days=2),
+                end_date=now - timedelta(days=1),
+                status=ElectionStatus.CLOSED,
+                ballot_items=items,
+            )
+
+        question = {
+            "id": "pkg_pat",
+            "title": "Approve Pat Firefighter for Regular Membership",
+            "description": statement,
+        }
+        cleared = {**question, "description": None}
+        # Another applicant recommended in the same words.
+        someone_else = {
+            "id": "pkg_kim",
+            "title": "Approve Kim Ortiz for Regular Membership",
+            "description": statement,
+        }
+        reworded = {**question, "description": "Pat is a great help"}
+        # The clone's question, since turned into something else.
+        repurposed = {
+            "id": "pkg_pat",
+            "title": "Station budget",
+            "description": "Spend up to $5,000",
+        }
+        voted = election(org, [])
+        clone = election(org, [someone_else, question])
+        second_clone = election(org, [reworded])
+        third_clone = election(org, [repurposed])
+        elsewhere = election(other_org, [question])
+        rows = (voted, clone, second_clone, third_clone, elsewhere)
+        db_session.add_all([prospect, *rows])
+        await db_session.flush()
+        package = ProspectElectionPackage(
+            prospect_id=prospect.id,
+            status="elected",
+            election_id=voted.id,
+            package_config={
+                "ballot_statement": statement,
+                "ballot_item_id": "pkg_pat",
+            },
+        )
+        db_session.add(package)
+        await db_session.flush()
+        voted.ballot_items = [{**question, "prospect_package_id": package.id}]
+        await db_session.flush()
+
+        await MemberAnonymizationService(db_session).anonymize_member(user)
+        await db_session.flush()
+        for row in rows:
+            await db_session.refresh(row)
+
+        assert voted.ballot_items == [{**cleared, "prospect_package_id": package.id}]
+        assert clone.ballot_items == [someone_else, cleared]
+        assert second_clone.ballot_items == [cleared]
+        assert third_clone.ballot_items == [repurposed]
+        assert elsewhere.ballot_items == [question]
 
     async def test_scrubs_applicant_screening_and_source_form(self, db_session):
         org = await _make_org(db_session)

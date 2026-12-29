@@ -180,6 +180,16 @@ describe('ImportInventory — checking the rows before import', () => {
     expect(screen.getByText(/Category 'Headgear' not found/)).toBeInTheDocument();
   });
 
+  it('counts a file of one row as one row', async () => {
+    mockImportItemsCsv.mockResolvedValue({ ...report, imported: 0, failed: 1, total_rows: 1 });
+    const user = userEvent.setup();
+    renderWithRouter(<ImportInventory />);
+
+    await user.upload(screen.getByTestId<HTMLInputElement>('csv-file-input'), file());
+
+    expect(await screen.findByText('0 of 1 row will import. 1 will be skipped:')).toBeInTheDocument();
+  });
+
   it('counts only the rows that will import on the Import button', async () => {
     const user = userEvent.setup();
     renderWithRouter(<ImportInventory />);

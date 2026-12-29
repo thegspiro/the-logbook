@@ -34,11 +34,6 @@ interface GrantCoverPickerProps {
   error?: string | undefined;
 }
 
-const coverLabel = (line: CoverLineOption): string =>
-  line.categoryName && line.categoryName.toLowerCase() !== line.name.toLowerCase()
-    ? `${line.name} (${line.categoryName})`
-    : line.name;
-
 export const GrantCoverPicker: React.FC<GrantCoverPickerProps> = ({
   id,
   fiscalYearId,
@@ -131,7 +126,7 @@ export const GrantCoverPicker: React.FC<GrantCoverPickerProps> = ({
             <option value="">Choose a budget line</option>
             {lines.map((line) => (
               <option key={line.id} value={line.id}>
-                {coverLabel(line)}
+                {line.name}
               </option>
             ))}
             {value && !lines.some((line) => line.id === value) && (

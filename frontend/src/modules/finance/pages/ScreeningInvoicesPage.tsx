@@ -15,7 +15,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FileText, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { EmptyState } from '@/components/ux/EmptyState';
 import { ErrorSummary } from '@/components/ux/ErrorSummary';
 import { FormField } from '@/components/ux/FormField';
@@ -26,6 +25,7 @@ import { useTimezone } from '@/hooks/useTimezone';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import { formatCalendarDate, getTodayLocalDate } from '@/utils/dateFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
+import { FinancePageHeader } from '../hub/FinancePageHeader';
 import {
   SCREENING_INVOICE_LIMIT,
   SCREENING_VISIT_LIMIT,
@@ -374,6 +374,11 @@ const InvoiceDetail: React.FC<InvoiceDetailProps> = ({ invoice, onChanged, onDel
   };
 
   const gap = differenceText(invoice);
+  const noVisitsText = isPaid
+    ? 'This invoice covers no visits.'
+    : visitsFrom || visitsTo
+      ? 'No visits in these dates are waiting to be billed.'
+      : 'No visits are waiting to be billed.';
 
   return (
     <section className="card space-y-4 p-4" aria-labelledby="invoice-detail-title">
@@ -460,7 +465,7 @@ const InvoiceDetail: React.FC<InvoiceDetailProps> = ({ invoice, onChanged, onDel
           </p>
         )}
         {visits.length === 0 ? (
-          <p className="text-theme-text-secondary text-sm">No visits are waiting to be billed.</p>
+          !visitsError && <p className="text-theme-text-secondary text-sm">{noVisitsText}</p>
         ) : (
           <ul className="divide-theme-surface-border divide-y">
             {visits.map((visit) => (
@@ -581,7 +586,7 @@ const ScreeningInvoicesPage: React.FC = () => {
   };
 
   const header = (
-    <AdminPageHeader
+    <FinancePageHeader
       title="Screening Invoices"
       description="Clinic bills for physicals and other screenings, and the visits each one covers"
       actions={
@@ -648,7 +653,7 @@ const ScreeningInvoicesPage: React.FC = () => {
       <div className="flex flex-wrap items-end gap-3">
         <div>
           <label htmlFor="invoice-paid-year" className="form-label">
-            Paid invoices from
+            Paid invoices dated in
           </label>
           <select
             id="invoice-paid-year"
@@ -674,7 +679,9 @@ const ScreeningInvoicesPage: React.FC = () => {
       {invoices.length === 0 && !error ? (
         <EmptyState
           icon={FileText}
-          title={paidYear ? `No open invoices, and none paid from ${paidYear}` : 'No screening invoices yet'}
+          title={
+            paidYear ? `No open invoices, and none paid that are dated in ${paidYear}` : 'No screening invoices yet'
+          }
           description="Record a clinic's invoice, then tick the visits it covers."
           actions={adding ? [] : [{ label: 'Add invoice', onClick: () => setAdding(true), icon: Plus }]}
         />

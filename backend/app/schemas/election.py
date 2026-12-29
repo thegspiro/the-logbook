@@ -20,6 +20,7 @@ from pydantic import (
 
 from app.schemas.base import UTCResponseBase, as_utc
 from app.schemas.column_bounds import INT32_MAX, INT32_MIN
+from app.utils.external_url import validate_picture_url
 from app.utils.membership import VOTER_TYPE_KEYS
 
 VALID_VOTING_METHODS = {"simple_majority", "ranked_choice", "approval", "supermajority"}
@@ -280,6 +281,11 @@ def clean_voter_types(values: List[str]) -> List[str]:
 MAX_OVERRIDE_REASON_LENGTH = 2000
 
 
+BALLOT_ITEM_DESCRIPTION_MAX = 10_000
+
+# Starts the id of a question made from an applicant's election package.
+APPLICANT_ITEM_ID_PREFIX = "pkg_"
+
 # ``candidates.position`` and ``votes.position`` are String(100).
 POSITION_MAX_LENGTH = 100
 
@@ -336,7 +342,9 @@ class BallotItem(BaseModel):
         ..., description="Type: membership_approval, officer_election, general_vote"
     )
     title: str = Field(..., min_length=1, max_length=200)
-    description: Optional[str] = Field(default=None, max_length=10_000)
+    description: Optional[str] = Field(
+        default=None, max_length=BALLOT_ITEM_DESCRIPTION_MAX
+    )
     position: Optional[str] = Field(
         None, max_length=200, description="Position name for officer elections"
     )
@@ -1467,6 +1475,9 @@ class CandidateBase(BaseModel):
         description="Candidate's statement or platform",
     )
     photo_url: Optional[str] = Field(None, max_length=500)
+    _validate_photo_url = field_validator("photo_url", mode="before")(
+        validate_picture_url
+    )
     display_order: int = Field(
         default=0,
         description="Order to display candidate in list",
@@ -1497,6 +1508,9 @@ class CandidateUpdate(BaseModel):
     position: Optional[str] = Field(None, max_length=100)
     statement: Optional[str] = Field(None, max_length=CANDIDATE_STATEMENT_MAX_LENGTH)
     photo_url: Optional[str] = Field(None, max_length=500)
+    _validate_photo_url = field_validator("photo_url", mode="before")(
+        validate_picture_url
+    )
     accepted: Optional[bool] = None
     display_order: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
 

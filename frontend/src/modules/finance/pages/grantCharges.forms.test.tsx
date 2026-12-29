@@ -66,7 +66,7 @@ const { updatePurchaseRequest, addLineItem, updateLineItem, isShort } = vi.hoist
 vi.mock('../services/api', () => ({
   grantCoverService: {
     isShort: (...args: unknown[]) => isShort(...args) as unknown,
-    coverLines: () => Promise.resolve([{ id: 'b-cover', name: 'Supplies', categoryName: 'Operations' }]),
+    coverLines: () => Promise.resolve([{ id: 'b-cover', name: 'Operations › Supplies', categoryName: 'Supplies' }]),
   },
   advanceService: { list: () => Promise.resolve([]), holders: () => Promise.resolve([]) },
   financeSettingsService: { get: () => Promise.reject(new Error('not needed')) },
@@ -173,7 +173,7 @@ describe('the purchase request form', () => {
     await user.clear(amount);
     await user.type(amount, '400');
     await chooseGrantLine(user);
-    await screen.findByRole('option', { name: 'Supplies (Operations)' });
+    await screen.findByRole('option', { name: 'Operations › Supplies' });
     await user.selectOptions(screen.getByLabelText('Cover the difference from'), 'b-cover');
     await user.click(screen.getByRole('button', { name: /Save draft/ }));
 
@@ -226,6 +226,22 @@ describe('the purchase request form', () => {
     await expectLineRefused();
     expect(createPurchaseRequest).not.toHaveBeenCalled();
     expect(updatePurchaseRequest).not.toHaveBeenCalled();
+  });
+
+  it('says no save is coming while a grant is picked with no line', async () => {
+    // The autosave holds a draft whose grant has no line, so "Saving soon…"
+    // promised a save that never came.
+    const user = userEvent.setup();
+    renderAt('/finance/purchase-requests/new', '/finance/purchase-requests/new', <PurchaseRequestFormPage />);
+
+    await chooseGrantOnly(user);
+    await user.type(screen.getByPlaceholderText('Brief title for the purchase'), 'SCBA packs');
+    const amount = screen.getByPlaceholderText('0.00');
+    await user.clear(amount);
+    await user.type(amount, '400');
+
+    expect(await screen.findByText("Choose the grant's budget line to start saving a draft.")).toBeInTheDocument();
+    expect(screen.queryByText('Saving soon…')).not.toBeInTheDocument();
   });
 
   it('lets the member leave, after confirming, with a grant picked and no line', async () => {
@@ -400,7 +416,7 @@ describe('the check request form', () => {
     await user.type(screen.getByLabelText(/^Amount/), '200');
     await user.selectOptions(screen.getByLabelText(/Fiscal Year/), 'fy-1');
     await chooseGrantLine(user);
-    await screen.findByRole('option', { name: 'Supplies (Operations)' });
+    await screen.findByRole('option', { name: 'Operations › Supplies' });
     await user.selectOptions(screen.getByLabelText('Cover the difference from'), 'b-cover');
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
 

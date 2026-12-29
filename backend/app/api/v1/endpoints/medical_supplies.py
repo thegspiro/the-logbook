@@ -97,7 +97,8 @@ from app.services.inventory_service import (
     is_pool_without_stock,
 )
 from app.services.upload_scanning import reject_if_malicious
-from app.utils.csv_export import SafeCsvWriter
+from app.utils.counted import counted
+from app.utils.csv_export import SafeCsvWriter, for_excel, stream_for_excel
 from app.utils.name_matching import normalize_name
 from app.utils.org_timezone import resolve_org_today
 from app.utils.upload_limits import read_upload_limited
@@ -1078,7 +1079,7 @@ async def export_medical_items_csv(
                 skip += _EXPORT_PAGE_SIZE
 
     return StreamingResponse(
-        _rows(),
+        stream_for_excel(_rows()),
         media_type="text/csv",
         headers={
             "Content-Disposition": "attachment; filename=medical_supplies_export.csv"
@@ -1181,7 +1182,7 @@ async def export_medical_lots_csv(
     for _when, _name, cells in rows:
         writer.writerow(cells)
     return StreamingResponse(
-        iter([output.getvalue()]),
+        iter([for_excel(output.getvalue())]),
         media_type="text/csv",
         headers={
             "Content-Disposition": "attachment; filename=medical_supply_lots_export.csv"
@@ -1216,7 +1217,7 @@ async def download_medical_import_template(
                 [sample.get(column, "") for column in _MEDICAL_TEMPLATE_HEADER]
             )
     return StreamingResponse(
-        iter([output.getvalue()]),
+        iter([for_excel(output.getvalue())]),
         media_type="text/csv",
         headers={
             "Content-Disposition": (
@@ -1603,8 +1604,8 @@ async def import_medical_items_csv(
         if len(shown) > 10:
             listed += f", and {len(shown) - 10} more"
         warnings.append(
-            f"{len(shown)} vendor name(s) did not match a vendor on file and "
-            f"were left as free text: {listed}."
+            f"{counted(len(shown), 'vendor name')} did not match a vendor on file and "
+            f"{'was' if len(shown) == 1 else 'were'} left as free text: {listed}."
         )
 
     if imported > 0 or lots_added > 0 or created_categories:

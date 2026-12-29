@@ -61,7 +61,8 @@ while [ $# -gt 0 ]; do
         -y|--yes)      ASSUME_YES="1"; shift ;;
         --skip-backup) SKIP_BACKUP="1"; shift ;;
         -h|--help)
-            sed -n '2,34p' "$0"; exit 0 ;;
+            # The comment block at the top of this file.
+            awk 'NR > 1 { if (!/^#/) exit; print }' "$0"; exit 0 ;;
         *)
             err "Unknown option: $1"; exit 2 ;;
     esac
@@ -201,6 +202,9 @@ else
     # Database dumps contain sensitive application data. Do not inherit the
     # invoking user's commonly permissive umask, and also correct an existing
     # backup directory that may have been created by an older script version.
+    # Put back afterwards: the pull below creates files the images copy, and a
+    # web server inside one cannot read what only root may read.
+    PREV_UMASK="$(umask)"
     umask 077
     mkdir -p "$BACKUP_DIR"
     chmod 700 "$BACKUP_DIR"
@@ -243,6 +247,8 @@ else
 
     BACKUP_SIZE="$(du -h "$BACKUP_FILE" | cut -f1)"
     success "Database backed up: $BACKUP_FILE ($BACKUP_SIZE)"
+
+    umask "$PREV_UMASK"
 
     # Prune old pre-update dumps so /mnt/user/backups doesn't grow forever.
     find "$BACKUP_DIR" -name 'preupdate_*.sql.gz' -type f \
@@ -388,8 +394,8 @@ BACKEND_PORT="$(printf '%s' "$BACKEND_PORT" | tr -cd '0-9')"
 info "Waiting for the backend to report ready (http://localhost:$BACKEND_PORT/health)..."
 READY=""
 for _ in $(seq 1 120); do   # up to ~10 minutes (a large migration can be slow)
-    if curl -fsS "http://localhost:$BACKEND_PORT/health" 2>/dev/null \
-        | grep -Eq '"ready"[[:space:]]*:[[:space:]]*true'; then
+    if grep -Eq '"ready"[[:space:]]*:[[:space:]]*true' \
+        <<<"$(curl -fsS "http://localhost:$BACKEND_PORT/health" 2>/dev/null)"; then
         READY="1"
         break
     fi
@@ -413,4 +419,6 @@ success "Update complete — backend reports ready."
 $COMPOSE ps
 echo
 info "Previous commit was ${PREV_COMMIT:0:12} (use it to roll back if needed)."
-[ -n "$BACKUP_FILE" ] && info "Pre-update DB dump: $BACKUP_FILE"
+if [ -n "$BACKUP_FILE" ]; then
+    info "Pre-update DB dump: $BACKUP_FILE"
+fi

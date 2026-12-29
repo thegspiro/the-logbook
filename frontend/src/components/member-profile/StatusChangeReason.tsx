@@ -70,7 +70,7 @@ export const StatusChangeReason: React.FC<StatusChangeReasonProps> = ({ userId, 
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="text-theme-text-muted shrink-0 transition hover:text-blue-500"
+          className="text-theme-text-muted touch:min-h-11 touch:min-w-11 inline-flex shrink-0 items-center justify-center transition hover:text-blue-500"
           title="Edit status change reason"
           aria-label="Edit status change reason"
         >

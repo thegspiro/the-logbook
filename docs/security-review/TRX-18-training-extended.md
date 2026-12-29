@@ -22,8 +22,12 @@ iteration's file list — see TRX-1),
 `api/v1/endpoints/training_module_config.py` (1,190 L),
 `services/training_module_config_service.py` (122 L → 141 L) and
 `schemas/training_module_config.py` (270 L) — **added to this feature's
-declared scope at pass 14**, see below
-**Migrations:** none this iteration (no schema change)
+declared scope at pass 14**, see below;
+`services/attendance_waiver_report.py` (292 L) and
+`services/attendance_waiver_closing_reminders.py` (1,107 L) — **added to
+this feature's declared scope at pass 21**, see below
+**Migrations:** `28d4027b4355` (new table), `c4e8b1f7a620` (new column +
+constraint swap on an existing table) — both pass 21, see below
 
 ---
 
@@ -5323,6 +5327,295 @@ series of more than one, matching a single request's existing `None`).
 
 `DB_NAME` was exported as `intranet_db` by this worktree's own shell already
 (the standing gotcha every recent pass has hit); passed explicitly on every
+backend invocation above rather than relying on `conftest.py`'s own
+`setdefault`.
+
+---
+
+## Pass 21 (2026-12-25) — watchdog pickup, real delta (waiver report + "withdraw all" for a series, a 1,107-line closing-reminder sweep, external-provider and compliance-grading hardening), 0 fixed, 0 new findings
+
+**Prefix:** `TRX21` · **PR:** see `PROGRESS.md`'s **Open PR** row
+
+Step 0 found zero open PRs with a head branch starting `claude/security-review-`
+(`gh api repos/thegspiro/the-logbook/pulls?state=open\&per_page=100`, filtered
+to that prefix, returned none); confirmed directly that PR #5802 (Feature 17,
+Training core, pass 21) had merged (`merged: true`,
+`merged_at: 2026-12-25T13:18:26Z`). Row 18 (Training extended) was confirmed
+the first `⬜` row on a freshly fetched `origin/main` (`eee2b8ff1`) and
+flipped to `🔄`.
+
+### Prior art loaded first
+
+`CHECKLIST.md`, `SEC-00-cross-cutting-baseline.md`, `docs/module-audit/training.md`
+(TR-5 confirmed resolved and TR-6's actionable half confirmed fixed by
+`docs/app-review/training.md`'s own passes — the file's "TR-5 and TR-6 are the
+only standing open items" line describes the module-audit document's own stale
+status text, not this feature's state; both are closed and none of their
+citation sites moved in this window's diff, re-confirmed below), and this
+file's own **Pass 20** section (2026-12-13 — 1 fixed, 0 flagged; nothing OPEN
+or FLAGGED entering it or carried out of it), read in full, including its
+re-verification of TRX-1 through TRX-10, TRX2-1, TRX3-1/TRX4-1 and TRX14-1.
+
+### Baseline and diff
+
+Pass 20's own PR (#5209) merge commit, `5c8717239`, to `origin/main` at this
+pass's start, `eee2b8ff1`: **1,715 commits**. `git diff --stat` across this
+feature's full declared file set (all eight endpoint files, every
+attendance-waiver/training-submission/training-enhancement/external-training/
+cohort/syllabus service, `models/attendance_waiver.py`, and the four schema
+files) found real changes in **22 files** (2,199 insertions, 542 deletions).
+Two files new since pass 20's baseline and not yet named in this document's
+scope header, both read in full and folded into this pass's review:
+`services/attendance_waiver_report.py` (292 L — the new report) and
+`services/attendance_waiver_closing_reminders.py` (1,107 L — the new
+closing-reminder sweep). Every changed and new file was read in full against
+its diff, not the diffstat or commit titles alone.
+
+### Route re-enumeration
+
+AST-walked `@router.get/post/put/patch/delete` decorators directly across all
+eight declared endpoint files: `training_submissions.py` 22,
+`training_waivers.py` 5, `training_enhancements.py` 31,
+`external_training.py` 20, `course_cohorts.py` 17, `course_syllabus.py` 6,
+`training_module_config.py` 8, `attendance_waiver_requests.py` **29** (up
+from 26 at pass 20 — `GET /report`, `GET /report/export`,
+`POST /series/{batch_id}/withdraw`) — **138 routes total**, up from 135. The
+same script checked every route's `Depends(...)` arguments programmatically:
+all 138 carry `Depends(get_current_user)` or
+`Depends(require_permission(...))`; none was found with no dependency.
+`python3 scripts/check_route_permissions.py --strict` (repo root): **369
+routes**, 0 errors, 0 warnings. `python3 scripts/check_endpoint_permissions.py
+--strict`: **2,576 documented handlers**, 0 errors, 0 warnings.
+
+### Real delta, read in full
+
+**1. The waiver report** (owner decision 2026-12-15, `attendance_waiver_report.py`,
+new `GET /report` and `GET /report/export`): every request in the department
+for one workflow, for its managers, with a CSV export.
+
+- **Authorization** — both routes depend on
+  `require_permission("training.manage")` (confirmed by the AST sweep above);
+  the meeting-workflow mirror (`meeting_waiver_requests.py`, Feature 24's own
+  file, checked only at the shared `report_page`/`report_export` helpers it
+  calls into, per the standing practice pass 19 used for the same pairing)
+  depends on `require_permission("meetings.manage")` instead — confirmed
+  directly, not assumed from the parallel.
+- **Tenancy (XC-3)** — `AttendanceWaiverReport._conditions` filters
+  `organization_id == org_id` and `workflow == self.workflow` on every read
+  (the page query, its count, and the export's batched query all route
+  through it); `_names` resolves member/decider display names with its own
+  `User.organization_id == org_id` filter, so a cross-org id could not surface
+  a name even if one reached that method.
+- **Data exposure** — the row and CSV shapes (`AttendanceWaiverReportRow`,
+  `CSV_COLUMNS`) carry member name, session, dates, status and decider only;
+  neither the request's `reason` nor `category` is read or returned anywhere
+  in the file (confirmed by reading `_row`/`_csv_row`/the schema directly) —
+  matching the module's established PHI-avoidance convention for anything
+  read more widely than a single request. The export is `Cache-Control:
+no-store` and excluded from the frontend's response cache by the existing
+  `/training/waivers` entry in `UNCACHEABLE_PREFIXES`
+  (`frontend/src/utils/apiCache.ts` — a `startsWith` prefix match, confirmed
+  against this route's actual mount path, `/training/waivers/requests/report`,
+  registered in `api.py` with that prefix).
+- **Abuse resistance** — the CSV export streams in `EXPORT_BATCH_SIZE` (500)
+  batches inside one transaction rather than loading the whole report into
+  memory, and uses `SafeCsvChunks` (`app/utils/csv_export.py`, CLAUDE.md
+  Pitfall #15), not a bare `csv.writer`.
+- **Audit coverage** — both a page read and an export write one
+  `log_audit_event` row each, naming the request ids shown (or the row count
+  for an export) and the filters, never a member or anything a request says
+  (`page`/`begin_export`, confirmed directly).
+
+**2. "Withdraw all" for a series** (owner decision 2026-12-15, new
+`POST /series/{batch_id}/withdraw`, `AttendanceWaiverService.withdraw_series`):
+the member's own pending requests of one series submission, withdrawn
+together, with one officer notice for the batch.
+
+- Depends on `Depends(get_current_user)` only; the body carries
+  `request_ids` (bounded `1..MAX_SERIES_REQUESTS`, each `≤36` chars,
+  `AttendanceWaiverSeriesWithdraw` schema) and a path `batch_id`, never a
+  target user.
+- **Tenancy/ownership (XC-3)** — the series is first resolved by
+  `organization_id == org_id`, `workflow == self.workflow`,
+  `series_batch_id == str(batch_id)`; the first row's `user_id` is then
+  checked against the caller, refusing (404, or 403 if the caller is a
+  decider who may view it — matching `withdraw`'s own non-owner answer) a
+  series belonging to anyone else. The client-supplied `request_ids` are
+  never trusted past that: the actually-withdrawn set is the intersection of
+  `request_ids` with the rows this already-scoped query returned, so a
+  cross-org or cross-member id in the body cannot be smuggled in — the same
+  intersection shape pass 20 verified for `approve_series`.
+- **Locking** — each request is re-fetched through the existing
+  `_locked_request` (org-scoped, `FOR UPDATE`) inside the loop and re-checked
+  still `PENDING`, so a request decided between the list read and its own
+  withdrawal is skipped rather than overwritten.
+- **Idempotency (Pitfall #36)** — a second call finds every listed request
+  already non-pending and raises before anything is sent; the batch email is
+  claimed against the earliest withdrawal's own log row via the existing
+  `(action_id, recipient_key)` unique constraint `send_for_series` already
+  relies on (confirmed by reading `_send_for_series_withdrawal`/`_send_once`
+  directly).
+- **Data exposure** — `_series_withdrawn_context` builds the officers'
+  notice from event titles and dates only (`series_what`/`series_title`),
+  never the member's reason or category; confirmed directly, no
+  `.reason`/`.category` reference in either function.
+
+**3. The closing-reminder sweep** (owner decisions 2026-12-15/2026-12-16/
+2026-12-20, `attendance_waiver_closing_reminders.py`, new): warns deciders
+(and, on the last day, the Chief/President) before a pending request closes
+undecided, and reminds a member waiting on their own answer. Driven hourly
+(`scheduled_tasks.run_attendance_waiver_closing_reminders`, cron `40 * * * *`)
+and every minute at any hour for settled escalations
+(`run_attendance_waiver_escalations`); both registered in
+`SCHEDULED_TASK_REGISTRY` (confirmed directly) and called inline from
+`AttendanceWaiverService.check`/`check_series` (`_escalate_if_closing`) for a
+request filed on its own closing day.
+
+- **Tenancy (XC-3)** — every read in `_due`/`_warn`/`_claim` filters
+  `organization_id == org_id`; the org loop itself is seeded from a
+  `select(...organization_id).distinct()` over pending requests, so no
+  cross-org row is ever read into one department's pass.
+- **Idempotency (Pitfall #36)** — the unique `(request_id, stage, closes_on)`
+  constraint on the new `attendance_waiver_closing_reminders` table (added by
+  this window's migration, below) is the claim: `_claim` inserts and commits
+  before anything is sent, and a second run's insert raises `IntegrityError`
+  (caught, not retried), so a second worker or a second hourly tick lists
+  nothing again. `escalate_settled`/`escalate_new`/the hourly `sweep` share the
+  same claim row for the `escalation` stage, so whichever runs first sends it.
+  `sent_at` stays NULL while a send is in flight, matching the established
+  at-most-once pattern the sibling expiry/decline-reminder sweeps already use.
+- **Data exposure** — `closing_notice`/`escalation_notice`/`member_notice`
+  are each documented and written to carry "Names, session titles and dates
+  only... never a reason, a category or a note, which may be medical" and
+  were read to confirm that holds (no `.reason`/`.category`/`.note`
+  reference anywhere in the three functions).
+- **Restricted-event interaction** — the escalation path notes explicitly
+  that a sweep has no signed-in viewer, so the audience rule cannot narrow a
+  query automatically; `within_audience` is called explicitly to narrow the
+  officers a request is escalated to, confirmed present at the one call site
+  that reaches past a request's own routed deciders.
+- **Resource bounds** — each department and workflow is its own
+  try/except inside the sweep, rolled back and logged on failure without
+  aborting the rest (confirmed in `sweep`/`escalate_settled`); `_escalate_if_closing`
+  runs in its own `async_session_factory()` session specifically so a filing
+  request's own connection is released before the escalation's possibly-slower
+  work, and never allowed to fail the filing itself (`try`/`except Exception`
+  around both the commit and the escalation call, confirmed directly).
+
+**4. External-provider sync hardening** (`external_training_service.py`,
++327/-): a stale-run closer (`_close_stale_runs`, 6-hour cutoff, so a crashed
+sync cannot block every later one), a provider-config reader that treats a
+stored `null` as absent rather than as a real value (closing a latent
+`config.get(key, default)` bug that could silently disable a default),
+status/number normalization for providers that send pass/fail or durations as
+text, and a `categories_endpoint`/`records_endpoint` config value that is
+still joined through `join_endpoint` (host-replacement-safe, confirmed) and
+still preceded by `self._validate_provider_url(provider)` at every call site
+that uses it (the same SSRF re-validation module-audit's "Verified good"
+section already established, re-confirmed present at the new call site,
+`external_training_service.py:809`, before the new `categories_endpoint` is
+read at `:815`). The per-record `except Exception` around a savepoint-wrapped
+record import now rolls back only that record's new course-mapping ids on
+failure (`del self.new_course_mapping_ids[noted_courses:]`), closing a latent
+state leak between failed and successful records in the same sync; its own
+error log (`_log_failure`, pre-existing, redacts the traceback for exactly
+the reason TR-6/module-audit already documented — Target Solutions'
+credentials ride in a query string) replaced a bare `logger.error(f"...: {e}")`
+that would have put that query string in the log. The regex used to parse an
+xAPI-reported ISO-8601 duration now rejects input over 64 characters before
+matching (closing a theoretical ReDoS surface in the overlapping optional
+groups) and uses one anchored `fullmatch` instead of five unanchored
+`re.search` calls that each rescanned the string.
+
+**5. Compliance-grading and reporting correctness, read for a cross-tenant or
+exposure regression and found to have none:** the `_route_for_review`
+auto-approve branch (`training_submission_service.py`) now also routes to
+manual review when the submission would credit any of the department's
+_active_ requirements (`_an_active_requirement_would_credit`, owner decision
+2026-12-15, TR2-7) — strengthening, not loosening, the separation-of-duties
+concern module-audit's TR-5 raised about that branch, since fewer
+self-reports now auto-approve; the new helper's own `TrainingRequirement`
+query is `organization_id`-filtered. `CourseSyllabusService._get_class` and
+its three callers (`update_class`/`delete_class`, plus the endpoint's
+`reorder`/`autofill` writes) now take an optional `course_id` and filter on
+it at the query level, replacing a fetch-then-compare-`course_id`-after
+pattern in `update_course_class` with a proper scoped query — a tightening,
+not a new gap, and the endpoint layer passes `course_id` through at every
+call site (confirmed directly) and gained audit logging on every write path
+(`_audit_syllabus_change`) that had none before. `InstructorQualificationService.validate_instructor_for_session`
+now checks every active qualification for the course rather than
+`scalar_one_or_none` on a query that could legitimately return more than one
+row (a member holding both an instructor and an evaluator qualification for
+the same course) — a correctness fix, not a scoping change; the query itself
+was already `organization_id`-filtered and is unchanged. The combined-CSV
+export's member list (`ReportExportService`) now also filters
+`User.status.in_(ACTIVE_ACCOUNT_STATUSES)` and `User.deleted_at.is_(None)` —
+narrowing who an export can name, not widening it.
+
+### Schema & migration notes
+
+Two new revisions touch this feature's tables, both read in full:
+
+- `20261215_1206_28d4027b4355_attendance_waiver_closing_reminders.py` —
+  creates `attendance_waiver_closing_reminders`, a new empty table (no
+  existing row touched, Pitfall #35 n/a), guarded on the table being absent
+  and its two FK targets (`organizations`, `attendance_waiver_requests`)
+  being present (Pitfall #26), unique on `(request_id, stage, closes_on)`.
+- `20261223_0100_c4e8b1f7a620_...py` (a combined migration also covering
+  Features 14/21's own tables) — its
+  `attendance_waiver_decline_reminders.deadline_at` piece adds the column
+  nullable, backfills every existing row from the event's own schedule and
+  the department's configured deadline preset _before_ tightening it to
+  `NOT NULL` (Pitfall #35, correctly ordered), then creates the new
+  `(event_id, user_id, workflow, deadline_at)` unique constraint before
+  dropping the old `(event_id, user_id, workflow)` one — both steps guarded
+  on table/column existence (Pitfall #26) and the downgrade de-duplicates by
+  keeping the latest `deadline_at` per old key before restoring it, so a
+  downgrade cannot violate the constraint it restores.
+
+No `ondelete="SET NULL"` column was added without `nullable=True` (Pitfall
+#2); both new/altered FKs (`organization_id`, `request_id` on the new table)
+cascade. No JSON column was touched.
+
+### Flagged, not fixed
+
+Nothing this pass. The real delta reviewed above (the report, the series
+withdrawal, the closing-reminder sweep, the external-provider and
+compliance-grading hardening) was found sound at every checklist dimension
+checked above; nothing met the bar for a fix or a flag.
+
+### Standing findings re-verified at their current citation
+
+TRX-1 through TRX-10, TRX2-1, TRX3-1/TRX4-1, TRX14-1 and TRX20-1 re-read
+directly, not cited from this document: none of their citation sites appear
+in this window's diff (confirmed by `git diff --stat` against the full
+declared file set, above). Module-audit's TR-5 (confirmed resolved,
+`docs/app-review/training.md` Pass 3) and TR-6's actionable half (confirmed
+fixed, Pass 1 of the same file) are both still closed; TR-6's three
+"flagged, backstopped, not live" items (xAPI `source_provider_id` read-side,
+`bulk_enroll` name lookups — closed as TRX-1, `perform_sync_task`'s provider
+re-fetch) were not touched by this window's diff and are not re-traced again
+here, matching pass 20's own disposition of them.
+
+## Completion gate (pass 21)
+
+| Check                                                                                                                                                                                                                                                                                                                       | Result                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin, `/root/.local/bin/flake8`)                                                                                                                                                                                                                                                  | ✅ 0 violations                                                                                             |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin — `/usr/local/bin/black`; bare `PATH` resolves a stray 26.5.1 first, same as every prior pass's own note)                                                                                                                                                           | ✅ clean, 4444 files unchanged                                                                              |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin, `/usr/local/bin/isort`)                                                                                                                                                                                                                                         | ✅ clean                                                                                                    |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                                                                                                           | ✅ 964 revisions, single head `abe8f723731a`                                                                |
+| `python3 scripts/generate_schema_docs.py --check` (backend)                                                                                                                                                                                                                                                                 | ✅ up to date                                                                                               |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                                                                                                                                           | ✅ 369 routes, 0 errors, 0 warnings                                                                         |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                                                                                                                                                                                                                                                        | ✅ 2,576 handlers, 0 errors, 0 warnings                                                                     |
+| `DB_NAME=intranet_test pytest tests/ -q -k "training_submission or training_waiver or training_enhancement or external_training or course_cohort or course_syllabus or attendance_waiver or xapi"`                                                                                                                          | ✅ 1,313 passed, 1 pre-existing environment-only skip (`py_vapid`)                                          |
+| `cd frontend && npm ci` (worktree's `node_modules` missing, as every prior pass's own note warns)                                                                                                                                                                                                                           | ✅ installed, exit 0                                                                                        |
+| `cd frontend && npm run typecheck`                                                                                                                                                                                                                                                                                          | ✅ 0 errors                                                                                                 |
+| `cd frontend && npm run lint` (`--max-warnings 10`)                                                                                                                                                                                                                                                                         | ✅ 0 errors, 6 pre-existing warnings in unrelated files (facilities/inventory modules), under the threshold |
+| Targeted frontend tests (`AttendanceWaiverReportPage`, `AttendanceWaiverQueuePage.series`, `AttendanceWaiverCard.series`, `MyAttendanceWaiverRequests.series`, `CohortDetailPage`, `ExternalTrainingPage.review`, `ReviewSubmissionsPage.lists`, `TrainingEnhancementsTab.labels`, `CourseSyllabusBuilder`, `CohortWizard`) | ✅ 88 passed (8 files)                                                                                      |
+
+`DB_NAME` was exported as `intranet_db` by this worktree's own shell already
+(the standing gotcha every recent pass has hit); passed explicitly on the
 backend invocation above rather than relying on `conftest.py`'s own
 `setdefault`.
 

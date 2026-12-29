@@ -189,11 +189,10 @@ describe('Breadcrumbs', () => {
 
     it('reaches Inventory Administration from a page outside its URL space', () => {
       // Most of Inventory's admin pages sit under /inventory/admin and reach
-      // the hub by the URL alone. Temporary Loans, Storage Areas and Import do
-      // not, and their generated trail stopped at /inventory — the items
+      // the hub by the URL alone. Storage Areas and Import do not, and their generated trail stopped at /inventory — the items
       // catalogue, which is a different page from the hub that links to them.
       grant('inventory.manage');
-      renderAt('/inventory/checkouts', <Breadcrumbs underHub="/inventory/admin" />);
+      renderAt('/inventory/storage-areas', <Breadcrumbs underHub="/inventory/admin" />);
 
       expect(crumbLinks()).toEqual(['/inventory', '/inventory/admin']);
       expect(within(trail()).getByRole('link', { name: 'Inventory Administration' })).toBeInTheDocument();

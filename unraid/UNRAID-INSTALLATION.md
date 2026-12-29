@@ -270,7 +270,6 @@ Alternative ports you can use:
 | Container Path      | Host Path                                    | Purpose                                                      |
 | ------------------- | -------------------------------------------- | ------------------------------------------------------------ |
 | /app/uploads        | /mnt/user/appdata/the-logbook/uploads        | User uploads                                                 |
-| /backups            | /mnt/user/backups/the-logbook                | Backups                                                      |
 | /app/logs           | /mnt/user/appdata/the-logbook/logs           | Application logs                                             |
 | /app/audit_archives | /mnt/user/appdata/the-logbook/audit_archives | Audit log archives (the only copy after a purge; back it up) |
 
@@ -342,6 +341,7 @@ SMTP_FROM_EMAIL=noreply@yourdomain.com
 # there is no on/off env flag — they run whenever that service is up)
 BACKUP_TIME=02:00              # Daily run time, HH:MM in the backup container's TZ
 BACKUP_RETENTION_DAYS=30       # Prune archives older than this
+BACKUP_RETENTION_MONTHS=12     # Also keep one archive a month this long; 0 disables
 VERIFY_EVERY_N_BACKUPS=7       # Automated restore-drill cadence; 0 disables
 
 # Modules are enabled per organization inside the app (Organization/Admin

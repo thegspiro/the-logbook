@@ -1,0 +1,126 @@
+{
+  "title": "The Logbook in two minutes",
+  "voice": "en_US-ljspeech-high",
+  "shots": [
+    {
+      "id": "s01",
+      "say": "The same member is typed into a spreadsheet, a binder, and a paid service. And the numbers never agree.",
+      "captions": [
+        "The same member is typed into a spreadsheet, a binder, and a paid service.",
+        "And the numbers never agree."
+      ]
+    },
+    {
+      "id": "s02",
+      "say": "The Logbook is free, open-source software for fire and EMS departments. It keeps those records in one place.",
+      "captions": [
+        "The Logbook is free, open-source software for fire and EMS departments.",
+        "It keeps those records in one place."
+      ],
+      "speak": "The [[lˈɒɡ bˌʊk]] is free, open-source software, for fire and E M S departments. It keeps those records in one place."
+    },
+    {
+      "id": "s03",
+      "say": "Let's follow one drill night. An officer sets up the drill once: what it is, when, and where.",
+      "captions": [
+        "Let's follow one drill night.",
+        "An officer sets up the drill once: what it is, when, and where."
+      ]
+    },
+    {
+      "id": "s04",
+      "say": "The Logbook makes a check-in code for the door.",
+      "captions": ["The Logbook makes a check-in code for the door."],
+      "speak": "The [[lˈɒɡ bˌʊk]] makes a check in code, for the door."
+    },
+    {
+      "id": "s05",
+      "say": "Members scan it with their phones, and tap once to check in.",
+      "captions": [
+        "Members scan it with their phones, and tap once to check in."
+      ]
+    },
+    {
+      "id": "s06",
+      "say": "After the drill, the officer closes attendance. Everyone who checked in gets those hours on their training record. Nobody types them again.",
+      "captions": [
+        "After the drill, the officer closes attendance.",
+        "Everyone who checked in gets those hours on their training record.",
+        "Nobody types them again."
+      ]
+    },
+    {
+      "id": "s07",
+      "say": "And the hours count toward what the department requires. Nadia needed two hours of company drill this month. Now she has them.",
+      "captions": [
+        "And the hours count toward what the department requires.",
+        "Nadia needed two hours of company drill this month.",
+        "Now she has them."
+      ],
+      "speak": "And the hours count toward what the department requires. [[nˈɒ diːə]] needed two hours of company drill this month. Now she has them."
+    },
+    {
+      "id": "s08",
+      "say": "The rest of the department works the same way. The schedule shows which shifts still need people. A member finds an open seat, and takes it.",
+      "captions": [
+        "The rest of the department works the same way.",
+        "The schedule shows which shifts still need people.",
+        "A member finds an open seat, and takes it."
+      ],
+      "speak": "The rest of the department works the same way. The schedule shows, which [[ʃˈɪfts, ]] still need people. A member finds an open seat, and takes it."
+    },
+    {
+      "id": "s09",
+      "say": "Every piece of issued gear shows who has it. This coat is Nadia's, and its repairs and inspections are listed below.",
+      "captions": [
+        "Every piece of issued gear shows who has it.",
+        "This coat is Nadia's, and its repairs and inspections are listed below."
+      ],
+      "speak": "Every piece of issued gear shows who has it. This coat is [[nˈɒdiːʌz, ]] and its repairs and inspections are listed below."
+    },
+    {
+      "id": "s10",
+      "say": "Every truck keeps its maintenance record: what was done, when, and what is still due.",
+      "captions": [
+        "Every truck keeps its maintenance record:",
+        "what was done, when, and what is still due."
+      ]
+    },
+    {
+      "id": "s11",
+      "say": "So when a chief asks who is current on training, and who isn't, there is one page to open. The members who need attention are at the top. Pick a name, and see what is missing.",
+      "captions": [
+        "So when a chief asks who is current on training, and who isn't, there is one page to open.",
+        "The members who need attention are at the top.",
+        "Pick a name, and see what is missing."
+      ]
+    },
+    {
+      "id": "s12",
+      "say": "And your department owns all of it. The Logbook runs on your own server, or your own cloud account. There is no fee for the software, and no fee per member.",
+      "captions": [
+        "And your department owns all of it.",
+        "The Logbook runs on your own server, or your own cloud account.",
+        "There is no fee for the software, and no fee per member."
+      ],
+      "speak": "And your department owns all of it. The [[lˈɒɡ bˌʊk]] runs on your own server, or your own cloud account. There is no fee for the software, and no fee per member."
+    },
+    {
+      "id": "s13",
+      "say": "If you want help setting it up, a person can do it with you.",
+      "captions": [
+        "If you want help setting it up, a person can do it with you."
+      ]
+    },
+    {
+      "id": "s14",
+      "say": "The Logbook. Install it free, or ask for help setting it up, at the logbook dot U S.",
+      "captions": [
+        "The Logbook.",
+        "Install it free, or ask for help setting it up, at the logbook dot U S."
+      ],
+      "write": [["the logbook dot U S", "thelogbook.us"]],
+      "speak": "The [[lˈɒɡ bˌʊk. ]] Install it free, or ask for help setting it up, at the [[lˈɒɡ bˌʊk]] dot U S."
+    }
+  ]
+}

@@ -76,6 +76,7 @@ describe('templateToInitialData', () => {
         audience_position_ids: ['pos-trustee'],
         attendance_mode: 'hybrid',
         virtual_meeting_url: 'https://meet.example.org/board',
+        minutes_publish_target: 'library',
       }),
       'UTC'
     );
@@ -85,6 +86,7 @@ describe('templateToInitialData', () => {
         audience_position_ids: ['pos-trustee'],
         attendance_mode: 'hybrid',
         virtual_meeting_url: 'https://meet.example.org/board',
+        minutes_publish_target: 'library',
       })
     );
   });
@@ -92,7 +94,12 @@ describe('templateToInitialData', () => {
   it('opens an older template as an open, in-person meeting', () => {
     const data = templateToInitialData(template(), 'UTC');
     expect(data).toEqual(
-      expect.objectContaining({ is_restricted: false, audience_position_ids: [], attendance_mode: 'in_person' })
+      expect.objectContaining({
+        is_restricted: false,
+        audience_position_ids: [],
+        attendance_mode: 'in_person',
+        minutes_publish_target: 'none',
+      })
     );
     expect(data.virtual_meeting_url).toBeUndefined();
   });
@@ -121,5 +128,29 @@ describe('templateToInitialData', () => {
       templateToInitialData(template({ default_volunteer_setup_minutes: null }), 'UTC').volunteer_setup_minutes
     ).toBeUndefined();
     expect(templateToInitialData(template(), 'UTC').volunteer_setup_minutes).toBeUndefined();
+  });
+
+  it('carries the category, member types, answers and guest sign-in it was saved with', () => {
+    const settings = {
+      custom_category: 'open_house',
+      is_mandatory: true,
+      mandatory_membership_types: ['senior'],
+      allowed_rsvp_statuses: ['going' as const, 'maybe' as const],
+      allow_guest_check_in: true,
+      guest_check_in_creates_prospect: true,
+    };
+    expect(templateToInitialData(template(settings), 'UTC')).toEqual(expect.objectContaining(settings));
+  });
+
+  it('opens a template that stored none of them on the event form defaults', () => {
+    const data = templateToInitialData(
+      template({ custom_category: null, mandatory_membership_types: null, allowed_rsvp_statuses: null }),
+      'UTC'
+    );
+    expect(data.custom_category).toBeUndefined();
+    expect(data.mandatory_membership_types).toBeUndefined();
+    expect(data.allowed_rsvp_statuses).toEqual(['going', 'not_going']);
+    expect(data.allow_guest_check_in).toBe(false);
+    expect(data.guest_check_in_creates_prospect).toBe(false);
   });
 });

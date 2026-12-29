@@ -222,7 +222,7 @@ const LATE_SUBSTANTIATION = {
 };
 
 // One member in each state a row can show, so every row action is drawn.
-const MEMBER_DUES = (['paid', 'partial', 'overdue', 'waived'] as const).map((status, i) => ({
+const MEMBER_DUES = (['paid', 'partial', 'overdue', 'waived', 'exempt'] as const).map((status, i) => ({
   id: `dues-${i}`,
   organizationId: 'e2e-org',
   duesScheduleId: 'e2e-dues-schedule',

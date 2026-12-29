@@ -182,6 +182,8 @@ class TestCertificationAlerts:
             issuing_agency=None,
             expiration_date=LOCAL_TODAY + timedelta(days=61),
             alert_90_sent_at=None,
+            expiry_alert_in_app_tier=None,
+            expiry_alert_email_attempts=0,
             alert_60_sent_at=None,
             alert_30_sent_at=None,
             alert_7_sent_at=None,

@@ -130,7 +130,7 @@ async def test_a_restart_the_same_day_sends_nothing_more(department):
 async def test_another_item_running_low_is_sent_next_morning_and_marked(department):
     await department.morning("Gloves")
     sent = await department.morning("Gloves", "Hoods", days_later=1)
-    assert "1 new, 2 item(s)" in sent["subject"]
+    assert "1 new, 2 items at" in sent["subject"]
     body = sent["html_body"]
     assert "<strong>New:</strong> Hoods" in body
     assert "<strong>New:</strong> Gloves" not in body

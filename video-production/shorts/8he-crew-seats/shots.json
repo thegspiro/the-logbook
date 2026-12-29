@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HE",
+  "title": "Crew Seats",
+  "callout": "Apparatus → Edit → Crew Positions / Seats",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Who rides the engine, and in what order? Open Engine two and tap the Edit button.",
+      "caption": "Apparatus → Engine 2 → Edit"
+    },
+    {
+      "id": "seats",
+      "say": "Crew Positions and Seats lists them in the order the crew rides, from the built-in positions and your department's own.",
+      "caption": "Crew Positions / Seats, in riding order"
+    },
+    {
+      "id": "ranks",
+      "say": "Each option names the ranks that can fill it.",
+      "caption": "Each option names its ranks"
+    },
+    {
+      "id": "legacy",
+      "say": "Seat two still holds an old typed-in name, marked legacy position. Choose Driver Operator to replace it.",
+      "caption": "(legacy position) until replaced"
+    },
+    {
+      "id": "add",
+      "say": "Add Seat adds another. A position can repeat, so add a second firefighter, then a rescue tech.",
+      "caption": "Add Seat · positions can repeat"
+    },
+    {
+      "id": "save",
+      "say": "Tap the Save Changes button.",
+      "caption": "Save Changes"
+    },
+    {
+      "id": "shift",
+      "say": "New shifts on this apparatus start with these seats. Make one with the Create Shift button.",
+      "caption": "New shifts start with these seats"
+    },
+    {
+      "id": "board",
+      "say": "On the shift's day, it has the same five seats, in the same order.",
+      "caption": "The same five seats, in order"
+    }
+  ]
+}

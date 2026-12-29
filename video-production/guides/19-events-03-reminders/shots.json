@@ -1,0 +1,56 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/19-event-manager-guide.md — EPISODE 3",
+  "series": "Event Manager Guide",
+  "chapter": "Episode 3",
+  "title": "Who Has to Come, and Who Gets Reminded",
+  "callout": "\"Members who sign up\" only reminds people who already know",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Two answers",
+      "say": "You posted the event two weeks ago. Two people answered. It isn't that nobody cares. It's that nobody saw it. Two settings fix most of that."
+    },
+    {
+      "id": "mandatory",
+      "section": "Mandatory attendance",
+      "say": "The first is Mandatory attendance. Tick it, and say who it's for: all members, or only certain member types. Your probationary members might have to be there when your life members don't."
+    },
+    {
+      "id": "needs-you",
+      "say": "A mandatory event asks for an answer. As it gets closer, it sits in a band called Needs You at the top of each member's Events page, until they reply. Unless your department changed it, that starts sixty days out."
+    },
+    {
+      "id": "reminder",
+      "section": "The reminder",
+      "say": "The second is the reminder. A new event reminds the members who sign up, one day before. Read that again. If somebody never answered, they never hear from it."
+    },
+    {
+      "id": "all-members",
+      "say": "For anything you want a crowd at, change it to All active members. When you tick Mandatory on a new event, The Logbook makes that change for you."
+    },
+    {
+      "id": "more-than-one",
+      "say": "You can add more than one. Two days before, so they can get a sitter, and two hours before, so they remember they got one."
+    },
+    {
+      "id": "push",
+      "section": "Give it a push",
+      "say": "If it's Wednesday and you're still short, open the event, then More, and choose Remind Non-respondents. It goes to the people who haven't answered, and leaves everybody else alone."
+    },
+    {
+      "id": "message",
+      "section": "Say something specific",
+      "say": "And if you have something to say, like bring your gear, or park in the back, use the Messages tab on the event. Pick who it goes to, write one or two sentences, and send it. Members get it in The Logbook and by email."
+    }
+  ]
+}

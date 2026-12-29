@@ -5,7 +5,7 @@
  * Supports kanban and table views with stats, search, and filtering.
  */
 
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useDialog } from '../../../hooks/useDialog';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { FormField } from '../../../components/ux/FormField';
@@ -19,7 +19,6 @@ import {
   List,
   Filter,
   X,
-  TrendingUp,
   Clock,
   CheckCircle2,
   Printer,
@@ -34,10 +33,15 @@ import {
   Info,
   Archive,
   UserCheck,
+  Workflow,
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
 import AdminPageHeader from '../../../components/admin/AdminPageHeader';
+import type { AdminStat } from '../../../components/admin/AdminStatLine';
+import AdminPageTabs from '../../../components/admin/AdminPageTabs';
+import type { AdminHubCardTab } from '../../../components/admin/AdminHubCardTabs';
+import { adminTabPanelProps } from '../../../components/admin/adminTabPanel';
 import { useProspectiveMembersStore } from '../store/prospectiveMembersStore';
 import type { PipelineTab } from '../store/prospectiveMembersStore';
 import { PipelineKanban } from '../components/PipelineKanban';
@@ -63,7 +67,7 @@ import { useTimezone } from '../../../hooks/useTimezone';
 
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useAuthStore } from '../../../stores/authStore';
-import { StatGrid } from '@/components/ux/StatGrid';
+import { countOf } from '@/utils/countOf';
 type ApplicantField = 'first_name' | 'last_name' | 'email' | 'phone' | 'target_membership_type' | 'target_role_id';
 
 /** ProspectCreate in schemas/membership_pipeline.py: snake_case, and its limits. */
@@ -159,41 +163,43 @@ export const ProspectiveMembersPage: React.FC = () => {
     setDetailDrawerOpen,
   } = useProspectiveMembersStore();
 
-  // The tab strip, as data. Roving `tabIndex` and the arrow handler below need
-  // the order and the ids in one place; five hand-written buttons could not
-  // supply either without repeating the index arithmetic five times.
-  const PIPELINE_TABS: Array<{ id: PipelineTab; label: string; count?: number | undefined }> = [
-    { id: 'active', label: 'Active Pipeline' },
-    { id: 'inactive', label: 'Inactive Applications', count: pipelineStats?.inactive_count },
-    { id: 'rejected', label: 'Rejected', count: pipelineStats?.rejected_count },
-    { id: 'withdrawn', label: 'Withdrawn', count: pipelineStats?.withdrawn_count },
-    { id: 'converted', label: 'Converted', count: pipelineStats?.converted_count },
+  // The counts are totals, not work waiting, so each says what it counts and
+  // is drawn without the red that means attention.
+  const pipelineTabs: AdminHubCardTab<PipelineTab>[] = [
+    { id: 'active', label: 'Active Pipeline', description: 'Applicants working through the stages', icon: Workflow },
+    {
+      id: 'inactive',
+      label: 'Inactive Applications',
+      description: 'Applications that went quiet, to reactivate or purge',
+      icon: Clock,
+      count: pipelineStats?.inactive_count,
+      countLabel: 'applications',
+    },
+    {
+      id: 'rejected',
+      label: 'Rejected',
+      description: 'Applications the department turned down',
+      icon: XCircle,
+      count: pipelineStats?.rejected_count,
+      countLabel: 'applications',
+    },
+    {
+      id: 'withdrawn',
+      label: 'Withdrawn',
+      description: 'Applicants who took their application back',
+      icon: Archive,
+      count: pipelineStats?.withdrawn_count,
+      countLabel: 'applications',
+    },
+    {
+      id: 'converted',
+      label: 'Converted',
+      description: 'Applicants who became members',
+      icon: UserCheck,
+      count: pipelineStats?.converted_count,
+      countLabel: 'applications',
+    },
   ];
-
-  const tabRefs = useRef<Partial<Record<PipelineTab, HTMLButtonElement | null>>>({});
-
-  /**
-   * Arrow/Home/End across the strip, with focus following the selection.
-   *
-   * This is the half of `role="tab"` that is easy to leave out and is not
-   * optional: the role tells a screen-reader user the arrows move between
-   * views, so without it the widget announces a contract it does not keep.
-   */
-  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    const ids = PIPELINE_TABS.map((tab) => tab.id);
-    const current = ids.indexOf(activeTab);
-    let next: number | undefined;
-    if (event.key === 'ArrowRight') next = (current + 1) % ids.length;
-    if (event.key === 'ArrowLeft') next = (current - 1 + ids.length) % ids.length;
-    if (event.key === 'Home') next = 0;
-    if (event.key === 'End') next = ids.length - 1;
-    if (next === undefined) return;
-    event.preventDefault();
-    const nextId = ids[next];
-    if (nextId === undefined) return;
-    setActiveTab(nextId);
-    tabRefs.current[nextId]?.focus();
-  };
 
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
@@ -577,12 +583,36 @@ export const ProspectiveMembersPage: React.FC = () => {
   });
   const dialogRef3 = useDialog<HTMLDivElement>({ isOpen: showAddModal, onClose: requestCloseAddModal });
 
+  // Inactive, withdrawn and converted applications are counted on their tabs.
+  const stats: AdminStat[] | undefined =
+    pipelineStats && !isLoadingStats
+      ? [
+          { key: 'active', label: 'Total Active', value: pipelineStats.active_applicants },
+          {
+            key: 'days',
+            label: 'Avg. Days to Convert',
+            value: pipelineStats.avg_days_to_convert === null ? '—' : Math.round(pipelineStats.avg_days_to_convert),
+          },
+          {
+            key: 'rate',
+            label: 'Conversion Rate',
+            value: pipelineStats.conversion_rate === null ? '—' : `${pipelineStats.conversion_rate.toFixed(1)}%`,
+            context:
+              'Converted applicants divided by decided applications (converted plus rejected). Active, on-hold, inactive and withdrawn applications are left out.',
+          },
+          ...(pipelineStats.warning_count > 0
+            ? [{ key: 'warning', label: 'Near or Past Timeout', value: pipelineStats.warning_count }]
+            : []),
+        ]
+      : undefined;
+
   return (
     <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6">
       <AdminPageHeader
         title="Prospective Members"
         description="Manage your organization's applicant pipeline"
-        className="mb-6"
+        stats={stats}
+        className="mb-3"
         actions={
           <>
             <button
@@ -607,144 +637,16 @@ export const ProspectiveMembersPage: React.FC = () => {
         }
       />
 
-      {/* Stats Bar */}
-      {pipelineStats && !isLoadingStats && (
-        <>
-          <StatGrid columns={6} className="mb-2">
-            <div className="card bg-theme-input-bg p-4">
-              <div className="text-theme-text-muted mb-1 flex items-center gap-2 text-xs">
-                <Users className="h-3.5 w-3.5" />
-                Total Active
-              </div>
-              <p className="text-theme-text-primary text-2xl font-bold">{pipelineStats.active_applicants}</p>
-            </div>
-            <div className="card bg-theme-input-bg p-4">
-              <div className="mb-1 flex items-center gap-2 text-xs text-blue-700 dark:text-blue-400">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Converted
-              </div>
-              <p className="text-theme-text-primary text-2xl font-bold">{pipelineStats.converted_count}</p>
-            </div>
-            <div className="card bg-theme-input-bg p-4">
-              <div className="text-theme-text-muted mb-1 flex items-center gap-2 text-xs">
-                <Clock className="h-3.5 w-3.5" />
-                Avg. Days to Convert
-              </div>
-              <p className="text-theme-text-primary text-2xl font-bold">
-                {pipelineStats.avg_days_to_convert === null ? '—' : Math.round(pipelineStats.avg_days_to_convert)}
-              </p>
-            </div>
-            <div className="card bg-theme-input-bg p-4">
-              <div className="mb-1 flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400">
-                <TrendingUp className="h-3.5 w-3.5" />
-                Conversion Rate
-              </div>
-              <p className="text-theme-text-primary text-2xl font-bold">
-                {pipelineStats.conversion_rate === null ? '—' : `${pipelineStats.conversion_rate.toFixed(1)}%`}
-              </p>
-            </div>
-            {pipelineStats.warning_count > 0 && (
-              <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-4">
-                <div className="mb-1 flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400">
-                  <AlertTriangle className="h-3.5 w-3.5" />
-                  Near or Past Timeout
-                </div>
-                <p className="text-2xl font-bold text-amber-700 dark:text-amber-300">{pipelineStats.warning_count}</p>
-              </div>
-            )}
-            {pipelineStats.inactive_count > 0 && (
-              <div className="card bg-theme-input-bg p-4">
-                <div className="text-theme-text-muted mb-1 flex items-center gap-2 text-xs">
-                  <XCircle className="h-3.5 w-3.5" />
-                  Inactive
-                </div>
-                <p className="text-theme-text-muted text-2xl font-bold">{pipelineStats.inactive_count}</p>
-              </div>
-            )}
-            {pipelineStats.withdrawn_count > 0 && (
-              <div className="card bg-theme-input-bg p-4">
-                <div className="text-theme-text-muted mb-1 flex items-center gap-2 text-xs">
-                  <Archive className="h-3.5 w-3.5" />
-                  Withdrawn
-                </div>
-                <p className="text-theme-text-muted text-2xl font-bold">{pipelineStats.withdrawn_count}</p>
-              </div>
-            )}
-          </StatGrid>
-          <div className="mb-6 flex items-center gap-1.5 px-1">
-            <Info className="text-theme-text-muted h-3 w-3 shrink-0" />
-            <p className="text-theme-text-muted text-xs">
-              Conversion rate is converted applicants divided by decided applications (converted plus rejected). Active,
-              on-hold, inactive and withdrawn applications are left out.
-            </p>
-          </div>
-        </>
-      )}
+      <AdminPageTabs<PipelineTab>
+        tabs={pipelineTabs}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        label="Applicant pipeline views"
+        idPrefix="pipeline"
+        className="mb-4"
+      />
 
-      {/* Pipeline / archive tabs.
-
-          `tab-scroll` makes the strip scrollable, but that alone is invisible
-          to the mobile presentation pass, which reads any child extending past
-          the viewport as an overflow bug. The marker is what declares the
-          overflow intentional, and it carries an accessibility contract with
-          it: a name, and a way to reach the off-screen end without a mouse.
-          Five views do not fit across a 390px phone — "Converted" starts
-          off-screen — so without this the last two were unreachable.
-
-          `role="tablist"`, not `<nav>`: these buttons swap an in-page panel,
-          they do not navigate, and announcing them as a navigation landmark
-          tells a screen-reader user the wrong thing about where they are.
-
-          The role is the whole pattern or none of it. Declaring `role="tab"`
-          tells a screen-reader user the arrow keys move between views and that
-          Tab leaves the strip; without roving `tabIndex` and the arrow handler,
-          neither is true, and the promise is worse than the plain buttons it
-          replaced. This mirrors `AdminHubFrame`, which is where the app already
-          does it properly — same roving index, same Arrow/Home/End set, same
-          focus move on change.
-
-          The container takes no `tabIndex`: the tabs inside are focusable, so
-          the keyboard already reaches the scrolled-off end, and a tab stop on
-          the strip itself is one more press for nothing. */}
-      <div className="tab-scroll mb-4" data-mobile-scroll-region role="tablist" aria-label="Applicant pipeline views">
-        {PIPELINE_TABS.map(({ id, label, count }) => {
-          const isActive = activeTab === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              id={`pipeline-tab-${id}`}
-              role="tab"
-              aria-selected={isActive}
-              aria-controls="pipeline-panel"
-              tabIndex={isActive ? 0 : -1}
-              ref={(node) => {
-                tabRefs.current[id] = node;
-              }}
-              onClick={() => setActiveTab(id)}
-              onKeyDown={handleTabKeyDown}
-              className={`flex min-h-11 items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
-                isActive
-                  ? 'text-theme-text-primary border-red-500'
-                  : 'text-theme-text-muted hover:text-theme-text-secondary border-transparent'
-              }`}
-            >
-              {label}
-              {count !== undefined && count > 0 && (
-                <span className="bg-theme-surface-hover text-theme-text-secondary rounded-full px-1.5 py-0.5 text-xs">
-                  {count}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* The panel the tabs control. One wrapper around all five views, not
-          five panels: the strip is a single-selection widget over one region,
-          and `aria-controls` on a tab has to name an element that exists — a
-          dangling reference is an axe violation, not a harmless hint. */}
-      <div id="pipeline-panel" role="tabpanel" aria-labelledby={`pipeline-tab-${activeTab}`}>
+      <div {...adminTabPanelProps('pipeline', activeTab)}>
         {/* Controls Bar (Active tab) */}
         {activeTab === 'active' && (
           <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -1792,7 +1694,8 @@ export const ProspectiveMembersPage: React.FC = () => {
                 </div>
                 <p className="text-theme-text-secondary mb-4 text-sm">
                   This permanently deletes <strong className="text-theme-text-primary">{selectedInactive.size}</strong>{' '}
-                  inactive application(s) and all of the personal data in them.
+                  inactive {selectedInactive.size === 1 ? 'application' : 'applications'} and all of the personal data
+                  in {selectedInactive.size === 1 ? 'it' : 'them'}.
                 </p>
               </div>
               <div className="border-theme-surface-border flex items-center justify-end gap-3 border-t p-6">
@@ -1812,10 +1715,10 @@ export const ProspectiveMembersPage: React.FC = () => {
                         // tells an officer data is gone that is still held.
                         const purged = await purgeInactiveApplicants(Array.from(selectedInactive));
                         if (purged === requested) {
-                          toast.success(`Purged ${purged} application(s)`);
+                          toast.success(`Purged ${countOf(purged, 'application')}`);
                         } else {
                           toast.error(
-                            `Purged ${purged} of ${requested} application(s). The rest are no longer inactive and were kept.`
+                            `Purged ${purged} of ${countOf(requested, 'application')}. The rest are no longer inactive and were kept.`
                           );
                         }
                         setSelectedInactive(new Set());

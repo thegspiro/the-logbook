@@ -61,7 +61,9 @@ const TypeRolePreset: React.FC<TypeRolePresetProps> = ({ type, roles, saving, on
 
   return (
     <fieldset className="bg-theme-surface-secondary mt-2 space-y-2 rounded-lg p-3">
-      <legend className="text-theme-text-primary text-xs font-semibold">Roles a {type.label} usually needs</legend>
+      <legend className="legend-inside text-theme-text-primary text-xs font-semibold">
+        Roles a {type.label} usually needs
+      </legend>
       {draft.map((need, index) => (
         <div key={need.role} className="flex flex-wrap items-center gap-2">
           <select

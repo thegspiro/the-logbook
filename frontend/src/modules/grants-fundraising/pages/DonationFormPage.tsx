@@ -25,7 +25,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { fundraisingService } from '../services/api';
@@ -38,10 +38,9 @@ import { formatCalendarDate, getTodayLocalDate, localToUTC, toLocalISODate } fro
 import { blankToNull } from '@/utils/formValues';
 import { useTimezone } from '@/hooks/useTimezone';
 import { formatCurrency } from '@/utils/currencyFormatting';
+import { useLeaveForm } from '@/modules/finance/hooks/useLeaveForm';
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, donorDisplayName } from '../utils/labels';
 
-/** The API's page ceiling; a department's donor list is well inside it. */
-const PICKER_LIMIT = 1000;
 const MAX_AMOUNT = 9_999_999_999.99;
 
 /** `DonationCreate`'s max_length on the donor's name and email and the dedication. */
@@ -149,6 +148,8 @@ const DonationFormPage: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState<Partial<Record<DonationField, string>>>({});
   const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const leave = useLeaveForm(dirty, '/grants/donations');
   const clearError = (field: DonationField) =>
     setErrors((prev) => {
       if (!prev[field]) return prev;
@@ -164,14 +165,13 @@ const DonationFormPage: React.FC = () => {
     let cancelled = false;
     // Each list fails on its own: without donors the gift can still be
     // recorded by name, and without campaigns it can still be recorded.
-    void Promise.allSettled([
-      fundraisingService.listDonors({ active: true, limit: PICKER_LIMIT }),
-      fundraisingService.listCampaigns({ limit: PICKER_LIMIT }),
-    ]).then(([donorResult, campaignResult]) => {
-      if (cancelled) return;
-      if (donorResult.status === 'fulfilled') setDonors(donorResult.value);
-      if (campaignResult.status === 'fulfilled') setCampaigns(campaignResult.value);
-    });
+    void Promise.allSettled([fundraisingService.listDonors(), fundraisingService.listCampaigns()]).then(
+      ([donorResult, campaignResult]) => {
+        if (cancelled) return;
+        if (donorResult.status === 'fulfilled') setDonors(donorResult.value);
+        if (campaignResult.status === 'fulfilled') setCampaigns(campaignResult.value);
+      }
+    );
     return () => {
       cancelled = true;
     };
@@ -223,7 +223,7 @@ const DonationFormPage: React.FC = () => {
     if (!donorId) return undefined;
     // Without the list the gift is still recorded; it just names no new pledge.
     fundraisingService
-      .listPledges({ donorId, limit: PICKER_LIMIT })
+      .listPledges({ donorId })
       .then((rows) => {
         if (cancelled) return;
         setPledges(
@@ -370,13 +370,14 @@ const DonationFormPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <Link
-        to="/grants/donations"
+      <button
+        type="button"
+        onClick={leave}
         className="text-theme-text-secondary hover:text-theme-text-primary touch:min-h-11 inline-flex items-center gap-2 text-sm"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to Donations
-      </Link>
+      </button>
       <div>
         <h1 className="text-theme-text-primary text-2xl font-bold">{isEdit ? 'Edit Donation' : 'Record Donation'}</h1>
         <p className="text-theme-text-secondary mt-1 text-sm">
@@ -396,7 +397,7 @@ const DonationFormPage: React.FC = () => {
         </p>
       )}
       {loadState === 'ready' && (
-        <form onSubmit={handleSubmit} noValidate className="space-y-6">
+        <form onSubmit={handleSubmit} onChange={() => setDirty(true)} noValidate className="space-y-6">
           <section className="card space-y-4 p-6" aria-labelledby="donation-gift-heading">
             <h2 id="donation-gift-heading" className="text-theme-text-primary font-semibold">
               Gift
@@ -739,9 +740,9 @@ const DonationFormPage: React.FC = () => {
           </section>
 
           <div className="flex flex-wrap justify-end gap-3">
-            <Link to="/grants/donations" className="btn-secondary">
+            <button type="button" onClick={leave} className="btn-secondary">
               Cancel
-            </Link>
+            </button>
             <button type="submit" disabled={saving} className="btn-primary">
               {isEdit ? 'Save changes' : 'Record donation'}
             </button>

@@ -156,9 +156,46 @@ describe('ScreeningInvoicesPage', () => {
     renderWithRouter(<ScreeningInvoicesPage />);
     await screen.findByRole('list', { name: 'Invoices' });
 
-    await user.selectOptions(screen.getByLabelText('Paid invoices from'), '2025');
+    await user.selectOptions(screen.getByLabelText('Paid invoices dated in'), '2025');
 
     expect(mockList).toHaveBeenLastCalledWith(2025);
+  });
+
+  it('says the year is the one the invoice is dated in', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ScreeningInvoicesPage />);
+    const year = await screen.findByLabelText('Paid invoices dated in');
+    mockList.mockResolvedValue([]);
+    const picked = within(year).getAllByRole('option')[1]?.textContent ?? '';
+    await user.selectOptions(year, picked);
+
+    expect(await screen.findByText(`No open invoices, and none paid that are dated in ${picked}`)).toBeInTheDocument();
+  });
+
+  it('says why no visits are listed', async () => {
+    mockGet.mockResolvedValue(detail({ visits: [], visitCount: 0 }));
+    mockUnbilled.mockResolvedValue([]);
+    const { user, panel } = await openInvoice();
+    expect(await within(panel).findByText('No visits are waiting to be billed.')).toBeInTheDocument();
+
+    await user.type(within(panel).getByLabelText('Visits from'), '2026-12-01');
+    expect(await within(panel).findByText('No visits in these dates are waiting to be billed.')).toBeInTheDocument();
+  });
+
+  it('says a paid invoice covers no visits', async () => {
+    mockGet.mockResolvedValue(detail({ status: 'paid', paidOn: '2026-12-05', visits: [], visitCount: 0 }));
+    const { panel } = await openInvoice();
+
+    expect(await within(panel).findByText('This invoice covers no visits.')).toBeInTheDocument();
+  });
+
+  it('does not say nothing is waiting when the visits could not be read', async () => {
+    mockGet.mockResolvedValue(detail({ visits: [], visitCount: 0 }));
+    mockUnbilled.mockRejectedValue(new Error('down'));
+    const { panel } = await openInvoice();
+
+    expect(await within(panel).findByRole('alert')).toBeInTheDocument();
+    expect(within(panel).queryByText(/waiting to be billed/)).not.toBeInTheDocument();
   });
 
   it('keeps the paid totals when a visit record is gone', async () => {

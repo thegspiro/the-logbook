@@ -153,7 +153,7 @@ export default function LearningPathPage() {
       <div className="border-theme-surface-border mt-8 border-t pt-5">
         <p className="text-theme-text-muted mb-3 text-sm">
           Everything above is the short version. The full reference guide covers officer workflows, edge cases, and
-          troubleshooting — it opens on the project site and needs an internet connection.
+          troubleshooting. It opens on the project site and needs an internet connection.
         </p>
         <a
           href={path.guideUrl}

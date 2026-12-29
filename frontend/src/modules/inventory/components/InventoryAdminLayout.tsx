@@ -4,7 +4,7 @@
  * Training Administration renders its pages inside one route, so its header is
  * simply the page. Inventory's pages are their own routes and keep their own
  * URLs, so the routes in `INVENTORY_ADMIN_SHELL_PATHS` wrap their element in
- * this instead: the same `AdminHubFrame` header, metrics row and area cards on
+ * this instead: the same `AdminHubFrame` header, metrics row and area tabs on
  * each, and the page beneath them.
  *
  * It wraps inside each route's `ProtectedRoute`, never around it, so every page
@@ -122,12 +122,8 @@ export const InventoryAdminLayout: React.FC<{ children: React.ReactNode }> = ({ 
   // manager's figures are fetched, so for anyone else these are all zero and
   // no badge is drawn.
   const attentionCounts: Record<string, number> = {
-    requests: data.pendingRequests,
-    returns: data.pendingReturns,
-    'write-offs': data.pendingWriteOffs,
     reorder: data.lowStockAlerts.length,
     maintenance: data.summary?.maintenance_due_count ?? 0,
-    checkouts: data.summary?.overdue_checkouts ?? 0,
   };
 
   // The refresh reloads the Overview's own queue, so it is offered there.
@@ -154,7 +150,7 @@ export const InventoryAdminLayout: React.FC<{ children: React.ReactNode }> = ({ 
         moduleKey="inventory"
         summary={canManage}
         title="Inventory Administration"
-        description="Gear, uniforms and EMS supplies — stock, issuance, and what needs a decision today"
+        description="Gear, uniforms and EMS supplies — the catalog, stock levels and upkeep"
         actions={actions}
         primaryAction={
           canManage

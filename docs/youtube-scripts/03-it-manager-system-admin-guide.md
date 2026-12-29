@@ -313,8 +313,8 @@ errorReason column]**
 > **Production note:** (2026-12-14) Footage of Audit History and Edit Member
 > taken before this date shows a **Back to …** link above the title. Both pages
 > now open under the shared Administration header: a trail starting
-> "Administration > Members > Members Administration", the small
-> ADMINISTRATION label, and the title. Re-record the shot if the top of the
+> "Administration > Members > Members Administration", and the title. (The small
+> ADMINISTRATION label was removed on 2026-12-27.) Re-record the shot if the top of the
 > page is in frame; the narration is unaffected.
 
 **[CALLOUT: "Audit trail is HIPAA-compliant — every change is logged"]**
@@ -367,6 +367,22 @@ errorReason column]**
 **[CALLOUT: "You can't edit a role above your own level · can't remove the last admin"]**
 
 ### CREATING CUSTOM POSITIONS (12:30 – 13:30)
+
+**[SCREEN: Scroll to the two Administrative Aide positions, then edit the
+Chief's aide and tick Manage notification rules]**
+
+> "Two positions are for people who work in the office, not on the trucks:
+> **Administrative Aide to the Chief** and **Administrative Aide to the
+> President**. Both run events, meetings, minutes, documents and forms, and can
+> read reports. The Chief's aide can also look at apparatus and facilities.
+> Closed-session minutes are open to them too, so choose who holds these with
+> care."
+
+> "What an aide can do is yours to change. If the Chief's aide also posts
+> announcements, open the position, tick **Manage notification rules**, and
+> save. Clear a box to take something away. Neither aide starts with money,
+> medical records, settings, or any approval that belongs to the Chief or
+> President."
 
 **[SCREEN: Click "Create Custom Role" button; the dialog's Priority hint in
 view]**
@@ -826,6 +842,14 @@ Outside Apparatus is new (2026-09-27). New footage needed.]**
 > requirements you choose, so those requirements grade your history correctly.
 > A date fewer members logged stays an ordinary record. Running the same file
 > twice is safe, and the log tells you what became of every row."
+
+**[SCREEN: Step 8, Business meetings: **Meetings follow a schedule**, second Monday at 7 PM, **Create meetings**; then the yellow notice with **Confirm past meetings**.]**
+
+> "Step eight is for business meetings. A date enough members logged becomes
+> a past meeting, with those members marked present. Set it up, look over
+> the dates, then select Create meetings. Then have this done before your
+> next election. None of these meetings counts toward voting until your
+> secretary compares each one with its minutes, and confirms who was there."
 
 **[SCREEN: A committed step's "Undo this step" button; the "Undo the training records?" confirmation with its counts. ADDED 2026-11-20]**
 
@@ -2161,7 +2185,7 @@ redesign) panel open]**
 > accepting submissions**. Until somebody holds the position, anything filed
 > there waits unread. And appointing someone grants `training.manage` and
 > starts copying them on urgent certification alerts. So either appoint before
-> you announce the upgrade, or open Administration, Forms & Comms, Suggestion
+> you announce the upgrade, or open Administration, Forms and Communications, Suggestion
 > Boxes, and untick **Accepting submissions**."
 
 **[SCREEN: `GET /api/v1/users/property-return-reminders/overdue` output, then
@@ -2328,8 +2352,8 @@ docker compose exec mysql mysqldump -u root -p intranet_db > backup_$(date +%Y%m
 > are stored in the uploads volume. Back this up alongside the database."
 
 > "**Encrypted at rest:** personal phone numbers, postal addresses, email
-> addresses, dates of birth, emergency contacts and leave reasons are stored as
-> ciphertext, and the upgrade encrypts the existing values in place. Screens and
+> addresses, dates of birth, emergency contacts, leave reasons, performance
+> evaluations and the notes officers keep about people are stored as ciphertext, and the upgrade encrypts the existing values in place. Screens and
 > exports look the same. Two consequences: **backups taken before the upgrade
 > still hold the plain values** for as long as you keep them, so expire or
 > re-encrypt them on your data-protection schedule; and losing `ENCRYPTION_KEY`
@@ -2354,13 +2378,16 @@ docker compose exec mysql mysqldump -u root -p intranet_db > backup_$(date +%Y%m
 **[SCREEN: Show the `backup` service in docker-compose.prod.yml]**
 
 > "Every night it snapshots the database, the uploads, and the audit archives
-> into a backups volume, and prunes anything older than your retention setting.
-> Three environment variables control it: `BACKUP_TIME`, which is the run time
-> in UTC; `BACKUP_RETENTION_DAYS`; and `VERIFY_EVERY_N_BACKUPS`."
+> into a backups volume, and prunes anything older than your retention setting,
+> except the first backup of each month, which it keeps for a year. Four
+> environment variables control it: `BACKUP_TIME`, which is the run time in
+> UTC; `BACKUP_RETENTION_DAYS`; `BACKUP_RETENTION_MONTHS`; and
+> `VERIFY_EVERY_N_BACKUPS`."
 
-**[SCREEN: Show BACKUP_TIME, BACKUP_RETENTION_DAYS, VERIFY_EVERY_N_BACKUPS]**
+**[SCREEN: Show BACKUP_TIME, BACKUP_RETENTION_DAYS, BACKUP_RETENTION_MONTHS,
+VERIFY_EVERY_N_BACKUPS]**
 
-> "That third one is my favorite feature in the whole platform, and I want to
+> "That last one is my favorite feature in the whole platform, and I want to
 > explain why it matters."
 
 **[CALLOUT: "A backup you've never restored is a hope, not a plan"]**

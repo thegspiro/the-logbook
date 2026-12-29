@@ -65,6 +65,7 @@ from app.services.finance_budget_request_notifications import (
     _who_receive,
     money,
 )
+from app.utils.held_positions import member_holds_position
 from app.utils.member_names import format_display_name
 
 EMAIL_PREFIX = "email:"
@@ -123,7 +124,7 @@ async def office_holders(
         return set()
     result = await db.execute(
         select(User.id)
-        .join(User.positions)
+        .join(Position, member_holds_position())
         .where(
             User.id.in_(ids),
             User.organization_id == str(org_id),

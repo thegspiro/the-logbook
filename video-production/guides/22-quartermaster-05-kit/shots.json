@@ -22,7 +22,7 @@
     },
     {
       "id": "add",
-      "say": "Open Gear Kits, and press Add Kit. Call it New recruit. Then add a line for each thing they get."
+      "say": "Under Kits and Limits, open Gear Kits, and press Add Kit. Call it New recruit. Then add a line for each thing they get."
     },
     {
       "id": "size",
@@ -30,7 +30,7 @@
     },
     {
       "id": "item",
-      "say": "Two tips. Pick an actual item from the catalog on every line. A line with only a category can't hand anything out."
+      "say": "Two tips. Pick an actual item from the catalog on every line you can. A line with only a name will ask you for the item every time you hand the kit out."
     },
     {
       "id": "optional",
@@ -42,8 +42,8 @@
       "say": "When a recruit's in front of you, press Issue and choose their name. Now look at the review. It shows the size it picked for each line. If there's no size on file, choose one right there."
     },
     {
-      "id": "nolink",
-      "say": "If a line says it's not linked to a catalog item, the kit skips it. Hand that one out yourself."
+      "id": "pick",
+      "say": "If a line doesn't name an item, you pick one here. This flashlight has its own number, so pick the one in your hand. The kit won't go out until you do."
     },
     {
       "id": "go",
@@ -52,7 +52,7 @@
     {
       "id": "bag",
       "section": "Check the bag",
-      "say": "Then open their record, and check it against the bag. Two minutes, and you're sure. If somebody leaves later, it all comes back one piece at a time."
+      "say": "Then open them in Member Gear, and check the list against the bag. Two minutes, and you're sure. If somebody leaves later, it all comes back one piece at a time."
     }
   ]
 }

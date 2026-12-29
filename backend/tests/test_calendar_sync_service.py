@@ -884,7 +884,7 @@ class TestUnpublishedEventsKeepTheIntegrationUnhealthy:
             )
         ).scalar_one()
         assert latest.status == "failure"
-        assert "1 event(s)" in (latest.error_message or "")
+        assert "1 event " in (latest.error_message or "")
         assert integ.consecutive_error_count == errors_before + 1
 
     async def test_a_pass_with_an_event_waiting_is_not_a_success(self, db_session):

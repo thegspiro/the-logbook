@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
+import { mockPastMeetings } from '../../lib/pastMeetings';
 import {
   SCALE,
   SCREEN,
@@ -576,6 +577,7 @@ test('capture 8eb-voter-rules-by-member-type', async ({ page }) => {
   await prepare(page);
   await page.clock.setFixedTime(NOW);
   await mockElections(page);
+  await mockPastMeetings(page, { pending: [], members: [], confirmed: [] });
 
   // Off camera: plant the session on the app origin.
   await page.goto('/privacy');

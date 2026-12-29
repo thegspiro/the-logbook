@@ -30,8 +30,8 @@
     },
     {
       "id": "confirm",
-      "say": "Then choose Cancel window. Every open order is cancelled, and each member is emailed. Fulfilled orders stay as they are.",
-      "caption": "Open orders cancelled, members emailed"
+      "say": "Then choose Cancel window. Every open order is cancelled, and each member is told, by email too if order updates are on. Fulfilled orders stay as they are.",
+      "caption": "Open orders cancelled, members told"
     },
     {
       "id": "closed",

@@ -22,8 +22,15 @@ Settings**, and both need the **Public Information** module.
 
 Nine pages, in menu order: **Home**, **About**, **History**, **Events**,
 **News**, **Minutes**, **Join us**, **Support us** and **Contact**. Every page
-but Home has its own switch. There are no custom pages, formatted text or
-hero photographs: the owner chose fixed sections with switches.
+but Home has its own switch. There are no custom pages or formatted text:
+the owner chose fixed sections with switches.
+
+- _(2026-12-26)_ **Photos.** One each for the home page, Join us, the visit
+  request, Support us and About, and one for each news post. Any look shows
+  them.
+- _(2026-12-26)_ **Fire station** is a fourth look: the home page is the front
+  of a station, with an engine and bay doors drawn in the department's own
+  **apparatus colors** and its name on the cab.
 
 - **Events** lists the next upcoming events (up to 50) of four types: public
   education, fundraiser, ceremony and social. An event is public by its type;
@@ -49,8 +56,8 @@ hero photographs: the owner chose fixed sections with switches.
   `limit`/`offset` paging. A place picked from the department's locations
   is now published by its name on all three; before, only the free-text
   **Other** box was read, so an open house at a station showed no place.
-  Owner decision 2026-12-16 (PP2-11), not yet built: a public event stays
-  listed until it ends, not until it starts.
+  A public event stays listed until it ends, not until it
+  starts _(2026-12-22, PP2-11)_.
 - **News** lists published posts newest first, ten to a page, each with a page
   of its own at `/news/<address>`. The home page shows the latest three.
 - **Join us** shows the department's join text and, optionally, a button to a
@@ -104,21 +111,33 @@ hero photographs: the owner chose fixed sections with switches.
 Open **Administration → Organization Settings → Public Website**
 (`/admin/public-website`). It needs **settings.manage**.
 
-| Section                          | Setting                                                                                           |
-| -------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Status                           | **Publish the website**: the master switch. Off, every page answers "Not found"                   |
-| **Look**                         | **Classic**, **Modern** or **Heritage**. They differ in colour and type, not layout               |
-| **Every page and the home page** | **Emergency notice**, **Tagline**, **Welcome text**                                               |
-| Status                           | **Website address** (optional): the public address, used for canonical links and the sitemap      |
-| **About page**                   | **Show the About page** and its text                                                              |
-| **Events page**                  | **Show the Events page**, and an optional **Program request form**                                |
-| **News page**                    | **Show the News page**, and **Write and manage posts**                                            |
-| **Join page**                    | **Show the Join page**, **Join text**, and an optional **Membership interest form**               |
-| **Minutes page**                 | **Show the Minutes page**. A warning shows while the department does not post minutes publicly    |
-| **History pages**                | **Show the History pages**. A warning shows while History has no part switched on for the public  |
-| **Support page**                 | **Show the Support page**, **Support text**, three donation links, **List fundraising goals**     |
-| **Contact page**                 | **Show the Contact page**, and a switch each for **Phone number**, **Email address**, **Address** |
-| **Member sign-in link**          | A footer link to the members' address. Off by default                                             |
+_(2026-12-28)_ Each page of the website is edited on a screen of its own, with
+its photo. The screens share one **Save changes**: edits are kept while moving
+between them, and a bar at the bottom names the screens with unsaved changes.
+A photo is saved as it is added.
+
+**See your changes as you make them.** Beside the boxes is the page as visitors
+will see it, with the changes you have not saved. It catches up when you stop
+typing. **Phone** and **Computer** switch between the two widths. On a phone,
+select **See the page with your changes**. The public sees none of it until you
+save.
+
+| Where                     | Setting                                                                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**              | **Publish the website**: the master switch. Off, every page answers "Not found"                                                           |
+| **Overview**              | A picture of each page as visitors will see it, with its switch and an **Edit** button                                                    |
+| **Overview**              | **Website address** (optional): the public address, used for canonical links and the sitemap                                              |
+| **Look**                  | **Classic**, **Modern**, **Heritage** or **Fire station**. Fire station also asks for **Your apparatus colors** and a **Name on the cab** |
+| **Pages**, **Home**       | **Tagline**, **Welcome text** and a photo                                                                                                 |
+| **Pages**, **About**      | **Show the About page**, its text and a photo                                                                                             |
+| **Pages**, **History**    | **Show the History pages**. A warning shows while History has no part switched on for the public                                          |
+| **Pages**, **Events**     | **Show the Events page**, an optional **Program request form** and a photo                                                                |
+| **Pages**, **News**       | **Show the News page**, and **Write and manage posts**                                                                                    |
+| **Pages**, **Minutes**    | **Show the Minutes page**. A warning shows while the department does not post minutes publicly                                            |
+| **Pages**, **Join**       | **Show the Join page**, **Join text**, an optional **Membership interest form** and a photo                                               |
+| **Pages**, **Support**    | **Show the Support page**, **Support text**, three donation links, **List fundraising goals** and a photo                                 |
+| **Pages**, **Contact**    | **Show the Contact page**, and a box each for **Phone number**, **Email address**, **Address**                                            |
+| **Pages**, **Every page** | **Emergency notice**, and **Member sign-in link**: a footer link to the members' address, off by default                                  |
 
 Everything starts off. Publishing asks **Publish the website?**; switching it
 off asks **Take the website down?**. Text is kept either way, and each save is
@@ -129,8 +148,9 @@ audited (which fields changed, not the text).
 - **Text is plain.** A blank line starts a new paragraph.
 - **One department only.** On an installation holding more than one
   department, the website is not served and the page says so.
-- **Preview website** on the settings screen opens the website in its own tab,
-  published or not, as it was last saved. A band across the top says it is a
+- **Preview website** at the top of the editor opens the whole website in its own tab,
+  published or not, as it was last saved. On the screen of a page that is on
+  the website it is **Preview this page**, and opens that page. A band across the top says it is a
   preview. A draft or scheduled news post has its own **Preview** button on
   the News posts screen. If a preview tab says "Could not validate credentials", open the
   preview again from the settings screen.
@@ -174,10 +194,10 @@ audited (which fields changed, not the text).
 - _(2026-12-09)_ The newest twenty posts are also an RSS feed at
   `/news/feed.xml`, once **Website address** is set. The News page links to
   it.
-- No pictures or formatting.
-- The screen lists only the 50 most recently written posts, with no paging
-  (`docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 to add a
-  **Load more** control, not yet built).
+- _(2026-12-26)_ **Add photo** on a listed post gives it one photo, with a
+  description for people who cannot see it. No formatting.
+- The screen lists the 50 most recently written posts, and **Load more** brings
+  the older ones _(2026-12-22)_.
 - Creating, editing and deleting are audited by post id, address and state,
   not the text.
 

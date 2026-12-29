@@ -23,6 +23,7 @@ import {
   memberSignupClosedReason,
   outreachTitle,
   rosterLocked,
+  seatLayout,
   shiftNoun,
   shiftNounTitle,
   shiftOfficerLabel,
@@ -63,7 +64,7 @@ import OutreachRoleSignup from '../../modules/scheduling/components/OutreachRole
 import OutreachTag from '../../modules/scheduling/components/OutreachTag';
 import { equipmentCheckService } from '@/modules/inventory/services/equipmentCheckApi';
 import { trainingProgramService } from '../../services/trainingServices';
-import type { ShiftRecord, PlatoonRosterEntry } from '../../modules/scheduling/services/api';
+import type { ShiftRecord, PlatoonRosterEntry, TrainingSeatRequest } from '../../modules/scheduling/services/api';
 import { useSchedulingStore } from '../../modules/scheduling/store/schedulingStore';
 import type { Assignment } from '../../types/scheduling';
 import { isShiftCheckCompleted, type ShiftCheckSummary } from '../../modules/inventory/types/equipmentCheck';
@@ -91,7 +92,7 @@ import { useEnabledModules } from '../../hooks/useEnabledModules';
 import { PromptDialog } from '../../components/ux/PromptDialog';
 import { POSITION_LABELS, ASSIGNMENT_STATUS_COLORS, AssignmentStatus, ShiftDutyType } from '../../constants/enums';
 import { lateCheckOutMessage } from '../../modules/scheduling/utils/lateCheckOut';
-import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
+import { positionLabel, shiftSeatLabel } from '../../modules/scheduling/utils/positionLabels';
 import { endsNextDay, extraTourDaysOf } from '../../modules/scheduling/utils/shiftSpan';
 import { NfcTagWriter } from '../../components/nfc/NfcTagWriter';
 import { PrintDocumentButton } from '../../components/PrintDocumentButton';
@@ -458,7 +459,12 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     picks: {},
   });
 
-  const apparatusPositions = useMemo(() => shift.apparatus_positions ?? [], [shift.apparatus_positions]);
+  // The shift's own seats when it names any, as the calendar and the server's
+  // seat checks read them; the apparatus's usual ones otherwise.
+  const apparatusPositions = useMemo(
+    () => (shift.positions?.length ? shift.positions : (shift.apparatus_positions ?? [])),
+    [shift.positions, shift.apparatus_positions]
+  );
   const hasApparatusPositions = apparatusPositions.length > 0;
   // A community outreach sheet's seats are all plain volunteer seats, and the
   // server refuses a signup that does not name the role (tour guide,
@@ -473,9 +479,8 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   // A role that filled while the form was open falls back to the first one left.
   const assignOutreachRole = openOutreachRoles.find((r) => r.role === assignRole) ?? openOutreachRoles[0];
 
-  // The extra seats that make this a training shift. Kept apart from the
-  // crew's seats everywhere below: a trainee rides beside the qualified
-  // member and never fills, or counts toward, a seat on the crew board.
+  // The seats that make this a training shift. A trainee never fills the seat
+  // they are learning; the seat they do ride in is the server's `in_place_of`.
   const trainingSeats = useMemo(() => shift.training_positions ?? [], [shift.training_positions]);
 
   // Determine available position options based on apparatus. A training seat
@@ -784,9 +789,9 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     }
   };
 
-  const handleSetTrainingSeats = async (positions: string[]) => {
+  const handleSetTrainingSeats = async (positions: TrainingSeatRequest[], removeAssignmentId?: string) => {
     try {
-      await schedulingService.setTrainingSeats(shift.id, positions);
+      await schedulingService.setTrainingSeats(shift.id, positions, removeAssignmentId);
       toast.success(positions.length > 0 ? 'Training seats updated' : 'Training seats removed');
       // Through the panel's own loader, for the reason given on
       // handleOpenLateSignup: this panel renders its own `shift` state.
@@ -803,7 +808,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   const handleMoveToTrainingSeat = async (assignmentId: string, position: string) => {
     try {
       await schedulingService.moveToTrainingSeat(assignmentId, position);
-      toast.success('Moved to the training seat — the seat they held is open again');
+      toast.success('Moved to the training seat');
       await refreshAssignments();
       refetchEligibility();
       onRefresh?.();
@@ -1446,6 +1451,21 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     [activeAssignments, traineeAssignments]
   );
 
+  // A trainee cleared for the crew seat they ride in is crew. The server's
+  // answer, read off the shift's roster.
+  const crewSeatsHeld = useMemo(() => {
+    const filling = new Map(
+      (shift.roster ?? [])
+        .filter((seat) => seat.crew_seat && seat.counts_as_crew)
+        .map((seat) => [seat.assignment_id, seat.crew_seat ?? ''])
+    );
+    return [
+      ...crewAssignments.map((a) => a.position),
+      ...traineeAssignments.flatMap((a) => (filling.has(a.id) ? [filling.get(a.id) ?? ''] : [])),
+    ];
+  }, [crewAssignments, traineeAssignments, shift.roster]);
+  const crewStrength = crewSeatsHeld.length;
+
   const attendanceByUser = useMemo(() => {
     const map = new Map<string, (typeof allAttendance)[0]>();
     for (const att of allAttendance) {
@@ -1462,41 +1482,49 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     // needed. Which open seat gets which role is arbitrary; the counts are the
     // server's own, so the board shows exactly what is left to fill.
     const stillNeeded = outreachRoles.flatMap((role) => Array.from({ length: role.remaining }, () => role.label));
-    return apparatusPositions.map((slot) => {
-      const posName = typeof slot === 'string' ? slot : slot.position;
-      const isRequired = typeof slot === 'string' ? true : slot.required;
+    return seatLayout(apparatusPositions, trainingSeats).map((slot) => {
+      const posName = slot.position;
       const filled = activeAssignments.find(
         (a) => a.position.toLowerCase() === posName.toLowerCase() && !usedIds.has(a.id)
       );
       if (filled) usedIds.add(filled.id);
       const outreachRoleLabel = filled ? (filled.outreach_role_label ?? null) : (stillNeeded.shift() ?? null);
-      return { position: posName, required: isRequired, assignment: filled || null, outreachRoleLabel };
+      return {
+        position: posName,
+        required: slot.required,
+        label: shiftSeatLabel(slot),
+        isTraining: slot.isTraining,
+        assignment: filled || null,
+        outreachRoleLabel,
+      };
     });
-  }, [hasApparatusPositions, apparatusPositions, activeAssignments, outreachRoles]);
+  }, [hasApparatusPositions, apparatusPositions, trainingSeats, activeAssignments, outreachRoles]);
 
-  // Active assignments not matching any apparatus position (extra crew)
+  // Crew with no row on the board. Read off the board itself, so nobody is
+  // missing from both: a trainee may be using the seat a member was put in.
   const extraAssignments = useMemo(() => {
-    if (!hasApparatusPositions) return crewAssignments;
-    const boardFilledIds = new Set<string>();
-    for (const slot of apparatusPositions) {
-      const posName = typeof slot === 'string' ? slot : slot.position;
-      const match = crewAssignments.find(
-        (a) => a.position.toLowerCase() === posName.toLowerCase() && !boardFilledIds.has(a.id)
-      );
-      if (match) boardFilledIds.add(match.id);
-    }
-    return crewAssignments.filter((a) => !boardFilledIds.has(a.id));
-  }, [hasApparatusPositions, apparatusPositions, crewAssignments]);
+    const onBoard = new Set((crewBoard ?? []).map((row) => row.assignment?.id));
+    return crewAssignments.filter((a) => !onBoard.has(a.id));
+  }, [crewBoard, crewAssignments]);
 
-  // Short means what the staffing report means by it: a required seat stands
-  // empty. An optional seat nobody took is not a shortage. Where no seat is
-  // named, or none is required, the headcount decides.
-  const isShortHanded = crewBoard?.some((s) => s.required)
-    ? crewBoard.some((s) => s.required && !s.assignment)
-    : crewAssignments.length < (shift.min_staffing ?? (hasApparatusPositions ? 1 : 0));
+  // Short means what the staffing report means by it: a required crew seat
+  // stands empty, or is used by a trainee who does not count as crew. An
+  // optional seat nobody took is not a shortage, nor is an empty training
+  // seat. Where no seat is named, or none is required, the headcount decides.
+  const isShortHanded = useMemo(() => {
+    const required = hasApparatusPositions
+      ? apparatusPositions.filter((slot) => slot.required).map((slot) => slot.position.toLowerCase())
+      : [];
+    if (required.length === 0) return crewStrength < (shift.min_staffing ?? (hasApparatusPositions ? 1 : 0));
+    const held = crewSeatsHeld.map((position) => position.toLowerCase());
+    const count = (names: string[], name: string) => names.filter((n) => n === name).length;
+    return required.some((name) => count(held, name) < count(required, name));
+  }, [hasApparatusPositions, apparatusPositions, crewSeatsHeld, crewStrength, shift.min_staffing]);
 
   const openPositions = useMemo(
-    () => crewBoard?.filter((s) => !s.assignment).map((s) => s.position) || [],
+    // A training seat is only for a member in its program, so it is not one of
+    // the seats an officer is filling the crew with.
+    () => crewBoard?.filter((s) => !s.assignment && !s.isTraining).map((s) => s.position) || [],
     [crewBoard]
   );
   const crewLayout = (crewBoard ?? []).map((s) => s.position).join('|');
@@ -1507,7 +1535,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
       picks: { ...(prev.layout === crewLayout ? prev.picks : {}), [seat]: userId },
     }));
   const openSeats = useMemo(
-    () => crewBoard?.flatMap((s, seat) => (s.assignment ? [] : [{ seat, position: s.position }])) ?? [],
+    () => crewBoard?.flatMap((s, seat) => (s.assignment || s.isTraining ? [] : [{ seat, position: s.position }])) ?? [],
     [crewBoard]
   );
   // Only choices on seats still open count; one whose seat was filled in the
@@ -1528,7 +1556,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     eligibilityError === null &&
     !viewerSignupClosed &&
     openPositions.length > 0 &&
-    !openPositions.some((position) => canSignUpFor(position));
+    !(crewBoard ?? []).some((s) => !s.assignment && canSignUpFor(s.position));
 
   // Default the assign form to the first open position
   useEffect(() => {
@@ -1571,7 +1599,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               onSave={(id, newPos, curPos) => {
                 void handlePositionChange(id, newPos, curPos);
               }}
-              editable={canAssign && !isPast && !isRosterLocked && !assignment.outreach_role_label}
+              editable={canAssign && (settingsLoaded || !isPast) && !isRosterLocked && !assignment.outreach_role_label}
               updatingPosition={pending.updatingPosition}
             />
             <SeatClearanceBadge state={clearanceOf(assignment.id)} />
@@ -1584,7 +1612,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
             )}
             {assignment.is_training && (
               <span
-                className="mt-0.5 inline-block rounded-full border border-sky-500/20 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-300"
+                className="mt-0.5 ml-1.5 inline-block rounded-full border border-sky-500/20 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-300"
                 title={
                   assignment.training_program_name
                     ? `Training slot — ${assignment.training_program_name}`
@@ -1910,7 +1938,6 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   const checkedInIds = new Set(allAttendance.filter((a) => a.checked_in_at).map((a) => a.user_id));
                   const presentCount = activeAssignments.filter((a) => checkedInIds.has(a.user_id)).length;
                   const target = hasApparatusPositions ? apparatusPositions.length : (shift.min_staffing ?? 0);
-                  // Crew only: a trainee rides beside the crew and fills none of its seats.
                   const understaffed = target > 0 && isShortHanded;
                   const outstandingStartChecks = equipmentCheckSummaries.filter(
                     (c) => c.checkTiming === 'start_of_shift' && !isShiftCheckCompleted(c)
@@ -1933,7 +1960,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                             understaffed ? 'font-medium text-amber-700 dark:text-amber-400' : 'text-theme-text-muted'
                           }
                         >
-                          {crewAssignments.length} of {target} positions filled
+                          {crewStrength} of {target} positions filled
                           {understaffed ? ' — running short' : ''}
                         </span>
                       )}
@@ -2276,8 +2303,8 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                         <div className="flex items-start gap-2 rounded-md border border-amber-500/20 bg-amber-500/10 p-2">
                           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-600" />
                           <span className="text-amber-700 dark:text-amber-400">
-                            Recorded warning (does not block close-out): ran understaffed — {crewAssignments.length} of{' '}
-                            {target} positions filled.
+                            Recorded warning (does not block close-out): ran understaffed — {crewStrength} of {target}{' '}
+                            positions filled.
                           </span>
                         </div>
                       );
@@ -2693,7 +2720,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                 </div>
                 {(() => {
                   const target = hasApparatusPositions ? apparatusPositions.length : (shift.min_staffing ?? 0);
-                  const filled = crewAssignments.length;
+                  const filled = crewStrength;
                   // Until the roster has loaded, `filled` counts the empty
                   // array the panel starts with: the card read "0 assigned"
                   // in short-staffed amber on every opening, then jumped to
@@ -2820,11 +2847,13 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                     </p>
                   )}
                   <div className="space-y-2">
-                    {crewBoard?.map(({ position, required, assignment, outreachRoleLabel }, i) => (
+                    {crewBoard?.map(({ position, required, label, isTraining, assignment, outreachRoleLabel }, i) => (
                       <CrewBoardSlot
                         key={i}
                         position={position}
                         outreachRoleLabel={outreachRoleLabel}
+                        label={label}
+                        isTraining={isTraining}
                         required={required}
                         assignment={assignment}
                         currentUserId={user?.id}
@@ -2936,6 +2965,8 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   trainees={traineeAssignments}
                   crew={crewAssignments}
                   shiftSeats={apparatusPositions.map((slot) => slot.position)}
+                  spareSeats={shift.spare_seats ?? null}
+                  seatsOnBoard={hasApparatusPositions}
                   canManageSeats={canAssignNow && !isPast && !isRosterLocked && !isCancelled}
                   // The server's own verdict for this viewer: once the member
                   // signup window has closed the API refuses, so no button.
@@ -3413,8 +3444,11 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                     </div>
                     {/* `isPast` alone is day-granular, so on a shift that ended at
                     seven this stayed offered until midnight — beside the very
-                    line reporting the hours it would have deleted. */}
-                    {!isPast && !isRosterLocked && !shift.is_finalized && (
+                    line reporting the hours it would have deleted — and on an
+                    overnight shift it vanished at midnight while the crew was
+                    still out. Once the grace period is known the roster lock
+                    answers to the minute; `isPast` is only the fallback. */}
+                    {(settingsLoaded || !isPast) && !isRosterLocked && !shift.is_finalized && (
                       <button
                         onClick={() => {
                           void handleWithdraw();

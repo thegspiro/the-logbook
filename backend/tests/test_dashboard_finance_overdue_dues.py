@@ -39,6 +39,7 @@ def _dues(schedule: DuesSchedule, user_id: str, **overrides) -> MemberDues:
     values = {
         "organization_id": schedule.organization_id,
         "dues_schedule_id": schedule.id,
+        "billing_period": "2027",
         "user_id": user_id,
         "amount_due": Decimal("100.00"),
         "amount_paid": Decimal("0.00"),

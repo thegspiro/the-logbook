@@ -2,6 +2,8 @@ import { test, type Locator, type Page, type Route } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, SCREEN, centre, choose, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { hubSummary, oakville } from '../../lib/treasurer';
+import type { MemberDues } from '../../../frontend/src/modules/finance/types';
 
 /**
  * Short 8M — "You Waived Dues by Mistake? Undo It".
@@ -117,6 +119,9 @@ const settleStatus = (row: Row) => {
 };
 
 async function mockDues(page: Page) {
+  await page.route('**/api/v1/admin-hub/finance/summary**', (route) =>
+    json(route, hubSummary({ ...oakville(), dues: rows.map(wire) as MemberDues[] }, new Date().toISOString()))
+  );
   await page.route('**/api/v1/finance/dues**', async (route) => {
     const req = route.request();
     const path = new URL(req.url()).pathname;

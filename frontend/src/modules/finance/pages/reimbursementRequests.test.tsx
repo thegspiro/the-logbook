@@ -38,6 +38,7 @@ const api = vi.hoisted(() => ({
   yearOptions: vi.fn(),
   listCategories: vi.fn(),
   listChains: vi.fn(),
+  listRequests: vi.fn(),
   getRequest: vi.fn(),
   createRequest: vi.fn(),
   updateRequest: vi.fn(),
@@ -46,10 +47,12 @@ const api = vi.hoisted(() => ({
   verifyCompletion: vi.fn(),
   returnCompletion: vi.fn(),
   extendDeadline: vi.fn(),
+  recordRepayment: vi.fn(),
   payStageToMember: vi.fn(),
   payStageToVendor: vi.fn(),
   routePreview: vi.fn(),
   budgetOptions: vi.fn(),
+  listCourses: vi.fn(),
   navigate: vi.fn(),
 }));
 
@@ -61,6 +64,7 @@ vi.mock('../services/reimbursementApi', () => ({
     delete: vi.fn(),
   },
   reimbursementRequestService: {
+    list: (...args: unknown[]) => api.listRequests(...args) as unknown,
     get: (...args: unknown[]) => api.getRequest(...args) as unknown,
     create: (...args: unknown[]) => api.createRequest(...args) as unknown,
     update: (...args: unknown[]) => api.updateRequest(...args) as unknown,
@@ -70,6 +74,7 @@ vi.mock('../services/reimbursementApi', () => ({
     verifyCompletion: (...args: unknown[]) => api.verifyCompletion(...args) as unknown,
     returnCompletion: (...args: unknown[]) => api.returnCompletion(...args) as unknown,
     extendDeadline: (...args: unknown[]) => api.extendDeadline(...args) as unknown,
+    recordRepayment: (...args: unknown[]) => api.recordRepayment(...args) as unknown,
     payStageToMember: (...args: unknown[]) => api.payStageToMember(...args) as unknown,
     payStageToVendor: (...args: unknown[]) => api.payStageToVendor(...args) as unknown,
     cancel: vi.fn(),
@@ -85,6 +90,10 @@ vi.mock('../services/api', () => ({
   budgetCategoryService: { list: (...args: unknown[]) => api.listCategories(...args) as unknown },
   approvalChainService: { routePreview: vi.fn(), list: (...args: unknown[]) => api.listChains(...args) as unknown },
   approvalService: { manualApprove: vi.fn(), manualDeny: vi.fn() },
+}));
+
+vi.mock('@/services/trainingServices', () => ({
+  trainingService: { getCourses: (...args: unknown[]) => api.listCourses(...args) as unknown },
 }));
 
 vi.mock('react-router', async (importOriginal) => {
@@ -108,6 +117,7 @@ vi.mock('@/stores/authStore', () => ({
 }));
 
 import ReimbursementRequestFormPage from './ReimbursementRequestFormPage';
+import ReimbursementRequestsPage from './ReimbursementRequestsPage';
 import ReimbursementRequestDetailPage from './ReimbursementRequestDetailPage';
 import ReimbursementTypesSettingsPage from './ReimbursementTypesSettingsPage';
 import { ReimbursementTypeDialog } from '../components/ReimbursementTypeDialog';
@@ -174,6 +184,7 @@ const request = (over: Partial<ReimbursementRequestRecord> = {}): ReimbursementR
   canClaim: false,
   canVerify: false,
   canExtendDeadline: false,
+  completionPastDue: false,
   canAttach: true,
   canEdit: true,
   canSubmit: true,
@@ -198,12 +209,56 @@ beforeEach(() => {
   auth.isActive = true;
   for (const mock of Object.values(api)) mock.mockReset();
   api.listTypes.mockResolvedValue([EMT]);
+  api.listCourses.mockResolvedValue([]);
   api.yearOptions.mockResolvedValue([{ id: 'fy-1', name: 'FY 2026', status: 'active' }]);
   api.routePreview.mockResolvedValue({ manual: true, steps: [], secondApproverRequired: false });
   api.budgetOptions.mockResolvedValue([]);
 });
 
+describe('the request list', () => {
+  it("does not leave another status's requests under a filter that failed to load", async () => {
+    api.listRequests.mockResolvedValueOnce([request()]);
+    api.listRequests.mockRejectedValueOnce(new Error('Network Error'));
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ReimbursementRequestsPage />
+      </MemoryRouter>
+    );
+    expect(await screen.findByRole('link', { name: 'EMT-Basic course' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Approved' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'EMT-Basic course' })).not.toBeInTheDocument();
+  });
+});
+
 describe('the request form', () => {
+  it('asks before Cancel throws away what was entered', async () => {
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/new');
+    await user.type(await screen.findByLabelText(/Title/), 'Tower rescue');
+
+    const unload = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(api.navigate).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    await waitFor(() => expect(api.navigate).toHaveBeenCalledWith('/finance/reimbursement-requests'));
+  });
+
+  it('closes an untouched form at once', async () => {
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/new');
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(api.navigate).toHaveBeenCalledWith('/finance/reimbursement-requests');
+  });
+
   it("gives the type's cost lines and sends only the ones filled in", async () => {
     api.createRequest.mockResolvedValue(request());
     const user = userEvent.setup();
@@ -457,6 +512,64 @@ describe("the request's page", () => {
     expect(await screen.findByText('EMT-Basic course')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Submit for Approval' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Who will approve this' })).not.toBeInTheDocument();
+  });
+
+  it('holds Submit back until the member agrees to the service commitment, then sends the words', async () => {
+    const terms = {
+      months: 24,
+      starts_from: 'last_payout' as const,
+      start_question: null,
+      text: 'I will stay 24 months or repay part of the cost.',
+    };
+    api.getRequest.mockResolvedValue(request({ serviceCommitment: terms }));
+    api.submitRequest.mockResolvedValue(request({ status: 'pending_approval', canEdit: false, canSubmit: false }));
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText(terms.text)).toBeInTheDocument();
+    expect(screen.getByText('24 months from the day the last payment is made.')).toBeInTheDocument();
+    const submit = screen.getByRole('button', { name: 'Submit for Approval' });
+    expect(submit).toBeDisabled();
+    expect(screen.getByText('Read the service commitment and tick that you agree to it.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: 'I agree to this service commitment.' }));
+    await user.click(submit);
+
+    await waitFor(() => expect(api.submitRequest).toHaveBeenCalledWith('rr-1', terms.text));
+  });
+
+  it('tells a finance manager that only the member can agree to the commitment', async () => {
+    api.getRequest.mockResolvedValue(
+      request({
+        canSubmit: false,
+        requesterName: 'Alice Member',
+        serviceCommitment: { months: 12, starts_from: 'course_end', text: 'Stay a year.' },
+      })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(
+      await screen.findByText('Only Alice Member can agree to this, so only they can submit the request.')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'I agree to this service commitment.' })).not.toBeInTheDocument();
+  });
+
+  it('shows the commitment a submitted request agreed to, and when it runs', async () => {
+    api.getRequest.mockResolvedValue(
+      request({
+        status: 'approved',
+        canEdit: false,
+        canSubmit: false,
+        commitment: { months: 12, starts_from: 'course_end', text: 'Stay a year.' },
+        commitmentAcceptedAt: '2026-01-02T15:00:00Z',
+        commitmentStartsOn: '2026-04-30',
+        commitmentEndsOn: '2027-04-30',
+      })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('Stay a year.')).toBeInTheDocument();
+    expect(screen.getByText(/Runs from Apr 30, 2026 to Apr 30, 2027/)).toBeInTheDocument();
   });
 
   it('submits a draft with nothing missing', async () => {
@@ -743,6 +856,27 @@ describe('the completion deadline', () => {
     expect(screen.queryByRole('button', { name: 'Extend deadline' })).not.toBeInTheDocument();
   });
 
+  it('says the claim can no longer be sent once the deadline has passed', async () => {
+    api.getRequest.mockResolvedValue(approved({ canClaim: false, completionPastDue: true }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(
+      await screen.findByText(
+        'The last day to send the completion claim was Aug 28, 2027. No claim can be sent now, and the approval will lapse unless the finance office extends the deadline.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/or the approval lapses/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send completion claim' })).not.toBeInTheDocument();
+  });
+
+  it('lets a finance manager extend a deadline that has passed', async () => {
+    api.getRequest.mockResolvedValue(approved({ canClaim: false, completionPastDue: true, canExtendDeadline: true }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText(/The last day to send the completion claim was Aug 28, 2027/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Extend deadline' })).toBeInTheDocument();
+  });
+
   it('drops the deadline once a claim has been sent', async () => {
     api.getRequest.mockResolvedValue(
       approved({ canClaim: false, completionState: 'claimed', completionClaimNumber: 1 })
@@ -799,6 +933,184 @@ describe('the completion deadline', () => {
 
     expect(await screen.findByText('This approval lapsed.')).toBeInTheDocument();
     expect(screen.getByText(/No completion claim was sent by Aug 28, 2027/)).toBeInTheDocument();
+  });
+});
+
+describe('the training link', () => {
+  it('says before approval which course approval will schedule', async () => {
+    api.getRequest.mockResolvedValue(request({ status: 'pending_approval', trainingCourseName: 'EMT-Basic' }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(
+      await screen.findByText("Approval adds EMT-Basic to the member's training as scheduled.")
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'See my training' })).not.toBeInTheDocument();
+  });
+
+  it('sends the member to their training page once the record is started', async () => {
+    api.getRequest.mockResolvedValue(
+      request({ status: 'approved', trainingRecordId: 'tr-1', trainingCourseName: 'EMT-Basic' })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText(/EMT-Basic, scheduled on the member's training record/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See my training' })).toHaveAttribute('href', '/training/my-training');
+  });
+
+  it('gives a reviewer no link to the member training page', async () => {
+    api.getRequest.mockResolvedValue(
+      request({
+        status: 'approved',
+        requestedBy: 'u-bob',
+        trainingRecordId: 'tr-1',
+        trainingCourseName: 'EMT-Basic',
+      })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText(/EMT-Basic, scheduled/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'See my training' })).not.toBeInTheDocument();
+  });
+
+  it('shows nothing for a type that starts no training', async () => {
+    api.getRequest.mockResolvedValue(request({ status: 'approved' }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('EMT-Basic course')).toBeInTheDocument();
+    expect(screen.queryByText('Training')).not.toBeInTheDocument();
+  });
+});
+
+describe('the repayment', () => {
+  const left = (over: Partial<ReimbursementRequestRecord> = {}) =>
+    request({
+      status: 'member_left',
+      canEdit: false,
+      canSubmit: false,
+      canCancel: false,
+      commitment: { months: 12, starts_from: 'course_end', text: 'Stay a year.', repayment: 'prorated' },
+      memberLeftOn: '2027-03-01',
+      repaymentDue: '400.00',
+      repaymentOutstanding: '400.00',
+      repayments: [],
+      canRecordRepayment: true,
+      ...over,
+    });
+
+  it('says what the member owes and what the rule was', async () => {
+    api.getRequest.mockResolvedValue(left({ canRecordRepayment: false }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(
+      await screen.findByText(
+        /The member left on Mar 1, 2027, during the service commitment, and owed \$400\.00 back\. Still owed: \$400\.00\./
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Leaving before the months start repays everything paid so far; leaving during them repays the share of it for the whole months left.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText('Closed: member left')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Record a repayment' })).not.toBeInTheDocument();
+  });
+
+  it('records a repayment against the amount the page showed', async () => {
+    api.getRequest.mockResolvedValue(left());
+    api.recordRepayment.mockResolvedValue(
+      left({
+        repaymentOutstanding: '250.00',
+        repayments: [
+          {
+            id: 'rp-1',
+            kind: 'repaid',
+            amount: '150.00',
+            receivedOn: '2027-03-05',
+            method: 'Check',
+            reference: '4411',
+            createdAt: '2027-03-05T15:00:00Z',
+          },
+        ],
+      })
+    );
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Record a repayment' }));
+    await user.type(screen.getByLabelText(/Amount repaid/), '150');
+    const received = screen.getByLabelText(/Received on/);
+    await user.clear(received);
+    await user.type(received, '2027-03-05');
+    await user.type(screen.getByLabelText(/How it was paid/), 'Check');
+    await user.type(screen.getByLabelText(/Reference/), '4411');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Record repayment' }));
+
+    await waitFor(() =>
+      expect(api.recordRepayment).toHaveBeenCalledWith('rr-1', {
+        kind: 'repaid',
+        amount: '150.00',
+        receivedOn: '2027-03-05',
+        method: 'Check',
+        reference: '4411',
+        note: undefined,
+        expectedOutstanding: '400.00',
+      })
+    );
+    expect(await screen.findByText(/Still owed: \$250\.00/)).toBeInTheDocument();
+    expect(screen.getByText('$150.00 repaid on Mar 5, 2027, Check (4411)')).toBeInTheDocument();
+  });
+
+  it('refuses more than is owed before asking the server', async () => {
+    api.getRequest.mockResolvedValue(left());
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Record a repayment' }));
+    await user.type(screen.getByLabelText(/Amount repaid/), '400.01');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Record repayment' }));
+
+    expect(await screen.findByText('Only $400.00 is owed; record no more than that.')).toBeInTheDocument();
+    expect(api.recordRepayment).not.toHaveBeenCalled();
+  });
+
+  it('waives the rest only with a reason', async () => {
+    api.getRequest.mockResolvedValue(left());
+    api.recordRepayment.mockResolvedValue(
+      left({ repaymentOutstanding: '0.00', repaymentSettledAt: '2027-03-06T12:00:00Z', canRecordRepayment: false })
+    );
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Waive the rest' }));
+    const waive = within(screen.getByRole('dialog')).getByRole('button', { name: 'Waive $400.00' });
+    await user.click(waive);
+    expect(await screen.findByText('Say why the rest is waived.')).toBeInTheDocument();
+    expect(api.recordRepayment).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText(/Reason/), 'Moved out of state for work');
+    await user.click(waive);
+
+    await waitFor(() =>
+      expect(api.recordRepayment).toHaveBeenCalledWith('rr-1', {
+        kind: 'waived',
+        note: 'Moved out of state for work',
+        expectedOutstanding: '400.00',
+      })
+    );
+    expect(await screen.findByText(/Settled/)).toBeInTheDocument();
+  });
+
+  it('shows the server refusing a figure that has changed', async () => {
+    api.getRequest.mockResolvedValue(left());
+    api.recordRepayment.mockRejectedValue(new Error('What is owed has changed since you opened this request'));
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Record a repayment' }));
+    await user.type(screen.getByLabelText(/Amount repaid/), '100');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Record repayment' }));
+
+    expect(await screen.findByText('What is owed has changed since you opened this request')).toBeInTheDocument();
   });
 });
 
@@ -890,6 +1202,60 @@ describe('the payouts', () => {
 });
 
 describe('the type dialog', () => {
+  it('sends the training course chosen, and None as null', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog
+          existing={EMT}
+          categories={[]}
+          chains={[]}
+          courses={[{ id: 'c-emt', name: 'EMT-Basic' }]}
+          onClose={vi.fn()}
+          onSaved={onSaved}
+        />
+      </ConfirmProvider>
+    );
+
+    const course = screen.getByLabelText('Training course');
+    await user.selectOptions(course, 'c-emt');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(api.updateType).toHaveBeenLastCalledWith('t-emt', expect.objectContaining({ trainingCourseId: 'c-emt' }));
+
+    await user.selectOptions(course, '');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(2));
+    expect(api.updateType).toHaveBeenLastCalledWith('t-emt', expect.objectContaining({ trainingCourseId: null }));
+  });
+
+  it('keeps a stored course that is no longer listed, and sends it back', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog
+          existing={{ ...EMT, trainingCourseId: 'c-old', trainingCourseName: 'EMT-Basic 2019' }}
+          categories={[]}
+          chains={[]}
+          courses={[{ id: 'c-emt', name: 'EMT-Basic' }]}
+          onClose={vi.fn()}
+          onSaved={onSaved}
+        />
+      </ConfirmProvider>
+    );
+
+    const course = screen.getByLabelText('Training course');
+    expect(course).toHaveValue('c-old');
+    expect(within(course).getByRole('option', { name: /EMT-Basic 2019 \(turned off/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(api.updateType).toHaveBeenCalledWith('t-emt', expect.objectContaining({ trainingCourseId: 'c-old' }));
+  });
+
   it('sends the payout plan it lists, each share to two places', async () => {
     api.updateType.mockResolvedValue(EMT);
     const onSaved = vi.fn();
@@ -969,7 +1335,7 @@ describe('the type dialog', () => {
     expect(
       await screen.findByText('Enter a whole number of days from 1 to 730, or leave it blank.')
     ).toBeInTheDocument();
-    expect(api.updateType).not.toHaveBeenCalled();
+    expect(api.updateType.mock.calls[0]?.[1]).not.toHaveProperty('completionWindowDays');
   });
 
   it('refuses shares that do not add up to 100%', async () => {
@@ -988,7 +1354,7 @@ describe('the type dialog', () => {
     await user.click(screen.getByRole('button', { name: 'Save type' }));
 
     expect(await screen.findByText('The shares must add up to 100%.')).toBeInTheDocument();
-    expect(api.updateType).not.toHaveBeenCalled();
+    expect(api.updateType.mock.calls[0]?.[1]).not.toHaveProperty('payoutStages');
   });
 
   it('keeps a saved plan, and sends it back unchanged', async () => {
@@ -1057,7 +1423,7 @@ describe('the type dialog', () => {
     await user.click(screen.getByRole('button', { name: 'Save type' }));
 
     expect(await screen.findByText('A question is asked twice.')).toBeInTheDocument();
-    expect(api.updateType).not.toHaveBeenCalled();
+    expect(api.updateType.mock.calls[0]?.[1]).not.toHaveProperty('completionQuestions');
   });
 
   it('sends a gate that is on with its mode, and one turned off as null', async () => {
@@ -1098,6 +1464,208 @@ describe('the type dialog', () => {
     );
   });
 
+  it('saves the rest of an edit when the deadline is wrong, and keeps the deadline flagged', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const onPartlySaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog
+          existing={{ ...EMT, completionWindowDays: 60 }}
+          categories={[]}
+          chains={[]}
+          onClose={vi.fn()}
+          onSaved={onSaved}
+          onPartlySaved={onPartlySaved}
+        />
+      </ConfirmProvider>
+    );
+
+    const name = screen.getByLabelText(/^Name/);
+    await user.clear(name);
+    await user.type(name, 'Paramedic school');
+    const days = screen.getByLabelText(/Completion deadline/);
+    await user.clear(days);
+    await user.type(days, '0');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(onPartlySaved).toHaveBeenCalledTimes(1));
+    expect(api.updateType).toHaveBeenCalledTimes(1);
+    const sent = api.updateType.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(sent.name).toBe('Paramedic school');
+    expect(sent).not.toHaveProperty('completionWindowDays');
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(screen.getByText('Enter a whole number of days from 1 to 730, or leave it blank.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/Saved, except the fields flagged above/);
+  });
+
+  it('keeps every stored gate when one gate is wrong, and saves the rest', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onPartlySaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog
+          existing={EMT}
+          categories={[]}
+          chains={[]}
+          onClose={vi.fn()}
+          onSaved={vi.fn()}
+          onPartlySaved={onPartlySaved}
+        />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByLabelText('Most requests one member may file in a budget year'));
+    await user.type(screen.getByLabelText(/Completion deadline/), '45');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(onPartlySaved).toHaveBeenCalledTimes(1));
+    const sent = api.updateType.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(sent).not.toHaveProperty('gates');
+    expect(sent.completionWindowDays).toBe(45);
+    expect(screen.getByText('Enter a whole number from 1 to 100.')).toBeInTheDocument();
+  });
+
+  it('flags a field the server refuses on an edit, and saves the rest', async () => {
+    api.updateType
+      .mockRejectedValueOnce({
+        response: {
+          status: 422,
+          data: { detail: [{ loc: ['body', 'completionWindowDays'], msg: 'Too long for this type' }] },
+        },
+      })
+      .mockResolvedValueOnce(EMT);
+    const onPartlySaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog
+          existing={EMT}
+          categories={[]}
+          chains={[]}
+          onClose={vi.fn()}
+          onSaved={vi.fn()}
+          onPartlySaved={onPartlySaved}
+        />
+      </ConfirmProvider>
+    );
+
+    await user.type(screen.getByLabelText(/Completion deadline/), '45');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(onPartlySaved).toHaveBeenCalledTimes(1));
+    expect(api.updateType).toHaveBeenCalledTimes(2);
+    expect(api.updateType.mock.calls[1]?.[1]).not.toHaveProperty('completionWindowDays');
+    expect(screen.getByText('Too long for this type.')).toBeInTheDocument();
+  });
+
+  it('sends a service commitment, and refuses one counted from a question the type does not ask', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog existing={EMT} categories={[]} chains={[]} onClose={vi.fn()} onSaved={onSaved} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('checkbox', { name: 'Ask for a service commitment' }));
+    await user.type(screen.getByLabelText('Months'), '24');
+    await user.type(screen.getByLabelText('What the member agrees to'), 'Stay two years.');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(api.updateType).toHaveBeenCalledWith(
+      't-emt',
+      expect.objectContaining({
+        serviceCommitment: {
+          months: 24,
+          startsFrom: 'last_payout',
+          startQuestion: null,
+          text: 'Stay two years.',
+          repayment: 'full',
+          tiers: null,
+        },
+      })
+    );
+
+    await user.selectOptions(screen.getByLabelText('Counted from'), 'certification');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+    expect(await screen.findByText('Choose the date question whose answer starts the commitment.')).toBeInTheDocument();
+  });
+
+  it('sends repayment tiers, and refuses tiers out of order', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog existing={EMT} categories={[]} chains={[]} onClose={vi.fn()} onSaved={onSaved} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('checkbox', { name: 'Ask for a service commitment' }));
+    await user.type(screen.getByLabelText('Months'), '24');
+    await user.type(screen.getByLabelText('What the member agrees to'), 'Stay two years.');
+    await user.selectOptions(screen.getByLabelText('If they leave during the months, they repay'), 'tiers');
+    const months = () => screen.getAllByLabelText('Leaving before the end of month');
+    const percents = () => screen.getAllByLabelText('repays');
+    await user.type(months()[0] ?? document.body, '12');
+    await user.type(percents()[0] ?? document.body, '100');
+    await user.click(screen.getByRole('button', { name: 'Add a tier' }));
+    await user.type(months()[1] ?? document.body, '12');
+    await user.type(percents()[1] ?? document.body, '50');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    expect(await screen.findByText('Each repayment tier must end later than the one before it.')).toBeInTheDocument();
+    // An edit saves the rest and leaves the refused field out.
+    expect(api.updateType.mock.calls[0]?.[1]).not.toHaveProperty('serviceCommitment');
+
+    await user.clear(months()[1] ?? document.body);
+    await user.type(months()[1] ?? document.body, '24');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(api.updateType).toHaveBeenCalledTimes(2));
+    expect(api.updateType).toHaveBeenLastCalledWith(
+      't-emt',
+      expect.objectContaining({
+        serviceCommitment: expect.objectContaining({
+          repayment: 'tiers',
+          tiers: [
+            { throughMonth: 12, percent: '100.00' },
+            { throughMonth: 24, percent: '50.00' },
+          ],
+        }) as unknown,
+      })
+    );
+  });
+
+  it('turns a stored commitment off as null', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog
+          existing={{ ...EMT, serviceCommitment: { months: 12, starts_from: 'course_end', text: 'Stay a year.' } }}
+          categories={[]}
+          chains={[]}
+          onClose={vi.fn()}
+          onSaved={onSaved}
+        />
+      </ConfirmProvider>
+    );
+
+    expect(screen.getByLabelText('Months')).toHaveValue('12');
+    await user.click(screen.getByRole('checkbox', { name: 'Ask for a service commitment' }));
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(api.updateType).toHaveBeenCalledWith('t-emt', expect.objectContaining({ serviceCommitment: null }));
+  });
+
   it('refuses a gate with no number', async () => {
     const user = userEvent.setup();
     render(
@@ -1132,6 +1700,34 @@ describe('the type settings page', () => {
     api.listCategories.mockResolvedValue([]);
     api.listChains.mockReset();
     api.listChains.mockResolvedValue([]);
+  });
+
+  it('lists the training course a type starts', async () => {
+    api.listTypes.mockResolvedValue([{ ...EMT, trainingCourseId: 'c-emt', trainingCourseName: 'EMT-Basic' }]);
+    renderPage();
+    expect(await screen.findByText('EMT-Basic')).toBeInTheDocument();
+    expect(screen.getByText('Starts training:')).toBeInTheDocument();
+    expect(api.listCourses).toHaveBeenCalledWith(true);
+  });
+
+  it('still allows editing when the training courses cannot be loaded', async () => {
+    api.listCourses.mockRejectedValue(Object.assign(new Error('Forbidden'), { response: { status: 403 } }));
+    const user = userEvent.setup();
+    renderPage();
+
+    const edit = await screen.findByRole('button', { name: 'Edit EMT school' });
+    await waitFor(() => expect(edit).toBeEnabled());
+    await user.click(edit);
+
+    expect(
+      await screen.findByText('The training courses could not be loaded, so none can be chosen now.')
+    ).toBeInTheDocument();
+  });
+
+  it('counts one month of membership as one month', async () => {
+    api.listTypes.mockResolvedValue([{ ...EMT, gates: { min_membership_months: { value: 1, mode: 'block' } } }]);
+    renderPage();
+    expect(await screen.findByText(/After 1 month of membership/)).toBeInTheDocument();
   });
 
   it("says when the dialog's choices could not be loaded, and holds editing until a retry loads them", async () => {

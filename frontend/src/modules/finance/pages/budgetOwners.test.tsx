@@ -624,7 +624,7 @@ describe('FiscalYearSettingsPage sub-categories and charge access', () => {
     expect(rows[1]).toContain('Gear');
     expect(rows[2]).toContain('Quartermaster');
     expect(rows[3]).toContain('Officer brass');
-    expect(rows[4]).toMatch(/^Quartermaster total\$1,300\$100/);
+    expect(rows[4]).toMatch(/^Quartermaster total\$1,300\.00\$100\.00/);
     // Gear has no sub-lines, so it gets no subtotal of its own.
     expect(screen.queryByText('Gear total')).not.toBeInTheDocument();
   });

@@ -2,10 +2,8 @@
 A designated shift officer must be seated on the crew board.
 
 `_sync_officer_assignment` decided whether the board had an "officer" seat by
-reading `BasicApparatus.positions` alone. The response builder resolves the
-same list differently — the shift's own seats when it has them, the
-apparatus's otherwise (`_enrich_shift_dict`, `apparatus_positions`) — and the
-panel renders from that.
+reading `BasicApparatus.positions` alone. The panel renders from more than that:
+the shift's own seats, or the apparatus's when the shift names none.
 
 The two disagreed on exactly the departments that run the full Apparatus
 module, which deliberately does not model riding positions. There
@@ -72,6 +70,7 @@ def _shift(positions):
 def _apparatus(positions):
     rig = MagicMock()
     rig.positions = positions
+    rig.seating_capacity = None
     return rig
 
 
@@ -106,13 +105,23 @@ class TestOfficerSeating:
         assert created.position == ShiftPosition.OFFICER
         assert created.assignment_status == AssignmentStatus.ASSIGNED
 
-    async def test_the_shifts_own_seats_win(self, service, mock_db):
-        """A seat only the rig has is not on this shift's board."""
+    async def test_an_officer_seat_only_the_shift_has_is_filled(self, service, mock_db):
+        """The board draws the shift's own seats, so its officer seat counts."""
+        shift = _shift([{"position": "officer", "required": True}])
+
+        await _seat(service, mock_db, shift, _apparatus(["driver", "firefighter"]))
+
+        assert mock_db.add.call_count == 1
+
+    async def test_an_officer_seat_only_the_apparatus_has_is_filled(
+        self, service, mock_db
+    ):
+        """A named officer is on the roster even where the shift omits the seat."""
         shift = _shift([{"position": "firefighter", "required": True}])
 
         await _seat(service, mock_db, shift, _apparatus(["officer", "driver"]))
 
-        mock_db.add.assert_not_called()
+        assert mock_db.add.call_count == 1
 
     async def test_the_rigs_seats_are_used_when_the_shift_names_none(
         self, service, mock_db

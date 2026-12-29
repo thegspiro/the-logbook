@@ -26,7 +26,7 @@ from app.models.medical_screening import (
     ScreeningStatus,
 )
 from app.models.membership_pipeline import ProspectiveMember, ProspectStatus
-from app.models.user import Position, User, UserStatus, user_positions
+from app.models.user import Position, User, UserStatus
 from app.schemas.medical_screening import (
     ComplianceItem,
     ComplianceRoster,
@@ -61,6 +61,7 @@ from app.services.screening_due_rule import (
 )
 from app.services.screening_invoice_service import frozen_by_paid_invoice
 from app.services.screening_member_view import get_member_view
+from app.utils.held_positions import member_holds_position
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
 from app.utils.org_scoping import assert_in_org
@@ -1736,13 +1737,15 @@ class MedicalScreeningService:
         member when ``user_id`` is given, otherwise every assignment in the org.
         """
         query = (
-            select(user_positions.c.user_id, Position.name, Position.slug)
-            .select_from(user_positions)
-            .join(Position, Position.id == user_positions.c.position_id)
-            .where(Position.organization_id == organization_id)
+            select(User.id, Position.name, Position.slug)
+            .join(Position, member_holds_position())
+            .where(
+                Position.organization_id == organization_id,
+                User.organization_id == organization_id,
+            )
         )
         if user_id is not None:
-            query = query.where(user_positions.c.user_id == str(user_id))
+            query = query.where(User.id == str(user_id))
 
         held: Dict[str, Set[str]] = {}
         for member_id, name, slug in (await self.db.execute(query)).all():
@@ -1757,13 +1760,15 @@ class MedicalScreeningService:
     ) -> Dict[str, Set[str]]:
         """Each member's position ids, scoped as :meth:`_position_keys` is."""
         query = (
-            select(user_positions.c.user_id, Position.id)
-            .select_from(user_positions)
-            .join(Position, Position.id == user_positions.c.position_id)
-            .where(Position.organization_id == organization_id)
+            select(User.id, Position.id)
+            .join(Position, member_holds_position())
+            .where(
+                Position.organization_id == organization_id,
+                User.organization_id == organization_id,
+            )
         )
         if user_id is not None:
-            query = query.where(user_positions.c.user_id == str(user_id))
+            query = query.where(User.id == str(user_id))
         held: Dict[str, Set[str]] = {}
         for member_id, position_id in (await self.db.execute(query)).all():
             held.setdefault(str(member_id), set()).add(str(position_id))

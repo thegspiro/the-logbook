@@ -47,7 +47,8 @@ docs/COMPLIANCE.md):
   progress), and the mapped_data applicant copies that form-driven
   pipeline steps store in prospect_step_progress.action_result, the
   follow-up forms they were sent, and the applicant copy each election
-  package took (its ballot item, an official election record, is retained).
+  package took, with the coordinator's statement about them on the ballot
+  (the ballot question itself, an official election record, is retained).
 
 - Stored Documents (owner decision 2026-11-23, LIFE-11): the member's
   separation letters in the Member Separations folder are redacted, their
@@ -98,8 +99,10 @@ from app.models.attendance_waiver import (
     AttendanceWaiverRequestAction,
 )
 from app.models.directory_account import DirectoryAccountProvision
+from app.models.election import Election
 from app.models.event import EventRSVP
 from app.models.forms import FormSubmission
+from app.models.historical_import import ImportedSignupReview
 from app.models.inventory import MemberSizePreferences
 from app.models.medical_screening import ScreeningRecord
 from app.models.meeting import MeetingAttendee
@@ -150,6 +153,7 @@ from app.services.pending_file_deletions import (
     enqueue as enqueue_pending_file_deletions,
 )
 from app.services.upload_relocation import areas_for
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.sql_results import rows_affected
 
 _DEPARTED_STATUSES = {
@@ -178,7 +182,11 @@ class MemberAnonymizationService:
         Locked and refreshed: the departed-status check runs on this read, and
         unlocked it could pass on a member reinstated a moment earlier, then
         erase a current member for good. The status paths lock the same row.
+
+        Sign-up matching comes first: it reads the member after the hours and
+        sign-ups the erasure goes on to scrub.
         """
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         result = await self.db.execute(
             select(User)
             .where(
@@ -417,6 +425,18 @@ class MemberAnonymizationService:
         )
         counts["knowledge_test_evidence_files_queued"] = len(evidence_queued)
 
+        # What an officer wrote when settling an imported sign-up ("was in
+        # hospital"). The answer stays with the seat it settled.
+        result = await self.db.execute(
+            update(ImportedSignupReview)
+            .where(
+                ImportedSignupReview.user_id == user.id,
+                ImportedSignupReview.organization_id == user.organization_id,
+            )
+            .values(note=None)
+        )
+        counts["imported_signup_notes_scrubbed"] = rows_affected(result) or 0
+
         # --- RSVP quasi-health fields ----------------------------------
         result = await self.db.execute(
             update(EventRSVP)
@@ -590,6 +610,55 @@ class MemberAnonymizationService:
             "training_record_files_not_deleted": len(failed & uploads),
             "training_record_files_shared_kept": len(shared & uploads),
         }
+
+    async def _clear_ballot_statement(
+        self, package: ProspectElectionPackage, organization_id: str
+    ) -> None:
+        """Take the coordinator's statement about the applicant off the ballot.
+
+        The question, its result and any terms an officer added stay, as the
+        record of the vote. A statement an officer has since reworded cannot be
+        told apart from their own text, so then the whole description goes.
+
+        Every election is read because cloning one copies the question, and
+        its id, without the package link. A clone's question may since have
+        been turned into a different one, so its whole description goes only
+        while it still has the applicant's title.
+        """
+        config = (
+            package.package_config if isinstance(package.package_config, dict) else {}
+        )
+        statement = config.get("ballot_statement")
+        if not statement:
+            return
+        result = await self.db.execute(
+            select(Election)
+            .where(
+                Election.organization_id == organization_id,
+                Election.ballot_items.is_not(None),
+            )
+            .with_for_update()
+        )
+        elections = result.scalars().all()
+        titles = {
+            item.get("title")
+            for election in elections
+            for item in election.ballot_items or []
+            if item.get("prospect_package_id") == package.id
+        }
+        for election in elections:
+            items = copy.deepcopy(election.ballot_items or [])
+            for item in items:
+                linked = item.get("prospect_package_id") == package.id
+                if not linked and item.get("id") != config.get("ballot_item_id"):
+                    continue
+                text = item.get("description") or ""
+                if statement in text:
+                    item["description"] = text.replace(statement, "").strip() or None
+                elif linked or item.get("title") in titles:
+                    item["description"] = None
+            if items != election.ballot_items:
+                election.ballot_items = items
 
     async def _scrub_prospect(self, user: User, token: str) -> dict[str, int]:
         """Scrub the applicant-era copy of the member's PII."""
@@ -787,12 +856,20 @@ class MemberAnonymizationService:
                     ),
                 }
                 package.coordinator_notes = None
+                await self._clear_ballot_statement(
+                    package, str(prospect.organization_id)
+                )
                 config = copy.deepcopy(
                     package.package_config
                     if isinstance(package.package_config, dict)
                     else {}
                 )
-                for key in ("supporting_statement", "custom_fields", "documents"):
+                for key in (
+                    "supporting_statement",
+                    "ballot_statement",
+                    "custom_fields",
+                    "documents",
+                ):
                     config.pop(key, None)
                 package.package_config = config
             # Uploaded applicant documents (ID photos, background checks)

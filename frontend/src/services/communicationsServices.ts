@@ -430,15 +430,7 @@ export interface CommunityEngagement {
 
 export type WidgetPeriod = 'month' | 'quarter' | 'year' | 'rolling_30';
 
-export type PulseCardId =
-  | 'dues'
-  | 'cash_flow'
-  | 'budget_threshold'
-  | 'grant_deadlines'
-  | 'application_stages'
-  | 'campaign_progress'
-  | 'community_engagement'
-  | 'public_requests';
+export type PulseCardId = 'dues' | 'budget_threshold' | 'grant_deadlines' | 'campaign_progress' | 'public_requests';
 
 export interface PulseCardPreference {
   id: PulseCardId;
@@ -460,6 +452,60 @@ export interface DashboardPulseResponse {
   /** The member's own stored choice, not completed with the other cards. */
   personal_layout: DashboardPulseLayout | null;
 }
+
+/** A part of the department's work. Which ones a member has is the server's answer. */
+export type WorkAreaId =
+  | 'scheduling'
+  | 'apparatus'
+  | 'training'
+  | 'events'
+  | 'members'
+  | 'gear'
+  | 'facilities'
+  | 'finance'
+  | 'grants'
+  | 'communications';
+
+export interface WorkAreaPreference {
+  id: WorkAreaId;
+  visible: boolean;
+}
+
+export interface DashboardWorkLayout {
+  areas: WorkAreaPreference[];
+}
+
+export interface WorkItem {
+  key: string;
+  area: WorkAreaId;
+  title: string;
+  detail: string;
+  action_label: string;
+  href: string;
+  severity: 'critical' | 'warning';
+  count: number;
+}
+
+export interface WorkFigure {
+  key: string;
+  area: WorkAreaId;
+  label: string;
+  value: string;
+  context: string;
+}
+
+/** What is waiting on the signed-in member because of the positions they hold. */
+export interface DashboardWork {
+  titles: string[];
+  /** Every area they may have, hidden ones included; empty when they have none. */
+  areas: WorkAreaPreference[];
+  personal: boolean;
+  items: WorkItem[];
+  figures: WorkFigure[];
+  /** Areas something could not be read for: not the same as clear. */
+  unavailable: WorkAreaId[];
+}
+
 export interface MainDashboardWidgets {
   period: WidgetPeriod;
   period_label: string;

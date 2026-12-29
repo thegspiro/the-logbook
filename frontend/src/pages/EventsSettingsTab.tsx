@@ -13,9 +13,14 @@
  * "Email", "Public Form") sitting beside the module's general settings, which
  * read as though they governed every event; grouping them under one section
  * with a landing page is what says what they are for.
+ *
+ * Attendance has a second page, Meeting waivers, for an officer who also holds
+ * meetings.manage while the Meeting Minutes module is on (owner decision,
+ * 2026-12-26: this is where officers look for it). It is a page of its own
+ * because it saves with a button, unlike everything else here.
  */
 
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Settings, Loader2, Globe, Clock, Tag, LayoutGrid, ShieldCheck, Target, Users, BellRing } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -37,6 +42,7 @@ import {
   CrrCatalogueSection,
   OutreachGoalsSettings,
   AttendanceSection,
+  MeetingWaiversPage,
   OutreachRemindersSection,
   PipelineSection,
   EmailSection,
@@ -46,8 +52,10 @@ import {
   MAX_TEMPLATE_DAYS_BEFORE,
 } from './events-settings';
 import type { OrgMember, EventRequestFormSummary, PublicRequestsPage } from './events-settings';
-import { SettingsLayout, type SettingsSection } from '../components/settings/SettingsLayout';
+import { SettingsLayout, type SettingsSection, type SettingsSubPage } from '../components/settings/SettingsLayout';
 import { useSettingsAutosave } from '../hooks/useSettingsAutosave';
+import { useEnabledModules } from '../hooks/useEnabledModules';
+import { useAuthStore } from '../stores/authStore';
 import { AdminMetricsSettings } from '../components/admin';
 import { asArray } from '../utils/asArray';
 import { useConfirm } from '../contexts/ConfirmContext';
@@ -99,7 +107,16 @@ type SectionKey =
   | 'goals'
   | 'metrics';
 
-const SECTIONS: SettingsSection<SectionKey, PublicRequestsPage>[] = [
+type AttendancePage = 'general' | 'meeting_waivers';
+type SubPageKey = PublicRequestsPage | AttendancePage;
+
+/** Attendance's pages, for an officer who may set the meeting waiver policy. */
+const ATTENDANCE_PAGES: SettingsSubPage<SubPageKey>[] = [
+  { key: 'general', label: 'Attendance', hint: 'Attendee list, requests and responses' },
+  { key: 'meeting_waivers', label: 'Meeting waivers', hint: 'Who may be excused, and who decides' },
+];
+
+const SECTIONS: SettingsSection<SectionKey, SubPageKey>[] = [
   { key: 'visibility', label: 'Visibility', icon: Settings, description: 'Primary filter categories' },
   { key: 'categories', label: 'Categories', icon: Tag, description: 'Custom event categories' },
   {
@@ -135,7 +152,7 @@ const SECTIONS: SettingsSection<SectionKey, PublicRequestsPage>[] = [
     description: 'Community risk reduction activities, their counts and tags',
   },
   { key: 'goals', label: 'Outreach Goals', icon: Target, description: 'Yearly targets for outreach and CRR figures' },
-  { key: 'metrics', label: 'Headline Metrics', icon: LayoutGrid, description: 'The four cards above this page' },
+  { key: 'metrics', label: 'Headline Metrics', icon: LayoutGrid, description: 'The numbers under the page title' },
 ];
 
 // ─── Main Component ─────────────────────────────────────────────────────────────
@@ -157,6 +174,23 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     () => SECTIONS.find((section) => section.key === searchParams.get('section'))?.key ?? 'visibility'
   );
   const [requestsPage, setRequestsPage] = useState<PublicRequestsPage>('overview');
+  // Read once from the link, as `section` is.
+  const [attendancePage, setAttendancePage] = useState<AttendancePage>(() =>
+    searchParams.get('page') === 'meeting_waivers' ? 'meeting_waivers' : 'general'
+  );
+  const { isModuleOn } = useEnabledModules();
+  const canSetMeetingWaivers = useAuthStore((s) => s.checkPermission)('meetings.manage') && isModuleOn('minutes');
+  const sections = useMemo(
+    () =>
+      canSetMeetingWaivers
+        ? SECTIONS.map((section) =>
+            section.key === 'attendance' ? { ...section, subPages: ATTENDANCE_PAGES } : section
+          )
+        : SECTIONS,
+    [canSetMeetingWaivers]
+  );
+  const onMeetingWaivers =
+    activeSection === 'attendance' && attendancePage === 'meeting_waivers' && canSetMeetingWaivers;
   const [settings, setSettings] = useState<EventModuleSettings | null>(null);
   /**
    * What the server last returned, for a write to read when it runs. A failed
@@ -756,6 +790,62 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     }
   };
 
+  // ─── Layout ───────────────────────────────────────────────────────────────
+
+  // A link's `section` and `page` stop describing the screen once the visitor
+  // moves, so a refresh or a copied link must not reopen them. Meeting waivers
+  // names itself in the address instead: it links out to the waiver requests
+  // and the report, and Back has to return here.
+  const syncAddress = (toMeetingWaivers: boolean) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('section');
+    next.delete('page');
+    if (toMeetingWaivers) {
+      next.set('section', 'attendance');
+      next.set('page', 'meeting_waivers');
+    }
+    if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true });
+  };
+
+  let activeSubPage: SubPageKey | null = null;
+  if (activeSection === 'public_requests') activeSubPage = requestsPage;
+  else if (activeSection === 'attendance' && canSetMeetingWaivers) activeSubPage = attendancePage;
+
+  const renderLayout = (content: React.ReactNode) => (
+    <SettingsLayout<SectionKey, SubPageKey>
+      sections={sections}
+      activeSection={activeSection}
+      onSectionChange={(key) => {
+        setActiveSection(key);
+        setRequestsPage('overview');
+        setAttendancePage('general');
+        syncAddress(false);
+      }}
+      activeSubPage={activeSubPage}
+      onSubPageChange={(key) => {
+        if (key === 'general' || key === 'meeting_waivers') setAttendancePage(key);
+        else setRequestsPage(key);
+        syncAddress(key === 'meeting_waivers');
+      }}
+      inHub
+      navLabel="Event settings sections"
+      title="Event Settings"
+      subtitle="How the events module behaves for this department"
+      // Meeting waivers saves with its own button, so the autosave status would
+      // report on something else.
+      saveState={onMeetingWaivers ? undefined : saveState}
+      onRetrySave={retry}
+    >
+      {content}
+    </SettingsLayout>
+  );
+
+  // Ahead of the loading and error states below: the page loads its own policy,
+  // and reads neither the event settings nor the member list. An officer who
+  // may not read the member list gets a 403 for it, which must not cost them
+  // the waiver settings.
+  if (onMeetingWaivers) return renderLayout(<MeetingWaiversPage />);
+
   // ─── Loading / Error States ───────────────────────────────────────────────
 
   if (loading) {
@@ -936,31 +1026,7 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
 
   // ─── Render ───────────────────────────────────────────────────────────────
 
-  return (
-    <SettingsLayout<SectionKey, PublicRequestsPage>
-      sections={SECTIONS}
-      activeSection={activeSection}
-      onSectionChange={(key) => {
-        setActiveSection(key);
-        setRequestsPage('overview');
-        if (searchParams.has('section')) {
-          const next = new URLSearchParams(searchParams);
-          next.delete('section');
-          setSearchParams(next, { replace: true });
-        }
-      }}
-      activeSubPage={activeSection === 'public_requests' ? requestsPage : null}
-      onSubPageChange={setRequestsPage}
-      inHub
-      navLabel="Event settings sections"
-      title="Event Settings"
-      subtitle="How the events module behaves for this department"
-      saveState={saveState}
-      onRetrySave={retry}
-    >
-      {renderContent()}
-    </SettingsLayout>
-  );
+  return renderLayout(renderContent());
 };
 
 export default EventsSettingsTab;

@@ -116,11 +116,10 @@ not.
 | **Visitors**         | An estimate of distinct people. The same person on the same device counts once a day.                   |
 | **Automated visits** | Link previews from chat and social apps, crawlers and scripts. They are left out of every other figure. |
 
-> **Some phones are counted as automated** _(known, 2026-12-05)_. The check reads
-> the browser's identification string, and a phone whose model name ends in
-> "bot" (for example a CUBOT phone) is taken for a crawler, so its clicks land in
-> **Automated visits** and the other figures read slightly low. Whether to
-> narrow the check is an open decision (CI2-9 in `docs/KNOWN_LIMITATIONS.md`).
+> **A phone whose model name ends in "bot" counts as a phone** _(2026-12-22,
+> CI2-9)_. The check reads the browser's identification string and now matches
+> "bot" only as crawlers write it. Before, clicks from a CUBOT phone landed in
+> **Automated visits**.
 
 Below the figures:
 

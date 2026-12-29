@@ -8,6 +8,7 @@ import type { NeedsYouItem } from './DashboardNeedsYou';
 const makeItem = (overrides: Partial<NeedsYouItem> = {}): NeedsYouItem => ({
   id: 'item-1',
   icon: GraduationCap,
+  area: 'training',
   title: 'EMT-B Recertification expires in 24 days',
   actionLabel: 'Start Renewal',
   onAction: vi.fn(),

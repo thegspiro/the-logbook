@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KR",
+  "title": "Reading the Budgets Page",
+  "callout": "Finance → Budgets",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Want this year's budget at a glance? Open Finance, then Budgets. It opens on the active fiscal year.",
+      "caption": "Finance → Budgets"
+    },
+    {
+      "id": "totals",
+      "say": "At the top are four totals: budgeted, spent, encumbered, and remaining.",
+      "caption": "Budgeted · Spent · Encumbered · Remaining"
+    },
+    {
+      "id": "remaining",
+      "say": "Encumbered is approved spending not yet paid. Remaining is the budget, less what is spent and what is encumbered.",
+      "caption": "Remaining = budgeted − spent − encumbered"
+    },
+    {
+      "id": "used",
+      "say": "Each line below shows the same figures. Its percent used counts encumbered as well as spent, and past ninety percent, it says Near limit.",
+      "caption": "% used counts encumbered too"
+    },
+    {
+      "id": "zero",
+      "say": "A line with nothing budgeted reads zero percent used.",
+      "caption": "Nothing budgeted: 0% used"
+    },
+    {
+      "id": "groups",
+      "say": "Sub-category lines sit beneath their top-level category, with a total row for the group.",
+      "caption": "Sub-lines under their category, with a total"
+    },
+    {
+      "id": "station",
+      "say": "The total at the foot matches the figures at the top. Pick a station, and both count only its lines.",
+      "caption": "Pick a station: only its lines"
+    }
+  ]
+}

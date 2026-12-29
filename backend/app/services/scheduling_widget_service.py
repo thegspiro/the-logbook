@@ -120,19 +120,25 @@ class SchedulingWidgetService:
                 and shift.activities.get("shift_type") == shift_type
             ]
         shift_ids = [shift.id for shift in shifts]
+        on_shifts: list[ShiftAssignment] = []
         assignments: list[ShiftAssignment] = []
         if shift_ids:
             assignment_query = select(ShiftAssignment).where(
                 ShiftAssignment.organization_id == organization_id,
                 ShiftAssignment.shift_id.in_(shift_ids),
             )
-            if position:
-                assignment_query = assignment_query.where(
-                    ShiftAssignment.position == position
+            on_shifts = list(
+                (
+                    await self.db.execute(
+                        assignment_query.order_by(ShiftAssignment.created_at)
+                    )
                 )
-            assignments = list(
-                (await self.db.execute(assignment_query)).scalars().all()
+                .scalars()
+                .all()
             )
+            assignments = [
+                item for item in on_shifts if not position or item.position == position
+            ]
 
         by_shift = Counter(
             str(item.shift_id)
@@ -146,16 +152,33 @@ class SchedulingWidgetService:
             if _as_utc(shift.start_time) < today_end
             and _as_utc(shift.end_time or shift.start_time) > today_start
         )
-        # A trainee in a training seat rides beside the crew and fills none of
-        # its seats, so the gap figures count crew only, as the shift list,
-        # calendar and coverage report do (SCH2-65). today_staffing above is a
-        # headcount of who is on duty and keeps them.
+        # The gap figures count crew only, as the shift list, calendar and
+        # coverage report do (SCH2-65): a trainee is crew when they are cleared
+        # for the crew seat they ride in. today_staffing above is a headcount
+        # of who is on duty and keeps every trainee.
         shift_by_id = {str(shift.id): shift for shift in shifts}
+        filling = await SchedulingService(self.db).trainee_crew_seats(
+            organization_id,
+            shifts,
+            [a for a in on_shifts if a.assignment_status in ACTIVE_ASSIGNMENTS],
+        )
         crew_by_shift = Counter(
             str(item.shift_id)
-            for item in assignments
+            for item in on_shifts
             if item.assignment_status in ACTIVE_ASSIGNMENTS
-            and not _is_trainee(shift_by_id.get(str(item.shift_id)), item)
+            and (not position or filling.get(str(item.id), item.position) == position)
+            and (
+                str(item.id) in filling
+                or not _is_trainee(shift_by_id.get(str(item.shift_id)), item)
+            )
+        )
+        held = Counter(
+            (
+                str(item.shift_id),
+                str(filling.get(str(item.id), item.position) or "").casefold(),
+            )
+            for item in on_shifts
+            if item.assignment_status in ACTIVE_ASSIGNMENTS
         )
         gaps = 0
         open_slots = 0
@@ -171,12 +194,20 @@ class SchedulingWidgetService:
                 if isinstance(normalized_positions, list)
                 else []
             )
-            required = (
-                len(required_positions)
-                if position
-                else max(len(required_positions), shift.min_staffing or 0)
+            # Seat by seat, as open shifts are found: somebody in an optional
+            # seat does not cover a required one that is empty.
+            needed = Counter(
+                str(slot.get("position") or "").casefold()
+                for slot in required_positions
             )
-            missing = max(required - crew_by_shift[str(shift.id)], 0)
+            missing = sum(
+                max(count - held[(str(shift.id), name)], 0)
+                for name, count in needed.items()
+            )
+            if not position:
+                missing = max(
+                    missing, (shift.min_staffing or 0) - crew_by_shift[str(shift.id)]
+                )
             open_slots += missing
             gaps += int(missing > 0 and _as_utc(shift.start_time) >= today_end)
 

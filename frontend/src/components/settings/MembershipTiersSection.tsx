@@ -175,7 +175,7 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
               <span className="text-theme-text-primary block font-medium">Restart at zero</span>
               <span className="text-theme-text-muted block">
                 Service counts from the return date. Earlier service is kept on record as prior service but does not
-                count toward tiers.
+                count toward tiers. A life member comes back without Life status.
               </span>
             </span>
           </label>
@@ -257,7 +257,8 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                         shipped probationary, active and life) is that status
                         and needs nothing here. Any other rung counts as
                         nothing — matches no ballot restricted by status — until
-                        the department says what it stands in for. */}
+                        the department says what it stands in for. The shipped
+                        senior rung arrives from the server set to regular. */}
                     {!isBuiltinStatus(tier.id) && tier.id !== 'active' && (
                       <div className="w-40">
                         <label

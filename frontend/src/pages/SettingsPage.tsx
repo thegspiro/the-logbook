@@ -531,6 +531,7 @@ export const SettingsPage: React.FC = () => {
   });
   const [savingEmail, setSavingEmail] = useState(false);
   const canConfigureServiceAccount = useAuthStore((s) => s.checkPermission)('admin.access');
+  const canChangeMailServer = useAuthStore((s) => s.checkPermission)('system.manage_mail_server');
   // Wrapped rather than passed as a bare method reference: the service is a
   // plain object literal, and handing its method around unbound is what
   // `@typescript-eslint/unbound-method` exists to catch. Stable, so the
@@ -550,7 +551,6 @@ export const SettingsPage: React.FC = () => {
   // Authentication state
   const [authSettings, setAuthSettings] = useState<AuthSettings>({ provider: 'local' });
   const [savingAuth, setSavingAuth] = useState(false);
-  const [authSecretVisible, setAuthSecretVisible] = useState(false);
 
   // Both levels are mirrored to the URL with `replace`, so a settings screen
   // can be linked to and refreshed without stacking a history entry per click.
@@ -604,7 +604,7 @@ export const SettingsPage: React.FC = () => {
       const settingsData = await organizationService.getSettings();
       if (settingsData.email_service) setEmailSettings(settingsData.email_service);
       if (settingsData.file_storage) setStorageSettings(settingsData.file_storage);
-      if (settingsData.auth) setAuthSettings(settingsData.auth);
+      if (settingsData.auth) setAuthSettings({ provider: settingsData.auth.provider });
       const layout = settingsData.appearance?.navigation_layout;
       if (layout === 'top' || layout === 'left') {
         setNavigationLayout(layout);
@@ -924,7 +924,7 @@ export const SettingsPage: React.FC = () => {
     setSavingAuth(true);
     try {
       const updated = await organizationService.updateAuthSettings(authSettings);
-      setAuthSettings(updated);
+      setAuthSettings({ provider: updated.provider });
       toast.success('Authentication settings saved');
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number } })?.response?.status;
@@ -1492,6 +1492,7 @@ export const SettingsPage: React.FC = () => {
             }}
             profileName={profile?.name}
             canConfigureServiceAccount={canConfigureServiceAccount}
+            canChangeMailServer={canChangeMailServer}
           />
         );
 
@@ -1574,8 +1575,6 @@ export const SettingsPage: React.FC = () => {
               authSettings={authSettings}
               onAuthSettingsChange={setAuthSettings}
               savingAuth={savingAuth}
-              authSecretVisible={authSecretVisible}
-              onToggleSecretVisible={() => setAuthSecretVisible(!authSecretVisible)}
               onSave={() => {
                 void handleSaveAuth();
               }}
@@ -1596,7 +1595,7 @@ export const SettingsPage: React.FC = () => {
         activeSubPage={activeSubPage}
         onSubPageChange={switchSubPage}
         navLabel="Settings sections"
-        eyebrow="Administration"
+        adminHeader
         title="Organization Settings"
         subtitle="Department-wide configuration"
         saveState={AUTOSAVED_SECTIONS.has(activeSection) ? saveState : undefined}

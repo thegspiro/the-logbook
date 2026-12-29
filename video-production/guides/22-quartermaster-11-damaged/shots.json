@@ -27,11 +27,15 @@
     {
       "id": "charge",
       "section": "When the member pays",
-      "say": "Does your department charge for gear that was misused? For counted items, like shirts, choose Charge review. It then shows up on the Charges page."
+      "say": "Does your department charge for gear that was misused? For counted items, like shirts, choose Charge review. It then shows up on the Charges page, under Losses and Charges."
     },
     {
       "id": "decide",
-      "say": "There, you decide. Charge fills in what the item cost, and you can change the amount. Waive means they owe nothing. Read it twice. Once you've decided, you can't change it on that page."
+      "say": "There, you decide. Charge fills in what the item cost, and you can change the amount. Waive means they owe nothing."
+    },
+    {
+      "id": "fix",
+      "say": "If you charge somebody by mistake, press Reverse charge, and say why. It goes back to waiting for a decision. A waive can't be undone on that page, so read that one twice."
     },
     {
       "id": "bill",
@@ -50,7 +54,7 @@
     {
       "id": "loan",
       "section": "A lost loan",
-      "say": "Was it a loan? Then there's no Unassign. Check it in from Temporary Loans first, and write in the notes that it's lost. That closes the loan, and stops the reminders."
+      "say": "Was it a loan? Then there's no Unassign. Check it in from the Loans tab first, and write in the notes that it's lost. That closes the loan, and stops the reminders."
     },
     {
       "id": "loanlost",

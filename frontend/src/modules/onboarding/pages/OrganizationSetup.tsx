@@ -814,7 +814,7 @@ const OrganizationSetup: React.FC = () => {
 
   return (
     <div className="from-theme-bg-from via-theme-bg-via to-theme-bg-to safe-pt-8 relative min-h-screen bg-linear-to-br px-4 pb-8">
-      <ThemeToggle className="absolute top-4 right-4" />
+      <ThemeToggle className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-4" />
       {/* A real `main`, carrying the id the skip link in index.html points
           at. Onboarding renders outside AppLayout, so nothing else on the page
           provides one: the skip link resolved to nothing, and every element on

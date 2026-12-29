@@ -133,6 +133,74 @@ overlap takes it.
   Nothing is written until the roster is, and the choices are kept with the
   import, so a second write honours them.
 
+## Sign-ups with no recorded time
+
+_(2026-12-28)_ Signing up is not the same as being there. When the roster is
+written, each past sign-up is compared with **every kind of time recorded for
+that member**: shift hours, outside agency shifts, administrative hours and
+training. What it finds decides what happens:
+
+- **A time backs it.** The sign-up counts as attended. A match needs at least
+  30 minutes of overlap, or the same day when the sheet gives only a date, and
+  one recorded time answers for one sign-up. A class or office work answers for
+  a shift only when it covers at least half of it. Shift hours entered as a
+  number at close-out, with no times, answer only what they must have covered:
+  two hours of a twelve-hour shift could be any two. Imported office hours that
+  credit less than their clock times are read the same way, and ones with no
+  clock times are compared by their day. A row of more than 24 hours with no
+  clock times sums a longer period, so it answers for nothing. A check-in or
+  check-out on its own is not hours.
+- **Nothing backs it.** The seat is kept, but it does not count as attended,
+  and it is listed as **Imported Sign-ups** for an officer. Shifts are under
+  **Scheduling Administration → Close-Out & History** (`scheduling.manage`) and
+  events under **Events Administration → Check-ins** (`events.manage`). No
+  email is sent.
+
+The list shows the last 18 months. **Include older than 18 months** shows the
+rest, and the line above the list says how many there are. For each sign-up the
+officer chooses one answer:
+
+| Answer                       | What it does                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| **They were there**          | Records the time, which counts toward the member's hours. Another officer has to record your own. |
+| **They did not attend**      | Marks the seat as a no-show.                                                                      |
+| **Somebody else covered it** | Moves the seat to that member. If none of their recorded time matches, they are listed in turn.   |
+| **Dismiss**                  | Stops asking. Nothing changes, and it still does not count as attended.                           |
+
+A member whose attendance there has been recorded since cannot be marked not
+attended or covered; dismiss that sign-up instead.
+
+Select several to mark them not attended or dismiss them together. **Settled**
+lists the answers given, and **Take back** undoes one, including any time it
+recorded. Time somebody has corrected since cannot be taken back here: change it
+on the shift or the event instead. A sign-up for an event that has been postponed,
+cancelled or moved to another time since, or for a shift that has been cancelled,
+can only be dismissed or marked **Did not attend**: it was not
+held on that date.
+
+Hours, administrative hours or training added _after_ the roster answer the
+open sign-ups they match, which then move to **Matched to other time**. Time a
+member entered for themselves counts here only once somebody else has approved
+it, even where the department lets such hours count without approval, because a
+match checks the member in. The same goes for community outreach, which one
+member may log for another. Credit for a cohort class held before the member
+joined never answers a sign-up, since they covered it some other way. Undoing that import, or correcting, voiding or
+removing the entry, opens them again unless other recorded time still covers
+them. Undoing the roster removes its open
+questions and keeps every seat an officer has answered.
+
+Once somebody reopens an imported event and closes its attendance again, its
+sign-ups can no longer change who attended. Reopen the event first.
+
+- **Is your events sheet already the attendance record?** Tick **The events
+  sheet lists who attended, not who signed up** before writing the roster.
+  Everyone on it is checked in and event managers are not asked about them.
+- **Business meetings** are not listed here; they have their own step.
+- **Rosters written before 2026-12-28** are compared when the roster is written
+  again.
+- This covers imported history only. For new shifts and events, members check
+  in as they arrive.
+
 ## Where the imported hours show up
 
 A member's **profile** has a _Shift & Call History_ section with the same
@@ -262,8 +330,12 @@ into past meetings.
   `recorded_via = historical_import`: present for the members on the date's
   rows, absent for every other current member whose current stint
   (`current_stint_start`, the function the voting rule uses) had begun by the
-  meeting's department date. The meetings count toward eligibility at once; the rule does not read
-  a meeting's status.
+  meeting's department date. Each meeting is created with
+  `attendance_review = pending`, and **counts toward eligibility only once a
+  secretary confirms it** _(owner decision, 2026-12-28; before, it counted at
+  once)_. See
+  [Past Meetings](Module-Elections#past-meetings-page-2026-12-28). Do it before
+  the next election.
 - **A date already on record is left alone.** A qualifying date that already
   has a `business` meeting the import did not make (one held live in The
   Logbook, or from another export) is listed in `already_held_dates` and not
@@ -292,7 +364,7 @@ into past meetings.
   has changed: the attendance still matches the snapshot stored in
   `results.meetings.snapshots` at commit (attendance rows carry no
   `updated_at`), no row is excused or waived, the meeting and event are not
-  edited, and no action items, minutes, election or attendance waiver request
+  edited, its attendance was never confirmed or dismissed, and no action items, minutes, election or attendance waiver request
   refers to it or its event.
 
 API (all need `integrations.historical_import`):

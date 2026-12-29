@@ -120,7 +120,7 @@ Complete reference of all pages in the application, organized by module.
 
 > **Learning lessons (`/learning/:pathId`)** _(added 2026-08-24)_. The lesson itself, taught in the app: per step, why it matters, how to do it against the current screens, and what proves it is done. The step content lives in `frontend/src/pages/learning/learningPaths.ts` rather than being rendered from `docs/training/*.md` — the frontend image copies only `frontend/`, so the guide library is not in its build context, and precaching the whole guide library and its screenshots would be the cost of keeping help available offline. The external reference guide stays linked at the foot of each lesson for anyone who wants the full manual. Progress is stored per member in `localStorage` (`logbook.learning-progress.v2.<userId>`); the unnamespaced v1 key was shared by every member of a station browser and is discarded rather than migrated, since nothing records who entered it. Week-one coverage is Getting Started, the phone/PWA lesson, Events, Training, Scheduling and Issued Gear, module-gated where the module can be switched off. A dashboard prompt (`DashboardOrientation`) is the entry point and hides once orientation is complete or dismissed.
 
-> _(2026-05-02)_ The volunteer dashboard "Now" section has been redesigned. The dashboard "Upcoming Events" stat now counts only events in the **next 30 days** (card labeled "Next 30 days") rather than all future events. The top navigation shows an **offline / pending-sync pill** indicating queued training submissions and RSVPs that will sync when connectivity returns.
+> _(2026-05-02)_ The volunteer dashboard "Now" section has been redesigned. The dashboard "Upcoming Events" stat now counts only events in the **next 30 days** (card labeled "Next 30 days") rather than all future events. _(2026-12-26)_ That stat was removed with the other plain totals; **Your work as (position)**, what is waiting on the member because of the positions they hold, heads the **My Department** tab, which anyone whose positions carry department work now has. The top navigation shows an **offline / pending-sync pill** indicating queued training submissions and RSVPs that will sync when connectivity returns.
 
 ---
 
@@ -190,7 +190,7 @@ Complete reference of all pages in the application, organized by module.
 
 ### Members Admin Hub (`/members/admin`)
 
-Requires `members.manage` permission. Drawn with the same two-level navigation as Training, Events, Scheduling and Inventory Administration: area cards above a strip of the chosen area's pages (the shared AdminHubAreaNav, with the areas declared in membersAdminTabs). The URL is `?tab=<page>`; the area is derived from the page, so a link never names it.
+Requires `members.manage` permission. Drawn with the same two-level navigation as Training, Events, Scheduling and Inventory Administration: area tabs above a strip of the chosen area's pages (the shared AdminHubAreaNav, with the areas declared in membersAdminTabs). The URL is `?tab=<page>`; the area is derived from the page, so a link never names it.
 
 | Area         | `?tab=`          | Label                 | Additional Permission |
 | ------------ | ---------------- | --------------------- | --------------------- |
@@ -375,7 +375,7 @@ Set per event on **Edit Event → Check-In Settings**. Both default to off.
 
 ### Events Admin Hub (`/events/admin`)
 
-Requires `events.manage` permission. Drawn with the same two-level navigation as Training, Scheduling and Inventory Administration: area cards above a strip of the chosen area's pages (the shared AdminHubAreaNav, with the areas declared in eventsAdminTabs). The URL is `?tab=<page>`; the area is derived from the page, so a link never names it.
+Requires `events.manage` permission. Drawn with the same two-level navigation as Training, Scheduling and Inventory Administration: area tabs above a strip of the chosen area's pages (the shared AdminHubAreaNav, with the areas declared in eventsAdminTabs). The URL is `?tab=<page>`; the area is derived from the page, so a link never names it.
 
 | Area               | `?tab=`            | Label                                                   |
 | ------------------ | ------------------ | ------------------------------------------------------- |
@@ -389,6 +389,7 @@ Requires `events.manage` permission. Drawn with the same two-level navigation as
 | Community Outreach | `apparatus_events` | Apparatus Events                                        |
 | Check-ins          | `analytics`        | QR Code Analytics                                       |
 | Check-ins          | `card_checkins`    | Card Check-ins                                          |
+| Check-ins          | `signup_reviews`   | Imported Sign-ups                                       |
 | Settings           | `settings`         | Settings                                                |
 
 A missing or unknown `?tab=` opens Create Event.
@@ -428,7 +429,7 @@ Requires `events.manage` permission. One request from the Community Outreach **R
 
 > **Room check-in** _(2026-10-02)_ is where a room's NFC tag sends a member's phone. The tag names the room rather than an event, so one sticker by the door serves every event held there. The page reads `GET /locations/{id}/display` (org-scoped, signed in) and, with exactly one event in its check-in window, forwards to that event's `/events/:id/check-in`; with several it asks which one, because guessing would file attendance on the wrong event; with none it says so. It records nothing itself — the event's own check-in does, with all of its rules. Registered by the Facilities module but, like the event check-in page it forwards to, gated only on being signed in, so a room tag works in both Locations and Facilities modes.
 
-> **The QR directory is restricted, unlike the rest of Locations** _(corrected 2026-08-16)_. This page was previously listed here as Authenticated; it is not. The route is registered by the Facilities module (so it resolves in both Locations and Facilities modes) behind `locations.manage` **OR** `facilities.manage`. The restriction is the point: a kiosk display code is a check-in credential, so a bulk directory of every room's code is a different object from any one room's QR. Regenerating a display code invalidates the previous one, and codes are tenant-bound.
+> **The QR directory is restricted, unlike the rest of Locations** _(corrected 2026-08-16)_. This page was previously listed here as Authenticated; it is not. The route is registered by the Facilities module (so it resolves in both Locations and Facilities modes) behind any of the five grants in the table above. The restriction is the point: a kiosk display code is a check-in credential, so a bulk directory of every room's code is a different object from any one room's QR. Regenerating a display code invalidates the previous one, and codes are tenant-bound.
 
 > **`apparatus.view` also opens it** _(documented 2026-08-18)_. The page carries apparatus shift check-in codes as well as room kiosk codes, and an apparatus code is a permanent id-based URL rather than a bearer credential — there is nothing in it to leak. Room kiosk codes are redacted by the backend for anyone without `locations.manage` or `facilities.manage`, so those cards simply do not render for an apparatus-only viewer.
 
@@ -538,7 +539,9 @@ Requires `events.manage` permission. One request from the Community Outreach **R
 
 > Any member may sit a published test, so both routes are authenticated-only.
 > The API scopes an attempt to the member who sat it (an officer may read it,
-> never submit it) and withholds the answers until it is submitted. Writing
+> never submit it) and withholds the answers until it is submitted.
+> _(2026-12-27)_ An open attempt hides the app's menus and records each time the
+> member leaves it. Writing
 > tests and questions is the **Knowledge Tests** tab of the Training Admin hub.
 
 ### Training Admin Hub (`/training/admin`)
@@ -575,10 +578,10 @@ pages of the other, and a page whose permission the viewer lacks is not listed.
 
 ### Manual Shift Report _(2026-04-11)_
 
-| URL                           | Page                           | Permission                                   |
-| ----------------------------- | ------------------------------ | -------------------------------------------- |
-| `/training/log-shift`         | Log Shift                      | `training.manage`                            |
-| `/training/compliance-config` | Compliance Requirements Config | `compliance.manage`                          |
+| URL                           | Page                           | Permission          |
+| ----------------------------- | ------------------------------ | ------------------- |
+| `/training/log-shift`         | Log Shift                      | `training.manage`   |
+| `/training/compliance-config` | Compliance Requirements Config | `compliance.manage` |
 
 > **`/training/manual-shift-report` was listed here and does not exist**
 > _(corrected 2026-08-16)_. No route declares it; `/training/log-shift` is the
@@ -656,18 +659,17 @@ Administration** (labelled **Inventory Admin** until 2026-12-17, #5430). The lau
 PPE, uniforms and EMS supplies, which share one catalog partitioned by
 `InventoryCategory.item_type`.
 
-Navigation matches Training Administration _(2026-10-24)_: seven **area cards**
-— Overview, Catalog, Issuance & Members, Requests & Approvals, Readiness &
-Compliance, Department Store, Setup & Tools — above a strip of the chosen
+Navigation matches Training Administration _(2026-10-24)_: five **area tabs**
+— Overview, Catalog, Readiness & Compliance, Department Store, Setup & Tools — above a strip of the chosen
 area's pages and a line naming the open page. Unlike Training, each page keeps
 its own route: the admin pages listed in `INVENTORY_ADMIN_SHELL_PATHS`
 (`modules/inventory/pages/inventoryAdminAreas.ts`) wrap their element in
 `InventoryAdminLayout`, inside their `ProtectedRoute`, so every route keeps its
 own gate and URL. A page outside that list (the kiosk, the NFC scanning tools,
-Storage Areas, Print Labels, Import, Temporary Loans, EMS Supplies, the store console) still
+Storage Areas, Print Labels, Import, EMS Supplies, the store console) still
 sits in the strip, marked as opening its own page. A viewer who passes a page's
 gate but not the hub's gets that page with a breadcrumb trail and no header.
-Area cards and pages are badged with the work waiting in them.
+Area tabs and pages are badged with the work waiting in them.
 
 The Overview body, top to bottom: a **Needs attention** queue of record-level
 work (each row links to the record itself, not to a list); then a
@@ -687,17 +689,30 @@ work (each row links to the record itself, not to a list); then a
 > `inventoryHubCards.test.ts` resolves each card's route gate out of the route
 > source and fails if a card ever advertises more than its route accepts.
 
+### Quartermaster (`/inventory/admin/quartermaster`)
+
+Requires `inventory.manage`. Its own **Quartermaster** entry in the
+Administration menu, above Inventory Administration _(2026-12-27)_: handing gear
+out, taking it back, and deciding what members ask for. Six tabs — Desk (this
+page), Member Gear, Requests & Returns, Loans, Kits & Limits, Losses & Charges —
+over pages that kept the URLs they had as two areas of the hub. The routes in
+`QUARTERMASTER_SHELL_PATHS` (`modules/inventory/pages/inventoryAdminAreas.ts`)
+wrap their page in `QuartermasterLayout`, and `QUARTERMASTER_PATHS`
+(`components/layout/adminNavigation.ts`) keeps the menu entry current on them;
+`inventoryAdminAreas.test.ts` holds both to the tabs.
+
 ### Inventory Admin Pages
 
 | URL                                        | Page                      | Permission                                                                    |
 | ------------------------------------------ | ------------------------- | ----------------------------------------------------------------------------- |
 | `/inventory/admin`                         | Admin Dashboard           | `inventory.manage` **OR** `inventory.check_manage` **OR** `storefront.manage` |
+| `/inventory/admin/quartermaster`           | Quartermaster             | `inventory.manage`                                                            |
 | `/inventory/admin/setup`                   | Inventory Setup           | `inventory.manage`                                                            |
 | `/inventory/admin/items`                   | Manage Items              | `inventory.manage`                                                            |
 | `/inventory/admin/pool`                    | Pool Items                | `inventory.manage`                                                            |
 | `/inventory/admin/categories`              | Categories                | `inventory.manage`                                                            |
 | `/inventory/admin/maintenance`             | Maintenance Records       | `inventory.manage`                                                            |
-| `/inventory/admin/members`                 | Members Inventory         | `inventory.manage`                                                            |
+| `/inventory/admin/members`                 | Member Gear               | `inventory.manage`                                                            |
 | `/inventory/admin/charges`                 | Charges & Fees            | `inventory.manage`                                                            |
 | `/inventory/admin/vendors`                 | Vendors                   | `inventory.manage`                                                            |
 | `/inventory/admin/returns`                 | Return Requests           | `inventory.manage`                                                            |
@@ -829,6 +844,7 @@ section had no scheduling entry at all. That row is gone.
 | `/scheduling/admin/closeout`                                         | Shift Close-Out — the queue    | `scheduling.manage` |
 | `/scheduling/admin/history-import`                                   | Shift History Import           | `scheduling.manage` |
 | `/scheduling/admin/history-import/:importId`                         | Shift History Import — review  | `scheduling.manage` |
+| `/scheduling/admin/signup-reviews`                                   | Imported Sign-ups              | `scheduling.manage` |
 | `/scheduling/admin/reports`                                          | Scheduling Reports             | `scheduling.report` |
 | `/scheduling/admin/platoons`                                         | Platoon Management             | `scheduling.manage` |
 | `/scheduling/admin/positions`                                        | Position Qualification Roster  | `scheduling.manage` |
@@ -850,7 +866,7 @@ section had no scheduling entry at all. That row is gone.
 > `/scheduling/qualifications` and `/scheduling/settings` no longer resolve.
 
 Navigation matches Training and Inventory Administration _(2026-10-25)_:
-seven **area cards** — Overview, Planning, On the Shift, Close-Out & History,
+seven **area tabs** — Overview, Planning, On the Shift, Close-Out & History,
 People & Eligibility, Reports, Settings — above a strip of the chosen area's
 pages and a line naming the open page, with a red **Create Shift** in the
 header (it opens the Create Shift dialog on `/scheduling` via
@@ -1236,12 +1252,13 @@ lot's number or expiration date require `inventory.check_manage` or
 
 ## Elections
 
-| URL                     | Page                        | Permission         |
-| ----------------------- | --------------------------- | ------------------ |
-| `/elections`            | Elections List              | Authenticated      |
-| `/elections/:id/*`      | Election Detail             | Authenticated      |
-| `/elections/settings`   | Election Settings           | `elections.manage` |
-| `/elections/attendance` | Election Meeting Attendance | `elections.manage` |
+| URL                        | Page                        | Permission         |
+| -------------------------- | --------------------------- | ------------------ |
+| `/elections`               | Elections List              | Authenticated      |
+| `/elections/:id/*`         | Election Detail             | Authenticated      |
+| `/elections/settings`      | Election Settings           | `elections.manage` |
+| `/elections/attendance`    | Election Meeting Attendance | `elections.manage` |
+| `/elections/past-meetings` | Confirm Past Meetings       | `meetings.manage`  |
 
 > **Voiding a paper-ballot batch** used to ask for its reason with
 > `window.prompt`, which a browser may suppress — and which silently dropped any
@@ -1273,8 +1290,11 @@ lot's number or expiration date require `inventory.check_manage` or
 > the Chief and President, then the Secretary and, failing both, the members who
 > manage meetings, and the API scopes the queue and answers 404 for a request the
 > viewer may not see. The paths are the backend's `decider_path`, which the
-> deciders' emails link to. The settings live under the attendance dashboard and
-> need `meetings.manage`, the permission the API saves the policy under.
+> deciders' emails link to. The settings need
+> `meetings.manage`, the permission the API saves the policy under.
+> _(2026-12-26)_ They are the **Meeting waivers** page of Events Administration →
+> Settings → Attendance. `/minutes/attendance/waiver-settings` forwards there, or
+> draws the screen itself for an officer without `events.manage`.
 
 ---
 
@@ -1366,9 +1386,9 @@ switched on under Settings → Modules.
 
 ## Compliance Requirements Configuration (2026-03-13)
 
-| URL                           | Page                           | Permission                                   |
-| ----------------------------- | ------------------------------ | -------------------------------------------- |
-| `/training/compliance-config` | Compliance Requirements Config | `compliance.manage`                          |
+| URL                           | Page                           | Permission          |
+| ----------------------------- | ------------------------------ | ------------------- |
+| `/training/compliance-config` | Compliance Requirements Config | `compliance.manage` |
 
 > **This was listed as `/compliance/config`, which is the API path, not a page**
 > _(corrected 2026-08-16)_. `GET`/`PUT /compliance/config` is what the screen
@@ -1507,7 +1527,7 @@ switched on under Settings → Modules.
 | `/finance/approvals/:token`                | Tokenized Approval Landing   | Token-based                                                              |
 
 > **Finance Administration** _(2026-12-22)_. Eleven of these pages are drawn
-> inside one administration header with area cards: `/finance`, Budgets, Budget
+> inside one administration header with area tabs: `/finance`, Budgets, Budget
 > Requests (review), Budget Amendments, Approvals, Dues, Finance Reports and the
 > four settings pages. Paths and permissions are unchanged. It shows for a holder
 > of `finance.view`, `manage`, `approve`, `budget_review` or
@@ -1702,7 +1722,9 @@ A missing or unknown `?tab=` opens Overview.
 > had to be one that means only this. It is seeded to those two positions plus
 > the Communications Officer, and backfilled onto existing installations by
 > `20260825_1900_c4a91b7e2f08` — a registry change alone reaches new
-> departments only (CLAUDE.md pitfall 23).
+> departments only (CLAUDE.md pitfall 23). Since 2026-12-23 the Chief and the
+> President hold it too, so that they can assign those positions; both already
+> reached the page through `members.manage`.
 >
 > That backfill rewrites a stored position **only when its permission set still
 > equals the pre-change default**, not merely when `is_system` is true:

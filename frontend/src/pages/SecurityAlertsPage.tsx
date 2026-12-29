@@ -29,9 +29,11 @@ import { useTimezone } from '../hooks/useTimezone';
 import { formatDateTime, formatNumber } from '../utils/dateFormatting';
 import { getErrorMessage } from '../utils/errorHandling';
 import { EmptyState, PromptDialog } from '../components/ux';
-import { useTablist } from '../hooks/useTablist';
-import { StatGrid } from '../components/ux/StatGrid';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
+import type { AdminStat } from '../components/admin/AdminStatLine';
+import AdminPageTabs from '../components/admin/AdminPageTabs';
+import type { AdminHubCardTab } from '../components/admin/AdminHubCardTabs';
+import { adminTabPanelProps } from '../components/admin/adminTabPanel';
 
 type Tab = 'alerts' | 'exports';
 
@@ -112,8 +114,17 @@ const describeDetail = (value: unknown): string => {
   return JSON.stringify(value);
 };
 
+const TABS: AdminHubCardTab<Tab>[] = [
+  {
+    id: 'alerts',
+    label: 'Alerts',
+    description: 'What the monitor flagged, to acknowledge and resolve',
+    icon: BellRing,
+  },
+  { id: 'exports', label: 'Data exports', description: 'Who exported what, and when', icon: Download },
+];
+
 const SecurityAlertsPage: React.FC = () => {
-  const tablist = useTablist();
   const tz = useTimezone();
   const { checkPermission } = useAuthStore();
   const canAct = checkPermission('audit.export');
@@ -215,29 +226,20 @@ const SecurityAlertsPage: React.FC = () => {
     }
   };
 
-  const tabButton = (value: Tab, label: string, icon: React.ReactNode) => (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={tab === value}
-      onClick={() => setTab(value)}
-      className={`inline-flex min-h-11 items-center gap-1.5 border-b-2 px-4 text-sm font-medium ${
-        tab === value
-          ? 'text-theme-text-primary border-red-700'
-          : 'text-theme-text-secondary hover:text-theme-text-primary border-transparent'
-      }`}
-    >
-      {icon}
-      {label}
-    </button>
-  );
+  const stats: AdminStat[] = [
+    { key: 'open', label: 'Open', value: counts?.open ?? '—' },
+    { key: 'unacknowledged', label: 'Unacknowledged', value: counts?.unacknowledged ?? '—' },
+    { key: 'acknowledged', label: 'Acknowledged', value: counts?.acknowledged ?? '—' },
+    { key: 'resolved', label: 'Resolved', value: counts?.resolved ?? '—' },
+  ];
 
   return (
     <div className="mx-auto min-h-screen max-w-7xl p-4 sm:p-6">
       <AdminPageHeader
         title="Security Alerts"
         description="What the security monitor has flagged for your department, and every data export it recorded."
-        className="mb-6"
+        stats={stats}
+        className="mb-3"
         actions={
           <button
             type="button"
@@ -251,262 +253,244 @@ const SecurityAlertsPage: React.FC = () => {
         }
       />
 
-      <StatGrid columns={4} className="mb-6">
-        <div className="card p-4">
-          <p className="text-theme-text-muted text-xs font-medium uppercase">Open</p>
-          <p className="text-theme-text-primary mt-1 text-2xl font-bold sm:text-3xl">{counts?.open ?? '—'}</p>
-        </div>
-        <div className="card p-4">
-          <p className="text-theme-text-muted text-xs font-medium uppercase">
-            {/* A soft hyphen: two tiles share a 320px phone and the word is
-                wider than its tile. `hyphens: auto` needs a dictionary the
-                browser may not have; this break point is always there. */}
-            {'Unacknow\u00ADledged'}
-          </p>
-          <p className="text-theme-text-primary mt-1 text-2xl font-bold sm:text-3xl">{counts?.unacknowledged ?? '—'}</p>
-        </div>
-        <div className="card p-4">
-          <p className="text-theme-text-muted text-xs font-medium uppercase">Acknowledged</p>
-          <p className="text-theme-text-primary mt-1 text-2xl font-bold sm:text-3xl">{counts?.acknowledged ?? '—'}</p>
-        </div>
-        <div className="card p-4">
-          <p className="text-theme-text-muted text-xs font-medium uppercase">Resolved</p>
-          <p className="text-theme-text-primary mt-1 text-2xl font-bold sm:text-3xl">{counts?.resolved ?? '—'}</p>
-        </div>
-      </StatGrid>
+      <AdminPageTabs<Tab>
+        tabs={TABS}
+        activeTab={tab}
+        onTabChange={setTab}
+        label="Security monitoring views"
+        idPrefix="security"
+        className="mb-4"
+      />
 
-      <div className="tab-scroll mb-4" role="tablist" {...tablist} aria-label="Security monitoring views">
-        {tabButton('alerts', 'Alerts', <BellRing className="h-4 w-4" aria-hidden="true" />)}
-        {tabButton('exports', 'Data exports', <Download className="h-4 w-4" aria-hidden="true" />)}
-      </div>
-
-      {tab === 'alerts' && (
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <label htmlFor="alert-state" className="text-theme-text-secondary text-sm font-medium">
-            Show
-          </label>
-          <select
-            id="alert-state"
-            value={state}
-            onChange={(e) => setState(e.target.value as SecurityAlertState)}
-            className="form-input w-auto text-sm"
-          >
-            {STATE_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-          {!canAct && (
-            <p className="text-theme-text-muted text-sm">
-              Acknowledging and resolving alerts needs the audit export permission.
-            </p>
-          )}
-        </div>
-      )}
-
-      {error ? (
-        <div role="alert" className="alert-danger flex flex-wrap items-center justify-between gap-3 text-sm">
-          <p className="min-w-0">{error}</p>
-          <button type="button" onClick={() => void reload()} className="btn-secondary btn-md text-sm">
-            Try again
-          </button>
-        </div>
-      ) : loading && (tab === 'alerts' ? alerts.length === 0 : exportsList.length === 0) ? (
-        <div className="card text-theme-text-muted p-12 text-center">Loading…</div>
-      ) : tab === 'alerts' ? (
-        alerts.length === 0 ? (
-          <div className="card">
-            <EmptyState
-              icon={CheckCircle2}
-              title={state === 'resolved' ? 'No resolved alerts' : 'Nothing waiting'}
-              description={
-                state === 'resolved'
-                  ? 'Alerts appear here once an officer resolves them.'
-                  : 'The security monitor has no alerts in this state for your department.'
-              }
-            />
-          </div>
-        ) : (
-          <>
-            {counts && alerts.length < counts[state] && (
-              <p className="text-theme-text-secondary mb-3 text-sm">
-                Showing the newest {formatNumber(alerts.length)} of {formatNumber(counts[state])}{' '}
-                {(STATE_OPTIONS.find((o) => o.value === state)?.label ?? state).toLowerCase()} alerts.
+      <div {...adminTabPanelProps('security', tab)}>
+        {tab === 'alerts' && (
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <label htmlFor="alert-state" className="text-theme-text-secondary text-sm font-medium">
+              Show
+            </label>
+            <select
+              id="alert-state"
+              value={state}
+              onChange={(e) => setState(e.target.value as SecurityAlertState)}
+              className="form-input w-auto text-sm"
+            >
+              {STATE_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            {!canAct && (
+              <p className="text-theme-text-muted text-sm">
+                Acknowledging and resolving alerts needs the audit export permission.
               </p>
             )}
-            <ul className="space-y-3" aria-label="Security alerts">
-              {alerts.map((alert) => {
-                const details = Object.entries(alert.details ?? {}).filter(([key]) => !HIDDEN_DETAILS.has(key));
-                const occurrences = Number(alert.details?.occurrences ?? 1);
-                const lastSeen = alert.details?.last_seen_at;
-                const busy = busyId === alert.id;
-                return (
-                  <li key={alert.id} className="card p-4">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-theme-text-primary font-semibold">
-                          {ALERT_TYPE_LABEL[alert.alert_type] ?? alert.alert_type}
-                        </p>
-                        <p className="text-theme-text-secondary mt-1 text-sm break-words">{alert.description}</p>
-                      </div>
-                      <span
-                        className={`text-theme-text-primary inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium uppercase ${
-                          THREAT_BADGE[alert.threat_level] ?? THREAT_BADGE.low
-                        }`}
-                      >
-                        {alert.threat_level}
-                      </span>
-                    </div>
-                    <dl className="text-theme-text-secondary mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                      <div>
-                        <dt className="inline font-medium">Detected: </dt>
-                        <dd className="inline">{alert.timestamp ? formatDateTime(alert.timestamp, tz) : '—'}</dd>
-                      </div>
-                      <div>
-                        <dt className="inline font-medium">
-                          {alert.alert_type === 'session_hijack' ? 'Address in question: ' : 'Source IP: '}
-                        </dt>
-                        <dd className="inline font-mono">{alert.source_ip || '—'}</dd>
-                      </div>
-                      {occurrences > 1 && (
-                        <div>
-                          <dt className="inline font-medium">Seen: </dt>
-                          <dd className="inline">
-                            {formatNumber(occurrences)} times
-                            {typeof lastSeen === 'string' ? `, last on ${formatDateTime(lastSeen, tz)}` : ''}
-                          </dd>
-                        </div>
-                      )}
-                      {alert.username && (
-                        <div>
-                          <dt className="inline font-medium">Member: </dt>
-                          <dd className="inline break-all">{alert.username}</dd>
-                        </div>
-                      )}
-                      {details.map(([key, value]) => (
-                        <div key={key}>
-                          <dt className="inline font-medium">{detailLabel(alert.alert_type, key)}: </dt>
-                          <dd className="inline wrap-anywhere">{describeDetail(value)}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                    {(alert.acknowledged || alert.resolved) && (
-                      <div className="text-theme-text-secondary mt-3 space-y-1 border-t pt-3 text-sm">
-                        {alert.acknowledged && (
-                          <p>
-                            Acknowledged by {alert.acknowledged_by || 'unknown'}
-                            {alert.acknowledged_at ? ` on ${formatDateTime(alert.acknowledged_at, tz)}` : ''}
+          </div>
+        )}
+
+        {error ? (
+          <div role="alert" className="alert-danger flex flex-wrap items-center justify-between gap-3 text-sm">
+            <p className="min-w-0">{error}</p>
+            <button type="button" onClick={() => void reload()} className="btn-secondary btn-md text-sm">
+              Try again
+            </button>
+          </div>
+        ) : loading && (tab === 'alerts' ? alerts.length === 0 : exportsList.length === 0) ? (
+          <div className="card text-theme-text-muted p-12 text-center">Loading…</div>
+        ) : tab === 'alerts' ? (
+          alerts.length === 0 ? (
+            <div className="card">
+              <EmptyState
+                icon={CheckCircle2}
+                title={state === 'resolved' ? 'No resolved alerts' : 'Nothing waiting'}
+                description={
+                  state === 'resolved'
+                    ? 'Alerts appear here once an officer resolves them.'
+                    : 'The security monitor has no alerts in this state for your department.'
+                }
+              />
+            </div>
+          ) : (
+            <>
+              {counts && alerts.length < counts[state] && (
+                <p className="text-theme-text-secondary mb-3 text-sm">
+                  Showing the newest {formatNumber(alerts.length)} of {formatNumber(counts[state])}{' '}
+                  {(STATE_OPTIONS.find((o) => o.value === state)?.label ?? state).toLowerCase()} alerts.
+                </p>
+              )}
+              <ul className="space-y-3" aria-label="Security alerts">
+                {alerts.map((alert) => {
+                  const details = Object.entries(alert.details ?? {}).filter(([key]) => !HIDDEN_DETAILS.has(key));
+                  const occurrences = Number(alert.details?.occurrences ?? 1);
+                  const lastSeen = alert.details?.last_seen_at;
+                  const busy = busyId === alert.id;
+                  return (
+                    <li key={alert.id} className="card p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-theme-text-primary font-semibold">
+                            {ALERT_TYPE_LABEL[alert.alert_type] ?? alert.alert_type}
                           </p>
-                        )}
-                        {alert.resolved && (
-                          <p>
-                            Resolved by {alert.resolved_by || 'unknown'}
-                            {alert.resolved_at ? ` on ${formatDateTime(alert.resolved_at, tz)}` : ''}
-                            {alert.resolution_note ? ` — ${alert.resolution_note}` : ''}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                    {canAct && !alert.resolved && (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {!alert.acknowledged && (
-                          <button
-                            type="button"
-                            className="btn-secondary btn-md text-sm"
-                            disabled={busy}
-                            onClick={() => void acknowledge(alert)}
-                          >
-                            Acknowledge
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="btn-primary text-sm"
-                          disabled={busy}
-                          onClick={() => {
-                            setResolvingGroup(false);
-                            setResolving(alert);
-                          }}
+                          <p className="text-theme-text-secondary mt-1 text-sm break-words">{alert.description}</p>
+                        </div>
+                        <span
+                          className={`text-theme-text-primary inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium uppercase ${
+                            THREAT_BADGE[alert.threat_level] ?? THREAT_BADGE.low
+                          }`}
                         >
-                          Resolve
-                        </button>
-                        {alert.related_open > 1 && (
+                          {alert.threat_level}
+                        </span>
+                      </div>
+                      <dl className="text-theme-text-secondary mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                        <div>
+                          <dt className="inline font-medium">Detected: </dt>
+                          <dd className="inline">{alert.timestamp ? formatDateTime(alert.timestamp, tz) : '—'}</dd>
+                        </div>
+                        <div>
+                          <dt className="inline font-medium">
+                            {alert.alert_type === 'session_hijack' ? 'Address in question: ' : 'Source IP: '}
+                          </dt>
+                          <dd className="inline font-mono">{alert.source_ip || '—'}</dd>
+                        </div>
+                        {occurrences > 1 && (
+                          <div>
+                            <dt className="inline font-medium">Seen: </dt>
+                            <dd className="inline">
+                              {formatNumber(occurrences)} times
+                              {typeof lastSeen === 'string' ? `, last on ${formatDateTime(lastSeen, tz)}` : ''}
+                            </dd>
+                          </div>
+                        )}
+                        {alert.username && (
+                          <div>
+                            <dt className="inline font-medium">Member: </dt>
+                            <dd className="inline break-all">{alert.username}</dd>
+                          </div>
+                        )}
+                        {details.map(([key, value]) => (
+                          <div key={key}>
+                            <dt className="inline font-medium">{detailLabel(alert.alert_type, key)}: </dt>
+                            <dd className="inline wrap-anywhere">{describeDetail(value)}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      {(alert.acknowledged || alert.resolved) && (
+                        <div className="text-theme-text-secondary mt-3 space-y-1 border-t pt-3 text-sm">
+                          {alert.acknowledged && (
+                            <p>
+                              Acknowledged by {alert.acknowledged_by || 'unknown'}
+                              {alert.acknowledged_at ? ` on ${formatDateTime(alert.acknowledged_at, tz)}` : ''}
+                            </p>
+                          )}
+                          {alert.resolved && (
+                            <p>
+                              Resolved by {alert.resolved_by || 'unknown'}
+                              {alert.resolved_at ? ` on ${formatDateTime(alert.resolved_at, tz)}` : ''}
+                              {alert.resolution_note ? ` — ${alert.resolution_note}` : ''}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                      {canAct && !alert.resolved && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {!alert.acknowledged && (
+                            <button
+                              type="button"
+                              className="btn-secondary btn-md text-sm"
+                              disabled={busy}
+                              onClick={() => void acknowledge(alert)}
+                            >
+                              Acknowledge
+                            </button>
+                          )}
                           <button
                             type="button"
-                            className="btn-secondary btn-md text-sm"
+                            className="btn-primary text-sm"
                             disabled={busy}
                             onClick={() => {
-                              setResolvingGroup(true);
+                              setResolvingGroup(false);
                               setResolving(alert);
                             }}
                           >
-                            Resolve all {formatNumber(alert.related_open)} from this incident
+                            Resolve
                           </button>
-                        )}
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        )
-      ) : exportsList.length === 0 ? (
-        <div className="card">
-          <EmptyState
-            icon={Download}
-            title="No exports recorded"
-            description="Every completed data export by a member of your department is listed here."
-          />
-        </div>
-      ) : (
-        <div className="card overflow-x-auto">
-          <table className="rwd-table w-full">
-            <thead className="bg-theme-surface-secondary text-theme-text-muted text-left text-xs font-medium uppercase">
-              <tr>
-                <th scope="col" className="px-4 py-3">
-                  When
-                </th>
-                <th scope="col" className="px-4 py-3">
-                  Member
-                </th>
-                <th scope="col" className="px-4 py-3">
-                  Export
-                </th>
-                <th scope="col" className="px-4 py-3">
-                  Size
-                </th>
-                <th scope="col" className="px-4 py-3">
-                  IP
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-theme-surface-border divide-y">
-              {exportsList.map((row) => (
-                <tr key={row.id}>
-                  <td data-label="When" className="text-theme-text-secondary px-4 py-3 text-sm whitespace-nowrap">
-                    {row.timestamp ? formatDateTime(row.timestamp, tz) : '—'}
-                  </td>
-                  <td data-label="Member" className="text-theme-text-primary px-4 py-3 text-sm">
-                    {row.username || '—'}
-                  </td>
-                  <td data-label="Export" className="text-theme-text-secondary px-4 py-3 font-mono text-xs break-all">
-                    {row.method ? `${row.method} ` : ''}
-                    {row.endpoint || '—'}
-                  </td>
-                  <td data-label="Size" className="text-theme-text-secondary px-4 py-3 text-sm whitespace-nowrap">
-                    {formatBytes(row.bytes)}
-                  </td>
-                  <td data-label="IP" className="text-theme-text-muted px-4 py-3 font-mono text-sm">
-                    {row.ip_address || '—'}
-                  </td>
+                          {alert.related_open > 1 && (
+                            <button
+                              type="button"
+                              className="btn-secondary btn-md text-sm"
+                              disabled={busy}
+                              onClick={() => {
+                                setResolvingGroup(true);
+                                setResolving(alert);
+                              }}
+                            >
+                              Resolve all {formatNumber(alert.related_open)} from this incident
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )
+        ) : exportsList.length === 0 ? (
+          <div className="card">
+            <EmptyState
+              icon={Download}
+              title="No exports recorded"
+              description="Every completed data export by a member of your department is listed here."
+            />
+          </div>
+        ) : (
+          <div className="card overflow-x-auto">
+            <table className="rwd-table w-full">
+              <thead className="bg-theme-surface-secondary text-theme-text-muted text-left text-xs font-medium uppercase">
+                <tr>
+                  <th scope="col" className="px-4 py-3">
+                    When
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Member
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Export
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Size
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    IP
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody className="divide-theme-surface-border divide-y">
+                {exportsList.map((row) => (
+                  <tr key={row.id}>
+                    <td data-label="When" className="text-theme-text-secondary px-4 py-3 text-sm whitespace-nowrap">
+                      {row.timestamp ? formatDateTime(row.timestamp, tz) : '—'}
+                    </td>
+                    <td data-label="Member" className="text-theme-text-primary px-4 py-3 text-sm">
+                      {row.username || '—'}
+                    </td>
+                    <td data-label="Export" className="text-theme-text-secondary px-4 py-3 font-mono text-xs break-all">
+                      {row.method ? `${row.method} ` : ''}
+                      {row.endpoint || '—'}
+                    </td>
+                    <td data-label="Size" className="text-theme-text-secondary px-4 py-3 text-sm whitespace-nowrap">
+                      {formatBytes(row.bytes)}
+                    </td>
+                    <td data-label="IP" className="text-theme-text-muted px-4 py-3 font-mono text-sm">
+                      {row.ip_address || '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       <PromptDialog
         isOpen={resolving !== null}

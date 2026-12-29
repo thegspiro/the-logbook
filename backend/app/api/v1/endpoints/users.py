@@ -22,6 +22,7 @@ from fastapi import (
     UploadFile,
     status,
 )
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from loguru import logger
 from pydantic import EmailStr, TypeAdapter, ValidationError
@@ -166,8 +167,23 @@ from app.utils.membership import (
     is_administrative,
     split_membership_type,
 )
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.phone_numbers import validate_contact_phone, validate_member_phone
 from app.utils.security_notifications import notify_security_event
+
+
+def _refused_field(field: str, error: ValueError) -> RequestValidationError:
+    """A 422 on one field, in the shape of any other validation failure, so the
+    form flags it and saves the rest."""
+    return RequestValidationError(
+        [
+            {
+                "loc": ("body", field),
+                "msg": safe_error_detail(error),
+                "type": "value_error",
+            }
+        ]
+    )
 
 
 def _request_origin(request: Request) -> dict[str, Optional[str]]:
@@ -1400,19 +1416,15 @@ async def _enforce_rank_grant_ceiling(
     """
     if not rank:
         return
-    caller_perms = _collect_user_permissions(current_user)
-    for perm in await rank_permissions_for(db, str(current_user.organization_id), rank):
-        if not _has_permission(perm, caller_perms):
-            await report_privilege_escalation_attempt(
-                db, str(current_user.id), f"rank:{rank}", ip_address
-            )
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=(
-                    "You cannot assign a rank that grants permissions "
-                    "beyond your own."
-                ),
-            )
+    granted = await rank_permissions_for(db, str(current_user.organization_id), rank)
+    if not within_grant_ceiling(granted, _collect_user_permissions(current_user)):
+        await report_privilege_escalation_attempt(
+            db, str(current_user.id), f"rank:{rank}", ip_address
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You cannot assign a rank that grants permissions beyond your own.",
+        )
 
 
 async def _accepted_member_status_or_400(
@@ -2444,9 +2456,7 @@ async def update_user_profile(
                 exclude_user_id=str(user_id),
             )
         except ValueError as e:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
-            ) from e
+            raise _refused_field("membership_number", e) from e
 
     # Eligibility and assignment fields are restricted to leadership,
     # the secretary, or the membership coordinator — including on a member's
@@ -2592,10 +2602,7 @@ async def update_user_profile(
                     user, update_data["hire_date"]
                 )
             except ValueError as e:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=safe_error_detail(e),
-                ) from e
+                raise _refused_field("hire_date", e) from e
 
     # A directory account's first password is mailed to `personal_email`, and
     # a retry resends a fresh one there while `credentials_sent` is false. The
@@ -2829,6 +2836,12 @@ async def delete_user(
             detail="You cannot delete your own account",
         )
 
+    if hard:
+        # Before the member, whose imported sign-ups and hours go with them:
+        # matching reads those first and the member after.
+        await lock_organization_scope(
+            db, str(current_user.organization_id), SIGNUP_MATCHING
+        )
     # For hard delete, include soft-deleted users too
     query = (
         select(User)

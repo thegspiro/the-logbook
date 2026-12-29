@@ -863,13 +863,7 @@ export const EventsPage: React.FC = () => {
     const sampleRow =
       'Monthly Business Meeting,business_meeting,2026-04-01 18:00,2026-04-01 20:00,Station 1,Regular monthly meeting,true';
     const csv = `${headers}\n${sampleRow}`;
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'events-import-template.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(csv, 'events-import-template.csv');
   }, []);
 
   const handleImportCSV = useCallback(async () => {

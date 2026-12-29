@@ -8,7 +8,7 @@ approval chains, and export operations.
 
 from datetime import date, datetime, timezone
 from decimal import Decimal
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
 from pydantic import (
     BaseModel,
@@ -418,6 +418,8 @@ class BudgetResponse(UTCResponseBase):
     category_name: Optional[str] = None
     fiscal_year_name: Optional[str] = None
     fiscal_year_status: Optional[str] = None
+    # Closed is not locked: a closing year still takes amendments.
+    fiscal_year_locked: bool = False
     station_id: Optional[str] = None
     station_name: Optional[str] = None
     # The line's own owner; None when it has none (and may inherit).
@@ -939,7 +941,7 @@ class ApprovalChainStepCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=200)
     step_type: str = "approval"
     approver_type: Optional[str] = None
-    approver_value: Optional[str] = None
+    approver_value: Optional[str] = Field(None, max_length=500)
     notification_emails: Optional[list[str]] = None
     email_template_id: Optional[str] = None
     allow_self_approval: bool = False
@@ -973,7 +975,7 @@ class ApprovalChainStepUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=200)
     step_type: Optional[str] = None
     approver_type: Optional[str] = None
-    approver_value: Optional[str] = None
+    approver_value: Optional[str] = Field(None, max_length=500)
     notification_emails: Optional[list[str]] = None
     email_template_id: Optional[str] = None
     allow_self_approval: Optional[bool] = None
@@ -1132,6 +1134,10 @@ class ApprovalStepRecordResponse(UTCResponseBase):
     assignee_label: Optional[str] = None
     can_act: bool = False
     requires_override: bool = False
+    # Why approving would refuse the viewer on separation of duties (their
+    # own request, or a cash advance they raised for a member); Deny is still
+    # theirs. FinanceService.approve_refusal.
+    approve_refusal: Optional[str] = None
 
 
 class ApprovalActionRequest(BaseModel):
@@ -1177,6 +1183,10 @@ class PendingApprovalResponse(UTCResponseBase):
     # may act only by giving an override reason.
     can_act: bool = False
     requires_override: bool = False
+    # The caller's own request, or a cash advance they raised. Listed only for
+    # an approvals admin whose emailed step can be re-sent; both flags above
+    # are then false, since they may not decide it.
+    is_own_request: bool = False
     # Expense reports: lines submitted after the substantiation deadline. An
     # approval must acknowledge them (acknowledgeLateSubstantiation).
     late_line_count: int = 0
@@ -1453,7 +1463,9 @@ class FundOptionResponse(BaseModel):
     campaign_id: str
     name: str
     purpose: Optional[str] = None
-    available: Decimal
+    # None for a viewer who may not read the fund's figures
+    # (``viewer_sees_fund_figures``); the form asks ``shortfall-check`` instead.
+    available: Optional[Decimal] = None
 
 
 class GrantChargeLineOptionResponse(BaseModel):
@@ -1478,7 +1490,8 @@ class GrantChargeOptionResponse(BaseModel):
 
 
 class ShortfallCheckRequest(BaseModel):
-    """The amount a request form is about to charge a grant line"""
+    """The amount a request form is about to charge a grant line or a
+    restricted fund"""
 
     model_config = _REQUEST_CONFIG
 
@@ -1486,8 +1499,8 @@ class ShortfallCheckRequest(BaseModel):
 
 
 class ShortfallCheckResponse(BaseModel):
-    """Whether the amount is more than the grant line has left. A bare flag:
-    a requester holds no grant permission, so no figure is sent."""
+    """Whether the amount is more than the grant line or fund has left. A
+    bare flag: a requester reads neither balance, so no figure is sent."""
 
     model_config = _RESPONSE_CONFIG
 
@@ -1963,6 +1976,8 @@ class CoverApprovalResponse(UTCResponseBase):
     # grant/cover split, which would tell the owner what the grant has left.
     entity_title: Optional[str] = None
     entity_number: Optional[str] = None
+    # Null for a viewer without a grant-figure permission: the amount less the
+    # cover share the owner's line later shows is what the grant had left.
     entity_amount: Optional[Decimal] = None
     requester_name: Optional[str] = None
 
@@ -1989,7 +2004,7 @@ class PurchaseRequestCreate(BaseModel):
     _check_cover = field_validator("cover_budget_id")(_cover_needs_grant_line)
     title: str = Field(..., min_length=1, max_length=300)
     description: Optional[str] = None
-    vendor: Optional[str] = None
+    vendor: Optional[str] = Field(None, max_length=300)
     estimated_amount: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
     priority: str = "medium"
     notes: Optional[str] = None
@@ -2004,6 +2019,9 @@ class PurchaseRequestUpdate(BaseModel):
 
     _check_priority = field_validator("priority")(_enum_check(_PRIORITIES, "priority"))
 
+    # The edit form sends the year it shows; update_purchase_request checks
+    # it is this department's and open, and that a cover line still fits.
+    fiscal_year_id: Optional[str] = None
     budget_id: Optional[str] = None
     # A restricted fund (a fundraising campaign marked restricted) this
     # payment spends; app/services/restricted_funds.py.
@@ -2018,7 +2036,7 @@ class PurchaseRequestUpdate(BaseModel):
     _check_cover = field_validator("cover_budget_id")(_cover_beside_no_other_target)
     title: Optional[str] = Field(None, min_length=1, max_length=300)
     description: Optional[str] = None
-    vendor: Optional[str] = None
+    vendor: Optional[str] = Field(None, max_length=300)
     estimated_amount: Optional[Decimal] = Field(
         None, gt=0, max_digits=12, decimal_places=2
     )
@@ -2027,7 +2045,7 @@ class PurchaseRequestUpdate(BaseModel):
     )
     priority: Optional[str] = None
     notes: Optional[str] = None
-    receipt_url: Optional[str] = None
+    receipt_url: Optional[str] = Field(None, max_length=500)
     apparatus_id: Optional[str] = None
     facility_id: Optional[str] = None
 
@@ -2062,8 +2080,11 @@ class PurchaseRequestResponse(UTCResponseBase):
     grant_line_name: Optional[str] = None
     # How far this payment would take its restricted funds past what they
     # have left, while it is not yet approved; null when it fits or charges
-    # no fund (detail responses).
+    # no fund (detail responses), and for a viewer who may not read a fund's
+    # figures, who reads ``fund_overspent`` alone.
     fund_shortfall: Optional[Decimal] = None
+    # Whether there is a shortfall, for every viewer (detail responses).
+    fund_overspent: bool = False
     # Grant overspend warnings while it is undecided or awaiting payment, and
     # after a payment writes the spend; never a refusal (GF-7,
     # app/services/grant_charges.py). Empty when it fits or charges no grant.
@@ -2080,7 +2101,10 @@ class PurchaseRequestResponse(UTCResponseBase):
     title: str
     description: Optional[str] = None
     vendor: Optional[str] = None
-    estimated_amount: Decimal
+    # Every amount is null, with ``amounts_withheld``, for a reader who sees
+    # the request only as its cover line's owner (detail responses;
+    # FinanceService.reads_only_as_cover_owner).
+    estimated_amount: Optional[Decimal] = None
     actual_amount: Optional[Decimal] = None
     # The amount approved before a payment more than 10% over it sent the
     # request back for approval at estimated_amount.
@@ -2100,6 +2124,9 @@ class PurchaseRequestResponse(UTCResponseBase):
     first_approved_by: Optional[str] = None
     first_approved_at: Optional[datetime] = None
     awaiting_second_approval: bool = False
+    # Detail responses: why approving would refuse the viewer on separation
+    # of duties, or null (FinanceService.approve_refusal).
+    approve_refusal: Optional[str] = None
     denial_reason: Optional[str] = None
     ordered_at: Optional[datetime] = None
     received_at: Optional[datetime] = None
@@ -2119,6 +2146,7 @@ class PurchaseRequestResponse(UTCResponseBase):
     created_at: datetime
     updated_at: datetime
     approval_steps: list[ApprovalStepRecordResponse] = []
+    amounts_withheld: bool = False
 
     # A link stored before input validation existed is withheld unless it is
     # HTTP(S), rather than handed to an href.
@@ -2136,7 +2164,11 @@ class PurchaseRequestResponse(UTCResponseBase):
     def _set_paid_difference(self):
         # Only a paid request's actual amount is what was paid: a draft's edit
         # form can also set the column, and that is nobody's payment.
-        if self.status == "paid" and self.actual_amount is not None:
+        if (
+            self.status == "paid"
+            and self.actual_amount is not None
+            and self.estimated_amount is not None
+        ):
             self.paid_difference = self.actual_amount - self.estimated_amount
         return self
 
@@ -2215,8 +2247,8 @@ class ExpenseLineItemCreate(BaseModel):
     # "Data truncated for column 'expense_type'" — surfaced to the client as a
     # bare 500 with nothing pointing at the offending field.
     expense_type: ExpenseType = ExpenseType.GENERAL
-    receipt_url: Optional[str] = None
-    merchant: Optional[str] = None
+    receipt_url: Optional[str] = Field(None, max_length=500)
+    merchant: Optional[str] = Field(None, max_length=300)
     # A mileage line's trips, in place of an uploaded log.
     mileage_trips: Optional[list[MileageTrip]] = Field(None, max_length=100)
 
@@ -2399,6 +2431,9 @@ class ExpenseReportResponse(UTCResponseBase):
     first_approved_by: Optional[str] = None
     first_approved_at: Optional[datetime] = None
     awaiting_second_approval: bool = False
+    # Detail responses: why approving would refuse the viewer on separation
+    # of duties, or null (FinanceService.approve_refusal).
+    approve_refusal: Optional[str] = None
     denial_reason: Optional[str] = None
     paid_at: Optional[datetime] = None
     payment_method: Optional[str] = None
@@ -2424,8 +2459,11 @@ class ExpenseReportResponse(UTCResponseBase):
     budget_committed_at: Optional[datetime] = None
     # How far this payment would take its restricted funds past what they
     # have left, while it is not yet approved; null when it fits or charges
-    # no fund (detail responses).
+    # no fund (detail responses), and for a viewer who may not read a fund's
+    # figures, who reads ``fund_overspent`` alone.
     fund_shortfall: Optional[Decimal] = None
+    # Whether there is a shortfall, for every viewer (detail responses).
+    fund_overspent: bool = False
     # Grant overspend warnings while it is undecided or awaiting payment, and
     # after a payment writes the spend; never a refusal (GF-7,
     # app/services/grant_charges.py). Empty when it fits or charges no grant.
@@ -2486,7 +2524,7 @@ class CheckRequestCreate(BaseModel):
     payee_name: str = Field(..., min_length=1, max_length=300)
     payee_address: Optional[str] = None
     amount: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
-    memo: Optional[str] = None
+    memo: Optional[str] = Field(None, max_length=500)
     purpose: Optional[str] = None
     notes: Optional[str] = None
 
@@ -2511,10 +2549,10 @@ class CheckRequestUpdate(BaseModel):
     payee_name: Optional[str] = Field(None, min_length=1, max_length=300)
     payee_address: Optional[str] = None
     amount: Optional[Decimal] = Field(None, gt=0, max_digits=12, decimal_places=2)
-    memo: Optional[str] = None
+    memo: Optional[str] = Field(None, max_length=500)
     purpose: Optional[str] = None
     notes: Optional[str] = None
-    check_number: Optional[str] = None
+    check_number: Optional[str] = Field(None, max_length=50)
     check_date: Optional[UTCDateTime] = None
 
 
@@ -2544,8 +2582,11 @@ class CheckRequestResponse(UTCResponseBase):
     grant_line_name: Optional[str] = None
     # How far this payment would take its restricted funds past what they
     # have left, while it is not yet approved; null when it fits or charges
-    # no fund (detail responses).
+    # no fund (detail responses), and for a viewer who may not read a fund's
+    # figures, who reads ``fund_overspent`` alone.
     fund_shortfall: Optional[Decimal] = None
+    # Whether there is a shortfall, for every viewer (detail responses).
+    fund_overspent: bool = False
     # Grant overspend warnings while it is undecided or awaiting payment, and
     # after a payment writes the spend; never a refusal (GF-7,
     # app/services/grant_charges.py). Empty when it fits or charges no grant.
@@ -2562,9 +2603,21 @@ class CheckRequestResponse(UTCResponseBase):
     # The finance officer who raised this advance on behalf of the member in
     # requested_by; null when the member raised it.
     raised_by: Optional[str] = None
+    # Detail responses, for an advance raised on a member's behalf: the
+    # officer's and the member's names, for "Raised by ... for ...".
+    raised_by_name: Optional[str] = None
+    advance_holder_name: Optional[str] = None
+    # Detail responses: whether the viewer may issue the check now -- holds
+    # finance.manage, it is approved, and FinanceService.assert_may_issue (the
+    # requester and raiser rule issue_check enforces) does not refuse them.
+    # The receipt rule is reported separately, as receipt_required.
+    can_issue: bool = False
     payee_name: str
     payee_address: Optional[str] = None
-    amount: Decimal
+    # Null, with ``amounts_withheld``, for a reader who sees the request only
+    # as its cover line's owner (detail responses;
+    # FinanceService.reads_only_as_cover_owner).
+    amount: Optional[Decimal] = None
     memo: Optional[str] = None
     purpose: Optional[str] = None
     status: str
@@ -2576,6 +2629,9 @@ class CheckRequestResponse(UTCResponseBase):
     first_approved_by: Optional[str] = None
     first_approved_at: Optional[datetime] = None
     awaiting_second_approval: bool = False
+    # Detail responses: why approving would refuse the viewer on separation
+    # of duties, or null (FinanceService.approve_refusal).
+    approve_refusal: Optional[str] = None
     denial_reason: Optional[str] = None
     check_number: Optional[str] = None
     check_date: Optional[datetime] = None
@@ -2597,6 +2653,7 @@ class CheckRequestResponse(UTCResponseBase):
     created_at: datetime
     updated_at: datetime
     approval_steps: list[ApprovalStepRecordResponse] = []
+    amounts_withheld: bool = False
 
     @model_validator(mode="after")
     def _set_receipt_fields(self):
@@ -2725,6 +2782,35 @@ class DuesScheduleResponse(UTCResponseBase):
     updated_at: datetime
 
 
+class DuesPeriodResponse(UTCResponseBase):
+    """A period a dues schedule can bill now"""
+
+    model_config = _RESPONSE_CONFIG
+
+    key: str
+    label: str
+    due_date: datetime
+    members_billed: int
+    # The one the billing dialog opens on.
+    suggested: bool
+
+
+class GenerateDuesRequest(BaseModel):
+    """Which period to bill; the last one billed, or the first, when omitted"""
+
+    model_config = _REQUEST_CONFIG
+
+    period: Optional[str] = Field(None, max_length=10)
+
+
+class GenerateDuesResponse(BaseModel):
+    model_config = _RESPONSE_CONFIG
+
+    generated: int
+    # How many of those start exempt, carried over from the period before.
+    exempt: int
+
+
 class MemberDuesResponse(UTCResponseBase):
     """Member dues response"""
 
@@ -2734,6 +2820,7 @@ class MemberDuesResponse(UTCResponseBase):
     organization_id: str
     dues_schedule_id: str
     user_id: str
+    billing_period: str
     amount_due: Decimal
     amount_paid: Decimal
     status: str
@@ -2771,6 +2858,11 @@ class DuesPaymentResponse(UTCResponseBase):
     # Who recorded it, by name (owner decision 2026-11-01); null when their
     # account is gone. Set by the payment-history endpoint.
     recorded_by_name: Optional[str] = None
+    # Set when the payment was taken back off the dues; it then counts toward
+    # nothing.
+    reversed_at: Optional[datetime] = None
+    reversed_by_name: Optional[str] = None
+    reversal_reason: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 
@@ -2784,6 +2876,9 @@ class MyDuesPaymentResponse(UTCResponseBase):
     amount: Decimal
     payment_method: Optional[str] = None
     received_at: datetime
+    # A returned or refunded payment, and why; not in ``amount_paid``.
+    reversed_at: Optional[datetime] = None
+    reversal_reason: Optional[str] = None
 
 
 class MyDuesResponse(UTCResponseBase):
@@ -2824,6 +2919,15 @@ class MemberDuesPayment(BaseModel):
     excess_as_donation: bool = False
 
 
+class DuesPaymentReverse(BaseModel):
+    """Take a returned or refunded payment back off a member's dues"""
+
+    model_config = ConfigDict(**_REQUEST_CONFIG, str_strip_whitespace=True)
+
+    # Kept on the payment and shown to the member on My Dues.
+    reason: str = Field(..., min_length=1, max_length=500)
+
+
 class MemberDuesWaive(BaseModel):
     """Waive a member's dues"""
 
@@ -2840,6 +2944,23 @@ class MemberDuesUnwaive(BaseModel):
     # Keep an explicit explanation in the request so reversals are deliberate.
     # It is handled transiently and must not be copied into the immutable audit
     # log because free text may contain sensitive personal information.
+    reason: str = Field(..., min_length=1)
+
+
+class MemberDuesExempt(BaseModel):
+    """Mark a member's dues exempt"""
+
+    model_config = ConfigDict(**_REQUEST_CONFIG, str_strip_whitespace=True)
+
+    reason: str = Field(..., min_length=1)
+
+
+class MemberDuesUnexempt(BaseModel):
+    """Remove an exemption from a member's dues"""
+
+    model_config = ConfigDict(**_REQUEST_CONFIG, str_strip_whitespace=True)
+
+    # Handled as MemberDuesUnwaive.reason is: asked for, never stored.
     reason: str = Field(..., min_length=1)
 
 
@@ -3168,9 +3289,12 @@ class ExportRequest(BaseModel):
     # Send again payments an earlier export already carried. Off, the export
     # leaves them out so overlapping periods do not import twice.
     include_exported: bool = False
-    # Send them even where their file was confirmed as imported into
-    # QuickBooks; without it such a resend is refused (409).
-    confirm_reimport: bool = False
+    # Files confirmed as imported whose entries the Treasurer has since deleted
+    # in QuickBooks. Resending payments any other imported file holds is
+    # refused (409), naming the files to put here.
+    deleted_export_ids: list[Annotated[str, Field(max_length=36)]] = Field(
+        default_factory=list, max_length=1000
+    )
 
     @field_validator("date_range_start", "date_range_end")
     @classmethod
@@ -3242,7 +3366,6 @@ class FinanceDashboardResponse(BaseModel):
     pending_check_requests: int
     pending_reimbursement_requests: int = 0
     dues_collection_rate: float
-    recent_transactions: list[dict] = []
 
 
 # ============================================

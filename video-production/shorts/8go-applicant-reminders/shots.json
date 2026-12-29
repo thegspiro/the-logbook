@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GO",
+  "title": "Follow-up Form Reminders and the Coordinator Notice",
+  "callout": "Follow-up Forms → Reminders · Email Templates",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Follow-up form not back yet? Seven days after the last contact, the applicant is reminded, up to three times.",
+      "caption": "Every 7 days, up to 3 reminders"
+    },
+    {
+      "id": "link",
+      "say": "It carries the same link, and says the answers they saved are still there.",
+      "caption": "Same link · saved answers kept"
+    },
+    {
+      "id": "drawer",
+      "say": "Open the applicant, and Reminders counts them. A saved draft or a resend moves the next one back.",
+      "caption": "Drawer → Follow-up Forms → Reminders"
+    },
+    {
+      "id": "stops",
+      "say": "They go out after nine in the morning, department time, and stop once the form is in or the applicant moves on.",
+      "caption": "From 9 AM, department time"
+    },
+    {
+      "id": "notice",
+      "say": "When the form comes in, the membership coordinators are emailed the applicant, the form and the stage.",
+      "caption": "To the membership coordinators"
+    },
+    {
+      "id": "never",
+      "say": "It says when contact details changed, and links to the Interview page. It never carries an answer.",
+      "caption": "A link, never the answers"
+    },
+    {
+      "id": "off",
+      "say": "Both are templates under Prospective Members. Switch the reminder off, and no applicant is reminded.",
+      "caption": "Email Templates → Prospective Members"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KB",
+  "title": "Getting Paid on a Reimbursement Request",
+  "callout": "Reimbursement request → Payouts → Pay the vendor by check",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Approved for a course? Your request's Payouts section lists each stage: its amount, when it is paid, and who it pays.",
+      "caption": "Reimbursement request → Payouts"
+    },
+    {
+      "id": "states",
+      "say": "Deposit is Paid, with the date. Books is Being paid. Tuition is Ready to pay. Certification waits for the verified completion claim.",
+      "caption": "Paid · Being paid · Ready to pay · Waits"
+    },
+    {
+      "id": "next-year",
+      "say": "A request planned against next year's budget waits for its fiscal year to start.",
+      "caption": "Waits for its fiscal year to start"
+    },
+    {
+      "id": "lapsed",
+      "say": "If the approval lapses, the rest is Not payable. A stage already paid stays Paid.",
+      "caption": "Lapsed → Not payable"
+    },
+    {
+      "id": "pay",
+      "say": "As a finance manager, tap Pay the vendor by check on a ready stage. A draft check request opens. Attach the invoice and submit it.",
+      "caption": "Finance manager → Pay the vendor by check"
+    },
+    {
+      "id": "being-paid",
+      "say": "Back on the request, Tuition is Being paid, with the check request's number.",
+      "caption": "Being paid · check request number"
+    },
+    {
+      "id": "paid",
+      "say": "Once the check is issued, the stage reads Paid, with the date.",
+      "caption": "Check issued → Paid"
+    }
+  ]
+}

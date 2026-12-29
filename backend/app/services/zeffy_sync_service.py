@@ -40,9 +40,12 @@ Effects by link target:
   overpayment is recorded as their donation. Once confirmed, the payment is
   credited to that member's oldest open dues on the schedule through
   ``FinanceService.record_dues_payment``. A refund after that is flagged for
-  the treasurer, never reversed automatically: the dues ledger has no
-  reversal, and undoing a payment a member has been told was received is a
-  human decision.
+  the treasurer, never reversed automatically: undoing a payment a member has
+  been told was received is a human decision. The treasurer reverses it on the
+  dues ledger (``FinanceService.reverse_dues_payment``) and marks this one as
+  handled (``mark_handled``); only a new figure from Zeffy asks again. A
+  payment still held can be marked too, when the treasurer recorded it by hand
+  instead of confirming a member; it is then never credited here.
 """
 
 from dataclasses import dataclass, replace
@@ -51,12 +54,12 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, overload
 
 from loguru import logger
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import email_fingerprints
-from app.models.finance import DuesStatus, MemberDues
+from app.models.finance import DuesPayment, DuesStatus, MemberDues
 from app.models.grant import (
     DedicationType,
     Donation,
@@ -157,6 +160,38 @@ def _reference(zeffy_payment_id: str) -> str:
     return f"zeffy:{zeffy_payment_id}"
 
 
+def dues_review_detail(
+    credited: Decimal, net: Decimal, donation: Decimal, handled_net: Optional[Decimal]
+) -> str:
+    """What a treasurer must put right after a confirmed payment changes.
+
+    ``donation`` is the part an overpayment recorded as a gift. Reversing the
+    dues leaves it, so it is named, or the money kept would be entered as dues
+    and still counted as a gift. The column holds 255 characters.
+    """
+    # A treasurer who already put part of it right needs to know from which
+    # figure, or they would take the same money off twice.
+    before = (
+        f" Last marked as handled at ${handled_net:.2f}."
+        if handled_net is not None
+        else ""
+    )
+    if donation > 0:
+        dues_kept = "record the dues kept, " if net > 0 else ""
+        return (
+            f"Changed in Zeffy after ${credited:.2f} was credited, ${donation:.2f} "
+            f"as a donation; it is now ${net:.2f}.{before} Reverse "
+            f"this in Finance > Dues, {dues_kept}correct the donation, then "
+            "mark this as handled."
+        )
+    kept = " and record what was kept" if net > 0 else ""
+    return (
+        f"Changed in Zeffy after ${credited:.2f} was credited to dues; it now "
+        f"stands at ${net:.2f}.{before} Reverse the payment in Finance > Dues"
+        f"{kept}, then mark this as handled."
+    )
+
+
 AWAITING_SUGGESTED = (
     "Waiting for a treasurer to confirm which member's dues it pays. "
     "The payer's email matches a member."
@@ -166,7 +201,13 @@ AWAITING_NO_SUGGESTION = (
     "No member has the email address the payer used."
 )
 ZEFFY_REFUND_DETAIL = "Marked refunded after Zeffy refunded or removed it."
+HANDLED_BY_HAND = "Dealt with by hand; nothing was credited from it here."
 NOT_AWAITING = "This payment is not waiting for a dues confirmation."
+NOT_FOR_REVIEW = "This payment does not need review."
+REVIEW_CHANGED = (
+    "This payment changed after you opened it. Read the new reason before "
+    "marking it as handled."
+)
 
 
 class ZeffyPaymentNotFound(LookupError):
@@ -341,11 +382,14 @@ class ZeffySyncService:
     ) -> None:
         """Bring what is applied for ``row`` in line with Zeffy's current state."""
         counts = parsed is not None and parsed.counts
-        net = parsed.net_amount if parsed is not None and counts else Decimal("0")
+        net = self._net_held(parsed)
         tickets = parsed.ticket_count if parsed is not None and counts else 0
 
         if row.applied_target_type is not None:
             await self._adjust_applied(row, parsed, net, tickets)
+            return
+        if row.handled_net is not None:
+            self._follow_handled(row, net)
             return
 
         if parsed is None or not counts:
@@ -382,6 +426,33 @@ class ZeffySyncService:
             await self._apply_event(row, link, net, tickets)
         else:
             await self._hold_dues(row, parsed)
+
+    @staticmethod
+    def _follow_handled(row: ZeffyPayment, net: Decimal) -> None:
+        """Keep a payment dealt with by hand out of every link's reach.
+
+        Nothing was credited from it here, and nothing may be: its money is
+        already recorded somewhere this service cannot see. All it can do is
+        say when Zeffy's figure no longer matches what was recorded.
+        """
+        if net == row.handled_net:
+            if row.state != ZeffyPaymentState.HANDLED:
+                row.state = ZeffyPaymentState.HANDLED
+                row.state_detail = HANDLED_BY_HAND
+            return
+        row.state = ZeffyPaymentState.NEEDS_REVIEW
+        row.state_detail = (
+            f"Changed in Zeffy after it was marked as handled at "
+            f"${row.handled_net:.2f}; it now stands at ${net:.2f}. "
+            "Correct what was recorded by hand."
+        )
+
+    @staticmethod
+    def _net_held(parsed: Optional[ParsedPayment]) -> Decimal:
+        """What the department holds of a payment now; None is one deleted."""
+        if parsed is None or not parsed.counts:
+            return Decimal("0")
+        return parsed.net_amount
 
     @staticmethod
     def _not_counted_reason(row: ZeffyPayment, parsed: Optional[ParsedPayment]) -> str:
@@ -528,8 +599,26 @@ class ZeffySyncService:
     async def _locked_event(
         self, organization_id: str, event_id: Optional[str]
     ) -> Optional[FundraisingEvent]:
+        """The event, locked after its campaign.
+
+        Its money counts toward the campaign, so the two are locked in the
+        order ``FundraisingService`` takes them in; the other way round, a
+        ticket sale and an edit of the event could deadlock.
+        """
+        from app.services.fundraising_service import FundraisingService
+
         if not event_id:
             return None
+        campaign_id = await self.db.scalar(
+            select(FundraisingEvent.campaign_id).where(
+                FundraisingEvent.id == event_id,
+                FundraisingEvent.organization_id == organization_id,
+            )
+        )
+        if campaign_id:
+            await FundraisingService(self.db)._lock_campaign(
+                campaign_id, organization_id
+            )
         result = await self.db.execute(
             select(FundraisingEvent)
             .where(
@@ -537,8 +626,17 @@ class ZeffySyncService:
                 FundraisingEvent.organization_id == organization_id,
             )
             .with_for_update()
+            .execution_options(populate_existing=True)
         )
-        return result.scalar_one_or_none()
+        event: Optional[FundraisingEvent] = result.scalar_one_or_none()
+        if event and event.campaign_id and event.campaign_id != campaign_id:
+            # Moved since the plain read above, so the event is held before its
+            # campaign. Waiting could deadlock; a failure here is retried by
+            # the next delivery or sync, as a deadlock would be.
+            await FundraisingService(self.db)._lock_campaign(
+                event.campaign_id, organization_id, wait=False
+            )
+        return event
 
     async def _apply_event(
         self,
@@ -556,12 +654,13 @@ class ZeffySyncService:
             return
         row.applied_target_type = ZeffyLinkTarget.FUNDRAISING_EVENT
         row.fundraising_event_id = event.id
-        self._move_event_totals(row, event, net, tickets)
+        await self._move_event_totals(row, event, net, tickets)
 
-    @staticmethod
-    def _move_event_totals(
-        row: ZeffyPayment, event: FundraisingEvent, net: Decimal, tickets: int
+    async def _move_event_totals(
+        self, row: ZeffyPayment, event: FundraisingEvent, net: Decimal, tickets: int
     ) -> None:
+        from app.services.fundraising_service import FundraisingService
+
         # Floors at zero: a treasurer may have lowered the hand-kept figure
         # since, and a refund must not drive it negative.
         event.actual_revenue = max(
@@ -573,6 +672,11 @@ class ZeffySyncService:
         )
         row.applied_amount = net
         row.applied_tickets = tickets
+        if event.campaign_id:
+            await self.db.flush()
+            await FundraisingService(self.db)._update_campaign_total(
+                event.campaign_id, row.organization_id
+            )
         if net > 0 or tickets > 0:
             row.state = ZeffyPaymentState.APPLIED
             row.state_detail = None
@@ -762,6 +866,57 @@ class ZeffySyncService:
         await self.db.flush()
         return row
 
+    async def mark_handled(
+        self,
+        organization_id: str,
+        zeffy_payment_id: str,
+        *,
+        handled_by: str,
+        note: str,
+        reviewed_detail: str,
+        reviewed_refunded_amount: Decimal,
+    ) -> ZeffyPayment:
+        """Clear a payment waiting on a person, once one has dealt with it.
+
+        Either it needs review, or it is a membership payment held for
+        ``confirm_dues`` that the treasurer recorded by hand instead (owner
+        decision, 2026-12-26). Moves no money: the correction itself was made
+        by hand, on the dues, the donation or the event. Runs under the payment's row lock, so it
+        cannot cross a sync or a webhook, and a second press finds nothing to
+        review.
+        """
+        row = await self._locked_row(organization_id, zeffy_payment_id)
+        if row is None:
+            raise ZeffyPaymentNotFound("Zeffy payment not found")
+        held = row.state == ZeffyPaymentState.UNMATCHED
+        if held:
+            try:
+                await self._held_dues_payment(row)
+            except ValueError:
+                raise ValueError(NOT_FOR_REVIEW)
+        elif row.state != ZeffyPaymentState.NEEDS_REVIEW:
+            raise ValueError(NOT_FOR_REVIEW)
+        # A held payment's words say only whether its email matches a member,
+        # and stay the same when part of it is refunded. The refunded amount
+        # is what tells the treasurer's figure from a newer one.
+        if (row.refunded_amount or Decimal("0")) != reviewed_refunded_amount or (
+            not held and (row.state_detail or "") != reviewed_detail
+        ):
+            raise ValueError(REVIEW_CHANGED)
+        row.handled_net = self._net_held(
+            parse_payment(row.raw_payload)
+            if row.raw_payload and not row.deleted_in_zeffy
+            else None
+        )
+        row.handled_by = handled_by
+        row.handled_at = datetime.now(timezone.utc)
+        row.handled_note = note
+        row.state = ZeffyPaymentState.HANDLED
+        if held:
+            row.state_detail = HANDLED_BY_HAND
+        await self.db.flush()
+        return row
+
     async def _adjust_applied(
         self,
         row: ZeffyPayment,
@@ -775,6 +930,12 @@ class ZeffySyncService:
         since been pointed elsewhere: moving money between records is a
         decision for the treasurer, not a side effect of editing a link.
         """
+        if row.state == ZeffyPaymentState.HANDLED and net == row.handled_net:
+            # Nothing has moved since the treasurer dealt with it. The sync
+            # and a repeated webhook read the same payment again, and must not
+            # ask about it a second time.
+            return
+
         if row.applied_target_type == ZeffyLinkTarget.FUNDRAISING_EVENT:
             event = await self._locked_event(
                 row.organization_id, row.fundraising_event_id
@@ -785,7 +946,7 @@ class ZeffySyncService:
                     "The fundraising event it was applied to was deleted."
                 )
                 return
-            self._move_event_totals(row, event, net, tickets)
+            await self._move_event_totals(row, event, net, tickets)
             return
 
         if row.applied_target_type == ZeffyLinkTarget.DUES_SCHEDULE:
@@ -794,9 +955,21 @@ class ZeffySyncService:
                 row.state_detail = None
                 return
             row.state = ZeffyPaymentState.NEEDS_REVIEW
-            row.state_detail = (
-                f"Changed in Zeffy after ${row.applied_amount:.2f} was credited to "
-                f"dues; it now stands at ${net:.2f}. Adjust the dues by hand."
+            # The ledger row keeps the reference and its amount even once
+            # reversed; what it does not hold went to a donation.
+            to_dues = await self.db.scalar(
+                select(func.coalesce(func.sum(DuesPayment.amount), 0)).where(
+                    DuesPayment.organization_id == row.organization_id,
+                    DuesPayment.member_dues_id == row.member_dues_id,
+                    DuesPayment.transaction_reference
+                    == _reference(row.zeffy_payment_id),
+                )
+            )
+            row.state_detail = dues_review_detail(
+                row.applied_amount,
+                net,
+                row.applied_amount - Decimal(to_dues or 0) if to_dues else Decimal("0"),
+                row.handled_net,
             )
             return
 

@@ -14,6 +14,7 @@
 import React, { useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { countOf } from '../utils/countOf';
+import { downloadCsv } from '../utils/csv';
 import { formatDate } from '../utils/dateFormatting';
 import { getErrorMessage } from '../utils/errorHandling';
 import {
@@ -305,13 +306,7 @@ const UploadStep: React.FC<UploadStepProps> = ({ onParsed, matchBy, onMatchByCha
             membership_number:
               'membership_number,name,course_name,completion_date,hours,training_type,certification_number,expiration_date,instructor,location,score,notes\n1234,John Smith,Firefighter I,2024-01-15,40,certification,FF-12345,2026-01-15,Chief Smith,Station 1,95,Annual certification\n5678,Jane Doe,EMT Refresher,2024-03-20,8,refresher,,,Dr. Jones,Training Center,,Quarterly refresher\n',
           };
-          const blob = new Blob([templates[matchBy]], { type: 'text/csv' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = 'training_import_template.csv';
-          a.click();
-          URL.revokeObjectURL(url);
+          downloadCsv(templates[matchBy], 'training_import_template.csv');
         }}
         className="inline-flex min-h-11 items-center text-sm text-red-700 transition-colors hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
       >

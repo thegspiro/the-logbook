@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
+import { mockPastMeetings } from '../../lib/pastMeetings';
 import { SCALE, ZONE, centre, dayKey, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
@@ -731,7 +732,9 @@ interface RecordBody {
 
 /** record_manual_ballots' guards, in the server's order, for single-choice offices. */
 function recordPaper(route: Route, request: Request) {
-  const body = request.postDataJSON() as RecordBody;
+  // The key only stops one batch being recorded twice; the guide compares the counts.
+  const { client_batch_key: batchKey, ...body } = request.postDataJSON() as RecordBody & { client_batch_key: string };
+  expect(batchKey).not.toBe('');
   state.records.push(body);
   const largest = Math.max(...body.entries.map((e) => e.count));
   if (body.ballots_cast !== undefined && body.ballots_cast < largest) {
@@ -1048,6 +1051,7 @@ test('capture 12-elections-10-paper', async ({ page }) => {
   await prepare(page);
   await page.clock.setFixedTime(state.now);
   await mockElections(page);
+  await mockPastMeetings(page, { pending: [], members: [], confirmed: [] });
 
   // Off camera: draw the logo on the app origin and plant the session.
   await page.goto('/privacy');

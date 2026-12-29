@@ -128,14 +128,6 @@ _FILE_STORAGE_SECRET_FIELDS = frozenset(
     }
 )
 
-_AUTH_SECRET_FIELDS = frozenset(
-    {
-        "google_client_secret",
-        "microsoft_client_secret",
-        "authentik_client_secret",
-    }
-)
-
 # Prefix that marks a value as already encrypted (avoids double-encryption)
 _ENC_PREFIX = "enc:"
 
@@ -157,7 +149,6 @@ def encrypt_settings_secrets(settings_dict: dict) -> dict:
     for section_key, secret_fields in [
         ("email_service", _EMAIL_SECRET_FIELDS),
         ("file_storage", _FILE_STORAGE_SECRET_FIELDS),
-        ("auth", _AUTH_SECRET_FIELDS),
     ]:
         section = result.get(section_key)
         if not isinstance(section, dict):
@@ -191,7 +182,6 @@ def decrypt_settings_secrets(settings_dict: dict) -> dict:
     for section_key, secret_fields in [
         ("email_service", _EMAIL_SECRET_FIELDS),
         ("file_storage", _FILE_STORAGE_SECRET_FIELDS),
-        ("auth", _AUTH_SECRET_FIELDS),
     ]:
         section = result.get(section_key)
         if not isinstance(section, dict):
@@ -895,8 +885,10 @@ class MembershipTier(BaseModel):
     # named here wherever a rule is keyed on status -- ballots restricted to
     # regular members, the probationary account-status mirror -- and as
     # nothing at all when unset, which is what such a tier matched before
-    # the setting existed. Left unset on the shipped `senior` rung on
-    # purpose: widening a department's electorate is the department's call.
+    # the setting existed. The shipped `senior` rung counts as regular
+    # (owner decision 2026-12-26): a senior member is a regular member with
+    # more years in, and unset they were left off every ballot restricted by
+    # status. A department whose bylaws differ changes it in the editor.
     ranks_as: Optional[str] = Field(
         default=None,
         description=(
@@ -987,6 +979,7 @@ class MembershipTierSettings(BaseModel):
                 name="Senior Member",
                 years_required=10,
                 sort_order=2,
+                ranks_as="regular",
                 benefits=MembershipTierBenefits(),
             ),
             MembershipTier(
@@ -1213,70 +1206,28 @@ class ITTeamUpdate(BaseModel):
 
 
 class AuthSettings(BaseModel):
-    """Settings for organization authentication provider"""
+    """Which provider the department signs in with.
+
+    The provider's credentials are server environment settings (see
+    ``app.services.oauth_service``) and are never stored here.
+    """
 
     provider: str = Field(
         default="local",
         description="Authentication provider: local, google, microsoft, authentik",
-    )
-    # Google OAuth
-    google_client_id: Optional[str] = Field(None, description="Google OAuth Client ID")
-    google_client_secret: Optional[str] = Field(
-        None, description="Google OAuth Client Secret"
-    )
-    # Microsoft Azure AD
-    microsoft_tenant_id: Optional[str] = Field(
-        None, description="Microsoft Azure AD Tenant ID"
-    )
-    microsoft_client_id: Optional[str] = Field(
-        None, description="Microsoft Azure AD Client ID"
-    )
-    microsoft_client_secret: Optional[str] = Field(
-        None, description="Microsoft Azure AD Client Secret"
-    )
-    # Authentik SSO
-    authentik_url: Optional[str] = Field(None, description="Authentik server URL")
-    authentik_client_id: Optional[str] = Field(
-        None, description="Authentik OAuth Client ID"
-    )
-    authentik_client_secret: Optional[str] = Field(
-        None, description="Authentik OAuth Client Secret"
     )
 
     def is_local_auth(self) -> bool:
         """Check if local password authentication is enabled"""
         return self.provider == "local"
 
-    def redacted(self) -> "AuthSettings":
-        """Return a copy with secret fields replaced by redaction markers."""
-        copied: AuthSettings = self.model_copy(
-            update={
-                "google_client_secret": _redact(self.google_client_secret),
-                "microsoft_client_secret": _redact(self.microsoft_client_secret),
-                "authentik_client_secret": _redact(self.authentik_client_secret),
-            }
-        )
-        return copied
 
-    def without_infrastructure(self) -> "AuthSettings":
-        """Drop identifiers that describe the deployment, not the department.
+class AuthServerStatus(BaseModel):
+    """Which single sign-on providers the server's environment is set up for."""
 
-        `provider` stays: the login page needs to know which SSO button to
-        show, and it names a product, not an endpoint.
-        """
-        copied: AuthSettings = self.model_copy(
-            update=dict.fromkeys(
-                (
-                    "google_client_id",
-                    "microsoft_tenant_id",
-                    "microsoft_client_id",
-                    "authentik_url",
-                    "authentik_client_id",
-                ),
-                None,
-            )
-        )
-        return copied
+    google: bool
+    microsoft: bool
+    authentik: bool
 
 
 class SetupProgressSettings(BaseModel):
@@ -2016,7 +1967,6 @@ class OrganizationSettingsResponse(BaseModel):
             update={
                 "email_service": self.email_service.redacted(),
                 "file_storage": self.file_storage.redacted(),
-                "auth": self.auth.redacted(),
             }
         )
         return copied
@@ -2042,7 +1992,6 @@ class OrganizationSettingsResponse(BaseModel):
             update={
                 "email_service": self.email_service.without_infrastructure(),
                 "file_storage": self.file_storage.without_infrastructure(),
-                "auth": self.auth.without_infrastructure(),
                 # The IT team block is the same class of disclosure as the
                 # identifiers above, and was missed when they were stripped: it
                 # names the people who administer the deployment, with their

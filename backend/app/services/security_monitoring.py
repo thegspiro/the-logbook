@@ -20,6 +20,7 @@ from datetime import datetime, timedelta, timezone
 from enum import Enum
 from ipaddress import ip_address, ip_network
 from typing import Any, Dict, Iterable, List, Optional, Tuple
+from urllib.parse import urlsplit
 
 from loguru import logger
 from sqlalchemy import func, or_, select
@@ -132,7 +133,7 @@ class SecurityAlert:
 
 @dataclass
 class AnomalyThresholds:
-    """Configurable thresholds for anomaly detection"""
+    """The limits the detectors below compare against."""
 
     # Login anomalies, each within one hour. A single account locks for 15
     # minutes at MAX_LOGIN_ATTEMPTS, so a member who mistypes stops well short
@@ -147,19 +148,12 @@ class AnomalyThresholds:
     # Below this many failures, tries from several addresses are one member
     # moving between networks.
     failed_logins_from_several_addresses: int = 6
-    logins_from_new_locations: int = 3
 
     # Data transfer anomalies
     large_data_export_mb: int = 50
-    bulk_record_access: int = 100
     api_calls_per_minute: int = 60
 
-    # Session anomalies
-    concurrent_sessions: int = 3
-
     # Access anomalies
-    permission_denied_per_hour: int = 20
-    admin_actions_per_hour: int = 50
     # Refused privilege changes by one member within a day: this many different
     # ones, or this many in all.
     distinct_refused_escalations: int = 3
@@ -219,6 +213,9 @@ class SecurityMonitoringService:
             ip_network("172.16.0.0/12"),
             ip_network("192.168.0.0/16"),
             ip_network("127.0.0.0/8"),
+            ip_network("::1/128"),
+            ip_network("fc00::/7"),
+            ip_network("fe80::/10"),
         ]
 
         # Suspicious patterns to detect
@@ -1227,27 +1224,23 @@ class SecurityMonitoringService:
         Check if a destination is external (not internal network)
         """
         try:
-            # Extract host from URL if needed
-            if "://" in destination:
-                host = destination.split("://")[1].split("/")[0].split(":")[0]
-            else:
-                host = destination.split("/")[0].split(":")[0]
-
-            # Try to parse as IP
+            addr = ip_address(destination)
+        except ValueError:
             try:
-                addr = ip_address(host)
-                for network in self._internal_networks:
-                    if addr in network:
-                        return False
-                return True
+                host = urlsplit(
+                    destination if "://" in destination else f"//{destination}"
+                ).hostname
             except ValueError:
-                # Not an IP, assume external domain
-                if host in ("localhost", "127.0.0.1"):
-                    return False
-                return True
-
-        except Exception:
-            return True  # Assume external if can't parse
+                return True  # Assume external if can't parse
+            if host == "localhost":
+                return False
+            try:
+                addr = ip_address(host or "")
+            except ValueError:
+                return True  # Not an IP, assume external domain
+        # An IPv4 address written as IPv6 is judged as the IPv4 address it is.
+        addr = getattr(addr, "ipv4_mapped", None) or addr
+        return not any(addr in network for network in self._internal_networks)
 
     async def check_recent_log_integrity(self, db: AsyncSession) -> Dict[str, Any]:
         """Verify the newest ``INTEGRITY_ROW_LIMIT`` audit rows; raise nothing.

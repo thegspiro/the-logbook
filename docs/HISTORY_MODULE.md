@@ -36,14 +36,18 @@ is never the protection.
 Restricted fields — birth date, addresses, verification sources, research
 notes — are encrypted at rest and never leave the keepers' view.
 
-| Permission        | Purpose                                                   | Seeded to |
-| ----------------- | --------------------------------------------------------- | --------- |
-| `history.view`    | Read unpublished records, research and the change history | Historian |
-| `history.manage`  | Create and edit records, titles and the clearance list    | Historian |
-| `history.publish` | Publish to members and to the public                      | Historian |
+| Permission        | Purpose                                                   | Seeded to                   |
+| ----------------- | --------------------------------------------------------- | --------------------------- |
+| `history.view`    | Read unpublished records, research and the change history | Historian, Chief, President |
+| `history.manage`  | Create and edit records, titles and the clearance list    | Historian, Chief, President |
+| `history.publish` | Publish to members and to the public                      | Historian, Chief, President |
 
 Migration `02c94bb742d6` grants all three to each department's system
 Historian position, adding each only where absent.
+
+The Chief and the President hold them so that they can assign the Historian
+position: an officer can only assign what they hold (owner decision,
+2026-12-23, migration `8e2d5c71a9f4`).
 
 ## Records
 
@@ -278,7 +282,7 @@ History folder from Documents: it would sit there uncatalogued and unstripped.
 partial date, place, source or donor, rights note, accession number, where the
 original is kept, research notes) plus a **document type** from a managed list
 (a department starts with Letter, Minutes, Newspaper clipping, Certificate,
-Programme, Report and Other, made the first time the list is read), **author
+Program, Report and Other, made the first time the list is read), **author
 or sender**, **recipient** and a **transcription**. Research notes are
 encrypted; the transcription and the text a PDF carries are not, because both
 are searched. A change to the title, description, date, author, recipient,
@@ -370,7 +374,7 @@ requests at once are decided by that key (409).
 (required: an undated event cannot be placed on a timeline) and an optional end
 date, both partial and "circa", a place, a station and an event type from
 managed lists (a department starts with Fire or incident, Station, Apparatus,
-Organisation, Ceremony or celebration, Line-of-duty death, Community and
+Organization, Ceremony or celebration, Line-of-duty death, Community and
 Other), a description, the source and research notes. There are no civilian
 fields (owner decision): a civilian's name goes in the description, which the
 clearance list checks before anything is public, or in the encrypted research
@@ -411,7 +415,8 @@ A held title's dates (`historical_member_period_titles.held_from_*` /
 placed by its service period's start: someone who served 1950–1990 and was
 Chief from 1975 is not "Chief, 1950". The archive's keepers see drafts on the
 timeline, badged. The page loads a count per decade, then one decade when it
-is opened; filters narrow it by event type and by milestone kind, and a
+is opened. An event that runs past the end of a decade is listed, and counted,
+in each decade it reaches _(2026-12-23)_. Filters narrow it by event type and by milestone kind, and a
 switch shows events alone; the viewer's choices are kept in their browser.
 
 **A person's and an apparatus's own timelines.** A person page shows the

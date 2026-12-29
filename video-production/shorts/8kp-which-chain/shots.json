@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KP",
+  "title": "Which Approval Chain a Request Uses",
+  "callout": "Finance → Settings → Approval Chains",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "When more than one approval chain could fit a request, the most specific one wins. Here are this department's chains.",
+      "caption": "Finance → Settings → Approval Chains"
+    },
+    {
+      "id": "scope",
+      "say": "Large Purchases starts at a minimum amount. Training Purchases is only for the Training budget category.",
+      "caption": "An amount range, a budget category"
+    },
+    {
+      "id": "type",
+      "say": "Only chains for the request's own type count, so the expense report chain is never used for a purchase.",
+      "caption": "Only the request's own type"
+    },
+    {
+      "id": "small",
+      "say": "A small purchase on the Supplies line gets the default chain. It is under the large chain's minimum, and outside the training chain's category.",
+      "caption": "Small, Supplies line → the default"
+    },
+    {
+      "id": "large",
+      "say": "Make it a large request. Now the amount range fits, and an amount range beats the default.",
+      "caption": "Amount range beats the default"
+    },
+    {
+      "id": "category",
+      "say": "Charge it to Training instead. A category match beats an amount range, so the training chain wins. Nothing is sent until you submit.",
+      "caption": "Category beats amount range"
+    }
+  ]
+}

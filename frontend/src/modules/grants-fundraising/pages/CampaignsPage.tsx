@@ -13,7 +13,7 @@ import { fundraisingService } from '../services/api';
 import type { FundraisingCampaign } from '../types';
 import { CAMPAIGN_STATUS_COLORS } from '../types';
 import { formatDate } from '../../../utils/dateFormatting';
-import { formatCurrencyWhole } from '@/utils/currencyFormatting';
+import { formatCurrency, formatCurrencyWhole } from '@/utils/currencyFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useAuthStore } from '../../../stores/authStore';
 import { CampaignPublicWebsiteControl } from '../components/CampaignPublicWebsiteControl';
@@ -339,6 +339,10 @@ const CampaignsPage: React.FC = () => {
     if (!formData.start_date) problems.start_date = 'Choose a start date.';
     if (formData.end_date && formData.start_date && formData.end_date < formData.start_date) {
       problems.end_date = 'The end date cannot be before the start date.';
+      // An edit keeps both stored dates: the server checks the new start
+      // against the stored end, so sending it alone would refuse the whole
+      // save, the fields that were fine included.
+      if (editingId) problems.start_date = 'The start date cannot be after the end date.';
     }
     if (!editingId && formData.is_restricted && !formData.restriction_purpose.trim()) {
       problems.restriction_purpose = 'Say what the donors to a restricted fund are giving for.';
@@ -772,9 +776,10 @@ const CampaignsPage: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {filteredCampaigns.map((campaign) => {
+            // Rounded down, so 100% means the goal is met.
             const progress =
               campaign.goalAmount > 0
-                ? Math.min(100, Math.round((campaign.currentAmount / campaign.goalAmount) * 100))
+                ? Math.min(100, Math.floor((campaign.currentAmount / campaign.goalAmount) * 100))
                 : 0;
 
             return (
@@ -824,7 +829,7 @@ const CampaignsPage: React.FC = () => {
                 <div>
                   <div className="mb-1 flex items-center justify-between text-sm">
                     <span className="text-theme-text-primary font-medium">
-                      {formatCurrencyWhole(campaign.currentAmount)}
+                      {formatCurrency(campaign.currentAmount)}
                     </span>
                     <span className="text-theme-text-secondary">
                       of {formatCurrencyWhole(campaign.goalAmount)} ({progress}%)

@@ -54,7 +54,12 @@ from app.models.historical_import import (
     ImportedRecordKind,
     ImportedSourceRecord,
 )
-from app.models.meeting import Meeting, MeetingActionItem, MeetingAttendee
+from app.models.meeting import (
+    AttendanceReview,
+    Meeting,
+    MeetingActionItem,
+    MeetingAttendee,
+)
 from app.models.minute import MeetingMinutes
 from app.models.pending_file_deletion import PendingDeletionReason
 from app.models.shift_history_import import (
@@ -72,6 +77,10 @@ from app.models.training import (
 )
 from app.models.user import User, UserStatus
 from app.services.file_storage_service import StorageArea
+from app.services.imported_signup_service import (
+    ImportedSignupService,
+    answer_untouched,
+)
 from app.services.member_files import attachment_paths_by_area
 from app.services.pending_file_deletions import (
     enqueue as enqueue_pending_file_deletions,
@@ -161,6 +170,8 @@ class StepUndoPlan:
     _restore_positions: Dict[str, Optional[str]] = field(
         default_factory=dict, repr=False
     )
+    # The staffing records that stay, so their sign-up questions do too.
+    _kept_ids: set[str] = field(default_factory=set, repr=False)
     #: How many of them an undo puts back.
     positions_restored: int = 0
 
@@ -262,7 +273,11 @@ class HistoricalImportUndoService:
             "members_created": len(await self._created_members(record)),
         }
 
-    async def plan(self, record: HistoricalImport, step: str) -> StepUndoPlan:
+    async def plan(
+        self, record: HistoricalImport, step: str, *, lock: bool = False
+    ) -> StepUndoPlan:
+        """What undoing the step would do. ``lock`` when it is about to be
+        done, so past meetings are judged under their rows' locks."""
         if step not in UNDOABLE_STEPS:
             raise UndoNotAllowed("That step cannot be undone.")
         results = record.results if isinstance(record.results, dict) else {}
@@ -293,7 +308,7 @@ class HistoricalImportUndoService:
         elif step == STEP_STAFFING:
             await self._plan_staffing(record, plan)
         elif step == STEP_MEETINGS:
-            await self._plan_meetings(record, plan)
+            await self._plan_meetings(record, plan, lock=lock)
         else:
             if await self._batches(record, ShiftHistoryImportStatus.DRAFT):
                 plan.blocked_reason = (
@@ -320,15 +335,18 @@ class HistoricalImportUndoService:
         return list(rows.scalars().all())
 
     async def _load(
-        self, model: Any, org_id: str, ids: Sequence[str]
+        self, model: Any, org_id: str, ids: Sequence[str], *, lock: bool = False
     ) -> Dict[str, Any]:
         found: Dict[str, Any] = {}
         for chunk in _chunks(ids):
-            rows = await self.db.execute(
-                select(model).where(
-                    model.organization_id == org_id, model.id.in_(chunk)
-                )
+            query = select(model).where(
+                model.organization_id == org_id, model.id.in_(chunk)
             )
+            if lock:
+                query = query.with_for_update().execution_options(
+                    populate_existing=True
+                )
+            rows = await self.db.execute(query)
             found.update({str(r.id): r for r in rows.scalars().all()})
         return found
 
@@ -400,7 +418,7 @@ class HistoricalImportUndoService:
         plan.kept.sort(key=lambda k: k.label)
 
     async def _plan_meetings(
-        self, record: HistoricalImport, plan: StepUndoPlan
+        self, record: HistoricalImport, plan: StepUndoPlan, *, lock: bool = False
     ) -> None:
         """Remove a meeting only if nobody has touched it since the import.
 
@@ -410,10 +428,16 @@ class HistoricalImportUndoService:
         ``updated_at``; a waiver granted on it; or anything built on it
         (action items, minutes, an election). The secretary's corrections are
         the reason these meetings exist, so a doubt keeps the meeting.
+
+        With ``lock``, meetings and attendance are locking reads: a secretary
+        confirming one holds its row, and a plain read would still see it
+        waiting and delete the roll they saved (pitfall #27).
         """
         org_id = record.organization_id
         ledger = await self._ledger(record, ImportedRecordKind.MEETING)
-        meetings = await self._load(Meeting, org_id, [e.record_id for e in ledger])
+        meetings = await self._load(
+            Meeting, org_id, [e.record_id for e in ledger], lock=lock
+        )
         events = await self._load(
             Event,
             org_id,
@@ -427,15 +451,14 @@ class HistoricalImportUndoService:
         waived: set[str] = set()
         built_on: set[str] = set()
         for chunk in _chunks(ids):
-            rows = await self.db.execute(
-                select(
-                    MeetingAttendee.meeting_id,
-                    MeetingAttendee.user_id,
-                    MeetingAttendee.present,
-                    MeetingAttendee.excused,
-                    MeetingAttendee.waiver_reason,
-                ).where(MeetingAttendee.meeting_id.in_(chunk))
-            )
+            roll = select(
+                MeetingAttendee.meeting_id,
+                MeetingAttendee.user_id,
+                MeetingAttendee.present,
+                MeetingAttendee.excused,
+                MeetingAttendee.waiver_reason,
+            ).where(MeetingAttendee.meeting_id.in_(chunk))
+            rows = await self.db.execute(roll.with_for_update() if lock else roll)
             for meeting_id, user_id, present, excused, waiver in rows.all():
                 attendance.setdefault(str(meeting_id), {})[str(user_id)] = bool(present)
                 if excused or waiver:
@@ -494,6 +517,8 @@ class HistoricalImportUndoService:
                 or written_content != meeting_content(meeting, event)
                 or attendance.get(meeting_id, {}) != written
                 or meeting_id in waived
+                or meeting.attendance_review != AttendanceReview.PENDING
+                or meeting.attendance_confirmed_at is not None
                 or meeting_id in built_on
                 or str(meeting.event_id) in events_built_on
                 or changed_since(meeting.updated_at, at)
@@ -563,8 +588,8 @@ class HistoricalImportUndoService:
         before 2026-11-21 recorded nothing, so its re-seated members keep the
         roster's seat.
 
-        Kept as an officer's work: a record changed since, a shift or event
-        someone else has since been added to.
+        Kept as an officer's work: a record changed since, a sign-up they have
+        answered for, a shift or event someone else has since been added to.
         """
         tz = ZoneInfo(record.timezone)
         org_id = record.organization_id
@@ -591,6 +616,9 @@ class HistoricalImportUndoService:
         }
         remove: Dict[ImportedRecordKind, set[str]] = {k: set() for k in entries}
         keep: set[str] = set()
+        # An officer has said what happened with these; that is their work.
+        signups = ImportedSignupService(self.db)
+        answered = await signups.settled_record_ids(record)
 
         def made_and_untouched(
             kind: ImportedRecordKind, row: Any, at: datetime
@@ -622,7 +650,7 @@ class HistoricalImportUndoService:
                 verdict = made_and_untouched(kind, row, at)
                 if verdict is None:
                     plan.reused += 1
-                elif verdict:
+                elif verdict and record_id not in answered:
                     remove[kind].add(record_id)
                 else:
                     keep.add(record_id)
@@ -663,6 +691,18 @@ class HistoricalImportUndoService:
             if attended is not None:
                 remove[ImportedRecordKind.SHIFT_ASSIGNMENT].discard(seat_id)
                 plan.reused += 1
+
+        # Matching a role with recorded time wrote its member's answer at the
+        # event, outside the ledger. It goes with the role unless changed since.
+        written = await signups.written_answers(record)
+        for rsvp_id, rsvp in (
+            await self._load(EventRSVP, org_id, sorted(written))
+        ).items():
+            seat_id = written[rsvp_id]
+            if seat_id in remove[
+                ImportedRecordKind.SHIFT_ASSIGNMENT
+            ] and answer_untouched(rsvp):
+                remove[ImportedRecordKind.EVENT_RSVP].add(rsvp_id)
 
         # A shift or event the roster made is kept when anything it did not
         # write, or keeps, is still on it.
@@ -712,6 +752,7 @@ class HistoricalImportUndoService:
         plan._remove_by_kind = {k.value: sorted(v) for k, v in remove.items()}
         plan.removable = sum(len(v) for v in remove.values())
         plan.kept_total = len(keep)
+        plan._kept_ids = keep
         plan._ledger_ids = [
             e.id
             for kind_entries in entries.values()
@@ -750,10 +791,11 @@ class HistoricalImportUndoService:
                 )
 
     async def _delete_staffing(
-        self, org_id: str, plan: StepUndoPlan, undone_by: str
+        self, record: HistoricalImport, plan: StepUndoPlan, undone_by: str
     ) -> int:
         """Re-seated members back where they were, then check-ins and seats,
         then the events and shifts they were on."""
+        org_id = record.organization_id
         removed = 0
         by_kind = plan._remove_by_kind
         leaving = set(by_kind.get(ImportedRecordKind.SHIFT_ASSIGNMENT.value, []))
@@ -771,6 +813,9 @@ class HistoricalImportUndoService:
         removed += await self._delete_ids(
             EventRSVP, org_id, by_kind.get(ImportedRecordKind.EVENT_RSVP.value, [])
         )
+        # Before the seats: deleting one takes its question with it, and that
+        # is what says which check-in on a surviving answer matching gave.
+        await ImportedSignupService(self.db).forget(record, plan._kept_ids)
         # The bulk delete below bypasses the hook that clears a shift's
         # officer when their seat goes (SCH2-84), so it is done here first.
         await clear_officers_of_seats_about_to_go(
@@ -1062,7 +1107,7 @@ class HistoricalImportUndoService:
 
         The caller holds the import row locked and commits.
         """
-        plan = await self.plan(record, step)
+        plan = await self.plan(record, step, lock=True)
         if not plan.committed:
             raise UndoNotAllowed(
                 f"The {_STEP_LABELS[step]} step has not been committed."
@@ -1084,7 +1129,7 @@ class HistoricalImportUndoService:
                 record, plan._remove_ids, undone_by
             )
         elif step == STEP_STAFFING:
-            counts["removed"] = await self._delete_staffing(org_id, plan, undone_by)
+            counts["removed"] = await self._delete_staffing(record, plan, undone_by)
             counts["positions_restored"] = plan.positions_restored
         elif step == STEP_MEETINGS:
             counts["removed"] = await self._delete_meetings(
@@ -1099,6 +1144,9 @@ class HistoricalImportUndoService:
                     ImportedSourceRecord.id.in_(chunk),
                 )
             )
+        if step != STEP_STAFFING:
+            # Hours that answered a sign-up may have just gone.
+            await ImportedSignupService(self.db).reopen_unbacked(org_id)
         counts["members_removed"], counts["members_kept"] = (
             await self._remove_unused_members(record)
         )
@@ -1319,11 +1367,12 @@ class HistoricalImportUndoService:
             select(User).where(
                 User.organization_id == record.organization_id,
                 User.status == UserStatus.ARCHIVED,
-                User.status_change_reason.in_([r[:1000] for r in reasons]),
                 User.password_hash.is_(None),
             )
         )
-        return list(rows.scalars().all())
+        # The reason is encrypted, so it is matched here rather than in SQL.
+        wanted = {r[:1000] for r in reasons}
+        return [m for m in rows.scalars() if m.status_change_reason in wanted]
 
     async def _batches(
         self,

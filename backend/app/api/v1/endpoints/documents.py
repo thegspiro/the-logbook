@@ -20,6 +20,7 @@ from app.api.dependencies import PaginationParams, require_permission
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.core.event_audience import INCLUDE_RESTRICTED
 from app.core.file_encryption import FileDecryptionError
 from app.core.utils import (
     ensure_found,
@@ -903,12 +904,17 @@ async def _published_minutes(
         raise HTTPException(status_code=404, detail="Document not found")
     if document.source_type != "meeting_minutes" or not document.source_id:
         raise HTTPException(status_code=404, detail="Document has no attachments")
+    # Past the audience rule: the document was found readable above, and a
+    # private meeting that publishes to the library opens its copy, and the
+    # files the copy lists, to members who cannot open the minutes themselves.
     minutes = await db.scalar(
-        select(MeetingMinutes).where(
+        select(MeetingMinutes)
+        .where(
             MeetingMinutes.id == document.source_id,
             MeetingMinutes.organization_id == str(org_id),
             MeetingMinutes.published_document_id == document.id,
         )
+        .execution_options(**{INCLUDE_RESTRICTED: True})
     )
     if minutes is None:
         raise HTTPException(status_code=404, detail="Document has no attachments")
@@ -918,10 +924,15 @@ async def _published_minutes(
 def _published_attachments_query(minutes: MeetingMinutes):
     # published_at is set by the publish that wrote this copy: a file filed
     # since is not one the copy lists (DocumentService.publish_minutes).
-    return select(MinutesAttachment).where(
-        MinutesAttachment.minutes_id == minutes.id,
-        MinutesAttachment.organization_id == minutes.organization_id,
-        MinutesAttachment.published_at.isnot(None),
+    # Past the audience rule, as the minutes are in _published_minutes.
+    return (
+        select(MinutesAttachment)
+        .where(
+            MinutesAttachment.minutes_id == minutes.id,
+            MinutesAttachment.organization_id == minutes.organization_id,
+            MinutesAttachment.published_at.isnot(None),
+        )
+        .execution_options(**{INCLUDE_RESTRICTED: True})
     )
 
 

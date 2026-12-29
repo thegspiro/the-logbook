@@ -421,10 +421,10 @@ const MINIMAL: Card = {
   kicker: 'Choosing a profile',
   title: 'What minimal changes',
   rows: [
-    { label: 'Writes', text: 'Smaller values to `.env`: database buffer 128M, cache 64mb, 1 backend worker' },
-    { label: 'Standard', text: '256M, 128mb and 2 workers' },
-    { label: 'But', text: 'The production stack does not read them, and `docker-compose.minimal.yml` is not applied' },
-    { label: 'So', text: 'It needs the same memory as standard: 4 GB' },
+    { label: 'Writes', text: 'Smaller database values to `.env`: buffer 128M, up to 100 connections' },
+    { label: 'Standard', text: '256M and up to 200 connections' },
+    { label: 'But', text: '`docker-compose.minimal.yml` is not applied, and the malware scanner is unchanged' },
+    { label: 'So', text: 'Plan for the same memory as standard: 4 GB' },
     {
       label: 'Smaller host',
       text: 'Add `docker-compose.minimal.yml` to `COMPOSE_FILE` yourself: then at least 3 GB, as ClamAV is unchanged',
@@ -440,7 +440,7 @@ const FULL: Card = {
   kicker: 'Choosing a profile',
   title: 'What full adds',
   rows: [
-    { label: 'Writes', text: 'Larger values: database buffer 512M, cache 256mb, 4 backend workers' },
+    { label: 'Writes', text: 'Larger database values: buffer 512M, up to 500 connections' },
     { label: 'Starts', text: 'Elasticsearch (`with-search`) and MinIO (`with-s3`)' },
     { label: 'Needed?', text: 'No. The Logbook runs without either; most departments stay on standard' },
   ],

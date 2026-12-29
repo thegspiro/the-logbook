@@ -169,7 +169,7 @@ const CheckoutPage: React.FC = () => {
   const bothFulfilments = allowPickup && allowShipping;
   const shippingRate = Number(storefront?.shippingFlatRate ?? 0);
 
-  const embroidery = cart.reduce((sum, line) => (line.personalizationText ? sum + line.quantity : sum), 0);
+  const personalizedCount = cart.reduce((sum, line) => (line.personalizationText ? sum + line.quantity : sum), 0);
 
   /** The personalization upcharge folded into a line's unit price. Shown on the
    *  review so the line total is explicable rather than merely asserted. */
@@ -457,9 +457,9 @@ const CheckoutPage: React.FC = () => {
                   <dt className="text-theme-text-secondary">Subtotal</dt>
                   <dd className="text-theme-text-primary font-mono">{formatCurrency(totals.subtotal)}</dd>
                 </div>
-                {embroidery > 0 && (
+                {personalizedCount > 0 && (
                   <div className="flex justify-between text-sm">
-                    <dt className="text-theme-text-secondary">Embroidery</dt>
+                    <dt className="text-theme-text-secondary">Personalization</dt>
                     <dd className="text-theme-text-secondary font-mono">included</dd>
                   </div>
                 )}

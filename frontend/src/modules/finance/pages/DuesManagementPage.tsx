@@ -5,8 +5,8 @@
  * `finance.view` reads it (a member without `finance.manage` sees only their
  * own dues — the API confines them). A `finance.manage` holder administers
  * dues here: creates and edits schedules, generates member dues from a
- * schedule, records payments, waives and reverses waivers, and reads each
- * member's payment ledger.
+ * schedule, records payments, waives and reverses waivers, marks members
+ * exempt, and reads each member's payment ledger.
  *
  * Status, paid totals and the summary are the backend's: every write re-reads
  * the list and the summary rather than adjusting them locally (pitfall #29).
@@ -24,13 +24,13 @@ import { formatDate } from '@/utils/dateFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { useTimezone } from '@/hooks/useTimezone';
 import { useAuthStore } from '@/stores/authStore';
-import { useConfirm } from '@/contexts/ConfirmContext';
 import { DuesStatus, DUES_STATUS_COLORS } from '../types';
-import type { DuesSchedule, DuesSummary, MemberDues } from '../types';
+import type { DuesPayment, DuesSchedule, DuesSummary, MemberDues } from '../types';
 import { FinancePageHeader } from '../hub/FinancePageHeader';
 import { duesService } from '../services/api';
 import { DuesScheduleDialog } from '../components/DuesScheduleDialog';
-import { DUES_FREQUENCY_LABELS } from '../utils/dues';
+import { DUES_FREQUENCY_LABELS, outstandingOf } from '../utils/dues';
+import { GenerateDuesDialog } from '../components/GenerateDuesDialog';
 import { DuesPaymentDialog } from '../components/DuesPaymentDialog';
 import { DuesLedgerDialog } from '../components/DuesLedgerDialog';
 import { StatGrid } from '@/components/ux/StatGrid';
@@ -58,10 +58,14 @@ const HEADER_CELL = 'text-theme-text-secondary px-4 py-3 text-xs font-medium tra
 
 type DialogState =
   | { kind: 'schedule'; schedule?: DuesSchedule | undefined }
+  | { kind: 'generate'; schedule: DuesSchedule }
   | { kind: 'payment'; dues: MemberDues }
   | { kind: 'ledger'; dues: MemberDues }
+  | { kind: 'reverse'; dues: MemberDues; payment: DuesPayment }
   | { kind: 'waive'; dues: MemberDues }
   | { kind: 'unwaive'; dues: MemberDues }
+  | { kind: 'exempt'; dues: MemberDues }
+  | { kind: 'unexempt'; dues: MemberDues }
   | null;
 
 const memberLabelOf = (dues: MemberDues): string => dues.memberName || 'This member';
@@ -78,7 +82,7 @@ for (const tab of STATUS_TABS) {
 // =============================================================================
 
 const SummaryCards: React.FC<{ summary: DuesSummary }> = ({ summary }) => (
-  <StatGrid columns={4} gap={4}>
+  <StatGrid columns={4} money gap={4}>
     <div className="card p-4">
       <div className="text-theme-text-secondary flex items-center gap-2 text-sm">
         <DollarSign className="h-4 w-4" />
@@ -118,7 +122,6 @@ const SummaryCards: React.FC<{ summary: DuesSummary }> = ({ summary }) => (
 
 const DuesManagementPage: React.FC = () => {
   const tz = useTimezone();
-  const { confirm } = useConfirm();
   const canManage = useAuthStore((st) => st.checkPermission('finance.manage'));
   const {
     duesSchedules,
@@ -135,6 +138,7 @@ const DuesManagementPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('');
   const [dialog, setDialog] = useState<DialogState>(null);
   const [busy, setBusy] = useState(false);
+  const [reverseError, setReverseError] = useState<string | null>(null);
 
   // Load schedules on mount
   useEffect(() => {
@@ -171,32 +175,6 @@ const DuesManagementPage: React.FC = () => {
 
   const closeDialog = () => setDialog(null);
 
-  const handleGenerate = async (schedule: DuesSchedule) => {
-    const confirmed = await confirm({
-      title: 'Generate dues',
-      message: `Bill every active member ${formatCurrency(schedule.amount)} under "${schedule.name}", due ${formatDate(schedule.dueDate, tz)}. Members who already have dues for this schedule are skipped, so running it again only adds members who joined since.`,
-      confirmLabel: 'Generate dues',
-      cancelLabel: 'Not now',
-    });
-    if (!confirmed) return;
-    setBusy(true);
-    try {
-      const { generated } = await duesService.generateDues(schedule.id);
-      toast.success(
-        generated === 0
-          ? 'Every active member already has dues for this schedule'
-          : generated === 1
-            ? 'Dues generated for 1 member'
-            : `Dues generated for ${String(generated)} members`
-      );
-      refresh();
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Could not generate dues'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleWaive = async (dues: MemberDues, reason: string) => {
     setBusy(true);
     try {
@@ -212,6 +190,22 @@ const DuesManagementPage: React.FC = () => {
     }
   };
 
+  const handleReversePayment = async (dues: MemberDues, payment: DuesPayment, reason: string) => {
+    setBusy(true);
+    setReverseError(null);
+    try {
+      const updated = await duesService.reversePayment(dues.id, payment.id, reason);
+      toast.success(`Payment reversed. The dues are now ${STATUS_LABEL_MAP[updated.status] ?? updated.status}.`);
+      refresh();
+      // Back to the history, where the payment now reads as reversed.
+      setDialog({ kind: 'ledger', dues: { ...updated, memberName: memberLabelOf(dues) } });
+    } catch (err: unknown) {
+      setReverseError(getErrorMessage(err, 'Could not reverse the payment'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleUnwaive = async (dues: MemberDues, reason: string) => {
     setBusy(true);
     try {
@@ -221,6 +215,34 @@ const DuesManagementPage: React.FC = () => {
       refresh();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not reverse the waiver'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleExempt = async (dues: MemberDues, reason: string) => {
+    setBusy(true);
+    try {
+      await duesService.exempt(dues.id, reason);
+      toast.success(`${memberLabelOf(dues)} is exempt from these dues`);
+      closeDialog();
+      refresh();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Could not mark these dues exempt'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleUnexempt = async (dues: MemberDues, reason: string) => {
+    setBusy(true);
+    try {
+      const restored = await duesService.unexempt(dues.id, reason);
+      toast.success(`Exemption removed — the dues are ${STATUS_LABEL_MAP[restored.status] ?? restored.status} again`);
+      closeDialog();
+      refresh();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Could not remove the exemption'));
     } finally {
       setBusy(false);
     }
@@ -309,12 +331,13 @@ const DuesManagementPage: React.FC = () => {
           {canManage && selectedSchedule && (
             <div className="split-row border-theme-surface-border gap-3 border-t pt-3 sm:items-center">
               <p className="split-row-main text-theme-text-secondary text-sm">
-                {formatCurrency(selectedSchedule.amount)} per member, due {formatDate(selectedSchedule.dueDate, tz)}
+                {formatCurrency(selectedSchedule.amount)} per member, first due{' '}
+                {formatDate(selectedSchedule.dueDate, tz)}
               </p>
               <div className="split-row-aside flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => void handleGenerate(selectedSchedule)}
+                  onClick={() => setDialog({ kind: 'generate', schedule: selectedSchedule })}
                   disabled={busy || !selectedSchedule.isActive}
                   title={selectedSchedule.isActive ? undefined : 'Reactivate the schedule to generate dues from it'}
                   className="btn-primary inline-flex items-center gap-2"
@@ -473,6 +496,26 @@ const DuesManagementPage: React.FC = () => {
                               Waive
                             </button>
                           )}
+                          {canManage && OWING.has(md.status) && (
+                            <button
+                              type="button"
+                              onClick={() => setDialog({ kind: 'exempt', dues: md })}
+                              className="btn-secondary"
+                              aria-label={`Mark exempt from these dues: ${label}`}
+                            >
+                              Mark exempt
+                            </button>
+                          )}
+                          {canManage && md.status === DuesStatus.EXEMPT && (
+                            <button
+                              type="button"
+                              onClick={() => setDialog({ kind: 'unexempt', dues: md })}
+                              className="btn-secondary"
+                              aria-label={`Remove the exemption for ${label}`}
+                            >
+                              Remove exemption
+                            </button>
+                          )}
                           {canManage && md.status === DuesStatus.WAIVED && (
                             <button
                               type="button"
@@ -513,6 +556,16 @@ const DuesManagementPage: React.FC = () => {
           }}
         />
       )}
+      {dialog?.kind === 'generate' && (
+        <GenerateDuesDialog
+          schedule={dialog.schedule}
+          onClose={closeDialog}
+          onGenerated={() => {
+            closeDialog();
+            refresh();
+          }}
+        />
+      )}
       {dialog?.kind === 'payment' && (
         <DuesPaymentDialog
           dues={dialog.dues}
@@ -525,8 +578,58 @@ const DuesManagementPage: React.FC = () => {
         />
       )}
       {dialog?.kind === 'ledger' && (
-        <DuesLedgerDialog dues={dialog.dues} memberLabel={memberLabelOf(dialog.dues)} onClose={closeDialog} />
+        <DuesLedgerDialog
+          dues={dialog.dues}
+          memberLabel={memberLabelOf(dialog.dues)}
+          onClose={closeDialog}
+          onReverse={
+            canManage
+              ? (payment) => {
+                  setReverseError(null);
+                  setDialog({ kind: 'reverse', dues: dialog.dues, payment });
+                }
+              : undefined
+          }
+        />
       )}
+      <PromptDialog
+        isOpen={dialog?.kind === 'reverse'}
+        onClose={() => {
+          if (dialog?.kind === 'reverse') setDialog({ kind: 'ledger', dues: dialog.dues });
+        }}
+        onSubmit={(reason) => {
+          if (dialog?.kind === 'reverse') void handleReversePayment(dialog.dues, dialog.payment, reason);
+        }}
+        title="Reverse payment"
+        message={
+          dialog?.kind === 'reverse' ? (
+            <>
+              <p>
+                For a returned check or a refund. The {formatCurrency(dialog.payment.amount)} payment received{' '}
+                {formatDate(dialog.payment.receivedAt, tz)} stays in {memberLabelOf(dialog.dues)}&apos;s history, marked
+                reversed, and no longer counts as paid.
+                {OWING.has(dialog.dues.status) || dialog.dues.status === DuesStatus.PAID
+                  ? ' They owe it again, and a late fee can be added if the grace period has ended.'
+                  : ''}{' '}
+                This cannot be undone.
+              </p>
+              <p className="mt-2">
+                If part of the payment was recorded as a donation, change that donation in Fundraising too.
+              </p>
+            </>
+          ) : undefined
+        }
+        label="Reason"
+        multiline
+        maxLength={500}
+        hint="Kept on the payment. The member sees it on My Dues."
+        confirmLabel="Reverse payment"
+        cancelLabel="Keep payment"
+        confirmVariant="warning"
+        loading={busy}
+        askBeforeDiscard
+        error={reverseError}
+      />
       <PromptDialog
         isOpen={dialog?.kind === 'waive'}
         onClose={closeDialog}
@@ -536,7 +639,7 @@ const DuesManagementPage: React.FC = () => {
         title="Waive dues"
         message={
           dialog?.kind === 'waive'
-            ? `${memberLabelOf(dialog.dues)} will no longer owe ${formatCurrency(dialog.dues.amountDue)} on this schedule. Payments cannot be recorded against waived dues until the waiver is reversed.`
+            ? `${memberLabelOf(dialog.dues)} will no longer owe the ${formatCurrency(outstandingOf(dialog.dues))} still due on this schedule. Payments cannot be recorded against waived dues until the waiver is reversed.`
             : undefined
         }
         label="Reason"
@@ -563,6 +666,45 @@ const DuesManagementPage: React.FC = () => {
         hint="Required so the reversal is deliberate. It is not stored."
         confirmLabel="Reverse waiver"
         cancelLabel="Keep waiver"
+        confirmVariant="warning"
+        loading={busy}
+      />
+      <PromptDialog
+        isOpen={dialog?.kind === 'exempt'}
+        onClose={closeDialog}
+        onSubmit={(reason) => {
+          if (dialog?.kind === 'exempt') void handleExempt(dialog.dues, reason);
+        }}
+        title="Mark exempt"
+        message={
+          dialog?.kind === 'exempt'
+            ? `${memberLabelOf(dialog.dues)} will owe nothing more on these dues and get no reminders about them. Payments cannot be recorded against exempt dues until the exemption is removed.`
+            : undefined
+        }
+        label="Reason"
+        multiline
+        hint="Kept on the dues record, and shown to the member."
+        confirmLabel="Mark exempt"
+        cancelLabel="Keep owing"
+        loading={busy}
+      />
+      <PromptDialog
+        isOpen={dialog?.kind === 'unexempt'}
+        onClose={closeDialog}
+        onSubmit={(reason) => {
+          if (dialog?.kind === 'unexempt') void handleUnexempt(dialog.dues, reason);
+        }}
+        title="Remove exemption"
+        message={
+          dialog?.kind === 'unexempt'
+            ? `${memberLabelOf(dialog.dues)} will owe these dues again, less anything already paid. The reason for the exemption is erased.`
+            : undefined
+        }
+        label="Why are you removing it?"
+        multiline
+        hint="Required so the change is deliberate. It is not stored."
+        confirmLabel="Remove exemption"
+        cancelLabel="Keep exempt"
         confirmVariant="warning"
         loading={busy}
       />

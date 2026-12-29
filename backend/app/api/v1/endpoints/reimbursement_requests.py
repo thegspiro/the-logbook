@@ -16,11 +16,13 @@ After approval the member claims the course is done
 claim or sends it back; nobody verifies their own.
 """
 
+from datetime import date
 from decimal import Decimal
 from typing import Optional
 
 from fastapi import (
     APIRouter,
+    Body,
     Depends,
     File,
     Form,
@@ -48,6 +50,7 @@ from app.models.finance import (
     FiscalYearStatus,
 )
 from app.models.reimbursement_request import (
+    CLOSED_PART_PAID,
     ReimbursementRequest,
     ReimbursementRequestDocument,
     ReimbursementRequestStatus,
@@ -72,6 +75,9 @@ from app.schemas.reimbursement_request import (
     ReimbursementTypeCreate,
     ReimbursementTypeResponse,
     ReimbursementTypeUpdate,
+    RepaymentRecord,
+    RepaymentResponse,
+    SubmitRequest,
 )
 from app.services import module_documents
 from app.services.documents_service import DocumentsService
@@ -85,6 +91,10 @@ from app.services.reimbursement_completion_notifications import (
     RETURNED,
     VERIFIED,
     send_completion_notice,
+)
+from app.services.reimbursement_request_commitment import (
+    commitment_ends_on,
+    commitment_starts_on,
 )
 from app.services.reimbursement_request_completion import (
     awaiting_verification,
@@ -104,6 +114,7 @@ from app.services.reimbursement_request_payouts import (
     stage_state,
     year_has_started,
 )
+from app.services.reimbursement_request_repayment import repayment_outstanding
 from app.services.reimbursement_request_service import (
     OPEN_STATUSES,
     ReimbursementRequestService,
@@ -132,19 +143,32 @@ _ATTACH_OPEN_TO_REQUESTER = (
 )
 
 
-def _takes_files(request: ReimbursementRequest, *, requester: bool) -> bool:
+def _claim_still_open(request: ReimbursementRequest, today: date) -> bool:
+    """Approved with no claim sent and its deadline not passed. Past the
+    deadline the claim is gone (ReimbursementRequestService.claim_completion
+    refuses it), so proof for it is no longer added or taken away either."""
+    return open_to_claim(request) and not is_past_due(request, today)
+
+
+def _takes_files(
+    request: ReimbursementRequest, *, requester: bool, today: date
+) -> bool:
     if not requester:
         return request.status in OPEN_STATUSES
-    return request.status in _ATTACH_OPEN_TO_REQUESTER or open_to_claim(request)
+    return request.status in _ATTACH_OPEN_TO_REQUESTER or _claim_still_open(
+        request, today
+    )
 
 
 def _file_removable(
-    request: ReimbursementRequest, attachment: ReimbursementRequestDocument
+    request: ReimbursementRequest,
+    attachment: ReimbursementRequestDocument,
+    today: date,
 ) -> bool:
     """Any file of a draft; once submitted its files are what it was decided
     on, apart from completion proof not yet sent with a claim."""
     return request.status == ReimbursementRequestStatus.DRAFT or (
-        attachment.for_completion and open_to_claim(request)
+        attachment.for_completion and _claim_still_open(request, today)
     )
 
 
@@ -197,6 +221,9 @@ def _type_response(
     )
     payload.approval_chain_name = (
         request_type.approval_chain.name if request_type.approval_chain else None
+    )
+    payload.training_course_name = (
+        request_type.training_course.name if request_type.training_course else None
     )
     payload.request_count = (counts or {}).get(request_type.id, 0)
     return payload
@@ -261,9 +288,34 @@ def _summary(request: ReimbursementRequest) -> ReimbursementRequestResponse:
         completion_due_extended_at=request.completion_due_extended_at,
         completion_due_extension_reason=request.completion_due_extension_reason,
         expired_at=request.expired_at,
+        commitment=dict(request.commitment) if request.commitment else None,
+        commitment_accepted_at=request.commitment_accepted_at,
+        member_left_on=request.member_left_on,
+        repayment_due=(
+            Decimal(request.repayment_due)
+            if request.repayment_due is not None
+            else None
+        ),
+        repayment_settled_at=request.repayment_settled_at,
+        training_record_id=request.training_record_id,
         created_at=request.created_at,
         updated_at=request.updated_at,
     )
+
+
+def _training_course_name(request: ReimbursementRequest) -> Optional[str]:
+    """The course of the record approval started; before a decision, the
+    course the type will start, so the member knows what approval adds."""
+    if request.training_record is not None:
+        return request.training_record.course_name
+    awaiting = request.status in (
+        ReimbursementRequestStatus.DRAFT,
+        ReimbursementRequestStatus.PENDING_APPROVAL,
+    )
+    course = request.request_type.training_course if request.request_type else None
+    if awaiting and course is not None and course.active:
+        return course.name
+    return None
 
 
 async def _detail(
@@ -322,6 +374,9 @@ async def _detail(
     payload.awaiting_second_approval = finance.is_awaiting_second_approval(
         ENTITY, request, records
     )
+    payload.approve_refusal = await finance.approve_refusal(
+        viewer, ENTITY, request.id, org_id
+    )
     # A suspended member reads their own requests but changes nothing:
     # get_current_user refuses every change they try (owner decision
     # 2026-12-18), so none is offered.
@@ -329,9 +384,22 @@ async def _detail(
         str(request.requested_by) == str(viewer.id) or _manages(viewer)
     )
     payload.can_edit = is_draft and may_change
-    payload.can_submit = payload.can_edit
+    terms = request.request_type.service_commitment if request.request_type else None
+    # Only the member can agree to stay (reimbursement_request_commitment), so
+    # a finance manager editing a member's draft cannot submit it.
+    payload.can_submit = payload.can_edit and (
+        not terms or str(request.requested_by) == str(viewer.id)
+    )
+    if is_draft:
+        payload.service_commitment = dict(terms) if terms else None
+    payload.training_course_name = _training_course_name(request)
+    if request.commitment:
+        tz = await resolve_scheduling_timezone(service.db, org_id)
+        payload.commitment_starts_on = commitment_starts_on(request, tz)
+        payload.commitment_ends_on = commitment_ends_on(request, tz)
+    today = await service.today_for(org_id)
     payload.can_attach = may_change and _takes_files(
-        request, requester=not _manages(viewer)
+        request, requester=not _manages(viewer), today=today
     )
     payload.attachments = [
         ReimbursementAttachmentResponse(
@@ -346,7 +414,7 @@ async def _detail(
             ),
             uploaded_by=a.uploaded_by,
             created_at=a.created_at,
-            can_remove=may_change and _file_removable(request, a),
+            can_remove=may_change and _file_removable(request, a, today),
         )
         for a in request.attachments
     ]
@@ -355,10 +423,10 @@ async def _detail(
         or []
     )
     # Past its deadline, a request waiting for the daily pass to lapse it (or
-    # held open by a payment under way) takes no claim, so none is offered.
-    claimable = open_to_claim(request) and not is_past_due(
-        request, await service.today_for(org_id)
-    )
+    # held open by a payment under way) takes no claim, so none is offered,
+    # and the page says why rather than dropping the section.
+    claimable = _claim_still_open(request, today)
+    payload.completion_past_due = open_to_claim(request) and is_past_due(request, today)
     if claimable:
         payload.missing_proof = missing_proof(request.request_type, request)
     payload.can_claim = (
@@ -395,6 +463,32 @@ async def _detail(
             payload.budget_amount_held = held
         else:
             payload.budget_hold = None
+    if request.repayment_due is not None:
+        outstanding = repayment_outstanding(request)
+        payload.repayment_outstanding = outstanding
+        payload.repayments = [
+            RepaymentResponse(
+                id=r.id,
+                kind=r.kind.value,
+                amount=Decimal(r.amount),
+                received_on=r.received_on,
+                method=r.method,
+                reference=r.reference,
+                note=r.note,
+                recorded_by=r.recorded_by,
+                created_at=r.created_at,
+            )
+            for r in request.repayments
+        ]
+        # The finance office records what comes back; nobody records their
+        # own (reimbursement_request_repayment.record_repayment).
+        payload.can_record_repayment = (
+            outstanding is not None
+            and outstanding > 0
+            and _manages(viewer)
+            and not is_suspended(viewer)
+            and str(request.requested_by) != str(viewer.id)
+        )
     payload.can_cancel = (
         request.status in OPEN_STATUSES
         and may_change
@@ -415,11 +509,11 @@ async def _payout_views(
     """The request's payout stages as the page shows them, with who may pay
     each now: the member raises their own report for a stage paid to them,
     and the finance office raises the check for one paid to the vendor."""
-    # A lapsed request shows the stages it paid before it lapsed.
+    # A request closed part paid shows the stages it paid before it closed.
     if request.status not in (
         ReimbursementRequestStatus.APPROVED,
         ReimbursementRequestStatus.PAID,
-        ReimbursementRequestStatus.EXPIRED,
+        *CLOSED_PART_PAID,
     ):
         return []
     stages = planned_stages(request)
@@ -515,7 +609,7 @@ async def _readable_request(
             ENTITY,
             other.id,
             org_id,
-            submitted=other.status != ReimbursementRequestStatus.DRAFT,
+            submitted=other.submitted_at is not None,
         ):
             request = other
     if request is None:
@@ -811,6 +905,7 @@ async def update_reimbursement_request(
 )
 async def submit_reimbursement_request(
     request_id: str,
+    payload: Optional[SubmitRequest] = Body(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
         require_permission("finance.request", "finance.manage")
@@ -822,7 +917,9 @@ async def submit_reimbursement_request(
 
     Refused while a required cost line or document is missing, or a gate the
     department set to block fails; a gate set to warn is recorded on the
-    request for its approvers.
+    request for its approvers. A type with a service commitment is
+    submitted by the member alone, who sends back the commitment's words as
+    they read them (``acceptedCommitment``).
     """
     service = ReimbursementRequestService(db)
     try:
@@ -830,6 +927,8 @@ async def submit_reimbursement_request(
             request_id,
             str(current_user.organization_id),
             requester_scope=_requester_scope(current_user),
+            submitted_by=str(current_user.id),
+            accepted_commitment=payload.accepted_commitment if payload else None,
         )
         await log_audit_event(
             db=db,
@@ -1081,6 +1180,68 @@ async def extend_reimbursement_completion_deadline(
 
 
 # ============================================
+# Repayments
+# ============================================
+
+
+@router.post(
+    "/reimbursement-requests/{request_id}/repayments",
+    response_model=ReimbursementRequestResponse,
+)
+async def record_reimbursement_repayment(
+    request_id: str,
+    payload: RepaymentRecord,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """Record money a member who left during a service commitment paid
+    back, or waive the rest with a reason.
+
+    **Requires permission: finance.manage**
+
+    Only on a request with something still owed, and not on a request that
+    paid you. ``expected_outstanding`` must equal what is owed now; an entry
+    made against an older figure is refused. A repayment is no more than
+    what is owed, and a waiver covers all of it.
+    """
+    service = ReimbursementRequestService(db)
+    try:
+        updated = await service.record_repayment(
+            request_id,
+            str(current_user.organization_id),
+            str(current_user.id),
+            payload,
+        )
+        await log_audit_event(
+            db=db,
+            event_type=(
+                "finance.reimbursement_repayment_waived"
+                if payload.kind == "waived"
+                else "finance.reimbursement_repayment_recorded"
+            ),
+            event_category="finance",
+            severity="info",
+            event_data={
+                "request_number": updated.request_number,
+                # A waiver covers what was owed; record_repayment refused
+                # any figure but the current one.
+                "amount": str(
+                    payload.expected_outstanding
+                    if payload.kind == "waived"
+                    else payload.amount
+                ),
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        response = await _detail(service, updated, current_user)
+    except Exception as e:
+        raise _service_error(e)
+    await db.commit()
+    return response
+
+
+# ============================================
 # Payouts
 # ============================================
 
@@ -1227,7 +1388,11 @@ async def upload_reimbursement_document(
     )
     if request is None:
         raise HTTPException(status_code=404, detail=NOT_FOUND)
-    if not _takes_files(request, requester=requester is not None):
+    if not _takes_files(
+        request,
+        requester=requester is not None,
+        today=await service.today_for(org_id),
+    ):
         raise HTTPException(
             status_code=400,
             detail="A file can't be attached to a request in this status",
@@ -1302,12 +1467,12 @@ async def remove_reimbursement_document(
     attachment = await service.get_attachment(request, attachment_id)
     if attachment is None:
         raise HTTPException(status_code=404, detail="File not found")
-    if not _file_removable(request, attachment):
+    if not _file_removable(request, attachment, await service.today_for(org_id)):
         raise HTTPException(
             status_code=400,
             detail=(
                 "Files can be removed only while the request is a draft, "
-                "or proof before the claim is sent"
+                "or proof before the claim is sent and its deadline passes"
             ),
         )
     await db.delete(attachment)

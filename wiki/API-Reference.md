@@ -363,7 +363,7 @@ NFC tags, email templates) are not gated this way.
 | `GET /api/v1/security/alerts` (+ `POST …/{id}/acknowledge`, `…/resolve`) | `audit.view` / `audit.export`          | Security alerts (org-scoped — caller sees/acks/resolves only their own org's alerts)                             |
 | `GET /api/v1/security/audit-log/integrity`                               | `audit.view`                           | Audit log hash-chain verification                                                                                |
 | `GET /api/v1/security/audit-log/export`                                  | `audit.export`                         | Audit log export (org-scoped; redacts `session_id` to a fingerprint)                                             |
-| `GET /api/v1/security/audit-log/export/file`                             | `audit.export`                         | The sealed chain up to the export as one streamed JSON file, in chain order (the Audit Log page's Export button) |
+| `GET /api/v1/security/audit-log/export/file`                             | `audit.export`                         | The sealed chain up to the export as one streamed JSON file, in chain order (the Audit Log page's Export button). Takes `severity`, `event_category`, `event_type` and `search` |
 | `POST /api/v1/security/audit-log/rehash`                                 | `audit.export`                         | Break-glass legacy-hash repair (`403` unless `AUDIT_ALLOW_CHAIN_REHASH` is set; fails closed on keyed mismatch)  |
 | `GET /api/v1/security/intrusion-detection/status`                        | `audit.view`                           | IDS status                                                                                                       |
 | `/api/v1/ip-security/blocked-countries`                                  | `security.manage` or `settings.manage` | List / add / remove country blocks (add/remove refused unless `GEOIP_ALLOW_COUNTRY_RULE_MANAGEMENT` is set)      |
@@ -608,6 +608,7 @@ PUT    /api/v1/users/me/consents/{consent_type}?granted= # Record a consent choi
 POST   /api/v1/users/{user_id}/anonymize                 # Irreversibly scrub a DEPARTED member's PII
 
 # Records retention (settings.manage OR organization.update_settings)
+GET    /api/v1/organization/settings/auth/server-status  # Which SSO providers the server is set up for (settings.manage)
 GET    /api/v1/organization/retention-policy             # Effective schedule per record class
 PUT    /api/v1/organization/retention-policy/{class}?days=   # Set retention; omit days for keep-forever
 ```
@@ -691,6 +692,30 @@ GET /api/v1/dashboard/operations
 GET /api/v1/dashboard/asset-widgets
 ```
 
+Every count is something waiting on somebody. Plain totals (shifts today,
+active members, events ahead, training records, inventory items) were removed
+on 2026-12-26.
+
+### `/dashboard/work`
+
+```
+GET    /api/v1/dashboard/work
+PUT    /api/v1/dashboard/work-layout
+DELETE /api/v1/dashboard/work-layout
+```
+
+What is waiting on the calling member because of the positions they hold.
+Response: `{ titles, areas, personal, items, figures, unavailable }`, built from
+the administration pages' attention queues and the two endpoints above, so each
+item keeps its own module and permission checks. `areas` is empty for a member
+whose positions carry no department work in a module that is switched on.
+`unavailable` names areas a source failed for; an area missing from `items` is
+clear only when it is not listed there.
+
+`PUT` saves the caller's own order and hidden areas (`{ areas: [{ id, visible }]
+}`), and `DELETE` returns to the order their positions give them. Neither grants
+access to an area.
+
 ### `/dashboard/widgets`
 
 Response: `{ period, period_label, finance, fundraising, community }`.
@@ -713,14 +738,10 @@ Response: `{ generated_at, timezone, sections: [{ key, title, items: [...] }] }`
 where each item is `{ key, label, severity, count, oldest_age_days,
 most_urgent, href }`.
 
-| Section                  | Requires (any of)                                                                                          | Module             |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------ |
-| `operational_readiness`  | `scheduling.manage`                                                                                        | `scheduling`       |
-| `critical_exceptions`    | `meetings.manage`, `minutes.manage`, `scheduling.manage`, `inventory.check_manage`, `notifications.manage` | per item           |
-| `membership_health`      | `members.manage`                                                                                           | `members`          |
-| `upcoming_command_dates` | `events.manage`                                                                                            | `events`           |
-| `period_trends`          | `training.manage`                                                                                          | `training`         |
-| `pending_approvals`      | `admin_hours.manage`                                                                                       | — (no module flag) |
+| Section               | Requires (any of)                                                                                          | Module             |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------ |
+| `critical_exceptions` | `meetings.manage`, `minutes.manage`, `scheduling.manage`, `inventory.check_manage`, `notifications.manage` | per item           |
+| `pending_approvals`   | `admin_hours.manage`                                                                                       | — (no module flag) |
 
 `critical_exceptions` is finer-grained than the row above suggests: it is
 assembled item by item, each item behind its own module and the single
@@ -1187,9 +1208,14 @@ project the newest payment. Write payments, not totals.
 ```
 PUT    /api/v1/finance/dues/{dues_id}            # Record a payment (finance.manage)
 GET    /api/v1/finance/dues/{dues_id}/payments   # Payment ledger, oldest first, each with recordedByName (finance.view or finance.manage)
+POST   /api/v1/finance/dues/{dues_id}/payments/{payment_id}/reverse  # Take a returned or refunded payment back off; reason required (finance.manage)
 POST   /api/v1/finance/dues/{dues_id}/waive      # Waive dues; reason required (finance.manage)
 POST   /api/v1/finance/dues/{dues_id}/unwaive    # Reverse a waiver; reason required (finance.manage)
+POST   /api/v1/finance/dues/{dues_id}/exempt     # Mark a member's dues exempt; reason required (finance.manage)
+POST   /api/v1/finance/dues/{dues_id}/unexempt   # Remove the exemption; reason required (finance.manage)
 GET    /api/v1/finance/my-dues                   # The caller's own dues, balances, late fees and payments (any member)
+GET    /api/v1/finance/dues-schedules/{schedule_id}/periods   # Periods the schedule can bill now (finance.manage)
+POST   /api/v1/finance/dues-schedules/{schedule_id}/generate  # Bill members for one period; optional body {"period": "2027-Q2"} (finance.manage)
 GET    /api/v1/finance/dues-schedules/membership-type-options  # Tiers a schedule may target (finance.manage)
 ```
 
@@ -1206,7 +1232,15 @@ the late fee to `amountDue` once and records it in `lateFeeApplied`.
 
 Each ledger row (`DuesPaymentResponse`) carries `id`, `memberDuesId`, `amount`,
 `paymentMethod`, `transactionReference`, `notes`, `receivedAt`, `recordedBy`,
-`createdAt`, `updatedAt`.
+`createdAt`, `updatedAt`, and `reversedAt`, `reversedByName` and
+`reversalReason` for a reversed payment.
+
+**Reversing a payment** _(2026-12-26)_. The body is `reason` (required, 1 to 500
+characters). The row stays in the ledger with `reversedAt` set and leaves every
+total; the dues' status is recomputed, except that waived and exempt dues stay
+so. A second reversal, or one on the caller's own dues, is `400`; a payment that
+is not on those dues is `404`. Recording a new payment with a reversed payment's
+reference is `400`.
 
 **Idempotency.** `PUT /finance/dues/{id}` is idempotent on
 `transactionReference`: resubmitting a reference already recorded against those

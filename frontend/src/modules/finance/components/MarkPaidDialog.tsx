@@ -53,8 +53,12 @@ export const MarkPaidDialog: React.FC<MarkPaidDialogProps> = ({ purchase, onClos
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = Number(amount);
-    if (amount.trim() === '' || !Number.isFinite(parsed) || parsed < MIN_MONEY_AMOUNT || parsed > MAX_MONEY_AMOUNT) {
+    if (amount.trim() === '' || !Number.isFinite(parsed) || parsed < MIN_MONEY_AMOUNT) {
       showError('Enter the amount paid, more than zero.');
+      return;
+    }
+    if (parsed > MAX_MONEY_AMOUNT) {
+      showError(`Enter an amount of no more than ${formatCurrency(MAX_MONEY_AMOUNT)}.`);
       return;
     }
     setError('');

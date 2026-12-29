@@ -115,9 +115,6 @@ const ADMIN_SHELL: InventoryAdminShell = {
   data: {
     summary: null,
     lowStockAlerts: [],
-    pendingReturns: 0,
-    pendingRequests: 0,
-    pendingWriteOffs: 0,
     setupStatus: null,
     attentionRows: [],
     failedSources: [],
@@ -694,8 +691,8 @@ describe('InventoryItemsPage — a bulk change that only half applies', () => {
     await user.click(screen.getByRole('button', { name: /Apply/ }));
 
     await waitFor(() => expect(mockToastSuccess).toHaveBeenCalled());
-    expect(String(mockToastSuccess.mock.calls[0]?.[0])).toContain('1 item(s)');
-    expect(String(mockToastError.mock.calls[0]?.[0])).toContain('1 item(s)');
+    expect(String(mockToastSuccess.mock.calls[0]?.[0])).toBe('Updated 1 item');
+    expect(String(mockToastError.mock.calls[0]?.[0])).toContain('1 item ');
   });
 
   it('includes inactive records when filtering by Retired', async () => {

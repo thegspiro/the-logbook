@@ -90,7 +90,7 @@ from app.services.historical_staffing_service import (
 )
 from app.services.shift_history_import_service import decode_upload
 from app.services.upload_scanning import reject_if_malicious
-from app.utils.csv_export import SafeCsvChunks
+from app.utils.csv_export import SafeCsvChunks, stream_for_excel
 from app.utils.upload_limits import read_upload_limited
 
 router = APIRouter()
@@ -326,7 +326,7 @@ async def download_log(
         yield chunks.drain()
 
     return StreamingResponse(
-        stream(),
+        stream_for_excel(stream()),
         media_type="text/csv",
         headers={
             "Content-Disposition": 'attachment; filename="historical_import_log.csv"'
@@ -896,12 +896,16 @@ async def update_staffing_options(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("integrations.historical_import")),
 ):
-    """Whether events with no seats become calendar events."""
+    """Whether events with no seats become calendar events, and whether a name
+    on the events sheet is attendance rather than a sign-up."""
     org = str(current_user.organization_id)
     service = HistoricalStaffingCommitService(db)
     try:
-        await service.set_include_unstaffed(
-            org, str(import_id), payload.include_unstaffed
+        await service.set_options(
+            org,
+            str(import_id),
+            include_unstaffed=payload.include_unstaffed,
+            signups_are_attendance=payload.signups_are_attendance,
         )
         return await service.preview(org, str(import_id))
     except Exception as exc:

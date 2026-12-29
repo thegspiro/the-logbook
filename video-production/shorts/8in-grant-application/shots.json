@@ -1,0 +1,43 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IN",
+  "title": "Creating a Grant Application",
+  "callout": "Grant Opportunities → Start Application",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Found a grant worth applying for? On its card under Grant Opportunities, tap Start Application.",
+      "caption": "Grant Opportunities → Start Application"
+    },
+    {
+      "id": "linked",
+      "say": "The form opens already linked to that program. Type the program name and the agency, the only required fields.",
+      "caption": "Grant Opportunity: linked · Program name and agency required"
+    },
+    {
+      "id": "people",
+      "say": "Change Priority from Medium to High, and choose who will run it under Assigned To.",
+      "caption": "Priority: High · Assigned To"
+    },
+    {
+      "id": "funding",
+      "say": "Enter the amount requested, $42,000. The deadline doesn't carry over, so enter it under Dates.",
+      "speak": "Enter the amount requested, forty-two thousand dollars. The deadline doesn't carry over, so enter it under Dates.",
+      "caption": "Amount Requested · Application Deadline"
+    },
+    {
+      "id": "create",
+      "say": "Describe the project, leave the status at Researching, and tap Create Application.",
+      "caption": "Project Description · Status: Researching"
+    },
+    {
+      "id": "landed",
+      "say": "Application created. It opens at Researching, the first stage, and Key Dates shows the deadline.",
+      "caption": "Researching · High · Key Dates"
+    }
+  ]
+}

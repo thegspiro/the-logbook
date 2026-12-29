@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockUpdate = vi.fn();
@@ -58,6 +58,20 @@ describe('CampaignRestrictionControl', () => {
       expect(mockUpdate).toHaveBeenCalledWith('c-1', { isRestricted: true, restrictionPurpose: 'Replacing Engine 2' })
     );
     expect(onChanged).toHaveBeenCalled();
+  });
+
+  it('says on the field that a purpose is too long, and keeps it', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<CampaignRestrictionControl campaign={campaign()} canManage onChanged={onChanged} />);
+
+    await user.click(screen.getByRole('button', { name: 'Mark as restricted fund' }));
+    const field = await screen.findByLabelText(/What the donors gave for/);
+    fireEvent.change(field, { target: { value: 'x'.repeat(2001) } });
+    await user.click(screen.getByRole('button', { name: 'Mark as restricted' }));
+
+    expect(await screen.findByText('Keep it to 2000 characters; this is 2001.')).toBeInTheDocument();
+    expect(field).toHaveValue('x'.repeat(2001));
+    expect(mockUpdate).not.toHaveBeenCalled();
   });
 
   it('shows a restricted fund and its purpose', () => {

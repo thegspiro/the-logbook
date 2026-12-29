@@ -1,0 +1,67 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 19",
+  "series": "The Communications Guide",
+  "chapter": "Episode 19",
+  "title": "Your Weekly, Monthly and Yearly Routine",
+  "callout": "Weekly: chase, read, answer",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "week",
+      "section": "Every week",
+      "say": "Here's the whole job, in three stops a week. Look at any message that needs an acknowledgment, and chase the last few names."
+    },
+    {
+      "id": "forms",
+      "say": "Read the new form answers."
+    },
+    {
+      "id": "review",
+      "say": "And if you review a suggestion box, answer what's in it."
+    },
+    {
+      "id": "month",
+      "section": "Every month",
+      "say": "Once a month, have whoever runs your email templates filter the History to Failed, and fix those addresses."
+    },
+    {
+      "id": "old",
+      "say": "Take down the notice about the door that got repaired."
+    },
+    {
+      "id": "unpublish",
+      "say": "Unpublish the form for the event that already happened."
+    },
+    {
+      "id": "site",
+      "say": "And read your website the way a stranger would. If the newest post is from last winter, write one."
+    },
+    {
+      "id": "year",
+      "section": "Every year",
+      "say": "Once a year, or right after elections, read your most-used emails out loud."
+    },
+    {
+      "id": "sign",
+      "say": "Check that the right names are signing them. Check who reads each suggestion box."
+    },
+    {
+      "id": "photos",
+      "say": "And ask the new members about photos."
+    },
+    {
+      "id": "good",
+      "section": "What good looks like",
+      "say": "You'll know it's working when it gets quiet. Fewer messages, and people read them. And when somebody says 'nobody told me,' you can smile, and open the report. Good work."
+    }
+  ]
+}

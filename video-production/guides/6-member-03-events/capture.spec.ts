@@ -274,6 +274,8 @@ const qrData = (e: Ev) => ({
   check_in_end: iso(e.check_in_closes_at),
   is_valid: true,
   can_check_in: !(e.id in checkedIn),
+  check_in_code: 'decoy-check-in-code',
+  check_in_pass: 'decoy-check-in-pass',
   timezone: ZONE,
   records_training: false,
   user_checked_in_at: checkedIn[e.id] ?? null,
@@ -486,7 +488,7 @@ test('capture 6-member-03-events', async ({ page }) => {
     });
     await shot('checkin', async () => {
       // The scan happens on the member's phone; this is the page it opens.
-      await page.goto('/events/evt-hose/check-in');
+      await page.goto('/events/evt-hose/check-in?code=decoy-check-in-code');
       await settle(page);
       await tap(page, page.getByRole('button', { name: 'Check In to This Event' }));
     });

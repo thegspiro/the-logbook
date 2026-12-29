@@ -20,21 +20,29 @@ describe('AssetWidgetRegistry', () => {
   it('promises filtered results on a tile that counts rows needing attention', () => {
     renderWithRouter(<AssetWidgetRegistry widgets={[tile({})]} />);
 
-    expect(screen.getByRole('button', { name: 'Low stock: 3. Open filtered results' })).toBeInTheDocument();
+    // Named by what it shows, so saying the words on the card activates it.
+    expect(screen.getByRole('button', { name: '3 Low stock View filtered results' })).toBeInTheDocument();
     expect(screen.getByText('View filtered results')).toBeInTheDocument();
   });
 
-  // DASH-37: a total has nothing to filter, so it does not say it does.
-  it('says only Open on a neutral total', () => {
+  it('names what is clear in one line rather than giving a zero a tile', () => {
     renderWithRouter(
       <AssetWidgetRegistry
         widgets={[
-          tile({ id: 'inventory-summary', title: 'Inventory', count: 120, href: '/inventory', severity: 'neutral' }),
+          tile({}),
+          tile({ id: 'inventory-recalled-lots', title: 'Recalled lots', count: 0 }),
+          tile({ id: 'inventory-overdue-returns', title: 'Overdue returns', count: 0 }),
         ]}
       />
     );
 
-    expect(screen.getByRole('button', { name: 'Inventory: 120. Open' })).toBeInTheDocument();
-    expect(screen.queryByText('View filtered results')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByText('Clear: Recalled lots, Overdue returns')).toBeInTheDocument();
+  });
+
+  it('leaves out what is listed above it, and the section with it', () => {
+    renderWithRouter(<AssetWidgetRegistry widgets={[tile({})]} listed={new Set(['inventory-low-stock'])} />);
+
+    expect(screen.queryByRole('region', { name: /Assets/ })).not.toBeInTheDocument();
   });
 });

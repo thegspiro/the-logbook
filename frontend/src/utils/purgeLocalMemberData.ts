@@ -30,12 +30,14 @@
  * temporary access token, and the in-memory API cache.
  *
  * We purge rather than keep, because on a shared terminal confidentiality wins
- * over convenience. To avoid destroying work silently, the purge first makes a
- * best-effort attempt to flush anything still queued (when online), and always
- * reports how many items were discarded so the UI can tell the member.
+ * over convenience. The purge itself sends nothing: queued items are deleted
+ * as they stand. Only unsent skills evaluations get a send attempt first, from
+ * useSkillsLogoutGuard before Logout reaches here. To avoid destroying work
+ * silently, the purge reports how many items were discarded so the sign-in
+ * page can tell the member.
  */
 
-import { clearAllDrafts } from './shiftReportDrafts';
+import { blockDraftSaves, clearAllDrafts } from './shiftReportDrafts';
 import { clearAllSessionDrafts } from './sessionDrafts';
 import { clearAllQueuedChecks } from './offlineQueue';
 import { clearAllQueuedReports } from './shiftReportOfflineQueue';
@@ -104,6 +106,9 @@ export interface PurgeOptions {
  * worse than a failed cleanup.
  */
 export async function purgeLocalMemberData(options: PurgeOptions = {}): Promise<PurgeResult> {
+  // Before anything is awaited: a report still open must not write a draft
+  // back once its drafts are gone. Lifted when a member next signs in here.
+  blockDraftSaves();
   const result: PurgeResult = {
     drafts: 0,
     queuedChecks: 0,

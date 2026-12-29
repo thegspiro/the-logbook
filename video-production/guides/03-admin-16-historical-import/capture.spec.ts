@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Request, Route } from '@playwright/test';
 
 import { SCALE, ZONE, centre, choose, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { businessMeetingDates } from '../../lib/pastMeetings';
 import { json } from '../10-pipelines-01-progress/pipeline';
 import {
   OWNER,
@@ -209,6 +210,7 @@ const sim = {
   trainingPatches: [] as Record<string, unknown>[],
   trainingCommitted: false,
   drillsCommitted: false,
+  meetingsCommitted: false,
   undone: [] as string[],
 };
 
@@ -335,13 +337,52 @@ const drillPreview = (chosen: string[]) => ({
     : null,
 });
 
+/** Second Mondays; two of the dates had too few members to be a meeting. */
+const MEETING_DATES = businessMeetingDates(UPLOADED_AT.slice(0, 10), 24);
+const SHORT_MEETINGS = [5, 17].map((i) => ({ date: MEETING_DATES[i] ?? '', members: 2 }));
+const HELD_MEETINGS = MEETING_DATES.filter((d) => !SHORT_MEETINGS.some((s) => s.date === d));
+const MEETING_ROWS = 418;
+
+const meetingPreview = () => ({
+  settings: { mode: 'schedule', column: '', week: 2, weekday: 0, start: '19:00', end: '21:00', min_members: 5 },
+  headers: HEADERS,
+  meeting_rows: MEETING_ROWS,
+  meeting_dates: MEETING_DATES.length,
+  qualifying_dates: HELD_MEETINGS.length,
+  first_date: MEETING_DATES.at(-1) ?? null,
+  last_date: MEETING_DATES[0] ?? null,
+  skipped_rows: 0,
+  meetings_created: sim.meetingsCommitted ? HELD_MEETINGS.length : 0,
+  already_held_dates: [],
+  short_dates: SHORT_MEETINGS,
+  dates: HELD_MEETINGS.map((date, i) => ({
+    date,
+    members: 16 + ((i * 5) % 7),
+    meeting_created: sim.meetingsCommitted,
+  })),
+  members: [],
+  can_commit: !sim.meetingsCommitted,
+  result: sim.meetingsCommitted
+    ? { meetings_created: HELD_MEETINGS.length, present: MEETING_ROWS - 4, absent: 190 }
+    : null,
+});
+
 const notCommitted = { committed: false, blocked_by: [], removable: 0, kept_total: 0, kept: [], already_gone: 0 };
 const undoPreview = () => ({
   steps: {
     admin: notCommitted,
     shifts: notCommitted,
     staffing: notCommitted,
-    meetings: notCommitted,
+    meetings: sim.meetingsCommitted
+      ? {
+          committed: true,
+          blocked_by: [],
+          removable: HELD_MEETINGS.length,
+          kept_total: 0,
+          kept: [],
+          already_gone: 0,
+        }
+      : notCommitted,
     training: sim.trainingCommitted
       ? {
           committed: true,
@@ -422,6 +463,11 @@ async function historicalRoute(route: Route, request: Request) {
   if (sub === '/drills/commit' && method === 'POST') {
     sim.drillsCommitted = true;
     return json(route, drillPreview(drillRequirements));
+  }
+  if (sub === '/meetings' && method === 'GET') return json(route, meetingPreview());
+  if (sub === '/meetings/commit' && method === 'POST') {
+    sim.meetingsCommitted = true;
+    return json(route, meetingPreview());
   }
   if (sub === '/undo' && method === 'GET') return json(route, undoPreview());
   if (sub.startsWith('/undo/') && method === 'POST') {
@@ -658,6 +704,34 @@ test('capture 03-admin-16-historical-import', async ({ page }) => {
       await expect.poll(() => sim.drillsCommitted).toBe(true);
       await expect(drills.getByText('88 drills created, 2,236 attendance records attached.')).toBeVisible();
       await centre(page, drills.getByText('88 drills created, 2,236 attendance records attached.'));
+    });
+
+    // ── Business meetings ──
+
+    await shot('meetings', async () => {
+      const meetings = section('8. Business meetings');
+      await centre(page, meetings.getByRole('heading', { name: '8. Business meetings' }));
+      await page.waitForTimeout(1200);
+      await tap(page, meetings.getByRole('button', { name: 'Set up meetings', exact: true }));
+      await expect(meetings.getByLabel('Week of the month')).toHaveValue('2');
+      await expect(meetings.getByText('2 dates with too few members, left out')).toBeVisible();
+      await page.waitForTimeout(2600);
+      const create = meetings.getByRole('button', { name: 'Create meetings', exact: true });
+      await centre(page, create);
+      await tap(page, create);
+      await expect(dialog).toContainText(
+        'None counts toward voting eligibility until your secretary confirms who was there, under Elections.'
+      );
+      await confirmIn('Create the business meetings?', 'Create meetings');
+      await expect.poll(() => sim.meetingsCommitted).toBe(true);
+    });
+
+    await shot('meetings-next', async () => {
+      const meetings = section('8. Business meetings');
+      const next = meetings.getByText('Next: confirm who was there, before the next election.');
+      await expect(next).toBeVisible();
+      await centre(page, next);
+      await expect(meetings.getByRole('link', { name: 'Confirm past meetings' })).toBeVisible();
     });
 
     // ── Undo ──

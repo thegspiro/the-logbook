@@ -31,6 +31,7 @@ from app.services.qualification_service import (
     QualificationService,
     department_qualification_labels,
 )
+from app.utils.csv_reading import surplus_values_problem
 
 #: Large enough for any department's roster several times over, small enough
 #: that one request cannot turn into an unbounded write.
@@ -210,6 +211,10 @@ class QualificationImportService:
                 continue
 
             problems: List[str] = []
+            # DictReader files the values past the last column under None.
+            surplus = surplus_values_problem("this row", raw.get(None) or [], 0)
+            if surplus:
+                problems.append(surplus.rstrip("."))
             member = self._match_member(
                 row, col_membership, col_email, by_membership, by_email, problems
             )

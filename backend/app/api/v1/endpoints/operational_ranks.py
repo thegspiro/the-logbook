@@ -17,11 +17,13 @@ from app.api.dependencies import (
     get_current_user,
     require_permission,
     require_stepup,
+    within_grant_ceiling,
 )
 from app.api.v1.endpoints.users import _enforce_rank_grant_ceiling
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.core.permissions import get_rank_default_permissions
 from app.core.security_middleware import get_client_ip
 from app.core.utils import ensure_found, handle_service_errors
 from app.models.user import User
@@ -111,7 +113,10 @@ async def _audit_ladder(
     )
 
 
-def _rank_to_response(rank, mirrors: dict[str, list[str] | None]) -> RankResponse:
+def _rank_to_response(
+    rank, mirrors: dict[str, list[str] | None], current_user: User
+) -> RankResponse:
+    granted = mirrors.get(rank.rank_code.lower())
     return RankResponse(
         id=UUID(rank.id),
         organization_id=UUID(rank.organization_id),
@@ -123,7 +128,15 @@ def _rank_to_response(rank, mirrors: dict[str, list[str] | None]) -> RankRespons
         eligible_positions=rank.eligible_positions,
         created_at=rank.created_at,
         updated_at=rank.updated_at,
-        granted_permissions=mirrors.get(rank.rank_code.lower()),
+        granted_permissions=granted,
+        can_assign=within_grant_ceiling(
+            (
+                granted
+                if granted is not None
+                else get_rank_default_permissions(rank.rank_code)
+            ),
+            _collect_user_permissions(current_user),
+        ),
     )
 
 
@@ -136,6 +149,10 @@ async def list_ranks(
 ):
     """
     List all operational ranks for the organization.
+
+    ``can_assign`` is whether the caller may give each one to a member: giving
+    a rank that grants more than the caller holds is refused, and reported as
+    an escalation attempt, so a picker does not offer those.
 
     **Authentication required**
     """
@@ -151,7 +168,7 @@ async def list_ranks(
     )
     paginated = ranks[pagination.skip : pagination.skip + pagination.limit]
     mirrors = await stored_rank_permissions(db, current_user.organization_id)
-    return [_rank_to_response(r, mirrors) for r in paginated]
+    return [_rank_to_response(r, mirrors, current_user) for r in paginated]
 
 
 @router.post("", response_model=RankResponse, status_code=status.HTTP_201_CREATED)
@@ -206,7 +223,9 @@ async def create_rank(
         )
         # Built first: the audit write may leave the row expired.
         response = _rank_to_response(
-            rank, await stored_rank_permissions(db, current_user.organization_id)
+            rank,
+            await stored_rank_permissions(db, current_user.organization_id),
+            current_user,
         )
         await _audit_ladder(
             db,
@@ -262,7 +281,9 @@ async def get_rank(
     )
 
     return _rank_to_response(
-        rank, await stored_rank_permissions(db, current_user.organization_id)
+        rank,
+        await stored_rank_permissions(db, current_user.organization_id),
+        current_user,
     )
 
 
@@ -338,7 +359,9 @@ async def update_rank(
 
     ensure_found(rank, "Rank")
     response = _rank_to_response(
-        rank, await stored_rank_permissions(db, current_user.organization_id)
+        rank,
+        await stored_rank_permissions(db, current_user.organization_id),
+        current_user,
     )
     changes = {
         field: {"old": before[field], "new": new}
@@ -420,7 +443,7 @@ async def reorder_ranks(
         ],
     )
     mirrors = await stored_rank_permissions(db, current_user.organization_id)
-    response = [_rank_to_response(r, mirrors) for r in ranks]
+    response = [_rank_to_response(r, mirrors, current_user) for r in ranks]
     await _audit_ladder(
         db,
         request,

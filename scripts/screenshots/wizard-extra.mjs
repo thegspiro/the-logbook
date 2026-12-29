@@ -99,6 +99,17 @@ try {
   });
   console.log("  administrator created ->", new URL(page.url()).pathname);
 
+  // Setup has required the encryption key confirmation since 2026-12.
+  await page.waitForURL((u) => u.pathname.endsWith("/encryption-key"), {
+    timeout: 60_000,
+  });
+  await page.getByText("Key fingerprint:").waitFor({ timeout: 30_000 });
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Confirm and Continue" }).click();
+  await page.waitForURL((u) => u.pathname.endsWith("/modules"), {
+    timeout: 60_000,
+  });
+
   await page.goto(`${BASE}/onboarding/it-team`, {
     waitUntil: "domcontentloaded",
   });

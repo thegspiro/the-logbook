@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HB",
+  "title": "Why a Rig Shows Deficiency",
+  "callout": "Apparatus → Deficiency → See what was found",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Engine 3 is in service, but the apparatus list shows a red Deficiency badge beside its status.",
+      "caption": "Deficiency, beside the status"
+    },
+    {
+      "id": "open",
+      "say": "An equipment check on the engine found a problem. Open the engine, and the badge is on its page too.",
+      "caption": "On the vehicle's page too"
+    },
+    {
+      "id": "when",
+      "say": "Under the header, the page says the day the check found the problem.",
+      "caption": "When the problem was found"
+    },
+    {
+      "id": "repair",
+      "say": "Logging a repair does not clear the badge. Only the next passing check does.",
+      "caption": "Only a passing check clears it"
+    },
+    {
+      "id": "link",
+      "say": "If you can view check results, tap See what was found.",
+      "caption": "See what was found →"
+    },
+    {
+      "id": "failures",
+      "say": "Check Reports opens on the Failures tab, from that day on. Here is what the crew found on the engine.",
+      "caption": "Check Reports → Failures"
+    }
+  ]
+}

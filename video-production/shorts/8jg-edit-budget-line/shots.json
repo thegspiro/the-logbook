@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JG",
+  "title": "Editing a Budget Line",
+  "callout": "Finance → Budgets → open a line → Edit",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Next year's hose budget needs a change. In Finance, under Budgets, pick next year, then open Hose and Nozzles.",
+      "caption": "Finance → Budgets → Hose and Nozzles"
+    },
+    {
+      "id": "edit",
+      "say": "Tap Edit. Next year's budget is still taking requests, so the amount can be changed right here.",
+      "caption": "Edit budget line"
+    },
+    {
+      "id": "change",
+      "say": "Raise it to $13,500, move the line to Station 2, and make the Battalion Chief its owner.",
+      "caption": "Amount, station and owner"
+    },
+    {
+      "id": "save",
+      "say": "Then select Save budget line. The line now shows its new amount, station and owner.",
+      "caption": "Budget line saved"
+    },
+    {
+      "id": "refuse",
+      "say": "But $4,800 is already committed. Lower the amount to $4,000, and the save is refused. The dialog stays open.",
+      "caption": "Insufficient available budget"
+    },
+    {
+      "id": "active",
+      "say": "In this year's active budget, the amount is read-only. It changes only through an amendment, which another officer confirms.",
+      "caption": "Active year: amend, don't edit"
+    }
+  ]
+}

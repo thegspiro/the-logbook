@@ -26,6 +26,7 @@ import { EmptyState } from '../../../components/ux/EmptyState';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatCurrency, formatDateTime } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { blankToNull } from '../../../utils/formValues';
 import { storefrontService } from '../services/api';
 import { formatDateOnly } from '../utils/formatting';
 import {
@@ -36,6 +37,7 @@ import {
   type StoreProduct,
   type StoreWindowSummary,
 } from '../types';
+import { LoadFailed } from './LoadFailed';
 import { WindowFormModal } from './WindowFormModal';
 import { ThreadSwatch } from './ThreadSwatch';
 import { methodLabel } from '../utils/personalization';
@@ -52,6 +54,7 @@ export const StoreWindowsTab: React.FC<StoreWindowsTabProps> = ({ onChanged, sto
   const [windows, setWindows] = useState<StoreOrderWindow[]>([]);
   const [products, setProducts] = useState<StoreProduct[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<StoreOrderWindow | null>(null);
   const [summary, setSummary] = useState<StoreWindowSummary | null>(null);
@@ -70,6 +73,7 @@ export const StoreWindowsTab: React.FC<StoreWindowsTabProps> = ({ onChanged, sto
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [windowList, productList] = await Promise.all([
         storefrontService.getWindows(),
@@ -78,7 +82,7 @@ export const StoreWindowsTab: React.FC<StoreWindowsTabProps> = ({ onChanged, sto
       setWindows(windowList);
       setProducts(productList);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Could not load order windows'));
+      setLoadError(getErrorMessage(err, 'Could not load order windows'));
     } finally {
       setLoading(false);
     }
@@ -139,7 +143,7 @@ export const StoreWindowsTab: React.FC<StoreWindowsTabProps> = ({ onChanged, sto
       const ok = await confirm({
         title: `Cancel ${windowItem.name}?`,
         message:
-          'Every order still open in this window is cancelled, and each member is emailed. The window cannot be reopened. ' +
+          'Every order still open in this window is cancelled, and each member is told, by email too if order updates are on. The window cannot be reopened. ' +
           'If any order has a payment recorded or a payment report waiting, nothing is cancelled and you are told which orders to refund or settle first.',
         confirmLabel: 'Cancel window',
         cancelLabel: 'Keep window',
@@ -185,9 +189,10 @@ export const StoreWindowsTab: React.FC<StoreWindowsTabProps> = ({ onChanged, sto
     setBusy(true);
     try {
       const result = await storefrontService.recordVendorOrder(vendorFor.id, {
-        vendorName: vendorName.trim() || undefined,
-        vendorReference: vendorReference.trim() || undefined,
-        expectedDeliveryDate: expectedDelivery || undefined,
+        // Every box the dialog shows is sent: an emptied one clears the detail.
+        vendorName: blankToNull(vendorName),
+        vendorReference: blankToNull(vendorReference),
+        expectedDeliveryDate: blankToNull(expectedDelivery),
         advanceOrders: true,
         notifyMembers: vendorNotify,
       });
@@ -237,6 +242,8 @@ export const StoreWindowsTab: React.FC<StoreWindowsTabProps> = ({ onChanged, sto
         <div className="flex justify-center py-12" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
         </div>
+      ) : loadError ? (
+        <LoadFailed message={loadError} onRetry={() => void load()} />
       ) : windows.length === 0 ? (
         <EmptyState
           icon={CalendarClock}
@@ -278,6 +285,7 @@ export const StoreWindowsTab: React.FC<StoreWindowsTabProps> = ({ onChanged, sto
                         className="btn-success btn-sm"
                         onClick={() => {
                           setTransition({ window: windowItem, action: 'open' });
+                          setTransitionMessage('');
                           setNotifyMembers(windowItem.notifyOnOpen);
                         }}
                       >
@@ -307,6 +315,7 @@ export const StoreWindowsTab: React.FC<StoreWindowsTabProps> = ({ onChanged, sto
                       className="btn-warning btn-sm"
                       onClick={() => {
                         setTransition({ window: windowItem, action: 'close' });
+                        setTransitionMessage('');
                         setNotifyMembers(true);
                       }}
                     >
@@ -495,8 +504,8 @@ export const StoreWindowsTab: React.FC<StoreWindowsTabProps> = ({ onChanged, sto
           </p>
           {vendorFor?.vendorOrderedAt && (
             <p className="alert-info text-xs">
-              Already recorded {formatDateTime(vendorFor.vendorOrderedAt, tz)}. Saving again updates the details and
-              resets the recorded date to today.
+              Already recorded {formatDateTime(vendorFor.vendorOrderedAt, tz)}. Saving again updates the details. The
+              recorded date moves to today only if more orders are marked ordered.
             </p>
           )}
           <div className="form-grid-2">
@@ -538,11 +547,20 @@ export const StoreWindowsTab: React.FC<StoreWindowsTabProps> = ({ onChanged, sto
               onChange={(e) => setExpectedDelivery(e.target.value)}
               className="form-input"
             />
-            <p className="text-theme-text-muted mt-1 text-xs">Members see this date in the store and in the email.</p>
+            <p className="text-theme-text-muted mt-1 text-xs">
+              Members see this date in the email, and in the store while the window is open.
+            </p>
           </div>
           <label className="text-theme-text-secondary flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={vendorNotify} onChange={(e) => setVendorNotify(e.target.checked)} />
-            Email everyone who ordered
+            <input
+              type="checkbox"
+              className="form-checkbox"
+              checked={vendorNotify}
+              onChange={(e) => setVendorNotify(e.target.checked)}
+            />
+            {vendorFor?.vendorOrderedAt
+              ? 'Email the members whose orders are newly marked ordered'
+              : 'Email everyone who ordered'}
           </label>
         </div>
       </Modal>

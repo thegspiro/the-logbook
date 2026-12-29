@@ -197,6 +197,9 @@ or "Print label for E1", for screen-reader users.
 
 ### Crew Seats
 
+<!-- video: 8he-crew-seats-vertical.mp4 -->
+<!-- /video -->
+
 The form's **Crew Positions / Seats** list sets who rides the unit, in riding
 order. New shifts on this apparatus start with these seats. Each seat is a
 picker, not free text. It offers the built-in crew positions plus your
@@ -282,6 +285,9 @@ filling the form from the vehicle you looked at before.
 
 ### Why a Rig Shows Deficiency
 
+<!-- video: 8hb-rig-deficiency-vertical.mp4 -->
+<!-- /video -->
+
 A **Deficiency** badge appears beside the status when an equipment check on
 the vehicle finds a problem. It shows on the list row and on the vehicle's
 page.
@@ -289,8 +295,10 @@ page.
 - The vehicle page says when the problem was found.
 - **Only a passing check clears it.** Logging the repair does not.
 - If you can view equipment check results, the page has a **See what was
-  found →** link. It opens the failures in **Check Reports**, from the date of
-  the problem.
+  found →** link. It opens the failures in **Check Reports** over a range that
+  takes in the day of the problem: the usual last 30 days, or from that day if
+  it is older. The list shows every vehicle's failures in that range, not only
+  this one's _(2026-12-21)_.
 
 **Putting a shift on a rig.** **Create Shift** and the shift panel's apparatus
 picker list every vehicle in the Apparatus module. A shift template that names
@@ -319,11 +327,15 @@ The tab lists every record with its maintenance type, its date and a badge:
 - **Overdue**, when the due date has passed
 
 The fleet list's **Maintenance Due** tile counts open records whose due date
-is close or past. The dashboard's apparatus **Maintenance due** tile opens the
-fleet list filtered to exactly those records, and the two numbers match
-_(2026-11-05)_.
+is within the next 30 days or past; selecting it lists them. The tiles show
+only with **Full apparatus and fleet management**. The dashboard's apparatus
+**Maintenance due** tile opens the fleet list filtered to exactly those
+records, and the two numbers match _(2026-11-05)_.
 
 ### Logging Maintenance
+
+<!-- video: 8hm-maintenance-due-vertical.mp4 -->
+<!-- /video -->
 
 You need one of these permissions: **Log and manage maintenance records**,
 **Edit apparatus records**, or **Full apparatus and fleet management**.
@@ -349,16 +361,22 @@ Deleting a record needs full apparatus management.
   recorded as the person who completed it. Unticking **Mark as completed**
   later clears the completed date and who completed it.
 - For upcoming work, leave it unticked and set a **Due Date**. It then counts
-  toward **Maintenance Due** on the fleet page as the date gets close.
-- The **Next Due** fields (date, mileage, hours) are kept on the record only.
-  They do **not** add the next service to Maintenance Due. For that, add a
-  separate record with a Due Date.
+  toward **Maintenance Due** on the fleet page once the date is within 30
+  days, and stays there while it is overdue, until it is marked completed.
+- The **Next Due** fields (date, mileage, hours) are kept on the record. They
+  do **not** add the next service to Maintenance Due, however close the date.
+  For that, add a separate record, unticked, with a Due Date. (The one place
+  a Next Due Date is read is the **NFPA** tab, which takes a required test's
+  next due date from its last completed record; see NFPA Compliance below.)
 
 ![Apparatus maintenance tab with past records and the add-maintenance form](./images/06-04-apparatus-maintenance-tab.png)
 
 ---
 
 ## Fuel and Mileage Logs
+
+<!-- video: 8hj-fuel-log-vertical.mp4 -->
+<!-- /video -->
 
 Record each fill-up on the vehicle's **Fuel Logs** tab. You need the same
 permissions as for logging maintenance.
@@ -386,7 +404,7 @@ The tab's table shows **Date**, **Fuel Type**, **Gallons**, **Price/Gal**,
 **Cost**, **Mileage** and **Full Tank**. The Logbook does not work out miles
 per gallon.
 
-![Apparatus fuel logs tab with entries and calculated efficiency](./images/06-05-apparatus-fuel-tab.png)
+![Apparatus fuel logs tab listing fill-ups by date, fuel type, gallons, cost and mileage](./images/06-05-apparatus-fuel-tab.png)
 
 ---
 
@@ -467,7 +485,7 @@ on the list, below the active ones. A certification past its date reads
 ![The Operators tab: certified operators by name, with EVOC level and certification dates](./images/06-22-apparatus-operators-tab.png)
 
 To add one, select **Add Operator** and pick the **Member** from the list. The
-list offers only current members — active or probationary _(2026-11-16)_;
+list offers only current members, active or probationary _(2026-11-16)_;
 former, separated and imported historical members are left out, and saving one
 is refused with "Only current members can be added as operators". An operator
 already recorded keeps their entry, still editable, if they later leave. Add
@@ -509,6 +527,9 @@ save itself was reported as failed.
 
 ### Required EVOC Level on a Vehicle
 
+<!-- video: 8hc-evoc-on-a-vehicle-vertical.mp4 -->
+<!-- /video -->
+
 Each vehicle can name the lowest EVOC level needed to drive it:
 
 1. Open the vehicle and select **Edit**.
@@ -531,13 +552,14 @@ date. It compares that with the vehicle's requirement.
 For the full workflow, including how to request and approve an exception, see
 [Shifts & Scheduling → EVOC Certification and Driver Seats](./03-scheduling.md#evoc-certification-and-driver-seats).
 
-| What if …?                                             | What happens                                      |
-| ------------------------------------------------------ | ------------------------------------------------- |
-| The vehicle has no required level                      | Nobody is checked                                 |
-| The shift has no vehicle                               | Nobody is checked                                 |
-| The member has no operator record on that vehicle      | They have no level to compare, so they fall short |
-| The member's operator record is expired or uncertified | It does not count. Only current records are used  |
-| The certification expires before the shift date        | It does not count for that shift                  |
+| What if …?                                                             | What happens                                                                       |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| The vehicle has no required level                                      | Nobody is checked                                                                  |
+| The shift has no vehicle                                               | Nobody is checked                                                                  |
+| The member has no current operator record with a level, on any vehicle | They have no level to compare, so they fall short                                  |
+| The member's level is on another vehicle's operator record             | It counts: every current record is used, whichever vehicle it is on _(2026-12-21)_ |
+| The member's operator record is expired or uncertified                 | It does not count. Only current records are used                                   |
+| The certification expires before the shift date                        | It does not count for that shift                                                   |
 
 ---
 
@@ -966,6 +988,9 @@ location. If events are booked in that room, the delete fails.
 
 ### Nesting Rooms Inside Rooms
 
+<!-- video: 8hd-rooms-inside-rooms-vertical.mp4 -->
+<!-- /video -->
+
 A room can sit inside another room in the same facility. For example, the
 quartermaster's storage inside the volunteer office, or a closet inside the
 training room.
@@ -1183,6 +1208,9 @@ time, with page controls under it when more match.
    **Corrective Action Deadline** field appears once **Corrective Actions**
    has text. Emptying **Corrective Actions** also clears the deadline when you
    save _(2026-11-30)_; before, a deadline hidden this way was still saved.
+   _(2026-12-23)_ When the work is done, edit the inspection, tick **The
+   corrective actions are done** and save. The **Corrective action needed**
+   label then goes from the inspection lists.
 6. Select **Create Inspection** (**Save Changes** when editing).
 
 To keep the inspector's report, upload it on the facility's
@@ -1420,12 +1448,12 @@ records:
 
 **Brake inspection:**
 
-| Field                | Value                                                                                                                               |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **Maintenance Type** | Brake Inspection                                                                                                                    |
-| **Completed Date**   | March 12, 2026                                                                                                                      |
-| **Cost**             | $0 (included in annual service)                                                                                                     |
-| **Findings**         | Front pads at 60%, rear pads at 45%. No replacement needed. All brake lines inspected — no leaks. Parking brake tested and holding. |
+| Field                | Value                                                                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Maintenance Type** | Brake Inspection                                                                                                                   |
+| **Completed Date**   | March 12, 2026                                                                                                                     |
+| **Cost**             | $0 (included in annual service)                                                                                                    |
+| **Findings**         | Front pads at 60%, rear pads at 45%. No replacement needed. All brake lines inspected; no leaks. Parking brake tested and holding. |
 
 The **Next Due** fields stay on the record. To have next year's oil change
 count toward **Maintenance Due**, he adds a separate record for it, unticked,
@@ -1511,7 +1539,7 @@ He writes the inspector's findings in **Findings**:
 | ------------------------ | -------------- | -------------------------------------------------------------------------------------- |
 | Sprinkler system         | Pass           | All heads clear, FDC accessible, inspection tag current                                |
 | Fire extinguishers       | Pass           | All units inspected, tags current                                                      |
-| Emergency lighting       | **Deficiency** | Battery backup on bay 2 exit sign failed — unit not illuminating on battery test       |
+| Emergency lighting       | **Deficiency** | Battery backup on bay 2 exit sign failed; unit not illuminating on battery test        |
 | Smoke/CO detectors       | Pass           | All units tested and working                                                           |
 | Electrical panels        | **Deficiency** | Panel C in mechanical room has obstructed clearance (36" required, storage within 24") |
 | Kitchen hood suppression | Pass           | Ansul system inspected, nozzles clear                                                  |
@@ -1527,7 +1555,7 @@ is filed into the restricted **Facility Documents** folder.
 For each problem, Lt. Walsh selects **New Record** in **Facilities → Station 1
 → Maintenance**:
 
-**Work order 1 — Exit sign replacement:**
+**Work order 1: Exit sign replacement:**
 
 | Field                | Value                                                                                                                                                 |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1537,7 +1565,7 @@ For each problem, Lt. Walsh selects **New Record** in **Facilities → Station 1
 | **Performed By**     | Lt. Walsh                                                                                                                                             |
 | **Work Order #**     | WO-2026-014                                                                                                                                           |
 
-**Work order 2 — Clear the panel C obstruction:**
+**Work order 2: Clear the panel C obstruction:**
 
 | Field                | Value                                                                                                                                         |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1560,7 +1588,7 @@ records." He uploads the photo on **Files**.
 
 **Exit sign (April 15):** Lt. Walsh installs a new battery backup exit sign. He
 marks that work order completed and notes: "Installed Lithonia LHQM LED exit
-sign. Battery test confirmed — 90-minute runtime."
+sign. Battery test confirmed: 90-minute runtime."
 
 When the fire marshal signs off, he edits the inspection and sets **Result**
 to **Passed**.
@@ -1577,7 +1605,7 @@ check. In **Facilities → Station 1 → Building Systems**, he edits each syste
 | HVAC Unit 1 (bays)            | Good      | April 8: filter replaced. Refrigerant levels normal.                        |
 | HVAC Unit 2 (living quarters) | Good      | April 8: filter replaced. Thermostat calibrated.                            |
 | Generator (Generac 48kW)      | Good      | Weekly auto-test running. Last full-load test: Feb 2026. Next due Aug 2026. |
-| Fire Suppression (sprinkler)  | Excellent | April 5: fire marshal inspection — all clear.                               |
+| Fire Suppression (sprinkler)  | Excellent | April 5: fire marshal inspection, all clear.                                |
 | Kitchen Hood (Ansul)          | Good      | April 5: fire marshal inspection. Annual service due October 2026.          |
 
 ---

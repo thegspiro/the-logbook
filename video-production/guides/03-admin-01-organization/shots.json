@@ -32,7 +32,7 @@
     {
       "id": "sections",
       "section": "General",
-      "say": "Organization Settings has eight sections across the top. Email, storage and sign-in were chosen during setup, and can be changed here. This chapter covers the first two, General and Modules."
+      "say": "Organization Settings has nine sections across the top. Email, storage and sign-in were chosen during setup, and can be changed here. This chapter covers the first two, General and Modules."
     },
     {
       "id": "profile",
@@ -49,7 +49,7 @@
     },
     {
       "id": "logo",
-      "say": "The logo appears on the sign-in page, at the top of emails, and as the icon of the installed app. Upload logo replaces it, and Remove logo takes it off. Use a PNG or JPEG file under two megabytes."
+      "say": "The logo appears on the sign-in page, at the top of emails, and as the icon of the installed app. Upload logo replaces it, and Remove logo takes it off. Use a PNG or JPEG file of up to five megabytes."
     },
     {
       "id": "layout",
@@ -66,7 +66,8 @@
     {
       "id": "modules",
       "section": "Modules",
-      "say": "Modules turns parts of The Logbook on and off. Members, Events and Documents are always on. Standard Modules lists twelve more, and Oakville runs the six it chose during setup."
+      "say": "Modules turns parts of The Logbook on and off. Members, Events and Documents are always on. Standard Modules lists twelve more, and Oakville runs the six it chose during setup.",
+      "speak": "Modules turns parts of The [[lˈɒɡ bˌʊk]] on and off. Members, Events and Documents are always on. Standard Modules lists twelve more, and Oakville runs the six it chose during setup."
     },
     {
       "id": "disable",

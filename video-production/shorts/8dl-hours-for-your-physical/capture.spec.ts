@@ -155,6 +155,7 @@ function mine() {
         due_date: state.done ? NEXT_YEAR : PHYSICAL_DUE,
         in_grace_period: false,
         last_done: state.done ? TODAY : dayKey(zoneDay(-345)),
+        awaiting_result_since: state.done ? TODAY : null,
         self_recorded: state.done,
         appointment: null,
       },
@@ -250,6 +251,9 @@ async function mock(page: Page) {
   });
 
   await page.route('**/api/v1/admin-hours/categories**', (route) => json(route, CATEGORIES));
+  await page.route('**/api/v1/admin-hours/settings', (route) =>
+    json(route, { allowSelfApproval: false, resyncRequeueGrowthPercent: 25 })
+  );
   await page.route('**/api/v1/admin-hours/active-sessions**', (route) => json(route, []));
   await page.route('**/api/v1/admin-hours/pending-count**', (route) => json(route, { count: pendingEntries().length }));
   await page.route(
@@ -381,8 +385,12 @@ test('capture 8dl-hours-for-your-physical', async ({ page }) => {
     });
 
     await shot('waiting', async () => {
-      await expect(page.getByText('Marked done. Your hours are waiting for approval.', { exact: true })).toBeVisible();
-      await expect(physicalRow.getByText(`Up to date until ${calendar(NEXT_YEAR)}`, { exact: true })).toBeVisible();
+      await expect(
+        page.getByText('Marked done, waiting on the doctor. Your hours are waiting for approval.', { exact: true })
+      ).toBeVisible();
+      await expect(
+        physicalRow.getByText(`Up to date. Visit on ${calendar(TODAY)}, waiting on the doctor`, { exact: true })
+      ).toBeVisible();
       await page.waitForTimeout(1200);
       await offCamera(asApprover);
     });
@@ -390,7 +398,7 @@ test('capture 8dl-hours-for-your-physical', async ({ page }) => {
     const description = main.getByText('Department physical', { exact: true });
     await shot('pending', async () => {
       expect(state.pendingReads).toContain('pending');
-      await expect(main.getByRole('button', { name: /Pending Review/ })).toHaveAttribute('aria-pressed', 'true');
+      await expect(main.getByRole('tab', { name: 'Pending Review' })).toHaveAttribute('aria-selected', 'true');
       await expect(main.getByText('1h 15m', { exact: true })).toBeVisible();
       await expect(main.getByText('Manual', { exact: true })).toBeVisible();
       await page.waitForTimeout(800);

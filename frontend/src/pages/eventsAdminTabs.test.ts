@@ -28,6 +28,7 @@ describe('Events admin areas', () => {
     ['apparatus_events', 'outreach'],
     ['analytics', 'check_ins'],
     ['card_checkins', 'check_ins'],
+    ['signup_reviews', 'check_ins'],
     ['settings', 'settings'],
   ])('resolves ?tab=%s to the %s area', (tab, area) => {
     const location = resolveEventsAdminLocation(tab);

@@ -1,0 +1,51 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 5",
+  "series": "The Communications Guide",
+  "chapter": "Episode 5",
+  "title": "What Members Can Turn Off",
+  "callout": "No answer on texts means no texts",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "The whole list",
+      "say": "If people get too much email, they stop reading it, and then they miss the one that mattered. So let them turn some of it off. Just know which ones they can't."
+    },
+    {
+      "id": "always",
+      "say": "Open Member Emails and Texts. This is every email The Logbook sends to your members. The first group is Always sent: password resets, ballots, and your department messages. Nobody can turn those off, because you need to be able to show that people were told."
+    },
+    {
+      "id": "optional",
+      "say": "The second group is up to each member. Shift notices, event reminders, store announcements."
+    },
+    {
+      "id": "who",
+      "section": "Who turned it off",
+      "say": "Somebody says they never hear about their shifts? Choose See which members have turned these off, and pick shift notices. There they are. It's not broken. They switched it off, and only they can switch it back on."
+    },
+    {
+      "id": "require",
+      "section": "Make it required",
+      "say": "If your department decides that one isn't optional, a chief or administrator can switch on Require for every member. Now everybody gets it, whatever they picked. Use that carefully. If everything is required, you're back to the full inbox."
+    },
+    {
+      "id": "member",
+      "section": "Where members go",
+      "say": "Tell your members where their side is. My Account, then Notifications. Every optional email has its own switch, so nobody has to turn off all of them to stop one."
+    },
+    {
+      "id": "texts",
+      "say": "That's also where they say yes to urgent texts. Until they do, the answer is no."
+    }
+  ]
+}

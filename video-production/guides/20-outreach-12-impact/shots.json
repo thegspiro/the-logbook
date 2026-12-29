@@ -1,0 +1,69 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/20-community-outreach-manager-guide.md — EPISODE 12",
+  "series": "The Community Outreach Manager's Guide",
+  "chapter": "Episode 12",
+  "title": "Show Your Impact",
+  "callout": "On pace means an even share every month.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "The numbers",
+      "say": "Somebody's going to ask what the outreach program actually does. Usually right before they vote on the budget. You're about to have a very good answer."
+    },
+    {
+      "id": "figures",
+      "say": "Open Outreach Impact, and pick a period. Events held. People reached. Member hours. Requests completed."
+    },
+    {
+      "id": "trick",
+      "say": "You didn't have to add anything up, because you've been closing out your events. That was the trick all along."
+    },
+    {
+      "id": "counted",
+      "say": "People reached shows you how much was counted, and how much was estimated. If a lot of it's estimated, that's a reason to bring a clicker next time."
+    },
+    {
+      "id": "work",
+      "section": "Where and who",
+      "say": "Further down is your prevention work, by activity, by risk, and by who you helped."
+    },
+    {
+      "id": "map",
+      "say": "Tap Show map, and you'll see it by ZIP code. The empty spots are interesting. That might be where you go next.",
+      "speak": "Tap Show map, and you'll see it by zip code. The empty spots are interesting. That might be where you go next."
+    },
+    {
+      "id": "goals",
+      "section": "Set a goal",
+      "say": "You can set goals too. In Settings, open Outreach Goals, and add one."
+    },
+    {
+      "id": "alarms",
+      "say": "Three hundred smoke alarms this year, for example. It'll tell you if you're on pace, behind, or done."
+    },
+    {
+      "id": "pace",
+      "say": "On pace means an even share every month. So if everything you do happens in October, you'll look behind all summer. Don't panic. Fire Prevention Week is coming."
+    },
+    {
+      "id": "print",
+      "section": "Put it on paper",
+      "say": "When you need to hand it to someone, tap Print summary."
+    },
+    {
+      "id": "csv",
+      "say": "For a grant writer who wants the raw numbers, there's Export CSV.",
+      "speak": "For a grant writer who wants the raw numbers, there's Export C S V."
+    }
+  ]
+}

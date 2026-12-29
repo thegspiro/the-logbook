@@ -660,6 +660,7 @@ class TestTheCreditAClassWrites:
         session.credit_hours = 4
         session.expiration_months = 24
         event.location = "Station 2"
+        record.alert_30_sent_at = datetime(2027, 1, 30, tzinfo=timezone.utc)
         await db_session.flush()
         await self._finalize(db_session, dept, session, event)
         await db_session.refresh(record)
@@ -668,6 +669,8 @@ class TestTheCreditAClassWrites:
         assert float(record.credit_hours) == 4.0
         assert record.location == "Station 2"
         assert record.expiration_date == date(2028, 1, 31)
+        # The new date gets its own reminders.
+        assert record.alert_30_sent_at is None
 
     async def test_no_minutes_approved_removes_the_event_s_admin_hours(
         self, db_session, dept

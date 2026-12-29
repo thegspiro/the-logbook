@@ -41,7 +41,7 @@ const EMPTY_GRANT_REPORT: GrantReport = {
   successRate: 0,
   awardedCount: 0,
   deniedCount: 0,
-  complianceSummary: { totalTasks: 0, completed: 0, overdue: 0, pending: 0 },
+  complianceSummary: { totalTasks: 0, completed: 0, overdue: 0, pending: 0, waived: 0 },
   spendingByCategory: {},
 };
 

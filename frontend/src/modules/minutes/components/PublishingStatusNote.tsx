@@ -23,8 +23,18 @@ export const PublishingStatusNote: React.FC<PublishingStatusNoteProps> = ({ stat
 
   const versionText = (version: number | null) => (version === null ? '' : ` (version ${version})`);
   const lines: React.ReactNode[] = [];
+  const places = status.private_meeting_places ?? null;
+  const keptFromLibrary = places !== null && !places.includes('library');
+  const keptFromPublic = places !== null && !places.includes('public');
 
-  if (!status.library_allowed) {
+  if (places !== null && places.length === 0) {
+    lines.push(
+      <p key="private-kept">
+        These are a private meeting&apos;s minutes, and the meeting keeps them with its audience. To publish them, an
+        event manager chooses where under “When final minutes are approved, publish to” on the meeting.
+      </p>
+    );
+  } else if (!status.library_allowed) {
     lines.push(
       <p key="library-blocked">
         These are executive-session minutes. The department has not allowed publishing them, so there is nothing to
@@ -36,6 +46,13 @@ export const PublishingStatusNote: React.FC<PublishingStatusNoteProps> = ({ stat
       <p key="library">
         Filed in Documents{versionText(status.library_version)}
         {status.library_published_at ? `, ${formatDate(status.library_published_at, tz)}` : ''}.
+        {keptFromLibrary && " Only the private meeting's audience can open it there."}
+      </p>
+    );
+  } else if (keptFromLibrary) {
+    lines.push(
+      <p key="library-private">
+        Publishing files a copy in Documents that only the private meeting&apos;s audience can open.
       </p>
     );
   }
@@ -57,7 +74,11 @@ export const PublishingStatusNote: React.FC<PublishingStatusNoteProps> = ({ stat
     lines.push(
       <p key="withdrawn">
         The public copy was taken down. Publishing again
-        {status.public_allowed ? ' posts a fresh one.' : ' will not post it, because public posting is off.'}
+        {status.public_allowed
+          ? ' posts a fresh one.'
+          : keptFromPublic
+            ? ' will not post it, because this private meeting does not publish to the public page.'
+            : ' will not post it, because public posting is off.'}
       </p>
     );
   } else if (status.library_allowed) {
@@ -65,7 +86,9 @@ export const PublishingStatusNote: React.FC<PublishingStatusNoteProps> = ({ stat
       <p key="not-public">
         {status.public_allowed
           ? 'Publishing will also post a public copy.'
-          : 'Not posted publicly. The department has public posting off for these minutes.'}
+          : keptFromPublic
+            ? 'Not posted publicly. This private meeting does not publish its minutes to the public page.'
+            : 'Not posted publicly. The department has public posting off for these minutes.'}
       </p>
     );
   }

@@ -1,0 +1,44 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GW",
+  "title": "Location in the Photos You Upload",
+  "callout": "Documents → Upload Document",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your phone records where a photo was taken, inside the photo file. Here is what happens when you upload one to Documents.",
+      "caption": "Documents → a folder"
+    },
+    {
+      "id": "upload",
+      "say": "Tap Upload Document, then Choose File, and pick the photo. Leave the name blank, and tap the Upload button.",
+      "caption": "Upload Document → Choose File"
+    },
+    {
+      "id": "kept",
+      "say": "Before it is kept, the location, the time and the phone's make are taken out. The picture is not re-compressed, and a sideways photo still shows upright.",
+      "caption": "Location, time and phone make: removed"
+    },
+    {
+      "id": "heic",
+      "say": "An iPhone's HEIC photo is turned into a JPEG, with nothing hidden in it. It keeps its name, ending in JPG.",
+      "speak": "An iPhone's H E I C photo is turned into a jay peg, with nothing hidden in it. It keeps its name, ending in J P G.",
+      "caption": "IMG_0043.HEIC → IMG_0043.jpg"
+    },
+    {
+      "id": "damaged",
+      "say": "A damaged photo is refused. Open it, save a new copy or take a screenshot, and upload that. Here, just close the form.",
+      "caption": "We couldn't read this photo"
+    },
+    {
+      "id": "pdf",
+      "say": "A PDF, a Word or an Excel file is kept as you upload it.",
+      "speak": "A P D F, a Word or an Excel file is kept as you upload it.",
+      "caption": "PDF, Word, Excel: kept as uploaded"
+    }
+  ]
+}

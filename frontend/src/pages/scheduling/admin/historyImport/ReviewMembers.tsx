@@ -16,7 +16,7 @@ import type {
   HistoryImportMember,
   MemberMapping,
 } from '../../../../modules/scheduling/types/historyImport';
-import { isSettled, memberSourceLabel, RESOLUTION_LABELS } from './historyImportLabels';
+import { decisionsLeft, isSettled, memberSourceLabel, RESOLUTION_LABELS } from './historyImportLabels';
 import RememberedBadge from './RememberedBadge';
 
 interface ReviewMembersProps {
@@ -127,9 +127,7 @@ const ReviewMembers: React.FC<ReviewMembersProps> = ({ analysis, busy, onMapping
             Members
           </h2>
           <p className="text-theme-text-secondary text-sm">
-            {unresolved.length === 0
-              ? `All ${members.length} people in the file are settled.`
-              : `${unresolved.length} of ${members.length} people need a decision.`}
+            {members.length > 0 && decisionsLeft(unresolved.length, members.length, 'person', 'people')}
           </p>
         </div>
         <div className="split-row-aside flex flex-wrap gap-2">

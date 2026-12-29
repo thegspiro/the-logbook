@@ -9,12 +9,18 @@ import userEvent from '@testing-library/user-event';
 
 const mockCreateProduct = vi.fn();
 const mockUpdateProduct = vi.fn();
+const mockUploadProductImage = vi.fn();
+const mockDeleteProductImage = vi.fn();
+const mockGetProduct = vi.fn();
 const mockToastError = vi.fn();
 
 vi.mock('../services/api', () => ({
   storefrontService: {
     createProduct: (...args: unknown[]) => mockCreateProduct(...args) as unknown,
     updateProduct: (...args: unknown[]) => mockUpdateProduct(...args) as unknown,
+    uploadProductImage: (...args: unknown[]) => mockUploadProductImage(...args) as unknown,
+    deleteProductImage: (...args: unknown[]) => mockDeleteProductImage(...args) as unknown,
+    getProduct: (...args: unknown[]) => mockGetProduct(...args) as unknown,
   },
 }));
 vi.mock('react-hot-toast', () => ({
@@ -206,5 +212,133 @@ describe('ProductFormModal errors and discarding', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ProductFormModal options and photo', () => {
+  const variant = (overrides: Record<string, unknown>) => ({
+    id: 'v-1',
+    label: 'M',
+    sku: null,
+    priceDelta: '0.00',
+    stockQuantity: null,
+    isActive: true,
+    ...overrides,
+  });
+  const polo = (overrides: Record<string, unknown> = {}) =>
+    ({
+      id: 'p-1',
+      name: 'Polo',
+      price: 20,
+      isTaxable: false,
+      status: 'active',
+      trackStock: false,
+      requiresVariant: false,
+      personalizationEnabled: false,
+      personalizationRequired: false,
+      sortOrder: 0,
+      hasImage: false,
+      imageUrl: null,
+      variants: [],
+      ...overrides,
+    }) as unknown as StoreProduct;
+  const openPolo = (overrides: Record<string, unknown> = {}) => {
+    const onSaved = vi.fn();
+    render(<ProductFormModal isOpen product={polo(overrides)} onClose={vi.fn()} onSaved={onSaved} />);
+    return { user: userEvent.setup(), onSaved };
+  };
+  const sent = () => mockUpdateProduct.mock.lastCall?.[1] as Record<string, unknown>;
+
+  beforeEach(() => {
+    for (const mock of [
+      mockUpdateProduct,
+      mockUploadProductImage,
+      mockDeleteProductImage,
+      mockGetProduct,
+      mockToastError,
+    ])
+      mock.mockReset();
+    mockUpdateProduct.mockResolvedValue({});
+  });
+
+  it('does not list options taken off the item earlier', () => {
+    openPolo({ variants: [variant({}), variant({ id: 'v-2', label: 'XS', isActive: false })] });
+
+    expect(screen.getAllByLabelText('Label')).toHaveLength(1);
+    expect(screen.getByLabelText('Label')).toHaveValue('M');
+  });
+
+  it('will not quietly drop an option whose label was left blank', async () => {
+    const { user } = openPolo({ variants: [variant({})] });
+    await user.click(screen.getByRole('button', { name: 'Add option' }));
+    await user.type(screen.getAllByLabelText('Stock')[1] as HTMLElement, '4');
+    await user.click(screen.getByRole('button', { name: 'Save item' }));
+
+    expect(mockUpdateProduct).not.toHaveBeenCalled();
+    expect(mockToastError).toHaveBeenCalledWith('Option 2 has no label. Type one, or remove it.');
+  });
+
+  it('does not count a blank row as the option an item requires', async () => {
+    const { user } = openPolo({ requiresVariant: true });
+    await user.click(screen.getByRole('button', { name: 'Add option' }));
+    await user.click(screen.getByRole('button', { name: 'Save item' }));
+
+    expect(mockUpdateProduct).not.toHaveBeenCalled();
+    expect(mockToastError).toHaveBeenCalledWith('Add at least one option, or turn off "requires an option"');
+  });
+
+  it('shows an uploaded photo at once', async () => {
+    mockUploadProductImage.mockResolvedValue(
+      polo({ hasImage: true, imageUrl: '/api/v1/store/products/p-1/image?v=2' })
+    );
+    const { user } = openPolo();
+    await user.upload(screen.getByLabelText('Upload photo'), new File(['x'], 'polo.png', { type: 'image/png' }));
+
+    expect(await screen.findByRole('img', { name: 'Polo' })).toHaveAttribute(
+      'src',
+      '/api/v1/store/products/p-1/image?v=2'
+    );
+    expect(screen.getByRole('button', { name: 'Remove photo' })).toBeInTheDocument();
+  });
+
+  it('shows the linked image again once the photo is removed', async () => {
+    mockDeleteProductImage.mockResolvedValue(undefined);
+    mockGetProduct.mockResolvedValue(polo({ imageUrl: 'https://img.example/polo.png' }));
+    const { user } = openPolo({ hasImage: true, imageUrl: '/api/v1/store/products/p-1/image?v=1' });
+    await user.click(screen.getByRole('button', { name: 'Remove photo' }));
+
+    expect(await screen.findByRole('img', { name: 'Polo' })).toHaveAttribute('src', 'https://img.example/polo.png');
+    expect(screen.getByLabelText(/Image URL/)).toHaveValue('https://img.example/polo.png');
+  });
+
+  it("never saves the uploaded photo's own address as the image link", async () => {
+    const { user } = openPolo({ hasImage: true, imageUrl: '/api/v1/store/products/p-1/image?v=1' });
+
+    expect(screen.queryByLabelText(/Image URL/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save item' }));
+
+    await waitFor(() => expect(mockUpdateProduct).toHaveBeenCalled());
+    expect(sent()).not.toHaveProperty('imageUrl');
+  });
+
+  it('knows a new option it has saved, after a field beside it was refused', async () => {
+    mockUpdateProduct
+      .mockRejectedValueOnce({
+        response: { status: 422, data: { detail: [{ field: 'sku', message: 'Value is too long.' }] } },
+      })
+      .mockResolvedValueOnce(polo({ variants: [variant({ id: 'v-9', label: 'XL' })] }));
+    const { user } = openPolo();
+    await user.type(screen.getByLabelText(/^SKU/), 'TOO-LONG');
+    await user.click(screen.getByRole('button', { name: 'Add option' }));
+    await user.type(screen.getByLabelText('Label'), 'XL');
+    await user.click(screen.getByRole('button', { name: 'Save item' }));
+    await waitFor(() => expect(mockUpdateProduct).toHaveBeenCalledTimes(2));
+
+    mockUpdateProduct.mockResolvedValue({});
+    await user.clear(screen.getByLabelText(/^SKU/));
+    await user.click(screen.getByRole('button', { name: 'Save item' }));
+    await waitFor(() => expect(mockUpdateProduct).toHaveBeenCalledTimes(3));
+
+    expect(sent().variants).toEqual([expect.objectContaining({ id: 'v-9', label: 'XL' })]);
   });
 });

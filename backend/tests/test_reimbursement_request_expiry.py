@@ -30,6 +30,7 @@ from app.models.user import Organization
 from app.services.finance_service import FinanceService
 from app.services.reimbursement_request_expiry import run_for_org
 from app.utils.org_timezone import org_today
+from tests.test_reimbursement_request_completion import _proof
 from tests.test_reimbursement_request_payouts import (
     _line,
     _receipt,
@@ -627,3 +628,51 @@ async def test_a_lapsed_request_is_not_counted_as_open(db_session, dept):
         )
     ).scalar_one()
     assert listed == ReimbursementRequestStatus.EXPIRED
+
+
+class TestPastTheDeadlineBeforeItLapses:
+    """Between the deadline and the morning pass that lapses the request (or
+    for as long as a payment under way holds it open) the claim is gone. The
+    member's page says why, and proof for that claim is not added or taken
+    away any more."""
+
+    async def test_the_page_is_told_the_deadline_passed(self, db_session, dept):
+        filed = await _approved(db_session, dept, ended_days_ago=91, window=90)
+        seen = (await _get(db_session, dept["alice"], filed["id"])).json()
+        assert seen["status"] == "approved"
+        assert seen["canClaim"] is False
+        assert seen["completionPastDue"] is True
+        assert seen["canAttach"] is False
+
+    async def test_on_the_deadline_itself_the_claim_is_still_open(
+        self, db_session, dept
+    ):
+        filed = await _approved(db_session, dept, ended_days_ago=90, window=90)
+        seen = (await _get(db_session, dept["alice"], filed["id"])).json()
+        assert seen["canClaim"] is True
+        assert seen["completionPastDue"] is False
+        assert seen["canAttach"] is True
+
+    async def test_proof_is_no_longer_removed(self, db_session, dept):
+        filed = await _approved(db_session, dept, ended_days_ago=91, window=90)
+        proof = await _proof(db_session, dept, filed["id"], "NREMT certified")
+        seen = (await _get(db_session, dept["alice"], filed["id"])).json()
+        assert [f["canRemove"] for f in seen["attachments"]] == [False]
+        async with _client(db_session, dept["alice"]) as client:
+            resp = await client.delete(
+                f"/finance/reimbursement-requests/{filed['id']}/documents/{proof.id}"
+            )
+        assert resp.status_code == 400, resp.text
+
+    async def test_a_claim_sent_and_sent_back_is_not_past_due(self, db_session, dept):
+        filed = await _approved(db_session, dept, ended_days_ago=90, window=90)
+        with patch(SEND, AsyncMock(return_value=1)):
+            claimed = await _claim(db_session, dept["alice"], filed["id"])
+        assert claimed.status_code == 200, claimed.text
+        request = await _reread(db_session, ReimbursementRequest, filed["id"])
+        request.completion_state = None
+        request.completion_return_reason = "Wrong certificate"
+        request.completion_due_on = request.completion_due_on - timedelta(days=1)
+        await db_session.flush()
+        seen = (await _get(db_session, dept["alice"], filed["id"])).json()
+        assert seen["completionPastDue"] is False

@@ -319,7 +319,7 @@ test('capture 8dx-checked-in-after-the-start', async ({ page }) => {
 
   const dialog = page.getByRole('dialog', { name: 'Check In Members' });
   const rule = dialog.getByText(
-    'Check in members who are at the event. Anyone you check in after it starts is credited from the scheduled start; use Edit Times for someone who arrived late.',
+    "Check in members who are at the event. Anyone you check in after it starts is credited from the event's start; use Edit Times for someone who arrived late.",
     { exact: true }
   );
   const dialogRow = (name: string) =>

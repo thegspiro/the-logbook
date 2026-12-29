@@ -54,7 +54,14 @@ export const FunctionalClassControl: React.FC<FunctionalClassControlProps> = ({
     compact ? (
       control
     ) : (
-      <div>
+      // Both non-compact callers place this in a details grid two to four
+      // columns wide, and a select cannot wrap its chosen option. One column
+      // cut "Category's class (Management & general)" off on a phone and on a
+      // laptop, so the control takes two columns (the whole row on a phone).
+      // The category option names its class after a short prefix for the
+      // same reason: at the phone's 16px select size the longer wording did
+      // not fit even a full row.
+      <div className="col-span-2 min-w-0">
         <p className="text-theme-text-secondary text-xs">Expense classification</p>
         {control}
       </div>
@@ -88,14 +95,14 @@ export const FunctionalClassControl: React.FC<FunctionalClassControlProps> = ({
 
   return withLabel(
     <select
-      className={compact ? 'form-input-sm w-full' : 'form-input-sm mt-0.5'}
+      className={compact ? 'form-input-sm w-full' : 'form-input-sm mt-0.5 w-full'}
       aria-label={`Expense classification for ${subject}`}
       value={value ?? ''}
       disabled={saving}
       onChange={(e) => void change(e.target.value)}
     >
       <option value="">
-        {unsetLabel ?? (fromCategory ? `Category's class (${label(categoryClass)})` : "Use the category's class")}
+        {unsetLabel ?? (fromCategory ? `Category: ${label(categoryClass)}` : "Use the category's class")}
       </option>
       {Object.values(FunctionalClass).map((fc) => (
         <option key={fc} value={fc}>

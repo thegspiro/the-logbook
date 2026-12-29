@@ -29,6 +29,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.scheduling_module_config_service import department_seat_labels
+from app.services.scheduling_service import SchedulingService
 from app.services.suspension_policy import is_suspended
 from app.utils.check_types import (
     COUNT,
@@ -205,7 +206,10 @@ async def build_shift_roster(
     def sort_key(pair):
         assignment, user = pair
         position = str(getattr(assignment.position, "value", assignment.position) or "")
-        return (_POSITION_RANK.get(position, 99), _person_name(user).lower())
+        # A trainee is listed straight after the seat they are learning.
+        trained = training_seat_base(position)
+        rank = float(_POSITION_RANK.get(trained or position, 99))
+        return (rank + (0.5 if trained else 0), _person_name(user).lower())
 
     assignments.sort(key=sort_key)
 
@@ -275,8 +279,11 @@ async def build_shift_roster(
     if not crew_rows:
         crew_rows.append(DocumentRow(left="No one assigned", emphasis=True))
 
-    # A trainee in a training seat is listed (as "… (training)") but is not
-    # part of the crew the minimum is measured against.
+    # A trainee is listed, but is part of the crew the minimum is measured
+    # against only when they fill the crew seat they ride in.
+    filling = await SchedulingService(db).trainee_crew_seats(
+        organization_id, [shift], [assignment for assignment, _user in assignments]
+    )
     crew_seats = {
         str(slot.get("position") or "").strip().casefold()
         for slot in (getattr(shift, "positions", None) or [])
@@ -285,7 +292,11 @@ async def build_shift_roster(
 
     def _is_crew(assignment: Any) -> bool:
         seat = str(getattr(assignment.position, "value", assignment.position) or "")
-        return training_seat_base(seat) is None or seat.strip().casefold() in crew_seats
+        return (
+            str(assignment.id) in filling
+            or training_seat_base(seat) is None
+            or seat.strip().casefold() in crew_seats
+        )
 
     crew_count = sum(_is_crew(assignment) for assignment, _user in assignments)
     heading = f"Crew ({crew_count}"

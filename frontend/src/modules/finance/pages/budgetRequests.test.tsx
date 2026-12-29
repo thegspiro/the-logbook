@@ -289,7 +289,7 @@ describe("Next year's budget — a line's request", () => {
     await user.click(within(await card('Training · Department-wide')).getByRole('button', { name: 'Edit' }));
     await user.clear(screen.getByLabelText('Amount requested'));
     await user.clear(screen.getByLabelText('Justification'));
-    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(screen.getByText('A submitted request needs the amount requested.')).toBeInTheDocument();
     expect(screen.getByText('A submitted request needs to say what the money is for.')).toBeInTheDocument();
     expect(update).not.toHaveBeenCalled();

@@ -54,6 +54,11 @@ from app.utils.sql_ordering import nulls_last_asc, nulls_last_desc
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 
+def _check_grant_period(start: Optional[date], end: Optional[date]) -> None:
+    if start and end and end < start:
+        raise ValueError("The grant's end date cannot be before its start date.")
+
+
 def _status_value(value: Any) -> str:
     """Read an enum-backed column as its wire value.
 
@@ -199,16 +204,29 @@ class GrantService:
         return list(result.scalars().all())
 
     async def get_opportunity(
-        self, opportunity_id: str, organization_id: str
+        self, opportunity_id: str, organization_id: str, for_update: bool = False
     ) -> Optional[GrantOpportunity]:
-        result = await self.db.execute(
-            select(GrantOpportunity).where(
-                GrantOpportunity.id == opportunity_id,
-                GrantOpportunity.organization_id == organization_id,
-            )
+        query = select(GrantOpportunity).where(
+            GrantOpportunity.id == opportunity_id,
+            GrantOpportunity.organization_id == organization_id,
         )
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        result = await self.db.execute(query)
         grant_opportunity: Optional[GrantOpportunity] = result.scalar_one_or_none()
         return grant_opportunity
+
+    @staticmethod
+    def _check_opportunity(opportunity: GrantOpportunity) -> None:
+        # The opportunity form refuses both of these (validateOpportunity in
+        # GrantOpportunityFormPage.tsx, same wording); checked here against the
+        # whole row so a direct POST, or a PUT that sends one side, cannot
+        # store a backwards range or a "fixed" deadline with no date.
+        low, high = opportunity.typical_award_min, opportunity.typical_award_max
+        if low is not None and high is not None and high < low:
+            raise ValueError("The largest award cannot be below the smallest.")
+        if opportunity.deadline_type == "fixed" and opportunity.deadline_date is None:
+            raise ValueError("A fixed deadline needs its date.")
 
     async def create_opportunity(
         self, organization_id: str, data: Dict[str, Any], user_id: str
@@ -218,6 +236,7 @@ class GrantService:
             created_by=user_id,
             **data,
         )
+        self._check_opportunity(opportunity)
         self.db.add(opportunity)
         await self.db.flush()
         await self._audit(
@@ -238,10 +257,16 @@ class GrantService:
         organization_id: str,
         data: Dict[str, Any],
     ) -> Optional[GrantOpportunity]:
-        opportunity = await self.get_opportunity(opportunity_id, organization_id)
+        # Locked so two partial saves cannot each pass _check_opportunity
+        # against the same stale row and together store a backwards range or
+        # an undated fixed deadline; the second waits and checks the first's.
+        opportunity = await self.get_opportunity(
+            opportunity_id, organization_id, for_update=True
+        )
         if not opportunity:
             return None
         apply_updates(opportunity, data, skip={"organization_id", "id"})
+        self._check_opportunity(opportunity)
         await self.db.flush()
         await reload_updated_at(self.db, opportunity)
         return opportunity
@@ -503,6 +528,7 @@ class GrantService:
         ):
             raise ValueError("Grant opportunity not found")
         await self._validate_application_fks(data, organization_id)
+        _check_grant_period(data.get("grant_start_date"), data.get("grant_end_date"))
         application = GrantApplication(
             organization_id=organization_id,
             created_by=user_id,
@@ -565,6 +591,11 @@ class GrantService:
         await self._validate_application_fks(
             data, organization_id, stored_assignee=application.assigned_to
         )
+        if "grant_start_date" in data or "grant_end_date" in data:
+            _check_grant_period(
+                data.get("grant_start_date", application.grant_start_date),
+                data.get("grant_end_date", application.grant_end_date),
+            )
 
         old_status = application.application_status
         # GF-7: a status change must be a step the grant lifecycle allows
@@ -718,7 +749,7 @@ class GrantService:
         if application.opportunity_id:
             category = await self.db.scalar(
                 select(GrantOpportunity.category).where(
-                    GrantOpportunity.id == application.opportunity_id,
+                    GrantOpportunity.id == str(application.opportunity_id),
                     GrantOpportunity.organization_id == application.organization_id,
                 )
             )
@@ -921,6 +952,16 @@ class GrantService:
         app = await self.get_application(application_id, organization_id)
         if not app:
             raise ValueError("Application not found")
+        if data.get("sort_order") is None:
+            # The Add Budget Item dialog sends no order, and lines are listed
+            # by (sort_order, id) with random ids, so a line stored at the
+            # default 0 landed anywhere in the table. It goes last instead.
+            highest = await self.db.scalar(
+                select(func.max(GrantBudgetItem.sort_order)).where(
+                    GrantBudgetItem.application_id == application_id
+                )
+            )
+            data = {**data, "sort_order": 0 if highest is None else highest + 1}
         item = GrantBudgetItem(application_id=application_id, **data)
         # Remaining is otherwise set only when an expenditure is recorded, so
         # a new line answered null and an edited budget a stale figure.
@@ -1152,6 +1193,7 @@ class GrantService:
             organization_id,
             [bid for bid in (old_budget_item_id, new_budget_item_id) if bid],
         )
+        await self._refuse_moved_expenditure(expenditure, old_budget_item_id)
         before = snapshot(expenditure, data)
         apply_updates(expenditure, data, skip={"application_id", "id"})
         await self.db.flush()
@@ -1169,6 +1211,21 @@ class GrantService:
             )
 
         return expenditure
+
+    async def _refuse_moved_expenditure(
+        self, expenditure: GrantExpenditure, locked_item_id: Optional[str]
+    ) -> None:
+        """Refuse a write whose expenditure left the line it locked.
+
+        Another edit can move it to a second line while this one waits for the
+        first; that line would then be neither locked nor recounted.
+        """
+        await self.db.refresh(expenditure, ["budget_item_id"], with_for_update=True)
+        if expenditure.budget_item_id != locked_item_id:
+            raise ValueError(
+                "This expenditure was changed while you were saving it. Reload "
+                "the grant and try again."
+            )
 
     async def _refuse_finance_row(
         self, expenditure: GrantExpenditure, organization_id: str
@@ -1204,6 +1261,7 @@ class GrantService:
         # flush would take the two in opposite orders and deadlock.
         if budget_item_id:
             await lock_lines(self.db, organization_id, [budget_item_id])
+        await self._refuse_moved_expenditure(expenditure, budget_item_id)
         await audit_money_edit(self.db, expenditure, "deleted", by)
         await self.db.delete(expenditure)
         await self.db.flush()
@@ -1350,6 +1408,12 @@ class GrantService:
             and not task.completed_date
         ):
             task.completed_date = await resolve_org_today(self.db, organization_id)
+        elif (
+            old_status == ComplianceTaskStatus.COMPLETED
+            and task.status != ComplianceTaskStatus.COMPLETED
+        ):
+            # Reopened: finishing it again records the day that happens.
+            task.completed_date = None
 
         # Log completion as a grant note
         if (
@@ -1508,7 +1572,8 @@ class GrantService:
         # Compliance tasks due in next 30 days, and every open one already
         # past due. A task an officer marked Overdue is still open work (the
         # reminders still email it); filtering it out hid exactly the tasks
-        # most behind.
+        # most behind. No other screen lists every grant's tasks, so none is
+        # left off this one.
         compliance_cutoff = today + timedelta(days=30)
         compliance_result = await self.db.execute(
             select(GrantComplianceTask)
@@ -1524,8 +1589,7 @@ class GrantService:
                 ),
                 GrantComplianceTask.due_date <= compliance_cutoff,
             )
-            .order_by(GrantComplianceTask.due_date.asc())
-            .limit(10)
+            .order_by(GrantComplianceTask.due_date.asc(), GrantComplianceTask.id.asc())
         )
         compliance_tasks_due = list(compliance_result.scalars().all())
 
@@ -1634,6 +1698,9 @@ class GrantService:
         tasks_completed = sum(
             1 for t in all_tasks if t.status == ComplianceTaskStatus.COMPLETED
         )
+        tasks_waived = sum(
+            1 for t in all_tasks if t.status == ComplianceTaskStatus.WAIVED
+        )
         # Nothing moves a task to Overdue when its due date passes; only an
         # officer does. So an open task past its due date is counted overdue
         # here, beside the ones marked so, or Overdue would read 0 while the
@@ -1681,6 +1748,7 @@ class GrantService:
                 "completed": tasks_completed,
                 "overdue": tasks_overdue,
                 "pending": tasks_pending,
+                "waived": tasks_waived,
             },
             "spending_by_category": {
                 cat: float(amount) for cat, amount in spending_by_category.items()

@@ -66,6 +66,28 @@ test('installs its production worker and launches the app shell offline', async 
   await expect(page).toHaveTitle(/The Logbook/);
 });
 
+test('opening the app with no signal keeps the member signed in and recovers by itself', async ({ context, page }) => {
+  await page.goto('/login');
+  await page.evaluate(async () => {
+    localStorage.setItem('has_session', '1');
+    await navigator.serviceWorker.ready;
+    if (navigator.serviceWorker.controller) return;
+    await new Promise<void>((resolve) => {
+      navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true });
+    });
+  });
+
+  await context.setOffline(true);
+  await page.goto('/dashboard');
+  await expect(page.getByRole('heading', { name: 'No signal' })).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  expect(await page.evaluate(() => localStorage.getItem('has_session'))).toBe('1');
+
+  await context.setOffline(false);
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
 test('an embedded form does not install the worker on the embedding site', async ({ page }) => {
   // A department's own website, on a different site from the app. Every
   // visitor to that page loads the iframe, and must not be handed the whole
@@ -287,4 +309,72 @@ test('a background sync sends a queued equipment check and its photo from the se
       })
   );
   expect(left).toBe(0);
+});
+
+test('tapping a notification moves an open app without reloading it, and asks over unsaved entries', async ({
+  context,
+  page,
+}) => {
+  await page.goto('/login');
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (navigator.serviceWorker.controller) return;
+    await new Promise<void>((resolve) => {
+      navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true });
+    });
+  });
+  await expect(page.getByRole('form', { name: 'Sign in form' })).toBeVisible();
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+
+  // Headless Chromium shows no notification to tap, so the worker's own handler
+  // is run with a stand-in event. `focus()` needs a real tap and is stubbed.
+  const tap = (url: string) =>
+    worker.evaluate(async (target) => {
+      const scope = globalThis as unknown as {
+        WindowClient: { prototype: { focus: () => Promise<unknown> } };
+        dispatchEvent: (event: Event) => boolean;
+      };
+      scope.WindowClient.prototype.focus = function () {
+        return Promise.resolve(this);
+      };
+      let work: Promise<unknown> = Promise.resolve();
+      scope.dispatchEvent(
+        Object.assign(new Event('notificationclick'), {
+          notification: { close: () => undefined, data: { url: target } },
+          waitUntil: (promise: Promise<unknown>) => {
+            work = promise;
+          },
+        })
+      );
+      await work;
+    }, url);
+  const sameLoad = () => page.evaluate(() => 'sameLoad' in window);
+
+  await page.evaluate(() => Object.assign(window, { sameLoad: true }));
+  await tap('/forgot-password');
+  await expect(page).toHaveURL(/\/forgot-password$/);
+  expect(await sameLoad()).toBe(true);
+
+  // What every page with a guard does while it holds unsaved entries.
+  await page.evaluate(() => window.addEventListener('beforeunload', (event) => event.preventDefault()));
+  await tap('/login');
+  await page.getByRole('button', { name: 'Stay here' }).click();
+  await expect(page).toHaveURL(/\/forgot-password$/);
+  await tap('/login');
+  await page.getByRole('button', { name: 'Open it' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect(await sameLoad()).toBe(true);
+
+  // The same screen at another address is loaded, and Back still returns to it.
+  await page.goto('/login');
+  await tap('/login?from=notification');
+  await expect(page).toHaveURL(/from=notification$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/login$/);
+
+  // A page that never answers, as one from an older build would not, is still
+  // taken there by a page load.
+  await page.goto('/robots.txt');
+  await tap('/forgot-password');
+  await expect(page).toHaveURL(/\/forgot-password$/);
 });

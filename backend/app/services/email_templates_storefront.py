@@ -405,14 +405,16 @@ _SAMPLE_ITEMS_TABLE = (
     "<thead><tr>"
     f'<th style="{TH_STYLE}text-align:left;">Item</th>'
     f'<th style="{TH_STYLE}text-align:center;">Qty</th>'
+    f'<th style="{TH_STYLE}text-align:right;">Price</th>'
     f'<th style="{TH_STYLE}text-align:right;">Total</th></tr></thead>'
     "<tbody><tr>"
     f'<td style="{TD_STYLE}text-align:left;">Department Job Shirt<br>'
     '<span style="color:#6b7280;font-size:12px;">Large</span></td>'
     f'<td style="{TD_STYLE}text-align:center;">1</td>'
     f'<td style="{TD_STYLE}text-align:right;">$53.00</td>'
+    f'<td style="{TD_STYLE}text-align:right;">$53.00</td>'
     "</tr></tbody>"
-    f'<tfoot><tr><td colspan="2" style="{TFOOT_STYLE}text-align:right;">Total</td>'
+    f'<tfoot><tr><td colspan="3" style="{TFOOT_STYLE}text-align:right;">Total</td>'
     f'<td style="{TFOOT_STYLE}text-align:right;">$53.00</td></tr></tfoot></table>'
 )
 # Mirrors what StorefrontNotificationService._payment_block emits, panel and

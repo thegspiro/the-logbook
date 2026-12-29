@@ -56,6 +56,7 @@ from app.services.training_waiver_service import (
 from app.utils.certification_currency import current_certificate
 from app.utils.compliance_profiles import ordered_profiles
 from app.utils.duty_shifts import duty_shifts_only
+from app.utils.held_positions import held_position_ids, rank_position_ids
 from app.utils.hours import meets_required_hours
 from app.utils.membership import (
     MemberStatus,
@@ -2645,6 +2646,7 @@ async def load_knowledge_test_attempts(
 def matching_profiles(
     member: User,
     profiles: Sequence[ComplianceProfile],
+    rank_positions: Mapping[str, str],
 ) -> List[ComplianceProfile]:
     """Every active profile that matches a member, in resolution order.
 
@@ -2671,12 +2673,8 @@ def matching_profiles(
     # name. Position has no `role_id` column, so reading one collected nothing
     # and every profile carrying role_ids failed to match anybody — silently,
     # since an unmatched profile just falls back to the org-wide settings.
-    member_role_ids: List[str] = []
-    if hasattr(member, "positions") and member.positions:
-        for pos in member.positions:
-            position_id = getattr(pos, "id", None)
-            if position_id:
-                member_role_ids.append(str(position_id))
+    # The form offers every position, so a rank counts as its position.
+    member_role_ids = held_position_ids(member, rank_positions)
 
     matched: List[ComplianceProfile] = []
     for profile in ordered_profiles(list(profiles)):
@@ -2690,7 +2688,7 @@ def matching_profiles(
             type_match = bool(member_types & set(profile.membership_types))
 
         if profile.role_ids:
-            role_match = bool(set(member_role_ids) & set(profile.role_ids))
+            role_match = bool(member_role_ids & set(profile.role_ids))
 
         if type_match and role_match:
             matched.append(profile)
@@ -2701,16 +2699,18 @@ def matching_profiles(
 def _find_matching_profile(
     member: User,
     profiles: List[ComplianceProfile],
+    rank_positions: Mapping[str, str],
 ) -> Optional[ComplianceProfile]:
     """The profile that grades a member: the first of
     :func:`matching_profiles`, or None if no profile matches."""
-    matched = matching_profiles(member, profiles)
+    matched = matching_profiles(member, profiles, rank_positions)
     return matched[0] if matched else None
 
 
 def admin_hours_profile(
     member: User,
     profiles: Sequence[ComplianceProfile],
+    rank_positions: Mapping[str, str],
 ) -> Optional[ComplianceProfile]:
     """The profile a member's admin-hours targets come from.
 
@@ -2721,7 +2721,7 @@ def admin_hours_profile(
     Both come from :func:`matching_profiles`, so the tie-break and the
     "junior" chip are grading's own. ``member.positions`` must be loaded.
     """
-    matched = matching_profiles(member, profiles)
+    matched = matching_profiles(member, profiles, rank_positions)
     if matched and matched[0].admin_hours_requirements:
         return matched[0]
     return next((p for p in matched if p.admin_hours_requirements), None)
@@ -3427,12 +3427,16 @@ class ComplianceGrading:
     profiles: Tuple[ComplianceProfile, ...] = ()
     # The membership tiers, for the training exemption each may carry.
     exemptions: TierExemptions = TierExemptions()
+    # Each rank's own position (rank_position_ids), so a profile limited to
+    # "Captain" grades a captain by rank.
+    rank_positions: Mapping[str, str] = field(default_factory=dict)
 
     @classmethod
     def from_config(
         cls,
         config: Optional[ComplianceConfig],
         exemptions: TierExemptions = TierExemptions(),
+        rank_positions: Optional[Mapping[str, str]] = None,
     ) -> "ComplianceGrading":
         """Defaults when the org has configured nothing (legacy behaviour).
 
@@ -3450,6 +3454,7 @@ class ComplianceGrading:
             include_current_month=bool(config.include_current_month),
             count_excluded_month=bool(getattr(config, "count_excluded_month", False)),
             profiles=tuple(ordered_profiles(config.profiles or [])),
+            rank_positions=rank_positions or {},
         )
 
     def for_member(
@@ -3472,7 +3477,7 @@ class ComplianceGrading:
         compliant_threshold = self.compliant_threshold
         at_risk_threshold = self.at_risk_threshold
         profile = (
-            _find_matching_profile(member, list(self.profiles))
+            _find_matching_profile(member, list(self.profiles), self.rank_positions)
             if self.profiles
             else None
         )
@@ -3576,7 +3581,9 @@ async def load_compliance_grading(
     if config is None:
         config = await _load_compliance_config(db, str(org_id))
     return ComplianceGrading.from_config(
-        config, await load_tier_exemptions(db, str(org_id))
+        config,
+        await load_tier_exemptions(db, str(org_id)),
+        await rank_position_ids(db, org_id) if config and config.profiles else None,
     )
 
 

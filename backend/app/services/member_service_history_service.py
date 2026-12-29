@@ -23,6 +23,11 @@ How the rows come to exist:
   4. Officers can add, correct or remove stints directly, for history that
      predates this feature.
 
+A member's first stint starts on their hire date, always (owner decision
+2026-12-26). It is stored with a NULL start, so there is one date and not two
+that can disagree: an edit to the hire date moves the stint, and an edit to
+the stint's start moves the hire date (``_anchor_first_stint``).
+
 "Today" is the department's date throughout (``resolve_org_today``), the same
 one the tier service's years-of-service calculation uses, so the two can never
 disagree on an anniversary -- and neither turns one over at 8 PM Eastern
@@ -31,6 +36,8 @@ because a UTC container already thinks it is tomorrow.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone, tzinfo
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
@@ -42,6 +49,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import MemberServicePeriod, Organization, User, UserStatus
 from app.schemas.organization import RejoinServiceCredit
+from app.utils.membership import (
+    MemberStatus,
+    configured_tiers,
+    derive_membership_type,
+    effective_member_class,
+    member_standing,
+    ranks_as_from_tiers,
+    status_for_tier,
+)
 from app.utils.org_timezone import (
     local_date,
     resolve_org_today,
@@ -358,6 +374,34 @@ def resolve_rejoin_credit(settings: Optional[Mapping[str, Any]]) -> RejoinServic
         return RejoinServiceCredit.CONTINUE
 
 
+STALE_HISTORY_MESSAGE = (
+    "This member's service history was changed after you opened it. Reload the "
+    "page and make your changes again."
+)
+
+
+def history_revision(periods: Iterable[MemberServicePeriod]) -> str:
+    """Identifies the recorded stints an editor was shown.
+
+    The save replaces the whole list, so one made from an older list would
+    delete a stint recorded since. The hire date itself is not part of it: a
+    stint starting on it follows a correction, which costs the editor nothing.
+    ``replace_periods`` checks it separately when the save would change it.
+    """
+    rows = sorted(
+        [
+            str(p.id),
+            str(p.start_date),
+            str(p.end_date),
+            str(bool(p.counts_toward_service)),
+            str(p.separation_status),
+            p.notes or "",
+        ]
+        for p in periods
+    )
+    return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
+
+
 class MemberServiceHistoryService:
     """Reads and writes a member's service stints."""
 
@@ -544,8 +588,13 @@ class MemberServiceHistoryService:
         created_by: Optional[str],
         previous_service_end: Optional[date] = None,
         today: Optional[date] = None,
+        returning_as: UserStatus = UserStatus.ACTIVE,
     ) -> MemberServicePeriod:
         """Open a new stint from ``rejoin_date``; apply the credit choice.
+
+        Restarting at zero also takes away Life, which earlier service earned
+        (owner decision 2026-12-26). They come back as Regular, or on
+        probation when ``returning_as`` says so.
 
         Must run before the caller changes ``member.status``: a member with no
         recorded stints has their earlier service written here, and its end is
@@ -604,11 +653,19 @@ class MemberServiceHistoryService:
         if credit == RejoinServiceCredit.RESTART:
             for p in periods:
                 p.counts_toward_service = False
+            await self._remove_life(member, returning_as)
+
+        # Nothing earlier is on file -- no stints and no hire date to infer one
+        # from -- so this is the member's first stint and the hire date is its
+        # start.
+        is_first = not periods
+        if is_first:
+            member.hire_date = rejoin_date
 
         new_period = MemberServicePeriod(
             organization_id=str(member.organization_id),
             user_id=str(member.id),
-            start_date=rejoin_date,
+            start_date=None if is_first else rejoin_date,
             end_date=None,
             counts_toward_service=True,
             created_by=created_by,
@@ -616,12 +673,51 @@ class MemberServiceHistoryService:
         self.db.add(new_period)
         return new_period
 
+    async def _remove_life(self, member: User, returning_as: UserStatus) -> None:
+        """Move a member who counts as Life back to the start of membership.
+
+        A department tier set to count as Life is Life here too.
+
+        Raises ValueError when the member's class was never recorded and their
+        tier does not imply one: a standard standing over an unset class reads
+        as operational, which would give them the crew's open seats.
+        """
+        settings = await self.db.scalar(
+            select(Organization.settings).where(
+                Organization.id == str(member.organization_id)
+            )
+        )
+        ranks_as = ranks_as_from_tiers(configured_tiers(settings))
+        if status_for_tier(member_standing(member), ranks_as) != MemberStatus.LIFE:
+            return
+        if effective_member_class(member.member_class, member.membership_type) is None:
+            raise ValueError(
+                "Restarting this member's service removes their Life status, and "
+                "their member class has not been set. Set the class on Edit "
+                "Member first, or continue their prior service."
+            )
+        # The standing has to agree with the account status the caller is about
+        # to write: the flush moves a probationary account whose standing is
+        # not probationary to active, undoing the officer's choice.
+        member.member_status = (
+            MemberStatus.PROBATIONARY
+            if returning_as == UserStatus.PROBATIONARY
+            else MemberStatus.REGULAR
+        )
+        member.membership_type = derive_membership_type(
+            member.member_class, member.member_status
+        )
+        member.membership_type_changed_at = datetime.now(timezone.utc)
+
     # ------------------------------------------------------------------
     # Officer edits
     # ------------------------------------------------------------------
 
     async def check_hire_date_change(
-        self, member: User, new_hire_date: Optional[date]
+        self,
+        member: User,
+        new_hire_date: Optional[date],
+        today: Optional[date] = None,
     ) -> None:
         """Refuse a hire-date edit that would empty the stint starting on it.
 
@@ -636,17 +732,31 @@ class MemberServiceHistoryService:
         is what is wrong, and only they know which -- the Service History
         editor is where the stint's dates are corrected.
 
-        Raises ValueError (-> 400). Does not write.
+        A future date is refused for the same reason: a recorded stint has
+        already started, and ``_validate`` refuses a future start. With no
+        recorded stint it is allowed, for a member who has yet to join.
+
+        The caller holds the member's row. Raises ValueError (-> 400). Does
+        not write.
         """
-        periods = await self.list_periods(member.organization_id, member.id)
+        # A locking read, as in replace_periods: the caller waited for the
+        # member's row, and its snapshot may predate a stint saved meanwhile.
+        periods = await self.list_periods(
+            member.organization_id, member.id, for_update=True
+        )
         for p in periods:
             if p.start_date is not None:
                 continue
             if new_hire_date is None:
                 raise ValueError(
                     "This member's service history has a stint that starts on "
-                    "their hire date, so the hire date cannot be cleared. Give "
-                    "that stint its own start date in Service History first."
+                    "their hire date, so the hire date cannot be cleared."
+                )
+            today = today or await resolve_org_today(self.db, member.organization_id)
+            if new_hire_date > today:
+                raise ValueError(
+                    "This member's service history has a stint that starts on "
+                    "their hire date, so the hire date cannot be in the future."
                 )
             if p.end_date is not None and new_hire_date > p.end_date:
                 raise ValueError(
@@ -662,6 +772,9 @@ class MemberServiceHistoryService:
         items: Sequence[Mapping[str, Any]],
         created_by: Optional[str],
         today: Optional[date] = None,
+        *,
+        revision: Optional[str] = None,
+        hire_date_read: Optional[date] = None,
     ) -> List[MemberServicePeriod]:
         """Replace the member's whole stint list with ``items``, atomically.
 
@@ -673,9 +786,14 @@ class MemberServiceHistoryService:
         half-corrected.
 
         Each item carries every field (``start_date`` None meaning the hire
-        date). An item with an ``id`` updates that stint, one without creates
+        date as it stands now). The earliest stint of the saved list is the
+        member's first, so ``member.hire_date`` moves to its start. An item with an ``id`` updates that stint, one without creates
         one, and a stored stint not listed is deleted. An empty list removes
         the recorded history, and service falls back to ``hire_date``.
+        ``revision`` is the ``history_revision`` the list was edited from; a
+        history changed since is refused. ``hire_date_read``, read along with
+        it, is the hire date the editor was shown: a save that would move a
+        hire date changed since is refused too.
         Does not commit.
         """
         today = today or await resolve_org_today(self.db, member.organization_id)
@@ -685,16 +803,27 @@ class MemberServiceHistoryService:
         existing = await self.list_periods(
             member.organization_id, member.id, for_update=True
         )
+        if revision is not None and revision != history_revision(existing):
+            raise ValueError(STALE_HISTORY_MESSAGE)
         by_id = {str(p.id): p for p in existing}
 
         kept: List[MemberServicePeriod] = []
         for item in items:
             period_id = item.get("id")
+            hire_linked = item.get("start_date") is None
             if period_id:
                 period = by_id.get(str(period_id))
                 if period is None:
                     raise ValueError("A listed service stint does not exist.")
+                # The editor sends no start for the stint it loaded as the
+                # first. Earlier service added since has made another stint the
+                # first, and starting this one on the hire date now would
+                # credit the time away between the two.
+                if hire_linked and period.start_date is not None:
+                    raise ValueError(STALE_HISTORY_MESSAGE)
             else:
+                if hire_linked and existing:
+                    raise ValueError(STALE_HISTORY_MESSAGE)
                 period = MemberServicePeriod(
                     organization_id=str(member.organization_id),
                     user_id=str(member.id),
@@ -708,6 +837,17 @@ class MemberServiceHistoryService:
             kept.append(period)
 
         self._validate(member, kept, today)
+        previous_hire_date = member.hire_date
+        self._anchor_first_stint(member, kept)
+        # The first stint's start is stored on the member, so the revision
+        # cannot see it change. A list that leaves the hire date alone is fine
+        # whatever it was read with.
+        if (
+            revision is not None
+            and member.hire_date != previous_hire_date
+            and previous_hire_date != hire_date_read
+        ):
+            raise ValueError(STALE_HISTORY_MESSAGE)
 
         kept_ids = {str(p.id) for p in kept if p.id}
         for period in existing:
@@ -717,6 +857,26 @@ class MemberServiceHistoryService:
             if not period.id:
                 self.db.add(period)
         return kept
+
+    @staticmethod
+    def _anchor_first_stint(
+        member: Any, periods: Sequence[MemberServicePeriod]
+    ) -> None:
+        """Make the earliest stint start on the hire date, moving the hire date.
+
+        Runs after ``_validate``, which leaves every stint with a start: its
+        own, or the hire date when that is on file. The stint that was linked
+        to the hire date is pinned to the date it had before the link moves,
+        or adding earlier service would drag it back as well.
+        """
+        if not periods:
+            return
+        for p in periods:
+            if p.start_date is None:
+                p.start_date = member.hire_date
+        first = min(periods, key=lambda p: p.start_date or date.max)
+        member.hire_date = first.start_date
+        first.start_date = None
 
     @staticmethod
     def _validate(

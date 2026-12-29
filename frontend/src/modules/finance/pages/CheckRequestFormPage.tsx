@@ -28,6 +28,7 @@ import { mapServerFieldErrors, type ServerFieldSpec } from '@/utils/serverFieldE
 import { getSaveFailureMessage } from '@/utils/errorHandling';
 import { budgetOptionLabel, selectableBudgetOptions, useRequestFormOptions } from '../hooks/useRequestFormOptions';
 import { fiscalYearOptionLabel } from '../utils/fiscalYearLabel';
+import { useLeaveForm } from '../hooks/useLeaveForm';
 import { useFundOptions } from '../hooks/useFundOptions';
 import { FundSelect } from '../components/FundSelect';
 import { useGrantLineOptions } from '../hooks/useGrantLineOptions';
@@ -103,10 +104,12 @@ const CheckRequestFormPage: React.FC = () => {
     getValues,
     setError,
     setFocus,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<CheckRequestFormData>({
     resolver: zodResolver(checkRequestSchema),
   });
+
+  const leave = useLeaveForm(isDirty, '/finance/check-requests');
 
   // Fiscal years and the chosen year's budget lines come from the narrow
   // options endpoints, which a member holding only finance.request can read.
@@ -254,7 +257,7 @@ const CheckRequestFormPage: React.FC = () => {
       <Breadcrumbs />
       <button
         type="button"
-        onClick={() => void navigate('/finance/check-requests')}
+        onClick={leave}
         className="touch:min-h-11 text-theme-text-secondary hover:text-theme-text-primary inline-flex items-center gap-2 text-sm"
       >
         <ArrowLeft className="h-4 w-4" />
@@ -457,7 +460,7 @@ const CheckRequestFormPage: React.FC = () => {
           <div className="border-theme-surface-border flex justify-end gap-3 border-t pt-4">
             <button
               type="button"
-              onClick={() => void navigate('/finance/check-requests')}
+              onClick={leave}
               className="touch:min-h-11 border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-lg border px-4 py-2 text-sm font-medium"
             >
               Cancel

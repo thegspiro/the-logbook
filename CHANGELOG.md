@@ -20,7 +20,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 > concurrent branches conflicted on the pair every time. See
 > [Changelog entries are no longer part of a pull request](CLAUDE.md#changelog-entries-are-no-longer-part-of-a-pull-request).
 
-## [1.0.0-rc.1] — 2026-12-06
+## Before the freeze — never released (named `1.0.0-rc.1` on 2026-12-06)
+
+> Release cut for `1.0.0-rc.2`, 2026-12-25. This section was titled
+> `[1.0.0-rc.1] — 2026-12-06`, but `1.0.0-rc.1` was never tagged or published;
+> the first release is `v1.0.0-rc.2`. Its notes are
+> [`docs/release-notes/1.0.0-rc.2.md`](docs/release-notes/1.0.0-rc.2.md).
 
 ### Two concurrent visits to a member's own Documents folder could both create it (2026-09-08)
 
@@ -24147,7 +24152,11 @@ Full audit of all frontend pages, components, hooks, stores, and services identi
 - Cleaned up redundant storage operations
 - Improved consistency between Zustand store and backend persistence
 
-## [1.0.0] - 2026-02-06
+## Initial development — 2026-02-06 (not a release)
+
+> Titled `[1.0.0] - 2026-02-06` until the `1.0.0-rc.2` release cut. No
+> `1.0.0` was ever tagged; the name is kept for the general-availability
+> release that follows the pilot.
 
 ### Initial Release
 

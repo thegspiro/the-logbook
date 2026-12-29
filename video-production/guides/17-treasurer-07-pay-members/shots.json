@@ -1,0 +1,71 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/17-treasurer-guide.md — EPISODE 7: PAY MEMBERS BACK",
+  "series": "Treasurer Guide",
+  "chapter": "Chapter 7",
+  "title": "Pay Members Back",
+  "callout": "Set the rule once, and it's the same for everybody",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Three ways it happens",
+      "say": "Members spend their own money on the department all the time, and how fast they get it back says a lot about how the place is run."
+    },
+    {
+      "id": "ways",
+      "say": "There are three ways it happens, and you'll use all of them."
+    },
+    {
+      "id": "report",
+      "section": "Expense reports",
+      "say": "The first is an expense report: gas, meals, a part from the hardware store. Every line needs a receipt, or a trip log if it's mileage. Open the receipts and look at them. That's the job."
+    },
+    {
+      "id": "bycheck",
+      "say": "Once it's approved, you have two choices. Pay by Check starts a check request, with its own approval, and when you issue that check the report marks itself paid."
+    },
+    {
+      "id": "markpaid",
+      "say": "If you already paid them another way, choose Mark Paid."
+    },
+    {
+      "id": "type",
+      "section": "Reimbursement types",
+      "say": "The second is for the things you pay back by rule. Say the department covers an EMT class: half when the request is approved, half when they pass. Set that up once as a reimbursement type."
+    },
+    {
+      "id": "plan",
+      "say": "Choose what costs it covers, what paperwork you need, and how it pays out."
+    },
+    {
+      "id": "before",
+      "say": "The member asks before they sign up, so nobody finds out afterward that the answer was no."
+    },
+    {
+      "id": "verify",
+      "say": "When they send in their proof, you check it, and choose Verify claim. If something's missing, send it back."
+    },
+    {
+      "id": "advance",
+      "section": "Cash advances",
+      "say": "The third is money up front. A crew's headed to a conference, and nobody should have to put four hotel rooms on their own card. Make a check request, and tick This is a cash advance. Then name the member who's responsible for it."
+    },
+    {
+      "id": "open",
+      "say": "An advance stays open until it's accounted for, either with receipts on an expense report, or with cash handed back. When they give you the leftover money, choose Record returned cash."
+    },
+    {
+      "id": "chase",
+      "say": "Don't let these sit. Unless your department chose a different rule, they're due a hundred and twenty days after the check. Your cash advances report shows who still owes you paper."
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8II",
+  "title": "Issuing a Check",
+  "callout": "Check request → Issue Check",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The Hose and Nozzles budget line has $1,250 spent so far. A check request charged to it has just been approved.",
+      "speak": "The Hose and Nozzles budget line has twelve hundred fifty dollars spent so far. A check request charged to it has just been approved.",
+      "caption": "Spent: $1,250"
+    },
+    {
+      "id": "open",
+      "say": "Open the request. It is $640 to Example Hose Testing, for the annual hose test.",
+      "speak": "Open the request. It is six hundred forty dollars to Example Hose Testing, for the annual hose test.",
+      "caption": "Approved check request"
+    },
+    {
+      "id": "rules",
+      "say": "Only a finance manager can issue a check, never the member who asked for it, and the receipt must be on file. Tap Issue Check.",
+      "caption": "Issue Check"
+    },
+    {
+      "id": "number",
+      "say": "Enter the check number from your check stock, up to 50 characters, and tap Issue check.",
+      "speak": "Enter the check number from your check stock, up to fifty characters, and tap Issue check.",
+      "caption": "Check number from your stock"
+    },
+    {
+      "id": "issued",
+      "say": "The request now reads Issued, with the check number and the check date.",
+      "caption": "Issued · Check 2117"
+    },
+    {
+      "id": "budget",
+      "say": "Back on the budget line, the $640 is now spent, $1,890 in all, and the check is in its transaction history.",
+      "speak": "Back on the budget line, the six hundred forty dollars is now spent, eighteen hundred ninety dollars in all, and the check is in its transaction history.",
+      "caption": "Spent: $1,890"
+    }
+  ]
+}

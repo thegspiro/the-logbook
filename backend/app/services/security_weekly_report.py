@@ -44,6 +44,7 @@ from app.services.email_policy import (
 )
 from app.services.email_service import EmailService, wrap_email_body
 from app.services.email_theme import ACCENT_AMBER, ACCENT_GREEN, action
+from app.utils.counted import counted
 from app.utils.org_locks import lock_organization_row
 from app.utils.org_timezone import reporting_timezone
 
@@ -473,8 +474,8 @@ def build_body(data: ReportData, tz: ZoneInfo) -> str:
     if data.unresolved_high_or_critical:
         parts.append(
             "<p><strong>"
-            f"{data.unresolved_high_or_critical} high or critical alert(s) "
-            "are still unresolved.</strong></p>"
+            f"{counted(data.unresolved_high_or_critical, 'high or critical alert is', 'high or critical alerts are')} "
+            "still unresolved.</strong></p>"
         )
 
     parts.append("<h3>Security alerts</h3>")
@@ -520,7 +521,7 @@ def build_body(data: ReportData, tz: ZoneInfo) -> str:
     else:
         parts.append(
             "<p><strong>The hash chain failed verification: "
-            f"{data.audit_integrity_errors} problem(s) found.</strong> Treat "
+            f"{counted(data.audit_integrity_errors, 'problem')} found.</strong> Treat "
             "this as an incident and follow the incident response policy.</p>"
         )
     if data.audit_pending_seal:

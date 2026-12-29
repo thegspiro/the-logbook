@@ -25,6 +25,7 @@ from app.schemas.inventory_nfc import (
     InventoryNfcTagBulkStatusRequest,
     InventoryNfcTagMove,
 )
+from app.utils.csv_export import UTF8_BOM
 
 pytestmark = pytest.mark.unit
 
@@ -279,7 +280,7 @@ class TestExport:
             )
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/csv")
-        rows = list(csv.reader(io.StringIO(response.text)))
+        rows = list(csv.reader(io.StringIO(response.text.removeprefix(UTF8_BOM))))
         assert rows[0][:3] == ["Kind", "Tagged", "Checklist"]
         # A target name a member could have typed must not run as a formula.
         assert rows[1][1] == "'=HYPERLINK(1)"

@@ -21,12 +21,14 @@ from app.models.grant import (
     CampaignStatus,
     Donation,
     FundraisingCampaign,
+    FundraisingEvent,
     GrantApplication,
     GrantOpportunity,
     PaymentStatus,
 )
+from app.services.campaign_money import event_net
 from app.services.dues_terms import dues_cutoff
-from app.services.finance_service import dues_overdue_clause
+from app.services.finance_service import dues_overdue_clause, expected_dues_amount
 from app.utils.org_timezone import resolve_scheduling_timezone, today_in
 
 PERIOD_LABELS = {
@@ -172,6 +174,7 @@ class DashboardWidgetService:
                 DuesPayment.organization_id == organization_id,
                 DuesPayment.received_at >= start,
                 DuesPayment.received_at < end,
+                DuesPayment.reversed_at.is_(None),
             )
         )
         expenses = await self.db.scalar(
@@ -185,7 +188,7 @@ class DashboardWidgetService:
         dues = (
             await self.db.execute(
                 select(
-                    func.coalesce(func.sum(MemberDues.amount_due), 0),
+                    func.coalesce(func.sum(expected_dues_amount()), 0),
                     func.coalesce(func.sum(MemberDues.amount_paid), 0),
                 ).where(
                     MemberDues.organization_id == organization_id,
@@ -261,16 +264,21 @@ class DashboardWidgetService:
                 )
             ).all()
         )
+        # The money and the goals come from the same campaigns, or a closed
+        # campaign's money would read as progress toward an open one's goal.
+        running = (
+            FundraisingCampaign.organization_id == organization_id,
+            FundraisingCampaign.status == CampaignStatus.ACTIVE.value,
+            FundraisingCampaign.active.is_(True),
+            FundraisingCampaign.start_date < day_after,
+            (
+                FundraisingCampaign.end_date.is_(None)
+                | (FundraisingCampaign.end_date >= first_day)
+            ),
+        )
         campaign_goal = await self.db.scalar(
             select(func.coalesce(func.sum(FundraisingCampaign.goal_amount), 0)).where(
-                FundraisingCampaign.organization_id == organization_id,
-                FundraisingCampaign.status == CampaignStatus.ACTIVE.value,
-                FundraisingCampaign.active.is_(True),
-                FundraisingCampaign.start_date < day_after,
-                (
-                    FundraisingCampaign.end_date.is_(None)
-                    | (FundraisingCampaign.end_date >= first_day)
-                ),
+                *running
             )
         )
         campaign_raised = await self.db.scalar(
@@ -278,10 +286,24 @@ class DashboardWidgetService:
             .join(FundraisingCampaign, FundraisingCampaign.id == Donation.campaign_id)
             .where(
                 Donation.organization_id == organization_id,
-                FundraisingCampaign.organization_id == organization_id,
+                *running,
                 Donation.payment_status == PaymentStatus.COMPLETED.value,
                 Donation.donation_date >= start,
                 Donation.donation_date < end,
+            )
+        )
+        # An event's money has no date of its own, so it counts on the event's.
+        events_raised = await self.db.scalar(
+            select(func.coalesce(func.sum(event_net()), 0))
+            .join(
+                FundraisingCampaign,
+                FundraisingCampaign.id == FundraisingEvent.campaign_id,
+            )
+            .where(
+                FundraisingEvent.organization_id == organization_id,
+                *running,
+                FundraisingEvent.event_date >= start,
+                FundraisingEvent.event_date < end,
             )
         )
         return {
@@ -289,7 +311,7 @@ class DashboardWidgetService:
             "application_stages": {
                 str(getattr(k, "value", k)): v for k, v in stages.items()
             },
-            "campaign_raised": campaign_raised or 0,
+            "campaign_raised": (campaign_raised or 0) + (events_raised or 0),
             "campaign_goal": campaign_goal or 0,
         }
 

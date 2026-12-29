@@ -1,0 +1,69 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/18-historian-guide.md — EPISODE 3",
+  "series": "The Historian's Guide",
+  "chapter": "Episode 3",
+  "title": "Add a Past Member",
+  "callout": "Year only, and Approximate, beats a made-up date.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Start with what you have",
+      "say": "All you have is a last name, a year, and a guess. That's fine. That's enough to start."
+    },
+    {
+      "id": "account",
+      "section": "Somebody with an account",
+      "say": "Open Past Members, and choose Add person. If they've ever had an account in The Logbook, use Start from the member list. It includes people who've left, marked as former members.",
+      "speak": "Open Past Members, and choose Add person. If they've ever had an account in The [[lˈɒɡ bˌʊk, ]] use Start from the member list. It includes people who've left, marked as former members."
+    },
+    {
+      "id": "copied",
+      "say": "Start record copies their name and badge number, and links the two. It copies once. After that, the history record is its own thing. If the account changes, or gets cleaned up someday, the history stays the way you wrote it."
+    },
+    {
+      "id": "form",
+      "section": "Somebody from long ago",
+      "say": "For everyone else, fill in the form. Only the last name is required. If the name or badge number is already in the archive, you'll get a note that says Worth a second look."
+    },
+    {
+      "id": "note",
+      "say": "It won't stop you, because badge numbers get handed down, and there really can be two John Smiths. Check, then choose Add to the archive."
+    },
+    {
+      "id": "service",
+      "section": "When they served",
+      "say": "Now their service. On their page, choose Edit periods of service and titles, then Add a period of service."
+    },
+    {
+      "id": "circa",
+      "say": "You don't need an exact date. Pick Year only, type 1952, and tick Approximate if you're not certain. It's better to say about 1952 than to make up a day in June."
+    },
+    {
+      "id": "left",
+      "say": "If you know when they left, put that in too. And if they left and came back, add a second period."
+    },
+    {
+      "id": "held",
+      "say": "Then add the titles they held, and when they held each one, if you know. Someone who joined in 1952 and made chief in 1964 wasn't chief for nineteen years. These dates keep the timeline honest."
+    },
+    {
+      "id": "story",
+      "section": "Tell their story",
+      "say": "Finally, choose Edit and write a few lines of biography. What did people call them? What were they known for?"
+    },
+    {
+      "id": "verified",
+      "say": "Then, under How this was verified, write down where you got it. The next historian will thank you."
+    }
+  ]
+}

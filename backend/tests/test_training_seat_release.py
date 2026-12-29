@@ -102,7 +102,7 @@ class TestTheSeatGoesWithTheEnrollment:
         ((subject, message),) = await _notices(db_session, seated.users["fern"])
         assert subject == "A trainee was taken off a training seat"
         assert "Driver program" in message
-        assert "Driver/Operator (training)" in message
+        assert "Driving Candidate" in message
         ((own, _),) = await _notices(db_session, seated.users["cody"])
         assert own == "You were taken off a training seat"
 

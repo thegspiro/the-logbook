@@ -23,7 +23,7 @@ from app.api.v1.endpoints.finance import (
     upload_purchase_request_receipt,
 )
 from app.models.document import Document, DocumentFolder
-from app.models.finance import PurchaseRequestStatus
+from app.models.finance import FiscalYear, PurchaseRequestStatus
 from app.models.user import Organization, Position, User, user_positions
 from app.schemas.finance import (
     ExpenseLineItemCreate,
@@ -192,6 +192,16 @@ class TestPurchaseRequestReceipts:
         assert response.receipt_file_url == (
             f"/api/v1/finance/purchase-requests/{finance['pr'].id}/receipt"
         )
+
+    async def test_a_locked_year_takes_no_receipt(self, db_session, uploads, finance):
+        year = await db_session.get(FiscalYear, finance["pr"].fiscal_year_id)
+        year.is_locked = True
+        await db_session.flush()
+
+        with pytest.raises(HTTPException) as refused:
+            await _attach_to_pr(db_session, finance, finance["treasurer"])
+        assert refused.value.status_code == 400
+        assert "locked" in refused.value.detail
 
     async def test_the_requester_opens_their_own_receipt(
         self, db_session, uploads, finance

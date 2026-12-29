@@ -6,7 +6,7 @@ Handles creation, targeting, delivery, and read tracking.
 """
 
 from datetime import datetime, timezone
-from typing import AbstractSet, Any, Dict, List, Optional, Set, Tuple
+from typing import AbstractSet, Any, Dict, List, Mapping, Optional, Set, Tuple
 
 from sqlalchemy import and_, desc, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,6 +32,7 @@ from app.services.message_delivery_service import (
     ack_request_subject,
     ack_request_text,
 )
+from app.utils.held_positions import held_position_ids, rank_position_ids
 from app.utils.member_names import format_display_name
 from app.utils.membership import MemberStatus
 from app.utils.model_updates import reject_null_for_required
@@ -1087,10 +1088,11 @@ class MessagingService:
     @staticmethod
     def _user_targeting_context(
         user,
+        rank_positions: Mapping[str, str],
     ) -> Tuple[List[str], List[str], str, Optional[str]]:
         """Extract the (role_ids, role_names, status, member_status) a user is
         matched on."""
-        role_ids = [str(r.id) for r in user.roles]
+        role_ids = sorted(held_position_ids(user, rank_positions))
         role_names = [r.name for r in user.roles]
         status = (
             user.status.value if hasattr(user.status, "value") else str(user.status)
@@ -1519,12 +1521,13 @@ class MessagingService:
             )
         )
         users = users_result.scalars().all()
+        rank_positions = await rank_position_ids(self.db, organization_id)
         targeted = []
         for u in users:
             if message.posted_by and str(u.id) == str(message.posted_by):
                 continue
             role_ids, role_names, status, member_status = self._user_targeting_context(
-                u
+                u, rank_positions
             )
             if self._is_targeted(
                 message, str(u.id), role_ids, role_names, status, member_status

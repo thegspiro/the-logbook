@@ -74,10 +74,10 @@ under **Organization Settings → Modules → Additional Modules**.
 
 You can use elections for:
 
-- **Officer elections** — annual or special elections for department leaders.
-- **Board elections** — a board of directors or other governing body.
-- **General votes** — motions, bylaw amendments, budget approvals.
-- **Membership approval** — voting on applicants from the prospective-member
+- **Officer elections**: annual or special elections for department leaders.
+- **Board elections**: a board of directors or other governing body.
+- **General votes**: motions, bylaw amendments, budget approvals.
+- **Membership approval**: voting on applicants from the prospective-member
   pipeline.
 
 Two permissions control the module. Role Management lists them under Elections
@@ -110,7 +110,7 @@ two pages are for managers only. To reach **Election Settings**, select
 On a tablet or computer, every election's page opens with a **header** that
 shows:
 
-- the **stages** — Draft, Voting Open, Closed — with the current one marked
+- the **stages** (Draft, Voting Open, Closed) with the current one marked
   (**Nominations** appears between Draft and Voting Open only while the
   election is taking nominations);
 - when voting opens or closes, and the time left;
@@ -124,8 +124,8 @@ shows:
 
 The election's own address opens the **Overview**: the details card with
 every other control, the runoff chain, publishing, the **Live Turnout**
-button and, once any have been entered, the paper-ballot batches. Each section has its own address, ending in its name —
-for example `/elections/<id>/results` — so you can send a fellow officer, or
+button and, once any have been entered, the paper-ballot batches. Each section has its own address, ending in its name
+(for example `/elections/<id>/results`), so you can send a fellow officer, or
 the membership after the vote, a link straight to it. The browser's Back
 button steps back through the sections you opened. Old links ending in
 `?tab=nominations` and the like, including the ones in emails already sent,
@@ -328,9 +328,9 @@ in the **Ballot** section of a draft election.
 
 1. Open the election and the **Ballot** section.
 2. Choose how to add an item:
-   - **Use Template** — pick a ready-made item, such as a probationary member's
+   - **Use Template**: pick a ready-made item, such as a probationary member's
      move to regular membership, or one of your saved ballots.
-   - **Custom Item** (or **Add Item** once the ballot has items) — build your
+   - **Custom Item** (or **Add Item** once the ballot has items): build your
      own.
 3. For a custom item, fill in:
 
@@ -356,12 +356,12 @@ keep their own settings.
 **An item can follow other voter rules** _(2026-11-13)_. Each item on the
 ballot has **Voter rules for this item**, under **Voter Rules**:
 
-- **Same as the election** — the default.
+- **Same as the election**: the default.
 - **Follow the bylaws amendment rules** (or the regular, annual or special
-  meeting rules) — the item takes that kind of vote's rules from Election
+  meeting rules); the item takes that kind of vote's rules from Election
   Settings at once. Use it for a bylaws question on a regular ballot, so the
   officer races keep the election's rules.
-- **Custom for this item** — set the item's own rules in the same table.
+- **Custom for this item**: set the item's own rules in the same table.
   **Why does this item follow different rules?** is required, and **Save item
   rules** stays greyed out until it is filled in. The reason is printed in the
   minutes with the result.
@@ -453,6 +453,9 @@ is its own race: the preview lists it after the items, as the ballot does.
 
 ## Saved Ballot Templates
 
+<!-- video: 8gz-ballot-templates-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles that can manage elections.
 
 If your department runs the same officer slate every year, save this year's
@@ -462,7 +465,8 @@ ballot as a template and apply it next year.
 
 1. Build the ballot as usual on a draft election.
 2. In the **Ballot** section, select **Save as Template**. It shows once the ballot
-   has at least one item, and not on a closed election.
+   has at least one item, and only before voting opens: it is gone once the
+   election is open, closed or cancelled _(2026-12-21)_.
 3. Type a **Template name**, such as "Annual officer election", and select
    **Save Template**.
 
@@ -470,14 +474,14 @@ A department can keep up to **200** saved templates. Saving a 201st is refused
 with "This organization has reached the maximum of 200 saved ballot
 templates". Delete one you no longer use first.
 
-> **What is saved — and what is not.** A template saves the ballot's
+> **What is saved, and what is not.** A template saves the ballot's
 > **structure only**: items, positions, voting method, winning rules,
 > write-in setting and who can vote. It never saves candidates, voters, votes,
 > ballot links or attendance. The form says so under the name field.
 > Applying last year's template gives you last year's _questions_, with
 > nobody nominated.
 
-![The Save as Template form open in the Ballot Builder — the Template name field, the configuration-only note, and the Save Template / Cancel buttons](./images/14-21-save-ballot-template.png)
+![The Save as Template form open in the Ballot Builder: the Template name field, the configuration-only note, and the Save Template / Cancel buttons](./images/14-21-save-ballot-template.png)
 
 ### Applying one
 
@@ -491,9 +495,9 @@ templates". Delete one you no longer use first.
    ballot, which is why it asks twice.
 4. Add this year's candidates to the items.
 
-![The ballot template picker — a saved "Annual officer election" under Your saved ballots with its Replace / Cancel confirmation armed, above the built-in templates](./images/14-22-ballot-template-picker.png)
+![The ballot template picker: a saved "Annual officer election" under Your saved ballots with its Replace / Cancel confirmation armed, above the built-in templates](./images/14-22-ballot-template-picker.png)
 
-> **Important — a template changes two settings without warning.** A template
+> **Important: a template changes two settings without warning.** A template
 > carries the **voting method** and the **write-in setting** of the election it
 > was saved from. Applying it writes both over your election. The confirmation
 > only mentions the ballot. Afterwards, select **Preview Ballot** and check its
@@ -582,7 +586,7 @@ candidates during a **nomination phase**.
      so a member who muted election email still sees a request only they can
      answer. Declining removes the nomination (the audit log keeps a record).
    - _(2026-12-15)_ **Decline** a nomination of their own that is already
-     accepted — a self-nomination, or one an officer accepted for them —
+     accepted (a self-nomination, or one an officer accepted for them)
      while nominations are open. Before, **Decline** showed only on a pending
      nomination, so the email sent after **Accept on their behalf** pointed
      to a row with nothing to press.
@@ -750,10 +754,10 @@ The **Who Can Vote** groups combine them like this:
 
 | Member                                                           | Result                                                                                                                                                                                                                                                           |
 | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Life member, on an **Operational** item                          | **Not** eligible — that group needs regular status. They get Regular and Life items                                                                                                                                                                              |
+| Life member, on an **Operational** item                          | **Not** eligible: that group needs regular status. They get Regular and Life items                                                                                                                                                                               |
 | Life member, on a **Regular** item                               | **Eligible**                                                                                                                                                                                                                                                     |
 | Probationary member, on an **Operational** item                  | **Not** eligible. They get Probationary items                                                                                                                                                                                                                    |
-| Administrative member with regular status, on a **Regular** item | **Not** eligible — the status groups also need the operational class                                                                                                                                                                                             |
+| Administrative member with regular status, on a **Regular** item | **Not** eligible: the status groups also need the operational class                                                                                                                                                                                              |
 | Administrative member holding an operational role                | **Not** eligible for operational items. The class decides, not the role                                                                                                                                                                                          |
 | Member on a department-made tier (for example "senior")          | _(2026-10-29)_ Counts as the status the tier's **Counts as** names. Senior set to Regular gets Regular items, if the member's class is operational. Left unset, the tier matches no status: the member gets **All Members** items and items for their class only |
 | Member with **nothing** recorded                                 | Treated as operational and regular, so they get both those groups. Not the same as the row above                                                                                                                                                                 |
@@ -763,9 +767,10 @@ use an override or a specific voter list.
 
 **Counts as** is set for each tier under **Members Admin → Settings →
 Membership Tiers** (see
-[Membership Tiers](./01-membership.md#membership-tiers)). It is left unset on
-upgrade, so a Senior member matches no status-restricted item until someone
-sets it. A member whose class was never recorded matches no class-restricted
+[Membership Tiers](./01-membership.md#membership-tiers)). The Senior tier a
+new department starts with counts as Regular _(2026-12-26)_. A ladder saved
+before that date keeps Senior unset, so a Senior member there matches no
+status-restricted item until someone sets it. A member whose class was never recorded matches no class-restricted
 item either, until an officer sets their class.
 
 ### Voter Rules by Member Type _(2026-11-13)_
@@ -859,6 +864,9 @@ this election.
 - Both changes can only take a vote away, never give one.
 
 ### Rules Every Voter Must Meet _(2026-10-29)_
+
+<!-- video: 8gt-voter-rules-vertical.mp4 -->
+<!-- /video -->
 
 This is how an election created **before 2026-11-13** shows its rules. Its
 **Eligibility** section reads **Rules every voter must meet**, the rules
@@ -955,7 +963,7 @@ answers "could I usually vote?" from the rules under
 [Election Settings → Voter Eligibility](#voter-eligibility-2026-10-29), judged
 the same way a ballot judges them:
 
-- **Member type** and **Since** — the type the rules read for them, and when
+- **Member type** and **Since**: the type the rules read for them, and when
   they became it.
 - One section per kind of meeting (**Regular business meeting**, **Annual
   meeting**, **Bylaws amendment**, **Special meeting**), each marked
@@ -1050,7 +1058,7 @@ The package contains:
 | **Member version**    | Eligible voters' names and counts only                          | The general membership |
 | **Full (leadership)** | Adds each member's reason for not being eligible, and overrides | Leadership and board   |
 
-> **Important — keep the full version to leadership.** The reasons show
+> **Important: keep the full version to leadership.** The reasons show
 > individual members' tiers and attendance shortfalls. The member version
 > exists so those details are not sent to everyone.
 
@@ -1122,7 +1130,7 @@ When the election is ready:
    having full access; they get it only when no other position can manage
    elections.
 
-> **Tip — send yourself a test ballot first.** In **Election Settings → Test
+> **Tip: send yourself a test ballot first.** In **Election Settings → Test
 > Ballot**, choose a draft election and select **Send Test Ballot**. The test
 > link opens the draft's ballot. You can vote through it, see the **TEST
 > BALLOT** banner and get a receipt saying the vote is not counted. Test votes
@@ -1163,7 +1171,7 @@ and the ballot page removes it from the address bar once loaded.
 
 Two things report the result:
 
-- A short message gives the counts — "Ballots sent to N voters", plus "M
+- A short message gives the counts: "Ballots sent to N voters", plus "M
   failed" and "M skipped (see banner below)" when either applies. It
   disappears.
 - A **banner** stays on the page and names each skipped member with the
@@ -1221,7 +1229,7 @@ ballot changed"** until ballots go out again. A member who opens an old link
 reads that the ballot changed and a new email is coming. Saving the ballot
 without changing it stops nothing.
 
-> **Important — check the link address before election night.** Ballot links
+> **Important: check the link address before election night.** Ballot links
 > use the web address your administrator set up for The Logbook, not the
 > address you happen to be using. If it is wrong, members get links to the
 > wrong place even though the send reports success. Ask your administrator to
@@ -1243,7 +1251,7 @@ without changing it stops nothing.
 Opening an election **fixes the list of eligible voters**, like a printed
 sign-in sheet. After that, changes to a member's status or tier do not change
 who may vote or the turnout figures. **Overrides still let members in** after
-opening — that is their purpose. The **Eligibility** section reads the frozen
+opening; that is their purpose. The **Eligibility** section reads the frozen
 list, so a member added after opening is not shown as getting a ballot.
 
 _(2026-11-02)_ **A member left off the roll is told the rule they still fail.**
@@ -1298,9 +1306,9 @@ Every 15 minutes, The Logbook does the routine timing work:
 | What happens            | When                                                                                         | Can you turn it off?                                                                                                                          |
 | ----------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Closing**             | An open election passes its end date                                                         | No. Closing works out the results, starts any runoff and erases private voting data on anonymous elections, so an election is never left open |
-| **Opening**             | A draft with **Open Automatically at Start Time** reaches its start; the ballots are emailed | Yes — leave that box unticked on the election                                                                                                 |
+| **Opening**             | A draft with **Open Automatically at Start Time** reaches its start; the ballots are emailed | Yes; leave that box unticked on the election                                                                                                  |
 | **Closing nominations** | A nomination deadline passes (set only through the API; no screen sets one)                  | Only by not setting a deadline                                                                                                                |
-| **Reminder**            | The **Auto-Remind Non-Voters** time before close arrives                                     | Yes — choose **No automatic reminder** on the election                                                                                        |
+| **Reminder**            | The **Auto-Remind Non-Voters** time before close arrives                                     | Yes; choose **No automatic reminder** on the election                                                                                         |
 
 So it can take up to 15 minutes after the set time for an election to open or
 close by itself.
@@ -1347,7 +1355,7 @@ up to N", or a ranking).
 1. Open **Governance → Elections** and open the election. Your ballot is on
    its page. An officer who can manage elections selects **Cast Vote** in
    the section links.
-2. Make a selection — or choose **Abstain** — on every open item. Nothing is
+2. Make a selection (or choose **Abstain**) on every open item. Nothing is
    chosen for you. **Cast Ballot** stays greyed out until each item has an
    answer, and a line names the items still waiting.
 3. Select **Cast Ballot**, check the summary and confirm. Everything you chose
@@ -1364,7 +1372,7 @@ up to N", or a ranking).
    [Vote Receipt Verification](#vote-receipt-verification).
    _(2026-11-30)_ The receipt is shown only once, so it stays on screen even
    if the ballot then fails to reload. A red error box above it does not
-   mean the vote was lost — copy the receipt, then reload the page.
+   mean the vote was lost: copy the receipt, then reload the page.
 
 **An item you abstain on stays open** in the app, so you can vote on it later.
 An item you have already voted on is shown as done.
@@ -1381,7 +1389,7 @@ An item you have already voted on is shown as done.
    every item against the election's method, so a ranked item on a
    one-choice election refused every rank)_:
    - one choice: round buttons;
-   - approval or several seats: tick boxes — tick every candidate you support,
+   - approval or several seats: tick boxes. Tick every candidate you support,
      up to any limit;
    - ranked choice: a rank menu for each candidate (1 = first choice; each rank
      once).
@@ -1408,7 +1416,7 @@ the election uses _(2026-11-30)_.
 > items it was sent with.
 
 > **Why there is no picture of the emailed ballot.** Reaching it needs a live
-> ballot link, and The Logbook keeps those out of everyone's reach — including
+> ballot link, and The Logbook keeps those out of everyone's reach, including
 > the team that takes screenshots. That is what makes an emailed ballot safe
 > to send.
 
@@ -1427,7 +1435,7 @@ the election uses _(2026-11-30)_.
 | An old link says the election was closed and reopened    | Ask the secretary for a new link                                                                                |
 | A write-in matches an existing candidate's name          | Saved as a separate write-in. The secretary can merge them                                                      |
 | You rank only some candidates                            | Only the ranked candidates count                                                                                |
-| One choice in your ballot is refused                     | Nothing is saved — no partial ballots                                                                           |
+| One choice in your ballot is refused                     | Nothing is saved; no partial ballots                                                                            |
 
 _(2026-12-11)_ Before this date a good ballot link could now and then show
 **This link has no voting token** as the page first loaded, most often in
@@ -1494,7 +1502,7 @@ to clear than the room had made it.
 **An Approve / Deny item's answers must fit the stack** _(2026-12-16)_. One
 sheet answers a motion once, so a motion's Approve and Deny together cannot be
 more than **Physical ballots in this stack**: "(item) has 6 answers in this
-batch, which cannot come from 5 physical ballot(s). Double-check the tally."
+batch, which cannot come from 5 physical ballots. Double-check the tally."
 Each motion is checked on its own, since one sheet can answer several. On a
 ballot where voters can mark more than one name, when turnout or quorum is
 worked out from paper sheets with no count, a motion's
@@ -1506,12 +1514,11 @@ While the button reads **Recording…**, Escape does not close the dialog. If
 the record fails, the message lands where you can see it, rather than in a
 closed dialog that leaves you guessing whether the batch went in.
 
-> **Check it yourself (ELEC2-31, open): a retried batch can be recorded
-> twice.** If the record seemed to fail because the connection dropped, open
-> the **Paper-Ballot Batches** panel before you record the stack again. The
-> first try may have gone through. If the batch is there twice, select **Void
-> Batch** on one copy with a reason. (The owner decided on 2026-12-16 that a
-> resubmitted batch will be recorded once; not built yet.)
+> **A retried batch is recorded once.** If the record seemed to fail because the
+> connection dropped, select the button again in the same dialog: the first try
+> is recognized and not counted twice. If you closed the dialog, look in the
+> **Paper-Ballot Batches** panel before entering the stack again, because a new
+> entry counts as a new batch.
 
 Paper votes go into the ordinary counts, so the results show no separate
 "paper" figure. The **Paper-Ballot Batches** panel (below) keeps the itemized
@@ -1587,7 +1594,7 @@ Things to know:
 - The panel sits on the election's **Overview**, and appears once one batch
   exists.
 
-![The Paper-Ballot Batches panel — a recorded in-room tally, who recorded it, and the officer attestations that confirmed it](./images/14-18-paper-batches.png)
+![The Paper-Ballot Batches panel: a recorded in-room tally, who recorded it, and the officer attestations that confirmed it](./images/14-18-paper-batches.png)
 
 After the close, a batch shows its record and **Void Batch** only; nobody
 can confirm it any more.
@@ -1696,6 +1703,7 @@ an **anonymous** election it is allowed only if the absent member agrees:
 | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | A holder would exceed the limit                                             | Refused. The limit is 1 proxy per holder unless changed (1 to 10) in Election Settings                                                         |
 | The absent member also votes directly                                       | Whichever vote comes first stands. The second is refused                                                                                       |
+| The absent member has already voted                                         | The authorization is refused: "(member) has already voted in this election"                                                                    |
 | A proxy is revoked after the vote was cast                                  | The vote stands. Revoking stops future proxy votes only                                                                                        |
 | A proxy on an anonymous election was authorized without the acknowledgement | Its ballot is refused with _"Ask the secretary to revoke it and authorize the proxy again"_. Revoke it and authorize again with the box ticked |
 
@@ -1713,12 +1721,12 @@ an **anonymous** election it is allowed only if the absent member agrees:
 
 - **Officers** who can manage elections see how many votes have been cast and
   who was sent a ballot.
-- **Everyone else** sees no vote count until the election closes — unless
+- **Everyone else** sees no vote count until the election closes, unless
   **Show Results Immediately** was set. Then the count and running tally
   show, but the list of who was sent a ballot still does not. _(2026-12-05)_
   The tally on your election page updates as soon as you cast your vote;
   before, it left your vote out until you reloaded the page.
-- Ballots — the emailed link and the ballot in the app — show each candidate's
+- Ballots (the emailed link and the ballot in the app) show each candidate's
   name and statement only. They never show which member account a candidate
   is or who nominated them.
 
@@ -1730,7 +1738,7 @@ you can make full screen and project in the room:
 - Ballots received against eligible voters, with quorum progress when the
   election has a quorum.
 - It refreshes by itself.
-- It **never shows candidate totals** before close — participation only, so
+- It **never shows candidate totals** before close: participation only, so
   projecting it cannot sway the vote.
 - _(2026-11-24)_ Quorum reads **met** exactly when the results will say it
   is: against the number of voters for a quorum of a set number, or the
@@ -1765,7 +1773,7 @@ you can make full screen and project in the room:
    - each race's winner, or "No winner" if nobody met the winning rule;
    - the votes for each candidate;
    - write-in totals;
-   - turnout. Turnout counts only members who may vote — tiers marked as not
+   - turnout. Turnout counts only members who may vote; tiers marked as not
      voting, and members who fail the election's voter rules, are left out.
 
 Things to know:
@@ -1780,6 +1788,12 @@ Things to know:
   A close at the scheduled end reads as automatic. The Elections list shows
   the real close time.
 - **Extend Time** on an open election moves its end time later instead.
+  _(2026-12-23)_ Ballot links already emailed to members who have not voted move
+  with it, so nothing needs resending. No link works more than 30 days after it
+  was sent.
+- **An ended election's voter records are locked** _(2026-12-23)_. Once it is
+  closed or cancelled, its attendance list, overrides and candidates can no
+  longer be changed, and no proxy can be authorized.
 
 ### The Results & Publishing panel
 
@@ -1828,11 +1842,11 @@ This panel appears once the election is open:
   in minutes, rather than a blank or a string of letters and numbers.
 - **Quorum** is reported only where there is one. Otherwise it reads "No
   quorum requirement".
-- **Who closed it and when** — see above.
+- **Who closed it and when**: see above.
 - **Who was sent ballots**, from the last send or reminder, or "Ballots were
   not emailed for this election" when none went.
 
-![A closed election's results — vote counts per candidate, the winner, and turnout against the eligible roster](./images/14-17-election-results.png)
+![A closed election's results: vote counts per candidate, the winner, and turnout against the eligible roster](./images/14-17-election-results.png)
 
 **Corrections after close are marked.** **Merge Write-Ins**, **Void this
 vote** and voiding a paper batch still work after close — they are how a
@@ -1979,7 +1993,7 @@ same contest".
 second merge left "bob"'s votes counting for no one: they followed "bob" to
 "Bob B", which had left the results.
 
-> **Check it yourself (ELEC2-50, open):** a two-step merge made **before**
+> **Check it yourself (ELEC2-50):** a two-step merge made **before**
 > 2026-12-10 still loses the first variant's votes. Its count is left as it
 > was on purpose, because recounting would change a closed election's result,
 > and perhaps its winner, after it was filed with the minutes. If you merged
@@ -2030,7 +2044,7 @@ close (including an early close):
    integrity check, forensics report, paper batches and a half-finished batch
    void stayed on screen, and that void would have been sent against the new
    election.
-4. Each runoff is run like any election. To vote on the spot, just open it —
+4. Each runoff is run like any election. To vote on the spot, just open it:
    **opening starts voting at once**, even before the scheduled start (an hour
    ahead unless changed). To set a window first, such as a 15-minute floor
    vote, use **Edit Dates** on the draft.
@@ -2040,7 +2054,7 @@ close (including an early close):
 > An election whose end date has passed cannot be opened until you change its
 > dates.
 
-![The Multi-Stage Election Chain on a Fire Chief election — Original, Runoff 1 and Runoff 2 as linked nodes with their status and vote counts, the current round ringed](./images/14-20-runoff-chain.png)
+![The Multi-Stage Election Chain on a Fire Chief election: Original, Runoff 1 and Runoff 2 as linked nodes with their status and vote counts, the current round ringed](./images/14-20-runoff-chain.png)
 
 ### What if …?
 
@@ -2128,29 +2142,29 @@ links to it:
   removed from the middle was caught. Removing a candidate from a draft also
   removes that candidate's test ballots and reseals the chain, so it does not
   read as tampering.
-- **Voided votes** — any votes an officer removed, with the reason and who did
+- **Voided votes**: any votes an officer removed, with the reason and who did
   it. On an anonymous election the removed vote's choice is not shown.
-- **Rollback history** — if the election was ever rolled back, for example
+- **Rollback history**: if the election was ever rolled back, for example
   reopened after closing.
-- **Unusual patterns** — internet addresses with suspiciously many votes, the
+- **Unusual patterns**: internet addresses with suspiciously many votes, the
   number of different addresses, and a voting timeline that shows rapid-fire
   voting. A full list of every address's votes is deliberately not shown,
   because in a small department it could reveal who voted how.
 
-> **Important — investigate during voting.** On anonymous elections, each
+> **Important: investigate during voting.** On anonymous elections, each
 > vote's internet address and browser details are **erased at close**, along
 > with the anonymity key. Run any address-based investigation while voting is
 > open.
 
-![The Integrity & Audit section — the signature check verdict over the ballot box, with Void a Vote, the voiding history, the voting timeline, ballot tokens and the audit log beneath](./images/14-19-forensics-report.png)
+![The Integrity & Audit section: the signature check verdict over the ballot box, with Void a Vote, the voiding history, the voting timeline, ballot tokens and the audit log beneath](./images/14-19-forensics-report.png)
 
 ### What if …?
 
-| What happened                       | What it means                                                                                                                                                                                                                                      |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A vote's seal does not match        | Flagged in the report. The vote is not deleted                                                                                                                                                                                                     |
-| An officer voids a vote             | A reason is required and the record is kept. The member may vote again. **Run Check** still reads PASS and lists _"N votes voided by (officer): (reason)"_; the certified PDF prints the same line                                                 |
-| An election is reopened after close | Recorded in the rollback history, and leadership is notified. **Not allowed** for an anonymous election that already has votes — its anonymity key was destroyed at close, so reopening would let people vote twice. Create a new election instead |
+| What happened                       | What it means                                                                                                                                                                                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A vote's seal does not match        | Flagged in the report. The vote is not deleted                                                                                                                                                                                                    |
+| An officer voids a vote             | A reason is required and the record is kept. The member may vote again. **Run Check** still reads PASS and lists _"N votes voided by (officer): (reason)"_; the certified PDF prints the same line                                                |
+| An election is reopened after close | Recorded in the rollback history, and leadership is notified. **Not allowed** for an anonymous election that already has votes: its anonymity key was destroyed at close, so reopening would let people vote twice. Create a new election instead |
 
 ---
 
@@ -2171,7 +2185,7 @@ result. It includes:
 
 - final totals for each race and item, with winners or flagged ties;
 - turnout and quorum against the frozen voter list;
-- the **paper-batch record** — every batch, its recorder, the officers who
+- the **paper-batch record**: every batch, its recorder, the officers who
   confirmed it, and its status, with separate **Ballots** (the physical
   ballots recorded for the stack, or a dash) and **Votes** columns
   _(2026-12-15; before, one **Ballots** column held the vote count)_;
@@ -2295,7 +2309,7 @@ turn them off, and turning one off blocks it, not just hides it.
 
 **Closing at the end date and closing nominations at the deadline cannot be
 turned off.** Closing works out results and erases private voting data on
-anonymous elections — a privacy promise, not a convenience.
+anonymous elections: a privacy promise, not a convenience.
 
 ### Defaults
 
@@ -2406,11 +2420,14 @@ behind the count, newest first: how each one counted (**Attended**,
 **Absent**, **Excused** or **On leave**), the check-in time, who recorded it,
 and where the record came from (**Entered on the meeting**, **Event
 check-in**, **Event RSVP**, **Waiver granted**, **Waiver request
-approved** or **Historical Data Import**). Records made before 2026-11-13 have
+approved** or **Historical Data Import**). Past meetings appear here once they
+are [confirmed](#confirming-past-meetings-before-an-election-2026-12-28). Records made before 2026-11-13 have
 no check-in time or recorder.
 
 Excused meetings and meetings during a leave of absence are not counted
 against a member, and meetings before a member joined are left out.
+_(2026-12-23)_ [Restricted meetings](./04-events-meetings.md#restricted-events-who-can-see-an-event-2026-12-20),
+such as a board meeting, are left out for everyone, here and in the voter rules.
 
 - **Joined** means the start of the member's current period of membership:
   a member who left and rejoined is counted from the rejoining.
@@ -2426,6 +2443,65 @@ in Election Settings, the same check the ballot send uses. Those rules count
 their own meetings, whatever period that page shows. Before, the column read
 the membership tier's attendance look-back and could disagree with the
 ballots once the voter rules were edited.
+
+### Confirming past meetings before an election _(2026-12-28)_
+
+> **Do this before your next election.** A past meeting counts toward voting
+> only after someone confirms who was there. Leave it undone and your
+> attendance rules judge members on fewer meetings than your department held,
+> or on none, in which case a percentage rule passes everyone.
+
+**Who can do this:** roles that can manage meetings, such as the Secretary.
+You may confirm meetings you attended yourself; the audit log records that you
+did.
+
+**Where to find it:** **Governance → Elections → Meeting Attendance**, then
+**Past meetings**. While any are waiting, a yellow notice on the Elections
+list, on Meeting Attendance and on each election that has not closed says how
+many, with a **Confirm past meetings** link.
+
+**What is on the list:** meetings the
+[Historical Data Import](./16-integrations.md#historical-data-import) worked
+out from old hours, and past meetings you add. Meetings you hold in The
+Logbook are not on it. They count without this step.
+
+**Before you start,** have the minutes of each meeting ready.
+
+1. Select **Check attendance** on a meeting. Members the import found are
+   already ticked.
+2. Copy the names of those present from the minutes, paste them into
+   **Members present**, and select **Tick these names**. Put one name on each
+   line, or separate them with commas.
+3. Settle any **Names to check**. The app ticks a name only when it is
+   certain. For the rest, select the right member, or **Skip**.
+4. Read **Ticked, but not in the names you pasted**, if it appears. The import
+   found these members and the minutes do not name them. Untick anyone who was
+   not there.
+5. If the minutes excuse someone, select **Excuse** beside their name and give
+   the reason. An excused meeting does not count against the member. You
+   cannot excuse yourself; another officer must. The President can.
+6. Select **Confirm and next**. Everyone not ticked or excused is recorded
+   absent.
+
+When the import already agrees with the minutes, step 6 is all there is to do.
+
+- **A meeting is missing:** select **Add a past meeting** and enter its date.
+  It opens ready for you to paste the names.
+- **It was not a meeting:** select **Not a meeting**. It never counts, and it
+  stays under the **Not a meeting** filter, where **Restore** puts it back.
+- **You find a mistake later:** open the meeting under **Confirmed**, select
+  **Reopen to correct it** and give a reason. It stops counting until you
+  confirm it again. If the meeting itself is approved, reopen it on the
+  Minutes page instead.
+- **Approving a meeting or its minutes does not confirm it.** The minutes keep
+  their own list of who was there, so compare it here and confirm.
+- **An election linked to one of these meetings** cannot copy its attendance
+  as check-ins until the meeting is confirmed.
+- **Joined after this meeting** lists members whose membership began later.
+  They are left off the record unless you tick them. If the minutes name one,
+  their join date may be wrong.
+- **An election with meetings still waiting is not blocked.** Voter rules use
+  the confirmed meetings only, and the notice stays up.
 
 ### How to Link an Election to a Meeting
 
@@ -2472,7 +2548,7 @@ membership item used the election's rule, so a stage set to two-thirds could
 pass an applicant on a plurality. A tied membership vote fails: see
 [Tie Handling](#tie-handling).
 
-![The ballot preview's membership approval item — the applicant named in the title, the coordinator's supporting statement, and the Approve and Deny options](./images/14-23-membership-ballot-item.png)
+![The ballot preview's membership approval item: the applicant named in the title, the coordinator's supporting statement, and the Approve and Deny options](./images/14-23-membership-ballot-item.png)
 
 **Preview Ballot** shows the item as a voter will see it: Approve, Deny, and
 **Abstain (Do not vote on this item)**, which every approval item has. The
@@ -2505,9 +2581,9 @@ Sarah creates the election:
 
 She adds the candidates:
 
-- **Fire Chief** — Lt. Morrison, Capt. Davis
-- **Assistant Chief** — Lt. Hernandez, FF Brooks, FF Kim
-- **Secretary** — FF Nguyen (unopposed)
+- **Fire Chief**: Lt. Morrison, Capt. Davis
+- **Assistant Chief**: Lt. Hernandez, FF Brooks, FF Kim
+- **Secretary**: FF Nguyen (unopposed)
 
 Each race requires meeting attendance.
 
@@ -2549,34 +2625,35 @@ forwards it to the department herself.
 
 ## Troubleshooting
 
-| Problem                                               | What to do                                                                                                                                                                                                        |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Elections is not in the menu                          | An administrator must turn it on under **Organization Settings → Modules → Additional Modules**. Look under **Governance**                                                                                        |
-| A member did not get a ballot email                   | Check the banner for skipped members. Check their email address. Select **Resend Ballot Emails**                                                                                                                  |
-| The ballot link goes to the wrong site                | Ask your administrator to check the web address The Logbook uses for links, then resend the ballots                                                                                                               |
-| A voter's link has expired                            | Links expire at the election's end, or after 30 days. Resend the ballots                                                                                                                                          |
-| A voter is told they may not vote on an item          | Check the **Eligibility** section. If they should vote, add an override and resend their ballot; the new link includes the change                                                                                 |
-| The election was closed by mistake                    | Select **Roll Back** and give a reason (leadership is told). An anonymous election that already has votes cannot be reopened — create a new one                                                                   |
-| A candidate wants to withdraw                         | Remove them if nobody has voted for them. Once there are votes, they cannot be removed or renamed                                                                                                                 |
-| A proxy holder cannot vote for the other member       | Check the authorization exists on **Proxy Voting** and the election is open. Then use **Voting for** on **Cast Vote**                                                                                             |
-| Results do not show after closing                     | Reload the page. Another officer may have rolled the election back to open                                                                                                                                        |
-| The vote count does not match attendance              | Check for proxy votes and overrides (members not on the attendance list)                                                                                                                                          |
-| **Run Check** shows a problem                         | Open the **Integrity & Audit** section, and contact your system administrator                                                                                                                                     |
-| No runoff was created                                 | Check **Enable Automatic Runoffs** was on and the winning rule was right                                                                                                                                          |
-| A paper batch does not change the results             | It is probably **Pending**. It needs the set number of other officers to select **Attest Count**                                                                                                                  |
-| **Attest Count** is missing or refused                | The recorder cannot confirm their own batch, each officer confirms once, and it works only while voting is open                                                                                                   |
-| A paper tally is refused as too high                  | Recount. If it is right (for example, overrides let in extra voters), tick **The tally is correct — override the eligible-voter count check**                                                                     |
-| There is no way to nominate                           | Check the **Nomination phase** feature is on, and that nominations are open                                                                                                                                       |
-| A nominated member is not on the ballot               | They must **accept** first. Check the **Candidates** section for pending nominations                                                                                                                              |
-| **Remind Non-Voters** is missing or refused           | It shows only after ballots are emailed, needs the **Non-voter reminders** feature, and works once an hour                                                                                                        |
-| The election did not open at its start time           | **Open Automatically at Start Time** must be ticked and **Scheduled opening** on. It can take up to 15 minutes. A draft with problems (for example, no accepted candidates) is skipped and tried again            |
-| A member became active during voting but cannot vote  | The voter list froze at opening. Add an override                                                                                                                                                                  |
-| A tie shows with no winner                            | Expected for any tie rule except co-winners. Follow your bylaws                                                                                                                                                   |
-| Write-in spellings split the vote                     | Use **Merge Write-Ins** before certifying                                                                                                                                                                         |
-| The Nominations section says it couldn't load         | Select **Try again**. If only the member list failed, you can still nominate yourself and answer your own nominations                                                                                             |
-| You need a quorum                                     | Set **Quorum** under **Election Settings → Defaults** before you create the election. The create form has no quorum box of its own                                                                                |
-| A member is held back by a waiting period they served | Their date may be a best guess from the upgrade. On their profile, under **Voting eligibility**, set **Count the wait from** or tick **Waive the waiting period**, give a **Reason** and select **Save override** |
-| A Senior member gets no Regular ballot                | Set the tier's **Counts as** under **Members Admin → Settings → Membership Tiers**. Check the member's class is operational too                                                                                   |
+| Problem                                                  | What to do                                                                                                                                                                                                        |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Elections is not in the menu                             | An administrator must turn it on under **Organization Settings → Modules → Additional Modules**. Look under **Governance**                                                                                        |
+| A member did not get a ballot email                      | Check the banner for skipped members. Check their email address. Select **Resend Ballot Emails**                                                                                                                  |
+| The ballot link goes to the wrong site                   | Ask your administrator to check the web address The Logbook uses for links, then resend the ballots                                                                                                               |
+| A voter's link has expired                               | Links expire at the election's end, or after 30 days. Resend the ballots                                                                                                                                          |
+| A voter is told they may not vote on an item             | Check the **Eligibility** section. If they should vote, add an override and resend their ballot; the new link includes the change                                                                                 |
+| The election was closed by mistake                       | Select **Roll Back** and give a reason (leadership is told). An anonymous election that already has votes cannot be reopened; create a new one                                                                    |
+| A candidate wants to withdraw                            | Remove them if nobody has voted for them. Once there are votes, they cannot be removed or renamed                                                                                                                 |
+| A proxy holder cannot vote for the other member          | Check the authorization exists on **Proxy Voting** and the election is open. Then use **Voting for** on **Cast Vote**                                                                                             |
+| Results do not show after closing                        | Reload the page. Another officer may have rolled the election back to open                                                                                                                                        |
+| The vote count does not match attendance                 | Check for proxy votes and overrides (members not on the attendance list)                                                                                                                                          |
+| **Run Check** shows a problem                            | Open the **Integrity & Audit** section, and contact your system administrator                                                                                                                                     |
+| No runoff was created                                    | Check **Enable Automatic Runoffs** was on and the winning rule was right                                                                                                                                          |
+| A paper batch does not change the results                | It is probably **Pending**. It needs the set number of other officers to select **Attest Count**                                                                                                                  |
+| **Attest Count** is missing or refused                   | The recorder cannot confirm their own batch, each officer confirms once, and it works only while voting is open                                                                                                   |
+| A paper tally is refused as too high                     | Recount. If it is right (for example, overrides let in extra voters), tick **The tally is correct — override the eligible-voter count check**                                                                     |
+| There is no way to nominate                              | Check the **Nomination phase** feature is on, and that nominations are open                                                                                                                                       |
+| A nominated member is not on the ballot                  | They must **accept** first. Check the **Candidates** section for pending nominations                                                                                                                              |
+| **Remind Non-Voters** is missing or refused              | It shows only after ballots are emailed, needs the **Non-voter reminders** feature, and works once an hour                                                                                                        |
+| The election did not open at its start time              | **Open Automatically at Start Time** must be ticked and **Scheduled opening** on. It can take up to 15 minutes. A draft with problems (for example, no accepted candidates) is skipped and tried again            |
+| A member became active during voting but cannot vote     | The voter list froze at opening. Add an override                                                                                                                                                                  |
+| A tie shows with no winner                               | Expected for any tie rule except co-winners. Follow your bylaws                                                                                                                                                   |
+| Write-in spellings split the vote                        | Use **Merge Write-Ins** before certifying                                                                                                                                                                         |
+| The Nominations section says it couldn't load            | Select **Try again**. If only the member list failed, you can still nominate yourself and answer your own nominations                                                                                             |
+| You need a quorum                                        | Set **Quorum** under **Election Settings → Defaults** before you create the election. The create form has no quorum box of its own                                                                                |
+| A member is held back by a waiting period they served    | Their date may be a best guess from the upgrade. On their profile, under **Voting eligibility**, set **Count the wait from** or tick **Waive the waiting period**, give a **Reason** and select **Save override** |
+| **Past meetings are not confirmed** shows on an election | Imported meetings do not count toward voting yet. Follow [Confirming past meetings](#confirming-past-meetings-before-an-election-2026-12-28)                                                                      |
+| A Senior member gets no Regular ballot                   | Set the tier's **Counts as** under **Members Admin → Settings → Membership Tiers**. Check the member's class is operational too                                                                                   |
 
 ---
 
@@ -2625,8 +2702,9 @@ differently.
   vote in elections** and attendance threshold are no longer edited on the
   tier. **Held at** on the create form is now **Kind of vote**.
 - **A department's own tier can count as a built-in status** (2026-10-29).
-  Until its **Counts as** is set, a Senior member still matches no item
-  limited to regular or life members.
+  A tier with no **Counts as** matches no item limited to regular or life
+  members. The Senior tier a new department starts with counts as Regular
+  (2026-12-26).
 - **Life members get Regular ballots, and administrative members do not.**
   When standing became a class plus a status, a life member started
   qualifying for Regular items, and an administrative member with regular

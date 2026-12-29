@@ -166,7 +166,7 @@ describe('InventoryShelfAuditPage', () => {
     await tap('ITEM1');
     await tap('ITEM1');
     await tap('ITEM2');
-    expect(await screen.findByText(/2 item\(s\) tapped/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 items tapped/)).toBeInTheDocument();
     expect(service.resolveAnyNfcTag).toHaveBeenCalledWith(expect.objectContaining({ record: false }));
 
     await user.click(screen.getByRole('button', { name: /Finish audit/ }));

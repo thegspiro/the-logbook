@@ -341,6 +341,23 @@ class TestApplyWritesTheMissingCredit:
         assert len(await _ledger(db_session, single_progress_id)) == 1
         assert await _progress_value(db_session, single_progress_id) == before
 
+    async def test_an_interrupted_run_leaves_a_rollback_file(
+        self, db_session, scenario, tmp_path, monkeypatch
+    ):
+        script = _script()
+        rollback = tmp_path / "rollback.json"
+        plan = await script._plan(db_session, scenario["org"].id, None, None)
+
+        async def interrupted(**_kwargs):
+            raise KeyboardInterrupt
+
+        # The credit is committed by then; only its audit entry is not.
+        monkeypatch.setattr(script, "log_audit_event", interrupted)
+        with pytest.raises(KeyboardInterrupt):
+            await script._apply(db_session, plan, str(rollback), None)
+
+        assert len(json.loads(rollback.read_text())["credits"]) == 1
+
     async def test_a_second_run_writes_nothing(self, db_session, scenario):
         """Re-runnability is not a nicety here -- an interrupted run is resumed
         by re-running, so a second pass must be inert."""

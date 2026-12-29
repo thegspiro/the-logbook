@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.training import ShiftCompletionReport, SkillCheckoff, SkillEvaluation
 from app.models.user import User
-from app.services.suspension_policy import authority_positions
+from app.utils.held_positions import authority_position_slugs
 
 PENDING = "pending"
 PASSED = "passed"
@@ -34,7 +34,7 @@ def named_evaluator_decision(
         return None
     if allowed.get("type") == "roles":
         required = set(allowed.get("roles") or [])
-        held = {p.slug for p in authority_positions(user)}
+        held = authority_position_slugs(user)
         matching = sorted(held & required)
         if matching:
             return True, f"Authorized via position(s): {', '.join(matching)}"

@@ -36,6 +36,7 @@ from app.models.finance import (
     PurchaseRequestStatus,
 )
 from app.services.finance_report_service import FinanceReportService
+from app.utils.csv_export import UTF8_BOM
 from tests.test_finance_budget_owners import _client, _org, _position, _user, _year
 
 pytestmark = pytest.mark.integration
@@ -112,7 +113,9 @@ async def _csv(db, user, path) -> tuple[int, list[list[str]]]:
         resp = await client.get(path)
     if resp.status_code != 200:
         return resp.status_code, []
-    return resp.status_code, list(csv.reader(io.StringIO(resp.text)))
+    return resp.status_code, list(
+        csv.reader(io.StringIO(resp.text.removeprefix(UTF8_BOM)))
+    )
 
 
 # ============================================
@@ -226,6 +229,7 @@ class TestDuesDelinquency:
             return MemberDues(
                 organization_id=member.organization_id,
                 dues_schedule_id=(on or own).id,
+                billing_period="2027",
                 user_id=member.id,
                 amount_due=Decimal(amount_due),
                 amount_paid=Decimal(amount_paid),

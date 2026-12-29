@@ -119,6 +119,30 @@ describe('CampaignsPage form', () => {
     expect(mockToastSuccess).not.toHaveBeenCalled();
   });
 
+  it('keeps both stored dates when an edit puts the end before the start', async () => {
+    mockListCampaigns.mockResolvedValue([{ ...CAMPAIGN, startDate: '2026-06-01', endDate: '2026-06-30' }]);
+    const user = userEvent.setup();
+    renderWithRouter(<CampaignsPage />);
+    await screen.findByText('Engine Fund');
+    await user.click(screen.getByRole('button', { name: 'Edit Engine Fund' }));
+    await user.clear(screen.getByLabelText(/^Name/));
+    await user.type(screen.getByLabelText(/^Name/), 'Engine Fund 2027');
+    await user.clear(screen.getByLabelText(/^Start Date/));
+    await user.type(screen.getByLabelText(/^Start Date/), '2026-07-01');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    // The server refuses a start after the stored end, so sending the new
+    // start alone would lose the rename with it.
+    await waitFor(() => expect(mockUpdateCampaign).toHaveBeenCalledTimes(1));
+    const body = mockUpdateCampaign.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(body).toMatchObject({ name: 'Engine Fund 2027' });
+    expect(body).not.toHaveProperty('startDate');
+    expect(body).not.toHaveProperty('endDate');
+    expect(screen.getByLabelText('End Date')).toHaveAccessibleDescription(
+      'The end date cannot be before the start date.'
+    );
+  });
+
   it('asks before Cancel throws typed changes away', async () => {
     const user = await openNew();
     await user.type(screen.getByLabelText(/^Name/), 'Ladder Fund');

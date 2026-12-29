@@ -419,7 +419,7 @@ Main module page with:
 - **Requirements tab**: List and configure screening requirements
 - **Records tab**: `ScreeningRecordsPanel` _(2026-12-22)_: records newest first, paged on `X-Total-Count`, filtered by screening type and (managers) person; **Resend** on a scheduled record
 - **Info Page tab** _(2026-12-02)_: `ScreeningInfoPageForm` for `medical_screening.manage`; a pointer to the page itself for anyone else. _(2026-12-09, MS2-30)_ While the admin-hours categories are loading or have failed, a saved **Credit physicals to** shows as "The saved category (loading the list)" / "(the list could not be loaded)" rather than falling back to the first option, "Don't offer admin hours"; the "could not be loaded" hint shows only after a real failure. _(MS2-31)_ Each formatted field's hint and error are tied to its editor through `RichTextEditor`'s `describedBy` / `invalid` props
-- **30-day expiring banner** _(2026-12-09, MS2-32)_: a failed check shows "Screenings expiring in the next 30 days could not be checked." with **Check again** (which re-reads 60 days, since the Compliance tab shares the list), instead of no banner
+- **30-day expiring banner** _(2026-12-09, MS2-32)_: a failed check shows "Screenings expiring in the next 30 days could not be checked." with **Check again** (which re-reads 60 days, since the Compliance tab shares the list), instead of no banner. Screenings past due but in their grace period are counted apart from those coming due _(2026-12-23)_
 
 ### PhysicalsInfoPage _(2026-12-02)_
 

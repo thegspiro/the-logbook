@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KG",
+  "title": "Reading the Dues Summary",
+  "callout": "Finance → Dues",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Four figures sit at the top of the Dues page. Here's what each one counts.",
+      "caption": "Four figures"
+    },
+    {
+      "id": "collected",
+      "say": "Expected adds up every member's dues. Collected is everything paid, including money paid before a waiver.",
+      "caption": "Expected and Collected"
+    },
+    {
+      "id": "outstanding",
+      "say": "Outstanding is what members still owe. Waived dues are left out, so it's less than expected minus collected.",
+      "caption": "Outstanding leaves out waivers"
+    },
+    {
+      "id": "rate",
+      "say": "Collection Rate divides collected by expected, waived dues included. So a waiver lowers the rate, though nobody owes it.",
+      "caption": "The rate counts waived dues"
+    },
+    {
+      "id": "overdue",
+      "say": "Tap Overdue to see who's behind. Sam is behind on two bills, so his name appears twice.",
+      "caption": "Overdue: one row per bill"
+    },
+    {
+      "id": "report",
+      "say": "In Finance reports, Dues delinquency shows the waived total, and counts each overdue member once.",
+      "caption": "Each member counted once"
+    }
+  ]
+}

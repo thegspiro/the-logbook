@@ -91,6 +91,7 @@ const restoreLines = (saved: SavedCartLine[], products: StorefrontProductOffer[]
         productName: offer.name,
         variantLabel: variant?.label,
         personalizationText: text,
+        personalizationMethod: text ? offer.personalizationMethod : undefined,
         unitPrice: unitPriceFor(offer, variant, text),
         quantity: line.quantity,
         isTaxable: offer.isTaxable,
@@ -144,7 +145,10 @@ export const useStorefrontStore = create<StorefrontState>((set, get) => ({
       const { cart: current, cartWindowId } = get();
       let cart: CartLine[];
       if (cartWindowId === openWindowId && current.length > 0) {
-        cart = current;
+        // Rebuilt, not kept: the catalog just loaded may have repriced a line
+        // or stopped offering it, and checkout charges the current price.
+        cart = Array.isArray(storefront.products) ? restoreLines(current, products) : current;
+        persistCart(cart, openWindowId);
       } else if (memberId && openWindowId) {
         cart = restoreLines(loadSavedCart(memberId, openWindowId), products);
         persistCart(cart, openWindowId);
@@ -200,6 +204,7 @@ export const useStorefrontStore = create<StorefrontState>((set, get) => ({
       productName: offer.name,
       variantLabel: variant?.label,
       personalizationText: text,
+      personalizationMethod: text ? offer.personalizationMethod : undefined,
       unitPrice,
       quantity,
       isTaxable: offer.isTaxable,

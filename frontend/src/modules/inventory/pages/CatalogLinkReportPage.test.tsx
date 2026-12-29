@@ -425,7 +425,7 @@ describe('CatalogLinkReportPage', () => {
 
   it('reports a failed link and reloads', async () => {
     const user = userEvent.setup();
-    mockLinkAcrossTemplates.mockRejectedValue(new Error('1 inventory item(s) are not in your inventory'));
+    mockLinkAcrossTemplates.mockRejectedValue(new Error('1 inventory item is not in your inventory'));
     renderWithRouter(<CatalogLinkReportPage />);
 
     await user.click(await screen.findByRole('button', { name: 'Link 2 positions' }));

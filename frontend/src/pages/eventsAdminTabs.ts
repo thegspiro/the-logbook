@@ -4,7 +4,7 @@
  * without pulling the hub into the main bundle.
  *
  * The hub draws them two levels deep, the way Training, Inventory and
- * Scheduling Administration do: area cards above a strip of the chosen area's
+ * Scheduling Administration do: area tabs above a strip of the chosen area's
  * pages. The URL stays `?tab=<page>` — page ids are unique across the hub, so
  * the area is derived from the page, and every existing link (the dashboard
  * widgets, the command palette, the backend's attention queue) resolves
@@ -13,6 +13,7 @@
 
 import type { LucideIcon } from 'lucide-react';
 import {
+  CalendarCheck,
   CalendarDays,
   CalendarPlus,
   CalendarRange,
@@ -48,6 +49,7 @@ export type EventsAdminTab =
   | 'community'
   | 'apparatus_events'
   | 'card_checkins'
+  | 'signup_reviews'
   | 'settings';
 
 /**
@@ -108,6 +110,12 @@ export const EVENTS_ADMIN_TABS: AdminHubCardTab<EventsAdminTab>[] = [
     icon: Nfc,
   },
   {
+    id: 'signup_reviews',
+    label: 'Imported Sign-ups',
+    description: 'People who signed up for a past event with no recorded time',
+    icon: CalendarCheck,
+  },
+  {
     id: 'settings',
     label: 'Settings',
     description: 'Event types, categories, public requests and metrics',
@@ -162,9 +170,9 @@ export const EVENTS_ADMIN_AREAS: EventsAdminArea[] = [
   {
     id: 'check_ins',
     label: 'Check-ins',
-    description: 'How members and visitors checked in',
+    description: 'How members and visitors checked in, and imported sign-ups to settle',
     icon: ScanLine,
-    destinations: [tabById('analytics'), tabById('card_checkins')],
+    destinations: [tabById('analytics'), tabById('card_checkins'), tabById('signup_reviews')],
   },
   {
     id: 'settings',

@@ -53,6 +53,26 @@ describe('the purchase request list after a failed load', () => {
   });
 });
 
+describe('the finance dashboard budget health', () => {
+  it('says how far over budget the spending is', () => {
+    granted = new Set(['finance.view']);
+    storeState = {
+      dashboard: { budgetHealth: { totalBudgeted: 1000, totalSpent: 1250, totalEncumbered: 0, totalRemaining: -250 } },
+      isLoading: false,
+      error: null,
+      fetchDashboard: vi.fn(),
+    };
+    render(
+      <MemoryRouter>
+        <FinanceDashboardPage />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/^125\.0% of/)).toBeInTheDocument();
+    expect(screen.getByText(/^-25\.0% of/)).toBeInTheDocument();
+  });
+});
+
 describe('the finance dashboard quick links', () => {
   beforeEach(() => {
     storeState = { dashboard: null, isLoading: false, error: null, fetchDashboard: vi.fn() };

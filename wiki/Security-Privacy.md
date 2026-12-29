@@ -169,6 +169,9 @@ leaves the event's attachment files on disk.
 <!-- video: 8l-texts-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8gy-photo-use-consent-vertical.mp4 -->
+<!-- /video -->
+
 **My Account → Privacy → Privacy Choices** (`GET /api/v1/users/me/consents`;
 one choice at a time with `PUT /api/v1/users/me/consents/{consent_type}`)
 
@@ -230,7 +233,9 @@ policy, agreements, and law above the terms themselves.
 Both pages show a **Last updated** date. The built-in date lives in
 `DEFAULT_LEGAL_LAST_UPDATED` in `LegalPage.tsx` and must be bumped whenever the
 default text changes; a department publishing its own wording supplies its own
-date via `legal.last_updated`, and no date is shown if it does not — the
+date per document (`legal.privacy_policy_effective_date` /
+`legal.terms_of_service_effective_date`; the older shared `legal.last_updated`
+is read only as a fallback), and no date is shown if it does not — the
 built-in date describes the built-in text and would misdate custom wording.
 
 ### Editing the wording: Governance -> Legal Documents
@@ -269,8 +274,9 @@ may change anyone's. Published and archived revisions are immutable.
 
 Departments replace the wording via organization settings
 (`legal.privacy_policy` / `legal.terms_of_service`), served by
-`GET /api/public/v1/legal`. Custom text renders as **paragraphs, headings
-and lists, never HTML**, so an administrator cannot inject markup into a public
+`GET /api/public/v1/legal`. Custom text renders through `LegalMarkup`, which
+applies headings, lists and paragraphs but places every string as a React text
+node, **never HTML**, so an administrator cannot inject markup into a public
 page. Custom
 text replaces a document wholesale — a department's counsel-reviewed notice is
 not merged with the defaults, so a replacement must restate the control and
@@ -491,6 +497,9 @@ Their contact details still follow the member's own choice.
 ---
 
 ## Photo Location Metadata _(2026-11-26, every upload path 2026-12-02, WebP, GIF and HEIC 2026-12-09)_
+
+<!-- video: 8gw-photo-location-vertical.mp4 -->
+<!-- /video -->
 
 A JPEG, PNG, WebP or GIF a member uploads is stored without its EXIF, XMP,
 IPTC, comments, text chunks and trailers, so a phone's GPS position, capture

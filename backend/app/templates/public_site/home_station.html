@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% import "_station_drawings.html" as draw %}
+{% from "_photo.html" import picture %}
+{% block content %}
+{# The opening paragraph goes in the bay when it is short enough to be read
+   there; everything else follows on its own ground below. #}
+{% set opener = welcome[0] if welcome and welcome[0] | length <= 200 else none %}
+{% set rest = welcome[1:] if opener else welcome %}
+{% macro bay(title, text, link, label, photo) %}
+<section class="bay">
+  <h2>{{ title }}</h2>
+  <div class="bay-hole">
+    {% if photo %}
+    {{ picture(photo, "(max-width: 700px) 100vw, 420px") }}
+    {% else %}
+    {{ caller() }}
+    {% endif %}
+    {{ draw.door(4, "lid") }}
+  </div>
+  <div class="bay-words">
+    <p>{{ text }}</p>
+    <a href="{{ link }}">{{ label }}</a>
+  </div>
+</section>
+{% endmacro %}
+<div class="wall">
+  <div class="wrap opening-wrap">
+    <section class="opening{{ " with-photo" if photos.main }}" aria-label="Welcome">
+      {% if photos.main %}
+      <div class="opening-photo">
+        {{ picture(photos.main, "(max-width: 700px) 100vw, 58vw", eager=true) }}
+      </div>
+      {% else %}
+      {{ draw.bay_interior() }}
+      <div class="opening-engine">
+        {{ draw.engine(station.lettering) }}
+      </div>
+      {% endif %}
+      <div class="say">
+        {% if tagline %}
+        <p class="big-type{{ " say-longest" if tagline | length > 80 else " say-long" if tagline | length > 42 }}">{{ tagline }}</p>
+        {% endif %}
+        {% if opener %}
+        <p>{{ opener }}</p>
+        {% endif %}
+        {% if href.join or program_request_url %}
+        <div class="say-actions">
+          {% if href.join %}
+          <a class="button button-signal" href="{{ href.join }}">Join us</a>
+          {% endif %}
+          {% if program_request_url %}
+          <a class="button button-outline" href="{{ program_request_url }}">Ask us to visit</a>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+      {{ draw.door(8, "door") }}
+    </section>
+  </div>
+</div>
+<div class="apron"></div>
+{% if rest %}
+<div class="wrap yard">
+  <div class="prose">
+    {% for paragraph in rest %}
+    <p>{{ paragraph }}</p>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% if href.join or program_request_url or href.support %}
+<div class="wall">
+  <div class="wrap bays">
+    {% if href.join %}
+    {% call bay("Join us", join_opening or "Find out how to become a member of " ~ name ~ ".", href.join, "How to join", photos.join) %}
+    {{ draw.coat() }}
+    {% endcall %}
+    {% endif %}
+    {% if program_request_url %}
+    {% call bay("Invite us", "Would you like " ~ name ~ " at your school, business or community event?", program_request_url, "Request a visit or program", photos.visit) %}
+    {{ draw.extinguisher() }}
+    {% endcall %}
+    {% endif %}
+    {% if href.support %}
+    {% call bay("Support us", goal_line or "Help " ~ name ~ " serve the community.", href.support, "Ways to give", photos.support) %}
+    {% if gauge %}
+    {{ draw.pressure_gauge(gauge, goal_percent) }}
+    {% else %}
+    {{ draw.boot() }}
+    {% endif %}
+    {% endcall %}
+    {% endif %}
+  </div>
+</div>
+<div class="apron"></div>
+{% endif %}
+{% if events or posts %}
+<div class="wrap yard yard-columns">
+  {% if events %}
+  <section class="yard-events">
+    <div class="yard-head">
+      <h2>Come see us</h2>
+      <a href="{{ href.events }}">All events</a>
+    </div>
+    <ul class="yard-list">
+      {% for event in events %}
+      <li class="yard-item">
+        <span class="big-type" aria-hidden="true"><span class="date-month">{{ event.month }}</span> <span class="date-day">{{ event.day }}</span></span>
+        <div>
+          <a class="yard-title" href="{{ href.events }}">{{ event.title }}</a>
+          <time class="yard-when" datetime="{{ event.starts_iso }}">{{ event.when }}</time>
+          {% if event.location %}
+          <span class="yard-when">{{ event.location }}</span>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% if posts %}
+  <section class="yard-news">
+    <div class="yard-head">
+      <h2>News</h2>
+      <a href="{{ href.news }}">All news</a>
+    </div>
+    <ul class="yard-list">
+      {% for post in posts %}
+      <li class="yard-item{{ " with-photo" if post.photo }}">
+        <time class="big-type" datetime="{{ post.published_iso }}">{{ post.published_brief }}</time>
+        <a class="yard-title" href="{{ base }}{{ post.path }}">{{ post.title }}</a>
+        {% if post.photo %}
+        {{ picture(post.photo, "(max-width: 700px) 100vw, 560px" if loop.first else "124px") }}
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

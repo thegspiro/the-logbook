@@ -37,7 +37,7 @@ from sqlalchemy.sql import func
 from sqlalchemy.sql import true as sa_true
 
 from app.core.database import Base
-from app.core.encrypted_types import EncryptedText
+from app.core.encrypted_types import MEDIUMTEXT_LENGTH, EncryptedText
 from app.core.utils import generate_uuid
 from app.utils.training_match_key import MATCH_KEY_LENGTH, training_match_key
 
@@ -568,6 +568,15 @@ class TrainingRecord(Base):
     )
     alert_7_sent_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    # Which of those reminders (90, 60, 30 or 7) last reached the bell, and how
+    # often its email has been tried, so an email that fails is tried again
+    # without repeating the notice.
+    expiry_alert_in_app_tier: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True
+    )
+    expiry_alert_email_attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
     )
     escalation_sent_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -1265,7 +1274,8 @@ class CourseClass(Base):
     # spans a DST transition still meets at the same clock time.
     day_offset: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     start_time: Mapped[Optional[str]] = mapped_column(String(5))
-    duration_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=60)
+    # Blank means the cohort's default class length.
+    duration_minutes: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     credit_hours: Mapped[Optional[float]] = mapped_column(
         Float
@@ -2886,7 +2896,9 @@ class ShiftCompletionReport(Base):
     trainee_acknowledged_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True)
     )
-    trainee_comments: Mapped[Optional[str]] = mapped_column(Text)
+    trainee_comments: Mapped[Optional[str]] = mapped_column(
+        EncryptedText(MEDIUMTEXT_LENGTH)
+    )
 
     # Timestamps
     created_at: Mapped[Optional[datetime]] = mapped_column(
@@ -4208,10 +4220,12 @@ class Shift(Base):
     positions: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(JSON)
     min_staffing: Mapped[Optional[int]] = mapped_column(Integer)
 
-    # Training seats — the extra seats that make this a training shift (owner
-    # decision, 2026-12-10). One entry per seat, ``[{"position": "driver"}]``,
-    # naming the seat it trains for; the member in it is assigned under
-    # ``training_seat_token`` ("training:driver"). Kept out of ``positions`` on
+    # Training seats, which make this a training shift (owner decision,
+    # 2026-12-10). One entry per seat, ``[{"position": "driver"}]``, naming the
+    # seat it trains for; the member in it is assigned under
+    # ``training_seat_token`` ("training:driver"). ``in_place_of`` beside it
+    # names the crew seat the trainee rides in (owner decision, 2026-12-22);
+    # an entry without one uses a spare seat on the apparatus. Kept out of ``positions`` on
     # purpose: that list is the crew the shift needs, and every reader of it
     # (required coverage, min staffing, a shift with no named seats) would
     # count a seat added there. NULL on every shift that is not a training

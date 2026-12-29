@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
+import { mockHubFigures } from '../../lib/adminHub';
 import { SCALE, ZONE, centre, choose, prepare, recordShots, settle, tap } from '../../lib/recorder';
 import {
   ATTEMPT_ID,
@@ -53,6 +54,7 @@ test('capture 16-training-07-knowledge-tests', async ({ page }) => {
   b.viewer = 'officer';
   await prepare(page);
   await signIn(page, { permissions: TEST_USER.permissions });
+  await mockHubFigures(page, 'training');
   await serve(page, b, TEST_USER.permissions);
   await page.goto('/training/admin?page=evaluations&tab=knowledge-tests');
 
@@ -129,7 +131,9 @@ test('capture 16-training-07-knowledge-tests', async ({ page }) => {
         retake_requires_unlock: false,
       });
       expect(create?.body).not.toHaveProperty('passing_score');
-      await expect(main.getByText('draft · 12 available draw units · pass at 80%')).toBeVisible();
+      await expect(
+        main.getByText('Draft · 12 questions to draw from (a scenario counts as one) · pass at 80%')
+      ).toBeVisible();
       await settle(page);
     });
 
@@ -198,7 +202,9 @@ test('capture 16-training-07-knowledge-tests', async ({ page }) => {
       await tap(page, publish);
       await expect(main.getByRole('button', { name: 'Unpublish' })).toBeVisible();
       expect(writes('PATCH', `/knowledge-tests/${NEW_TEST_ID}`)[0]?.body).toEqual({ status: 'published' });
-      await expect(main.getByText('published · 13 available draw units · pass at 80%')).toBeVisible();
+      await expect(
+        main.getByText('Published · 13 questions to draw from (a scenario counts as one) · pass at 80%')
+      ).toBeVisible();
     });
 
     await shot('queue', async () => {

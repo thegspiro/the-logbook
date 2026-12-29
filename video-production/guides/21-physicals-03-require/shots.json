@@ -1,0 +1,65 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/21-physicals-coordinator-guide.md — EPISODE 3",
+  "series": "The Physicals Coordinator's Guide",
+  "chapter": "Episode 3",
+  "title": "Set Up What Your Department Requires",
+  "callout": "Keep the list short. One visit can be one requirement.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Start from a standard",
+      "say": "Nothing gets tracked until you say what's required. If your department follows NFPA 1582, you don't have to start from a blank page. On the Requirements tab, choose Start from a standard.",
+      "speak": "Nothing gets tracked until you say what's required. If your department follows N.F.P.A. fifteen eighty-two, you don't have to start from a blank page. On the Requirements tab, choose Start from a standard."
+    },
+    {
+      "id": "parts",
+      "say": "You'll see the parts of the yearly medical exam. Tick the ones your department uses, and add them. It's a summary, not the standard itself, so check each one with your physician and the edition you follow."
+    },
+    {
+      "id": "own",
+      "section": "Add your own",
+      "say": "Or build your own. Choose Add Requirement. Name it the way your members say it. Pick the type, then how often. Twelve months is already filled in. For something people only do once, tick One-time requirement."
+    },
+    {
+      "id": "short",
+      "say": "Keep the list short. If your clinic does everything in one visit, one requirement called Annual Physical is easier to keep up with than thirteen."
+    },
+    {
+      "id": "due",
+      "section": "When it's due",
+      "say": "Next, when it's due. You can count from each person's last visit. You can give everyone the same date, or the same month, like the end of June."
+    },
+    {
+      "id": "birth",
+      "say": "Or make it the end of their birth month. If someone has no birthday on file, the Compliance tab tells you, and you can add it there."
+    },
+    {
+      "id": "everybody",
+      "section": "Who it applies to",
+      "say": "Applies to Positions decides who's on the hook. Leave it empty, and it's everybody, including the member who only does the books."
+    },
+    {
+      "id": "positions",
+      "say": "Choose positions from the list, and only people who hold one of them are counted. The list is your own department's positions. If you rename one later, the requirement still follows the people who hold it."
+    },
+    {
+      "id": "grace",
+      "section": "The grace period",
+      "say": "Last, the grace period. That's how many days someone still counts as current after their due date. One you type yourself starts at thirty days."
+    },
+    {
+      "id": "zero",
+      "say": "One from the standard starts at zero. Pick a number your chief and your physician agree on, and make it the same for everyone."
+    }
+  ]
+}

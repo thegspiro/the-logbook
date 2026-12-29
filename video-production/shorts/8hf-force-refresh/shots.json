@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HF",
+  "title": "Checking and Forcing an Update Yourself",
+  "callout": "My Account → App",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "An installed app has no reload button. If yours looks out of date, open My Account and tap App.",
+      "caption": "My Account → App"
+    },
+    {
+      "id": "version",
+      "say": "Installed version is what this device is running, and when it was released. Read it out when you report a problem.",
+      "caption": "Installed version and its release date"
+    },
+    {
+      "id": "check",
+      "say": "Tap Check for updates. If your server has a newer version, the app updates and reloads onto it.",
+      "caption": "Check for updates asks your server"
+    },
+    {
+      "id": "current",
+      "say": "Here it says this device is running the version your server has.",
+      "caption": "Already on the server's version"
+    },
+    {
+      "id": "force",
+      "say": "Still looks wrong? Then use the Force refresh button. It asks first: Force refresh this device?",
+      "caption": "Force refresh → asks first"
+    },
+    {
+      "id": "safe",
+      "say": "You stay signed in, offline work that has not synced is kept, and push notifications keep working.",
+      "caption": "Still signed in · offline work kept"
+    },
+    {
+      "id": "refuse",
+      "say": "It needs a connection, so it checks first. With the server out of reach, it says nothing was cleared, and leaves the device alone.",
+      "caption": "No server: nothing is cleared"
+    }
+  ]
+}

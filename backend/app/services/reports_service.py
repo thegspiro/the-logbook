@@ -14,6 +14,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.event_audience import PRIVATE_MEETING_TITLE
 from app.models.admin_hours import (
     AdminHoursCategory,
     AdminHoursEntry,
@@ -52,6 +53,7 @@ from app.services.apparatus_service import (
     ApparatusService,
 )
 from app.services.call_tracking_service import CallTrackingService
+from app.services.event_audience_service import masked_training_record_ids
 from app.services.event_count_requirement_service import (
     EventCountRequirementService,
 )
@@ -444,17 +446,26 @@ class ReportsService:
         )
 
         # ── Per-course breakdown (TC3) ──
+        # A restricted meeting's credit the reader may not see counts under
+        # one "Private meeting" line rather than under the name it copied.
+        masked = await masked_training_record_ids(self.db, records)
         course_stats: Dict[str, Dict[str, Any]] = {}
         for record in records:
             # The same tracked members as the member table (RPT-5), so the
             # two tables on this report add up to the same hours.
             if str(record.user_id) not in member_stats:
                 continue
-            cid = str(record.course_id) if record.course_id else "unknown"
+            hidden = bool(masked) and str(record.id) in masked
+            if hidden:
+                cid = "private"
+            else:
+                cid = str(record.course_id) if record.course_id else "unknown"
             if cid not in course_stats:
                 course_stats[cid] = {
                     "course_id": cid,
-                    "course_name": record.course_name or cid,
+                    "course_name": (
+                        PRIVATE_MEETING_TITLE if hidden else record.course_name or cid
+                    ),
                     "total": 0,
                     "completed": 0,
                     "total_hours": 0,
@@ -1102,6 +1113,7 @@ class ReportsService:
         )
         records_result = await self.db.execute(records_query)
         records = records_result.scalars().all()
+        masked = await masked_training_record_ids(self.db, records)
 
         users_result = await self.db.execute(
             select(User).where(
@@ -1162,7 +1174,11 @@ class ReportsService:
                     "member_id": uid,
                     "member_name": member_info["name"],
                     "rank": member_info["rank"],
-                    "course_name": record.course_name or "",
+                    "course_name": (
+                        PRIVATE_MEETING_TITLE
+                        if masked and str(record.id) in masked
+                        else record.course_name or ""
+                    ),
                     "certification_number": getattr(
                         record, "certification_number", None
                     ),

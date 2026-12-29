@@ -33,7 +33,10 @@ alembic history
 
 ## Initial Setup
 
-The first migration creates all tables based on the SQLAlchemy models.
+`alembic upgrade head` does not build a complete schema by itself. The app also
+runs `create_all()` at startup, and some tables come only from there, so a
+migration that alters one of them must first check that it exists. See
+`docs/rules/migrations.md`.
 
 ## Notes
 

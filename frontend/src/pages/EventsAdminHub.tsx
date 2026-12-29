@@ -3,7 +3,7 @@
  *
  * Consolidated admin page for event coordinators, rendered in the shared
  * administration frame: header, four headline metrics, the "Needs attention"
- * queue, then the area cards and page strip (`AdminHubAreaNav`) Training,
+ * queue, then the area tabs and page strip (`AdminHubAreaNav`) Training,
  * Inventory and Scheduling Administration also draw, and the page's own body.
  *
  * URL structure: /events/admin?tab=<page>. The area is derived from the page,
@@ -20,6 +20,7 @@ import type { AdminHubAction } from '../components/admin';
 import { attentionCountsForTabs } from '../components/admin/attentionCounts';
 import { AdminHubAreaNav } from '../components/admin/AdminHubAreaNav';
 import type { AdminHubSummary } from '../types/adminHub';
+import { SignupReviewKind } from '../types/signupReview';
 import {
   EVENTS_ADMIN_AREA_ID_PREFIX,
   EVENTS_ADMIN_DESCRIPTION,
@@ -32,7 +33,6 @@ import {
   type EventsAdminTab,
 } from './eventsAdminTabs';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
-import { EventsSectionStrip } from '../components/events/EventsPageHeader';
 import { useAuthStore } from '../stores/authStore';
 
 const EventCreatePage = lazyWithRetry(() => import('./EventCreatePage').then((m) => ({ default: m.EventCreatePage })));
@@ -44,6 +44,7 @@ const OutreachOverviewTab = lazyWithRetry(() => import('./outreach-overview/Outr
 const CrrActivitiesPage = lazyWithRetry(() => import('./crr/CrrActivitiesPage'));
 const YouthFiresetterCasesPage = lazyWithRetry(() => import('./youth-firesetter/YouthFiresetterCasesPage'));
 const EventsSettingsTab = lazyWithRetry(() => import('./EventsSettingsTab'));
+const SignupReviewList = lazyWithRetry(() => import('../components/signupReviews/SignupReviewList'));
 const EventCardCheckinsTab = lazyWithRetry(() => import('./EventCardCheckinsTab'));
 const ApparatusEventsTab = lazyWithRetry(() => import('./ApparatusEventsTab'));
 
@@ -75,6 +76,12 @@ const TabContent: React.FC<{ tab: EventsAdminTab; onMetricsSaved: () => void }> 
       return <ApparatusEventsTab />;
     case 'card_checkins':
       return <EventCardCheckinsTab />;
+    case 'signup_reviews':
+      return (
+        <div className="py-6">
+          <SignupReviewList kind={SignupReviewKind.EVENT} />
+        </div>
+      );
     case 'settings':
       return <EventsSettingsTab onMetricsSaved={onMetricsSaved} />;
   }
@@ -120,7 +127,6 @@ export const EventsAdminHub: React.FC = () => {
   return (
     <AdminHubFrame
       moduleKey="events"
-      sectionNav={<EventsSectionStrip />}
       // A literal, not EVENTS_ADMIN_TITLE: breadcrumbRoutes.test.ts reads it out
       // of this file to hold it to the trail's label, and eventsAdminTabs.test.ts
       // holds the constant to that same label.

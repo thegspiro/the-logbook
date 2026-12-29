@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KA",
+  "title": "Covering a Grant Overrun",
+  "callout": "Cover the difference from",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "These radios are paid from a grant. Under Paid from grant, choose the grant, then its budget line.",
+      "caption": "Paid from grant → Grant budget line"
+    },
+    {
+      "id": "amount",
+      "say": "Enter more than that line has left, and the form says so, with no figures. It asks for a second account.",
+      "caption": "More than the grant line has left"
+    },
+    {
+      "id": "cover",
+      "say": "Under Cover the difference from, choose a department budget line. Only lines with an owner other than you are listed.",
+      "caption": "Cover the difference from"
+    },
+    {
+      "id": "submit",
+      "say": "Save the draft, and submit it. The line's owner is emailed, and decides first.",
+      "caption": "Waiting on the line's owner"
+    },
+    {
+      "id": "owner",
+      "say": "As that line's owner, open Approvals in Finance. Under Cover approvals, the request waits, with its full amount.",
+      "caption": "Finance → Approvals → Cover approvals"
+    },
+    {
+      "id": "approve",
+      "say": "Approve, and the request goes on to its normal approval. Deny it, and the whole request is denied.",
+      "caption": "Approved: on to its normal approval"
+    }
+  ]
+}

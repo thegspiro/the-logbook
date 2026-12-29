@@ -1,0 +1,55 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/21-physicals-coordinator-guide.md — EPISODE 10",
+  "series": "The Physicals Coordinator's Guide",
+  "chapter": "Episode 10",
+  "title": "Physicals for New Applicants",
+  "callout": "One private link. Ninety days.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "They can't sign in",
+      "say": "A new applicant needs a physical before they can join, and they don't have an account yet. You can still book them. Choose Add Record, and then Prospect instead of Member."
+    },
+    {
+      "id": "same",
+      "say": "The rest is the same: link the requirement, and set the date and time."
+    },
+    {
+      "id": "email",
+      "section": "What they get",
+      "say": "They get the same email, at the address on their application."
+    },
+    {
+      "id": "link",
+      "say": "The link in it opens their own copy of your Physicals page: the clinic, the instructions, the forms. The link works for ninety days, and it stops if they leave the process."
+    },
+    {
+      "id": "stage",
+      "section": "Moving them along",
+      "say": "If your membership pipeline has a Medical Screening stage, it's waiting on you."
+    },
+    {
+      "id": "pass",
+      "say": "Record a pass, and the applicant can move on. If the stage is set to advance by itself, it does, once everything it asks for is done."
+    },
+    {
+      "id": "committee",
+      "say": "The membership committee needs to know that it's finished. They don't need to know what the doctor wrote."
+    },
+    {
+      "id": "join",
+      "section": "When they join",
+      "say": "And on the day they become a member, their screenings come with them. You don't type anything twice."
+    }
+  ]
+}

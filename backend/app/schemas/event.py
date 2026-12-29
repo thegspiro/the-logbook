@@ -25,6 +25,7 @@ from app.models.event import (
     AttendeeVisibility,
     CheckInWindowType,
     EventType,
+    MinutesPublishTarget,
     RecurrencePattern,
     RSVPStatus,
 )
@@ -68,6 +69,7 @@ _RECURRENCE_PATTERNS = {e.value for e in RecurrencePattern}
 _RSVP_STATUSES = {e.value for e in RSVPStatus}
 _ATTENDEE_VISIBILITIES = {e.value for e in AttendeeVisibility}
 _ATTENDANCE_MODES = {e.value for e in AttendanceMode}
+_MINUTES_PUBLISH_TARGETS = {e.value for e in MinutesPublishTarget}
 # A restricted event names at most this many positions and members; a board
 # with more seats than this is not a meeting but a department.
 MAX_AUDIENCE_ENTRIES = 200
@@ -468,6 +470,13 @@ class EventBase(BaseModel):
         description="in_person, virtual (no room is booked) or hybrid",
     )
     virtual_meeting_url: Optional[str] = Field(None, max_length=500)
+    minutes_publish_target: str = Field(
+        default=MinutesPublishTarget.NONE.value,
+        description=(
+            "Who besides the audience reads a restricted meeting's published "
+            "minutes: none, library, public or both"
+        ),
+    )
 
     @field_validator("start_datetime", "end_datetime", "rsvp_deadline")
     @classmethod
@@ -536,6 +545,9 @@ class EventCreate(_AudienceRequest, EventBase):
         _enum_check(_ATTENDANCE_MODES, "attendance_mode")
     )
     _check_meeting_link = field_validator("virtual_meeting_url")(_meeting_link)
+    _check_minutes_publish_target = field_validator("minutes_publish_target")(
+        _enum_check(_MINUTES_PUBLISH_TARGETS, "minutes_publish_target")
+    )
 
     @model_validator(mode="before")
     @classmethod
@@ -583,6 +595,9 @@ class EventUpdate(_AudienceRequest):
         _enum_check(_ATTENDANCE_MODES, "attendance_mode")
     )
     _check_meeting_link = field_validator("virtual_meeting_url")(_meeting_link)
+    _check_minutes_publish_target = field_validator("minutes_publish_target")(
+        _enum_check(_MINUTES_PUBLISH_TARGETS, "minutes_publish_target")
+    )
 
     _check_event_type = field_validator("event_type")(
         _enum_check(_EVENT_TYPES, "event_type")
@@ -653,6 +668,7 @@ class EventUpdate(_AudienceRequest):
     attendance_mode: Optional[str] = None
     # Null or blank clears the link.
     virtual_meeting_url: Optional[str] = Field(None, max_length=500)
+    minutes_publish_target: Optional[str] = None
     # The event's training session, edited with the event in one save. Left
     # out, the session is untouched; see TrainingSessionDetailsUpdate for what
     # each field's null means. A Training event with no session gets one only
@@ -951,6 +967,9 @@ class EventResponse(EventBase, UTCResponseBase):
     # (event_leave): shown "On leave", not asked to RSVP. Derived, never
     # stored (owner decision 2026-12-01).
     user_on_leave: bool = False
+    # The caller sees this private meeting without being in its audience
+    # (an events manager), so they answer no RSVP on it.
+    user_outside_audience: bool = False
     location_name: Optional[str] = None  # Name of the location if location_id is set
     # The picked location's street address, for directions: its name ("Station 1")
     # finds any station anywhere. None when no address is recorded.
@@ -1056,6 +1075,9 @@ class EventListItem(UTCResponseBase):
     # (event_leave): shown "On leave", not asked to RSVP. Derived, never
     # stored (owner decision 2026-12-01).
     user_on_leave: bool = False
+    # The caller sees this private meeting without being in its audience
+    # (an events manager), so they answer no RSVP on it.
+    user_outside_audience: bool = False
     # The event's training session counts toward a session-attendance
     # requirement: members it grades are charged with attending it.
     counts_toward_attendance: bool = False
@@ -1761,6 +1783,10 @@ class EventTemplateTrainingDetails(BaseModel):
         return self
 
 
+# An answer a member can give. Waitlisted is the server's own.
+TemplateRsvpAnswer = Literal["going", "not_going", "maybe"]
+
+
 class EventTemplateCreate(BaseModel):
     """Schema for creating an event template"""
 
@@ -1829,11 +1855,22 @@ class EventTemplateCreate(BaseModel):
     audience_position_ids: AudienceIds = Field(None, max_length=MAX_AUDIENCE_ENTRIES)
     attendance_mode: str = Field(default=AttendanceMode.IN_PERSON.value)
     virtual_meeting_url: Optional[str] = Field(None, max_length=500)
+    minutes_publish_target: str = Field(default=MinutesPublishTarget.NONE.value)
+    custom_category: Optional[str] = Field(None, max_length=100)
+    # Membership tier ids; none is every member. Kept only while mandatory.
+    mandatory_membership_types: Optional[List[str]] = None
+    # None is the default pair, going and not_going.
+    allowed_rsvp_statuses: Optional[List[TemplateRsvpAnswer]] = None
+    allow_guest_check_in: bool = False
+    guest_check_in_creates_prospect: bool = False
 
     _check_attendance_mode = field_validator("attendance_mode")(
         _enum_check(_ATTENDANCE_MODES, "attendance_mode")
     )
     _check_meeting_link = field_validator("virtual_meeting_url")(_meeting_link)
+    _check_minutes_publish_target = field_validator("minutes_publish_target")(
+        _enum_check(_MINUTES_PUBLISH_TARGETS, "minutes_publish_target")
+    )
     _distinct = field_validator("audience_position_ids")(_distinct_ids)
 
 
@@ -1892,12 +1929,23 @@ class EventTemplateUpdate(BaseModel):
     audience_position_ids: AudienceIds = Field(None, max_length=MAX_AUDIENCE_ENTRIES)
     attendance_mode: Optional[str] = None
     virtual_meeting_url: Optional[str] = Field(None, max_length=500)
+    minutes_publish_target: Optional[str] = None
+    custom_category: Optional[str] = Field(None, max_length=100)
+    # Membership tier ids; null is every member. Kept only while mandatory.
+    mandatory_membership_types: Optional[List[str]] = None
+    # Null is the default pair, going and not_going.
+    allowed_rsvp_statuses: Optional[List[TemplateRsvpAnswer]] = None
+    allow_guest_check_in: Optional[bool] = None
+    guest_check_in_creates_prospect: Optional[bool] = None
     is_active: Optional[bool] = None
 
     _check_attendance_mode = field_validator("attendance_mode")(
         _enum_check(_ATTENDANCE_MODES, "attendance_mode")
     )
     _check_meeting_link = field_validator("virtual_meeting_url")(_meeting_link)
+    _check_minutes_publish_target = field_validator("minutes_publish_target")(
+        _enum_check(_MINUTES_PUBLISH_TARGETS, "minutes_publish_target")
+    )
     _distinct = field_validator("audience_position_ids")(_distinct_ids)
 
 
@@ -1938,6 +1986,12 @@ class EventTemplateResponse(UTCResponseBase):
     audience_position_ids: List[str] = Field(default_factory=list)
     attendance_mode: str = AttendanceMode.IN_PERSON.value
     virtual_meeting_url: Optional[str] = None
+    minutes_publish_target: str = MinutesPublishTarget.NONE.value
+    custom_category: Optional[str] = None
+    mandatory_membership_types: Optional[List[str]] = None
+    allowed_rsvp_statuses: Optional[List[str]] = None
+    allow_guest_check_in: bool = False
+    guest_check_in_creates_prospect: bool = False
     is_active: bool
     created_at: datetime
     updated_at: datetime
@@ -2169,11 +2223,15 @@ class RecurringEventCreate(_AudienceRequest):
     is_restricted: bool = False
     attendance_mode: str = Field(default=AttendanceMode.IN_PERSON.value)
     virtual_meeting_url: Optional[str] = Field(None, max_length=500)
+    minutes_publish_target: str = Field(default=MinutesPublishTarget.NONE.value)
 
     _check_attendance_mode = field_validator("attendance_mode")(
         _enum_check(_ATTENDANCE_MODES, "attendance_mode")
     )
     _check_meeting_link = field_validator("virtual_meeting_url")(_meeting_link)
+    _check_minutes_publish_target = field_validator("minutes_publish_target")(
+        _enum_check(_MINUTES_PUBLISH_TARGETS, "minutes_publish_target")
+    )
 
     @field_validator(
         "start_datetime", "end_datetime", "recurrence_end_date", "rsvp_deadline"

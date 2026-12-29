@@ -178,6 +178,12 @@ def _membership_period_year(settings: MembershipIdSettings, today: date) -> int:
     )
 
 
+_MAIL_SERVER_REFUSAL = (
+    "Only the IT Manager can change the mail server or account that sends the "
+    "department's email"
+)
+
+
 class OrganizationService:
     """Service for organization-related business logic"""
 
@@ -565,6 +571,7 @@ class OrganizationService:
         settings_update: Dict[str, Any],
         may_configure_delegated_email: bool = False,
         confirm_delegated_email_change: Optional[Callable[[], Awaitable[None]]] = None,
+        may_change_mail_account: bool = False,
     ) -> OrganizationSettings:
         """
         Update organization settings
@@ -581,6 +588,9 @@ class OrganizationService:
                 endpoints pass the step-up check (USR-12). Required whenever
                 ``may_configure_delegated_email`` is true: without it such a
                 change is refused, again so a new caller fails closed.
+            may_change_mail_account: The caller holds
+                ``system.manage_mail_server``, so may change which server or
+                account sends the department's email. Defaults to refusing.
 
         Returns:
             Updated OrganizationSettings
@@ -637,10 +647,6 @@ class OrganizationService:
 
         # SEC: If the update contains redacted placeholder values ('••••••••'),
         # preserve the existing encrypted values instead of overwriting them.
-        # "auth" must be included: GET /settings redacts SSO client secrets to
-        # '••••••••', so a full-settings round-trip that saves the auth section
-        # back would otherwise persist the literal bullet string (encrypt skips
-        # it), silently destroying the real SSO client secret and breaking login.
         # What the client actually sent for the email secrets, before marker
         # substitution: a fresh value is kept across an identity change, a
         # marker or an omission is not.
@@ -651,7 +657,7 @@ class OrganizationService:
             else {}
         )
 
-        for section_key in ("email_service", "file_storage", "auth"):
+        for section_key in ("email_service", "file_storage"):
             incoming = settings_update.get(section_key)
             existing = current_settings.get(section_key)
             if isinstance(incoming, dict) and isinstance(existing, dict):
@@ -669,6 +675,15 @@ class OrganizationService:
         # would carry the encrypted secret forward on every save. Prune them
         # once the section is being written anyway.
         email_section = updated_settings.get("email_service")
+        # SEC (ADV3-2): clearing the whole section forgets the server and its
+        # password, so it needs the same permission as changing them.
+        if (
+            "email_service" in settings_update
+            and not isinstance(email_section, dict)
+            and current_settings.get("email_service")
+            and not may_change_mail_account
+        ):
+            raise PermissionError(_MAIL_SERVER_REFUSAL)
         if "email_service" in settings_update and isinstance(email_section, dict):
             for legacy_key in _LEGACY_EMAIL_OAUTH_FIELDS:
                 email_section.pop(legacy_key, None)
@@ -699,13 +714,24 @@ class OrganizationService:
             identity_changed = connection_identity(
                 stored_section.get("platform"), stored_section
             ) != connection_identity(email_section.get("platform"), email_section)
+            # SEC (ADV3-2): password-reset and ballot links travel through this
+            # server, so an officer who could point it at one of their own
+            # could collect the IT Manager's reset link and take over that
+            # account. Judged whether or not email is switched on: a server
+            # saved while it is off would take effect at the next switch-on.
+            # The From address is part of it even where the server signs in as
+            # somebody else, since it is who the mail says it is from.
+            sender_changed = (stored_section.get("from_email") or None) != (
+                email_section.get("from_email") or None
+            )
+            if (identity_changed or sender_changed) and not may_change_mail_account:
+                raise PermissionError(_MAIL_SERVER_REFUSAL)
             # SEC: a delegated service-account key can send as any user in the
             # department's Workspace domain, so choosing it, changing the
             # address it sends as, or replacing the key needs an organization
             # administrator, not just settings.manage (owner decision,
             # 2026-10-25). Saving an unchanged form — a new From name, turning
-            # email off — stays open to settings.manage, and so does switching
-            # away from it, which narrows what the stored credential can do.
+            # email off — stays open to settings.manage.
             fresh_key = email_submitted_secrets.get("google_service_account_key")
             if uses_google_service_account(email_section) and (
                 identity_changed or (fresh_key and fresh_key != REDACTED_SECRET)

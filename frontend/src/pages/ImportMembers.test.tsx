@@ -1,11 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 import ImportMembers from './ImportMembers';
 
 const mockCreateMember = vi.fn();
 const mockGetRoles = vi.fn();
+// Default: no ladder, so the server alone judges a rank. Kept by vi.clearAllMocks.
+const mockGetRankLadder = vi.fn(() => Promise.resolve<unknown[]>([]));
+const mockGetLocations = vi.fn(() => Promise.resolve<unknown[]>([]));
+const mockGetTierNames = vi.fn(() => Promise.resolve<unknown[]>([]));
 const mockGetUsers = vi.fn();
 const mockGetWelcomeEmailAvailability = vi.fn();
 // Default: numbering off, as in a fresh install. vi.clearAllMocks keeps this
@@ -22,9 +26,12 @@ vi.mock('../services/api', () => ({
   roleService: {
     getRoles: (...args: unknown[]) => mockGetRoles(...args) as unknown,
   },
+  ranksService: { getRankLadder: () => mockGetRankLadder() },
   organizationService: {
     previewNextMembershipId: () => mockPreviewMembershipId(),
   },
+  locationsService: { getLocations: () => mockGetLocations() },
+  memberStatusService: { getTierNames: () => mockGetTierNames() },
 }));
 
 const mockToast = vi.fn();
@@ -54,7 +61,11 @@ const captureTemplate = async (): Promise<string> => {
   class CapturingBlob extends originalBlob {
     constructor(parts: BlobPart[], options?: BlobPropertyBag) {
       super(parts, options);
-      captured = parts.map(String).join('');
+      // Less the byte order mark, which a reader of the file also skips.
+      captured = parts
+        .map(String)
+        .join('')
+        .replace(/^\uFEFF/, '');
     }
   }
   globalThis.Blob = CapturingBlob as unknown as typeof Blob;
@@ -126,9 +137,9 @@ describe('ImportMembers', () => {
     expect(screen.getByText('Import Members from CSV')).toBeInTheDocument();
     expect(screen.getByText('How to Import Members')).toBeInTheDocument();
     expect(screen.getByText('Download CSV Template')).toBeInTheDocument();
-    // The importer rejects the template's example row; the instructions used
+    // The importer rejects the template's example rows; the instructions used
     // to say it was imported like any other.
-    expect(screen.getByText(/Delete the sample row — if it is left in, that row is rejected/)).toBeInTheDocument();
+    expect(screen.getByText(/Delete the sample rows — any left in are rejected/)).toBeInTheDocument();
     expect(screen.queryByText(/imported like any other row/)).not.toBeInTheDocument();
   });
 
@@ -154,15 +165,16 @@ describe('ImportMembers', () => {
     expect(template).toContain(',Volunteer,');
   });
 
-  it('rejects the template example row rather than importing John Doe', async () => {
+  it('rejects every one of the template example rows rather than importing them', async () => {
     const template = await captureTemplate();
+    const examples = template.trim().split(/\r?\n/).length - 1;
     await uploadCsv(template);
 
     expect(
-      await screen.findByText(/This is the template's example row, not a member — delete it from the file/)
-    ).toBeInTheDocument();
-    await clickImport();
-    expect(mockCreateMember).not.toHaveBeenCalled();
+      await screen.findAllByText(/This is the template's example row, not a member — delete it from the file/)
+    ).toHaveLength(examples);
+    expect(examples).toBe(10);
+    expect(screen.getByRole('button', { name: /Import 0 Members/ })).toBeDisabled();
   });
 
   it('includes every column the create-member API accepts', async () => {
@@ -719,6 +731,42 @@ describe('ImportMembers', () => {
     expect(screen.getByText('Imported 2 members')).toBeInTheDocument();
   });
 
+  describe('counts in the preview', () => {
+    it('says one row is ready, not are', async () => {
+      renderWithRouter(<ImportMembers />);
+      await uploadCsv('firstName,lastName,email\nJohn,Doe,john@example.com\nJane,Roe,not-an-email');
+
+      await waitFor(() => {
+        expect(mockToast).toHaveBeenCalledWith(
+          '1 of 2 rows is ready; 1 will be skipped. Review the reasons below.',
+          expect.anything()
+        );
+      });
+      expect(screen.getByText('Showing the 1 member that will be imported')).toBeInTheDocument();
+    });
+
+    it('says the only row has a problem', async () => {
+      renderWithRouter(<ImportMembers />);
+      await uploadCsv('firstName,lastName,email\nJane,Roe,not-an-email');
+
+      await waitFor(() => {
+        expect(mockToastError).toHaveBeenCalledWith(
+          'No rows can be imported — the only row has a problem. Download the error report for the reason.'
+        );
+      });
+    });
+
+    it('says how many of a longer file the preview shows', async () => {
+      renderWithRouter(<ImportMembers />);
+      const people = ['Alma', 'Boris', 'Cyrus', 'Diana', 'Edgar', 'Flora'].map(
+        (name) => `${name},Roe,${name}@example.com`
+      );
+      await uploadCsv(['firstName,lastName,email', ...people].join('\n'));
+
+      expect(await screen.findByText('Showing the first 5 of 6 members that will be imported')).toBeInTheDocument();
+    });
+  });
+
   // Creating a member emails a temporary password immediately, and an import
   // creates them by the dozen — so a bulk load does not send until asked.
   describe('welcome emails', () => {
@@ -840,7 +888,11 @@ describe('ImportMembers', () => {
       class CapturingBlob extends originalBlob {
         constructor(parts: BlobPart[], options?: BlobPropertyBag) {
           super(parts, options);
-          captured = parts.map(String).join('');
+          // Less the byte order mark, which a reader of the file also skips.
+          captured = parts
+            .map(String)
+            .join('')
+            .replace(/^\uFEFF/, '');
         }
       }
       globalThis.Blob = CapturingBlob as unknown as typeof Blob;
@@ -962,6 +1014,10 @@ describe('ImportMembers', () => {
 describe('ImportMembers — a role column naming a rank', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // The page reads the ladder on opening and again for each file, so a test
+    // sets it for good; reset so that does not reach the next one.
+    mockGetRankLadder.mockReset();
+    mockGetRankLadder.mockResolvedValue([]);
     mockGetUsers.mockResolvedValue([]);
     mockGetWelcomeEmailAvailability.mockReset();
     mockGetWelcomeEmailAvailability.mockResolvedValue({ available: true });
@@ -1000,6 +1056,44 @@ describe('ImportMembers — a role column naming a rank', () => {
       await screen.findByText(/role "Treasurer" grants access you do not have, so you cannot give it to a member/)
     ).toBeInTheDocument();
     expect(mockCreateMember).not.toHaveBeenCalled();
+  });
+
+  it('reports a rank the uploader cannot give out before the import, by its name or its code', async () => {
+    mockGetRankLadder.mockResolvedValue([
+      { rank_code: 'fire_chief', display_name: 'Chief of Department', can_assign: false },
+    ]);
+
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,rank\nJohn,Doe,john@example.com,Chief of Department\nJane,Roe,jane@example.com,fire_chief'
+    );
+
+    expect(await screen.findByText(/rank "Chief of Department" grants access you do not have/)).toBeInTheDocument();
+    expect(screen.getByText(/rank "fire_chief" grants access you do not have/)).toBeInTheDocument();
+    expect(mockCreateMember).not.toHaveBeenCalled();
+  });
+
+  // The screens show a rank's name, and the server knows it by its code only.
+  // A name that is also another rank's code is read as the code, as the server
+  // would read it.
+  it('sends the code for a rank written as the screens show it', async () => {
+    mockGetRankLadder.mockResolvedValue([
+      { rank_code: 'fire_chief', display_name: 'Captain', can_assign: true },
+      { rank_code: 'captain', display_name: 'Company Officer', can_assign: true },
+    ]);
+    mockCreateMember.mockResolvedValue({ id: 'u1' });
+
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,rank\nJohn,Doe,john@example.com,Company Officer\nJane,Roe,jane@example.com,Captain'
+    );
+    await clickImport();
+
+    await waitFor(() => expect(mockCreateMember).toHaveBeenCalledTimes(2));
+    expect(mockCreateMember.mock.calls.map(([payload]) => (payload as { rank?: string }).rank)).toEqual([
+      'captain',
+      'captain',
+    ]);
   });
 
   it('still resolves an ordinary role beside it', async () => {
@@ -1190,5 +1284,505 @@ describe('ImportMembers — a file is not swapped mid-check', () => {
     expect(await screen.findByText(/^Import 1 Member$/)).toBeInTheDocument();
     expect(screen.getByText('first.csv')).toBeInTheDocument();
     expect(screen.queryByText('second.csv')).not.toBeInTheDocument();
+  });
+});
+
+describe('ImportMembers — the department’s own values', () => {
+  const rank = (rank_code: string, display_name: string, sort_order: number, can_assign = true) => ({
+    id: rank_code,
+    rank_code,
+    display_name,
+    sort_order,
+    can_assign,
+  });
+  const LADDER = [
+    rank('fire_chief', 'Fire Chief', 0, false),
+    rank('captain', 'Captain', 1),
+    rank('lieutenant', 'Lieutenant', 2),
+    rank('firefighter', 'Firefighter II', 3),
+    rank('emt', 'EMT', 4),
+  ];
+  const ROLES = [
+    { id: 'r-member', slug: 'member', name: 'Member', kind: 'system' },
+    { id: 'r-training', slug: 'training_officer', name: 'Training Officer', kind: 'office' },
+    { id: 'r-treasurer', slug: 'treasurer', name: 'Treasurer', kind: 'office' },
+    { id: 'r-owner', slug: 'it_manager', name: 'IT Manager', kind: 'system', can_assign: false },
+    { id: 'r-captain', slug: 'captain', name: 'Captain', mirrors_rank: true },
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetRankLadder.mockReset();
+    mockGetRankLadder.mockResolvedValue(LADDER);
+    mockGetRoles.mockReset();
+    mockGetRoles.mockResolvedValue(ROLES);
+    mockGetLocations.mockReset();
+    mockGetLocations.mockResolvedValue([
+      { name: 'Headquarters', address: '1 Main St' },
+      { name: 'Riverside', address: '9 River Rd' },
+      { name: 'Drill ground' },
+    ]);
+    mockGetTierNames.mockReset();
+    mockGetTierNames.mockResolvedValue([
+      { id: 'active', name: 'Active Member' },
+      { id: 'senior', name: 'Senior Member' },
+    ]);
+    mockGetUsers.mockReset();
+    mockGetUsers.mockResolvedValue([]);
+    mockCreateMember.mockReset();
+    mockCreateMember.mockResolvedValue({ id: 'u1' });
+    mockGetWelcomeEmailAvailability.mockReset();
+    mockGetWelcomeEmailAvailability.mockResolvedValue({ available: true });
+  });
+
+  /** The examples as real members, at an address the importer does not know as its own. */
+  const asRealMembers = (template: string): string => template.replace(/@example\.com/g, '@example.org');
+
+  it('ships examples whose every value the import accepts', async () => {
+    const template = await captureTemplate();
+    await uploadCsv(asRealMembers(template));
+
+    await waitFor(() => {
+      expect(mockToastSuccess).toHaveBeenCalledWith('File checked: 10 members ready to import.');
+    });
+    await clickImport();
+    await waitFor(() => expect(mockCreateMember).toHaveBeenCalledTimes(10));
+
+    const sent = mockCreateMember.mock.calls.map(([payload]) => payload as Record<string, unknown>);
+    // Every rank the uploader can give, and never the one they cannot.
+    expect(new Set(sent.map((m) => m.rank).filter(Boolean))).toEqual(
+      new Set(['captain', 'lieutenant', 'firefighter', 'emt'])
+    );
+    expect(new Set(sent.map((m) => m.member_class).filter(Boolean))).toEqual(
+      new Set(['operational', 'administrative', 'social'])
+    );
+    expect(new Set(sent.map((m) => m.member_status).filter(Boolean))).toEqual(
+      new Set(['regular', 'probationary', 'life', 'honorary', 'junior', 'senior'])
+    );
+    expect(new Set(sent.map((m) => m.station).filter(Boolean))).toEqual(new Set(['Headquarters', 'Riverside']));
+    expect(new Set(sent.flatMap((m) => m.role_ids ?? []))).toEqual(new Set(['r-member', 'r-training', 'r-treasurer']));
+  });
+
+  // A renamed rank or tier can carry another one's code or a built-in status, and
+  // the import reads that word as the other one.
+  it('offers the code, not the name, where the name means something else', async () => {
+    mockGetRankLadder.mockResolvedValue([rank('captain', 'Company Officer', 0), rank('lieutenant', 'Captain', 1)]);
+    mockGetTierNames.mockResolvedValue([
+      { id: '_volunteer', name: '_Volunteer' },
+      { id: 'senior', name: 'Retired' },
+    ]);
+    const template = await captureTemplate();
+    const values = (column: string) =>
+      screen.getByRole('list', { name: new RegExp(`for ${column}$`), hidden: true }).textContent;
+    expect(values('rank')).toBe('Company Officerlieutenant');
+    expect(values('memberStatus')).toMatch(/juniorsenior$/);
+
+    await uploadCsv(asRealMembers(template));
+    await clickImport();
+    await waitFor(() => expect(mockCreateMember).toHaveBeenCalledTimes(10));
+    const sent = mockCreateMember.mock.calls.map(([payload]) => payload as Record<string, unknown>);
+    expect(sent.find((m) => m.first_name === 'Ruth')?.rank).toBe('captain');
+    expect(sent.find((m) => m.first_name === 'Sam')?.rank).toBe('lieutenant');
+    expect(sent.find((m) => m.first_name === 'Derek')?.member_status).toBe('senior');
+  });
+
+  it('refuses a tier whose id the server would not take', async () => {
+    mockGetTierNames.mockResolvedValue([{ id: '_volunteer', name: '_Volunteer' }]);
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,memberStatus\nJohn,Doe,john@example.com,_Volunteer');
+
+    expect(await screen.findByText(/memberStatus "_Volunteer" is not a membership status or tier/)).toBeInTheDocument();
+  });
+
+  it('does not read a refused tier as the built-in status its name also spells', async () => {
+    mockGetTierNames.mockResolvedValue([{ id: '_volunteer', name: 'Regular Member' }]);
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,memberStatus\nJohn,Doe,john@example.com,Regular Member');
+
+    expect(
+      await screen.findByText(/memberStatus "Regular Member" is not a membership status or tier/)
+    ).toBeInTheDocument();
+  });
+
+  it('still ships usable examples when no ranks, tiers or stations are set up', async () => {
+    mockGetRankLadder.mockResolvedValue([]);
+    mockGetTierNames.mockRejectedValue(new Error('down'));
+    mockGetLocations.mockRejectedValue(new Error('down'));
+
+    const template = await captureTemplate();
+    await uploadCsv(asRealMembers(template));
+
+    await waitFor(() => {
+      expect(mockToastSuccess).toHaveBeenCalledWith('File checked: 10 members ready to import.');
+    });
+  });
+
+  it('lists the ranks, roles, statuses and stations the columns take', async () => {
+    renderWithRouter(<ImportMembers />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'What each column accepts' }));
+
+    const valuesFor = (column: string) =>
+      within(screen.getByRole('list', { name: new RegExp(`for ${column}$`) }))
+        .getAllByRole('listitem')
+        .map((item) => item.textContent);
+    await waitFor(() => expect(valuesFor('rank')).toEqual(['Captain', 'Lieutenant', 'Firefighter II', 'EMT']));
+    expect(valuesFor('role')).toEqual(['Member', 'Training Officer', 'Treasurer']);
+    expect(valuesFor('station')).toEqual(['Headquarters', 'Riverside']);
+    expect(valuesFor('memberStatus')).toEqual([
+      'prospective',
+      'probationary',
+      'regular',
+      'life',
+      'retired',
+      'honorary',
+      'junior',
+      'Senior Member',
+    ]);
+  });
+
+  it('says a list could not be loaded rather than that there is none', async () => {
+    mockGetRankLadder.mockRejectedValue(new Error('down'));
+    renderWithRouter(<ImportMembers />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'What each column accepts' }));
+
+    expect(await screen.findByText(/One of the ranks below.*The list could not be loaded/)).toBeInTheDocument();
+    expect(screen.queryByText(/No ranks you can give/)).not.toBeInTheDocument();
+  });
+
+  it('refuses a rank the department does not have before the import, naming the ones it does', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,rank\nJohn,Doe,john@example.com,Captian');
+
+    expect(
+      await screen.findByText(
+        'rank "Captian" is not one of this department\'s ranks — use one of: Captain, Lieutenant, Firefighter II, EMT'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Import 0 Members/ })).toBeDisabled();
+  });
+
+  it('points a role typed in the rank column, and a rank typed in the role column, at the other', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,rank,role\n' +
+        'John,Doe,john@example.com,Treasurer,Member\n' +
+        'Jane,Roe,jane@example.com,EMT,Lieutenant'
+    );
+
+    expect(await screen.findByText(/rank "Treasurer" is a role — put it in the role column/)).toBeInTheDocument();
+    expect(screen.getByText(/role "Lieutenant" is a rank — put it in the rank column/)).toBeInTheDocument();
+  });
+
+  it('names the roles that can be used when one is not recognized', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,role\nJohn,Doe,john@example.com,Engine Operator');
+
+    expect(await screen.findByText(/Roles you can use: Member, Training Officer, Treasurer$/)).toBeInTheDocument();
+  });
+
+  it('takes a tier by the name the screens show and sends its id', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,memberStatus\n' +
+        'John,Doe,john@example.com,Senior Member\n' +
+        'Jane,Roe,jane@example.com,Active Member\n' +
+        'Jim,Poe,jim@example.com,Life member'
+    );
+    await clickImport();
+
+    await waitFor(() => expect(mockCreateMember).toHaveBeenCalledTimes(3));
+    expect(
+      mockCreateMember.mock.calls.map(([payload]) => (payload as { member_status?: string }).member_status)
+    ).toEqual(['senior', 'regular', 'life']);
+  });
+
+  it('refuses a status the department does not have before the import, naming the ones it does', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,memberStatus\nJohn,Doe,john@example.com,veteran');
+
+    expect(
+      await screen.findByText(
+        /memberStatus "veteran" is not a membership status or tier here — use one of: prospective, .*, Senior Member$/
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('leaves an unknown tier id to the server when the tiers cannot be loaded', async () => {
+    mockGetTierNames.mockRejectedValue(new Error('down'));
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,memberStatus\nJohn,Doe,john@example.com,veteran');
+
+    await clickImport();
+    await waitFor(() => {
+      expect(mockCreateMember).toHaveBeenCalledWith(expect.objectContaining({ member_status: 'veteran' }));
+    });
+  });
+
+  it('refuses a phone number the server would refuse, before the import', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,primaryPhone,emergencyName1,emergencyRelationship1,emergencyPhone1\n' +
+        'John,Doe,john@example.com,call me maybe,Jane Doe,Spouse,555-01'
+    );
+
+    expect(await screen.findByText(/primaryPhone "call me maybe" is not a phone number/)).toBeInTheDocument();
+    expect(screen.getByText(/emergencyPhone1 "555-01" is not a phone number/)).toBeInTheDocument();
+  });
+});
+
+describe('ImportMembers — correcting refused rows on the page', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetRankLadder.mockReset();
+    mockGetRankLadder.mockResolvedValue([
+      { rank_code: 'captain', display_name: 'Captain', sort_order: 0 },
+      { rank_code: 'firefighter', display_name: 'Firefighter', sort_order: 1 },
+    ]);
+    mockGetRoles.mockReset();
+    mockGetRoles.mockResolvedValue([
+      { id: 'r-member', slug: 'member', name: 'Member' },
+      { id: 'r-treasurer', slug: 'treasurer', name: 'Treasurer' },
+    ]);
+    mockGetTierNames.mockReset();
+    mockGetTierNames.mockResolvedValue([{ id: 'senior', name: 'Senior Member' }]);
+    mockGetLocations.mockReset();
+    mockGetLocations.mockResolvedValue([]);
+    mockGetUsers.mockReset();
+    mockGetUsers.mockResolvedValue([]);
+    mockCreateMember.mockReset();
+    mockCreateMember.mockResolvedValue({ id: 'u1' });
+    mockGetWelcomeEmailAvailability.mockReset();
+    mockGetWelcomeEmailAvailability.mockResolvedValue({ available: true });
+  });
+
+  const sent = () => mockCreateMember.mock.calls.map(([payload]) => payload as Record<string, unknown>);
+
+  it('imports a row once its wrong cells are corrected', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,rank,joinDate\nAnn,Lee,ann@example.org,Captian,March 2nd');
+
+    await user.selectOptions(await screen.findByLabelText('rank, line 2'), 'Captain');
+    const joined = screen.getByLabelText('joinDate, line 2');
+    await user.clear(joined);
+    await user.type(joined, '3/2/2019');
+    await user.click(screen.getByRole('button', { name: 'Check 2 Corrections' }));
+
+    expect(screen.queryByText(/will not be imported/)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Step 2: Preview Data' })).toHaveFocus();
+    await clickImport();
+    await waitFor(() => expect(mockCreateMember).toHaveBeenCalledTimes(1));
+    expect(sent()[0]).toEqual(expect.objectContaining({ rank: 'captain', hire_date: '2019-03-02' }));
+  });
+
+  it('keeps a row that is still wrong, with the new reason and what was typed', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email\nAnn,Lee,ann@example.org\nBeth,Diaz,not-an-email\nCarl,Hall,still-not-one'
+    );
+
+    const beth = await screen.findByLabelText('email, line 3');
+    await user.clear(beth);
+    await user.type(beth, 'ann@example.org{Enter}');
+
+    expect(screen.getByText('email "ann@example.org" is already used on line 2 of this file')).toBeInTheDocument();
+    expect(screen.getByLabelText('email, line 3')).toHaveValue('ann@example.org');
+    expect(screen.getByRole('heading', { name: '2 rows will not be imported' })).toHaveFocus();
+    expect(mockToast).toHaveBeenCalledWith('2 rows still need a change.', { icon: '⚠️' });
+  });
+
+  it('applies one correction to every row with the same value', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,rank\n' +
+        'Ann,Lee,ann@example.org,FF\nBeth,Diaz,beth@example.org,ff\nCarl,Hall,carl@example.org,FF\nDee,Fox,dee@example.org,CPT'
+    );
+
+    await user.selectOptions(await screen.findByLabelText('rank, line 2'), 'Firefighter');
+    await user.click(screen.getByRole('button', { name: 'Do the same for 2 other rows with “FF”' }));
+    await user.click(screen.getByRole('button', { name: 'Check 3 Corrections' }));
+
+    expect(screen.getByRole('heading', { name: '1 row will not be imported' })).toBeInTheDocument();
+    expect(mockToast).toHaveBeenCalledWith('3 rows fixed. 1 row still needs a change.', { icon: '⚠️' });
+    await clickImport();
+    await waitFor(() => expect(mockCreateMember).toHaveBeenCalledTimes(3));
+    expect(sent().map((member) => member.rank)).toEqual(['firefighter', 'firefighter', 'firefighter']);
+  });
+
+  it('moves a rank out of the role column when the file has no rank column', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,role\nAnn,Lee,ann@example.org,Captain\nBeth,Diaz,beth@example.org,Member'
+    );
+
+    await user.selectOptions(await screen.findByLabelText('role, line 2'), 'Member');
+    await user.selectOptions(screen.getByLabelText('rank, line 2'), 'Captain');
+    await user.click(screen.getByRole('button', { name: 'Check 2 Corrections' }));
+    await clickImport();
+
+    await waitFor(() => expect(mockCreateMember).toHaveBeenCalledTimes(2));
+    expect(sent()[0]).toEqual(expect.objectContaining({ first_name: 'Ann', rank: 'captain', role_ids: ['r-member'] }));
+    expect(sent()[1]).toEqual(expect.objectContaining({ first_name: 'Beth', role_ids: ['r-member'] }));
+    expect(sent()[1]).not.toHaveProperty('rank');
+  });
+
+  it('puts a street with an unquoted comma back together when asked, and not before', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,street,city,primaryPhone,email\n' +
+        'Ann,Lee,123 Main St, Apt 4,Springfield,(555) 111-2222,ann@example.org\n' +
+        // Two letters before the @: adds a username column while the row above is still shifted.
+        'Bo,Diaz,9 Elm St,Springfield,(555) 111-3333,bo@example.org'
+    );
+
+    const join = await screen.findByRole('button', { name: 'street “123 Main St, Apt 4”, city “Springfield”' });
+    expect(screen.queryByLabelText('email, line 2')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Import 0 Members' })).toBeDisabled();
+
+    await user.type(screen.getByLabelText('username, line 3'), 'bodiaz');
+    await user.click(screen.getByRole('button', { name: 'Check 1 Correction' }));
+    expect(screen.getByText(/so every column after the extra comma is shifted/)).toBeInTheDocument();
+    expect(join).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'street “123 Main St, Apt 4”, city “Springfield”' }));
+    await clickImport();
+    await waitFor(() => expect(mockCreateMember).toHaveBeenCalledTimes(2));
+    expect(sent()[0]).toEqual(
+      expect.objectContaining({
+        address_street: '123 Main St, Apt 4',
+        address_city: 'Springfield',
+        email: 'ann@example.org',
+      })
+    );
+    expect(sent()[1]).toEqual(expect.objectContaining({ username: 'bodiaz', email: 'bo@example.org' }));
+  });
+
+  it('offers the street when the email comes before it and a later date gives the shift away', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,street,city,joinDate\nAnn,Lee,ann@example.org,123 Main St, Apt 4,Oakville,2020-01-15'
+    );
+
+    expect(
+      await screen.findByRole('button', { name: 'street “123 Main St, Apt 4”, city “Oakville”' })
+    ).toBeInTheDocument();
+  });
+
+  it('does not guess at a shifted row whose extra comma is not in the street', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,street,platoon\nAnn,Lee, Jr,ann@example.org,1 Elm St,A');
+
+    expect(await screen.findByText(/so every column after the extra comma is shifted/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^street/ })).not.toBeInTheDocument();
+  });
+
+  it('lets a half-filled emergency contact be cleared as well as completed', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,emergencyName1,emergencyRelationship1,emergencyPhone1\nAnn,Lee,ann@example.org,Jo Lee,,'
+    );
+
+    await user.clear(await screen.findByLabelText('emergencyName1, line 2'));
+    await user.click(screen.getByRole('button', { name: 'Check 1 Correction' }));
+    await clickImport();
+    await waitFor(() => expect(sent()[0]).toEqual(expect.objectContaining({ emergency_contacts: [] })));
+  });
+
+  it('offers no fields for a template example row', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email\nJohn,Doe,john.doe@example.com');
+
+    expect(await screen.findByText(/This is the template's example row/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Correction/ })).not.toBeInTheDocument();
+  });
+
+  it('offers both readings when the comma could be in the street or the city', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,street,city,primaryPhone\nAnn,Lee,ann@example.org,123 Main St,Washington, DC,(555) 111-2222'
+    );
+
+    expect(
+      await screen.findByRole('button', { name: 'street “123 Main St,Washington”, city “DC”' })
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'street “123 Main St”, city “Washington, DC”' }));
+    await clickImport();
+    await waitFor(() =>
+      expect(sent()[0]).toEqual(
+        expect.objectContaining({ address_street: '123 Main St', address_city: 'Washington, DC' })
+      )
+    );
+  });
+
+  it('leaves a row already changed by hand out of a bulk correction', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,rank\nAnn,Lee,ann@example.org,FF\nBea,Roy,bea@example.org,FF\nCal,Poe,cal@example.org,FF'
+    );
+
+    await user.selectOptions(await screen.findByLabelText('rank, line 3'), 'Captain');
+    await user.selectOptions(screen.getByLabelText('rank, line 2'), 'Firefighter');
+    // Lines 2 and 3 both offer it for line 4; the first is line 2's.
+    const [line2Offer] = screen.getAllByRole('button', { name: 'Do the same for 1 other row with “FF”' });
+    await user.click(line2Offer as HTMLElement);
+    await user.click(screen.getByRole('button', { name: 'Check 3 Corrections' }));
+    await clickImport();
+    await waitFor(() => expect(sent().map((m) => m.rank)).toEqual(['firefighter', 'captain', 'firefighter']));
+  });
+
+  it('gives each of two ranks with the same name when it is picked', async () => {
+    mockGetRankLadder.mockResolvedValue([
+      { rank_code: 'captain', display_name: 'Company Officer', sort_order: 0 },
+      { rank_code: 'engineer', display_name: 'Engineer', sort_order: 1 },
+      { rank_code: 'lieutenant', display_name: 'Company Officer', sort_order: 2 },
+    ]);
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,rank\nAnn,Lee,ann@example.org,Officer\nBea,Roy,bea@example.org,Officer');
+
+    await user.selectOptions(await screen.findByLabelText('rank, line 2'), 'captain');
+    await user.selectOptions(screen.getByLabelText('rank, line 3'), 'Company Officer');
+    await user.click(screen.getByRole('button', { name: 'Check 2 Corrections' }));
+    await clickImport();
+    await waitFor(() => expect(sent().map((m) => m.rank)).toEqual(['captain', 'lieutenant']));
+  });
+
+  it('keeps a row whose last value was cleared, asking for what is missing', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email\n,,not-an-email');
+
+    await user.clear(await screen.findByLabelText('email, line 2'));
+    await user.click(screen.getByRole('button', { name: 'Check 1 Correction' }));
+    expect(await screen.findByText('Missing required fields: firstName, lastName, email')).toBeInTheDocument();
+  });
+
+  it('reads the older status word administrative as regular even when a tier has that name', async () => {
+    mockGetTierNames.mockResolvedValue([{ id: 'senior', name: 'Administrative' }]);
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,memberStatus\nAnn,Lee,ann@example.org,administrative\nBea,Roy,bea@example.org,senior'
+    );
+    await clickImport();
+    await waitFor(() => expect(sent().map((m) => m.member_status)).toEqual(['regular', 'senior']));
+  });
+
+  it('still offers the street when its row also has a phone number that needs fixing', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,street,primaryPhone,city,joinDate,email\n' +
+        'Ann,Lee,123 Main St, Apt 4,(555) 111-2222 / (555) 333-4444,Oakville,2020-01-15,ann@example.org'
+    );
+
+    expect(
+      await screen.findByRole('button', { name: 'street “123 Main St, Apt 4”, city “Oakville”' })
+    ).toBeInTheDocument();
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Generates the maskable app icon, the iOS launch images and the social-preview
+ * Generates the maskable app icon, the notification badge, the iOS launch images and the social-preview
  * image from the full-size logo. The 1024x1024 source lives outside public/ so
  * Vite does not copy its ~1.7MB into every build — nothing serves it, and the
  * derived assets (logo-128, logo-256, og-image, the maskable icon, splashes)
@@ -44,18 +44,28 @@ const MASKABLE_SAFE_FRACTION = 0.8 / Math.SQRT2;
 const SPLASH_TARGETS = [
   { w: 320, h: 568, dpr: 2 }, // iPhone SE (1st gen), 5s
   { w: 375, h: 667, dpr: 2 }, // iPhone SE (2nd/3rd gen), 8, 7, 6s
+  { w: 375, h: 812, dpr: 3 }, // iPhone 13 mini, 12 mini, 11 Pro, XS, X
   { w: 390, h: 844, dpr: 3 }, // iPhone 14, 13, 13 Pro, 12, 12 Pro
   { w: 393, h: 852, dpr: 3 }, // iPhone 16, 15, 15 Pro, 14 Pro
   { w: 402, h: 874, dpr: 3 }, // iPhone 16 Pro
   { w: 414, h: 736, dpr: 3 }, // iPhone 8 Plus, 7 Plus, 6s Plus
   { w: 414, h: 896, dpr: 2 }, // iPhone 11, XR
+  { w: 414, h: 896, dpr: 3 }, // iPhone 11 Pro Max, XS Max
+  { w: 420, h: 912, dpr: 3 }, // iPhone Air
   { w: 428, h: 926, dpr: 3 }, // iPhone 14 Plus, 13 Pro Max, 12 Pro Max
   { w: 430, h: 932, dpr: 3 }, // iPhone 16 Plus, 15 Pro Max, 14 Pro Max
   { w: 440, h: 956, dpr: 3 }, // iPhone 16 Pro Max
+  { w: 466, h: 678, dpr: 3 }, // iPhone Duo, outer screen
+  { w: 626, h: 890, dpr: 3 }, // iPhone Duo, inner screen
+  { w: 744, h: 1133, dpr: 2 }, // iPad mini 8.3" (6th gen, A17 Pro)
   { w: 768, h: 1024, dpr: 2 }, // iPad (9.7"), iPad mini
   { w: 810, h: 1080, dpr: 2 }, // iPad 10.2"
   { w: 820, h: 1180, dpr: 2 }, // iPad Air 10.9"
+  { w: 834, h: 1112, dpr: 2 }, // iPad Air 10.5" (3rd gen), iPad Pro 10.5"
+  { w: 834, h: 1194, dpr: 2 }, // iPad Pro 11" (1st to 4th gen)
+  { w: 834, h: 1210, dpr: 2 }, // iPad Pro 11" (M4, M5)
   { w: 1024, h: 1366, dpr: 2 }, // iPad Pro 12.9"
+  { w: 1032, h: 1376, dpr: 2 }, // iPad Pro 13" (M4, M5)
 ];
 
 async function makeSplash({ w, h, dpr }) {
@@ -97,6 +107,21 @@ async function makeMaskableIcon() {
     .toFile(path.join(PUBLIC, 'pwa-maskable-512x512.png'));
 }
 
+/**
+ * The small mark Android puts in the status bar beside a push notification. It
+ * keeps only the image's transparency and paints the shape one colour, so the
+ * full-colour logo came out as a solid disc. An open book, not the logo, which
+ * is unreadable at 24px. Named outside the `pwa-` prefix because nginx answers
+ * that one with the department's own logo.
+ */
+async function makeNotificationBadge() {
+  const book = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="#fff">
+    <path d="M11.2 6.1C9 4.4 6 3.8 2 4v14.6c3.9-.2 6.9.4 9.2 2z"/>
+    <path d="M12.8 6.1C15 4.4 18 3.8 22 4v14.6c-3.9-.2-6.9.4-9.2 2z"/>
+  </svg>`;
+  await sharp(Buffer.from(book)).png({ compressionLevel: 9 }).toFile(path.join(PUBLIC, 'notification-badge.png'));
+}
+
 async function makeSocialImage() {
   // 1200x630 is the Open Graph standard; the 1024x1024 source is ~1.7MB, far
   // too heavy for a link unfurl that chat clients fetch eagerly.
@@ -114,6 +139,7 @@ for (const target of SPLASH_TARGETS) {
   made.push(await makeSplash(target));
 }
 await makeMaskableIcon();
+await makeNotificationBadge();
 await makeSocialImage();
 
 // Emit the <link> tags so index.html can be kept in sync by hand without
@@ -138,4 +164,6 @@ for (const m of made) {
     ].join('\n')
   );
 }
-console.log(`\ngenerated ${made.length} splash images + pwa-maskable-512x512.png + og-image.png`);
+console.log(
+  `\ngenerated ${made.length} splash images + pwa-maskable-512x512.png + notification-badge.png + og-image.png`
+);

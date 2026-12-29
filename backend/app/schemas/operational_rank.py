@@ -112,6 +112,11 @@ class RankResponse(UTCResponseBase):
     # derived from rank_code; whatever a caller passes is overwritten.
     is_built_in: bool = False
 
+    can_assign: bool = Field(
+        default=True,
+        description="Whether the caller may give this rank to a member",
+    )
+
     @model_validator(mode="after")
     def _derive_is_built_in(self) -> "RankResponse":
         self.is_built_in = is_built_in_rank_code(self.rank_code)

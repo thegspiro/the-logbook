@@ -953,6 +953,18 @@ class AuditLogger:
         count = 0
         keyring = _AuditKeyring()
         cutover_id = self._cutover_in(logs, keyring)
+        head = logs[0]
+        # Once retention has purged the oldest entries the chain starts at the
+        # attested archive boundary. Starting from genesis would cut a legacy
+        # head loose from its archive and report a keyed one as tampered with.
+        if (
+            head.previous_hash is not None
+            and head.previous_hash != previous_hash
+            and await self._is_archived_boundary(
+                db, head.id, head.previous_hash, keyring, cutover_id
+            )
+        ):
+            previous_hash = head.previous_hash
         for log in logs:
             # The walk selects sealed rows only; an unsealed one here means
             # the query changed, and checking it would read as tampering.

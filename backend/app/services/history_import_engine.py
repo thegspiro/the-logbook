@@ -22,7 +22,7 @@ from datetime import date
 from typing import Iterable, Mapping, Optional, Sequence
 
 from app.models.history import DatePrecision
-from app.utils.csv_reading import readable_csv
+from app.utils.csv_reading import readable_csv, surplus_values_problem
 from app.utils.partial_dates import ends_before_it_starts
 
 #: Owner decision (2026-11-03): one file holds at most this many people.
@@ -186,6 +186,9 @@ def _read_csv_rows(text: str) -> tuple[list[str], list[tuple[int, dict[str, str]
     for cells in reader:
         if not any(c.strip() for c in cells):
             continue
+        problem = surplus_values_problem(f"Line {reader.line_num}", cells, len(headers))
+        if problem:
+            raise ValueError(problem)
         rows.append(
             (
                 reader.line_num,

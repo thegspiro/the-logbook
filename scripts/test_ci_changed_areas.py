@@ -161,6 +161,23 @@ class Decision(unittest.TestCase):
         assert {outputs[k] for k in FLAGS} == {"true"}
         assert "could not establish" in reason
 
+    def test_a_draft_defers_every_gated_suite(self):
+        for paths in (["backend/foo.py", "frontend/foo.ts"], ["Makefile"], None):
+            with self.subTest(paths=paths):
+                outputs, reason = decide("pull_request", paths, draft=True)
+                assert {outputs[k] for k in FLAGS} == {"false"}
+                assert outputs["draft"] == "true"
+                assert "draft" in reason
+
+    def test_only_a_draft_reports_itself_as_one(self):
+        outputs, _ = decide("pull_request", ["backend/foo.py"])
+        assert outputs["draft"] == "false"
+
+    def test_only_a_pull_request_can_be_a_draft(self):
+        outputs, _ = decide("workflow_dispatch", None, draft=True)
+        assert {outputs[k] for k in FLAGS} == {"true"}
+        assert outputs["draft"] == "false"
+
     def test_the_reason_names_the_unclassified_path(self):
         _, reason = decide("pull_request", ["docs/a.md", "Makefile"])
         assert "'Makefile'" in reason
@@ -251,10 +268,11 @@ class ChangedPathsAgainstARealRepository(unittest.TestCase):
 class ServiceImages(unittest.TestCase):
     """A job's service containers are pulled before its first step runs, so a
     registry that refuses the runner fails the job with no test started. Docker
-    Hub did that to every database job for hours on 2026-12-16: the hosted
-    runners pull without a login and share their addresses."""
+    Hub did that to every database job for hours on 2026-12-16, and Amazon ECR
+    Public to several from 2026-12-23: the hosted runners pull without a login
+    and share their addresses."""
 
-    MIRROR = "public.ecr.aws/docker/library/"
+    MIRROR = "mirror.gcr.io/library/"
     WORKFLOWS = Path(__file__).resolve().parent.parent / ".github" / "workflows"
 
     def test_the_database_matrix_pulls_from_the_mirror(self):

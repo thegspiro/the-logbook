@@ -23,7 +23,7 @@ export const StationNamesEditor: React.FC<StationNamesEditorProps> = ({ value, o
       {value.length === 0 && <p className="text-theme-text-secondary text-sm">No earlier names recorded.</p>}
       {value.map((entry, index) => (
         <fieldset key={index} className="card-secondary space-y-3 rounded-md p-3" disabled={disabled}>
-          <legend className="text-theme-text-primary font-medium">Name {index + 1}</legend>
+          <legend className="legend-inside text-theme-text-primary font-medium">Name {index + 1}</legend>
           <div className="grid gap-3 md:grid-cols-2">
             <label className="block">
               <span className="form-label">Name</span>

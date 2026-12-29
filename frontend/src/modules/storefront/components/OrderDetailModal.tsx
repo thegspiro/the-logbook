@@ -6,8 +6,8 @@
  * status advancement — the money and the goods move on their own schedules.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
-import { orderStatusLabel } from '../utils/orderStatus';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { amountOwed, orderStatusLabel } from '../utils/orderStatus';
 import { Ban, CircleDollarSign, MessageSquare, Undo2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Modal } from '../../../components/Modal';
@@ -19,6 +19,7 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import { formatCurrency, formatDateTime } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { storefrontService } from '../services/api';
+import { LoadFailed } from './LoadFailed';
 import { OrderChargeRows, OrderDeliveryDetails } from './OrderDeliveryDetails';
 import { ThreadSwatch } from './ThreadSwatch';
 import { methodLabel } from '../utils/personalization';
@@ -28,6 +29,7 @@ import {
   PAYMENT_STATUS_BADGES,
   PAYMENT_STATUS_LABELS,
   StoreOrderStatus,
+  StorePaymentStatus,
   type StoreOrder,
 } from '../types';
 
@@ -97,6 +99,9 @@ interface Seeded {
   refundAmount: string;
 }
 
+/** The boxes a recorded payment settles. */
+const PAYMENT_BOXES: ReadonlyArray<keyof Seeded> = ['paymentAmount', 'paymentReference', 'paymentMethod'];
+
 const SectionError: React.FC<{ message: string | null }> = ({ message }) =>
   message ? (
     <p role="alert" className={`text-sm ${FIELD_ERROR_CLASS}`}>
@@ -104,11 +109,20 @@ const SectionError: React.FC<{ message: string | null }> = ({ message }) =>
     </p>
   ) : null;
 
-export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onClose, onChanged }) => {
+/** Keyed by order, so nothing typed for one order is still there for the next. */
+export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, ...rest }) =>
+  orderId === null ? null : <OrderDetailDialog key={orderId} orderId={orderId} {...rest} />;
+
+interface OrderDetailDialogProps extends Omit<OrderDetailModalProps, 'orderId'> {
+  orderId: string;
+}
+
+const OrderDetailDialog: React.FC<OrderDetailDialogProps> = ({ orderId, onClose, onChanged }) => {
   const tz = useTimezone();
   const { confirm } = useConfirm();
   const [order, setOrder] = useState<StoreOrder | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const [paymentAmount, setPaymentAmount] = useState('');
@@ -128,6 +142,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onC
   const [refundAmount, setRefundAmount] = useState('');
   const [refundReason, setRefundReason] = useState('');
   const [seeded, setSeeded] = useState<Seeded | null>(null);
+  const seededRef = useRef<Seeded | null>(null);
 
   const paymentErrors = useFieldErrors(PAYMENT_FIELDS);
   const waiveErrors = useFieldErrors(WAIVE_FIELDS);
@@ -141,7 +156,6 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onC
   // order count once they differ from what loaded, the three that start
   // empty count once they hold text (forms review F-6).
   const isDirty =
-    orderId !== null &&
     seeded !== null &&
     (paymentAmount !== seeded.paymentAmount ||
       paymentReference !== seeded.paymentReference ||
@@ -156,33 +170,42 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onC
       refundReason.trim() !== '');
   const requestClose = useDiscardGuard({ isDirty, onClose });
 
-  const load = useCallback(async () => {
-    if (!orderId) return;
-    setLoading(true);
-    try {
-      const fetched = await storefrontService.getOrder(orderId);
-      setOrder(fetched);
-      const next: Seeded = {
-        paymentAmount: fetched.balanceDue,
-        paymentReference: fetched.paymentReference ?? '',
-        paymentMethod: fetched.paymentMethod ?? '',
-        statusChoice: fetched.status,
-        adminNotes: fetched.adminNotes ?? '',
-        refundAmount: fetched.amountPaid,
-      };
-      setPaymentAmount(next.paymentAmount);
-      setPaymentReference(next.paymentReference);
-      setPaymentMethod(next.paymentMethod);
-      setStatusChoice(next.statusChoice);
-      setAdminNotes(next.adminNotes);
-      setRefundAmount(next.refundAmount);
-      setSeeded(next);
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Could not load the order'));
-    } finally {
-      setLoading(false);
-    }
-  }, [orderId]);
+  /** `saved` names the boxes the request just sent, which take the stored
+   *  value. Any other box still holding something typed keeps it. */
+  const load = useCallback(
+    async (saved: ReadonlyArray<keyof Seeded> = []) => {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const fetched = await storefrontService.getOrder(orderId);
+        setOrder(fetched);
+        const next: Seeded = {
+          paymentAmount: fetched.balanceDue,
+          paymentReference: fetched.paymentReference ?? '',
+          paymentMethod: fetched.paymentMethod ?? '',
+          statusChoice: fetched.status,
+          adminNotes: fetched.adminNotes ?? '',
+          refundAmount: fetched.amountPaid,
+        };
+        const prior = seededRef.current;
+        const reseed = (key: keyof Seeded) => (typed: string) =>
+          prior === null || saved.includes(key) || typed === prior[key] ? next[key] : typed;
+        setPaymentAmount(reseed('paymentAmount'));
+        setPaymentReference(reseed('paymentReference'));
+        setPaymentMethod(reseed('paymentMethod'));
+        setStatusChoice(reseed('statusChoice'));
+        setAdminNotes(reseed('adminNotes'));
+        setRefundAmount(reseed('refundAmount'));
+        seededRef.current = next;
+        setSeeded(next);
+      } catch (err: unknown) {
+        setLoadError(getErrorMessage(err, 'Could not load the order'));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [orderId]
+  );
 
   useEffect(() => {
     void load();
@@ -193,11 +216,11 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onC
    * reloading after a refusal reseeded the payment boxes and threw away the
    * amount and reference that had just been refused.
    */
-  const withBusy = async (action: () => Promise<boolean>) => {
+  const withBusy = async (action: () => Promise<boolean>, saved: ReadonlyArray<keyof Seeded> = []) => {
     setBusy(true);
     try {
       if (await action()) {
-        await load();
+        await load(saved);
         onChanged();
       }
     } finally {
@@ -230,7 +253,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onC
       } catch (err: unknown) {
         return refuse(paymentErrors, err, 'Could not mark the order paid');
       }
-    });
+    }, PAYMENT_BOXES);
 
   const waivePayment = () =>
     withBusy(async () => {
@@ -276,7 +299,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onC
       } catch (err: unknown) {
         return refuse(paymentErrors, err, 'Could not record the payment');
       }
-    });
+    }, PAYMENT_BOXES);
 
   const changeStatus = () =>
     withBusy(async () => {
@@ -295,12 +318,12 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onC
           notifyMember: true,
         });
         setStatusMessage('');
-        toast.success('Status updated. The member was notified.');
+        toast.success('Status updated');
         return true;
       } catch (err: unknown) {
         return refuse(statusErrors, err, 'Could not update the status');
       }
-    });
+    }, ['statusChoice']);
 
   const postUpdate = () =>
     withBusy(async () => {
@@ -344,7 +367,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onC
       } catch (err: unknown) {
         return refuse(notesErrors, err, 'Could not save the notes');
       }
-    });
+    }, ['adminNotes']);
 
   const cancelOrder = async () => {
     if (!order) return;
@@ -403,7 +426,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onC
     const reason = refundReason.trim();
     const ok = await confirm({
       title: `Refund ${formatCurrency(amount)} to ${order.customerName}?`,
-      message: `Records ${formatCurrency(amount)} going back to the member, who is emailed${reason ? ' the reason' : ''}. Send the money itself the way it came in.`,
+      message: `Records ${formatCurrency(amount)} going back to the member${reason ? ', who is shown the reason' : ''}. Send the money itself the way it came in.`,
       confirmLabel: `Refund ${formatCurrency(amount)}`,
       cancelLabel: 'Not now',
     });
@@ -421,7 +444,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onC
       } catch (err: unknown) {
         return refuse(refundErrors, err, 'Could not record the refund');
       }
-    });
+    }, ['refundAmount']);
   };
 
   /** A PayPal capture applied for more than the balance leaves money that is
@@ -485,7 +508,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onC
 
   return (
     <Modal
-      isOpen={orderId !== null}
+      isOpen
       onClose={requestClose}
       title={order ? `Order ${order.orderNumber}` : 'Order'}
       size="xl"
@@ -498,7 +521,9 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onC
       }
     >
       <div className="space-y-5">
-        {loading || !order ? (
+        {loadError ? (
+          <LoadFailed message={loadError} onRetry={() => void load()} />
+        ) : loading || !order ? (
           <p className="text-theme-text-muted text-sm">Loading…</p>
         ) : (
           <>
@@ -574,10 +599,10 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onC
               </div>
               {/* Cancelling leaves the balance on the record, but nobody owes it —
                   the same reading My Orders gives the member. */}
-              {!cancelled && (
+              {!cancelled && order.paymentStatus !== StorePaymentStatus.REFUNDED && (
                 <div className="flex justify-between">
                   <dt className="text-theme-text-muted">Balance due</dt>
-                  <dd className="text-theme-text-primary font-medium">{formatCurrency(Number(order.balanceDue))}</dd>
+                  <dd className="text-theme-text-primary font-medium">{formatCurrency(amountOwed(order))}</dd>
                 </div>
               )}
               {order.paymentMethod && (
@@ -665,7 +690,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onC
 
                 {/* The server refuses a payment on a cancelled order; only the
                     refund of what was already taken still applies. */}
-                {Number(order.balanceDue) > 0 && !cancelled && (
+                {amountOwed(order) > 0 && (
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
@@ -835,7 +860,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onC
               </form>
             )}
 
-            {order.paymentStatus !== 'waived' && Number(order.balanceDue) > 0 && !cancelled && (
+            {amountOwed(order) > 0 && (
               <form
                 noValidate
                 aria-labelledby="order-waive-heading"
@@ -1061,7 +1086,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ orderId, onC
                   Cancel order
                 </h3>
                 <p className="text-theme-text-muted text-xs">
-                  For an order that will not be filled. It cannot be reopened, and the member is emailed.
+                  For an order that will not be filled. It cannot be reopened, and the member is told.
                 </p>
                 <SectionError message={cancelErrors.formError} />
                 <div className="flex flex-wrap items-end gap-2">

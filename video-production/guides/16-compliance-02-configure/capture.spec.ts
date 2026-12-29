@@ -197,7 +197,7 @@ test('capture 16-compliance-02-configure', async ({ page }) => {
       await page.waitForTimeout(800);
     });
     await shot('profiles', async () => {
-      await tap(page, main.getByRole('button', { name: 'Profiles' }));
+      await tap(page, main.getByRole('tab', { name: 'Profiles' }));
       await life.waitFor();
       await settle(page);
       await centre(page, life);

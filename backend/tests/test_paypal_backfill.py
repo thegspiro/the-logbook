@@ -373,6 +373,53 @@ class TestBackfill:
         await db_session.refresh(order)
         assert Decimal(order.amount_paid) == Decimal("100")
 
+    async def test_one_unreadable_capture_does_not_hold_back_the_rest(
+        self, db_session: AsyncSession
+    ):
+        org_id = await _org(db_session)
+        await _order(db_session, org_id, "ORD-2026-0008", 100)
+        integration = await _integration(db_session, org_id)
+        paypal = _PayPal(
+            _listed("CAP-REFUSED", "CAP-GOOD"),
+            {"CAP-GOOD": _capture("CAP-GOOD", "ORD-2026-0008")},
+        )
+        good = {"CAP-GOOD": _capture("CAP-GOOD", "ORD-2026-0008")}
+
+        def _fetch(_base, _token, capture_id):
+            if capture_id == "CAP-REFUSED":
+                raise PayPalError("PayPal returned 500 reading a capture")
+            return good[capture_id]
+
+        paypal.fetch.side_effect = _fetch
+        with paypal, pytest.raises(PayPalError, match="1 payment could not be read"):
+            await backfill_paypal_captures(db_session, integration)
+
+        events = await _events(db_session, org_id)
+        assert [e.external_id for e in events] == ["CAP-GOOD"]
+
+    async def test_transactions_that_are_not_captures_do_not_starve_a_capture(
+        self, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    ):
+        # Nothing records an id that turns out not to be a capture, so it is
+        # listed again on every run.
+        monkeypatch.setattr(backfill_mod, "MAX_CAPTURE_READS", 2)
+        org_id = await _org(db_session)
+        await _order(db_session, org_id, "ORD-2026-0011", 100)
+        integration = await _integration(db_session, org_id)
+        listed = _listed("OTHER-1", "OTHER-2", "OTHER-3", "OTHER-4", "CAP-LAST")
+        captures = {"CAP-LAST": _capture("CAP-LAST", "ORD-2026-0011")}
+        first = datetime.now(timezone.utc)
+
+        for day in range(3):
+            with _PayPal(listed, captures) as paypal:
+                await backfill_paypal_captures(
+                    db_session, integration, now=first + timedelta(days=day)
+                )
+                assert paypal.fetch.await_count <= 2
+
+        events = await _events(db_session, org_id)
+        assert [e.external_id for e in events] == ["CAP-LAST"]
+
     async def test_a_second_run_records_nothing_and_reads_nothing(
         self, db_session: AsyncSession
     ):

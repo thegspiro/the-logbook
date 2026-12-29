@@ -176,7 +176,6 @@ documented with it.
 | `apparatus_location_history`  | Station/location assignment history                                          |
 | `apparatus_status_history`    | Status change history with reason and actor                                  |
 | `apparatus_nfpa_compliance`   | NFPA compliance items per apparatus                                          |
-| `apparatus_report_configs`    | Unused since 2026-12-22 (AP2-49): its routes are gone, nothing writes it     |
 | `evoc_levels`                 | The EVOC certification ladder, per org                                       |
 | `apparatus_operators`         | Operator records — member, level, certification dates and expiry             |
 | `driver_exceptions`           | Time-boxed exceptions to the EVOC requirement, with review chain             |
@@ -402,6 +401,8 @@ Request (scheduling.assign / scheduling.manage / apparatus.manage)
   → Approver list is readable by any member — a blocked member needs to know
     who to ask
   → Review (apparatus.approve_driver_exception) → approved | denied
+      · approving needs somebody other than the requester and the driver
+      · either of them may deny, which withdraws the request (2026-12-28)
   → Revoke (apparatus.approve_driver_exception) → revoked, before the end date
 ```
 
@@ -497,10 +498,9 @@ untouched reading out of the save so that a fuel log filed meanwhile stands.
 
 ## Known Gaps
 
-| Gap                                         | Detail                                                                                                                 |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Maintenance intervals are not scheduled     | `default_interval_value` / `_unit` / `_miles` / `_hours` exist on `apparatus_maintenance_types` and nothing reads them |
-| Maintenance and note deletes leave no trace | Maintenance records and component notes are hard-deleted with no audit row (**AP2-50**, open)                          |
+| Gap                                     | Detail                                                                                                                 |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Maintenance intervals are not scheduled | `default_interval_value` / `_unit` / `_miles` / `_hours` exist on `apparatus_maintenance_types` and nothing reads them |
 
 ---
 

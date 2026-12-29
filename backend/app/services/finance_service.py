@@ -10,11 +10,19 @@ import copy
 import html
 import io
 import secrets
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Sequence
+from collections.abc import (
+    AsyncIterator,
+    Awaitable,
+    Callable,
+    Collection,
+    Iterable,
+    Sequence,
+)
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, NoReturn, Optional, Union
+from zoneinfo import ZoneInfo
 
 from loguru import logger
 from sqlalchemy import (
@@ -28,7 +36,9 @@ from sqlalchemy import (
     delete,
     exists,
     func,
+    insert,
     literal,
+    null,
     or_,
     select,
     union_all,
@@ -74,6 +84,8 @@ from app.models.finance import (
     ExpenseReport,
     ExpenseReportStatus,
     ExpenseType,
+    ExportEntry,
+    ExportEntryType,
     ExportLog,
     ExportMapping,
     FiscalYear,
@@ -88,9 +100,11 @@ from app.models.finance import (
 )
 from app.models.grant import FinanceEntityType, GrantApplication, GrantBudgetItem
 from app.models.reimbursement_request import (
+    CLOSED_PART_PAID,
     ReimbursementRequest,
     ReimbursementRequestPayout,
     ReimbursementRequestStatus,
+    ReimbursementRequestType,
 )
 from app.models.user import Organization, Position, User
 from app.services.cash_advances import (
@@ -103,6 +117,11 @@ from app.services.cash_advances import (
     is_accounted_for,
     lock_advance,
     statement_due_date,
+)
+from app.services.dues_periods import (
+    DuesPeriod,
+    offered_periods,
+    suggested_period,
 )
 from app.services.dues_terms import dues_cutoff
 from app.services.expense_mileage import (
@@ -186,6 +205,7 @@ from app.services.reimbursement_request_payouts import (
     mark_unpaid,
     set_out_payouts,
 )
+from app.services.reimbursement_request_training import start_training
 from app.services.restricted_funds import (
     KIND_CHECK,
     KIND_EXPENSE,
@@ -216,7 +236,10 @@ from app.utils.finance_settings import (
     advance_accounts,
     dues_default_accounts,
     load_finance_settings,
+    screening_cost_category_in,
 )
+from app.utils.grant_spending import viewer_sees_grant_figures
+from app.utils.link_tokens import link_token_hash
 from app.utils.member_names import format_display_name, format_legal_name
 from app.utils.model_updates import apply_updates
 from app.utils.org_locks import (
@@ -331,10 +354,14 @@ class ExportInProgressError(Exception):
 
 class ReimportConfirmationRequired(Exception):
     """Sending a period again would resend payments whose file the Treasurer
-    confirmed was imported into QuickBooks (→ 409 until confirmed)."""
+    confirmed was imported into QuickBooks (→ 409 until confirmed).
 
-    def __init__(self, count: int) -> None:
+    ``export_ids``: the files that hold them, which the confirmation names.
+    """
+
+    def __init__(self, count: int, export_ids: list[str]) -> None:
         self.count = count
+        self.export_ids = export_ids
         noun = "payment" if count == 1 else "payments"
         super().__init__(
             f"{count:,} {noun} in this period went out in a file already "
@@ -552,6 +579,11 @@ def _refuse_backwards_year(start: Optional[datetime], end: Optional[datetime]) -
         raise ValueError("A fiscal year's end date cannot be before its start date.")
 
 
+def _as_utc(value: datetime) -> datetime:
+    # MySQL hands DateTime(timezone=True) back naive; the column is UTC.
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
 def waived_portion(amount_due: Decimal, amount_paid: Decimal, status) -> Decimal:
     """What a waiver actually forgave: the part of the dues not already paid.
 
@@ -563,6 +595,25 @@ def waived_portion(amount_due: Decimal, amount_paid: Decimal, status) -> Decimal
     if status != DuesStatus.WAIVED:
         return Decimal("0.00")
     return max(Decimal(amount_due) - Decimal(amount_paid), Decimal("0.00"))
+
+
+def expected_portion(amount_due: Decimal, amount_paid: Decimal, status) -> Decimal:
+    """What the department expects to have collected on one dues record.
+
+    An exempt member was never meant to pay, so only what they paid before the
+    exemption counts: leaving the rest in would report money as outstanding
+    that nobody owes. A waiver is different (``waived_portion``): the money was
+    owed and then forgiven, so it stays expected and is reported as waived.
+    """
+    return Decimal(amount_paid if status == DuesStatus.EXEMPT else amount_due)
+
+
+def expected_dues_amount() -> Any:
+    """SQL form of ``expected_portion``, for a total summed in the database."""
+    return case(
+        (MemberDues.status == DuesStatus.EXEMPT, MemberDues.amount_paid),
+        else_=MemberDues.amount_due,
+    )
 
 
 def effective_dues_status(
@@ -601,11 +652,16 @@ def _apply_payment_totals(dues: MemberDues, cutoff: datetime) -> None:
     newest row instead of whatever the last write happened to leave behind, so
     they can no longer contradict the ledger or be blanked by an omitted field.
 
-    Deliberately does not touch WAIVED or EXEMPT: callers refuse payments
-    against those before reaching here, and a waiver is not a function of what
-    has been paid.
+    A reversed payment stays in the ledger but counts toward nothing.
+
+    Deliberately does not touch WAIVED or EXEMPT: a waiver is not a function
+    of what has been paid. Payments against those are refused, but one made
+    before the waiver can still be reversed after it.
     """
-    payments = sorted(dues.payments, key=lambda p: p.received_at)
+    payments = sorted(
+        (p for p in dues.payments if p.reversed_at is None),
+        key=lambda p: p.received_at,
+    )
 
     dues.amount_paid = sum((p.amount for p in payments), Decimal("0.00"))
 
@@ -615,6 +671,8 @@ def _apply_payment_totals(dues: MemberDues, cutoff: datetime) -> None:
     dues.transaction_reference = latest.transaction_reference if latest else None
     dues.notes = latest.notes if latest else None
 
+    if dues.status in (DuesStatus.WAIVED, DuesStatus.EXEMPT):
+        return
     if dues.amount_paid >= dues.amount_due:
         dues.status = DuesStatus.PAID
     elif dues.amount_paid > 0:
@@ -1108,6 +1166,33 @@ def _short_label(name: str, limit: int = 40) -> str:
     return name if len(name) <= limit else name[: limit - 3] + "..."
 
 
+def _stamp_submitted(entity: PurchaseRequest | CheckRequest) -> None:
+    """Record when a purchase or check request was first submitted.
+
+    Every way out of draft passes through ``_hold_for_cover`` or a
+    ``_route_*`` method, and ``approve_cover`` routes a request already
+    stamped, so the first time is kept. ``reviews_entity`` opens a request to
+    its approvers only once this is set.
+    """
+    if entity.submitted_at is None:
+        entity.submitted_at = datetime.now(timezone.utc)
+
+
+def _refuse_expense_report_category(applies_to, budget_category_id) -> None:
+    """An expense report is routed on its total alone, because its lines can
+    each charge a different budget line (``_request_chain`` passes it no
+    category), so a category on an expense-report chain would make
+    ``pick_approval_chain`` skip every report: a chain that is saved, listed
+    and never used."""
+    kind = getattr(applies_to, "value", applies_to)
+    if kind == ApprovalEntityType.EXPENSE_REPORT.value and budget_category_id:
+        raise ValueError(
+            "An expense report chain cannot be limited to a budget category: "
+            "an expense report's lines can charge different categories, so it "
+            "is routed on its total alone"
+        )
+
+
 def pick_approval_chain(
     chains: Sequence[ApprovalChain],
     amount: Decimal,
@@ -1185,6 +1270,9 @@ class FinanceService:
         # Set by record_dues_payment when the reference was already recorded,
         # so the endpoint does not audit a payment that was not made.
         self.dues_payment_was_duplicate = False
+        # Set by generate_member_dues: how many of the new records carried an
+        # exemption over, so the screen does not call those members billed.
+        self.dues_generated_exempt = 0
 
     def take_approval_notices(self) -> list[ApprovalNotice]:
         """The queued approval emails, emptying the queue."""
@@ -1469,12 +1557,14 @@ class FinanceService:
 
         Submitted items still in approval, approved purchases not yet paid,
         approved expense reports not yet paid, approved checks not yet
-        issued, and reimbursement requests awaiting a decision or approved
+        issued, reimbursement requests awaiting a decision or approved
         with a stage still unpaid (owner decision 2026-12-22: once the year
         is locked, an approved one could be neither paid nor cancelled, and
-        its hold would stay). An approved one's amount here is what is left to
-        pay. Drafts are not open items: they moved no money, and once the year is locked
-        nothing submits them.
+        its hold would stay), and budget amendments still awaiting a second
+        officer. An approved request's amount here is what is left to pay.
+        Drafts are not open items: they moved no money, and once the year is locked
+        nothing submits them; their owner or the finance office can still
+        cancel one.
 
         ``for_lock``: read the blocking items with NOWAIT locking reads, for
         ``lock_fiscal_year`` holding the year's row. A closing year still takes
@@ -2113,9 +2203,25 @@ class FinanceService:
         naming the category would fall to NULL, which ``pick_approval_chain``
         reads as "any category": a category-specific chain would silently
         start routing every request in the department. A proposal for a new
-        line would lose the category it asked for.
+        line would lose the category it asked for. A sub-category would become
+        a top-level one and lose the restriction, owner and accounts it
+        inherits; a reimbursement type would start accepting any budget line;
+        and the screening-cost forecast would lose the category it plans in.
         """
+        settings = await self.db.scalar(
+            select(Organization.settings).where(Organization.id == org_id)
+        )
+        if screening_cost_category_in(settings) == str(cat_id):
+            return True
         references = (
+            select(BudgetCategory.id).where(
+                BudgetCategory.parent_category_id == cat_id,
+                BudgetCategory.organization_id == org_id,
+            ),
+            select(ReimbursementRequestType.id).where(
+                ReimbursementRequestType.budget_category_id == cat_id,
+                ReimbursementRequestType.organization_id == org_id,
+            ),
             select(Budget.id).where(
                 Budget.category_id == cat_id, Budget.organization_id == org_id
             ),
@@ -2323,6 +2429,7 @@ class FinanceService:
                 if isinstance(fiscal_year_status, FiscalYearStatus)
                 else fiscal_year_status
             ),
+            fiscal_year_locked=bool(row.fiscal_year_locked),
             station_name=row.station_name,
             owner_position_name=row.line_owner_name,
             effective_owner_position_id=effective_id,
@@ -3799,6 +3906,9 @@ class FinanceService:
         self, org_id: str, created_by: str, steps: Optional[list] = None, **kwargs
     ) -> ApprovalChain:
         await self._validate_approval_chain_fks(org_id, kwargs)
+        _refuse_expense_report_category(
+            kwargs.get("applies_to"), kwargs.get("budget_category_id")
+        )
         orders = [step_data["step_order"] for step_data in steps or []]
         for order in orders:
             if orders.count(order) > 1:
@@ -3839,6 +3949,14 @@ class FinanceService:
         new_max = kwargs["max_amount"] if "max_amount" in kwargs else chain.max_amount
         if new_min is not None and new_max is not None and new_min > new_max:
             raise ValueError("The minimum amount cannot be above the maximum amount")
+        _refuse_expense_report_category(
+            kwargs["applies_to"] if "applies_to" in kwargs else chain.applies_to,
+            (
+                kwargs["budget_category_id"]
+                if "budget_category_id" in kwargs
+                else chain.budget_category_id
+            ),
+        )
         apply_updates(chain, kwargs)
         await self.db.flush()
         await self.db.refresh(chain, ["updated_at"])
@@ -4286,8 +4404,8 @@ class FinanceService:
     def _mint_approval_link(record: ApprovalStepRecord) -> None:
         """Give an EMAIL step a fresh link, which also kills any earlier one.
 
-        The token column is unique and is what the public routes look a step
-        up by, so overwriting it is the invalidation: the old link answers
+        The token's hash is unique and is what the public routes look a step
+        up by, so replacing the token is the invalidation: the old link answers
         "not found" from this point on.
         """
         record.approval_token = secrets.token_urlsafe(32)
@@ -4694,16 +4812,8 @@ class FinanceService:
         # unguarded: withdrawing your own request is not a conflict. An
         # approvals-admin override does not lift this: the override answers
         # "who is named on the step", never "may you sign your own request".
-        assert_different_person(
-            approver_id,
-            await self._entity_creator_id(record.entity_type, record.entity_id, org_id),
-            action="approve",
-            record=record.entity_type.value.replace("_", " "),
-        )
-        assert_not_raiser(
-            approver_id,
-            await self._entity_raiser_id(record.entity_type, record.entity_id, org_id),
-            action="approve",
+        await self._assert_may_approve(
+            approver_id, record.entity_type, record.entity_id, org_id
         )
 
         await self._take_late_acknowledgement(
@@ -4828,7 +4938,7 @@ class FinanceService:
                 selectinload(ApprovalStepRecord.step),
                 contains_eager(ApprovalStepRecord.chain),
             )
-            .where(ApprovalStepRecord.approval_token == token)
+            .where(ApprovalStepRecord.approval_token_hash == link_token_hash(token))
             .with_for_update()
             # The lock returns the row as last committed; without this a copy
             # already in the session keeps its old status (app review FIN2-39).
@@ -4919,7 +5029,7 @@ class FinanceService:
                 selectinload(ApprovalStepRecord.step),
                 contains_eager(ApprovalStepRecord.chain),
             )
-            .where(ApprovalStepRecord.approval_token == token)
+            .where(ApprovalStepRecord.approval_token_hash == link_token_hash(token))
             .with_for_update()
             # The lock returns the row as last committed; without this a copy
             # already in the session keeps its old status (app review FIN2-39).
@@ -5006,8 +5116,16 @@ class FinanceService:
         (``finance.configure_approvals``) sees every step, the ones they are
         not named on flagged ``requires_override`` — they can act on those,
         but only by giving a reason.
+
+        A request ``user`` made, or a cash advance they raised for a member, is
+        left out: approving it would be refused (``_assert_may_approve``;
+        owner decision 2026-12-26). They withdraw it from its own page. An
+        approvals admin keeps one that waits on an emailed link, flagged
+        ``is_own_request`` and with nothing to decide, because this queue is
+        the only place that link can be sent again.
         """
         admin = is_approvals_admin(user)
+        viewer_id = str(user.id)
         # Each arm keeps only requests still awaiting approval: a request
         # cancelled before cancellation closed its chain still has PENDING
         # step records, and listing them invites an approval that is refused.
@@ -5018,6 +5136,9 @@ class FinanceService:
                 PurchaseRequest.title.label("title"),
                 PurchaseRequest.estimated_amount.label("amount"),
                 PurchaseRequest.requested_by.label("requester_id"),
+                # Purchase and check requests keep no submission time, so
+                # their creation stands in; the two that do keep one report it,
+                # matching the date their own pages call Submitted.
                 PurchaseRequest.created_at.label("submitted_at"),
                 # Whether it charges a restricted fund, so only those are
                 # loaded to work out a shortfall.
@@ -5026,6 +5147,8 @@ class FinanceService:
                 PurchaseRequest.grant_budget_item_id.is_not(None).label(
                     "charges_grant"
                 ),
+                # Only a cash advance is raised by one member for another.
+                null().label("raised_by"),
             ).where(
                 PurchaseRequest.organization_id == org_id,
                 PurchaseRequest.status == PurchaseRequestStatus.PENDING_APPROVAL,
@@ -5036,7 +5159,7 @@ class FinanceService:
                 ExpenseReport.title,
                 ExpenseReport.total_amount,
                 ExpenseReport.submitted_by,
-                ExpenseReport.created_at,
+                func.coalesce(ExpenseReport.submitted_at, ExpenseReport.created_at),
                 exists().where(
                     ExpenseLineItem.expense_report_id == ExpenseReport.id,
                     ExpenseLineItem.fund_campaign_id.is_not(None),
@@ -5045,6 +5168,7 @@ class FinanceService:
                     ExpenseLineItem.expense_report_id == ExpenseReport.id,
                     ExpenseLineItem.grant_budget_item_id.is_not(None),
                 ),
+                null(),
             ).where(
                 ExpenseReport.organization_id == org_id,
                 ExpenseReport.status == ExpenseReportStatus.PENDING_APPROVAL,
@@ -5066,6 +5190,7 @@ class FinanceService:
                         ExpenseLineItem.grant_budget_item_id.is_not(None),
                     ),
                 ),
+                CheckRequest.raised_by,
             ).where(
                 CheckRequest.organization_id == org_id,
                 CheckRequest.status == CheckRequestStatus.PENDING_APPROVAL,
@@ -5076,11 +5201,14 @@ class FinanceService:
                 ReimbursementRequest.title,
                 ReimbursementRequest.total_amount,
                 ReimbursementRequest.requested_by,
-                ReimbursementRequest.created_at,
+                func.coalesce(
+                    ReimbursementRequest.submitted_at, ReimbursementRequest.created_at
+                ),
                 # Charges no restricted fund (see _finalize_approval).
                 literal(False),
                 # Nor a grant line: a reimbursement request has none to charge.
                 literal(False),
+                null(),
             ).where(
                 ReimbursementRequest.organization_id == org_id,
                 ReimbursementRequest.status
@@ -5089,6 +5217,18 @@ class FinanceService:
         ).subquery("pending_entities")
 
         has_earlier_pending_step = self._has_earlier_pending_step()
+        own = self._raised_by_viewer(entities, viewer_id)
+        # Filtered here rather than after matching, so an admin's page, which
+        # SQL cuts, is still a full one.
+        listed: ColumnElement[bool] = ~own
+        if admin:
+            listed = or_(
+                listed,
+                and_(
+                    ApprovalChainStep.step_type == ApprovalStepType.APPROVAL,
+                    ApprovalChainStep.approver_type == ApproverType.EMAIL,
+                ),
+            )
 
         query = (
             select(
@@ -5100,6 +5240,7 @@ class FinanceService:
                 entities.c.submitted_at,
                 entities.c.charges_fund,
                 entities.c.charges_grant,
+                own.label("is_own_request"),
                 ApprovalChainStep.name.label("step_name"),
                 ApprovalChainStep.step_order,
                 ApprovalChainStep.step_type,
@@ -5107,7 +5248,7 @@ class FinanceService:
                 ApprovalChainStep.approver_value,
                 # Whether a link exists, never the link: it is a bearer token
                 # for someone else's approval, and nothing staff-facing reads it.
-                ApprovalStepRecord.approval_token.is_not(None).label("has_link"),
+                ApprovalStepRecord.approval_token_hash.is_not(None).label("has_link"),
                 ApprovalStepRecord.token_expires_at,
                 ApprovalStepRecord.email_status,
                 ApprovalStepRecord.email_status_at,
@@ -5136,6 +5277,7 @@ class FinanceService:
             .where(
                 ApprovalStepRecord.status == ApprovalStepStatus.PENDING,
                 ~has_earlier_pending_step,
+                listed,
             )
             .order_by(
                 entities.c.submitted_at.desc(),
@@ -5170,9 +5312,10 @@ class FinanceService:
                     await user_matches_step(self.db, user, step, org_id),
                     await describe_assignee(step, directory),
                 )
-            can_act, assignee_label = verdicts[key]
-            if not can_act and not admin:
+            matches, assignee_label = verdicts[key]
+            if not matches and not admin:
                 continue
+            is_own = bool(row.is_own_request)
             requester_name = format_display_name(
                 row.first_name, row.last_name, row.preferred_name
             )
@@ -5202,8 +5345,9 @@ class FinanceService:
                     "approver_type": approver_type.value if approver_type else None,
                     "approver_value": row.approver_value,
                     "assignee_label": assignee_label,
-                    "can_act": can_act,
-                    "requires_override": not can_act,
+                    "can_act": matches and not is_own,
+                    "requires_override": not matches and not is_own,
+                    "is_own_request": is_own,
                     "charges_fund": bool(row.charges_fund),
                     "charges_grant": bool(row.charges_grant),
                     "email_delivery": email_delivery,
@@ -5245,6 +5389,93 @@ class FinanceService:
             a["grant_warnings"] = grant_over.get(a["entity_id"], [])
         return approvals
 
+    @staticmethod
+    def _raised_by_viewer(entities: Any, viewer_id: str) -> ColumnElement[bool]:
+        """Whether a waiting request is one ``_assert_may_approve`` refuses
+        ``viewer_id``: they made it, or raised the cash advance for a member.
+
+        Never NULL, so its negation keeps a request whose requester's account
+        is gone (``requested_by`` is SET NULL).
+        """
+        return func.coalesce(
+            or_(
+                entities.c.requester_id == viewer_id,
+                func.coalesce(entities.c.raised_by, "") == viewer_id,
+            ),
+            False,
+        )
+
+    async def _assert_may_approve(
+        self,
+        approver_id: str,
+        entity_type: ApprovalEntityType,
+        entity_id: str,
+        org_id: str,
+    ) -> None:
+        """The separation-of-duties refusals approve_step and manual_approve
+        share: nobody approves their own request, and the officer who raised
+        a cash advance for a member does not approve it either. Denial is not
+        guarded (withdrawing your own request is no conflict)."""
+        assert_different_person(
+            approver_id,
+            await self._entity_creator_id(entity_type, entity_id, org_id),
+            action="approve",
+            record=entity_type.value.replace("_", " "),
+        )
+        assert_not_raiser(
+            approver_id,
+            await self._entity_raiser_id(entity_type, entity_id, org_id),
+            action="approve",
+        )
+
+    async def approve_refusal(
+        self,
+        user: User,
+        entity_type: ApprovalEntityType,
+        entity_id: str,
+        org_id: str,
+    ) -> Optional[str]:
+        """Why approving this request would refuse ``user`` on separation of
+        duties, or None. Runs ``_assert_may_approve`` itself, so a detail page
+        that hides Approve on this answer agrees with the refusal word for
+        word (CLAUDE.md pitfall #29)."""
+        try:
+            await self._assert_may_approve(str(user.id), entity_type, entity_id, org_id)
+        except SeparationOfDutiesError as e:
+            return str(e)
+        return None
+
+    async def manual_approval_waits_on(
+        self,
+        user: User,
+        entity_type: ApprovalEntityType,
+        entity_id: str,
+        org_id: str,
+    ) -> bool:
+        """Whether ``user`` could give the manual approval this request needs.
+
+        Runs manual_approve's own refusals, so a reminder is not sent to the
+        requester, to whoever gave the first approval, or to someone outside
+        the office the second must come from. All of them may still deny it.
+        """
+        model, _pending_status, _label = self._unrouted_mapping(entity_type)
+        entity = await self.db.scalar(
+            select(model).where(model.id == entity_id, model.organization_id == org_id)
+        )
+        if entity is None:
+            return False
+        try:
+            await self._assert_may_approve(str(user.id), entity_type, entity_id, org_id)
+            people = await self._approvers_so_far(entity_type, entity, org_id)
+            if str(user.id) in people:
+                return False
+            await self._refuse_outside_the_office(
+                entity_type, entity, str(user.id), people, org_id
+            )
+        except SeparationOfDutiesError:
+            return False
+        return True
+
     async def step_actor_flags(
         self, user: User, records: list[ApprovalStepRecord], org_id: str
     ) -> dict[str, dict]:
@@ -5258,8 +5489,13 @@ class FinanceService:
         ``finance.approve`` (owner decision 2026-11-01), and an unassigned step
         matches only holders of it. ``requires_override`` needs the override
         holder, who must hold ``finance.approve`` as well (``may_override``).
-        Separation of duties is not folded in: it depends on the request, and
-        the approve endpoint still refuses the requester with its own message.
+        Separation of duties is folded in as ``approve_refusal`` on the step
+        the viewer may act on: the message approve_step would refuse them with
+        as the requester, or as the officer who raised a cash advance for the
+        member (``approve_refusal``, which runs the same check). ``can_act``
+        and ``requires_override`` stay the match, because deny is still open
+        to both -- a requester may withdraw their own request -- so a page
+        offers Deny and withholds only Approve.
         """
         directory = ApproverDirectory(self.db, org_id)
         current = next(
@@ -5275,11 +5511,16 @@ class FinanceService:
                 "assignee_label": await describe_assignee(step, directory),
                 "can_act": False,
                 "requires_override": False,
+                "approve_refusal": None,
             }
             if record is current and step.step_type == ApprovalStepType.APPROVAL:
                 matched = await user_matches_step(self.db, user, step, org_id)
                 entry["can_act"] = matched
                 entry["requires_override"] = not matched and admin
+                if matched or admin:
+                    entry["approve_refusal"] = await self.approve_refusal(
+                        user, record.entity_type, record.entity_id, org_id
+                    )
             flags[str(record.id)] = entry
         return flags
 
@@ -5511,17 +5752,7 @@ class FinanceService:
             )
         # Same separation-of-duties control as approve_step (FIN-4): holding
         # finance.approve does not let a treasurer approve their own request.
-        assert_different_person(
-            approver_id,
-            await self._entity_creator_id(entity_type, entity_id, org_id),
-            action="approve",
-            record=entity_type.value.replace("_", " "),
-        )
-        assert_not_raiser(
-            approver_id,
-            await self._entity_raiser_id(entity_type, entity_id, org_id),
-            action="approve",
-        )
+        await self._assert_may_approve(approver_id, entity_type, entity_id, org_id)
         # A request held for a second approver cannot be completed by someone
         # who has already approved it, through its chain or here.
         people = await self._approvers_so_far(entity_type, entity, org_id)
@@ -5629,6 +5860,7 @@ class FinanceService:
         so the existing step machinery never sees a request whose cover line
         has not agreed to be used.
         """
+        _stamp_submitted(entity)
         entity.status = (
             PurchaseRequestStatus.PENDING_APPROVAL
             if entity_type == ApprovalEntityType.PURCHASE_REQUEST
@@ -5725,6 +5957,38 @@ class FinanceService:
         )
         return found.first() is not None
 
+    async def reads_only_as_cover_owner(
+        self,
+        user: User,
+        entity_type: ApprovalEntityType,
+        entity,
+        org_id: str,
+    ) -> bool:
+        """Whether ``user`` reads this document only as the owner of its cover
+        line, without a grant-figure permission.
+
+        SEC (owner decision of 2026-12-28): such a reader sees none of the
+        document's amounts. Their own line shows the cover share once the
+        split is fixed, and the document's amount less that share is what the
+        grant line had left. Anyone who reads the document for another
+        reason (its requester, an org-wide reader, one of its approvers)
+        needs its amounts and keeps them.
+        """
+        if viewer_sees_grant_figures(user):
+            return False
+        if str(entity.requested_by) == str(user.id):
+            return False
+        if not await self._owns_cover_of(user, entity_type, entity.id, org_id):
+            return False
+        return not await self.reviews_entity(
+            user,
+            entity_type,
+            entity.id,
+            org_id,
+            submitted=entity.submitted_at is not None,
+            as_cover_owner=False,
+        )
+
     async def cover_approval_subjects(
         self, org_id: str, approvals: Iterable[GrantCoverApproval]
     ) -> dict[str, dict]:
@@ -5814,7 +6078,10 @@ class FinanceService:
         self, org_id: str, user: User
     ) -> list[GrantCoverApproval]:
         """Covers waiting on ``user``: those whose line resolves to a position
-        they hold, or every one when they may override."""
+        they hold, or every one when they may override. Never one for a request
+        they made or a cash advance they raised, which
+        ``_authorize_cover_actor`` would refuse them."""
+        user_id = str(user.id)
         query = (
             select(GrantCoverApproval)
             .join(Budget, Budget.id == GrantCoverApproval.cover_budget_id)
@@ -5823,12 +6090,26 @@ class FinanceService:
                 GrantCoverApproval.organization_id == org_id,
                 Budget.organization_id == org_id,
                 GrantCoverApproval.status == CoverApprovalStatus.PENDING,
+                ~exists().where(
+                    GrantCoverApproval.entity_type
+                    == ApprovalEntityType.PURCHASE_REQUEST,
+                    PurchaseRequest.id == GrantCoverApproval.entity_id,
+                    PurchaseRequest.requested_by == user_id,
+                ),
+                ~exists().where(
+                    GrantCoverApproval.entity_type == ApprovalEntityType.CHECK_REQUEST,
+                    CheckRequest.id == GrantCoverApproval.entity_id,
+                    or_(
+                        CheckRequest.requested_by == user_id,
+                        CheckRequest.raised_by == user_id,
+                    ),
+                ),
             )
             .order_by(GrantCoverApproval.created_at)
         )
         if not may_override(user):
             query = query.where(
-                effective_owner_column().in_(held_positions_query(org_id, str(user.id)))
+                effective_owner_column().in_(held_positions_query(org_id, user_id))
             )
         return list((await self.db.execute(query)).scalars().all())
 
@@ -6017,13 +6298,20 @@ class FinanceService:
         return approval
 
     async def get_unrouted_approvals(
-        self, org_id: str, *, skip: int = 0, limit: int = 100
+        self,
+        org_id: str,
+        *,
+        viewer_id: Optional[str] = None,
+        skip: int = 0,
+        limit: int = 100,
     ) -> list[dict]:
         """Requests waiting for a manual approval decision.
 
         Those no approval chain applies to, and those held for a second
         approver by the dual-approval threshold — a chain that has run to its
         end, or a first manual approval (``awaiting_second_approval``).
+        ``viewer_id`` leaves out the requests that person may not approve
+        because they are their own, as ``get_pending_approvals`` does.
 
         The same row shape as get_pending_approvals, minus the step fields.
         """
@@ -6034,11 +6322,15 @@ class FinanceService:
                 PurchaseRequest.title.label("title"),
                 PurchaseRequest.estimated_amount.label("amount"),
                 PurchaseRequest.requested_by.label("requester_id"),
+                # Purchase and check requests keep no submission time, so
+                # their creation stands in; the two that do keep one report it,
+                # matching the date their own pages call Submitted.
                 PurchaseRequest.created_at.label("submitted_at"),
                 PurchaseRequest.first_approved_by.label("first_approved_by"),
                 self._has_step_records(
                     ApprovalEntityType.PURCHASE_REQUEST, PurchaseRequest.id
                 ).label("has_steps"),
+                null().label("raised_by"),
             ).where(
                 PurchaseRequest.organization_id == org_id,
                 PurchaseRequest.status == PurchaseRequestStatus.PENDING_APPROVAL,
@@ -6055,11 +6347,12 @@ class FinanceService:
                 ExpenseReport.title,
                 ExpenseReport.total_amount,
                 ExpenseReport.submitted_by,
-                ExpenseReport.created_at,
+                func.coalesce(ExpenseReport.submitted_at, ExpenseReport.created_at),
                 ExpenseReport.first_approved_by,
                 self._has_step_records(
                     ApprovalEntityType.EXPENSE_REPORT, ExpenseReport.id
                 ),
+                null(),
             ).where(
                 ExpenseReport.organization_id == org_id,
                 ExpenseReport.status == ExpenseReportStatus.PENDING_APPROVAL,
@@ -6078,6 +6371,7 @@ class FinanceService:
                 self._has_step_records(
                     ApprovalEntityType.CHECK_REQUEST, CheckRequest.id
                 ),
+                CheckRequest.raised_by,
             ).where(
                 CheckRequest.organization_id == org_id,
                 CheckRequest.status == CheckRequestStatus.PENDING_APPROVAL,
@@ -6094,11 +6388,14 @@ class FinanceService:
                 ReimbursementRequest.title,
                 ReimbursementRequest.total_amount,
                 ReimbursementRequest.requested_by,
-                ReimbursementRequest.created_at,
+                func.coalesce(
+                    ReimbursementRequest.submitted_at, ReimbursementRequest.created_at
+                ),
                 ReimbursementRequest.first_approved_by,
                 self._has_step_records(
                     ApprovalEntityType.REIMBURSEMENT_REQUEST, ReimbursementRequest.id
                 ),
+                null(),
             ).where(
                 ReimbursementRequest.organization_id == org_id,
                 ReimbursementRequest.status
@@ -6109,7 +6406,7 @@ class FinanceService:
             ),
         ).subquery("unrouted_entities")
 
-        result = await self.db.execute(
+        query = (
             select(
                 entities.c.entity_type,
                 entities.c.entity_id,
@@ -6139,6 +6436,9 @@ class FinanceService:
             .offset(skip)
             .limit(limit)
         )
+        if viewer_id is not None:
+            query = query.where(~self._raised_by_viewer(entities, viewer_id))
+        result = await self.db.execute(query)
 
         rows = []
         for row in result:
@@ -6792,6 +7092,8 @@ class FinanceService:
             set_out_payouts(self.db, entity)
             # The claim's deadline is fixed now too, from the type's window.
             set_due_on(entity)
+            # The member's training page shows the course from now on.
+            await start_training(self.db, entity)
         elif entity_type == ApprovalEntityType.PURCHASE_REQUEST:
             if entity.cover_budget_id and entity.grant_budget_item_id:
                 # Money first, so a cover line without room refuses before
@@ -7023,7 +7325,7 @@ class FinanceService:
                     "title": report.title,
                     "amount": report.total_amount,
                     "requester_name": "",
-                    "submitted_at": report.created_at,
+                    "submitted_at": report.submitted_at or report.created_at,
                 }
         elif entity_type == ApprovalEntityType.CHECK_REQUEST:
             check_result = await self.db.execute(
@@ -7054,7 +7356,8 @@ class FinanceService:
                     "title": reimbursement.title,
                     "amount": reimbursement.total_amount,
                     "requester_name": "",
-                    "submitted_at": reimbursement.created_at,
+                    "submitted_at": reimbursement.submitted_at
+                    or reimbursement.created_at,
                 }
         return None
 
@@ -7317,6 +7620,7 @@ class FinanceService:
 
     async def _route_purchase_request(self, pr: PurchaseRequest, org_id: str) -> None:
         """Submit a purchase request into its approval chain."""
+        _stamp_submitted(pr)
         pr.status = PurchaseRequestStatus.SUBMITTED
 
         chain = await self._request_chain(
@@ -7586,7 +7890,11 @@ class FinanceService:
         pr: PurchaseRequest | None = result.scalar_one_or_none()
         if not pr:
             _raise_not_found("Purchase request", requester_id)
-        await self.require_year_accepts(pr.fiscal_year_id, org_id)
+        # A draft moved no money, so cancelling one changes no figure of a
+        # locked year; without this a draft left in the year at its lock
+        # could never be cleared (owner decision 2026-12-26).
+        if pr.status != PurchaseRequestStatus.DRAFT:
+            await self.require_year_accepts(pr.fiscal_year_id, org_id)
         if pr.status in (PurchaseRequestStatus.PAID,):
             raise ValueError("Paid requests cannot be cancelled")
         if pr.status == PurchaseRequestStatus.REIMBURSED:
@@ -7947,6 +8255,9 @@ class FinanceService:
             await assert_may_charge(
                 self.db, org_id, requester_id, kwargs.get("budget_id")
             )
+            await self._assert_budget_open_for_new_charges(
+                org_id, [kwargs.get("budget_id")]
+            )
         await self._settle_edited_trip_log(item, kwargs, org_id)
         apply_updates(item, kwargs)
         await self.db.flush()
@@ -8117,7 +8428,11 @@ class FinanceService:
         )
         if not er:
             _raise_not_found("Expense report", requester_id)
-        await self.require_year_accepts(er.fiscal_year_id, org_id)
+        # A draft moved no money, so cancelling one changes no figure of a
+        # locked year; without this a draft left in the year at its lock
+        # could never be cleared (owner decision 2026-12-26).
+        if er.status != ExpenseReportStatus.DRAFT:
+            await self.require_year_accepts(er.fiscal_year_id, org_id)
         if er.status == ExpenseReportStatus.PAID:
             raise ValueError("Paid reports cannot be cancelled")
         if er.status in (ExpenseReportStatus.DENIED, ExpenseReportStatus.CANCELLED):
@@ -8154,6 +8469,7 @@ class FinanceService:
         org_id: str,
         *,
         submitted: bool,
+        as_cover_owner: bool = True,
     ) -> bool:
         """Whether ``user`` is one of this document's approvers.
 
@@ -8168,6 +8484,9 @@ class FinanceService:
         one too, from submit on: they decide before any step exists. A draft
         has no approvers.
 
+        ``as_cover_owner=False`` leaves the cover owner out, for
+        ``reads_only_as_cover_owner``.
+
         A suspended member is no one's approver. Having acted on a step is
         not a grant that outlives the suspension: a department that lets
         suspended members sign in reopens their own records only, and the
@@ -8181,7 +8500,9 @@ class FinanceService:
         # approval grant; they read what they are asked to fund, before and
         # after their decision. Checked before the no-records shortcut: a
         # document held for the cover has no step records yet.
-        if await self._owns_cover_of(user, entity_type, entity_id, org_id):
+        if as_cover_owner and await self._owns_cover_of(
+            user, entity_type, entity_id, org_id
+        ):
             return True
         records = await self.get_approval_records(entity_type, entity_id, org_id)
         if not records:
@@ -9005,9 +9326,7 @@ class FinanceService:
         stage = None
         if er.reimbursement_payout_id:
             stage = await lock_payout(self.db, org_id, er.reimbursement_payout_id)
-        lapsed = (
-            stage is not None and stage[0].status == ReimbursementRequestStatus.EXPIRED
-        )
+        lapsed = stage is not None and stage[0].status in CLOSED_PART_PAID
         deltas: dict[str, list[Decimal]] = {}
         pr: Optional[PurchaseRequest] = None
         if er.purchase_request_id:
@@ -9285,6 +9604,7 @@ class FinanceService:
 
     async def _route_check_request(self, cr: CheckRequest, org_id: str) -> None:
         """Submit a check request into its approval chain."""
+        _stamp_submitted(cr)
         cr.status = CheckRequestStatus.SUBMITTED
 
         chain = await self._request_chain(
@@ -9326,7 +9646,11 @@ class FinanceService:
         )
         if not cr:
             _raise_not_found("Check request", requester_id)
-        await self.require_year_accepts(cr.fiscal_year_id, org_id)
+        # A draft moved no money, so cancelling one changes no figure of a
+        # locked year; without this a draft left in the year at its lock
+        # could never be cleared (owner decision 2026-12-26).
+        if cr.status != CheckRequestStatus.DRAFT:
+            await self.require_year_accepts(cr.fiscal_year_id, org_id)
         if cr.status == CheckRequestStatus.ISSUED:
             raise ValueError("An issued check is voided, not cancelled")
         if cr.status in (
@@ -9359,6 +9683,41 @@ class FinanceService:
         await self.db.refresh(cr, ["updated_at"])
         return cr
 
+    @staticmethod
+    def assert_may_issue(
+        acted_by: Optional[str], requested_by: Optional[str], raised_by: Optional[str]
+    ) -> None:
+        """SoD (FIN-4): the person who issues a check is neither its requester
+        nor the officer who raised it for a member. Shared with the detail
+        response's ``can_issue``, so the page offers Issue Check only to
+        someone this does not refuse."""
+        assert_different_person(
+            acted_by, requested_by, action="issue", record="check request"
+        )
+        assert_not_raiser(acted_by, raised_by, action="issue")
+
+    async def member_labels(self, org_id: str, user_ids: list[str]) -> dict[str, str]:
+        """Display names for members of this department, by id; an id that
+        is not one is left out."""
+        wanted = {str(u) for u in user_ids if u}
+        if not wanted:
+            return {}
+        rows = await self.db.execute(
+            select(
+                User.id,
+                User.first_name,
+                User.last_name,
+                User.preferred_name,
+                User.username,
+            ).where(User.id.in_(wanted), User.organization_id == org_id)
+        )
+        labels: dict[str, str] = {}
+        for user_id, first, last, preferred, username in rows:
+            label = _user_label(first, last, preferred, username)
+            if label:
+                labels[str(user_id)] = label
+        return labels
+
     async def issue_check(
         self,
         cr_id: str,
@@ -9383,11 +9742,7 @@ class FinanceService:
         cr: CheckRequest | None = result.scalar_one_or_none()
         if not cr:
             raise ValueError("Check request not found")
-        # SoD (FIN-4): the person who issues the check must not be the requester.
-        assert_different_person(
-            acted_by, cr.requested_by, action="issue", record="check request"
-        )
-        assert_not_raiser(acted_by, cr.raised_by, action="issue")
+        self.assert_may_issue(acted_by, cr.requested_by, cr.raised_by)
         if cr.status != CheckRequestStatus.APPROVED:
             raise ValueError("Only approved requests can have checks issued")
         await self.require_year_accepts(cr.fiscal_year_id, org_id)
@@ -9747,16 +10102,11 @@ class FinanceService:
         if balance is None:
             raise FinanceEntityNotFoundError("Cash advance not found")
         cr, member = (await self._advance_rows(org_id, [advance_id]))[advance_id]
-        raiser_name = None
-        if cr.raised_by:
-            raiser = await self.db.execute(
-                select(
-                    User.first_name, User.last_name, User.preferred_name, User.username
-                ).where(User.id == cr.raised_by, User.organization_id == org_id)
-            )
-            row = raiser.one_or_none()
-            if row is not None:
-                raiser_name = format_display_name(row[0], row[1], row[2]) or row[3]
+        raiser_name = (
+            (await self.member_labels(org_id, [cr.raised_by])).get(str(cr.raised_by))
+            if cr.raised_by
+            else None
+        )
         reports = await self.db.execute(
             select(ExpenseReport)
             .where(
@@ -9910,9 +10260,9 @@ class FinanceService:
         return list(result.scalars().all())
 
     async def get_dues_schedule(
-        self, schedule_id: str, org_id: str
+        self, schedule_id: str, org_id: str, for_update: bool = False
     ) -> Optional[DuesSchedule]:
-        result = await self.db.execute(
+        query = (
             select(DuesSchedule)
             .options(selectinload(DuesSchedule.member_dues))
             .where(
@@ -9920,6 +10270,11 @@ class FinanceService:
                 DuesSchedule.organization_id == org_id,
             )
         )
+        if for_update:
+            # A locking read returns the latest committed row, and
+            # populate_existing writes it over any copy the session holds.
+            query = query.with_for_update().execution_options(populate_existing=True)
+        result = await self.db.execute(query)
         dues_schedule: Optional[DuesSchedule] = result.scalar_one_or_none()
         return dues_schedule
 
@@ -9967,12 +10322,30 @@ class FinanceService:
             kwargs["applies_to_membership_types"] = clean_membership_types(
                 kwargs["applies_to_membership_types"]
             )
+        new_frequency = kwargs.get("frequency")
+        if (
+            new_frequency is not None
+            and new_frequency != schedule.frequency
+            and await self._dues_billed_locked(schedule_id, org_id)
+        ):
+            # A year and a quarter of it are different billing periods, so the
+            # months already billed could be billed a second time.
+            raise ValueError(
+                "The frequency cannot change once members have been billed under "
+                "this schedule. Create a new schedule instead."
+            )
+        was_active = schedule.is_active
         apply_updates(schedule, kwargs)
         # Saving a schedule from before the 2026-11-01 decision puts its
         # stored terms into effect: the edit form now shows them, so the
         # Treasurer saving it has seen what they are. A later save leaves the
         # instant alone — moving it would excuse late fees already due.
-        if schedule.terms_effective_at is None:
+        # Bringing a retired schedule back does move it: no fee was added while
+        # it was retired, and the member was told none was coming, so the next
+        # daily check must not charge for that time (owner decision 2026-12-26).
+        if schedule.terms_effective_at is None or (
+            schedule.is_active and not was_active
+        ):
             schedule.terms_effective_at = datetime.now(timezone.utc)
         await self._check_dues_fiscal_year(schedule, org_id, generating=False)
         await self.db.flush()
@@ -10009,17 +10382,110 @@ class FinanceService:
         if problem:
             raise ValueError(problem)
 
-    async def generate_member_dues(self, schedule_id: str, org_id: str) -> int:
-        """Bulk-create member_dues records for every member the schedule bills.
+    async def _dues_billed_locked(self, schedule_id: str, org_id: str) -> bool:
+        """Whether anyone has been billed under the schedule. Takes the lock
+        ``generate_member_dues`` takes, so the answer holds until the caller
+        commits."""
+        await self.db.execute(
+            select(DuesSchedule.id)
+            .where(
+                DuesSchedule.id == schedule_id,
+                DuesSchedule.organization_id == org_id,
+            )
+            .with_for_update()
+        )
+        billed = await self.db.scalar(
+            select(MemberDues.id)
+            .where(
+                MemberDues.dues_schedule_id == schedule_id,
+                MemberDues.organization_id == org_id,
+            )
+            .limit(1)
+            .with_for_update()
+        )
+        return billed is not None
 
-        Every active member, unless the schedule's terms are in effect and
-        name membership types (``dues_terms.bills_member``).
-        """
-        from app.services.dues_terms import bills_member
+    async def _dues_period_options(
+        self, schedule: DuesSchedule, org_id: str, billed: Iterable[str]
+    ) -> tuple[list[DuesPeriod], date, ZoneInfo]:
+        """The periods this schedule may bill now (``dues_periods``), less any
+        falling due outside its fiscal year."""
+        from app.services.dues_terms import due_date_outside_year, terms_apply
 
+        tz = await resolve_scheduling_timezone(self.db, org_id)
+        today = local_date(datetime.now(timezone.utc), tz)
+        periods = offered_periods(schedule, billed, today, tz)
+        if terms_apply(schedule) and schedule.fiscal_year_id:
+            year = await self.get_fiscal_year(schedule.fiscal_year_id, org_id)
+            if year is not None:
+                periods = [
+                    p
+                    for p in periods
+                    if due_date_outside_year(p.due_date, year, tz) is None
+                ]
+        return periods, today, tz
+
+    async def dues_periods(self, schedule_id: str, org_id: str) -> list[dict]:
+        """The periods a treasurer can bill, with how many members each has
+        billed and which one the billing dialog should open on."""
         schedule = await self.get_dues_schedule(schedule_id, org_id)
         if not schedule:
             raise ValueError("Dues schedule not found")
+        counts = {
+            period: members
+            for period, members in (
+                await self.db.execute(
+                    select(MemberDues.billing_period, func.count(MemberDues.id))
+                    .where(MemberDues.dues_schedule_id == schedule_id)
+                    .group_by(MemberDues.billing_period)
+                )
+            ).all()
+        }
+        periods, today, tz = await self._dues_period_options(schedule, org_id, counts)
+        suggested = suggested_period(periods, counts, today, tz)
+        return [
+            {
+                "key": p.key,
+                "label": p.label,
+                "due_date": p.due_date,
+                "members_billed": counts.get(p.key, 0),
+                "suggested": p == suggested,
+            }
+            for p in periods
+        ]
+
+    async def generate_member_dues(
+        self, schedule_id: str, org_id: str, period: Optional[str] = None
+    ) -> int:
+        """Bulk-create member_dues records for every member the schedule bills.
+
+        Every active member, unless the schedule's terms are in effect and
+        name membership types (``dues_terms.bills_member``), once per billing
+        period. With no ``period`` named it runs the last one billed again, or
+        the first: a repeated call never moves on to the next by itself.
+
+        A member exempt in the period before starts this one exempt too, for
+        the same reason, until a treasurer removes it.
+        """
+        from app.services.dues_terms import bills_member
+
+        # Two runs at once each found nobody billed and both inserted, billing
+        # every member twice (app-review FIN6-2), and a schedule retired while
+        # a run was under way was billed on the active flag read before it.
+        # The schedule row is read under a lock that serializes both, and the
+        # billed set below is a locking read so the second run sees the
+        # first's rows rather than its older snapshot (pitfall 27).
+        schedule = await self.get_dues_schedule(schedule_id, org_id, for_update=True)
+        if not schedule:
+            raise ValueError("Dues schedule not found")
+        # Marking a schedule inactive is how a treasurer retires it; the page
+        # disables Generate dues on one, and a direct request must not bill
+        # every member behind that switch.
+        if not schedule.is_active:
+            raise ValueError(
+                "This dues schedule is inactive. Make it active before "
+                "generating dues."
+            )
         await self._check_dues_fiscal_year(schedule, org_id, generating=True)
 
         # Get eligible members
@@ -10030,44 +10496,78 @@ class FinanceService:
         result = await self.db.execute(query)
         users = list(result.scalars().all())
 
-        # A schedule entered with a due date already past bills its members as
-        # overdue straight away. Left PENDING, they read "Pending" until the
-        # daily run_mark_overdue_dues, so a treasurer generating last spring's
-        # dues saw nobody behind and the Overdue filter came back empty (W66).
-        due = schedule.due_date
-        if due is not None and due.tzinfo is None:
-            due = due.replace(tzinfo=timezone.utc)
-        initial_status = (
-            DuesStatus.OVERDUE
-            if due is not None and due < await dues_cutoff(self.db, org_id)
-            else DuesStatus.PENDING
-        )
-
         # Two runs at once each found nobody billed and both inserted, billing
         # every member twice (app-review FIN6-2). The schedule row serializes
         # the runs, and the billed set is a locking read so the second run
         # sees the first's rows rather than its older snapshot (pitfall 27).
-        await self.db.execute(
-            select(DuesSchedule.id)
+        # Re-read under the lock: a save landing meanwhile may have moved its
+        # due date or retired it.
+        schedule = await self.db.scalar(
+            select(DuesSchedule)
             .where(
                 DuesSchedule.id == schedule_id,
                 DuesSchedule.organization_id == org_id,
             )
             .with_for_update()
+            .execution_options(populate_existing=True)
         )
-        already_billed = set(
-            (
-                await self.db.execute(
-                    select(MemberDues.user_id)
-                    .where(MemberDues.dues_schedule_id == schedule_id)
-                    .with_for_update()
-                )
+        # The Dues screen turns the button off for these; a page left open
+        # since the schedule was retired still has it on.
+        if schedule is None or not schedule.is_active:
+            raise ValueError(
+                "This dues schedule is inactive. Make it active to generate dues from it."
             )
-            .scalars()
-            .all()
+        stored = (
+            await self.db.execute(
+                select(
+                    MemberDues.user_id,
+                    MemberDues.billing_period,
+                    MemberDues.due_date,
+                    MemberDues.status,
+                    MemberDues.waived_by,
+                    MemberDues.waived_at,
+                    MemberDues.waive_reason,
+                )
+                .where(MemberDues.dues_schedule_id == schedule_id)
+                .order_by(MemberDues.due_date)
+                .with_for_update()
+            )
+        ).all()
+
+        billed_periods = {row.billing_period for row in stored}
+        periods, _, _ = await self._dues_period_options(
+            schedule, org_id, billed_periods
+        )
+        if period is None:
+            done = [p for p in periods if p.key in billed_periods]
+            chosen = done[-1] if done else next(iter(periods), None)
+        else:
+            chosen = next((p for p in periods if p.key == period), None)
+        if chosen is None:
+            raise ValueError(
+                "That is not a period this schedule can bill now. Reload the page "
+                "and choose one of those offered."
+            )
+
+        # A period whose due date has already passed bills its members as
+        # overdue straight away. Left PENDING, they read "Pending" until the
+        # daily run_mark_overdue_dues, so a treasurer generating last spring's
+        # dues saw nobody behind and the Overdue filter came back empty (W66).
+        due = _as_utc(chosen.due_date)
+        initial_status = (
+            DuesStatus.OVERDUE
+            if due < await dues_cutoff(self.db, org_id)
+            else DuesStatus.PENDING
         )
 
+        already_billed = {
+            row.user_id for row in stored if row.billing_period == chosen.key
+        }
+        # Oldest first, so the period before this one is the one that is kept.
+        before = {row.user_id: row for row in stored if _as_utc(row.due_date) < due}
+
         count = 0
+        self.dues_generated_exempt = 0
         for user in users:
             if not bills_member(schedule, user):
                 continue
@@ -10078,10 +10578,18 @@ class FinanceService:
                 organization_id=org_id,
                 dues_schedule_id=schedule_id,
                 user_id=user.id,
+                billing_period=chosen.key,
                 amount_due=schedule.amount,
-                due_date=schedule.due_date,
+                due_date=due,
                 status=initial_status,
             )
+            previous = before.get(user.id)
+            if previous is not None and previous.status == DuesStatus.EXEMPT:
+                dues.status = DuesStatus.EXEMPT
+                dues.waived_by = previous.waived_by
+                dues.waived_at = previous.waived_at
+                dues.waive_reason = previous.waive_reason
+                self.dues_generated_exempt += 1
             self.db.add(dues)
             count += 1
 
@@ -10148,6 +10656,43 @@ class FinanceService:
             rows.append(data)
         return rows
 
+    async def _lock_dues_with_ledger(
+        self, dues_id: str, org_id: str
+    ) -> Optional[MemberDues]:
+        """One member's dues and every payment on them, locked for a change.
+
+        The totals are re-derived from the ledger (``_apply_payment_totals``),
+        so two changes at once must take turns, and the second must see what
+        the first did. The row lock gives the turns; the ledger needs a
+        locking read of its own, because a plain one answers from the snapshot
+        this request took before it waited (CLAUDE.md pitfall #27).
+        """
+        dues: MemberDues | None = (
+            await self.db.execute(
+                select(MemberDues)
+                .where(
+                    MemberDues.id == dues_id,
+                    MemberDues.organization_id == org_id,
+                )
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+        if dues is None:
+            return None
+        ledger = await self.db.scalars(
+            select(DuesPayment)
+            .where(
+                DuesPayment.member_dues_id == dues.id,
+                DuesPayment.organization_id == org_id,
+            )
+            .order_by(DuesPayment.received_at, DuesPayment.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        set_committed_value(dues, "payments", list(ledger))
+        return dues
+
     async def record_dues_payment(
         self,
         dues_id: str,
@@ -10163,26 +10708,8 @@ class FinanceService:
         meeting — cannot be deduplicated and is always appended, which is why
         the reference is the thing worth capturing.
         """
-        # Locked: amount_paid/status are recomputed from dues.payments below
-        # (_apply_payment_totals), not accumulated. Two concurrent payments
-        # against the same dues row would otherwise both read the ledger
-        # before either commits, both append their own row, and the second to
-        # flush would overwrite amount_paid with a total that excludes the
-        # first payment -- the ledger row itself would still exist, but the
-        # cached total silently drops it (CLAUDE.md Pitfall #27, same shape
-        # FIN-31 fixed for Budget). The lock serializes this exactly like
-        # approve_step/_mutate_budget already do.
-        result = await self.db.execute(
-            select(MemberDues)
-            .where(
-                MemberDues.id == dues_id,
-                MemberDues.organization_id == org_id,
-            )
-            .options(selectinload(MemberDues.payments))
-            .with_for_update()
-        )
-        dues: MemberDues | None = result.scalar_one_or_none()
-        if not dues:
+        dues = await self._lock_dues_with_ledger(dues_id, org_id)
+        if dues is None:
             raise ValueError("Member dues record not found")
 
         # SoD (FIN-4 / OPS-8): settling dues is a money movement, so the person
@@ -10213,6 +10740,18 @@ class FinanceService:
             dues.amount_due - (dues.amount_paid or Decimal("0")), Decimal("0")
         )
         reference = kwargs.get("transaction_reference")
+        if reference and any(
+            payment.transaction_reference == reference and payment.reversed_at
+            for payment in dues.payments
+        ):
+            # Neither a duplicate to ignore, since that payment no longer
+            # counts, nor one to credit: a late retry of it would bring back
+            # money the treasurer has just taken off.
+            raise ValueError(
+                "A payment with this reference was reversed on these dues. If "
+                "it has been paid again, record it with a different reference, "
+                'such as the same number followed by "paid again".'
+            )
         if reference and (
             any(payment.transaction_reference == reference for payment in dues.payments)
             # Paid in full already, so a confirmed overpayment wrote no ledger
@@ -10269,6 +10808,49 @@ class FinanceService:
             await self._record_dues_excess_as_donation(
                 dues, excess, kwargs.get("payment_method"), reference, recorded_by
             )
+
+        await self.db.flush()
+        await self.db.refresh(dues, ["updated_at"])
+        return dues
+
+    async def reverse_dues_payment(
+        self,
+        dues_id: str,
+        payment_id: str,
+        org_id: str,
+        *,
+        reversed_by: str,
+        reason: str,
+    ) -> MemberDues:
+        """Take a payment that did not stand back off a member's dues.
+
+        For a returned check or a refund (owner decision 2026-12-26). The
+        whole payment is reversed; one refunded in part is recorded again at
+        what was kept. The balance is owed again, or stays waived or exempt if
+        it was. A second reversal is refused, so a repeated press takes the
+        money off once. A donation recorded from an overpayment is a separate
+        record and is not touched.
+        """
+        reason = (reason or "").strip()
+        if not reason:
+            raise ValueError("Say why the payment is being reversed.")
+        dues = await self._lock_dues_with_ledger(dues_id, org_id)
+        if dues is None:
+            raise FinanceEntityNotFoundError("Member dues record not found")
+        # SoD (FIN-4 / OPS-8), as for recording a payment.
+        assert_different_person(
+            reversed_by, dues.user_id, action="reverse a payment on", record="dues"
+        )
+        payment = next((p for p in dues.payments if p.id == payment_id), None)
+        if payment is None:
+            raise FinanceEntityNotFoundError("Payment not found")
+        if payment.reversed_at is not None:
+            raise ValueError("This payment has already been reversed.")
+
+        payment.reversed_at = datetime.now(timezone.utc)
+        payment.reversed_by = reversed_by
+        payment.reversal_reason = reason
+        _apply_payment_totals(dues, await dues_cutoff(self.db, org_id))
 
         await self.db.flush()
         await self.db.refresh(dues, ["updated_at"])
@@ -10391,22 +10973,13 @@ class FinanceService:
         waived_by: str,
         reason: str,
     ) -> MemberDues:
-        # Locked like the payment path it races with, so two officers waiving
-        # together serialize and the second sees the first's waiver.
-        result = await self.db.execute(
-            select(MemberDues)
-            .where(
-                MemberDues.id == dues_id,
-                MemberDues.organization_id == org_id,
-            )
-            .with_for_update()
-        )
-        dues: MemberDues | None = result.scalar_one_or_none()
-        if not dues:
-            raise ValueError("Member dues record not found")
-        # SoD (FIN-4): a member must not waive their own dues.
-        assert_different_person(waived_by, dues.user_id, action="waive", record="dues")
+        dues = await self._dues_to_excuse(dues_id, org_id, waived_by, "waive")
 
+        if dues.status == DuesStatus.EXEMPT:
+            raise ValueError(
+                "These dues are exempt, so there is nothing to waive. "
+                "Remove the exemption first."
+            )
         # A repeat would replace who granted the waiver, when and why with the
         # second caller's; reversing it first (unwaive_dues) is the way to
         # re-record one.
@@ -10450,30 +11023,98 @@ class FinanceService:
         may contain sensitive personal information and must remain eligible for
         the application's privacy scrubbing guarantees.
         """
+        return await self._dues_owed_again(
+            dues_id,
+            org_id,
+            DuesStatus.WAIVED,
+            "These dues are not waived, so there is nothing to reverse.",
+        )
+
+    async def exempt_dues(
+        self,
+        dues_id: str,
+        org_id: str,
+        exempted_by: str,
+        reason: str,
+    ) -> MemberDues:
+        """Mark one member's dues exempt (owner decision 2026-12-23).
+
+        Who, when and why are kept in the ``waived_*`` columns: a record is
+        waived or exempt, never both, and the status says which.
+        """
+        dues = await self._dues_to_excuse(dues_id, org_id, exempted_by, "exempt")
+        if dues.status == DuesStatus.EXEMPT:
+            raise ValueError("These dues are already exempt.")
+        if dues.status == DuesStatus.WAIVED:
+            raise ValueError("These dues are waived. Reverse the waiver first.")
+        if dues.amount_paid >= dues.amount_due:
+            raise ValueError(
+                "These dues are paid in full, so there is nothing to exempt."
+            )
+
+        dues.status = DuesStatus.EXEMPT
+        dues.waived_by = exempted_by
+        dues.waived_at = datetime.now(timezone.utc)
+        dues.waive_reason = reason
+
+        await self.db.flush()
+        await self.db.refresh(dues, ["updated_at"])
+        return dues
+
+    async def unexempt_dues(self, dues_id: str, org_id: str) -> MemberDues:
+        """Remove an exemption: the dues are owed again, less what was paid.
+
+        The reason for the exemption is erased, for the privacy reason
+        ``unwaive_dues`` gives.
+        """
+        return await self._dues_owed_again(
+            dues_id,
+            org_id,
+            DuesStatus.EXEMPT,
+            "These dues are not exempt, so there is no exemption to remove.",
+        )
+
+    async def _dues_to_excuse(
+        self, dues_id: str, org_id: str, actor_id: str, action: str
+    ) -> MemberDues:
+        """The dues an officer is about to waive or exempt.
+
+        Locked like the payment path both race with, so two officers acting
+        together serialize and the second sees what the first did.
+        """
         result = await self.db.execute(
             select(MemberDues)
             .where(
                 MemberDues.id == dues_id,
                 MemberDues.organization_id == org_id,
             )
-            .options(selectinload(MemberDues.payments))
-            # Locked as the waive and the payment paths are: two reversals at
-            # once both passed the WAIVED check (app-review FIN6-7).
             .with_for_update()
             .execution_options(populate_existing=True)
         )
         dues: MemberDues | None = result.scalar_one_or_none()
         if not dues:
             raise ValueError("Member dues record not found")
+        # SoD (FIN-4): nobody excuses their own dues.
+        assert_different_person(actor_id, dues.user_id, action=action, record="dues")
+        return dues
 
-        if dues.status != DuesStatus.WAIVED:
-            raise ValueError(
-                "These dues are not waived, so there is nothing to reverse."
-            )
+    async def _dues_owed_again(
+        self, dues_id: str, org_id: str, expected: DuesStatus, refusal: str
+    ) -> MemberDues:
+        """Take dues out of WAIVED or EXEMPT, to what their ledger says."""
+        # Locked as the waive and the payment paths are: two reversals at once
+        # both passed the WAIVED check (app-review FIN6-7).
+        dues = await self._lock_dues_with_ledger(dues_id, org_id)
+        if dues is None:
+            raise ValueError("Member dues record not found")
+
+        if dues.status != expected:
+            raise ValueError(refusal)
 
         dues.waived_by = None
         dues.waived_at = None
         dues.waive_reason = None
+        dues.status = DuesStatus.PENDING
 
         # The ledger decides what the record becomes — PENDING when nothing was
         # ever paid, PARTIAL or PAID when something was. Nothing to guess.
@@ -10499,7 +11140,10 @@ class FinanceService:
         all_dues = list(result.scalars().all())
 
         cutoff = await dues_cutoff(self.db, org_id)
-        total_expected = sum((d.amount_due for d in all_dues), Decimal("0.00"))
+        total_expected = sum(
+            (expected_portion(d.amount_due, d.amount_paid, d.status) for d in all_dues),
+            Decimal("0.00"),
+        )
         total_collected = sum((d.amount_paid for d in all_dues), Decimal("0.00"))
         total_waived = sum(
             (waived_portion(d.amount_due, d.amount_paid, d.status) for d in all_dues),
@@ -10857,7 +11501,7 @@ class FinanceService:
         batch_size: int = 500,
         max_rows: int = QB_IMPORT_MAX_ROWS,
         include_exported: bool = False,
-        confirm_reimport: bool = False,
+        deleted_export_ids: Collection[str] = (),
     ) -> AsyncIterator[str]:
         """Prepare a bounded export and return its incremental CSV stream.
 
@@ -10873,8 +11517,11 @@ class FinanceService:
         again with the next export.
 
         Sending again payments whose file the Treasurer confirmed was imported
-        into QuickBooks is refused (``ReimportConfirmationRequired``) unless
-        ``confirm_reimport``: those are the ones a second import doubles.
+        into QuickBooks is refused (``ReimportConfirmationRequired``): those are
+        the ones a second import doubles. ``deleted_export_ids`` names the files
+        whose entries the Treasurer says were deleted there. It is the files and
+        not a yes, so one marked as imported after the question was asked is
+        still asked about.
         """
         pr_filters = [
             PurchaseRequest.organization_id == org_id,
@@ -10910,6 +11557,14 @@ class FinanceService:
             DuesPayment.received_at >= date_start,
             DuesPayment.received_at <= date_end,
         ]
+        # Reversals of dues payments QuickBooks had already received. One
+        # reversed before it was exported is in neither file.
+        dues_reversal_filters = [
+            DuesPayment.organization_id == org_id,
+            DuesPayment.qb_exported_at.is_not(None),
+            DuesPayment.reversed_at >= date_start,
+            DuesPayment.reversed_at <= date_end,
+        ]
         # Reversals of checks voided after QuickBooks received them. A check
         # voided before it was ever exported needs nothing: it is in neither
         # file, so the books never saw it.
@@ -10939,6 +11594,12 @@ class FinanceService:
                     ),
                 )
             )
+            dues_filters.append(
+                or_(
+                    DuesPayment.reversed_at.is_(None),
+                    DuesPayment.qb_exported_at.is_not(None),
+                )
+            )
         else:
             pr_filters.append(PurchaseRequest.qb_exported_at.is_(None))
             cr_filters.extend(
@@ -10949,7 +11610,13 @@ class FinanceService:
             )
             er_filters.append(ExpenseReport.qb_exported_at.is_(None))
             void_filters.append(CheckRequest.qb_void_exported_at.is_(None))
-            dues_filters.append(DuesPayment.qb_exported_at.is_(None))
+            dues_filters.extend(
+                [
+                    DuesPayment.reversed_at.is_(None),
+                    DuesPayment.qb_exported_at.is_(None),
+                ]
+            )
+            dues_reversal_filters.append(DuesPayment.qb_reversal_exported_at.is_(None))
             return_filters.append(AdvanceReturn.qb_exported_at.is_(None))
 
         pr_count = await self.db.scalar(
@@ -11027,21 +11694,33 @@ class FinanceService:
             if dues_setup["enabled"]
             else 0
         )
+        # Whatever the settings say now: QuickBooks already holds the payment
+        # each of these takes back.
+        dues_reversal_count = (
+            await self.db.scalar(
+                select(func.count())
+                .select_from(DuesPayment)
+                .where(*dues_reversal_filters)
+            )
+            or 0
+        )
         return_count = await self.db.scalar(
             select(func.count()).select_from(AdvanceReturn).where(*return_filters)
         )
-        if include_exported and not confirm_reimport:
-            reimported = await self._count_confirmed_imported(
+        if include_exported:
+            reimported, holding = await self._confirmed_imported(
                 pr_filters,
                 cr_filters,
                 er_filters,
                 void_filters,
                 dues_filters if dues_setup["enabled"] else None,
+                dues_reversal_filters,
                 return_filters,
                 org_id,
+                deleted_export_ids,
             )
             if reimported:
-                raise ReimportConfirmationRequired(reimported)
+                raise ReimportConfirmationRequired(reimported, holding)
         # Reports that account for a cash advance, and advances not yet given
         # the accounts they were exported to.
         settling_count = int(
@@ -11071,6 +11750,7 @@ class FinanceService:
             + int(line_count or 0)
             + int(void_count or 0)
             + int(dues_count or 0)
+            + int(dues_reversal_count or 0)
             + int(return_count or 0)
         )
         # Two rows per transaction (or expense line) plus the header, and one
@@ -11109,13 +11789,20 @@ class FinanceService:
         # reversed) against those, and needs no resolving.
         dues_accounts: dict[str, tuple[str, str]] = {}
         other_issues: list[str] = []
-        if dues_count:
+        if dues_count or dues_reversal_count:
+            sent_now = and_(*dues_reversal_filters)
+            if dues_setup["enabled"]:
+                sent_now = or_(and_(*dues_filters), sent_now)
             exported_schedules = set(
                 (
                     await self.db.execute(
                         select(MemberDues.dues_schedule_id)
                         .join(DuesPayment, DuesPayment.member_dues_id == MemberDues.id)
-                        .where(*dues_filters, MemberDues.organization_id == org_id)
+                        .where(
+                            sent_now,
+                            DuesPayment.qb_income_account.is_(None),
+                            MemberDues.organization_id == org_id,
+                        )
                         .distinct()
                     )
                 ).scalars()
@@ -11422,6 +12109,60 @@ class FinanceService:
                 for account, debit, credit, description in entry
             ]
 
+        def dues_payment_accounts(
+            payment: DuesPayment, schedule_id: str
+        ) -> tuple[str, str]:
+            """``(deposit, income)``: those it was first sent to, if it was."""
+            if payment.qb_deposit_account and payment.qb_income_account:
+                return payment.qb_deposit_account, payment.qb_income_account
+            return dues_accounts[schedule_id]
+
+        def dues_journal_number(payment: DuesPayment) -> str:
+            # A dues payment has no request number; its own id keeps the
+            # Journal No unique, and the prefix keeps it from ever matching a
+            # PR-, CR- or ER- number.
+            return f"DUES-{payment.id[:8]}"
+
+        async def dues_batch(
+            filters: list, order: Any, offset: int
+        ) -> list[tuple[DuesPayment, str, str, str]]:
+            """One batch as ``(payment, schedule id, schedule name, who)``."""
+            result = await self.db.execute(
+                select(
+                    DuesPayment,
+                    MemberDues.dues_schedule_id,
+                    DuesSchedule.name,
+                    User.first_name,
+                    User.last_name,
+                    User.preferred_name,
+                    User.username,
+                )
+                .join(MemberDues, MemberDues.id == DuesPayment.member_dues_id)
+                .join(DuesSchedule, DuesSchedule.id == MemberDues.dues_schedule_id)
+                .outerjoin(
+                    User,
+                    and_(User.id == MemberDues.user_id, User.organization_id == org_id),
+                )
+                .where(*filters, MemberDues.organization_id == org_id)
+                .order_by(order, DuesPayment.id)
+                .offset(offset)
+                .limit(batch_size)
+            )
+            batch = []
+            for payment, schedule_id, name, first, last, preferred, username in result:
+                member = (
+                    format_display_name(first, last, preferred) or username or "Member"
+                )
+                how = ", ".join(
+                    part
+                    for part in (payment.payment_method, payment.transaction_reference)
+                    if part
+                )
+                batch.append(
+                    (payment, schedule_id, name, f"{member} ({how})" if how else member)
+                )
+            return batch
+
         def payee(cr: CheckRequest) -> str:
             return (
                 f"{cr.payee_name} (check {cr.check_number})"
@@ -11436,7 +12177,8 @@ class FinanceService:
         sent_check_parts: dict[str, list[list[str]]] = {}
         sent_voids: list[str] = []
         sent_reimbursements: list[tuple[CheckRequest, list[list]]] = []
-        sent_dues: list[str] = []
+        sent_dues: dict[tuple[str, str], list[str]] = {}
+        sent_dues_reversals: list[str] = []
         sent_returns: list[str] = []
         # What each report's cash advance has left to cover, as its lines go
         # out; carried across batch boundaries, which can split a report.
@@ -11607,74 +12349,49 @@ class FinanceService:
                     yield csv_chunk(lines)
 
                 for offset in range(0, int(dues_count or 0), batch_size):
-                    dues_result = await self.db.execute(
-                        select(
-                            DuesPayment,
-                            MemberDues.dues_schedule_id,
-                            DuesSchedule.name,
-                            User.first_name,
-                            User.last_name,
-                            User.preferred_name,
-                            User.username,
-                        )
-                        .join(MemberDues, MemberDues.id == DuesPayment.member_dues_id)
-                        .join(
-                            DuesSchedule,
-                            DuesSchedule.id == MemberDues.dues_schedule_id,
-                        )
-                        .outerjoin(
-                            User,
-                            and_(
-                                User.id == MemberDues.user_id,
-                                User.organization_id == org_id,
-                            ),
-                        )
-                        .where(*dues_filters, MemberDues.organization_id == org_id)
-                        .order_by(DuesPayment.received_at, DuesPayment.id)
-                        .offset(offset)
-                        .limit(batch_size)
+                    records_out = await dues_batch(
+                        dues_filters, DuesPayment.received_at, offset
                     )
-                    dues_records = list(dues_result.all())
-                    if not dues_records:
+                    if not records_out:
                         break
                     lines = []
-                    for (
-                        payment,
-                        schedule_id,
-                        schedule_name,
-                        first,
-                        last,
-                        preferred,
-                        username,
-                    ) in dues_records:
-                        deposit, income = dues_accounts[schedule_id]
-                        member = (
-                            format_display_name(first, last, preferred)
-                            or username
-                            or "Member"
-                        )
-                        how = ", ".join(
-                            part
-                            for part in (
-                                payment.payment_method,
-                                payment.transaction_reference,
-                            )
-                            if part
-                        )
-                        # A dues payment has no request number; its own id
-                        # keeps the Journal No unique, and the prefix keeps it
-                        # from ever matching a PR-, CR- or ER- number.
+                    for payment, schedule_id, schedule_name, who in records_out:
+                        deposit, income = dues_payment_accounts(payment, schedule_id)
                         lines += journal_lines(
-                            f"DUES-{payment.id[:8]}",
+                            dues_journal_number(payment),
                             local_day(payment.received_at),
                             f"Dues: {schedule_name}",
                             deposit,
                             income,
                             payment.amount,
-                            f"{member} ({how})" if how else member,
+                            who,
                         )
-                        sent_dues.append(payment.id)
-                    delivered += len(dues_records)
+                        sent_dues.setdefault((deposit, income), []).append(payment.id)
+                    delivered += len(records_out)
+                    yield csv_chunk(lines)
+
+                # After the payments, so one received and reversed in the same
+                # period is posted before it is reversed.
+                for offset in range(0, int(dues_reversal_count or 0), batch_size):
+                    records_out = await dues_batch(
+                        dues_reversal_filters, DuesPayment.reversed_at, offset
+                    )
+                    if not records_out:
+                        break
+                    lines = []
+                    for payment, schedule_id, schedule_name, who in records_out:
+                        deposit, income = dues_payment_accounts(payment, schedule_id)
+                        lines += journal_lines(
+                            f"{dues_journal_number(payment)}{QB_VOID_SUFFIX}",
+                            local_day(payment.reversed_at),
+                            f"Dues reversed: {schedule_name}",
+                            income,
+                            deposit,
+                            payment.amount,
+                            f"{who}, reversed",
+                        )
+                        sent_dues_reversals.append(payment.id)
+                    delivered += len(records_out)
                     yield csv_chunk(lines)
 
                 for offset in range(0, int(return_count or 0), batch_size):
@@ -11782,8 +12499,10 @@ class FinanceService:
                     check_parts=sent_check_parts,
                     voids=sent_voids,
                     dues=sent_dues,
+                    dues_reversals=sent_dues_reversals,
                     returns=sent_returns,
                     reimbursements=sent_reimbursements,
+                    deleted_export_ids=deleted_export_ids,
                 )
                 log.status = "successful"
                 log.record_count = delivered
@@ -12076,12 +12795,39 @@ class FinanceService:
         reports: set[str],
         checks: dict[tuple[Optional[str], Optional[str]], list[str]],
         voids: list[str],
-        dues: Optional[list[str]] = None,
+        dues: Optional[dict[tuple[str, str], list[str]]] = None,
+        dues_reversals: Optional[list[str]] = None,
         returns: Optional[list[str]] = None,
         reimbursements: Optional[list[tuple[CheckRequest, list[list]]]] = None,
         check_parts: Optional[dict[str, list[list[str]]]] = None,
+        deleted_export_ids: Collection[str] = (),
     ) -> None:
-        """Mark what a completed export carried, and the accounts it used."""
+        """Mark what a completed export carried, and the accounts it used.
+
+        ``deleted_export_ids``: files whose entries the Treasurer said were
+        deleted in QuickBooks, so they no longer stand for what this one
+        carries.
+        """
+        await self._record_export_entries(
+            org_id,
+            log_id,
+            {
+                ExportEntryType.PURCHASE_REQUEST: purchases,
+                # A report a check paid is in the file as that check's entry.
+                ExportEntryType.EXPENSE_REPORT: reports,
+                ExportEntryType.CHECK_REQUEST: [
+                    *(check_id for ids in checks.values() for check_id in ids),
+                    *(cr.id for cr, _entry in reimbursements or []),
+                ],
+                ExportEntryType.CHECK_VOID: voids,
+                ExportEntryType.DUES_PAYMENT: [
+                    payment_id for ids in (dues or {}).values() for payment_id in ids
+                ],
+                ExportEntryType.DUES_REVERSAL: dues_reversals or [],
+                ExportEntryType.ADVANCE_RETURN: returns or [],
+            },
+            deleted_export_ids,
+        )
         stamp = {"qb_exported_at": stamped_at, "qb_export_log_id": log_id}
         if purchases:
             await self.db.execute(
@@ -12150,14 +12896,26 @@ class FinanceService:
                 )
                 .values(qb_void_exported_at=stamped_at, qb_void_export_log_id=log_id)
             )
-        if dues:
+        for (deposit, income), ids in (dues or {}).items():
             await self.db.execute(
                 update(DuesPayment)
                 .where(
                     DuesPayment.organization_id == org_id,
-                    DuesPayment.id.in_(dues),
+                    DuesPayment.id.in_(ids),
                 )
-                .values(**stamp)
+                .values(**stamp, qb_deposit_account=deposit, qb_income_account=income)
+            )
+        if dues_reversals:
+            await self.db.execute(
+                update(DuesPayment)
+                .where(
+                    DuesPayment.organization_id == org_id,
+                    DuesPayment.id.in_(dues_reversals),
+                )
+                .values(
+                    qb_reversal_exported_at=stamped_at,
+                    qb_reversal_export_log_id=log_id,
+                )
             )
         if returns:
             await self.db.execute(
@@ -12168,6 +12926,48 @@ class FinanceService:
                 )
                 .values(**stamp)
             )
+
+    async def _record_export_entries(
+        self,
+        org_id: str,
+        log_id: str,
+        entries: dict[ExportEntryType, Collection[str]],
+        deleted_export_ids: Collection[str],
+    ) -> None:
+        rows = []
+        for entry_type, ids in entries.items():
+            if not ids:
+                continue
+            if deleted_export_ids:
+                await self.db.execute(
+                    update(ExportEntry)
+                    .where(
+                        ExportEntry.organization_id == org_id,
+                        ExportEntry.entry_type == entry_type,
+                        ExportEntry.entry_id.in_(ids),
+                        ExportEntry.export_log_id.in_(deleted_export_ids),
+                    )
+                    .values(deleted_in_quickbooks=True)
+                    .execution_options(synchronize_session=False)
+                )
+            rows += [
+                {
+                    "organization_id": org_id,
+                    "export_log_id": log_id,
+                    "entry_type": entry_type,
+                    "entry_id": entry_id,
+                }
+                for entry_id in ids
+            ]
+        if rows:
+            await self.db.execute(insert(ExportEntry), rows)
+
+    @staticmethod
+    def _imported_logs(org_id: str) -> Select[str]:
+        """The exports the Treasurer confirmed were imported."""
+        return select(ExportLog.id).where(
+            ExportLog.organization_id == org_id, ExportLog.imported_at.is_not(None)
+        )
 
     async def list_export_logs(
         self, org_id: str, pagination: PaginationParams
@@ -12257,6 +13057,17 @@ class FinanceService:
         if log.imported_at is None:
             log.imported_at = datetime.now(timezone.utc)
             log.imported_by = user_id
+            # Imported again after its entries were deleted: it holds them once
+            # more.
+            await self.db.execute(
+                update(ExportEntry)
+                .where(
+                    ExportEntry.organization_id == org_id,
+                    ExportEntry.export_log_id == log_id,
+                )
+                .values(deleted_in_quickbooks=False)
+                .execution_options(synchronize_session=False)
+            )
             await self.db.flush()
         return log
 
@@ -12268,53 +13079,67 @@ class FinanceService:
         await self.db.flush()
         return log
 
-    async def _count_confirmed_imported(
+    async def _confirmed_imported(
         self,
         pr_filters: list,
         cr_filters: list,
         er_filters: list,
         void_filters: list,
         dues_filters: Optional[list],
+        dues_reversal_filters: list,
         return_filters: list,
         org_id: str,
-    ) -> int:
-        """How many of a resend's payments a confirmed-imported file carried.
+        deleted_export_ids: Collection[str],
+    ) -> tuple[int, list[str]]:
+        """How many of a resend's payments QuickBooks holds, and the files that
+        put them there.
 
-        An expense report counts once, as it is stamped whole. A voided
-        check's reversal counts by the export that carried the reversal.
+        Any file confirmed as imported they went out in, not only the newest,
+        less the ones whose entries were deleted in QuickBooks. An expense report
+        counts once, as it is sent whole. A reversal counts apart from the
+        payment it reverses.
         """
-        imported_logs = select(ExportLog.id).where(
-            ExportLog.organization_id == org_id, ExportLog.imported_at.is_not(None)
-        )
-        counts = [
-            select(func.count())
-            .select_from(PurchaseRequest)
-            .where(*pr_filters, PurchaseRequest.qb_export_log_id.in_(imported_logs)),
-            select(func.count())
-            .select_from(CheckRequest)
-            .where(*cr_filters, CheckRequest.qb_export_log_id.in_(imported_logs)),
-            select(func.count())
-            .select_from(ExpenseReport)
-            .where(*er_filters, ExpenseReport.qb_export_log_id.in_(imported_logs)),
-            select(func.count())
-            .select_from(CheckRequest)
-            .where(
-                *void_filters, CheckRequest.qb_void_export_log_id.in_(imported_logs)
-            ),
-            select(func.count())
-            .select_from(AdvanceReturn)
-            .where(*return_filters, AdvanceReturn.qb_export_log_id.in_(imported_logs)),
+        sent: list[tuple[ExportEntryType, Any, list]] = [
+            (ExportEntryType.PURCHASE_REQUEST, PurchaseRequest, pr_filters),
+            (ExportEntryType.CHECK_REQUEST, CheckRequest, cr_filters),
+            (ExportEntryType.EXPENSE_REPORT, ExpenseReport, er_filters),
+            (ExportEntryType.CHECK_VOID, CheckRequest, void_filters),
+            (ExportEntryType.ADVANCE_RETURN, AdvanceReturn, return_filters),
+            (ExportEntryType.DUES_REVERSAL, DuesPayment, dues_reversal_filters),
         ]
         if dues_filters is not None:
-            counts.append(
-                select(func.count())
-                .select_from(DuesPayment)
-                .where(*dues_filters, DuesPayment.qb_export_log_id.in_(imported_logs))
-            )
+            sent.append((ExportEntryType.DUES_PAYMENT, DuesPayment, dues_filters))
+        imported = self._imported_logs(org_id).where(
+            ExportLog.id.not_in(deleted_export_ids)
+        )
         total = 0
-        for statement in counts:
-            total += int(await self.db.scalar(statement) or 0)
-        return total
+        holding: set[str] = set()
+        for entry_type, model, filters in sent:
+            held = [
+                ExportEntry.organization_id == org_id,
+                ExportEntry.entry_type == entry_type,
+                ExportEntry.entry_id == model.id,
+                ExportEntry.deleted_in_quickbooks.is_(False),
+                ExportEntry.export_log_id.in_(imported),
+            ]
+            count = await self.db.scalar(
+                select(func.count())
+                .select_from(model)
+                .where(*filters, exists().where(*held))
+            )
+            if not count:
+                continue
+            total += int(count)
+            holding.update(
+                await self.db.scalars(
+                    select(ExportEntry.export_log_id)
+                    .distinct()
+                    .select_from(model)
+                    .join(ExportEntry, and_(*held))
+                    .where(*filters)
+                )
+            )
+        return total, sorted(holding)
 
     # ========================================
     # QuickBooks chart of accounts
@@ -12468,7 +13293,6 @@ class FinanceService:
             "pending_check_requests": pending_cr,
             "pending_reimbursement_requests": pending_rr,
             "dues_collection_rate": dues_summary.get("collection_rate", 0),
-            "recent_transactions": [],
         }
 
     # ========================================

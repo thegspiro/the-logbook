@@ -25,6 +25,7 @@ import type {
   Storefront,
 } from '../types';
 import { asArray } from '../../../utils/asArray';
+import { withRetryKey } from '../../../utils/retryKey';
 
 const api = createApiClient();
 
@@ -67,8 +68,12 @@ export const storefrontService = {
     return response.data;
   },
 
+  /** Sent again after a lost answer, the same checkout gets the order already placed. */
   async placeOrder(payload: PlaceOrderInput): Promise<StoreOrder> {
-    const response = await api.post<StoreOrder>('/store/orders', payload);
+    const url = '/store/orders';
+    const response = await withRetryKey(url, payload, (clientRequestId) =>
+      api.post<StoreOrder>(url, { ...payload, clientRequestId })
+    );
     return response.data;
   },
 
@@ -136,6 +141,11 @@ export const storefrontService = {
       },
     });
     return asArray(response.data);
+  },
+
+  async getProduct(productId: string): Promise<StoreProduct> {
+    const response = await api.get<StoreProduct>(`/store/products/${productId}`);
+    return response.data;
   },
 
   async createProduct(payload: StoreProductInput): Promise<StoreProduct> {
@@ -226,9 +236,10 @@ export const storefrontService = {
   async recordVendorOrder(
     windowId: string,
     payload: {
-      vendorName?: string | undefined;
-      vendorReference?: string | undefined;
-      expectedDeliveryDate?: string | undefined;
+      /** An explicit null empties the detail; one left out is kept. */
+      vendorName?: string | null | undefined;
+      vendorReference?: string | null | undefined;
+      expectedDeliveryDate?: string | null | undefined;
       advanceOrders: boolean;
       notifyMembers: boolean;
       message?: string | undefined;
@@ -427,10 +438,30 @@ export const storefrontService = {
     return response.data;
   },
 
-  /** Download the line-level order export as a CSV blob. */
-  async exportOrders(params?: { windowId?: string | undefined; status?: string | undefined }): Promise<Blob> {
+  /** The line-level order export as a CSV blob, for the order list's own filters. */
+  async exportOrders(params?: {
+    windowId?: string | undefined;
+    status?: string | undefined;
+    paymentStatus?: string | undefined;
+    paymentMethod?: string | undefined;
+    search?: string | undefined;
+    submittedWithinHours?: number | undefined;
+    openOnly?: boolean | undefined;
+    excludeCancelled?: boolean | undefined;
+    cancelledWithMoney?: boolean | undefined;
+  }): Promise<Blob> {
     const response = await api.get('/store/orders/export', {
-      params: { window_id: params?.windowId, status: params?.status },
+      params: {
+        window_id: params?.windowId,
+        status: params?.status,
+        payment_status: params?.paymentStatus,
+        payment_method: params?.paymentMethod,
+        search: params?.search,
+        submitted_within_hours: params?.submittedWithinHours,
+        open_only: params?.openOnly,
+        exclude_cancelled: params?.excludeCancelled,
+        cancelled_with_money: params?.cancelledWithMoney,
+      },
       responseType: 'blob',
     });
     return response.data as Blob;

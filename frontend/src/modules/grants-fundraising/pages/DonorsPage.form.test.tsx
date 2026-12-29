@@ -79,6 +79,19 @@ describe('DonorsPage form', () => {
     expect(mockCreateDonor).not.toHaveBeenCalled();
   });
 
+  it('drops the individual name refusals once the type no longer requires the names', async () => {
+    const user = await openAdd();
+    await user.click(screen.getByRole('button', { name: 'Save Donor' }));
+    await user.selectOptions(screen.getByLabelText(/^Donor Type/), 'business');
+
+    expect(screen.getByLabelText(/^Contact First Name/)).not.toHaveAccessibleDescription(
+      "Enter the donor's first name."
+    );
+    expect(screen.getByLabelText(/^Contact Last Name/)).not.toHaveAccessibleDescription("Enter the donor's last name.");
+    expect(screen.queryByText("Enter the donor's first name.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Enter the donor's last name.")).not.toBeInTheDocument();
+  });
+
   it('puts a refused email on its field, announced, with its limit', async () => {
     mockCreateDonor.mockRejectedValueOnce({
       response: { status: 422, data: { detail: [{ field: 'email', message: 'Value is too long.' }] } },

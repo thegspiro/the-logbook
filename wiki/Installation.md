@@ -143,6 +143,11 @@ For MySQL and Redis on the host, set `DB_HOST=127.0.0.1` and
 the template. Use the ports and credentials of the running services, not
 the template placeholders.
 
+The backend refuses to start on a name in `backend/.env` it does not know, so a
+mistyped setting is caught (_"Extra inputs are not permitted"_, naming it). The
+names only Docker Compose reads, and retired settings, are accepted and
+ignored.
+
 Open `http://localhost:3000`; Vite proxies `/api` to `http://localhost:3001`.
 For a different backend address, set `VITE_BACKEND_URL` in the shell that
 starts Vite. API docs are at

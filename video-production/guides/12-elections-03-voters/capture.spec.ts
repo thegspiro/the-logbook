@@ -14,6 +14,7 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { mockPastMeetings } from '../../lib/pastMeetings';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -960,6 +961,7 @@ async function mockElections(page: Page) {
   });
   // The routes below are registered later, so they win where they overlap.
   // The side navigation asks whether the Hours Board is switched on.
+  await mockPastMeetings(page, { pending: [], members: [], confirmed: [] });
   await page.route('**/api/v1/hours-board/status', (route) => json(route, { enabled: false }));
   await page.route(
     (url) => url.pathname === '/api/v1/elections' || url.pathname.startsWith('/api/v1/elections/'),
@@ -1202,7 +1204,7 @@ test('capture 12-elections-03-voters', async ({ page }) => {
       await expect(tile('Voter Overrides')).toContainText('0');
       await expect(tile('Already Voted')).toContainText('0');
       await page.waitForTimeout(1200);
-      await centre(page, main.getByText('4 member(s)', { exact: true }));
+      await centre(page, main.getByText('4 members', { exact: true }));
     });
 
     await shot('colors', async () => {
@@ -1459,9 +1461,9 @@ test('capture 12-elections-03-voters', async ({ page }) => {
       await expect
         .poll(() => state.sends)
         .toEqual([{ message: MESSAGE, include_ballot_link: true, send_eligibility_summary: true }]);
-      await expect(toast('Ballots sent to 9 voter(s), 2 skipped (see banner below)')).toBeVisible({ timeout: 15_000 });
+      await expect(toast('Ballots sent to 9 voters, 2 skipped (see banner below)')).toBeVisible({ timeout: 15_000 });
       await modal.waitFor({ state: 'detached' });
-      const banner = main.getByText('2 member(s) skipped when sending ballots');
+      const banner = main.getByText('2 members skipped when sending ballots');
       await banner.waitFor();
       await expect(main.getByText(HONORARY).first()).toBeVisible();
       await expect(main.getByText(OFF_ROLL).first()).toBeVisible();

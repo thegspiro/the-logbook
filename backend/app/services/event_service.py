@@ -136,11 +136,14 @@ from app.services.suspension_policy import (
     load_suspension_policy,
     may_attend_events,
 )
+from app.utils.counted import counted
+from app.utils.csv_reading import surplus_values_problem
 from app.utils.event_attachments import validate_attachments_for_org
 from app.utils.event_queries import published_event_clause
 from app.utils.hours import split_minutes_by_percentage, sum_minutes_to_quarter
 from app.utils.membership import member_holds_tier
 from app.utils.model_updates import apply_updates, reject_null_for_required
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_scoping import is_in_org
 from app.utils.org_timezone import (
     format_in_org_timezone,
@@ -288,7 +291,7 @@ CANCELLED_SHEET_REASON = "The outreach event this covered was cancelled."
 DELETED_SHEET_REASON = "The outreach event this covered was deleted."
 
 OUTSIDE_AUDIENCE_RSVP = (
-    "Only the members this private meeting is for can say they are coming. "
+    "Only the members this private meeting is for can answer its RSVP. "
     "Add yourself to its audience first."
 )
 AUDIENCE_CHANGE_REFUSAL = (
@@ -409,6 +412,34 @@ def rsvp_seats_sql() -> Any:
     )
 
 
+async def _seats_free(db: AsyncSession, event: Any, besides: str) -> int:
+    """Seats left at an event with a limit, not counting ``besides``'s own. The
+    caller holds the event's row lock."""
+    # A locking read, as every count that decides a seat (pitfall #27), and
+    # without a flush first, which would count this member's own row.
+    with db.no_autoflush:
+        occupied = await db.scalar(
+            select(func.coalesce(func.sum(rsvp_seats_sql()), 0))
+            .where(EventRSVP.event_id == str(event.id))
+            .where(EventRSVP.status == RSVPStatus.GOING)
+            .where(EventRSVP.user_id != besides)
+            .where(rsvp_holds_seat(locking=True))
+            .with_for_update()
+        )
+    return int(event.max_attendees) - int(occupied or 0)
+
+
+async def answer_for_a_new_place(
+    db: AsyncSession, event: Any, user_id: str
+) -> RSVPStatus:
+    """What to answer for a member an officer puts on an event's list: Going,
+    or the waitlist when it is full. The caller holds the event's row lock and
+    has saved any seat given up for them."""
+    if event.max_attendees and await _seats_free(db, event, user_id) < 1:
+        return RSVPStatus.WAITLISTED
+    return RSVPStatus.GOING
+
+
 async def mark_present(
     db: AsyncSession,
     event: Any,
@@ -437,18 +468,7 @@ async def mark_present(
         rsvp.guests_before_check_in = rsvp.guest_count or 0
     if not event.max_attendees:
         return
-    # A locking read, as every count that decides a seat (pitfall #27), and
-    # without a flush first, which would count this member's own row.
-    with db.no_autoflush:
-        occupied = await db.scalar(
-            select(func.coalesce(func.sum(rsvp_seats_sql()), 0))
-            .where(EventRSVP.event_id == str(event.id))
-            .where(EventRSVP.status == RSVPStatus.GOING)
-            .where(EventRSVP.user_id != str(rsvp.user_id))
-            .where(rsvp_holds_seat(locking=True))
-            .with_for_update()
-        )
-    room = event.max_attendees - int(occupied or 0)
+    room = await _seats_free(db, event, str(rsvp.user_id))
     if room < 1 + (rsvp.guest_count or 0):
         rsvp.guest_count = 0
     rsvp.present_without_seat = room < 1
@@ -566,7 +586,9 @@ class SeriesPhaseGateWarning(Exception):
     """
 
     def __init__(self, occurrences: List[Dict[str, Any]]):
-        super().__init__(f"{len(occurrences)} series session(s) ahead of phase")
+        super().__init__(
+            f"{counted(len(occurrences), 'series session')} ahead of phase"
+        )
         self.occurrences = occurrences
 
 
@@ -1396,6 +1418,7 @@ class EventService:
             limit=500,
         )
         candidates = [item for item in items if not item["user_attended"]]
+        candidates = await self._in_audience(candidates, user_id)
         if not candidates:
             return []
 
@@ -1440,6 +1463,41 @@ class EventService:
                 counts_toward.get(str(item["event"].id), set()),
                 waivers,
             )
+        ]
+
+    async def _in_audience(
+        self, items: List[Dict[str, Any]], user_id: UUID | str
+    ) -> List[Dict[str, Any]]:
+        """The items whose event expects ``user_id``: every unrestricted one,
+        and a restricted one only when they are in its audience.
+
+        A restricted mandatory meeting counts only against its audience (owner
+        decision, 2026-12-19). An events manager outside it can open it, so
+        the list read for them carries it, but they were never asked to come.
+        """
+        restricted = [
+            str(item["event"].id) for item in items if item["event"].is_restricted
+        ]
+        if not restricted:
+            return items
+        invited = set(
+            (
+                await self.db.execute(
+                    select(Event.id)
+                    .where(
+                        Event.id.in_(restricted),
+                        audience_clause(Event, str(user_id)),
+                    )
+                    .execution_options(**{INCLUDE_RESTRICTED: True})
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return [
+            item
+            for item in items
+            if not item["event"].is_restricted or str(item["event"].id) in invited
         ]
 
     async def _excused_event_ids(
@@ -1758,6 +1816,9 @@ class EventService:
         its list then rolls back the events before it too. That caller commits
         and then calls :meth:`complete_deferred_writes`.
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         self.last_training_plans = []
         # The room booking lock comes before this event's row lock, on every
         # update: the overlap check below takes it whenever the event has a
@@ -1998,6 +2059,11 @@ class EventService:
         await EventAudienceService(self.db).validate(audience, organization_id)
         if "attendance_mode" in update_data and update_data["attendance_mode"] is None:
             raise ValueError("attendance_mode cannot be cleared")
+        if (
+            "minutes_publish_target" in update_data
+            and update_data["minutes_publish_target"] is None
+        ):
+            raise ValueError("minutes_publish_target cannot be cleared")
         restricting = (
             [
                 event
@@ -2034,6 +2100,13 @@ class EventService:
         so a list equal to the one stored is not a change."""
         if "is_restricted" in update_data and any(
             bool(update_data["is_restricted"]) != bool(e.is_restricted) for e in events
+        ):
+            raise ValueError(AUDIENCE_CHANGE_REFUSAL)
+        # Where the minutes publish decides who outside the audience reads
+        # them, so it is the audience's to change too.
+        if "minutes_publish_target" in update_data and any(
+            update_data["minutes_publish_target"] != e.minutes_publish_target
+            for e in events
         ):
             raise ValueError(AUDIENCE_CHANGE_REFUSAL)
         if not audience:
@@ -2352,6 +2425,9 @@ class EventService:
 
         Returns the count of updated events.
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         self.last_training_plans = []
         # Fetch the anchor event
         result = await self.db.execute(
@@ -2722,6 +2798,9 @@ class EventService:
         ``actor_id`` is the officer acting, named on the waiver requests the
         change closes (``_void_waiver_requests``); omitted on automated paths.
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         if defer_commit and send_notifications:
             raise ValueError("A deferred cancellation cannot send notifications")
         self.cancellation_told = []
@@ -2863,6 +2942,9 @@ class EventService:
         (a double tap, a retried request) and returns the event unchanged
         without a second round of notices (CLAUDE.md pitfall #36).
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         now = datetime.now(dt_timezone.utc)
         new_start = self._as_utc(new_start) or new_start
         new_end = self._as_utc(new_end) or new_end
@@ -3505,6 +3587,9 @@ class EventService:
         ``actor_id`` is the officer acting, named on the waiver requests the
         change closes (``_void_waiver_requests``); omitted on automated paths.
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         # Build query for all events in the series (parent + children)
         conditions = [
             Event.organization_id == str(organization_id),
@@ -3905,6 +3990,7 @@ class EventService:
             is_restricted=source_event.is_restricted,
             attendance_mode=source_event.attendance_mode,
             virtual_meeting_url=source_event.virtual_meeting_url,
+            minutes_publish_target=source_event.minutes_publish_target,
             # Explicitly NOT copying: RSVPs, cancellation state, actual times, recurrence
         )
 
@@ -4035,6 +4121,9 @@ class EventService:
         ``actor_id`` is the officer acting, named on the waiver requests the
         change closes (``_void_waiver_requests``); omitted on automated paths.
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         result = await self.db.execute(
             select(Event)
             .where(Event.id == str(event_id))
@@ -4270,6 +4359,9 @@ class EventService:
         ``actor_id`` is the officer acting, named on the waiver requests the
         change closes (``_void_waiver_requests``); omitted on automated paths.
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         series = await self._lock_series(parent_event_id, organization_id)
         if not series:
             return 0
@@ -4626,6 +4718,17 @@ class EventService:
         if event.is_draft:
             return None, "Cannot RSVP to an unpublished event"
 
+        # Only the audience answers a private meeting's RSVP, whatever the
+        # answer. An events manager sees the meeting without being in it: a
+        # Going from them would read as a seat nobody counts (rsvp_holds_seat),
+        # and a Not Going or Maybe as a reply from someone who was never
+        # asked, counted in the totals beside the audience's. Read with
+        # locking reads under the event lock, the way the seat count reads
+        # it, so the two agree.
+        audience = await EventAudienceService(self.db).member_ids(event, locking=True)
+        if audience is not None and str(user_id) not in audience:
+            return None, OUTSIDE_AUDIENCE_RSVP
+
         # A suspended member may still say they are not coming; anything that
         # holds or asks for a place waits on the department's switch.
         rsvp_status = getattr(rsvp_data.status, "value", rsvp_data.status)
@@ -4637,16 +4740,6 @@ class EventService:
                 and not await may_attend_events(self.db, member)
             ):
                 return None, SUSPENDED_FROM_EVENTS
-            # Only the audience holds seats on a private meeting
-            # (rsvp_holds_seat). An events manager sees the meeting without
-            # being in it, and a Going answer from them would read as a seat
-            # nobody counts. Read with locking reads under the event lock,
-            # the way the seat count reads it, so the two agree.
-            audience = await EventAudienceService(self.db).member_ids(
-                event, locking=True
-            )
-            if audience is not None and str(user_id) not in audience:
-                return None, OUTSIDE_AUDIENCE_RSVP
 
         rsvp_data = self._without_unasked_needs(event, rsvp_data)
 
@@ -6561,6 +6654,9 @@ class EventService:
 
         Returns an error string on failure, or None on success.
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         # Verify event exists and belongs to organization
         event_result = await self.db.execute(
             select(Event)
@@ -7074,6 +7170,9 @@ class EventService:
         ``require_training`` refuses, under the lock, an event that is no
         longer a Training event — for a caller that asked to credit training.
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         outcome = FinalizeOutcome()
         self.last_finalize_outcome = outcome
 
@@ -9029,6 +9128,8 @@ class EventService:
         """
         if "attendance_mode" in data and data["attendance_mode"] is None:
             raise ValueError("attendance_mode cannot be cleared")
+        if "minutes_publish_target" in data and data["minutes_publish_target"] is None:
+            raise ValueError("minutes_publish_target cannot be cleared")
 
         def resulting(field: str, default: Any = None) -> Any:
             if field in data:
@@ -9053,6 +9154,35 @@ class EventService:
         if link != resulting("virtual_meeting_url"):
             data["virtual_meeting_url"] = link
 
+    @staticmethod
+    def _settle_template_event_settings(
+        data: Dict[str, Any], current: Optional[EventTemplate] = None
+    ) -> None:
+        """Settle, in ``data``, the settings that depend on another one.
+
+        Member types are kept only while the template is mandatory and the
+        pipeline follow-up only while guests can sign in, as the event form
+        keeps them, so a setting nothing shows cannot come back later. A blank
+        category and an empty list are stored as NULL.
+        """
+
+        def resulting(field: str) -> bool:
+            if field in data:
+                return bool(data[field])
+            return bool(current is not None and getattr(current, field))
+
+        for field in ("mandatory_membership_types", "allowed_rsvp_statuses"):
+            if field in data:
+                data[field] = list(dict.fromkeys(data[field] or [])) or None
+        if "custom_category" in data:
+            data["custom_category"] = (data["custom_category"] or "").strip() or None
+        if not resulting("is_mandatory"):
+            data["mandatory_membership_types"] = None
+        if not resulting("allow_guest_check_in"):
+            # A null stays null, for apply_updates to refuse.
+            if data.get("guest_check_in_creates_prospect", False) is not None:
+                data["guest_check_in_creates_prospect"] = False
+
     async def create_template(
         self,
         template_data: Dict[str, Any],
@@ -9066,6 +9196,7 @@ class EventService:
         await self._settle_template_training(template_data, organization_id)
         await self._settle_template_staffing(template_data, organization_id)
         await self._settle_template_audience(template_data, organization_id)
+        self._settle_template_event_settings(template_data)
         template = EventTemplate(
             organization_id=str(organization_id),
             created_by=str(created_by),
@@ -9179,6 +9310,7 @@ class EventService:
             update_data, organization_id, current_type=template.event_type
         )
         await self._settle_template_audience(update_data, organization_id, template)
+        self._settle_template_event_settings(update_data, template)
 
         apply_updates(template, update_data)
 
@@ -9913,10 +10045,14 @@ class EventService:
         reader = csv.DictReader(io.StringIO(text))
         rows: List[Dict[str, str]] = []
         for raw_row in reader:
+            # DictReader files the values past the last column under None.
+            problem = surplus_values_problem(
+                f"Line {reader.line_num}", raw_row.pop(None, None) or [], 0
+            )
+            if problem:
+                raise ValueError(problem)
             normalized: Dict[str, str] = {}
             for key, value in raw_row.items():
-                if key is None:
-                    continue
                 norm_key = key.strip().lower().replace(" ", "_")
                 normalized[norm_key] = (value or "").strip()
             rows.append(normalized)
@@ -10485,7 +10621,9 @@ class EventService:
                 e,
             )
 
-        summary = f"{label} notification sent to " f"{delivered_count} recipient(s)"
+        summary = (
+            f"{label} notification sent to " f"{counted(delivered_count, 'recipient')}"
+        )
 
         return delivered_count, summary
 

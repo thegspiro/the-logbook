@@ -319,7 +319,9 @@ export const EvaluationForm: React.FC<EvaluationFormProps> = ({
               : undefined
           }
         >
-          <legend className={`font-medium ${notAsked ? 'text-theme-text-secondary px-1' : 'text-theme-text-primary'}`}>
+          <legend
+            className={`font-medium ${notAsked ? 'legend-inside text-theme-text-secondary' : 'text-theme-text-primary'}`}
+          >
             {item.label}
             {notAsked && (
               <span className="badge bg-theme-surface text-theme-text-secondary ml-2 align-middle">

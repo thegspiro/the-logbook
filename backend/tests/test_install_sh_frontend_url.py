@@ -36,6 +36,8 @@ _HELPERS = (
     "url_origin",
     "env_value",
     "reconcile_allowed_origins",
+    "keep_old_env",
+    "replace_env_value",
 )
 
 
@@ -245,6 +247,7 @@ class TestSetupEnvironment:
     def test_kept_env_public_value_is_never_rewritten(self, tmp_path):
         original = (
             "FRONTEND_URL=https://mine.org\nSECURITY_REQUIRE_TLS=false\n"
+            "ALLOWED_ORIGINS=https://mine.org\n"
             "COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml\n"
         )
         (tmp_path / ".env").write_text(original)

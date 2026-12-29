@@ -63,6 +63,8 @@ vi.mock('../services/api', () => ({
     rejectAttendancePetition: vi.fn(),
     createTemplate: vi.fn(),
     getStaffing: vi.fn(),
+    // Read only for an event with one of the department's own categories.
+    getVisibleEventTypesWithCategories: vi.fn().mockRejectedValue(new Error('unavailable')),
     uploadAttachment: vi.fn(),
     getAttachments: vi.fn(),
   },
@@ -640,6 +642,32 @@ describe('EventDetailPage', () => {
       await waitFor(() => {
         expect(screen.getByRole('button', { name: /update rsvp/i })).toBeInTheDocument();
       });
+    });
+  });
+
+  // Only a private meeting's audience answers its RSVP. An events manager who
+  // sees it from outside is refused every answer, so the page asks for none.
+  describe('a private meeting seen from outside its audience', () => {
+    it('offers no RSVP and says who answers it', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        is_restricted: true,
+        user_outside_audience: true,
+      });
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByText('Only the members this meeting is for answer its RSVP.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /rsvp now/i })).not.toBeInTheDocument();
+    });
+
+    it('keeps the RSVP for the audience', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({ ...mockEvent, is_restricted: true });
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByRole('button', { name: /rsvp now/i })).toBeInTheDocument();
+      expect(screen.queryByText('Only the members this meeting is for answer its RSVP.')).not.toBeInTheDocument();
     });
   });
 
@@ -1990,6 +2018,36 @@ describe('EventDetailPage', () => {
       expect(savedTemplate()).toEqual(expect.objectContaining({ default_duration_minutes: 120 }));
       expect(savedTemplate()).not.toHaveProperty('staffing_roles');
       expect(eventService.getStaffing).not.toHaveBeenCalled();
+    });
+
+    it("saves the event's category, member types, answers and guest sign-in", async () => {
+      const settings = {
+        custom_category: 'open_house',
+        is_mandatory: true,
+        mandatory_membership_types: ['senior'],
+        allowed_rsvp_statuses: ['going' as const, 'maybe' as const],
+        allow_guest_check_in: true,
+        guest_check_in_creates_prospect: true,
+      };
+      vi.mocked(eventService.getEvent).mockResolvedValue({ ...openHouse, ...settings });
+      await saveAsTemplate('Open House');
+
+      await waitFor(() => expect(eventService.createTemplate).toHaveBeenCalledTimes(1));
+      expect(savedTemplate()).toEqual(expect.objectContaining(settings));
+    });
+
+    it('says what a template does not keep, and only that', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Open House'));
+      await user.click(screen.getByRole('button', { name: /more/i }));
+      await user.click(screen.getByRole('button', { name: 'Save as Template' }));
+
+      expect(
+        await screen.findByText(
+          'Not kept in a template: the date, the RSVP deadline, the organizers, members invited or left out by name, and attached files. Set those on each event you create from it.'
+        )
+      ).toBeInTheDocument();
     });
   });
 

@@ -46,15 +46,18 @@ from app.models.reimbursement_request import (
     ReimbursementRequest,
     ReimbursementRequestDocument,
     ReimbursementRequestPayout,
+    ReimbursementRequestRepayment,
     ReimbursementRequestStatus,
     ReimbursementRequestType,
 )
+from app.models.training import TrainingCourse
 from app.models.user import Organization, User
 from app.schemas.reimbursement_request import (
     CompletionClaim,
     CompletionDeadlineExtension,
     ReimbursementTypeCreate,
     ReimbursementTypeUpdate,
+    RepaymentRecord,
 )
 from app.services.finance_approver_matching import ApproverDirectory
 from app.services.finance_budget_access import assert_may_charge
@@ -67,6 +70,10 @@ from app.services.reimbursement_request_budget import (
     check_line,
     release_hold,
     settle_line,
+)
+from app.services.reimbursement_request_commitment import (
+    accept_commitment,
+    check_commitment_question,
 )
 from app.services.reimbursement_request_completion import (
     awaiting_verification,
@@ -97,6 +104,7 @@ from app.services.reimbursement_request_payouts import (
     pays_vendor,
     set_out_payouts,
 )
+from app.services.reimbursement_request_repayment import record_repayment
 from app.services.suspension_policy import is_suspended
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
@@ -237,6 +245,7 @@ class ReimbursementRequestService:
             .options(
                 selectinload(ReimbursementRequestType.budget_category),
                 selectinload(ReimbursementRequestType.approval_chain),
+                selectinload(ReimbursementRequestType.training_course),
             )
             .where(ReimbursementRequestType.organization_id == org_id)
             .order_by(ReimbursementRequestType.name, ReimbursementRequestType.id)
@@ -264,6 +273,7 @@ class ReimbursementRequestService:
             .options(
                 selectinload(ReimbursementRequestType.budget_category),
                 selectinload(ReimbursementRequestType.approval_chain),
+                selectinload(ReimbursementRequestType.training_course),
             )
             .where(
                 ReimbursementRequestType.id == type_id,
@@ -277,7 +287,12 @@ class ReimbursementRequestService:
         ).scalar_one_or_none()
         return found
 
-    async def _validate_type_refs(self, org_id: str, data: dict) -> None:
+    async def _validate_type_refs(
+        self,
+        org_id: str,
+        data: dict,
+        current: Optional[ReimbursementRequestType] = None,
+    ) -> None:
         """A category and a chain the type names must be the department's
         own (CLAUDE.md pitfall #14c), and the chain one for reimbursement
         requests."""
@@ -304,6 +319,23 @@ class ReimbursementRequestService:
             if applies_to != ENTITY:
                 raise ValueError(
                     "Choose an approval chain set up for reimbursement requests"
+                )
+        course_id = data.get("training_course_id")
+        # A course turned off after the type named it stays named (and starts
+        # nothing) until someone changes it, so saving other fields still works.
+        unchanged = current is not None and course_id == current.training_course_id
+        if course_id and not unchanged:
+            active = await self.db.scalar(
+                select(TrainingCourse.active).where(
+                    TrainingCourse.id == course_id,
+                    TrainingCourse.organization_id == org_id,
+                )
+            )
+            if active is None:
+                raise ValueError("Training course not found")
+            if not active:
+                raise ValueError(
+                    "That training course is turned off; choose an active one"
                 )
 
     async def _name_taken(
@@ -339,6 +371,12 @@ class ReimbursementRequestService:
             data["payout_stages"] = [
                 stage.model_dump(mode="json") for stage in (payload.payout_stages or [])
             ]
+        if "service_commitment" in data:
+            data["service_commitment"] = (
+                payload.service_commitment.model_dump(mode="json")
+                if payload.service_commitment
+                else None
+            )
         return data
 
     async def create_type(
@@ -349,6 +387,9 @@ class ReimbursementRequestService:
         await self._validate_type_refs(org_id, data)
         if await self._name_taken(org_id, payload.name):
             raise ValueError("A request type with this name already exists")
+        check_commitment_question(
+            data.get("service_commitment"), data.get("completion_questions") or []
+        )
         request_type = ReimbursementRequestType(
             organization_id=org_id,
             created_by=created_by,
@@ -382,7 +423,13 @@ class ReimbursementRequestService:
                 )
         if data.get("name") and await self._name_taken(org_id, data["name"], type_id):
             raise ValueError("A request type with this name already exists")
-        await self._validate_type_refs(org_id, data)
+        await self._validate_type_refs(org_id, data, request_type)
+        # Either half may change alone: the commitment, or the question it
+        # counts from.
+        check_commitment_question(
+            data.get("service_commitment", request_type.service_commitment),
+            data.get("completion_questions", request_type.completion_questions) or [],
+        )
         apply_updates(request_type, data, skip={"organization_id", "id"})
         await self.db.flush()
         updated = await self.get_type(type_id, org_id)
@@ -419,13 +466,17 @@ class ReimbursementRequestService:
         return (
             select(ReimbursementRequest)
             .options(
-                selectinload(ReimbursementRequest.request_type),
+                selectinload(ReimbursementRequest.request_type).selectinload(
+                    ReimbursementRequestType.training_course
+                ),
                 selectinload(ReimbursementRequest.fiscal_year),
                 selectinload(ReimbursementRequest.requester),
+                selectinload(ReimbursementRequest.training_record),
                 selectinload(ReimbursementRequest.attachments).selectinload(
                     ReimbursementRequestDocument.document
                 ),
                 selectinload(ReimbursementRequest.payouts),
+                selectinload(ReimbursementRequest.repayments),
             )
             .where(ReimbursementRequest.organization_id == org_id)
         )
@@ -741,7 +792,13 @@ class ReimbursementRequestService:
         )
 
     async def submit_request(
-        self, request_id: str, org_id: str, *, requester_scope: Optional[str]
+        self,
+        request_id: str,
+        org_id: str,
+        *,
+        requester_scope: Optional[str],
+        submitted_by: str,
+        accepted_commitment: Optional[str] = None,
     ) -> ReimbursementRequest:
         # Read unlocked to learn the type, then lock the type before the
         # request: every submission of this type queues on the type's row,
@@ -804,6 +861,13 @@ class ReimbursementRequestService:
         )
         await self.finance._assert_budget_open_for_new_charges(
             org_id, [request.budget_id]
+        )
+        # Last of the checks, so nothing is stamped on a refused submit.
+        accept_commitment(
+            request,
+            request_type,
+            submitted_by=submitted_by,
+            accepted_text=accepted_commitment,
         )
         request.gate_warnings = [r.as_dict() for r in results]
         request.submitted_at = datetime.now(timezone.utc)
@@ -1036,6 +1100,62 @@ class ReimbursementRequestService:
         return await self._reloaded(request_id, org_id)
 
     # ========================================
+    # Repayments
+    # ========================================
+
+    async def record_repayment(
+        self,
+        request_id: str,
+        org_id: str,
+        recorder_id: str,
+        payload: RepaymentRecord,
+    ) -> ReimbursementRequest:
+        """Record money a member who left early paid back, or waive the
+        rest with a reason. ``payload.expected_outstanding`` must match what
+        is owed now, so a second tap, or a page opened before someone else
+        recorded a payment, is refused rather than counted twice."""
+        request = await self.get_request(request_id, org_id, for_update=True)
+        if request is None:
+            raise FinanceEntityNotFoundError("Reimbursement request not found")
+        # The eager load is a snapshot read, which can predate a repayment
+        # committed while this waited for the lock (pitfall #27).
+        current = list(
+            (
+                await self.db.scalars(
+                    select(ReimbursementRequestRepayment)
+                    .where(
+                        ReimbursementRequestRepayment.request_id == request.id,
+                        ReimbursementRequestRepayment.organization_id == org_id,
+                    )
+                    .order_by(ReimbursementRequestRepayment.created_at)
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+            ).all()
+        )
+        set_committed_value(request, "repayments", current)
+        if payload.received_on and payload.received_on > await self.today_for(org_id):
+            raise ValueError("A repayment cannot be dated after today")
+        record_repayment(
+            request,
+            kind=payload.kind,
+            amount=payload.amount,
+            received_on=payload.received_on,
+            method=payload.method,
+            reference=payload.reference,
+            note=payload.note,
+            expected_outstanding=payload.expected_outstanding,
+            recorded_by=recorder_id,
+        )
+        await self.db.flush()
+        logger.info(
+            "Repayment ({}) recorded on reimbursement request {}",
+            payload.kind,
+            request.id,
+        )
+        return await self._reloaded(request_id, org_id)
+
+    # ========================================
     # Payouts
     # ========================================
 
@@ -1220,7 +1340,10 @@ class ReimbursementRequestService:
     ) -> list[ReimbursementRequest]:
         """The member's other requests in the same budget year, every type,
         drafts aside: what a reviewer would otherwise go looking for (owner
-        decision, 2026-12-16)."""
+        decision, 2026-12-16). A draft cancelled before it was submitted is
+        left out with the drafts: its approvers cannot open it
+        (``_readable_request``), so listing it would show its title and
+        amount to someone not allowed to read it."""
         rows = await self.db.execute(
             select(ReimbursementRequest)
             .options(selectinload(ReimbursementRequest.request_type))
@@ -1229,7 +1352,7 @@ class ReimbursementRequestService:
                 ReimbursementRequest.requested_by == request.requested_by,
                 ReimbursementRequest.fiscal_year_id == request.fiscal_year_id,
                 ReimbursementRequest.id != request.id,
-                ReimbursementRequest.status != ReimbursementRequestStatus.DRAFT,
+                ReimbursementRequest.submitted_at.is_not(None),
             )
             .order_by(ReimbursementRequest.created_at.desc(), ReimbursementRequest.id)
         )

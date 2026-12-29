@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
+import { mockHubFigures } from '../../lib/adminHub';
 import { SCALE, SCREEN, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
 import {
   ATTEMPT_ID,
@@ -46,6 +47,7 @@ test('capture 8bx-awaiting-review', async ({ page }) => {
   const b = bench('pending');
   await prepare(page);
   await signIn(page, { permissions: MEMBER_PERMISSIONS });
+  await mockHubFigures(page, 'training');
   await serve(page, b, TEST_USER.permissions);
   await page.goto('/training/knowledge-tests');
 

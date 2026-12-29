@@ -109,8 +109,8 @@ def validate_migrations(versions_dir: Path) -> Tuple[bool, List[str], List[str]]
         Tuple of (is_valid, error messages, warning messages).
 
         Warnings are returned rather than only printed so ``--strict``
-        can fail on them; a forked chain is reported as a warning
-        because it is legal mid-merge, and fatal by the time it lands.
+        can fail on them. No check reports one today; a forked chain is
+        an error with or without the flag.
     """
     errors = []
     warnings = []
@@ -273,9 +273,8 @@ def main():
         "--strict",
         action="store_true",
         help=(
-            "Fail on warnings too. A forked chain is the only warning this "
-            "script reports, and it is what breaks `alembic upgrade head` "
-            "for everyone once the second branch merges — so CI runs strict."
+            "Fail on warnings too. Every check today reports an error, which "
+            "fails with or without this flag."
         ),
     )
     args = parser.parse_args()

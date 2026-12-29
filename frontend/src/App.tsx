@@ -14,6 +14,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 // Update notification — detects new deployments while the user is active
 import { UpdateNotification } from './components/UpdateNotification';
 import { AppToast } from './components/AppToast';
+import { NotificationNavigator } from './components/NotificationNavigator';
 import { RouteAnnouncer } from './components/RouteAnnouncer';
 import { RouteTitleManager } from './components/RouteTitleManager';
 
@@ -119,6 +120,7 @@ function App() {
             <BrowserRouter>
               <RouteTitleManager />
               <RouteAnnouncer />
+              <NotificationNavigator />
               <div className="App">
                 <UpdateNotification />
                 <SignOutUnconfirmedNotice />
@@ -238,10 +240,6 @@ function App() {
                   toastOptions={{
                     duration: 4000,
                     className: 'app-toast',
-                    ariaProps: {
-                      role: 'status',
-                      'aria-live': 'polite',
-                    },
                     success: {
                       className: 'app-toast app-toast--success',
                       iconTheme: {
@@ -250,14 +248,12 @@ function App() {
                       },
                     },
                     // An error stays until it is closed: a magnifier user
-                    // can miss a timed one entirely. See AppToast.
+                    // can miss a timed one entirely. How each kind is
+                    // announced is set in AppToast, as react-hot-toast does
+                    // not apply the aria options given here.
                     error: {
                       className: 'app-toast app-toast--error',
                       duration: Infinity,
-                      ariaProps: {
-                        role: 'alert',
-                        'aria-live': 'assertive',
-                      },
                       iconTheme: {
                         primary: 'var(--toast-error)',
                         secondary: 'var(--toast-icon-secondary)',

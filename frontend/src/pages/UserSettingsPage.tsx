@@ -27,6 +27,7 @@ import {
   Trash2,
   ShieldCheck,
   Download,
+  Share,
   Smartphone,
   Accessibility,
 } from 'lucide-react';
@@ -38,7 +39,7 @@ import { PasskeySettingsCard } from '../components/settings/PasskeySettingsCard'
 import { AppVersionSection } from '../components/settings/AppVersionSection';
 import { useAuthStore } from '../stores/authStore';
 import { useTheme } from '../contexts/ThemeContext';
-import { PASSWORD_CHECKLIST, validatePasswordStrength } from '../utils/passwordValidation';
+import { passwordChecklist, validatePasswordStrength } from '../utils/passwordValidation';
 import type { PasswordChangeData } from '../types/auth';
 import type {
   UserProfileUpdate,
@@ -1296,31 +1297,33 @@ export const UserSettingsPage: React.FC = () => {
                   <div className="mt-3 space-y-2">
                     <p className="text-theme-text-secondary text-xs font-medium">Password must contain:</p>
                     <ul className="space-y-1 text-xs">
-                      {PASSWORD_CHECKLIST.map(({ key, label }) => ({
-                        label,
-                        valid: passwordValidation.checks[key],
-                      })).map((check) => (
-                        <li key={check.label} className="flex items-center space-x-2">
-                          {check.valid ? (
-                            <CheckCircle
-                              className="h-4 w-4 shrink-0 text-green-500 dark:text-green-400"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <div
-                              className="border-theme-surface-border h-4 w-4 shrink-0 rounded-full border-2"
-                              aria-hidden="true"
-                            />
-                          )}
-                          {/* The icon is decorative; this is the state a screen reader hears (W03-10). */}
-                          <span className="sr-only">{check.valid ? 'Met: ' : 'Not met: '}</span>
-                          <span
-                            className={check.valid ? 'text-green-700 dark:text-green-300' : 'text-theme-text-muted'}
-                          >
-                            {check.label}
-                          </span>
-                        </li>
-                      ))}
+                      {passwordChecklist(newPassword)
+                        .map(({ key, label }) => ({
+                          label,
+                          valid: passwordValidation.checks[key],
+                        }))
+                        .map((check) => (
+                          <li key={check.label} className="flex items-center space-x-2">
+                            {check.valid ? (
+                              <CheckCircle
+                                className="h-4 w-4 shrink-0 text-green-500 dark:text-green-400"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <div
+                                className="border-theme-surface-border h-4 w-4 shrink-0 rounded-full border-2"
+                                aria-hidden="true"
+                              />
+                            )}
+                            {/* The icon is decorative; this is the state a screen reader hears (W03-10). */}
+                            <span className="sr-only">{check.valid ? 'Met: ' : 'Not met: '}</span>
+                            <span
+                              className={check.valid ? 'text-green-700 dark:text-green-300' : 'text-theme-text-muted'}
+                            >
+                              {check.label}
+                            </span>
+                          </li>
+                        ))}
                     </ul>
                   </div>
                 </div>
@@ -1811,7 +1814,18 @@ export const UserSettingsPage: React.FC = () => {
                 {/* Push Notifications Toggle — hidden entirely unless this
                   browser supports push AND the server has VAPID keys. On iOS
                   the API only exists once the PWA is on the home screen, so a
-                  member browsing in Safari correctly sees nothing here. */}
+                  member browsing in Safari is told to install it instead. */}
+                {push.needsInstall && (
+                  <div className="border-theme-surface-border border-b py-4">
+                    <p className="text-theme-text-primary text-sm font-medium">Push Notifications on This Device</p>
+                    <p className="text-theme-text-secondary text-sm">
+                      On an iPhone or iPad, lock-screen alerts only work in the installed app. Tap your browser&rsquo;s
+                      Share button <Share className="-mt-0.5 inline h-3.5 w-3.5" aria-hidden="true" />, then choose
+                      &ldquo;Add to Home Screen&rdquo;. Open The Logbook from its new icon, sign in, and turn alerts on
+                      from this page.
+                    </p>
+                  </div>
+                )}
                 {push.supported && (
                   <div className="border-theme-surface-border flex items-center justify-between border-b py-4">
                     <div className="pr-4">

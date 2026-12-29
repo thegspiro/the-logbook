@@ -156,9 +156,6 @@ async def test_a_disabled_asset_module_contributes_no_widgets(module: str, prefi
         patch("app.api.v1.endpoints.dashboard.InventoryService") as inventory,
         patch("app.api.v1.endpoints.dashboard.ApparatusService") as apparatus,
     ):
-        inventory.return_value.get_inventory_summary = AsyncMock(
-            return_value={"total_items": 0}
-        )
         inventory.return_value.get_low_stock_items = AsyncMock(return_value=[])
         inventory.return_value.get_expiring_lots = AsyncMock(return_value=[])
         inventory.return_value.get_recalled_shelf_lots = AsyncMock(return_value=[])

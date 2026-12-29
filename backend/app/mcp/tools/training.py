@@ -19,6 +19,10 @@ from app.mcp.tools._common import (
     require_member,
 )
 from app.models.training import TrainingRecord, TrainingStatus
+from app.services.event_audience_service import (
+    mask_training_record,
+    masked_training_record_ids,
+)
 from app.services.training_service import TrainingService
 from app.utils.certification_currency import not_renewed
 from app.utils.org_timezone import resolve_org_today
@@ -46,6 +50,19 @@ def _record(record: TrainingRecord, member_name: Optional[str]) -> dict:
         "location": record.location,
         "passed": record.passed,
     }
+
+
+async def _records(
+    db: AsyncSession, records: list[TrainingRecord], names: dict
+) -> list[dict]:
+    """The rows for ``records``, with what a record copied from a restricted
+    meeting the key may not see shown as "Private meeting"."""
+    masked = await masked_training_record_ids(db, records)
+    rows = [_record(r, names.get(r.user_id)) for r in records]
+    return [
+        mask_training_record(row) if str(r.id) in masked else row
+        for r, row in zip(records, rows)
+    ]
 
 
 def register(server: Any) -> None:
@@ -98,9 +115,7 @@ def register(server: Any) -> None:
         names = await member_names(
             db, principal.organization_id, (r.user_id for r in records)
         )
-        body = page(
-            [_record(r, names.get(r.user_id)) for r in records], total, limit, offset
-        )
+        body = page(await _records(db, records, names), total, limit, offset)
         body["days_ahead"] = days_ahead
         return body
 
@@ -194,4 +209,4 @@ def register(server: Any) -> None:
         )
         records = list(rows.scalars().all())
         names = await member_names(db, principal.organization_id, [uid])
-        return page([_record(r, names.get(uid)) for r in records], None, limit, offset)
+        return page(await _records(db, records, names), None, limit, offset)

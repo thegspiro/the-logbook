@@ -8,7 +8,7 @@
  *
  * This is the hub's Overview: the record-level "Waiting for action" queue, the
  * setup prompt and the three supply lines, with Headline Metrics beside it at
- * `?tab=settings`. Everything else is reached through the area cards and page
+ * `?tab=settings`. Everything else is reached through the area tabs and page
  * strip `InventoryAdminLayout` draws above it — the same header the hub's other
  * pages are drawn inside, so the officer is never sent off to a page that has
  * forgotten where it came from.
@@ -21,6 +21,8 @@ import { EmptyState } from '../../../components/ux';
 import { AdminMetricsSettings } from '../../../components/admin';
 import { InventoryAdminLayout } from '../components/InventoryAdminLayout';
 import { useInventoryAdminShell } from '../components/inventoryAdminShell';
+import { QUARTERMASTER_PATH } from '../../../components/layout/adminNavigation';
+import { useQuartermasterData } from '../hooks/useQuartermasterData';
 import type { AttentionRow } from '../hooks/useInventoryAdminData';
 import type { InventoryHubCard, InventoryHubTone } from './inventoryHubCards';
 
@@ -33,7 +35,7 @@ const WaitingForAction: React.FC<{
   failedSources: string[];
   onRetry: () => void;
 }> = ({ rows, loading, failedSources, onRetry }) => (
-  <section aria-labelledby="inventory-waiting-for-action" className="card mb-8 overflow-hidden">
+  <section aria-labelledby="inventory-waiting-for-action" className="card mb-4 overflow-hidden">
     <div className="border-theme-surface-border flex items-center gap-2 border-b px-4 py-3 sm:px-5">
       <AlertTriangle className="h-5 w-5 text-red-600" aria-hidden="true" />
       <h2 id="inventory-waiting-for-action" className="text-theme-text-primary font-semibold">
@@ -67,9 +69,7 @@ const WaitingForAction: React.FC<{
         Loading actionable work…
       </p>
     ) : rows.length === 0 && failedSources.length === 0 ? (
-      <p className="text-theme-text-muted px-5 py-6 text-sm">
-        Nothing is waiting for action. All inventory work is up to date.
-      </p>
+      <p className="text-theme-text-muted px-5 py-6 text-sm">Nothing about the stock is waiting for action.</p>
     ) : (
       <ul className="divide-theme-surface-border divide-y">
         {rows.map((row) => (
@@ -94,6 +94,27 @@ const WaitingForAction: React.FC<{
     )}
   </section>
 );
+
+/**
+ * Member requests, returns and loans were rows in the queue above until the
+ * Quartermaster became its own page. An officer who still looks here for them
+ * is told where they went, and whether anything is there.
+ */
+const QuartermasterPointer: React.FC = () => {
+  const { waiting, loading, failedSources } = useQuartermasterData({ enabled: true, withMembers: false });
+  const count = loading || failedSources.length > 0 ? null : waiting;
+  return (
+    <p className="text-theme-text-secondary mb-8 text-sm">
+      {count === null
+        ? 'Gear requests, returns and loans are on the '
+        : `${count === 0 ? 'Nothing is' : count === 1 ? '1 thing is' : `${count} things are`} waiting on the `}
+      <Link to={QUARTERMASTER_PATH} className="text-theme-text-primary font-semibold underline">
+        Quartermaster page
+      </Link>
+      {count === null ? '.' : ', where gear requests, returns and loans are.'}
+    </p>
+  );
+};
 
 /**
  * Icon tints, spelled out as whole class strings.
@@ -190,20 +211,22 @@ const InventoryAdminOverview: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-7xl py-6 sm:py-8">
-      {/* Only for the viewer it describes. Its empty state reads "Nothing is
-          waiting for action. All inventory work is up to date." -- a claim
-          about inventory nobody asked the server about, since the batch
+      {/* Only for the viewer it describes. Its empty state reads "Nothing
+          about the stock is waiting for action." -- a claim nobody asked the server about, since the batch
           behind it is raised only for `inventory.manage`. Shown to a store
           manager it sat directly above "Nothing here for your role",
           telling them in consecutive lines that everything is fine and
           that none of it is theirs. */}
       {canManage ? (
-        <WaitingForAction
-          rows={attentionRows}
-          loading={loading}
-          failedSources={failedSources}
-          onRetry={() => void loadSummary()}
-        />
+        <>
+          <WaitingForAction
+            rows={attentionRows}
+            loading={loading}
+            failedSources={failedSources}
+            onRetry={() => void loadSummary()}
+          />
+          <QuartermasterPointer />
+        </>
       ) : (
         // The queue is gone for this viewer, and it was the only thing
         // rendering `failedSources`. The EMS request is raised off the card

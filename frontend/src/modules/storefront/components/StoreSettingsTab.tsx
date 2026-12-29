@@ -16,6 +16,7 @@ import { useFieldErrors, type FieldErrors, type FieldSpecs } from '../../../hook
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import { organizationEmailError } from '../../../utils/organizationProfile';
 import { storefrontService } from '../services/api';
+import { LoadFailed } from './LoadFailed';
 import { NotificationPreviewModal } from './NotificationPreviewModal';
 import {
   PAYMENT_METHOD_LABELS,
@@ -323,6 +324,7 @@ function checkSettings(form: FormState): FieldErrors<SettingsField> {
 export const StoreSettingsTab: React.FC<StoreSettingsTabProps> = ({ onChanged }) => {
   const [form, setForm] = useState<FormState | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [previewNotice, setPreviewNotice] = useState<string | null>(null);
   // The connected PayPal integration's link and email, as the backend reports
@@ -344,10 +346,11 @@ export const StoreSettingsTab: React.FC<StoreSettingsTabProps> = ({ onChanged })
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       applySettings(await storefrontService.getSettings());
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Could not load store settings'));
+      setLoadError(getErrorMessage(err, 'Could not load store settings'));
     } finally {
       setLoading(false);
     }
@@ -476,6 +479,8 @@ export const StoreSettingsTab: React.FC<StoreSettingsTabProps> = ({ onChanged })
       </FormField>
     );
   };
+
+  if (loadError) return <LoadFailed message={loadError} onRetry={() => void load()} />;
 
   if (loading || !form) {
     return (
@@ -866,8 +871,8 @@ export const StoreSettingsTab: React.FC<StoreSettingsTabProps> = ({ onChanged })
           <div>
             <h2 className="text-theme-text-primary text-sm font-semibold">Notifications</h2>
             <p className="text-theme-text-secondary mt-1 text-xs">
-              Every email the store can send is listed here. Turning one off stops it for the whole department. To skip
-              a single send, untick the email box on that action instead.
+              Turning one off stops it for the whole department. Opening or closing a window and recording a vendor
+              order also have an email box you can untick for one send.
             </p>
           </div>
 

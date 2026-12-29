@@ -495,7 +495,7 @@ test('capture 04-chief-23-grant-finance', async ({ page }) => {
       async () => {
         who = CHIEF;
         await page.goto('/finance/approvals');
-        await expect(main.getByRole('heading', { name: 'Approvals' })).toBeVisible();
+        await expect(main.getByRole('heading', { name: 'Finance Administration', level: 1 })).toBeVisible();
         await expect(main.getByRole('link', { name: TITLE })).toBeVisible();
         await settle(page);
       }

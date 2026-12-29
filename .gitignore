@@ -35,6 +35,8 @@ htmlcov/
 .env.*.local
 .env.production
 .env.staging
+# Copies the installers keep when they write a new .env
+.env.old.*
 
 # Virtual Environments
 venv/
@@ -138,6 +140,8 @@ dump.rdb
 
 # Elasticsearch
 data/
+# Shipped with the app: a new registry file must not be left out unnoticed.
+!/backend/app/data/
 
 # Documentation build
 docs/_build/

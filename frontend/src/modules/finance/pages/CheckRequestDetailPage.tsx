@@ -19,6 +19,7 @@ import { GrantLineItem, GrantWarningsNotice } from '../components/GrantWarningsN
 import { toastGrantWarnings } from '../utils/grantWarnings';
 import { ManualApprovalPanel } from '../components/ManualApprovalPanel';
 import { AdvancePanel } from '../components/AdvancePanel';
+import { AdvanceRaisedByNote } from '../components/AdvanceRaisedByNote';
 import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';
 import { ReceiptControl } from '../components/ReceiptControl';
 import { Skeleton } from '@/components/ux/Skeleton';
@@ -31,12 +32,14 @@ import { useSubmitGuard } from '@/hooks/useSubmitGuard';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { formatCurrency } from '@/utils/currencyFormatting';
+import { AmountOrWithheld, AmountsWithheldNotice } from '../components/AmountsWithheldNotice';
 import {
   ApprovalEntityType,
   CheckRequestStatus,
   CHECK_REQUEST_STATUS_COLORS,
   APPROVAL_STEP_STATUS_COLORS,
   QuickBooksPaymentType,
+  type CheckRequest,
 } from '../types';
 import { ApprovalStepActions } from '../components/ApprovalStepActions';
 import { QuickBooksPostingNote } from '../components/QuickBooksPostingNote';
@@ -58,7 +61,8 @@ const APPROVAL_STEP_LABELS: Record<string, string> = {
   denied: 'Denied',
   skipped: 'Skipped',
   auto_approved: 'Auto-Approved',
-  sent: 'Sent',
+  // A notification step: it emails no one and nobody acts on it.
+  sent: 'For information',
 };
 
 const DetailSkeleton: React.FC = () => (
@@ -83,6 +87,18 @@ const DetailSkeleton: React.FC = () => (
     </div>
   </div>
 );
+
+/** What voiding gives back, naming only what this check was charged to. */
+const voidedCharge = (cr: CheckRequest): string => {
+  if (cr.isAdvance) return '. The member no longer has to account for it';
+  const charged = [
+    cr.budgetId ? "the budget line's spending" : null,
+    cr.fundCampaignId ? "the fund's spending" : null,
+    cr.grantBudgetItemId ? 'the grant' : null,
+    cr.coverPortion != null && Number(cr.coverPortion) > 0 ? "its cover line's spending" : null,
+  ].filter((part) => part !== null);
+  return charged.length > 0 ? ` and its amount taken off ${charged.join(' and ')}` : '';
+};
 
 const CheckRequestDetailPage: React.FC = () => {
   const tz = useTimezone();
@@ -174,7 +190,7 @@ const CheckRequestDetailPage: React.FC = () => {
         // its expense report back to approved, so another check can be cut.
         message: cr.expenseReportId
           ? `${cr.requestNumber}, ${formatCurrency(cr.amount)} to ${cr.payeeName}, will be marked as voided. Expense report ${cr.expenseReportNumber ?? ''} goes back to approved and unpaid, its spending is taken off its budget lines, and the finance office can pay it again. This cannot be undone.`
-          : `${cr.requestNumber}, ${formatCurrency(cr.amount)} to ${cr.payeeName}, will be marked as voided and its amount taken off the budget line's spending. This cannot be undone.`,
+          : `${cr.requestNumber}, ${formatCurrency(cr.amount)} to ${cr.payeeName}, will be marked as voided${voidedCharge(cr)}. This cannot be undone.`,
         confirmLabel: 'Void check',
         cancelLabel: 'Keep it',
         variant: 'danger',
@@ -240,11 +256,12 @@ const CheckRequestDetailPage: React.FC = () => {
     );
   }
 
-  // Submitting is the requester's action (or the finance office's); issuing
-  // and voiding are finance.manage alone, and only an issued check can be
-  // voided (FinanceService.void_check).
+  // Submitting is the requester's action (or the finance office's); voiding is
+  // finance.manage alone, and only an issued check can be voided
+  // (FinanceService.void_check). Issuing is the backend's `canIssue`: it also
+  // refuses the requester and the officer who raised an advance for a member.
   const canSubmit = cr.status === CheckRequestStatus.DRAFT && access.canActAsRequester(cr.requestedBy);
-  const canIssue = access.canManage && cr.status === CheckRequestStatus.APPROVED;
+  const canIssue = cr.canIssue === true;
   // No check without the receipt or invoice on file, an advance's and a
   // reimbursement check's aside (owner decision 2026-11-01). Whether this one
   // needs one is the server's `receiptRequired`, the rule issue_check applies.
@@ -304,6 +321,12 @@ const CheckRequestDetailPage: React.FC = () => {
               )}
             </div>
             <p className="text-theme-text-secondary mt-1 text-sm">{cr.requestNumber}</p>
+            {/* Once issued, the advance's own panel below says it. */}
+            {cr.isAdvance && cr.raisedBy && cr.status !== CheckRequestStatus.ISSUED && (
+              <div className="mt-1">
+                <AdvanceRaisedByNote raisedByName={cr.raisedByName} holderName={cr.advanceHolderName} />
+              </div>
+            )}
           </div>
           <div className="page-header-actions flex flex-wrap items-center gap-2">
             {canSubmit && (
@@ -352,10 +375,14 @@ const CheckRequestDetailPage: React.FC = () => {
           </div>
         </div>
 
+        <AmountsWithheldNotice withheld={cr.amountsWithheld} />
+
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           <div>
             <p className="text-theme-text-secondary text-xs">Amount</p>
-            <p className="text-theme-text-primary text-sm font-semibold">{formatCurrency(cr.amount)}</p>
+            <p className="text-theme-text-primary text-sm font-semibold">
+              <AmountOrWithheld amount={cr.amount} withheld={cr.amountsWithheld} />
+            </p>
           </div>
           <div>
             <p className="text-theme-text-secondary text-xs">Payee</p>
@@ -459,7 +486,9 @@ const CheckRequestDetailPage: React.FC = () => {
         {cr.payeeAddress && (
           <div className="border-theme-surface-border mt-4 border-t pt-4">
             <p className="text-theme-text-secondary text-xs font-medium">Payee Address</p>
-            <p className="text-theme-text-primary mt-1 text-sm wrap-break-word">{cr.payeeAddress}</p>
+            <p className="text-theme-text-primary mt-1 text-sm wrap-break-word whitespace-pre-line">
+              {cr.payeeAddress}
+            </p>
           </div>
         )}
 
@@ -477,7 +506,7 @@ const CheckRequestDetailPage: React.FC = () => {
           </div>
         )}
 
-        <FundShortfallNotice shortfall={cr.fundShortfall} />
+        <FundShortfallNotice shortfall={cr.fundShortfall} overspent={cr.fundOverspent} />
         {(cr.grantWarnings ?? []).length > 0 && (
           <div className="mt-4">
             <GrantWarningsNotice warnings={cr.grantWarnings} />
@@ -505,7 +534,7 @@ const CheckRequestDetailPage: React.FC = () => {
         firstApprovedBy={cr.firstApprovedBy}
         coverPending={cr.coverApproval?.status === 'pending'}
         coverBudgetName={cr.coverBudgetName}
-        requesterId={cr.requestedBy}
+        approveRefusal={cr.approveRefusal}
         onDecided={() => void fetchCheckRequest(cr.id)}
       />
 
@@ -558,7 +587,7 @@ const CheckRequestDetailPage: React.FC = () => {
                     <div className="flex-1 pt-0.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-theme-text-primary text-sm font-medium">
-                          {step.stepName ?? `Step ${String((step.stepOrder ?? 0) + 1)}`}
+                          {step.stepName ?? `Step ${String(step.stepOrder ?? idx + 1)}`}
                         </span>
                         <span
                           className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${APPROVAL_STEP_STATUS_COLORS[step.status] ?? 'bg-gray-100 text-gray-800 dark:bg-gray-500/20 dark:text-gray-400'}`}

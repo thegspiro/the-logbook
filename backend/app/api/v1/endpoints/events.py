@@ -42,7 +42,7 @@ from app.api.draft_visibility import can_see_draft, visible_draft_types
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
-from app.core.event_audience import audience_fields
+from app.core.event_audience import audience_fields, audit_title
 from app.core.permissions import position_mirrors_rank
 from app.core.security_middleware import get_client_ip, public_rate_limit
 from app.core.utils import generate_uuid, safe_error_detail
@@ -214,6 +214,7 @@ from app.services.training_session_service import (
 from app.services.upload_scanning import reject_if_malicious
 from app.utils import download_names
 from app.utils.contact_visibility import load_contact_policy
+from app.utils.counted import counted
 from app.utils.model_updates import apply_updates
 from app.utils.org_locks import lock_organization_row
 from app.utils.org_scoping import assert_current_members, assert_in_org
@@ -572,7 +573,8 @@ def _build_event_response(event: Event, **extra_fields) -> EventResponse:
     if event.location_obj:
         location_name = event.location_obj.name
 
-    # Empty where the audience was not loaded; see audience_fields.
+    # Empty for a caller who does not run the meeting, and where the audience
+    # was not loaded; see audience_fields.
     audience = audience_fields(event)
 
     recurrence_pattern_val = None
@@ -679,6 +681,7 @@ def _build_event_response(event: Event, **extra_fields) -> EventResponse:
         is_restricted=event.is_restricted,
         attendance_mode=event.attendance_mode,
         virtual_meeting_url=event.virtual_meeting_url,
+        minutes_publish_target=event.minutes_publish_target,
         audience_position_ids=audience.get("audience_position_ids", []),
         audience_added_member_ids=audience.get("audience_added_member_ids", []),
         audience_removed_member_ids=audience.get("audience_removed_member_ids", []),
@@ -860,6 +863,13 @@ async def _list_items(
     seats_open = await open_volunteer_seats(
         db, organization_id, [row["event"] for row in rows]
     )
+    outsiders = (
+        await EventAudienceService(db).outside_audience(
+            [row["event"] for row in rows], user_id
+        )
+        if user_id
+        else set()
+    )
     items = []
     for row in rows:
         item = _to_list_item(row, str(row["event"].id) in counted)
@@ -868,6 +878,7 @@ async def _list_items(
         item.source = kind_for(was_imported)
         item.source_label = label_for(was_imported)
         item.user_on_leave = str(row["event"].id) in away
+        item.user_outside_audience = str(row["event"].id) in outsiders
         items.append(item)
     return items
 
@@ -1154,7 +1165,7 @@ async def create_event(
             severity="info",
             event_data={
                 "event_id": str(event.id),
-                "title": event.title,
+                "title": await audit_title(db, event),
                 "event_type": event.event_type.value,
             },
             user_id=str(current_user.id),
@@ -1212,7 +1223,7 @@ async def publish_event(
             severity="info",
             event_data={
                 "event_id": str(event.id),
-                "title": event.title,
+                "title": await audit_title(db, event),
             },
             user_id=str(current_user.id),
             username=current_user.username,
@@ -2135,6 +2146,9 @@ async def get_event(
             event, organization.settings if organization else None, current_user
         ),
         user_on_leave=on_leave,
+        user_outside_audience=(
+            audience is not None and str(current_user.id) not in audience
+        ),
         user_rsvp_status=(
             (
                 user_rsvp.status.value
@@ -2261,7 +2275,7 @@ async def update_event(
             severity="info",
             event_data={
                 "event_id": str(event_id),
-                "title": event.title,
+                "title": await audit_title(db, event),
                 "acting_as": access,
             },
             user_id=str(current_user.id),
@@ -2402,7 +2416,7 @@ async def update_future_events(
             logger.error("Failed to tell members of a series edit: {}", notify_err)
 
         return {
-            "message": f"Successfully updated {updated_count} event(s)",
+            "message": f"Successfully updated {counted(updated_count, 'event')}",
             "updated_count": updated_count,
         }
     except EventNotFoundError:
@@ -2464,7 +2478,7 @@ async def duplicate_event(
         event_data={
             "source_event_id": str(event_id),
             "new_event_id": str(new_event.id),
-            "title": new_event.title,
+            "title": await audit_title(db, new_event),
         },
         user_id=str(current_user.id),
         username=current_user.username,
@@ -2839,7 +2853,7 @@ async def cancel_event_series(
         )
 
         return CancelSeriesResponse(
-            message=f"Successfully cancelled {cancelled_count} event(s) in the series",
+            message=f"Successfully cancelled {counted(cancelled_count, 'event')} in the series",
             cancelled_count=cancelled_count,
         )
     except ValueError as e:
@@ -4176,7 +4190,7 @@ async def reopen_attendance(
         severity="warning",
         event_data={
             "event_id": str(event_id),
-            "title": event.title,
+            "title": await audit_title(db, event),
             "reason": (body.reason or "").strip() or None,
             "acting_as": access,
         },

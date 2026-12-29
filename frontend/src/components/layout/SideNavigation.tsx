@@ -18,6 +18,7 @@ import {
   Globe,
   GraduationCap,
   Package,
+  Shirt,
   Clock,
   CalendarClock,
   Vote,
@@ -62,6 +63,8 @@ import { OPEN_MOBILE_NAV_EVENT } from './BottomNavigation';
 import {
   EVENTS_OWNED_ELSEWHERE,
   INVENTORY_ADMIN_OWNED_ELSEWHERE,
+  QUARTERMASTER_PATH,
+  QUARTERMASTER_PATHS,
   SCHEDULING_OWNED_ELSEWHERE,
   canOpenAdministrationSection,
   membersOwnedElsewhere,
@@ -127,6 +130,8 @@ interface NavItem {
    * evaluation page.
    */
   activePrefix?: string;
+  /** As `activePrefix`, for an entry whose pages share no single prefix. */
+  activePrefixes?: string[];
   /**
    * Prefixes under this entry's URL that belong to another entry, so the two
    * are never marked current together: `/reports/evaluations` is Evaluations,
@@ -139,6 +144,7 @@ interface NavItem {
 interface ActiveMatch {
   path: string;
   activePrefix?: string | undefined;
+  activePrefixes?: string[] | undefined;
   excludePrefixes?: string[] | undefined;
 }
 
@@ -616,6 +622,13 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
           ...(isModuleOn('inventory')
             ? [
                 {
+                  label: 'Quartermaster',
+                  path: QUARTERMASTER_PATH,
+                  icon: Shirt,
+                  permission: 'inventory.manage',
+                  activePrefixes: QUARTERMASTER_PATHS,
+                } as NavItem,
+                {
                   label: 'Inventory Administration',
                   // The hub holds the only link to the checklist console, and
                   // the checklist grant appears nowhere else in this file --
@@ -820,8 +833,12 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
     );
   };
 
-  const matchedPath = (item: ActiveMatch) => item.activePrefix ?? item.path;
-  const isItemActive = (item: ActiveMatch) => isActive(matchedPath(item)) && !isExcluded(item);
+  const matchedPaths = (item: ActiveMatch) => item.activePrefixes ?? [item.activePrefix ?? item.path];
+  const isItemActive = (item: ActiveMatch) => matchedPaths(item).some(isActive) && !isExcluded(item);
+
+  /** How specific the match is: the longest of the entry's paths that covers this page. */
+  const matchLength = (item: ActiveMatch) =>
+    Math.max(...matchedPaths(item).map((path) => (isActive(path) ? path.length : 0)));
 
   const isParentActive = (item: NavItem) => {
     if (item.subItems) {
@@ -875,7 +892,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
   const activeDestination = navItems
     .flatMap((item) => (item.subItems?.length ? item.subItems : [item]))
     .filter(isItemActive)
-    .sort((a, b) => matchedPath(b).length - matchedPath(a).length)[0];
+    .sort((a, b) => matchLength(b) - matchLength(a))[0];
 
   return (
     <>
@@ -1141,7 +1158,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                                   }`}
                                 >
                                   <SubIcon className="mr-3 h-4 w-4 shrink-0" aria-hidden="true" />
-                                  <span className="text-sm">{subItem.label}</span>
+                                  <span className="text-left text-sm">{subItem.label}</span>
                                 </button>
                               </li>
                             );

@@ -12,6 +12,14 @@ posting off takes the page down at once instead of leaving earlier copies up.
 
 If posting the public copy fails after the library copy was filed, the library
 copy stays; publishing again repeats both and is safe to repeat.
+
+Minutes of a restricted meeting publish where the meeting's
+``minutes_publish_target`` says (owner decision, 2026-12-19). With ``none`` they
+are refused. Otherwise the library copy is filed as for any minutes, and the
+session-wide audience rule opens it to members outside the audience only when
+the target includes the library (``minutes_open_in_library``); the public copy is
+posted only when the target includes the public page and the department's own
+settings allow it, and the public page checks the target again at every read.
 """
 
 from dataclasses import dataclass
@@ -23,7 +31,11 @@ from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.event_audience import public_minutes_clause
+from app.core.event_audience import (
+    PUBLIC,
+    minutes_open_on_public_page,
+    publish_places,
+)
 from app.models.document import Document
 from app.models.minute import (
     MeetingMinutes,
@@ -75,7 +87,8 @@ class MinutesPublishingService:
         self, minutes: MeetingMinutes, organization_id: UUID | str, user: User
     ) -> PublishOutcome:
         """File the library copy and, where allowed, post the public copy."""
-        if await EventAudienceService(self.db).restricted_event_of_minutes(minutes):
+        places = await self._private_meeting_places(minutes)
+        if places is not None and not places:
             raise ValueError(MINUTES_PUBLISH_REFUSAL)
         settings = await load_minutes_publishing_settings(self.db, str(organization_id))
         executive = is_executive(minutes)
@@ -91,7 +104,9 @@ class MinutesPublishingService:
         )
 
         copy: Optional[MinutesPublicCopy] = None
-        allowed = settings.public_allowed(executive)
+        allowed = settings.public_allowed(executive) and (
+            places is None or PUBLIC in places
+        )
         if allowed:
             version = await documents._current_revision_version(
                 minutes.id, organization_id
@@ -100,6 +115,16 @@ class MinutesPublishingService:
         return PublishOutcome(
             document=document, public_copy=copy, public_allowed=allowed
         )
+
+    async def _private_meeting_places(
+        self, minutes: MeetingMinutes
+    ) -> Optional[frozenset[str]]:
+        """Where minutes of a restricted meeting may be read beyond its
+        audience, or None when they belong to no restricted meeting."""
+        events = await EventAudienceService(self.db).restricted_events_of_minutes(
+            minutes
+        )
+        return publish_places(events) if events else None
 
     async def _post_public(
         self,
@@ -198,12 +223,19 @@ class MinutesPublishingService:
         settings = await load_minutes_publishing_settings(self.db, str(organization_id))
         executive = is_executive(minutes)
         copy = await self._copy_for(minutes.id, organization_id)
+        places = await self._private_meeting_places(minutes)
         return {
-            "library_allowed": settings.library_allowed(executive),
+            "library_allowed": settings.library_allowed(executive)
+            and (places is None or bool(places)),
             "library_published": bool(minutes.published_document_id),
             "library_version": minutes.published_revision_version,
             "library_published_at": minutes.published_at,
-            "public_allowed": settings.public_allowed(executive),
+            "public_allowed": settings.public_allowed(executive)
+            and (places is None or PUBLIC in places),
+            # Where a restricted meeting lets its published minutes be read
+            # beyond its audience (``library``, ``public``, both, or neither),
+            # so the screen can say why; None for any other minutes.
+            "private_meeting_places": (None if places is None else sorted(places)),
             "public_posted": bool(copy and copy.withdrawn_at is None),
             "public_withdrawn": bool(copy and copy.withdrawn_at is not None),
             "public_version": copy.revision_version if copy else None,
@@ -254,7 +286,7 @@ class MinutesPublishingService:
                     .where(
                         MinutesPublicCopy.organization_id == str(organization_id),
                         MinutesPublicCopy.withdrawn_at.is_(None),
-                        public_minutes_clause(MinutesPublicCopy.minutes_id),
+                        minutes_open_on_public_page(MinutesPublicCopy.minutes_id),
                     )
                     .order_by(
                         MinutesPublicCopy.meeting_date.desc(),
@@ -281,7 +313,7 @@ class MinutesPublishingService:
                 select(MinutesPublicCopy).where(
                     MinutesPublicCopy.id == str(copy_id),
                     MinutesPublicCopy.organization_id == str(organization_id),
-                    public_minutes_clause(MinutesPublicCopy.minutes_id),
+                    minutes_open_on_public_page(MinutesPublicCopy.minutes_id),
                 )
             )
         ).scalar_one_or_none()

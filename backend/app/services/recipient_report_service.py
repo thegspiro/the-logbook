@@ -150,6 +150,14 @@ SUBJECT_SAFE_CATEGORIES: frozenset[str] = frozenset(
 # and one whose event cannot be found, or is restricted, lists no subject.
 EVENT_TITLE_CATEGORIES: frozenset[str] = frozenset(
     {
+        # The decision on one member's attendance request, with the event's
+        # title. Shown by owner decision (2026-12-26); the report then says
+        # whose request was approved or not.
+        "attendance_request_update",
+        # The notice asking an organizer to review a request. Its subject
+        # names the member who asked as well as the event; shown by the same
+        # owner decision.
+        "attendance_request",
         "event_headcount",
         "event_reminder",
         "event_transfer",
@@ -194,7 +202,6 @@ SUBJECT_HIDDEN_CATEGORIES: frozenset[str] = frozenset(
         # session.
         "action_items",
         # A member's, applicant's, donor's or outside contact's name.
-        "attendance_request",
         "member_archived",
         "outreach_feedback",
         "pledge_reminder",
@@ -205,7 +212,6 @@ SUBJECT_HIDDEN_CATEGORIES: frozenset[str] = frozenset(
         "training_submission",
         # Sent to one member about their own record: the subject says how it
         # was decided.
-        "attendance_request_update",
         "election_nomination",
         "time_off",
         "training_record_update",
@@ -760,6 +766,9 @@ class RecipientReportService:
                 Event.organization_id == organization_id,
                 Event.id.in_(event_ids),
                 Event.is_restricted.is_(False),
+                # A draft is seen only by event managers. A notice can
+                # outlive one: an event may be taken back to a draft.
+                Event.is_draft.isnot(True),
             )
         )
         return {str(event_id) for event_id in result.scalars()}

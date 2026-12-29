@@ -34,6 +34,7 @@ def _dues(**overrides) -> MemberDues:
         "id": str(uuid.uuid4()),
         "organization_id": ORG_ID,
         "dues_schedule_id": str(uuid.uuid4()),
+        "billing_period": "2027",
         "user_id": str(uuid.uuid4()),
         "amount_due": Decimal("100.00"),
         "amount_paid": Decimal("0.00"),
@@ -198,8 +199,9 @@ class TestDuesSummary:
 
 class TestLedgerRecalculation:
     def test_nothing_paid_past_due_is_overdue_not_pending(self):
-        # The unwaive path: a past-due record with an empty ledger.
-        dues = _dues(status=DuesStatus.WAIVED)
+        # The unwaive path: a past-due record with an empty ledger, which
+        # _dues_owed_again has already taken out of WAIVED.
+        dues = _dues(status=DuesStatus.PENDING)
         _apply_payment_totals(dues, datetime.now(timezone.utc))
         assert dues.status == DuesStatus.OVERDUE
 

@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GY",
+  "title": "Photo Use Consent",
+  "callout": "Forms & Comms → Photo Use Consent",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Before your photo goes in a newsletter, the department needs your answer. Open My Account, then Privacy.",
+      "caption": "My Account → Privacy"
+    },
+    {
+      "id": "answer",
+      "say": "Under Privacy Choices, Photo use says not answered. Choose Yes or No. It saves right away.",
+      "caption": "Photo use: Yes or No"
+    },
+    {
+      "id": "menu",
+      "say": "The communications officer sees every answer on one page. Open the menu, and choose Photo Use Consent.",
+      "caption": "Forms & Comms → Photo Use Consent"
+    },
+    {
+      "id": "counts",
+      "say": "Members are counted as agreed, declined, or not answered. Someone who has not answered has not agreed, so treat them as a no.",
+      "caption": "Not answered means do not publish"
+    },
+    {
+      "id": "list",
+      "say": "Each card shows only the name, rank, station and membership number. No phone numbers, no email.",
+      "caption": "Name, rank, station, membership number"
+    },
+    {
+      "id": "inactive",
+      "say": "Inactive members are left out. Turn on Include inactive members to see them too.",
+      "caption": "Include inactive members"
+    },
+    {
+      "id": "readonly",
+      "say": "The roster is read only. Only members can change their own answer.",
+      "caption": "Read-only: members set their own"
+    }
+  ]
+}

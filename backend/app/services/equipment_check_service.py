@@ -93,6 +93,7 @@ from app.utils.check_types import (
     PRESENCE,
     normalize_check_type,
 )
+from app.utils.counted import counted
 from app.utils.model_updates import apply_updates
 from app.utils.name_matching import EXACT, STRONG, best_matches, normalize_name
 from app.utils.org_scoping import is_in_org
@@ -5822,6 +5823,8 @@ class EquipmentCheckService:
     ) -> List[Dict[str, Any]]:
         """Stock on the trucks that expires within ``days_ahead``, or has.
 
+        A position a crew has counted empty is left out.
+
         ``days_ahead=None`` drops the window, so every dated unit aboard is
         returned; with ``item_ids`` that is how the supply list finds each
         supply's soonest truck date.
@@ -6021,6 +6024,10 @@ class EquipmentCheckService:
             when = item.expiration_date if item.has_expiration else None
             is_recalled = (linked, lot_key(item.lot_number)) in recalled
             if not _wanted(when, item.lot_number, is_recalled):
+                continue
+            # Counting a position empty leaves its date behind. One nobody has
+            # counted is not known to be empty, so it stays listed.
+            if item.quantity_on_truck == 0:
                 continue
             held = self._on_truck(item) or 0
             if (needle is not None or include_undated or is_recalled) and held <= 0:
@@ -6924,8 +6931,8 @@ class EquipmentCheckService:
         unknown_items = set(links) - set(items_by_id)
         if unknown_items:
             raise ValueError(
-                f"{len(unknown_items)} item(s) are not on this template "
-                f"and were not linked"
+                f"{counted(len(unknown_items), 'item is', 'items are')} not on this template "
+                "and not linked"
             )
 
         wanted = {str(v) for v in links.values() if v}
@@ -6940,8 +6947,8 @@ class EquipmentCheckService:
             missing = wanted - known
             if missing:
                 raise ValueError(
-                    f"{len(missing)} inventory item(s) are not in your "
-                    f"inventory and were not linked"
+                    f"{counted(len(missing), 'inventory item is', 'inventory items are')} not in your "
+                    "inventory and not linked"
                 )
 
         changed = 0
@@ -7170,7 +7177,7 @@ class EquipmentCheckService:
         unknown = set(links) - set(found)
         if unknown:
             raise ValueError(
-                f"{len(unknown)} checklist item(s) were not found and nothing "
+                f"{counted(len(unknown), 'checklist item was', 'checklist items were')} not found and nothing "
                 f"was linked"
             )
 
@@ -7184,7 +7191,7 @@ class EquipmentCheckService:
         missing = wanted - set(known.scalars().all())
         if missing:
             raise ValueError(
-                f"{len(missing)} inventory item(s) are not in your inventory "
+                f"{counted(len(missing), 'inventory item is', 'inventory items are')} not in your inventory "
                 f"and nothing was linked"
             )
 
@@ -7384,7 +7391,7 @@ class EquipmentCheckService:
         unknown = set(links) - set(found)
         if unknown:
             raise ValueError(
-                f"{len(unknown)} checklist item(s) were not found and nothing "
+                f"{counted(len(unknown), 'checklist item was', 'checklist items were')} not found and nothing "
                 f"was unlinked"
             )
 

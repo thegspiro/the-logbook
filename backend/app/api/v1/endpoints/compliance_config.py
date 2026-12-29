@@ -42,6 +42,7 @@ from app.services.compliance_config_service import (
 from app.services.event_count_requirement_service import EventCountRequirementService
 from app.services.monthly_training_emails import send_preview
 from app.services.organization_service import OrganizationService
+from app.utils.counted import counted
 
 router = APIRouter()
 
@@ -475,7 +476,7 @@ async def email_compliance_report(
             sent_by=str(current_user.id),
         )
         await db.commit()
-        return {"message": f"Report emailed to {len(recipients)} recipient(s)"}
+        return {"message": f"Report emailed to {counted(len(recipients), 'recipient')}"}
 
 
 # =============================================================================

@@ -44,10 +44,19 @@ bare `404 Not found` that names nobody.
 (`/admin/public-website`). It needs the
 `settings.manage` permission and the Public Information module.
 
+The editor has a screen for each page of the website (`?tab=pages&page=about`),
+one for its **Look** and an **Overview** with the Publish switch, the address
+and a picture of each page with its switch. Beside the boxes on a page's screen
+is that page as it will look with the changes in them, saved or not; see
+[Previewing it](#previewing-it). The screens share one form and one **Save
+changes**; a page's photo is on that page's screen and is saved on its own.
+
 | Setting             | What it does                                                                                                                                     |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Publish the website | The master switch. Off, nothing is served.                                                                                                       |
-| Look                | One of three themes: Classic, Modern or Heritage.                                                                                                |
+| Look                | One of four themes: Classic, Modern, Heritage or Fire station. See [The Fire station look](#the-fire-station-look).                              |
+| Apparatus colors    | With the Fire station look: the colors of the engine and bay doors, and a name on the cab.                                                       |
+| Photos              | One for each of five places, saved apart from the rest. See [Photos](#photos).                                                                   |
 | Emergency notice    | A band at the top of every page, for example "In an emergency, call 911."                                                                        |
 | Tagline             | One line under the department's name. Also the page description.                                                                                 |
 | Welcome text        | Paragraphs on the home page.                                                                                                                     |
@@ -83,6 +92,52 @@ the sitemap and answers "Page not found". The home page adds a card for each
 page that is on: **Our history** (**Explore our history**) and **Support
 us** (**Ways to give**) joined the About, events, news, Join and Contact
 cards on 2026-12-02.
+
+### The Fire station look
+
+The home page is drawn as the front of a station: a bay door standing open
+above the department's name, then a bay for each of joining, a visit and
+support. With no photo, a drawn engine, turnout coat, extinguisher and boot
+fill the bays, so a department with nothing to upload still has a finished
+page. The other pages share the header, footer and type.
+
+**Colors.** Apparatus are not all red, so a department sets its own: engine
+body, engine cab, stripe and bay door, starting from one of eight sets. Up
+to 16 characters go across the cab as its name. A color left unset is the
+first set's (red and white).
+
+The department picks any color; the page keeps itself readable.
+`app/services/public_site_station.py` darkens the door color until it reads
+at 7:1 before using it for links and headings, picks black or white for the
+cab name, and lifts a black engine enough to stand off the dark bay behind
+it. The colors are served in a stylesheet of their own
+(`/assets/station-look`), since the pages allow no inline style.
+
+Its two typefaces (Sofia Sans and Sofia Sans Extra Condensed, SIL Open Font
+License) are served by the website, so a visitor's browser asks nobody else
+for them.
+
+### Photos
+
+A photo can go in five places: the home page, Join us, Ask us to visit (on
+the Events page), Support us and About. Each news post can have one of its
+own, added on the News posts screen. Every look shows them; the Fire station
+look also uses the Join, visit and Support photos on its home page.
+
+- JPEG, PNG or WebP, up to 15 MB. The file is scanned for malware, then
+  redrawn as WebP in two sizes. The original is not kept, and neither is what
+  a camera writes into it, such as where it was taken.
+- Each needs a description, read aloud to a visitor who cannot see it.
+- **Part to keep in view** says which side survives when a frame trims it.
+- A photo is saved as it is added, apart from the settings form, and each
+  change is written to the audit log.
+- A photo is served only while something on the website shows it. It stops
+  answering when its page is switched off, when its post is a draft or still
+  scheduled, and at its old address once it is replaced.
+
+Photos are stored in the database (`public_site_photos`), so they are in its
+backup. A department should have the agreement of anyone who can be
+recognized; the upload screen says so.
 
 ### Events
 
@@ -191,8 +246,10 @@ the switch says, and the settings screen says so.
 What is shown is the **public copy** the Minutes module made when the minutes
 were published, read through that module's own service on every request. So a
 copy that is withdrawn, public posting being switched off, the Minutes module
-being switched off, and the separate rules for executive-session minutes all
-take effect on the website at once.
+being switched off, and the separate rules for executive-session minutes and
+_(2026-12-24)_ for private meetings all take effect on the website at once. A
+private meeting's minutes appear only while that meeting's **When final minutes
+are approved, publish to** includes the public minutes page.
 
 The page is headed **Meeting minutes** and lists the meetings newest first,
 twenty to a page, with **Newer meetings** and **Older meetings** links. Each
@@ -348,8 +405,9 @@ follows from the amount raised and the percentage. A campaign's end date counts
 in full, and the campaign leaves the website the day after without anybody
 closing it.
 
-The amount raised is the campaign's own total of completed donations, the
-figure the Campaigns screen shows. The percentage is rounded down, so a bar
+The amount raised is the campaign's own total, the figure the Campaigns screen
+shows: completed donations, plus what linked fundraising events made after
+expenses _(2026-12-26)_. The percentage is rounded down, so a bar
 reads 100% only once the goal is met; past the goal the bar is full and the
 percentage is the true one. A campaign with no goal has no goal line and no
 bar. Amounts are written in whole dollars where there are no cents. Campaigns
@@ -502,8 +560,22 @@ off it serves nothing either way.
 
 ## Previewing it
 
+The editor draws the page being edited beside its boxes, with the changes in
+them, and redraws it when typing pauses. **Phone** and **Computer** choose the
+width it is drawn at. On a narrow screen it opens from **See the page with your
+changes**. The pictures on the Overview are drawn the same way. A page that is
+switched off is still drawn on its own screen, so it can be written before it
+is shown. A page with nothing public to show (Minutes, History) is not.
+
+Nothing in it is saved: the browser sends the form to
+`POST /api/v1/public-site/draft-page`, which answers with that one page as
+HTML, and the editor shows it in a frame that runs no script and takes no
+clicks. Settings a save would refuse are refused there too, and the last
+picture stays with the reason above it.
+
 **Preview website** on the settings screen opens the website in a browser tab
-of its own, whether or not it is published. It shows the settings as they
+of its own, whether or not it is published. On the screen of a page that is
+saved as on, the button is **Preview this page** and opens that page. It shows the settings as they
 were last saved, with a band across the top saying it is a preview, and its
 links stay inside the preview. It sets aside the Publish switch and nothing
 else: a page that is switched off is not previewed, and a news post that is
@@ -512,7 +584,7 @@ not public is on no page of it.
 A draft or a scheduled post has a **Preview** button of its own on the News
 posts screen, which shows that one post as its page will look.
 
-Both need `settings.manage`, like the settings themselves. The preview is
+All of these need `settings.manage`, like the settings themselves. A preview is
 served by the members' application (`/api/v1/public-site/preview/…` and
 `/api/v1/public-site/post-preview/<post id>`), to a signed-in member, for that
 member's own department. It never changes what the public address answers.
@@ -521,7 +593,7 @@ Things to know:
 
 - The public pages are otherwise kept off the members' address altogether. A
   previewed page is the one exception, so it is sent with a policy that lets
-  it load the website's own stylesheet and images and nothing else: no
+  it load the website's own stylesheets, fonts and images and nothing else: no
   script, no form, no frame. It is also marked `noindex` and names no
   canonical address.
 - A sign-in lasts 30 minutes between renewals, and a browser tab cannot renew
@@ -540,15 +612,17 @@ Things to know:
 
 ## Security notes
 
-- Anonymous and read-only. Rate limited per address (240 requests a minute).
+- Anonymous and read-only. Rate limited per address (900 requests a minute: a page brings its
+  photos, fonts and stylesheets with it, and a whole household shares one
+  address).
 - Served only on a deployment with **exactly one** department. A visitor
   carries no department, so with two or more the website answers 404 rather
   than choose one. The settings screen says so when this applies.
 - Pages are `Cache-Control: no-store`, so switching the website or a page off
-  takes effect at once. The stylesheet and logo are addressed by a digest of
+  takes effect at once. The stylesheets, fonts, logo and photos are addressed by a digest of
   their content and cached for a long time.
 - The listener sends its own Content-Security-Policy:
-  `default-src 'none'; style-src 'self'; img-src 'self'`, with no script
+  `default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'`, with no script
   source at all.
 - `robots.txt` allows crawling while the website is on and disallows it while
   it is off.
@@ -559,7 +633,7 @@ Every stage decided with the owner on 2026-11-26 is built; History was the
 last.
 
 Not built: custom pages or a page builder (the owner chose fixed sections
-with switches), formatted text, a hero photograph, a page for each event, a
-per-event "show on the website" switch, pictures in a news post, a permission of its own for writing posts,
+with switches), formatted text, a page for each event, a
+per-event "show on the website" switch, more than one photo in a news post, a permission of its own for writing posts,
 donations taken on the website itself, and forms shown on the website itself
 rather than linked.

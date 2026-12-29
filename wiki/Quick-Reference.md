@@ -38,7 +38,7 @@ docker compose up -d
 > `redis`, `backend`, `frontend`; containers `intranet-*`; database user
 > `intranet_user` and database `intranet_db` (the `.env.example` defaults). An
 > Unraid install uses service `db`, containers `logbook-*`, user
-> `logbook_user` and database `the_logbook` instead — see
+> `logbook_user` and database `the_logbook` instead. See
 > [Deployment: Unraid](Deployment-Unraid).
 
 ---

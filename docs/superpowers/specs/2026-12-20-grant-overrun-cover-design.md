@@ -90,7 +90,7 @@ same split.
 
 - On the purchase request and check request forms, after a grant line and
   an amount are entered, the form asks the server
-  `POST /finance/grant-lines/{line_id}/covers-amount` (amount in, `{"short":
+  `POST /finance/grant-lines/{line_id}/shortfall-check` (amount in, `{"short":
 bool}` out — no figures). When short:
 
   > This request is more than this grant line has left. Add a second account
@@ -104,7 +104,8 @@ bool}` out — no figures). When short:
 - On the requester's own detail page, and anywhere a viewer without grant or
   Finance-approval access sees a grant warning, the warning reads without
   figures: "This request is more than its grant line has left." Members with
-  `grants.view`, `finance.approve`, `finance.pay` or `finance.manage` keep the
+  `fundraising.view`, `finance.view`, `finance.approve` or `finance.manage`
+  (`GRANT_FIGURE_PERMISSIONS`; corrected 2026-12-22) keep the
   full warnings.
 - Adding a cover account is optional, matching GF-7.
 

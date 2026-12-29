@@ -114,6 +114,12 @@ from app.schemas.training import (
     moved_period_day_errors,
 )
 from app.services.cert_alert_service import restart_expiry_alerts
+from app.services.event_audience_service import (
+    TRAINING_RECORD_MASKED_FIELDS,
+    mask_training_record,
+    masked_training_record_ids,
+)
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.member_service_history_service import MemberServiceHistoryService
 from app.services.member_supervisor_service import MemberSupervisorService
 from app.services.qualification_service import (
@@ -192,7 +198,9 @@ from app.services.training_service import TrainingService
 from app.services.training_waiver_service import fetch_org_waivers, fetch_user_waivers
 from app.services.upload_scanning import reject_if_malicious
 from app.utils.certification_currency import held_by_current_member, not_renewed
+from app.utils.csv_reading import surplus_values_problem
 from app.utils.membership import effective_member_class
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_scoping import assert_all_in_org
 from app.utils.org_timezone import resolve_org_today
 from app.utils.upload_limits import read_upload_limited
@@ -1289,6 +1297,7 @@ async def list_records(
     result = await db.execute(query)
     records = result.scalars().all()
     sources = await record_sources(db, str(current_user.organization_id), records)
+    masked = await masked_training_record_ids(db, records)
     names = (
         {}
         if is_officer
@@ -1307,6 +1316,10 @@ async def list_records(
             # on save, so a display name here would overwrite it.
             update["course_name"] = member_course_name(
                 r.course_id, r.course_name, names
+            )
+        if str(r.id) in masked:
+            update.update(
+                mask_training_record({f: None for f in TRAINING_RECORD_MASKED_FIELDS})
             )
         responses.append(
             TrainingRecordResponse.model_validate(r).model_copy(update=update)
@@ -1427,7 +1440,11 @@ async def create_record(
         **record_data,
     )
 
+    await lock_organization_scope(
+        db, str(current_user.organization_id), SIGNUP_MATCHING
+    )
     db.add(new_record)
+    await _answer_imported_signups(db, current_user, [new_record])
     await db.commit()
     await db.refresh(new_record)
 
@@ -1455,6 +1472,18 @@ async def create_record(
             "existing_record_id": str(dupes[0].id),
         }
     return response_data
+
+
+async def _answer_imported_signups(
+    db: AsyncSession, current_user: User, records: list[TrainingRecord]
+) -> None:
+    """Settle the imported sign-ups training an officer has just entered
+    answers. The caller commits."""
+    await db.flush()
+    await ImportedSignupService(db).recheck_records(
+        str(current_user.organization_id),
+        {str(r.id): str(r.user_id) for r in records},
+    )
 
 
 # ------------------------------------------------------------------
@@ -1533,6 +1562,7 @@ async def create_records_bulk(
     errors: list[str] = []
     created_ids: list[str] = []
     created_records: list[TrainingRecord] = []
+    await lock_organization_scope(db, org_id, SIGNUP_MATCHING)
 
     # Pre-fetch members (scoped to this org) for rank/station and to validate
     # that every record targets an in-org member — never trust client user_ids.
@@ -1675,6 +1705,7 @@ async def create_records_bulk(
             errors.append(f"Row {idx + 1}: {safe_error_detail(e)}")
             failed += 1
 
+    await _answer_imported_signups(db, current_user, created_records)
     await db.commit()
 
     await _sync_qualifications(db, created_records)
@@ -1752,6 +1783,13 @@ async def update_record(
 
     # Update fields
     update_fields = record_update.model_dump(exclude_unset=True)
+    # The editor was shown "Private meeting" in place of what the record
+    # copied from a restricted meeting they may not see, so what the form
+    # sends back for those fields is not an edit of them.
+    masked = bool(await masked_training_record_ids(db, [record]))
+    if masked:
+        for field in TRAINING_RECORD_MASKED_FIELDS:
+            update_fields.pop(field, None)
 
     # XC-1: a client-supplied category_id must belong to the caller's org
     # before it is stored (the update schema can reassign it via the blind
@@ -1780,6 +1818,15 @@ async def update_record(
 
     before = snapshot(record)
     expiry_before = record.expiration_date
+    # It may answer a different imported sign-up afterwards, or none.
+    weigh_signups = bool(
+        {"status", "completion_date", "start_time", "hours_completed"}
+        & update_fields.keys()
+    )
+    if weigh_signups:
+        await lock_organization_scope(
+            db, str(current_user.organization_id), SIGNUP_MATCHING
+        )
     for field, value in update_fields.items():
         setattr(record, field, value)
 
@@ -1815,6 +1862,10 @@ async def update_record(
         )
     if record.expiration_date != expiry_before:
         restart_expiry_alerts(record)
+    if weigh_signups:
+        await ImportedSignupService(db).record_changed(
+            str(current_user.organization_id), str(record.id), str(record.user_id)
+        )
 
     await db.commit()
     await db.refresh(record)
@@ -1855,6 +1906,12 @@ async def update_record(
             changes=changes,
         )
 
+    if masked:
+        return TrainingRecordResponse.model_validate(record).model_copy(
+            update=mask_training_record(
+                {f: None for f in TRAINING_RECORD_MASKED_FIELDS}
+            )
+        )
     return record
 
 
@@ -1936,12 +1993,19 @@ async def void_record(
             verified_by=current_user.id,
         )
 
+    await lock_organization_scope(
+        db, str(current_user.organization_id), SIGNUP_MATCHING
+    )
     record.status = TrainingStatus.CANCELLED
     record.voided_at = datetime.now(timezone.utc)
     record.voided_by = str(current_user.id)
     record.void_reason = reason
     void_note = f"[VOIDED by {current_user.username}: {reason}]"
     record.notes = f"{record.notes}\n{void_note}" if record.notes else void_note
+    # An imported sign-up this class answered needs an answer again.
+    await ImportedSignupService(db).reopen_unbacked(
+        str(current_user.organization_id), str(record_id)
+    )
 
     await db.commit()
 
@@ -3352,6 +3416,11 @@ def _read_csv_rows(text: str) -> tuple[list[str], Iterator[dict[str, str]]]:
             # rows it yields, so a blank line is not a data row here either.
             if row:
                 data_rows += 1
+                problem = surplus_values_problem(
+                    f"Data row {data_rows}", row, len(fieldnames)
+                )
+                if problem:
+                    raise HTTPException(status_code=400, detail=problem)
                 if data_rows > MAX_TRAINING_CSV_ROWS:
                     raise HTTPException(
                         status_code=status.HTTP_413_CONTENT_TOO_LARGE,
@@ -4083,6 +4152,9 @@ async def confirm_historical_import(
     """
     from app.schemas.training import HistoricalImportResult
 
+    await lock_organization_scope(
+        db, str(current_user.organization_id), SIGNUP_MATCHING
+    )
     courses = await _ImportCourses.load(db, request, str(current_user.organization_id))
     created_courses: dict[str, str] = {}
 
@@ -4262,6 +4334,7 @@ async def confirm_historical_import(
             errors.append(f"Row {row.row_number}: {safe_error_detail(e)}")
 
     await ledger_csv_imports(db, str(current_user.organization_id), imported_records)
+    await _answer_imported_signups(db, current_user, imported_records)
     await db.commit()
 
     # A backfilled certification confers the same qualification a freshly
@@ -5180,6 +5253,10 @@ async def import_training_csv(
         str(current_user.organization_id),
         ((r["user_id"], r["completion_date"]) for _number, r in readable),
     )
+    if readable:
+        await lock_organization_scope(
+            db, str(current_user.organization_id), SIGNUP_MATCHING
+        )
     for row_num, values in readable:
         seen = (
             row_num,
@@ -5219,6 +5296,7 @@ async def import_training_csv(
         await ledger_csv_imports(
             db, str(current_user.organization_id), imported_records
         )
+        await _answer_imported_signups(db, current_user, imported_records)
         await db.commit()
         await _sync_qualifications(db, imported_records)
 

@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IQ",
+  "title": "Editing or Retiring a Grant Opportunity",
+  "callout": "Opportunities → Edit · Retire",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "This grant's deadline was typed a month early. On Grant Opportunities, tap the pencil on its card.",
+      "caption": "Grant Opportunities → pencil (Edit)"
+    },
+    {
+      "id": "form",
+      "say": "Edit Grant Opportunity opens with the program filled in. Under Deadline and links, correct the date.",
+      "caption": "Edit Grant Opportunity → Deadline date"
+    },
+    {
+      "id": "save",
+      "say": "Tap Save changes. Opportunity saved, and the card shows the right date.",
+      "caption": "Save changes → Opportunity saved"
+    },
+    {
+      "id": "retire",
+      "say": "When a program has closed, tap Retire, the box icon on its card.",
+      "caption": "Retire (the box icon)"
+    },
+    {
+      "id": "confirm",
+      "say": "It leaves the library, so nobody can start a new application from it. Applications already started are not affected. Tap Retire.",
+      "caption": "Applications already started are not affected"
+    },
+    {
+      "id": "retired",
+      "say": "To see it again, tick Show retired. It's marked Retired, with no Start Application, and its button now reinstates it.",
+      "caption": "Show retired → Retired · Reinstate"
+    }
+  ]
+}

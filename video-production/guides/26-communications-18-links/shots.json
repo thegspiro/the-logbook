@@ -1,0 +1,45 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 18",
+  "series": "The Communications Guide",
+  "chapter": "Episode 18",
+  "title": "A Link People Can Type",
+  "callout": "Flyer printed? You can still change where it goes.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Make a short link",
+      "say": "Nobody is going to type a link that's two lines long. Not off a poster. Not from a moving car. Give them a short one."
+    },
+    {
+      "id": "new",
+      "say": "If your department uses Short Links, open it, and choose New link. Paste the long address. Then give it a short name, like open house. Pick carefully, because the short name can't be changed later."
+    },
+    {
+      "id": "qr",
+      "say": "You get a link people can type, and a QR code for the poster."
+    },
+    {
+      "id": "move",
+      "say": "If the page moves after you've printed two hundred flyers, just change where the link goes. The flyers still work."
+    },
+    {
+      "id": "clicks",
+      "section": "Did it work?",
+      "say": "And afterward, choose Clicks. You'll see how many people used it, and on what day."
+    },
+    {
+      "id": "where",
+      "say": "Make a different link for the flyer and for social media, and you'll know which one to bother with next year."
+    }
+  ]
+}

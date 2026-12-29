@@ -1,0 +1,76 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/17-treasurer-guide.md — EPISODE 3: PLAN AND ADOPT NEXT YEAR'S BUDGET",
+  "series": "Treasurer Guide",
+  "chapter": "Chapter 3",
+  "title": "Plan and Adopt Next Year's Budget",
+  "callout": "No adoption on file, no new year",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "One place for the numbers",
+      "say": "Budget season usually means chasing nine officers for nine numbers, then finding out which spreadsheet was the real one. Here's how to do it with everybody in one place."
+    },
+    {
+      "id": "copy",
+      "section": "Ask the officers",
+      "say": "Create next year, and leave it as a draft. Choose Start from last year, and copy the lines across. That gives every officer something to react to, instead of a blank page."
+    },
+    {
+      "id": "deadline",
+      "say": "Then set a request deadline."
+    },
+    {
+      "id": "officer",
+      "say": "While requests are open, anyone whose position owns one of those lines sees Next year's budget in their Finance menu. They ask for what they need and say why."
+    },
+    {
+      "id": "review",
+      "section": "Review the requests",
+      "say": "Those come to you under Budget requests. Open one with Review. You can approve it as asked, approve a different amount, or decline it."
+    },
+    {
+      "id": "note",
+      "say": "If you change the number or decline, you have to write a note, and the officer reads that note. So write it kindly."
+    },
+    {
+      "id": "own",
+      "say": "You can't decide your own request, or one for a line your own position owns. Another officer does those."
+    },
+    {
+      "id": "leadership",
+      "section": "Leadership, then the board",
+      "say": "When the requests are in, start the leadership review."
+    },
+    {
+      "id": "president",
+      "say": "That's when your president and chief look at the whole picture, and adjust amounts if they need to."
+    },
+    {
+      "id": "board",
+      "say": "Then choose Send to the board. From here the numbers are locked, so what the board votes on is what you built."
+    },
+    {
+      "id": "adopt",
+      "say": "After the vote, choose Record adoption. Enter the date, and the motion or the page in the minutes."
+    },
+    {
+      "id": "start",
+      "section": "Start the year",
+      "say": "On the first day of the new year, choose Start the year. It won't start early, it won't start without an adoption on file, and it won't start until you've begun closing the old one."
+    },
+    {
+      "id": "record",
+      "say": "Six months from now, when somebody asks who agreed to this number, it's all right here."
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KN",
+  "title": "Setting the Mileage Rate",
+  "callout": "Finance → Settings → Approval Chains → Mileage rate",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "To set the mileage rate, open the Approval Chains page in the finance settings. You need the organization settings permission to change it.",
+      "caption": "Finance → Settings → Approval Chains"
+    },
+    {
+      "id": "unset",
+      "say": "Until there is a rate, members claim mileage with an amount and an uploaded log.",
+      "caption": "Mileage rate: Not set"
+    },
+    {
+      "id": "save",
+      "say": "Enter the dollars a mile, up to three decimal places, and tap the Save rate button.",
+      "caption": "Dollars a mile → Save rate"
+    },
+    {
+      "id": "trips",
+      "say": "Now a Mileage expense line can record each trip instead, and the server works out the amount: the miles at this rate.",
+      "caption": "The miles at this rate"
+    },
+    {
+      "id": "change",
+      "say": "When the rate changes, save the new one. A line already claimed keeps the rate it was priced at.",
+      "caption": "A claimed line keeps its rate"
+    },
+    {
+      "id": "clear",
+      "say": "Clear rate turns trip logs off again, and members go back to an amount and a log.",
+      "caption": "Clear rate"
+    }
+  ]
+}

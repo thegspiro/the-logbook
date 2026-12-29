@@ -1,0 +1,38 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HK",
+  "title": "Signing Out on a Shared Station Clears Queued Work",
+  "callout": "Let queued work send before you log out",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "On a shared station computer, logging out deletes work that hasn't been sent. With no signal, the menu shows two items waiting.",
+      "caption": "Offline · 2 pending"
+    },
+    {
+      "id": "online",
+      "say": "A drill and an RSVP. Signal is back, but the server hasn't taken them yet, so the menu says two pending sync, retry.",
+      "speak": "A drill and an R S V P. Signal is back, but the server hasn't taken them yet, so the menu says two pending sync, retry.",
+      "caption": "2 pending sync — retry"
+    },
+    {
+      "id": "logout",
+      "say": "Log out now: tap the log out button, and confirm it.",
+      "caption": "Logout → Logout"
+    },
+    {
+      "id": "cleared",
+      "say": "The sign-in page says two unsent items were cleared from this device, to protect your privacy. Re-enter them after signing back in.",
+      "caption": "2 unsent items were cleared"
+    },
+    {
+      "id": "lesson",
+      "say": "So before you log out, tap retry, and wait until it says Synced. Only unsent skills evaluations ask first, and offer Stay signed in.",
+      "caption": "Wait for Synced, then log out"
+    }
+  ]
+}

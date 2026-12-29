@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
+import { mockPastMeetings } from '../../lib/pastMeetings';
 import {
   SCALE,
   ZONE,
@@ -1225,6 +1226,7 @@ test('capture 12-elections-11-automation', async ({ page }) => {
   await prepare(page);
   await page.clock.setFixedTime(state.now);
   await mockElections(page);
+  await mockPastMeetings(page, { pending: [], members: [], confirmed: [] });
 
   // Off camera: draw the logo on the app origin and plant the session.
   await page.goto('/privacy');
@@ -1444,7 +1446,7 @@ test('capture 12-elections-11-automation', async ({ page }) => {
       // The Results & Publishing panel fills in after the Overview, and the
       // Lifecycle buttons move as it does; a press measured before then lands
       // on Delete Election instead.
-      await expect(main.getByText('8 vote(s) cast · 80.0% turnout', { exact: true })).toBeVisible();
+      await expect(main.getByText('8 votes cast · 80.0% turnout', { exact: true })).toBeVisible();
       await settle(page);
       await tap(page, button('Merge Write-Ins'));
       await merge.waitFor();

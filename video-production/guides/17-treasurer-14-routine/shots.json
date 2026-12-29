@@ -1,0 +1,75 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/17-treasurer-guide.md — EPISODE 14: YOUR WEEKLY, MONTHLY AND YEARLY ROUTINE",
+  "series": "Treasurer Guide",
+  "chapter": "Chapter 14",
+  "title": "Your Weekly, Monthly and Yearly Routine",
+  "callout": "Weekly: approve, pay, record",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Every week",
+      "say": "You don't need to live in Finance. You need a routine. Here's one that works."
+    },
+    {
+      "id": "week",
+      "say": "Once a week, take fifteen minutes. Clear your Approvals page."
+    },
+    {
+      "id": "pay",
+      "say": "Pay what's approved and has its paperwork."
+    },
+    {
+      "id": "dues",
+      "say": "Record the dues checks in your pocket, before they go through the wash."
+    },
+    {
+      "id": "register",
+      "section": "Every month",
+      "say": "Once a month, when the bank statement comes, check it against the payments register."
+    },
+    {
+      "id": "advances",
+      "say": "Look at cash advances, and chase anything that's getting old."
+    },
+    {
+      "id": "export",
+      "say": "Run the QuickBooks export, and mark it imported."
+    },
+    {
+      "id": "actual",
+      "say": "Then print budget versus actual for the meeting. While you have it open, look for a line that's getting low. It's a lot easier to ask the board for an amendment before the pump breaks than after."
+    },
+    {
+      "id": "year",
+      "section": "Every year",
+      "say": "And once a year, start early. About four months before the new year, create the draft, and ask the officers what they need. Give leadership and the board time to read it."
+    },
+    {
+      "id": "start",
+      "say": "When the day comes, begin the old year's close, start the new one, then set up dues and generate them."
+    },
+    {
+      "id": "hand",
+      "section": "Handing it over",
+      "say": "One day you'll hand this job to somebody else. With the old spreadsheet, that meant a shoebox and a long phone call."
+    },
+    {
+      "id": "written",
+      "say": "Now every approval, every check and every vote is already written down, with a name and a date."
+    },
+    {
+      "id": "done",
+      "say": "You did that. Good work, treasurer."
+    }
+  ]
+}

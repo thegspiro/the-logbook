@@ -134,7 +134,7 @@ test('capture 15-skills-05-visibility', async ({ page }) => {
       await settle(page);
     });
     await shot('save', async () => {
-      await tap(page, main.getByRole('button', { name: 'Save Changes' }));
+      await tap(page, main.locator('form').getByRole('button', { name: 'Save Changes' }));
       await expect.poll(() => state.puts.length).toBe(1);
       await page.getByText('Template updated').first().waitFor();
     });
@@ -142,7 +142,7 @@ test('capture 15-skills-05-visibility', async ({ page }) => {
       await centre(page, when);
       await when.selectOption({ label: 'Inherit — As soon as the examiner submits' });
       await settle(page);
-      await tap(page, main.getByRole('button', { name: 'Save Changes' }));
+      await tap(page, main.locator('form').getByRole('button', { name: 'Save Changes' }));
       await expect.poll(() => state.puts.length).toBe(2);
     });
     await shot('positions', async () => {

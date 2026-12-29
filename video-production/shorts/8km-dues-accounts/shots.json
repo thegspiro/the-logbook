@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KM",
+  "title": "Sending Dues Payments to QuickBooks",
+  "callout": "Finance → QuickBooks Export → Dues",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Collecting dues? Until you set them up, dues payments are left out of the QuickBooks export.",
+      "caption": "Finance › QuickBooks Export › Dues"
+    },
+    {
+      "id": "schedule",
+      "say": "A schedule can post to its own accounts. On Finance, Dues, edit Fines, and fill in its QuickBooks part.",
+      "caption": "Edit schedule › QuickBooks"
+    },
+    {
+      "id": "saved",
+      "say": "Leave a box blank, and that account comes from the department's default.",
+      "caption": "Blank: the department default"
+    },
+    {
+      "id": "table",
+      "say": "Back on QuickBooks Export, the Dues table shows each schedule's accounts, its own or the default.",
+      "caption": "Set on the schedule · Department default"
+    },
+    {
+      "id": "refused",
+      "say": "An export with payments from a schedule that is not ready is refused, and the message names it.",
+      "caption": "Refused, naming the schedule"
+    },
+    {
+      "id": "defaults",
+      "say": "So set the Default income account, and Default deposited to.",
+      "caption": "Default income account · Default deposited to"
+    },
+    {
+      "id": "ready",
+      "say": "Save, and both schedules read Ready.",
+      "caption": "Ready"
+    },
+    {
+      "id": "download",
+      "say": "Now the file downloads. In it, journal numbers for dues start with dues.",
+      "caption": "Journal No: DUES-…"
+    }
+  ]
+}

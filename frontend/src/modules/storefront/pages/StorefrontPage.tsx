@@ -12,6 +12,7 @@ import { CalendarClock, Package, Search, ShoppingBag, Store } from 'lucide-react
 import toast from 'react-hot-toast';
 import { EmptyState } from '../../../components/ux/EmptyState';
 import { SkeletonPage } from '../../../components/ux/Skeleton';
+import { useAuthStore } from '../../../stores/authStore';
 import { formatCurrency } from '../../../utils/dateFormatting';
 import { StoreCartPanel } from '../components/StoreCartPanel';
 import { StoreProductCard } from '../components/StoreProductCard';
@@ -38,6 +39,8 @@ const StorefrontPage: React.FC = () => {
   const navigate = useNavigate();
   const { storefront, cart, isLoading, error, loadStorefront, addToCart, updateCartQuantity, removeFromCart } =
     useStorefrontStore();
+
+  const canOrder = useAuthStore((state) => state.checkPermission('storefront.order'));
 
   const [searchTerm, setSearchTerm] = useState('');
   const [activeCategory, setActiveCategory] = useState<string>(ALL_CATEGORIES);
@@ -124,7 +127,11 @@ const StorefrontPage: React.FC = () => {
           icon={Store}
           title="The store is closed"
           description="The department store is not currently accepting orders. Check back when the next order window opens."
-        />
+        >
+          <Link to="/store/orders" className="btn-secondary btn-md">
+            View my past orders
+          </Link>
+        </EmptyState>
       </div>
     );
   }
@@ -165,6 +172,24 @@ const StorefrontPage: React.FC = () => {
             <span className="sm:hidden">Orders</span>
           </Link>
         </div>
+
+        {storefront.description && (
+          <p className="text-theme-text-secondary mb-4 text-sm whitespace-pre-line">{storefront.description}</p>
+        )}
+
+        {/* A failed switch to another window keeps this one on screen, so the
+            failure has to be said here or the picker looks broken. */}
+        {error && (
+          <p className="alert-danger mb-4" role="alert">
+            {error}
+          </p>
+        )}
+
+        {!canOrder && (
+          <p className="alert-info mb-4 text-sm">
+            You can browse the store, but your account can&apos;t place orders. Ask an officer if you need to order.
+          </p>
+        )}
 
         <StoreWindowCard storefront={storefront} onSelectWindow={(windowId) => void loadStorefront(windowId)} />
 
@@ -233,6 +258,7 @@ const StorefrontPage: React.FC = () => {
                   <StoreProductCard
                     key={offer.id}
                     offer={offer}
+                    canOrder={canOrder}
                     onAdd={(variantId, quantity, personalizationText) => {
                       addToCart(offer, variantId, quantity, personalizationText);
                       toast.success(`${offer.name} added to cart`);

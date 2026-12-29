@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
-import { ACTIVE_MEMBERS, CHIEF_PERMISSIONS, COMPLIANCE_PCT, ME, SCREEN, TOTAL_MEMBERS, mock } from './dashboard';
+import { CHIEF_PERMISSIONS, COMPLIANCE_PCT, ME, SCREEN, mock } from './dashboard';
 
 /**
  * Fire Chief & Department Leadership, Chapters 1 and 2 — "Introduction —
@@ -18,15 +18,15 @@ import { ACTIVE_MEMBERS, CHIEF_PERMISSIONS, COMPLIANCE_PCT, ME, SCREEN, TOTAL_ME
  * page is absent (admin_hours.manage is not the chief's), which the "limits"
  * shot asserts. Governance shows Elections and Minutes for the President beat.
  *
- * My Department, as the chief's grants assemble it: Department pulse with the
- * grant and outreach cards only (no finance.manage, so no dues or cash flow);
- * the operations sections the backend emits for these grants (readiness,
- * critical exceptions all zero so they fold to "All clear · 5 checks", member
- * health, command dates, training trend; no pending approvals); the
- * settings.manage Department overview row; Scheduling Operations with a
- * Platoon dropdown and no Station one; and the asset tiles for inventory,
- * apparatus and facilities. The "All clear" disclosure is opened only after
- * checking it is shut.
+ * My Department, as the chief's grants assemble it: "Your work as Fire Chief"
+ * with its four most pressing rows, the rest folded into one button for each
+ * area (Gear and supplies is opened), and the two figures it carries;
+ * Department pulse with the campaign alone, since the work already lists the
+ * grant deadlines and the public request, and there is no finance grant for
+ * dues or a budget; Critical exceptions, all zero, so they fold to "All clear ·
+ * 5 checks"; Scheduling Operations with a Platoon dropdown and no Station one;
+ * and Assets & operations, which has only its clear checks left to name. The
+ * "All clear" disclosure is opened only after checking it is shut.
  *
  * Dashboard, dashboard-widget, scheduling, events and training schemas
  * serialize snake_case; admin hours camelCase. Every name and number is
@@ -122,6 +122,11 @@ test('capture 04-chief-01-dashboard', async ({ page }) => {
       await centre(page, navButton('Minutes'));
     });
 
+    await shot('aides', async () => {
+      await openGroup('Organization-Settings');
+      await centre(page, navButton('Role Management'));
+    });
+
     await shot('personal', async () => {
       await centre(page, nextThirty);
       await expect(nextThirty.getByText('Shift · Command 1').first()).toBeVisible();
@@ -129,21 +134,49 @@ test('capture 04-chief-01-dashboard', async ({ page }) => {
       await expect(nextThirty.getByText('Officers Meeting', { exact: true }).first()).toBeVisible();
       await page.waitForTimeout(600);
     });
+    const work = main.locator('section[aria-labelledby="your-work-heading"]');
 
     await shot('department', async () => {
       await page.mouse.move(10, 10);
-      await tap(page, tabs.getByRole('tab', { name: 'My Department' }));
-      await expect(tabs.getByRole('tab', { name: 'My Department' })).toHaveAttribute('aria-selected', 'true');
-      await main.getByRole('heading', { name: 'Department pulse' }).waitFor({ timeout: 15_000 });
-      await section('upcoming_command_dates').waitFor({ timeout: 15_000 });
+      const department = tabs.getByRole('tab', { name: /^My Department/ });
+      await expect(department).toContainText('11 waiting, 4 urgent');
+      await tap(page, department);
+      await expect(department).toHaveAttribute('aria-selected', 'true');
+      await expect(work.getByRole('heading', { name: 'Your work as Fire Chief' })).toBeVisible();
+      await expect(work.getByRole('listitem')).toHaveCount(4);
+      await expect(work.getByText('4 urgent', { exact: true })).toBeVisible();
       await settle(page);
+      await page.waitForTimeout(900);
+    });
+
+    await shot('more', async () => {
+      const gear = work.getByRole('button', { name: /^Gear and supplies 2/ });
+      await centre(page, gear);
+      await tap(page, gear);
+      await expect(work.getByText('3 categories low on stock', { exact: true })).toBeVisible();
+      await expect(work.getByRole('listitem')).toHaveCount(6);
+      await expect(work.getByRole('button', { name: 'Choose areas' })).toBeVisible();
+      await page.waitForTimeout(900);
+    });
+
+    await shot('compliance', async () => {
+      const figure = work.getByRole('link', {
+        name: 'Compliance',
+        exact: true,
+      });
+      await centre(page, figure);
+      await expect(work).toContainText(`${COMPLIANCE_PCT}%`);
+      await page.waitForTimeout(600);
+    });
+
+    await shot('pulse', async () => {
+      const pulse = main.getByRole('heading', { name: 'Department pulse' });
+      await centre(page, pulse);
       await expect(main.getByText('Summaries for the areas you can access · This month')).toBeVisible();
-      await expect(main.getByRole('link', { name: /^Grant deadlines/ })).toContainText('Due in the next 30 days');
       await expect(main.getByRole('link', { name: /^Campaign progress/ })).toContainText('43%');
-      await expect(main.getByRole('link', { name: /^Community engagement/ })).toBeVisible();
-      await expect(main.getByRole('link', { name: /^Public requests/ })).toBeVisible();
-      await expect(main.getByRole('link', { name: /^Dues/ })).toHaveCount(0);
-      await expect(main.getByRole('link', { name: /^Cash flow/ })).toHaveCount(0);
+      for (const said of [/^Grant deadlines/, /^Public requests/, /^Dues/, /^Budget threshold/]) {
+        await expect(main.getByRole('link', { name: said })).toHaveCount(0);
+      }
       await page.waitForTimeout(900);
     });
 
@@ -161,30 +194,6 @@ test('capture 04-chief-01-dashboard', async ({ page }) => {
       await centre(page, exceptions);
     });
 
-    await shot('cards', async () => {
-      await expect(section('pending_approvals')).toHaveCount(0);
-      await expect(section('membership_health')).toContainText(String(ACTIVE_MEMBERS));
-      const dates = section('upcoming_command_dates').getByRole('button', { name: /^Next 30 days/ });
-      await expect(dates).toContainText('Next: ');
-      await centre(page, section('upcoming_command_dates'));
-      await page.waitForTimeout(900);
-    });
-
-    const overview = main.getByRole('region', { name: 'Department overview' });
-    await shot('overview', async () => {
-      await centre(page, overview);
-      await expect(overview).toContainText('Active Members');
-      await expect(overview).toContainText(`${TOTAL_MEMBERS} total`);
-      await expect(overview.getByRole('button', { name: 'Action Items: 4 open' })).toBeVisible();
-      await expect(overview).toContainText('2 pending approval');
-    });
-
-    await shot('compliance', async () => {
-      await expect(overview).toContainText('Training Compliance');
-      await expect(overview).toContainText(`${COMPLIANCE_PCT}%`);
-      await page.waitForTimeout(600);
-    });
-
     await shot('scheduling', async () => {
       const heading = main.getByRole('heading', { name: 'Scheduling Operations' });
       await centre(page, heading);
@@ -199,14 +208,13 @@ test('capture 04-chief-01-dashboard', async ({ page }) => {
     await shot('assets', async () => {
       const heading = main.getByRole('heading', { name: 'Assets & operations' });
       await centre(page, heading);
-      await expect(main.getByRole('button', { name: 'Unresolved defects: 1. Open filtered results' })).toBeVisible();
+      await expect(
+        main.getByText('Clear: Expiring lots, Overdue checks, Urgent work orders, Compliance deadlines')
+      ).toBeVisible();
       await page.waitForTimeout(1200);
-      await centre(page, main.getByRole('button', { name: 'Upcoming inspections: 1. Open' }));
     });
 
     await shot('ahead', async () => {
-      await centre(page, section('period_trends'));
-      await expect(section('period_trends')).toContainText('Training records (+4)');
       await page.waitForTimeout(900);
       await centre(page, tabs);
     });

@@ -59,6 +59,7 @@ from app.services.shift_history_import_service import (
     ShiftHistoryImportService,
     read_csv,
 )
+from app.utils.csv_export import UTF8_BOM
 
 pytestmark = pytest.mark.integration
 
@@ -625,6 +626,8 @@ class TestCommit:
         ).scalar_one()
         assert entry.external_apparatus_id == world.county_a106
         assert entry.agency_name == "County EMS"
+        # The file has no row ids, and an officer imported it all the same.
+        assert entry.vouched_for is True
         assert entry.duration_minutes == 12 * 60
         assert entry.role == "Driver"
         assert (
@@ -959,6 +962,7 @@ class TestEndpoints:
         admin = await db_session.get(User, world.admin)
         response = await endpoint.download_template(current_user=admin)
         body = "".join([str(chunk) async for chunk in response.body_iterator])
+        body = body.removeprefix(UTF8_BOM)
         assert body.strip() == ",".join(shift_history_import_engine.TEMPLATE_HEADERS)
 
     async def test_only_csv_is_accepted(self, db_session, world):

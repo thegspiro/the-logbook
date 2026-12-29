@@ -3,6 +3,7 @@ import { QUARTER_HOUR, formatHours, formatHoursExact, roundHoursToQuarter } from
 import { Link } from 'react-router';
 import type { AdminHoursSummary } from '../../modules/admin-hours/types';
 import type { AdminHoursComplianceItem } from '../../modules/admin-hours/types';
+import { leaveReductionNote } from '../../modules/admin-hours/utils/leaveReduction';
 
 interface AdminHoursSectionProps {
   adminHoursSummary: AdminHoursSummary;
@@ -94,9 +95,16 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ adminHoursSummary
                           : 'text-red-500'
                     }`}
                   >
-                    {req.status === 'compliant' ? 'Complete' : req.status === 'at_risk' ? 'At Risk' : 'Incomplete'}
+                    {req.excused
+                      ? 'Excused'
+                      : req.status === 'compliant'
+                        ? 'Complete'
+                        : req.status === 'at_risk'
+                          ? 'At Risk'
+                          : 'Incomplete'}
                   </span>
                 </div>
+                {leaveReductionNote(req) && <p className="text-theme-text-muted text-xs">{leaveReductionNote(req)}</p>}
               </div>
             );
           })}

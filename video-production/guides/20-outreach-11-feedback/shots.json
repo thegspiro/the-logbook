@@ -1,0 +1,58 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/20-community-outreach-manager-guide.md — EPISODE 11",
+  "series": "The Community Outreach Manager's Guide",
+  "chapter": "Episode 11",
+  "title": "Hear Back",
+  "callout": "Low score? Call them this week.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Turn it on",
+      "say": "The thank-you cards are lovely. But nobody draws you a picture of the thing that went wrong. For that, you have to ask."
+    },
+    {
+      "id": "find",
+      "say": "In Public Requests settings, open Handling, and find Feedback From Requesters."
+    },
+    {
+      "id": "create",
+      "say": "Tap Create the starter feedback form. It's short on purpose. A rating out of five, what went well, and, if the rating's low, what you could do better."
+    },
+    {
+      "id": "runs",
+      "say": "After that, it runs itself. When a visit is completed, the final email includes a link to the form."
+    },
+    {
+      "id": "reminder",
+      "say": "If they don't answer, they get one reminder a few days later. Just the one. You're a fire department, not an airline."
+    },
+    {
+      "id": "read",
+      "section": "Read it",
+      "say": "The answers land in Outreach Requests, under Feedback. The low ones come first. That's not to spoil your morning. It's so you see the person you can still help."
+    },
+    {
+      "id": "follow",
+      "section": "Follow up",
+      "say": "A rating of three or less stays marked, Not yet followed up. So call them. Most of the time it's something small. You were late, or the little ones couldn't hear."
+    },
+    {
+      "id": "write",
+      "say": "Write down what you did, and tap Mark followed up."
+    },
+    {
+      "id": "teacher",
+      "say": "A teacher who got a phone call after a bad visit will tell people about the phone call. That's outreach too."
+    }
+  ]
+}

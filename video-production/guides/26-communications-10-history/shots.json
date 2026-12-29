@@ -1,0 +1,50 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 10",
+  "series": "The Communications Guide",
+  "chapter": "Episode 10",
+  "title": "\"I Never Got That Email\"",
+  "callout": "Sent, Failed, or never sent. Three different fixes.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Look it up",
+      "say": "'I never got it.' Maybe it's true. Maybe it's in the spam folder. You don't have to guess, because The Logbook kept the receipt."
+    },
+    {
+      "id": "sent",
+      "say": "In Email Templates, open History. Search for their whole address. If it says Sent, our side worked, so have them check their junk folder."
+    },
+    {
+      "id": "failed",
+      "say": "If it says Failed, put your mouse on it, and it tells you why. Most of the time, it's a typo in the address."
+    },
+    {
+      "id": "never",
+      "say": "If there's nothing there at all, it was never sent. Check whether they turned it off, or whether the template is off."
+    },
+    {
+      "id": "log",
+      "section": "They can check, too",
+      "say": "Members can check their own notices, too. Under Notifications, the Send Log lists the ones The Logbook sent them, and when. Only their own. They can't see anybody else's."
+    },
+    {
+      "id": "many",
+      "section": "Why do I get so many?",
+      "say": "Then there's the other complaint: 'Why do I get so much of this?' Open Recipients, and choose By position. Here's everything the chief was sent in the last month, and how many of each."
+    },
+    {
+      "id": "change",
+      "say": "Most of them have a link to the page where you change it. That's a much better conversation than 'the system sends too much.'"
+    }
+  ]
+}

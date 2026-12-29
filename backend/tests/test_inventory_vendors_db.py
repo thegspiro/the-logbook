@@ -674,7 +674,7 @@ class TestUnmatchedVendorReportingIsHonest:
         body = response.json()
         warning = next(w for w in body["warnings"] if "did not match" in w)
         # Attach is case-insensitive, so these are one piece of work, not three.
-        assert warning.startswith("1 vendor name(s)")
+        assert warning.startswith("1 vendor name did")
         assert warning.count('"') == 2
 
     async def test_a_row_that_failed_to_import_is_not_reported(self, db_session):

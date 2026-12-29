@@ -90,7 +90,10 @@ class WizardOutputTest(unittest.TestCase):
 
     def test_unraid_template_carries_the_setting_too(self):
         env, _ = _run_wizard(
-            [("Unraid IP", "192.168.1.10"), ("backup time", "01:45")],
+            [
+                ("HTTPS address", "https://logbook.example.org"),
+                ("backup time", "01:45"),
+            ],
             argv=["--unraid"],
         )
 

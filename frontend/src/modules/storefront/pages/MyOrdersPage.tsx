@@ -11,7 +11,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { orderStatusLabel } from '../utils/orderStatus';
+import { amountOwed, itemCountLabel, orderStatusLabel } from '../utils/orderStatus';
 import { Link, useSearchParams } from 'react-router';
 import { ArrowLeft, ChevronDown, Clock, Loader2, ShoppingBag, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -48,7 +48,10 @@ const isSettled = (order: StoreOrder): boolean =>
   (order.status === StoreOrderStatus.CANCELLED && Number(order.amountPaid) <= 0) ||
   (Number(order.balanceDue) <= 0 && order.status === StoreOrderStatus.FULFILLED);
 
-const itemCountLabel = (count: number): string => `${count} ${count === 1 ? 'item' : 'items'}`;
+/** Settled, or handed over with nothing left to collect. A collected order that
+ *  was refunded or waived is finished, whatever its recorded balance says. */
+const isDone = (order: StoreOrder): boolean =>
+  isSettled(order) || (order.status === StoreOrderStatus.FULFILLED && amountOwed(order) === 0);
 
 const MyOrdersPage: React.FC = () => {
   const tz = useTimezone();
@@ -80,8 +83,8 @@ const MyOrdersPage: React.FC = () => {
 
   const { open, settled } = useMemo(
     () => ({
-      open: myOrders.filter((order) => !isSettled(order)),
-      settled: myOrders.filter(isSettled),
+      open: myOrders.filter((order) => !isDone(order)),
+      settled: myOrders.filter(isDone),
     }),
     [myOrders]
   );
@@ -155,7 +158,7 @@ const MyOrdersPage: React.FC = () => {
     // A cancelled order carries its old balance — the backend zeroes nothing on
     // cancellation — but nobody owes it. Demanding payment for an order the
     // member already cancelled is worse than showing no figure at all.
-    const balance = order.status === StoreOrderStatus.CANCELLED ? 0 : Number(order.balanceDue);
+    const balance = amountOwed(order);
     const instructions = order.paymentInstructions;
     const isUnfulfilled = order.status === 'submitted' || order.status === 'awaiting_payment';
     // The server refuses the same cancel: money recorded or reported on a
@@ -389,7 +392,7 @@ const MyOrdersPage: React.FC = () => {
                         <p className="text-theme-text-primary font-mono text-base font-bold">{order.orderNumber}</p>
                         <p className="text-theme-text-secondary mt-1 text-[13px]">
                           {order.windowName ? `${order.windowName} · ` : ''}
-                          {itemCountLabel(order.items.reduce((sum, item) => sum + item.quantity, 0))} ·{' '}
+                          {itemCountLabel(order)} ·{' '}
                           {order.status === StoreOrderStatus.CANCELLED ? 'cancelled' : 'nothing owed'}
                         </p>
                       </div>

@@ -18,6 +18,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import (
     Any,
     AsyncIterator,
+    Collection,
     Dict,
     Iterable,
     List,
@@ -60,9 +61,13 @@ from app.models.storefront import (
     StoreWindowStatus,
 )
 from app.models.user import Organization, User
+from app.services.integration_services.paypal_service import redact_payer
 from app.services.notifications_service import NotificationsService
 from app.services.separation_of_duties import assert_different_person
-from app.services.storefront_notification_service import StorefrontNotificationService
+from app.services.storefront_notification_service import (
+    StorefrontNotificationService,
+    payment_method_label,
+)
 from app.utils.csv_export import SafeCsvChunks, collect_csv
 from app.utils.document_locks import ReferenceRowBusy, read_referencing_rows_nowait
 from app.utils.embroidery import (
@@ -83,9 +88,12 @@ from app.utils.org_timezone import (
 from app.utils.size_order import size_sort_key, sort_by_size
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 from app.utils.storefront_payments import (
+    NOTHING_OWED_STATUSES,
     PayPalAccount,
+    amount_owed,
     build_payment_option,
     build_payment_options,
+    format_money,
 )
 
 _CENTS = Decimal("0.01")
@@ -115,6 +123,8 @@ _BEFORE_VENDOR_ORDER_STATUSES = (
     StoreOrderStatus.AWAITING_PAYMENT,
     StoreOrderStatus.PAID,
 )
+# What recording a vendor order may set or empty on the window.
+VENDOR_DETAIL_FIELDS = ("vendor_name", "vendor_reference", "expected_delivery_date")
 _DASHBOARD_ACTIVITY_LIMIT = 100
 
 # Order numbers are allocated as ORD-YYYY-NNNN. Matching a payment reference
@@ -365,6 +375,12 @@ def _sorted_by_product_and_size(
     ]
 
 
+def _with_reason(fact: str, reason: Optional[str]) -> str:
+    """What happened, then the reason typed for it, if one was."""
+    typed = (reason or "").strip()
+    return f"{fact} Reason: {typed}" if typed else fact
+
+
 def _settled_clause(settled: bool):
     """The SQL twin of :func:`_is_settled`, for filtering rollups."""
     is_settled = or_(
@@ -457,11 +473,27 @@ class StorefrontService:
         # rather than a new argument on two dozen call sites. Shared with the
         # notification service, which renders the same buttons in email.
         self.connected_paypal: Dict[str, Optional[PayPalAccount]] = {}
+        # Set by create_order when it answered a repeated checkout with the
+        # order already placed, so the caller does not record a second one.
+        self.answered_repeat = False
         self.notifications.connected_paypal = self.connected_paypal
 
     # ==================================================================
     # Settings
     # ==================================================================
+
+    async def _currency(self, organization_id: str) -> str:
+        """The store's currency, read without seeding a settings row.
+
+        Asked while an order is locked: ``get_settings`` commits when it
+        creates the row, which would drop that lock mid-write.
+        """
+        currency = await self.db.scalar(
+            select(StoreSettings.currency).where(
+                StoreSettings.organization_id == str(organization_id)
+            )
+        )
+        return str(currency or "USD")
 
     async def get_settings(self, organization_id: str) -> StoreSettings:
         """Fetch the org's store settings, creating defaults on first use.
@@ -545,6 +577,16 @@ class StorefrontService:
             normalized["notify_emails"] = [
                 str(e).strip() for e in raw_emails if str(e).strip()
             ]
+
+        if (
+            {"allow_pickup", "allow_shipping"} & normalized.keys()
+            and not normalized.get("allow_pickup", settings.allow_pickup)
+            and not normalized.get("allow_shipping", settings.allow_shipping)
+        ):
+            raise ValueError(
+                "Turn on pickup or shipping. With both off, members have no way "
+                "to receive an order, so checkout refuses every one."
+            )
 
         apply_updates(settings, normalized)
         await self.db.commit()
@@ -665,6 +707,21 @@ class StorefrontService:
         # Checked against what the product will be after this update: a lower
         # base price can take an existing option below zero as surely as a
         # new option can.
+        offered = (
+            any(v.get("is_active", True) for v in variants)
+            if variants is not None
+            else any(v.is_active for v in product.variants)
+        )
+        if data.get("requires_variant", product.requires_variant) and not offered:
+            raise ValueError(
+                "A product that requires a variant must define at least one variant"
+            )
+        if data.get(
+            "personalization_required", product.personalization_required
+        ) and not data.get("personalization_enabled", product.personalization_enabled):
+            raise ValueError(
+                "Personalization must be enabled before it can be required"
+            )
         options: Iterable[Tuple[Optional[str], Any]] = (
             (
                 (v.get("label"), v.get("price_delta"))
@@ -760,11 +817,18 @@ class StorefrontService:
         variant id, and dropping the row would blank the size on a receipt.
         """
         existing = {variant.id: variant for variant in product.variants}
+        # A size taken off the item keeps its row, and the label is unique per
+        # product, so adding that size again means bringing the row back.
+        removed = {v.label: v for v in product.variants if not v.is_active}
         seen: set = set()
 
         for index, payload in enumerate(self._ordered_variants(variants)):
             variant_id = payload.get("id")
-            current = existing.get(variant_id) if variant_id else None
+            current = (
+                existing.get(variant_id)
+                if variant_id
+                else removed.get(str(payload.get("label")))
+            )
             if current is not None:
                 current.label = payload.get("label", current.label)
                 current.sku = payload.get("sku")
@@ -1076,10 +1140,14 @@ class StorefrontService:
         notify_members: bool = True,
         message: Optional[str] = None,
     ) -> StoreOrderWindow:
-        window = await self.get_window(window_id, organization_id)
+        # Locked, so a double click, or a person opening it as the scheduled
+        # job does, announces the window to the membership once.
+        window = await self._lock_window(window_id, organization_id)
         if not window:
             raise ValueError("Order window not found")
         if window.status == StoreWindowStatus.OPEN:
+            # Nothing changes; the commit only releases the locks.
+            await self.db.commit()
             return window
         if window.status in (StoreWindowStatus.FULFILLED, StoreWindowStatus.CANCELLED):
             raise ValueError("A fulfilled or cancelled window cannot be reopened")
@@ -1101,18 +1169,22 @@ class StorefrontService:
         await self.db.refresh(window)
 
         settings = await self.get_settings(organization_id)
-        if notify_members and window.notify_on_open and settings.send_window_opened:
+        # Checkout refuses every order while the store is switched off, so
+        # "now taking orders" would send members to a closed page.
+        if (
+            notify_members
+            and window.notify_on_open
+            and settings.send_window_opened
+            and settings.is_enabled
+        ):
             sent = await self.notifications.send_window_opened(
                 window, settings, message=message
             )
             if sent:
                 window.open_notice_sent_at = _utcnow()
                 await self.db.commit()
-                # The stamp expires updated_at, which the response reads; left
-                # expired, that lazy load raises MissingGreenlet and an opened,
-                # announced window is reported to the officer as a 500.
-                await self.db.refresh(window)
-        return window
+        refreshed = await self.get_window(window_id, organization_id, reload=True)
+        return refreshed or window
 
     async def record_vendor_order(
         self,
@@ -1125,6 +1197,7 @@ class StorefrontService:
         advance_orders: bool = True,
         notify_members: bool = True,
         message: Optional[str] = None,
+        clear: Collection[str] = (),
     ) -> Dict[str, Any]:
         """Log that the bulk order has gone to the vendor, and move the orders.
 
@@ -1137,6 +1210,9 @@ class StorefrontService:
         Orders the payment policy holds back are skipped rather than advanced —
         they were not on the sheet the vendor received, so saying they were
         ordered would be a lie the member later discovers at pickup.
+
+        ``clear`` names the vendor details to empty: ``None`` for one of them
+        means it was not mentioned.
         """
         window = await self.get_window(window_id, organization_id)
         if not window:
@@ -1152,12 +1228,17 @@ class StorefrontService:
             window.vendor_reference = vendor_reference.strip() or None
         if expected_delivery_date is not None:
             window.expected_delivery_date = expected_delivery_date
+        for field in clear:
+            if field not in VENDOR_DETAIL_FIELDS:
+                raise ValueError(f"{field} cannot be cleared here")
+            setattr(window, field, None)
         # Recording again corrects the vendor details or orders the late
         # payers. Whether this is the first recording decides who is emailed
         # below, so a re-run does not tell everyone a second time (W67b-13).
         first_recording = window.vendor_ordered_at is None
-        window.vendor_ordered_at = _utcnow()
-        window.vendor_ordered_by = actor_id
+        if first_recording:
+            window.vendor_ordered_at = _utcnow()
+            window.vendor_ordered_by = actor_id
         await self.db.commit()
         await self.db.refresh(window)
 
@@ -1188,6 +1269,15 @@ class StorefrontService:
             skipped = result["errors"]
             refused = {error["order_id"] for error in skipped}
             advanced_ids = [i for i in candidate_ids if i not in refused]
+            # A re-run that sends more orders to the vendor is a new order
+            # date; one that only corrects the details is not.
+            window = await self.get_window(window_id, organization_id, reload=True)
+            if window is None:
+                raise ValueError("Order window not found")
+            if advanced_ids and not first_recording:
+                window.vendor_ordered_at = _utcnow()
+                window.vendor_ordered_by = actor_id
+                await self.db.commit()
 
         notified = 0
         settings = await self.get_settings(organization_id)
@@ -1220,7 +1310,7 @@ class StorefrontService:
         # MissingGreenlet: the recording succeeded, and the officer was shown
         # a 500 that invited recording it again.
         window = (
-            await self.get_window(window.id, organization_id, reload=True) or window
+            await self.get_window(window_id, organization_id, reload=True) or window
         )
         return {
             "window": window,
@@ -1237,10 +1327,12 @@ class StorefrontService:
         message: Optional[str] = None,
         closed_by: Optional[str] = None,
     ) -> StoreOrderWindow:
-        window = await self.get_window(window_id, organization_id)
+        # Locked for the reason open_window is.
+        window = await self._lock_window(window_id, organization_id)
         if not window:
             raise ValueError("Order window not found")
         if window.status == StoreWindowStatus.CLOSED:
+            await self.db.commit()
             return window
         if window.status in (StoreWindowStatus.FULFILLED, StoreWindowStatus.CANCELLED):
             raise ValueError("That window is already finished")
@@ -1261,9 +1353,8 @@ class StorefrontService:
                 if sent:
                     window.close_notice_sent_at = _utcnow()
                     await self.db.commit()
-                    # As in open_window: the response reads updated_at.
-                    await self.db.refresh(window)
-        return window
+        refreshed = await self.get_window(window_id, organization_id, reload=True)
+        return refreshed or window
 
     _WINDOW_CANCEL_REASON = "The order window was cancelled"
 
@@ -1679,7 +1770,14 @@ class StorefrontService:
                     ),
                     "available_quantity": available,
                     "stock_available": stock_available,
-                    "is_available": available is None or available > 0,
+                    # Each option's own figure already folds in the product's
+                    # caps, so an item sold by size is available exactly when
+                    # one of its sizes is.
+                    "is_available": (
+                        any(v["is_available"] for v in variants)
+                        if product.requires_variant
+                        else available is None or available > 0
+                    ),
                     "variants": variants,
                 }
             )
@@ -1843,7 +1941,24 @@ class StorefrontService:
         user: User,
         data: Dict[str, Any],
     ) -> StoreOrder:
-        """Place a member order against an open window."""
+        """Place a member order against an open window.
+
+        ``client_request_id`` makes a resend safe: the browser repeats it when
+        no answer came back, and a repeat returns the order already placed. It
+        is looked up before anything else, because the first attempt passed
+        every check below and may have changed their answers by taking the last
+        unit.
+        """
+        client_request_id = data.get("client_request_id") or None
+        self.answered_repeat = False
+        if client_request_id:
+            placed = await self._order_for_request(
+                organization_id, str(user.id), client_request_id
+            )
+            if placed is not None:
+                self.answered_repeat = True
+                return placed
+
         settings = await self.get_settings(organization_id)
         if not settings.is_enabled:
             raise ValueError("The store is not currently open")
@@ -1938,6 +2053,7 @@ class StorefrontService:
                 else None
             ),
             member_notes=data.get("member_notes"),
+            client_request_id=client_request_id,
             submitted_at=_utcnow(),
         )
         if total <= 0:
@@ -2009,6 +2125,36 @@ class StorefrontService:
                 full_order, settings, organization
             )
         return full_order
+
+    async def _order_for_request(
+        self, organization_id: str, user_id: str, client_request_id: str
+    ) -> Optional[StoreOrder]:
+        """The order the member already placed under this key, if any.
+
+        Takes the settings row first, the lock every checkout holds until it
+        commits, so an attempt still being saved is waited for. The lookup is a
+        locking read because the request's snapshot is older than that order.
+        """
+        await self.db.execute(
+            select(StoreSettings.id)
+            .where(StoreSettings.organization_id == str(organization_id))
+            .with_for_update()
+        )
+        order_id = await self.db.scalar(
+            select(StoreOrder.id)
+            .where(
+                StoreOrder.organization_id == str(organization_id),
+                StoreOrder.user_id == str(user_id),
+                StoreOrder.client_request_id == client_request_id,
+            )
+            .with_for_update()
+        )
+        if order_id is None:
+            return None
+        # Nothing is written; this releases the locks and ends the old
+        # snapshot, which would not show the order or its lines.
+        await self.db.commit()
+        return await self.get_order(order_id, organization_id, reload=True)
 
     async def _move_stock(
         self,
@@ -2584,15 +2730,11 @@ class StorefrontService:
                 notify_member=notify_member,
             )
 
-        # A move to PAID may settle the ledger below, a read-modify-write on
-        # amount_paid, so it locks the order like the other settlement paths
-        # (SF8-04-2). A payment landing in between would otherwise be decided
-        # from a stale balance and overwritten with the order total. Every
-        # other transition leaves the money columns alone and stays unlocked,
-        # so routine status changes do not queue behind each other.
-        order = await self.get_order(
-            order_id, organization_id, for_update=status == StoreOrderStatus.PAID
-        )
+        # Locked whatever the target. A move to PAID settles amount_paid below
+        # (SF8-04-2), and any other move decided from an unlocked read could
+        # land on top of a cancellation that committed meanwhile, bringing a
+        # cancelled order back to life.
+        order = await self.get_order(order_id, organization_id, for_update=True)
         if not order:
             raise ValueError("Order not found")
         if order.status == StoreOrderStatus.CANCELLED:
@@ -2601,7 +2743,7 @@ class StorefrontService:
         current = StoreOrderStatus(order.status)
         if status == current:
             # Nothing changes, so nothing is recorded and nobody is emailed a
-            # second time. The commit only releases the PAID row lock.
+            # second time. The commit only releases the row lock.
             await self.db.commit()
             return order
 
@@ -2654,9 +2796,28 @@ class StorefrontService:
         elif settles_payment:
             # Marking an order "paid" from the fulfillment side means the money
             # landed; keep the payment ledger consistent with it.
+            settled = _money(
+                Decimal(order.total or 0) - Decimal(order.amount_paid or 0)
+            )
             order.payment_status = StorePaymentStatus.PAID
             order.amount_paid = _money(order.total)
             order.paid_at = _utcnow()
+            order.payment_verified_by = actor_id
+            self.db.add(
+                StoreOrderEvent(
+                    id=generate_uuid(),
+                    organization_id=str(organization_id),
+                    order_id=order.id,
+                    event_type=StoreOrderEventType.PAYMENT_RECORDED,
+                    message=(
+                        "Payment of "
+                        f"{format_money(settled, await self._currency(organization_id))}"
+                        " recorded"
+                    ),
+                    is_member_visible=True,
+                    created_by=actor_id,
+                )
+            )
 
         label = _status_label(status, order)
         self.db.add(
@@ -2741,6 +2902,7 @@ class StorefrontService:
                 return order
             amount = Decimal(order.total or 0) - Decimal(order.amount_paid or 0)
         applied = _money(amount)
+        currency = await self._currency(organization_id)
         if applied <= 0:
             raise ValueError("Payment amount must be greater than zero")
         if not allow_overpayment:
@@ -2749,8 +2911,8 @@ class StorefrontService:
                 raise ValueError("This order is already paid in full")
             if applied > owed:
                 raise ValueError(
-                    f"That is more than the {owed} still owed on this order. "
-                    f"Record {owed}, and return the rest to the member."
+                    f"That is more than the {format_money(owed, currency)} still "
+                    f"owed on this order. Record {format_money(owed, currency)}, and return the rest to the member."
                 )
 
         order.amount_paid = _money(Decimal(order.amount_paid or 0) + applied)
@@ -2778,7 +2940,7 @@ class StorefrontService:
                 organization_id=str(organization_id),
                 order_id=order.id,
                 event_type=StoreOrderEventType.PAYMENT_RECORDED,
-                message=f"Payment of {applied} recorded",
+                message=f"Payment of {format_money(applied, currency)} recorded",
                 is_member_visible=True,
                 created_by=actor_id,
             )
@@ -2890,7 +3052,7 @@ class StorefrontService:
                 organization_id=str(organization_id),
                 order_id=order.id,
                 event_type=StoreOrderEventType.PAYMENT_RECORDED,
-                message=reason or "Payment waived by the department",
+                message=_with_reason("Payment waived by the department.", reason),
                 is_member_visible=True,
                 created_by=actor_id,
             )
@@ -2903,7 +3065,7 @@ class StorefrontService:
             if settings.send_payment_receipts:
                 await self.notifications.send_order_update(
                     refreshed,
-                    reason or "No payment is due on this order.",
+                    _with_reason("No payment is due on this order.", reason),
                     settings,
                 )
         return refreshed or order
@@ -3005,7 +3167,11 @@ class StorefrontService:
                 organization_id=str(organization_id),
                 order_id=order.id,
                 event_type=StoreOrderEventType.PAYMENT_REPORTED,
-                message=note or f"Member reported payment via {payment_method.value}",
+                message=(
+                    note
+                    or "Member reported payment via "
+                    f"{payment_method_label(payment_method)}"
+                ),
                 is_member_visible=True,
                 created_by=str(user_id),
             )
@@ -3014,7 +3180,9 @@ class StorefrontService:
 
         refreshed = await self.get_order(order_id, organization_id, reload=True)
         if refreshed and settings.notify_admins_on_order:
-            await self.notifications.send_admin_new_order(refreshed, settings)
+            await self.notifications.send_admin_new_order(
+                refreshed, settings, payment_reported=True
+            )
         return refreshed or order
 
     async def reject_payment_report(
@@ -3154,6 +3322,8 @@ class StorefrontService:
         if refunded > paid:
             raise ValueError("Refund cannot exceed the amount paid")
 
+        refunded_text = format_money(refunded, await self._currency(organization_id))
+
         order.amount_paid = _money(paid - refunded)
         # What is left decides the status. Refunding only an overpayment's
         # excess leaves the order paid in full, and it used to read part-paid
@@ -3173,7 +3343,7 @@ class StorefrontService:
                 organization_id=str(organization_id),
                 order_id=order.id,
                 event_type=StoreOrderEventType.REFUNDED,
-                message=reason or f"Refund of {refunded} recorded",
+                message=_with_reason(f"Refund of {refunded_text} recorded.", reason),
                 is_member_visible=True,
                 created_by=actor_id,
             )
@@ -3186,7 +3356,9 @@ class StorefrontService:
             if settings.send_payment_receipts:
                 await self.notifications.send_order_update(
                     refreshed,
-                    reason or f"A refund of {refunded} has been recorded.",
+                    _with_reason(
+                        f"A refund of {refunded_text} has been recorded.", reason
+                    ),
                     settings,
                 )
         return refreshed or order
@@ -3295,6 +3467,9 @@ class StorefrontService:
         order.status = StoreOrderStatus.CANCELLED
         order.cancelled_at = _utcnow()
         order.cancellation_reason = reason
+        # The same checkout sent after a cancel is a new order, so it must not
+        # be answered with this one.
+        order.client_request_id = None
         self.db.add(
             StoreOrderEvent(
                 id=generate_uuid(),
@@ -3424,14 +3599,16 @@ class StorefrontService:
                 )
                 updated += 1
             except ValueError as exc:
-                # A move to PAID locks the order before it can be refused;
-                # nothing was written, so rolling back only releases that lock
-                # rather than carrying it into the next order (as bulk_mark_paid).
-                # Only PAID locks. Any other target must not roll back: it
-                # expires every loaded object, and record_vendor_order goes on
-                # to use its window after calling this with ORDERED.
+                # The order is locked before it can be refused, and nothing
+                # has been written, so ending the transaction only releases
+                # that lock rather than carrying it into the next order (as
+                # bulk_mark_paid). A rollback would also expire every loaded
+                # object, and callers go on to use theirs, so every move but
+                # PAID commits instead.
                 if status == StoreOrderStatus.PAID:
                     await self.db.rollback()
+                elif status != StoreOrderStatus.CANCELLED:
+                    await self.db.commit()
                 skipped += 1
                 errors.append({"order_id": str(order_id), "error": str(exc)})
         return {"updated": updated, "skipped": skipped, "errors": errors}
@@ -3439,6 +3616,21 @@ class StorefrontService:
     # ==================================================================
     # External payment reconciliation
     # ==================================================================
+
+    async def _get_order_by_number(
+        self, order_number: str, organization_id: str
+    ) -> Optional[StoreOrder]:
+        """Fetch one order by its number, org-scoped, ignoring case."""
+        result = await self.db.execute(
+            select(StoreOrder).where(
+                StoreOrder.organization_id == str(organization_id),
+                StoreOrder.order_number == order_number.upper(),
+            )
+        )
+        found = result.scalar_one_or_none()
+        if found is None:
+            return None
+        return await self.get_order(found.id, organization_id)
 
     async def find_order_by_reference(
         self, organization_id: str, *references: Optional[str]
@@ -3525,7 +3717,7 @@ class StorefrontService:
             payer_name=capture.get("payer_name"),
             payer_email=capture.get("payer_email"),
             reference=(str(reference)[:255] if reference else None),
-            raw_payload=raw_payload,
+            raw_payload=redact_payer(raw_payload),
             status=StorePaymentEventStatus.UNMATCHED,
         )
 
@@ -3681,13 +3873,29 @@ class StorefrontService:
         if event.status == StorePaymentEventStatus.APPLIED:
             return event
 
-        target_id = order_id or event.matched_order_id
+        typed = (order_id or "").strip()
+        target_id = typed or event.matched_order_id
         if not target_id:
             raise ValueError("Choose an order to apply this payment to")
 
         order = await self.get_order(target_id, organization_id)
+        if order is None and typed:
+            # An administrator types the order number, the only name an order
+            # has on any screen; the internal id is accepted for API callers.
+            order = await self._get_order_by_number(typed, organization_id)
         if order is None:
             raise ValueError("Order not found")
+
+        # Automatic matching leaves such a payment for a person; applying the
+        # bare number here would credit 45 EUR as 45 of the store's currency.
+        paid_in = (event.currency or "USD").upper()
+        store_currency = await self._currency(organization_id)
+        if paid_in != store_currency.upper():
+            raise ValueError(
+                f"This payment is in {paid_in} and the store charges in "
+                f"{store_currency}. Record what it was worth on the order itself, "
+                "then dismiss this payment."
+            )
 
         # Pending until record_payment commits, which writes these with the
         # payment or, if it refuses, leaves them for the caller's rollback.
@@ -3728,7 +3936,10 @@ class StorefrontService:
         reason: Optional[str] = None,
     ) -> StorePaymentEvent:
         """Dismiss a payment that does not belong to any store order."""
-        event = await self.get_payment_event(event_id, organization_id)
+        # Locked like apply_payment_event: an application committing after an
+        # unlocked read would be overwritten as dismissed, and the same
+        # capture could then be applied a second time.
+        event = await self.get_payment_event(event_id, organization_id, for_update=True)
         if event is None:
             raise ValueError("Payment not found")
         if event.status == StorePaymentEventStatus.APPLIED:
@@ -3827,7 +4038,7 @@ class StorefrontService:
             filters.append(StoreOrder.window_id.in_([str(w) for w in window_ids]))
 
         balance = case(
-            (StoreOrder.payment_status == StorePaymentStatus.WAIVED, paid),
+            (StoreOrder.payment_status.in_(NOTHING_OWED_STATUSES), paid),
             else_=StoreOrder.total - StoreOrder.amount_paid,
         )
         result = await self.db.execute(
@@ -3885,6 +4096,10 @@ class StorefrontService:
                         else_=0,
                     )
                 ),
+                # What the vendor sheet leaves out under pay-before-vendor-
+                # order. Not the unpaid count: a reported payment nobody has
+                # verified, or a refunded order, is held back as well.
+                func.sum(case((_settled_clause(False), 1), else_=0)),
             )
             .where(*filters)
             .group_by(StoreOrder.window_id)
@@ -3903,6 +4118,7 @@ class StorefrontService:
                 pending,
                 ready,
                 open_count,
+                unsettled,
             ) = row
             rollups[window_id] = {
                 "order_count": int(order_count or 0),
@@ -3914,6 +4130,7 @@ class StorefrontService:
                 "pending_verification_count": int(pending or 0),
                 "ready_for_pickup_count": int(ready or 0),
                 "open_order_count": int(open_count or 0),
+                "unsettled_order_count": int(unsettled or 0),
             }
         return rollups
 
@@ -3929,6 +4146,7 @@ class StorefrontService:
             "pending_verification_count": 0,
             "ready_for_pickup_count": 0,
             "open_order_count": 0,
+            "unsettled_order_count": 0,
         }
 
     async def _window_size_totals(
@@ -4117,7 +4335,9 @@ class StorefrontService:
                 if holds_unpaid
                 else []
             ),
-            "held_order_count": (rollup["unpaid_order_count"] if holds_unpaid else 0),
+            "held_order_count": (
+                rollup["unsettled_order_count"] if holds_unpaid else 0
+            ),
             "tallies": await self._window_tallies(
                 window.id, organization_id, settled_only=settled_only
             ),
@@ -4269,8 +4489,7 @@ class StorefrontService:
     async def stream_orders_csv(
         self,
         organization_id: str,
-        window_id: Optional[str] = None,
-        status: Optional[str] = None,
+        **filters: Any,
     ) -> AsyncIterator[str]:
         """Order export for the vendor purchase order / treasurer hand-off.
 
@@ -4282,6 +4501,9 @@ class StorefrontService:
         department to the vendor with the wrong quantities. Each page is
         written and handed to the response before the next is read (AH-16),
         so memory is bounded by the page, not the window.
+
+        ``filters`` are ``list_orders``'s, so the file holds the orders the
+        screen is showing.
 
         Every order is included, unpaid ones too, because this doubles as the
         treasurer's record. Under a policy that holds unpaid orders back, the
@@ -4295,15 +4517,12 @@ class StorefrontService:
         # other exports -- a treasurer reconciling against the week's orders
         # reads local time.
         tz = await resolve_scheduling_timezone(self.db, organization_id)
-        return self._order_csv_chunks(
-            organization_id, window_id, status, holds_unpaid, tz
-        )
+        return self._order_csv_chunks(organization_id, filters, holds_unpaid, tz)
 
     async def _order_csv_chunks(
         self,
         organization_id: str,
-        window_id: Optional[str],
-        status: Optional[str],
+        filters: Dict[str, Any],
         holds_unpaid: bool,
         tz,
     ) -> AsyncIterator[str]:
@@ -4342,15 +4561,12 @@ class StorefrontService:
         while True:
             batch, total = await self.list_orders(
                 organization_id,
-                window_id=window_id,
-                status=status,
+                **filters,
                 page=page,
                 page_size=_EXPORT_PAGE_SIZE,
             )
             for order in batch:
-                balance = _money(
-                    Decimal(order.total or 0) - Decimal(order.amount_paid or 0)
-                )
+                balance = _money(amount_owed(order))
                 submitted = _as_aware(order.submitted_at)
                 for item in order.items:
                     writer.writerow(
@@ -4423,10 +4639,8 @@ class StorefrontService:
         self, order: StoreOrder, settings: StoreSettings
     ) -> Optional[Dict[str, Any]]:
         """Where the member should send the balance, with a prefilled link."""
-        if _is_settled(order):
-            return None
-        balance = _money(Decimal(order.total or 0) - Decimal(order.amount_paid or 0))
-        if balance <= 0:
+        balance = _money(amount_owed(order))
+        if _is_settled(order) or balance <= 0:
             return None
 
         method = order.payment_method
@@ -4460,8 +4674,9 @@ class StorefrontService:
             "label": chosen["label"] if chosen else None,
             "payment_url": chosen["payment_url"] if chosen else None,
             "handle": chosen["handle"] if chosen else None,
-            "instructions": (chosen and chosen["instructions"])
-            or settings.payment_instructions,
+            # The note for every order. A method's own text travels with its
+            # option, and repeating it here printed it twice on the order.
+            "instructions": settings.payment_instructions,
             "reference": order.order_number,
             "amount_due": balance,
             "options": options,
@@ -4531,6 +4746,7 @@ class StorefrontService:
 
             if (
                 closes_at
+                and settings.is_enabled
                 and settings.send_window_closing_reminder
                 and not window.closing_reminder_sent_at
                 and settings.window_reminder_hours
@@ -4596,8 +4812,10 @@ class StorefrontService:
             sent = await self.notifications.send_payment_reminder(
                 order, settings, organization
             )
-            order.payment_reminder_sent_at = _utcnow()
+            # Only a reminder that went out uses up the order's one reminder;
+            # a mail outage on the day would otherwise silence it for good.
             if sent:
+                order.payment_reminder_sent_at = _utcnow()
                 sent_count += 1
         await self.db.commit()
         return sent_count

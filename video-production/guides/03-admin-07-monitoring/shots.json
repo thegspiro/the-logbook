@@ -18,7 +18,7 @@
     {
       "id": "intro",
       "section": "Platform Analytics",
-      "say": "Last chapter connected outside services. This one keeps watch: Platform Analytics, the Error Monitor, and the Department Setup checklist. All three need the full settings permission."
+      "say": "Last chapter connected outside services. This one keeps watch: Platform Analytics, the Error Monitor, and the Department Setup checklist. Platform Analytics and the checklist need the full settings permission."
     },
     {
       "id": "analytics-adoption",
@@ -43,7 +43,7 @@
     {
       "id": "errors-open",
       "section": "Error Monitor",
-      "say": "The Error Monitor is in the same menu. The page needs the settings permission, but its list needs permission to view audit logs. A position with only the first sees an error instead of a list."
+      "say": "The Error Monitor is in the same menu. It needs only the permission to view audit logs, so you can give it to someone who watches for problems without letting them change settings."
     },
     {
       "id": "errors-sources",

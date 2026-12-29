@@ -2,11 +2,11 @@
  * Administration header integrity
  *
  * Every page in the Administration menu, and every page beneath one, draws the
- * same header: `AdminPageHeader`'s trail (starting at "Administration"), the
- * "Administration" eyebrow, a 2xl title with no icon, and the page's actions on
- * the right. It reaches a page one of six ways — directly, through
+ * same header: `AdminPageHeader`'s trail (starting at "Administration"), a 2xl
+ * title with no icon, any headline numbers on one line, and the page's actions
+ * on the right. It reaches a page one of six ways — directly, through
  * `AdminHubFrame`, through the Inventory or Scheduling administration layout,
- * through `SettingsLayout` given an `eyebrow`, or through a section header's
+ * through `SettingsLayout` given `adminHeader`, or through a section header's
  * `adminHeader` — and all six render the one component.
  *
  * Nothing in the type system stops a new page from hand-rolling its own `<h1>`
@@ -15,6 +15,11 @@
  * the route declarations, finds every route under an administration root, and
  * fails on a page that draws no shared header or draws a heading or trail of
  * its own.
+ *
+ * Section tabs are policed the same way (owner decision, 2026-12-26): one look
+ * on every page, from the shared components in `components/admin`, each with a
+ * line saying what the section is for. By then these pages had nine tab bars
+ * between them.
  *
  * A page that genuinely needs its own layout is named in `EXEMPT` with the
  * reason, so the exception is visible in review rather than silent.
@@ -139,13 +144,17 @@ const WRAPPERS = new Set([
 ]);
 
 /** Components that draw the administration header for whatever they wrap. */
-const HEADER_LAYOUTS = new Set(['InventoryAdminLayout', 'SchedulingAdminLayout', 'FinanceAdminLayout']);
+const HEADER_LAYOUTS = new Set([
+  'InventoryAdminLayout',
+  'QuartermasterLayout',
+  'SchedulingAdminLayout',
+  'FinanceAdminLayout',
+]);
 
 /**
  * Each of these in a page's source means it draws the shared header. The last
  * two are props rather than components: `SettingsLayout` draws
- * `AdminPageHeader` only when given an eyebrow, and a section header only when
- * given `adminHeader`. Tested as a pair rather than as one attribute match,
+ * `AdminPageHeader` only when given `adminHeader`, and so does a section header. Tested as a pair rather than as one attribute match,
  * because `<SettingsLayout<Tab>` puts a `>` inside the tag.
  */
 const HEADER_MARKERS: ((source: string) => boolean)[] = [
@@ -157,7 +166,7 @@ const HEADER_MARKERS: ((source: string) => boolean)[] = [
   // Finance's pages draw `AdminPageHeader` through this, which steps aside
   // inside the hub and draws the shared header everywhere else.
   (source) => /<FinancePageHeader\b/.test(source),
-  (source) => /<SettingsLayout\b/.test(source) && /\beyebrow=/.test(source),
+  (source) => /<SettingsLayout\b/.test(source) && /\badminHeader\b/.test(source),
   (source) => /<\w+PageHeader\b/.test(source) && /\badminHeader\b/.test(source),
 ];
 
@@ -166,6 +175,26 @@ const OWN_HEADER: { pattern: RegExp; what: string }[] = [
   { pattern: /<h1\b/, what: 'an <h1> of its own' },
   { pattern: /<Breadcrumbs\b/, what: 'a <Breadcrumbs> trail of its own' },
 ];
+
+/** A row of section tabs built by hand rather than with the shared components. */
+const OWN_TABS =
+  /role="tablist"|\btab-scroll\b|\bsegmented-group(?:-\w+)? hscroll\b|\bhscroll\b[^"`]*\b(?:border-b|p-1)\b|<nav\b[^>]*overflow-x-auto/;
+
+/**
+ * Pages whose hand-built row is a switch within the page's own content, not the
+ * page's sections. Keyed by file.
+ */
+const TABS_IN_THE_BODY: Record<string, string> = {
+  'modules/communications/pages/EmailTemplatesPage.tsx':
+    'Edit and Preview of the open template, on screens too narrow for both.',
+  'modules/finance/pages/FinanceReportsPage.tsx': "Which report to draw, beneath the hub's own page row.",
+  'modules/inventory/pages/InventoryMaintenancePage.tsx': "Views of one list, beneath the hub's own page row.",
+  'pages/FormsPage.tsx': 'The tabs of the share dialog.',
+  'pages/InventoryCheckoutsPage.tsx': 'Active or overdue loans: views of one list, inside the Loans tab.',
+  'pages/scheduling/PositionRosterPage.tsx': "Views of one roster, beneath the hub's own page row.",
+  'pages/scheduling/admin/historyImport/ShiftHistoryImportReviewPage.tsx':
+    'Groups of rows in the import being reviewed.',
+};
 
 /** Comments say "<h1>" often enough, explaining why a page has none. */
 const stripComments = (source: string): string =>
@@ -271,6 +300,13 @@ const collectAdminRoutes = (): AdminRoute[] => {
   return found;
 };
 
+const sourceFiles = (dir: string): string[] =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return sourceFiles(full);
+    return entry.name.endsWith('.tsx') ? [full] : [];
+  });
+
 const adminRoutes = collectAdminRoutes();
 
 /** Pages that only redirect: they render no screen, so there is no header to check. */
@@ -349,5 +385,35 @@ describe('administration header integrity', () => {
       }
     }
     expect(violations).toEqual([]);
+  });
+
+  it('draws section tabs with the shared components on every administration page', () => {
+    const violations: string[] = [];
+    const bodySwitches = new Set<string>();
+    for (const route of adminRoutes) {
+      if (exemptionFor(route.path)) continue;
+      for (const { file } of route.components) {
+        if (!file) continue;
+        const relative = path.relative(SRC, file);
+        if (!OWN_TABS.test(stripComments(fs.readFileSync(file, 'utf8')))) continue;
+        if (relative in TABS_IN_THE_BODY) bodySwitches.add(relative);
+        else violations.push(`${route.path} (${relative}): draws tabs of its own; use AdminPageTabs`);
+      }
+    }
+    expect(violations).toEqual([]);
+    // An entry whose page no longer draws one is a stale excuse for the next.
+    expect([...bodySwitches].sort()).toEqual(Object.keys(TABS_IN_THE_BODY).sort());
+  });
+
+  it('draws every row of admin tabs in the card that describes the open one', () => {
+    const violations = sourceFiles(SRC).filter((file) => {
+      const code = stripComments(fs.readFileSync(file, 'utf8'));
+      return (
+        /<(AdminHubCardTabs|AdminHubLinkRow)\b/.test(code) &&
+        !/<AdminHubNavCard\b/.test(code) &&
+        !file.endsWith('.test.tsx')
+      );
+    });
+    expect(violations.map((file) => path.relative(SRC, file))).toEqual([]);
   });
 });

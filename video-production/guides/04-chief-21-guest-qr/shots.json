@@ -18,7 +18,7 @@
     {
       "id": "member-code",
       "section": "The QR page",
-      "say": "An open house at the community center has no room kiosk. Open the event's QR page: the member code is at the top, with Print QR Code."
+      "say": "An open house at the community center has no room kiosk. Open the event's QR page and leave it up on a screen: the member code is at the top, and it changes every minute."
     },
     {
       "id": "guest-card",
@@ -26,7 +26,7 @@
     },
     {
       "id": "controls",
-      "say": "Print Guest QR Code prints just this one. Like the member code, it stays hidden until check-in opens. Reset code issues a new one and kills every printed copy, so use it if the flyer leaked before the night."
+      "say": "The guest code doesn't change, so Print Guest QR Code prints it for the door. Like the member code, it stays hidden until check-in opens. Reset code issues a new one and kills every printed copy, so use it if the flyer leaked before the night."
     },
     {
       "id": "guest-page",

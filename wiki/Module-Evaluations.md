@@ -17,6 +17,9 @@ evaluation is changed or removed, the member is told and the reason is kept.
 
 ## Where it lives
 
+<!-- video: 8gq-evaluations-header-vertical.mp4 -->
+<!-- /video -->
+
 When the Reports module is on, every member has one **Evaluations** entry in
 the navigation, which opens **My evaluations**. The other sections appear as a
 strip across the top of the evaluation pages, and only for a member whose
@@ -254,6 +257,13 @@ temporary assignments are not counted). **Hours for other agencies** and
 **Knowledge tests passed** are labelled "(turned off)" when Scheduling or
 Training is off; the equipment and inventory figures never are.
 
+_Updated 2026-12-23._ **Private meetings attended**
+(`events.restricted_meetings`, under Business meetings) lists the private
+meetings the member was invited to and how many they attended, one line per
+audience named after its positions ("Board of Trustees meetings attended: 9 of
+10"). It is shown, never scored, and never names a meeting. **Business meeting
+attendance** still leaves private meetings out.
+
 _Updated 2026-11-10._ **Training session attendance** follows the
 session-attendance requirement that applies to the member: only the sessions
 linked to it, attendance as finalized, every waiver and leave excusing a
@@ -394,11 +404,9 @@ form never rewrites an evaluation in progress.
 **Leaving the builder with unsaved changes.** Refreshing the page or closing
 the tab asks first. _(2026-12-03)_ That now includes an unsaved edit on the
 **Details & matching** tab, which is saved with its own **Save details**
-button; a typed name used to be lost without a word. Following a link inside
-the app, such as the **Templates & periods** link above the form's name or
-the sidebar, does **not** ask, so
-save before you go (RPT2-61 in `docs/KNOWN_LIMITATIONS.md`, awaiting the
-owner's decision).
+button; a typed name used to be lost without a word. _(2026-12-22, RPT2-61)_
+The page's own links ask too, such as the **Templates & periods** link above
+the form's name. The sidebar does **not** ask, so save before you use it.
 
 ### 3. Open a review period
 
@@ -449,7 +457,9 @@ period cannot be evaluated for it.
 The figures are taken when the evaluation is drafted. The evaluator or a
 manager can update them with **Update figures** until the evaluator locks
 their part. _(2026-11-24)_ It saves the evaluator's unsaved answers first;
-before then it discarded them and saved nothing.
+before then it discarded them and saved nothing. _(2026-12-28)_ An amended
+evaluation keeps the figures it was first written on, so **Update figures** is
+not offered on one.
 
 ---
 

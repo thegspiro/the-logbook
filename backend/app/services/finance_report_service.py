@@ -62,6 +62,7 @@ from app.services.finance_service import (
     cover_paid_sql,
     covered_claims,
     dues_overdue_clause,
+    expected_portion,
     paid_amount,
     report_line_parts,
     waived_portion,
@@ -1352,7 +1353,10 @@ class FinanceReportService:
                 ).where(in_period)
             )
         ).all()
-        expected = sum((Decimal(r.amount_due) for r in records), ZERO)
+        expected = sum(
+            (expected_portion(r.amount_due, r.amount_paid, r.status) for r in records),
+            ZERO,
+        )
         collected = sum((Decimal(r.amount_paid) for r in records), ZERO)
         waived = sum(
             (waived_portion(r.amount_due, r.amount_paid, r.status) for r in records),

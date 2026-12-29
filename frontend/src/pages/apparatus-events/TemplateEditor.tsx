@@ -251,7 +251,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({ initial, templat
           </div>
 
           <fieldset className="border-theme-surface-border space-y-2 border-t pt-4">
-            <legend className="text-theme-text-primary font-semibold">Driver EVOC rule</legend>
+            <legend className="legend-inside text-theme-text-primary font-semibold">Driver EVOC rule</legend>
             <div className="segmented-group inline-flex flex-wrap" role="radiogroup" aria-label="Driver EVOC rule">
               {EVOC_CHOICES.map((choice) => (
                 <button
@@ -274,7 +274,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({ initial, templat
           </fieldset>
 
           <fieldset className="border-theme-surface-border space-y-2 border-t pt-4">
-            <legend className="text-theme-text-primary font-semibold">Sign-up</legend>
+            <legend className="legend-inside text-theme-text-primary font-semibold">Sign-up</legend>
             <label className="text-theme-text-secondary flex items-start gap-2 text-sm">
               <input
                 type="checkbox"

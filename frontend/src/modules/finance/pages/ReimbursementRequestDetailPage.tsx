@@ -37,12 +37,15 @@ import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';
 import { ApprovalStepActions } from '../components/ApprovalStepActions';
 import { ReimbursementCompletionPanel } from '../components/ReimbursementCompletionPanel';
 import { ReimbursementPayoutsPanel } from '../components/ReimbursementPayoutsPanel';
+import { ReimbursementRepaymentPanel } from '../components/ReimbursementRepaymentPanel';
+import { CommitmentAgreed, CommitmentAgreement } from '../components/ReimbursementCommitmentPanel';
 import { Skeleton } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';
 import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { useSubmitGuard } from '@/hooks/useSubmitGuard';
 import { useTimezone } from '@/hooks/useTimezone';
+import { useAuthStore } from '@/stores/authStore';
 import { formatCalendarDate, formatDateTime } from '@/utils/dateFormatting';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
@@ -67,7 +70,8 @@ const APPROVAL_STEP_LABELS: Record<string, string> = {
   denied: 'Denied',
   skipped: 'Skipped',
   auto_approved: 'Auto-Approved',
-  sent: 'Sent',
+  // A notification step: it emails no one and nobody acts on it.
+  sent: 'For information',
 };
 
 const Detail: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -76,6 +80,30 @@ const Detail: React.FC<{ label: string; children: React.ReactNode }> = ({ label,
     <div className="text-theme-text-primary text-sm wrap-break-word">{children}</div>
   </div>
 );
+
+/**
+ * The training the request starts (`reimbursement_request_training.py`):
+ * before approval, the course approval will put the member on; after, the
+ * scheduled record it started, which the training officer completes. Only the
+ * member is sent to their own training page.
+ */
+const TrainingLinkText: React.FC<{ request: ReimbursementRequestRecord }> = ({ request }) => {
+  const viewerId = useAuthStore((s) => s.user?.id);
+  const course = request.trainingCourseName ?? '';
+  if (!request.trainingRecordId) {
+    return <>Approval adds {course} to the member&apos;s training as scheduled.</>;
+  }
+  return (
+    <>
+      {course}, scheduled on the member&apos;s training record.{' '}
+      {viewerId === request.requestedBy && (
+        <Link to="/training/my-training" className="text-theme-text-primary font-medium underline">
+          See my training
+        </Link>
+      )}
+    </>
+  );
+};
 
 /**
  * Where an approved request stands on its line, as the server reports it
@@ -102,6 +130,9 @@ const ReimbursementRequestDetailPage: React.FC = () => {
   const [docLabel, setDocLabel] = useState('');
   const [otherLabel, setOtherLabel] = useState('');
   const [uploading, setUploading] = useState(false);
+  // The commitment words ticked, not a bare flag: if a reload brings new
+  // words, the tick no longer counts for them.
+  const [agreedTo, setAgreedTo] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -167,7 +198,11 @@ const ReimbursementRequestDetailPage: React.FC = () => {
   const labelChoices = r.status === ReimbursementRequestStatus.APPROVED ? r.missingProof : r.missingDocuments;
   const blocking = r.gateResults.filter((g) => g.mode === ReimbursementGateMode.BLOCK);
   const warnings = isDraft ? r.gateResults.filter((g) => g.mode === ReimbursementGateMode.WARN) : r.gateWarnings;
+  const terms = isDraft ? r.serviceCommitment : null;
+  const mustAgree = Boolean(terms) && r.canSubmit;
+  const agreed = terms != null && agreedTo === terms.text;
   const submitBlocked =
+    (mustAgree && !agreed) ||
     r.missingDocuments.length > 0 ||
     r.missingCostLines.length > 0 ||
     r.retiredCostLines.length > 0 ||
@@ -177,7 +212,11 @@ const ReimbursementRequestDetailPage: React.FC = () => {
   const handleSubmit = () =>
     run(async () => {
       try {
-        setRequest(await reimbursementRequestService.submit(r.id));
+        setRequest(
+          await (mustAgree && terms
+            ? reimbursementRequestService.submit(r.id, terms.text)
+            : reimbursementRequestService.submit(r.id))
+        );
         toast.success('Request submitted for approval');
       } catch (err: unknown) {
         toast.error(getErrorMessage(err, 'Could not submit the request'));
@@ -337,6 +376,11 @@ const ReimbursementRequestDetailPage: React.FC = () => {
           )}
           {r.startDate && <Detail label="Starts">{formatCalendarDate(r.startDate)}</Detail>}
           {r.endDate && <Detail label="Ends">{formatCalendarDate(r.endDate)}</Detail>}
+          {r.trainingCourseName && (
+            <Detail label="Training">
+              <TrainingLinkText request={r} />
+            </Detail>
+          )}
           {r.submittedAt && <Detail label="Submitted">{formatDateTime(r.submittedAt, tz)}</Detail>}
           {r.approvedAt && <Detail label="Approved">{formatDateTime(r.approvedAt, tz)}</Detail>}
         </div>
@@ -360,6 +404,26 @@ const ReimbursementRequestDetailPage: React.FC = () => {
           </div>
         )}
 
+        {terms && (
+          <CommitmentAgreement
+            terms={terms}
+            canAgree={r.canSubmit}
+            requesterName={r.requesterName}
+            agreed={agreed}
+            onAgreedChange={(checked) => setAgreedTo(checked ? terms.text : null)}
+          />
+        )}
+        {!isDraft && r.commitment && (
+          <CommitmentAgreed
+            terms={r.commitment}
+            acceptedAt={r.commitmentAcceptedAt}
+            startsOn={r.commitmentStartsOn}
+            endsOn={r.commitmentEndsOn}
+            leftOn={r.memberLeftOn}
+            tz={tz}
+          />
+        )}
+
         {r.denialReason && (
           <div className="alert-danger mt-4">
             <p className="text-theme-alert-danger-title text-xs font-medium">Denial Reason</p>
@@ -371,6 +435,7 @@ const ReimbursementRequestDetailPage: React.FC = () => {
           <div id="rr-submit-blocked" className="alert-warning mt-4 text-sm">
             <p className="font-medium">Before this can be submitted:</p>
             <ul className="mt-1 list-disc pl-5">
+              {mustAgree && !agreed && <li>Read the service commitment and tick that you agree to it.</li>}
               {r.missingDocuments.map((label) => (
                 <li key={`doc-${label}`}>Attach {label}.</li>
               ))}
@@ -509,6 +574,8 @@ const ReimbursementRequestDetailPage: React.FC = () => {
 
       <ReimbursementPayoutsPanel request={r} />
 
+      <ReimbursementRepaymentPanel key={`${r.id}-repayment-${r.updatedAt}`} request={r} onChanged={setRequest} />
+
       {r.otherRequestsThisYear.length > 0 && (
         <section className="card p-6" aria-labelledby="rr-others-heading">
           <h2 id="rr-others-heading" className="text-theme-text-primary text-lg font-semibold">
@@ -552,7 +619,7 @@ const ReimbursementRequestDetailPage: React.FC = () => {
         approvalStepCount={r.approvalSteps.length}
         awaitingSecondApproval={r.awaitingSecondApproval}
         firstApprovedBy={r.firstApprovedBy}
-        requesterId={r.requestedBy}
+        approveRefusal={r.approveRefusal}
         onDecided={() => void load()}
       />
 
@@ -605,7 +672,7 @@ const ReimbursementRequestDetailPage: React.FC = () => {
                     <div className="flex-1 pt-0.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-theme-text-primary text-sm font-medium">
-                          {step.stepName ?? `Step ${String((step.stepOrder ?? 0) + 1)}`}
+                          {step.stepName ?? `Step ${String(step.stepOrder ?? idx + 1)}`}
                         </span>
                         <span
                           className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${APPROVAL_STEP_STATUS_COLORS[step.status] ?? NEUTRAL_BADGE}`}

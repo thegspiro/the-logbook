@@ -116,6 +116,7 @@ class TestEventRequestTemplate:
             outreach_type="fire_safety_demo",
             organization_name="Maple Street Elementary",
             event_date=MEETING_UTC,
+            decline_reason=None,
         )
         org = _org("America/New_York")
         org.settings = {}

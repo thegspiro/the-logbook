@@ -80,6 +80,29 @@ describe('storefrontStore', () => {
     });
   });
 
+  describe('reloading the catalog with a cart in hand', () => {
+    const storefrontWith = (products: StorefrontProductOffer[]): Partial<Storefront> => ({
+      isEnabled: true,
+      window: { id: 'w1', name: 'Fall' },
+      otherOpenWindows: [],
+      products,
+    });
+
+    it('reprices the cart, and drops what is no longer offered', async () => {
+      mockGetStorefront.mockResolvedValueOnce(storefrontWith([offer(), offer({ id: 'p2', name: 'Coin' })]));
+      await useStorefrontStore.getState().loadStorefront();
+      useStorefrontStore.getState().addToCart(offer(), undefined, 2);
+      useStorefrontStore.getState().addToCart(offer({ id: 'p2', name: 'Coin' }), undefined, 1);
+
+      // The quartermaster changed the price and pulled the coin meanwhile.
+      mockGetStorefront.mockResolvedValueOnce(storefrontWith([offer({ price: '50.00' })]));
+      await useStorefrontStore.getState().loadStorefront();
+
+      const { cart } = useStorefrontStore.getState();
+      expect(cart.map((line) => [line.productId, line.unitPrice, line.quantity])).toEqual([['p1', 50, 2]]);
+    });
+  });
+
   describe('cart', () => {
     it('adds a line at the product price', () => {
       useStorefrontStore.getState().addToCart(offer(), undefined, 2);

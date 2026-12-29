@@ -417,8 +417,11 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                 )}
 
                 {/* Content — the applicant on the left, where they stand in the
-                pipeline on the right. Stacked below lg, applicant first. */}
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain lg:grid lg:grid-cols-2">
+                pipeline on the right. Stacked below lg, applicant first.
+                `relative` holds the sr-only stage labels inside this scroll
+                area; without it they are laid out against the panel, which
+                then scrolls past its own end. */}
+                <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain lg:grid lg:grid-cols-2">
                   <div className="lg:border-theme-surface-border lg:border-r">
                     {/* Contact Info */}
                     <div className="border-theme-surface-border border-b p-4">
@@ -921,7 +924,7 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                         <h3 className="text-theme-text-muted mb-3 text-xs font-medium tracking-wider uppercase">
                           Progress
                         </h3>
-                        <div className="flex items-center gap-1 overflow-x-auto pb-1">
+                        <div className="relative flex items-center gap-1 overflow-x-auto pb-1">
                           {applicant.stage_history.map((entry, idx) => {
                             // Both derived from facts the record states rather than
                             // inferred: a `completed_at` stamp can outlive the

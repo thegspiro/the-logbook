@@ -44,8 +44,9 @@ requests, templates, analytics, and the public outreach request pipeline.
   location
 - **Restricted events** _(2026-12-20, #5478; on the form since 2026-12-22,
   #5524)_ — an event can be limited to an audience of positions and named
-  members; everyone else cannot see it, and it never reaches a public or
-  outside reader. See [Restricted Events](#restricted-events)
+  members; everyone else sees at most that its room is busy (but see the audit
+  log exception under Restricted Events), and the event itself never reaches a
+  public or outside reader. See [Restricted Events](#restricted-events)
 - **Virtual and hybrid events** _(2026-12-22, #5524)_ — **How members attend**
   on the event form takes a meeting link, shown as **Join the meeting** on the
   event page. See [Attendance mode](#attendance-mode)
@@ -109,6 +110,9 @@ requests, templates, analytics, and the public outreach request pipeline.
 ## Creating and Editing Events
 
 <!-- video: 04-chief-03-events.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-02-create.mp4 -->
 <!-- /video -->
 
 Events are created from **Events Admin Hub → Create Event** (or a template)
@@ -200,8 +204,9 @@ the mirrored position, and the audience matches positions held. One already
 saved stays listed (`useAudienceChoices`). When a restricted series is edited,
 the scope choice says which lists replace later dates' own.
 
-**Not built yet:** the calendar draws no marker or busy block for a restricted
-event.
+**On the calendar.** Those who can open a restricted event see it with a lock,
+and a **Restricted** badge in the day's list. Everyone else sees at most a busy
+block for its room; see "Busy blocks on the calendar" below.
 
 **Who sees it** (`app/core/event_audience.py`, in this order):
 
@@ -221,7 +226,7 @@ id). The detail, create and edit
 responses carry the three lists; list items carry `is_restricted` and
 `attendance_mode`.
 
-**Everyone else gets nothing.** The rule is one session-wide ORM filter
+**Everyone else gets nothing of the event itself.** The rule is one session-wide ORM filter
 (`with_loader_criteria`, viewer set in `get_current_user` and in MCP
 `bind_principal`), so the event is absent from lists, calendars, counts and
 joins, and a by-id read is a 404. The same filter hides its meeting record,
@@ -232,12 +237,26 @@ attachment folder under Event Attachments with every document in it. An MCP
 service key (no member behind it) never sees a restricted event; an OAuth
 connection sees what its member sees.
 
+**Fixed 2026-12-27** (EV-34 and EV-35):
+
+- **The audit log no longer names a private meeting.** Event, meeting and
+  minutes entries say "Private meeting" and keep the record's id. Entries
+  written before then keep the title; see
+  [Audit Logging](Security-Audit-Logging#titles-of-private-meetings).
+- **The audience lists go only to whoever runs the event.** `GET /events/{id}`
+  fills them for the organizer, the alternate and `events.manage` holders, and
+  returns them empty to everyone else.
+
+Both wait on an owner decision in
+[KNOWN_LIMITATIONS](https://github.com/thegspiro/the-logbook/blob/main/docs/KNOWN_LIMITATIONS.md#events--two-gaps-in-the-restricted-meeting-audience-found-by-security-review-ev-16-pass-21-2026-12-24).
+
 **Never outside the department** (`public_event_clause`): the org iCal feed,
 the public portal's events list, room display tablets and badge taps at them,
 guest sign-in, Google/Outlook calendar sync (an event restricted after sync is
 deleted there), Slack/Discord/Teams announcements, the Salesforce event and
-training-record push, the anonymous public minutes page, and an applicant's
-meeting stage.
+training-record push, and an applicant's meeting stage. The anonymous public
+minutes page shows its minutes only where the meeting allows it; see
+[Where its minutes publish](#where-its-minutes-publish).
 
 **Mail and notices go to the audience only**
 (`EventAudienceService.keep_audience`, which mirrors the rule: organizer and
@@ -250,15 +269,44 @@ and action-item emails and the scheduled action-item reminders and digest.
 `events.manage` holders see the event but are not its audience, so they are
 not mailed unless they are in it.
 
+**Mandatory counts only against the audience.** A restricted mandatory
+meeting appears under missed mandatory events only for members of its
+audience who did not check in. An events manager outside the audience can
+open the meeting but was never expected at it, so it is not listed for them.
+
+**Their own line on an evaluation.** The evaluation data source **Private
+meetings attended** lists the private meetings a member was invited to and how
+many they attended, one line per audience named after its positions, for
+example "Board of Trustees meetings attended: 9 of 10". A date the member was
+removed from is left out, and a meeting they attended stays on their record
+after they leave the audience. It names positions only, never a meeting's
+title.
+
+**Training credit.** A restricted meeting that gives training credit still
+credits every attendee. A reader outside its audience sees "Private meeting"
+in place of the record's name, and no code, instructor or notes, on the
+training records list, the Training Summary and Certification Expiration
+reports, the incomplete records list and the Claude tools. The member's own
+record always shows in full, and an officer's edit through the mask leaves the
+stored name alone.
+
 **Counted but masked as "Private meeting".** A restricted event still holds
 its room and apparatus; conflict messages name it "Private meeting" to anyone
 without `events.manage`, its own organizer included. Admin-hours entries
-(list, CSV, review and edit), cohort classes, missed-class lists, event-count
-requirement detail and the per-member list on Meeting Attendance show
-"Private meeting" to a reader outside the audience. Attendance credit, voting
-attendance, the Secretary's attendance dashboard, evaluation snapshots and
+(list, CSV, review and edit), cohort classes, missed-class lists and
+event-count requirement detail show "Private meeting" to a reader outside the
+audience. A member's own admin-hours
+entries and event-count requirement detail always keep the meeting's name,
+even after they leave its audience. Attendance credit and
 session-attendance requirements read every meeting, so figures do not change
 with who is reading.
+
+**Left out of voting attendance.** A meeting record linked to a restricted
+event counts neither as held nor as attended in any voting-attendance figure:
+the tier rule, an election's attendance rules, the Secretary's attendance
+dashboard, the Meeting Attendance page and the evaluation's general meeting
+figure. A department with only board meetings in the period has held none, so
+nobody loses a vote over them. The same holds for every reader.
 
 **Busy blocks on the calendar.** A member outside the audience sees, on the
 Events calendar, a "Private meeting" entry on each day a restricted meeting
@@ -267,6 +315,36 @@ open. A virtual meeting, a meeting with only a typed-in place and a cancelled
 or draft meeting hold no room and show nothing. `events.manage` holders see
 the meeting itself instead. There is no separate room-schedule page; the room
 tablet display leaves restricted meetings out.
+
+### Where its minutes publish
+
+_(2026-12-24)_ A restricted event, and a template, carry **When final minutes
+are approved, publish to** (`minutes_publish_target`), shown under **Who Can
+See It** once the event is restricted. The department chooses (owner decision,
+2026-12-19):
+
+| Choice                                  | Value     | Who besides the audience reads the published copy    |
+| --------------------------------------- | --------- | ---------------------------------------------------- |
+| Nowhere: they stay with the audience    | `none`    | Nobody. Publishing is refused. The default           |
+| The members' document library           | `library` | Every member who can open the Meeting Minutes folder |
+| The public minutes page                 | `public`  | The public page, when public posting is on           |
+| The library and the public minutes page | `both`    | Both of the above                                    |
+
+Only the published copy opens. The minutes themselves, their drafts,
+revisions, attachments read from the minutes, action items and closed sessions
+stay with the audience whatever the choice, and the copies leave closed
+sessions out as they always have. Publishing files the library copy whenever
+it is allowed at all, so with **The public minutes page** the Documents copy
+is still filed but only the audience can open it there. The files a library
+copy lists open with the copy.
+
+The choice is read every time a copy is read, not when it was published:
+switching a meeting back to **Nowhere** takes its library and public copies
+away from everyone outside the audience at once, and switching it on again
+brings them back. Minutes that belong to two restricted meetings (one through
+the minutes' own event, one through their meeting record) open only where both
+meetings allow. Like the audience, only an `events.manage` holder can change
+it. The Publishing note on the minutes says where the meeting publishes.
 
 **Refused on a restricted event** (400):
 
@@ -279,9 +357,11 @@ tablet display leaves restricted meetings out.
 - Seating a member outside the audience on an apparatus night: "That member is
   not in this meeting's audience. Add them to it first." Seat calls (**Email
   members**) leave restricted nights out.
-- Publishing its minutes: "Minutes of a restricted meeting cannot be published
-  yet: the library and public copies are read by members outside its
-  audience."
+- Publishing its minutes while **When final minutes are approved, publish to**
+  is **Nowhere**: "These are a private meeting's minutes, and the meeting keeps
+  them with its audience. To publish them, choose where under "When final
+  minutes are approved, publish to" on the meeting." See
+  [Where its minutes publish](#where-its-minutes-publish).
 - Deleting it (alone or in a series) while a meeting record, minutes,
   attendance waiver request, cohort class or attachment folder is linked:
   "This private meeting still has a meeting record, minutes, attendance waiver
@@ -292,9 +372,12 @@ tablet display leaves restricted meetings out.
   "Prospective members are linked to this event, so it cannot be made private:
   their records name it for every applicant reviewer." Guest check-in at a
   restricted event opens no applicant record.
-- _(2026-12-21)_ A **Going** answer from a member outside the audience, an
+- _(2026-12-21; every answer since 2026-12-26)_ Any RSVP answer, **Going**,
+  **Not going** or **Maybe**, from a member outside the audience, an
   `events.manage` holder included: "Only the members this private meeting is
-  for can say they are coming. Add yourself to its audience first."
+  for can answer its RSVP. Add yourself to its audience first." The event
+  page, the list cards and the dashboard offer such a member no RSVP
+  buttons.
 - _(2026-12-21)_ A change (not a restatement) of the restriction or lists by an
   editor without `events.manage`: "Only an events manager can change who a
   private meeting is for."
@@ -317,8 +400,7 @@ members stay **Going**, and nothing moves on an event that has ended, been
 canceled or been finalized.
 
 **Also hidden from outsiders** _(2026-12-21)_: check-in analytics and their
-export. A member's own admin-hours list shows "Private meeting" once they leave
-the audience. Minutes tied to two restricted events reach only members of both
+export. Minutes tied to two restricted events reach only members of both
 audiences.
 
 **Series.** A new series gives every occurrence the lists sent. A rolling
@@ -343,6 +425,9 @@ event page shows **Join the meeting** for a virtual or hybrid event with an
 ---
 
 ## Recurring Events
+
+<!-- video: 19-events-05-weekly.mp4 -->
+<!-- /video -->
 
 ### Patterns
 
@@ -403,6 +488,9 @@ skip dates are matched against the department's calendar day.
 ### Series management
 
 <!-- video: 8bm-drill-time-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-10-changes.mp4 -->
 <!-- /video -->
 
 The detail page of a recurring occurrence shows its position in the series
@@ -481,6 +569,9 @@ days), so they can extend or close it. Each series is reminded once
 ---
 
 ## Events List
+
+<!-- video: 19-events-01-job.mp4 -->
+<!-- /video -->
 
 `/events` is ranked by what each event needs from the viewing member, with a
 **Needs You** band ("Events needing your response") at the top. The band's
@@ -584,6 +675,9 @@ all read `getEventUrgency`, so they agree.
 ## RSVP, Attendees and the Waitlist
 
 <!-- video: 6-member-03-events.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-06-rsvp.mp4 -->
 <!-- /video -->
 
 ### RSVP
@@ -720,7 +814,8 @@ all read `getEventUrgency`, so they agree.
 - **Offline RSVP** — RSVPs made offline are queued in IndexedDB
   (`genericOfflineQueue`, kind `event-rsvp`) and sent when connectivity
   returns; the nav shows an "N pending sync" indicator.
-- **RSVP Activity** — a collapsible history of RSVP changes with timestamps
+- **RSVP Activity** — a collapsible history of RSVP changes with timestamps,
+  naming the officer on an answer they set for a member _(2026-12-23)_
   (`GET /events/{id}/rsvp-history`, managers), printing human labels.
 
 ### RSVP closes with the event
@@ -982,6 +1077,9 @@ managers on Training events") _(2026-12-19)_. See
 
 ### Check-in window types
 
+<!-- video: 19-events-08-check-in.mp4 -->
+<!-- /video -->
+
 | `check_in_window_type` | Window                                                                                         |
 | ---------------------- | ---------------------------------------------------------------------------------------------- |
 | `flexible` (default)   | From `check_in_minutes_before` (default 60) before start through the actual or scheduled end   |
@@ -1066,6 +1164,9 @@ scheduled start it was.
 <!-- /video -->
 
 <!-- video: 8dx-checked-in-after-the-start-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-09-door.mp4 -->
 <!-- /video -->
 
 - The check-in modal on the detail page lists all active members
@@ -1372,7 +1473,8 @@ The default is applied carefully rather than bluntly:
 - **Create only.** Changing an existing event's type to Recruitment does not
   flip its switches — an event that has been running with guest sign-in off
   keeps that setting. Templates prefill the form the way an edit does, so a
-  template does not trigger the automatic switch either.
+  template does not trigger the automatic switch either: the event opens with
+  the two guest sign-in switches the template was saved with.
 - **It yields to you.** Once you touch either switch yourself, the automatic
   default stops applying for the rest of that form session.
 - **It reverts cleanly.** If you pick Recruitment and then change to another
@@ -1412,6 +1514,9 @@ order.
 ## Attendance Finalization and the Lock
 
 <!-- video: 07-secretary-04-events.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-11-close-out.mp4 -->
 <!-- /video -->
 
 ### Finalizing
@@ -1547,6 +1652,12 @@ follows the same rule (`services/attendance_correction.py`).
 
 ## Attendance Requests ("I was there")
 
+<!-- video: 8gu-i-was-there-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-12-i-was-there.mp4 -->
+<!-- /video -->
+
 A member with no check-in can ask to be marked present after the event. Stored
 in `event_attendance_petitions`, unique on `(event_id, user_id)` — one request
 per member per event, a double tap included. Responses are excluded from the
@@ -1608,6 +1719,9 @@ Statuses: `pending`, `approved`, `rejected`, `withdrawn`.
 
 ## Organizer, Alternate and Transfer
 
+<!-- video: 19-events-07-organizers.mp4 -->
+<!-- /video -->
+
 `events.organizer_id` and `events.alternate_organizer_id` name who is
 responsible for an event (the organizer defaults to the creator).
 `event_organizer_service.py` owns routing and handover.
@@ -1646,6 +1760,9 @@ responsible for an event (the organizer defaults to the creator).
 <!-- /video -->
 
 ### Reminders
+
+<!-- video: 19-events-03-reminders.mp4 -->
+<!-- /video -->
 
 Event and template forms persist the reminder schedule (`reminder_schedule`,
 multi-tier, e.g. 24 hours and 1 hour before) and the audience
@@ -1706,8 +1823,9 @@ _(2026-12-16, #5320, EV2-93)_ `location_id` is watched as well as the typed
 `location` (`CHANGES_MEMBERS_ARE_TOLD_OF` in `endpoints/events.py`), so a
 move made with the location picker is a change; the changed fields are named
 in a fixed order ("title, start time, end time, location"), and no notice is
-sent while the event is a draft. A series edit (`update-future`) still sends
-nothing (EV2-94, open).
+sent while the event is a draft. A series edit (`update-future`) sends
+one bell entry and one email per member, naming the dates they answered for
+_(2026-12-22, EV2-94)_.
 Cancellation, postponement and change notices reach current members only
 (active or probationary, `EventService.current_member_ids`, 2026-11-30); a
 member who has left gets neither the bell entry nor the email. Both
@@ -1735,6 +1853,9 @@ large messages.
 ## Training and Admin Hours Integration
 
 <!-- video: 8fk-moving-an-excused-event-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-13-hours.mp4 -->
 <!-- /video -->
 
 - **Excuse requests when the start moves** _(2026-11-13)_ — moving a
@@ -1788,6 +1909,12 @@ large messages.
 <!-- video: 04-chief-12-templates.mp4 -->
 <!-- /video -->
 
+<!-- video: 19-events-04-repeat.mp4 -->
+<!-- /video -->
+
+<!-- video: 20-outreach-07-open-house.mp4 -->
+<!-- /video -->
+
 `/events/templates` (`EventTemplatesPage`) lists templates with a create/edit
 modal (`EventTemplateForm`), active toggle and delete confirmation.
 
@@ -1799,7 +1926,15 @@ modal (`EventTemplateForm`), active toggle and delete confirmation.
   removing the row. The template picker shows only active templates.
 - Templates carry the event defaults: type, title, description, location,
   duration, RSVP, capacity, guests, attendee visibility, check-in rules
-  (including **Minutes After End**), reminders and custom fields.
+  (including **Minutes After End**), reminders and custom fields. Since
+  2026-12-24 they also carry `custom_category`, `mandatory_membership_types`,
+  `allowed_rsvp_statuses`, `allow_guest_check_in` and
+  `guest_check_in_creates_prospect` (migration `7b1f4c9e2a60`; existing
+  templates make the same events as before). Member types are stored only while
+  the template is mandatory, and the pipeline follow-up only while guests can
+  sign in (`EventService._settle_template_event_settings`). **Save as Template**
+  names what is still left out: the date, the RSVP deadline, the organizers,
+  members invited or left out by name, and attached files.
 - **A Training template also carries the session's training details**
   _(owner decision 2026-11-20)_ in `event_templates.training_details`: the
   course (library, one-off name and code, or none), training type, credit
@@ -1816,7 +1951,8 @@ modal (`EventTemplateForm`), active toggle and delete confirmation.
 - **A template carries a restricted or online meeting** _(2026-12-22, #5537)_:
   `is_restricted`, `audience_position_ids`, `attendance_mode` and
   `virtual_meeting_url` on `event_templates` (migration `4e54a410f5a1`; existing
-  templates stay open and in person). Positions only: members added or left out
+  templates stay open and in person), and since 2026-12-24
+  `minutes_publish_target`. Positions only: members added or left out
   belong to one date. `EventService._settle_template_audience` holds a template
   to the event rules: positions in the department, no signup sheet when
   restricted, no room when virtual, no link when in person. A deleted position is
@@ -1856,6 +1992,9 @@ modal (`EventTemplateForm`), active toggle and delete confirmation.
 ---
 
 ## Apparatus Events
+
+<!-- video: 20-outreach-08-engine.mp4 -->
+<!-- /video -->
 
 Outreach that puts an apparatus on the road with a named crew — a Santamobile
 run, a parade, a touch-a-truck — but is **not a shift**. Under **Events
@@ -2119,6 +2258,9 @@ NULL`) and `follow_up_note` (revision `88464fe57186`, additive).
 <!-- video: 8ca-volunteer-setup-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 20-outreach-02-requests-open.mp4 -->
+<!-- /video -->
+
 Community members submit event requests (fire safety demos, station tours,
 school visits, CPR classes, etc.) through a public form. Department
 coordinators manage requests through a configurable workflow on the **Outreach
@@ -2176,9 +2318,9 @@ event type is not on it.
   linked, bookmarked, refreshed and left with the back button. On a phone the
   next action stays in a bar at the bottom. _(2026-11-26, #4721)_ It keeps a
   lighter form of the hub's header: the trail ending on the request, the
-  Events section strip, the **Events Administration** title and the
+  **Events Administration** title and the
   **Community Outreach** page row with **Outreach Requests** selected, but not
-  the hub's metrics or area cards. _(2026-12-05, #4950)_ The request's own
+  the hub's metrics or area tabs. _(2026-12-05, #4950)_ The request's own
   **All requests** link is gone: the trail and that row both lead back to the
   board. The hub and this page read the path, title and description from
   `eventsAdminTabs.ts` (`EVENTS_ADMIN_PATH`, `EVENTS_ADMIN_TITLE`,
@@ -2374,6 +2516,9 @@ Any active status → declined / cancelled
 
 ## Community Risk Reduction (CRR)
 
+<!-- video: 20-outreach-09-prevention.mp4 -->
+<!-- /video -->
+
 _(2026-11-23)_ CRR tracking records the risk-reduction work a department does
 in the community — smoke and CO alarm installs, home safety surveys, car seat
 checks, hands-only CPR and Stop the Bleed classes — what each one counted,
@@ -2488,6 +2633,9 @@ closed as counts only, when there are any. Endpoints are in
 
 ### Outreach goals
 
+<!-- video: 20-outreach-12-impact.mp4 -->
+<!-- /video -->
+
 **Event settings → Outreach Goals** (`events.manage`) sets a target for a
 calendar year, for **Events held**, **People reached**, **Member hours** or
 any active CRR count. Last year, this year and next year are offered. Each
@@ -2501,6 +2649,9 @@ behind pace. The outreach figures count exactly what Outreach Impact counts.
 ---
 
 ## Event Settings
+
+<!-- video: 19-events-14-routine.mp4 -->
+<!-- /video -->
 
 **Event settings** (Events admin hub → Settings) uses the shared
 `SettingsLayout`: a section sidebar with descriptions on desktop and a
@@ -2516,7 +2667,7 @@ scrollable tab strip on phones. A deep-linked Settings tab scrolls into view.
 | Outreach Reminders | Reminders about roles still open before an outreach event, and about closing it out afterwards: on or off, and how many days                                                                                     |
 | CRR Catalogue      | CRR activity types, their counts, risk and priority-population tags, each type's Admin Hours category, resident-detail retention                                                                                 |
 | Outreach Goals     | Yearly targets for events held, people reached, member hours or any CRR count; see [Outreach goals](#outreach-goals)                                                                                             |
-| Headline Metrics   | The four cards at the top of the admin hub                                                                                                                                                                       |
+| Headline Metrics   | The numbers under the title on every page of the admin hub                                                                                                                                                       |
 
 Settings are stored in `organization.settings.events`; nested JSON writes use
 `copy.deepcopy()` so changes persist.

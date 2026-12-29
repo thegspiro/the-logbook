@@ -6,7 +6,7 @@
  * load answers. A failed load left the defaults on screen behind a toast, and
  * each section saves its whole object, with an explicit null replacing the
  * stored value: one Save of the Sign-in screen switched a department off its
- * SSO provider and blanked the client secret.
+ * SSO provider.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
@@ -15,12 +15,16 @@ import userEvent from '@testing-library/user-event';
 const mockGetSettings = vi.fn();
 const mockGetEnabledModules = vi.fn();
 const mockGetProfile = vi.fn();
+const mockGetAuthServerStatus = vi.fn();
+const mockUpdateAuthSettings = vi.fn();
 
 vi.mock('../services/api', () => ({
   organizationService: {
     getSettings: (...args: unknown[]) => mockGetSettings(...args) as unknown,
     getEnabledModules: (...args: unknown[]) => mockGetEnabledModules(...args) as unknown,
     getProfile: (...args: unknown[]) => mockGetProfile(...args) as unknown,
+    getAuthServerStatus: (...args: unknown[]) => mockGetAuthServerStatus(...args) as unknown,
+    updateAuthSettings: (...args: unknown[]) => mockUpdateAuthSettings(...args) as unknown,
   },
 }));
 
@@ -42,11 +46,25 @@ const SECTIONS = [
 describe('SettingsPage when the settings cannot be loaded', () => {
   beforeEach(() => {
     mockGetSettings.mockReset();
-    mockGetSettings.mockResolvedValue({ auth: { provider: 'google', google_client_id: 'dept-client' } });
+    mockGetSettings.mockResolvedValue({ auth: { provider: 'google', google_client_secret: '••••••••' } });
     mockGetEnabledModules.mockReset();
     mockGetEnabledModules.mockResolvedValue({ enabled_modules: [], module_settings: {} });
     mockGetProfile.mockReset();
     mockGetProfile.mockResolvedValue({ name: 'Station 12', timezone: 'America/New_York' });
+    mockGetAuthServerStatus.mockReset();
+    mockGetAuthServerStatus.mockResolvedValue({ google: true, microsoft: false, authentik: false });
+    mockUpdateAuthSettings.mockReset();
+    mockUpdateAuthSettings.mockResolvedValue({ provider: 'google' });
+  });
+
+  // The page no longer shows the stored credentials, so it does not send them.
+  it('saves only the chosen provider on the authentication section', async () => {
+    const user = userEvent.setup();
+    openSection('authentication');
+
+    await user.click(await screen.findByRole('button', { name: AUTH_SAVE }));
+
+    expect(mockUpdateAuthSettings).toHaveBeenCalledWith({ provider: 'google' });
   });
 
   it.each(SECTIONS)('offers no Save over the defaults on the %s section', async (tab, saveLabel) => {

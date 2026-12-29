@@ -1079,6 +1079,26 @@ class TestImpactPlanPdf:
         assert out[:4] == b"%PDF"
         assert len(out) > 800
 
+    def test_a_plan_that_never_checked_existing_items_says_so(self):
+        from pypdf import PdfReader
+
+        from app.utils.impact_plan_pdf import render_impact_plan_pdf
+
+        buf = render_impact_plan_pdf(
+            {"total_members": 3, "members_needing_item": 3, "members": []},
+            {
+                "org_name": "Dept",
+                "generated_at": datetime(2026, 12, 1, 9, 30),
+                "parameters": [],
+                "show_size": False,
+                "show_existing": False,
+                "show_contact": False,
+            },
+        )
+
+        text = " ".join(page.extract_text() for page in PdfReader(buf).pages)
+        assert "Already have one Not checked" in " ".join(text.split())
+
     def test_full_plan_renders_pdf(self):
         from app.utils.impact_plan_pdf import render_impact_plan_pdf
 

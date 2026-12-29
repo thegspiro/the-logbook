@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IR",
+  "title": "Creating a Fiscal Year",
+  "callout": "Finance Settings → New Fiscal Year",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Next year needs its own fiscal year before it can have a budget. In Finance Settings, tap New Fiscal Year.",
+      "caption": "Finance Settings → New Fiscal Year"
+    },
+    {
+      "id": "name",
+      "say": "Give it a name, and set the start date to the first of January.",
+      "caption": "Name and start date"
+    },
+    {
+      "id": "slip",
+      "say": "Set an end date before the start, and Create stops you: the end date can't be before the start date.",
+      "caption": "An end before the start is refused"
+    },
+    {
+      "id": "create",
+      "say": "Fix the end date, and tap Create. The new year is listed first, as a Draft.",
+      "caption": "Created as a Draft"
+    },
+    {
+      "id": "draft",
+      "say": "It opens taking budget requests from line owners. Its lines can be spent against once the board adopts it and you start the year.",
+      "caption": "Taking requests until it's adopted and started"
+    }
+  ]
+}

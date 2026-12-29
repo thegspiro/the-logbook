@@ -349,6 +349,10 @@ see all of them.
   taken back before you commit. The Rows tab ("Decided: …") and a row's edit
   dialog offer the same **Undo** (2026-11-20).
 
+  Correcting a row's date, times, unit, agency or duty type clears its answers,
+  and so does pointing its unit somewhere else, because the row may now belong
+  to a different shift. You are asked again (2026-12-23).
+
 - **Joined from _N_ entries** marks back-to-back entries that were
   [joined into one](#shifts-logged-in-pieces). If they were really separate
   shifts, click **Split apart**.

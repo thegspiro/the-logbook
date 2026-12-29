@@ -22,6 +22,17 @@ export interface TripEntry {
   miles: string;
 }
 
+/**
+ * The date a logged line is graded by: its earliest trip, as the server dates
+ * it (`_incurred` in `app/services/expense_mileage.py`). Null until a trip has
+ * a date. ISO dates compare as text.
+ */
+export const earliestTripDate = (trips: TripEntry[]): string | null =>
+  trips.reduce<string | null>(
+    (earliest, trip) => (trip.tripDate && (earliest === null || trip.tripDate < earliest) ? trip.tripDate : earliest),
+    null
+  );
+
 export const MAX_TRIPS_PER_LINE = 100;
 export const MAX_TRIP_MILES = 1000;
 
@@ -71,6 +82,22 @@ function thousandths(rate: string): number | null {
   const match = /^(\d+)(?:\.(\d{1,3}))?$/.exec(rate.trim());
   if (!match) return null;
   return Number(match[1] ?? '0') * 1000 + Number((match[2] ?? '').padEnd(3, '0'));
+}
+
+const rateFormatter = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 3,
+});
+
+/**
+ * A rate per mile as money. The IRS rate runs to a tenth of a cent, so
+ * rounding it to cents would show a price that does not multiply out.
+ */
+export function formatMileageRate(rate: string | number | null | undefined): string {
+  if (rate == null || rate === '' || !Number.isFinite(Number(rate))) return '-';
+  return rateFormatter.format(Number(rate));
 }
 
 /** The log's total miles, as a string to a tenth; trips with no valid miles count as none. */

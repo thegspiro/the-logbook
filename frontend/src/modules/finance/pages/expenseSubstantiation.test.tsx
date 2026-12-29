@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ConfirmProvider } from '@/contexts/ConfirmContext';
@@ -56,6 +56,7 @@ vi.mock('../services/api', () => ({
 
 import ExpenseReportFormPage from './ExpenseReportFormPage';
 import ExpenseReportDetailPage from './ExpenseReportDetailPage';
+import { ExpenseLineDialog } from '../components/ExpenseLineDialog';
 
 const rules = (substantiationMode: string, substantiationDays = 60) => ({
   dualApprovalThreshold: null,
@@ -119,6 +120,41 @@ describe('the expense form', () => {
     await enterDate('2026-08-13');
 
     expect(screen.queryByText(/More than 60 days ago/)).not.toBeInTheDocument();
+  });
+
+  it('warns about a mileage line whose first trip is older than the deadline', async () => {
+    // The server dates a logged line by its earliest trip (expense_mileage
+    // _incurred), so that is the date the warning has to read.
+    mockGetSettings.mockResolvedValue({ ...rules('warn'), mileageRate: '0.700' });
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(screen.getByRole('button', { name: /Add Item/ }));
+    await vi.waitFor(() => expect(mockGetSettings).toHaveBeenCalled());
+    await user.selectOptions(screen.getByLabelText('Type *'), 'mileage');
+    await user.click(await screen.findByRole('button', { name: 'Add a trip' }));
+    const trip = within(screen.getByRole('group', { name: 'Trip 1' }));
+    fireEvent.change(trip.getByLabelText('Date *'), { target: { value: '2026-08-12' } });
+
+    expect(
+      await screen.findByText(/More than 60 days ago. An approver will have to confirm this line/)
+    ).toBeInTheDocument();
+  });
+
+  it('warns in the line dialog when the first trip is older than the deadline', async () => {
+    mockGetSettings.mockResolvedValue({ ...rules('warn'), mileageRate: '0.700' });
+    const user = userEvent.setup();
+    render(<ExpenseLineDialog reportId="er-1" fiscalYearId="fy-1" onClose={vi.fn()} onSaved={vi.fn()} />, {
+      wrapper: ConfirmProvider,
+    });
+    await vi.waitFor(() => expect(mockGetSettings).toHaveBeenCalled());
+    await user.selectOptions(screen.getByLabelText('Type *'), 'mileage');
+    await user.click(await screen.findByRole('button', { name: 'Add a trip' }));
+    const trip = within(screen.getByRole('group', { name: 'Trip 1' }));
+    fireEvent.change(trip.getByLabelText('Date *'), { target: { value: '2026-08-12' } });
+
+    expect(
+      await screen.findByText(/More than 60 days ago. An approver will have to confirm this line/)
+    ).toBeInTheDocument();
   });
 
   it('says nothing when the rule is off', async () => {
@@ -199,5 +235,24 @@ describe("the report's page", () => {
     renderReport({ lateLineCount: 0, lineItems: [line('li-2', 'Parking', false)] });
 
     expect(screen.queryByText(/deadline for claiming expenses/)).not.toBeInTheDocument();
+  });
+});
+
+// The report's page also says how much of the report a cash advance covers;
+// it shares this file for the page harness above.
+describe('a report that accounts for an advance', () => {
+  it('says the rest is reimbursed when the advance covers part of it', () => {
+    renderReport({ advanceId: 'adv-1', advanceApplied: '60.00', lateLineCount: 0 });
+
+    expect(
+      screen.getByText('$60.00 of this report is covered by the advance; the rest is reimbursed')
+    ).toBeInTheDocument();
+  });
+
+  it('says nothing is reimbursed when the advance covers all of it', () => {
+    renderReport({ advanceId: 'adv-1', advanceApplied: '100.00', lateLineCount: 0 });
+
+    expect(screen.getByText('The advance covers all of this report, so nothing is reimbursed')).toBeInTheDocument();
+    expect(screen.queryByText(/the rest is reimbursed/)).not.toBeInTheDocument();
   });
 });

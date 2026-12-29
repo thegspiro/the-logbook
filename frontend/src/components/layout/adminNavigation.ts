@@ -81,8 +81,31 @@ export const MEMBERS_OWNED_ELSEWHERE = [
 
 /** Pages under `/scheduling` and `/inventory` that have their own navigation entry. */
 export const SCHEDULING_OWNED_ELSEWHERE = ['/scheduling/admin'];
-export const INVENTORY_OWNED_ELSEWHERE = ['/inventory/admin'];
-export const INVENTORY_ADMIN_OWNED_ELSEWHERE = ['/inventory/admin/store'];
+
+/**
+ * The Quartermaster's pages. They keep the addresses they had before the
+ * Quartermaster was split out of Inventory Administration (owner decision,
+ * 2026-12-26), so its menu entry lists them rather than matching one prefix.
+ * The first is the page the entry opens. `inventoryAdminAreas.test.ts` holds
+ * this list to the pages its tabs offer.
+ */
+export const QUARTERMASTER_PATH = '/inventory/admin/quartermaster';
+export const QUARTERMASTER_PATHS = [
+  QUARTERMASTER_PATH,
+  '/inventory/admin/members',
+  '/inventory/admin/requests',
+  '/inventory/admin/returns',
+  '/inventory/checkouts',
+  '/inventory/admin/kits',
+  '/inventory/admin/allowances',
+  '/inventory/admin/impact-planner',
+  '/inventory/admin/write-offs',
+  '/inventory/admin/charges',
+  '/inventory/admin/clearances',
+];
+
+export const INVENTORY_OWNED_ELSEWHERE = ['/inventory/admin', '/inventory/checkouts'];
+export const INVENTORY_ADMIN_OWNED_ELSEWHERE = ['/inventory/admin/store', ...QUARTERMASTER_PATHS];
 
 /** The member directory's list for a viewer, whose own ID card is an entry too. */
 export const membersOwnedElsewhere = (memberId: string | undefined): string[] =>

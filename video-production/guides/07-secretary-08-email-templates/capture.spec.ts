@@ -26,7 +26,7 @@ import {
  * Secretary & Administrative Officer, Chapter 6 — "Email Templates: finding
  * things, signing them, and closing them", on a landscape tablet.
  *
- * The list holds all 101 shipped templates in their ten groups. A search
+ * The list holds all 105 shipped templates in their ten groups. A search
  * opens every group; Meetings & Minutes and Elections & Voting are opened.
  * Open Action Items Digest is switched off after the confirmation (asserted:
  * PUT {is_active: false}) and the Off filter lists it. Password Reset reads
@@ -129,11 +129,11 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
       for (const [label, count] of [
         ['Members & Accounts', 5],
         ['Prospective Members', 15],
-        ['Events & Scheduling', 13],
-        ['Training & Certifications', 29],
+        ['Events & Scheduling', 15],
+        ['Training & Certifications', 30],
         ['Meetings & Minutes', 8],
         ['Elections & Voting', 10],
-        ['Inventory & Property', 3],
+        ['Inventory & Property', 4],
         ['Performance Evaluations', 7],
         ['Suggestion Boxes', 1],
         ['Department Store', 10],
@@ -311,15 +311,15 @@ test('capture 07-secretary-08-email-templates', async ({ page }) => {
     });
 
     await shot('usage', async () => {
-      const used = footerCard(1).getByText('12 templates close with this footer.');
+      const used = footerCard(1).getByText('13 templates close with this footer.');
       await centre(page, used);
-      await expect(footerCard(0)).toContainText('84 templates close with this footer.');
+      await expect(footerCard(0)).toContainText('87 templates close with this footer.');
       await expect(footerCard(2)).toContainText('5 templates close with this footer.');
       await page.waitForTimeout(900);
       await tap(page, main.getByRole('button', { name: 'Delete footer Public — outside the department' }));
       const ask = page.getByRole('dialog', { name: 'Delete this footer?' });
       await expect(ask).toContainText(
-        '12 templates currently close with it; they will fall back to the default footer.'
+        '13 templates currently close with it; they will fall back to the default footer.'
       );
       await page.waitForTimeout(2200);
       await tap(page, ask.getByRole('button', { name: 'Keep it' }));

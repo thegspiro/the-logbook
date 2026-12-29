@@ -23,6 +23,7 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import WriteOffsPage from './WriteOffsPage';
+import { InsideQuartermaster } from '../test/InsideQuartermaster';
 import { useAuthStore } from '../../../stores/authStore';
 import type { CurrentUser } from '../../../types/auth';
 
@@ -60,7 +61,7 @@ describe('WriteOffsPage', () => {
     renderWithRouter(<WriteOffsPage />);
     expect(screen.getByRole('heading', { level: 2, name: 'Write-Off Requests' })).toBeInTheDocument();
     expect(screen.getByText('Process loss and damage write-off requests')).toBeInTheDocument();
-    // InventoryAdminLayout draws the trail and area cards around this page.
+    // InventoryAdminLayout draws the trail and area tabs around this page.
     expect(screen.queryByRole('link', { name: /Back to Admin/ })).not.toBeInTheDocument();
     await waitFor(() => {
       expect(mockGetWriteOffRequests).toHaveBeenCalledWith({ status: 'pending' });
@@ -156,7 +157,12 @@ describe('WriteOffsPage', () => {
   it('approves an ordinary retirement with a required note', async () => {
     const user = userEvent.setup();
     mockReviewWriteOff.mockResolvedValue({});
-    renderWithRouter(<WriteOffsPage />);
+    const reload = vi.fn().mockResolvedValue(undefined);
+    renderWithRouter(
+      <InsideQuartermaster reload={reload}>
+        <WriteOffsPage />
+      </InsideQuartermaster>
+    );
     await waitFor(() => {
       expect(screen.getByText('Damaged Helmet')).toBeInTheDocument();
     });
@@ -173,6 +179,8 @@ describe('WriteOffsPage', () => {
       });
     });
     expect(mockToastSuccess).toHaveBeenCalledWith('Write-off approved');
+    // The header's figures count what this page just settled.
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
   });
 
   it('denies a write-off with notes', async () => {

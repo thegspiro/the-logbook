@@ -4,7 +4,8 @@ Owner decision, 2026-10-13: a budget category carries the default class for
 payments against its lines (a subcategory with none inherits its parent's),
 and the finance office can override it on one purchase, check or expense
 line. Functional expenses reports a period's payments by class, then by
-category — the same payments as the payments register, so the totals agree.
+category — the payments register's payments less cash advances, which are
+not an expense until accounted for.
 
 The department, all paid in March 2026 unless noted:
 
@@ -40,6 +41,7 @@ from app.models.finance import (
 from app.schemas.finance import FunctionalClassUpdate
 from app.services.finance_report_service import FinanceReportService
 from app.services.functional_expenses import FunctionalClassifier, _Category
+from app.utils.csv_export import UTF8_BOM
 from tests.test_finance_budget_owners import _client, _org, _position, _user, _year
 
 FC = FunctionalClass
@@ -306,7 +308,7 @@ class TestTheReport:
             )
 
         assert resp.status_code == 200, resp.text
-        rows = list(csv.reader(io.StringIO(resp.text)))
+        rows = list(csv.reader(io.StringIO(resp.text.removeprefix(UTF8_BOM))))
         assert rows[0] == ["Function", "Budget category", "Amount"]
         assert ["Program services", "Subtotal", "100.00"] in rows
         assert ["Unclassified", "No budget line", "10.00"] in rows

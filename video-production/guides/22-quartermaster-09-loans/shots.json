@@ -31,12 +31,12 @@
     {
       "id": "nag",
       "section": "Let it nag",
-      "say": "Once it's late, The Logbook emails them every morning until it's back. You didn't have to be the bad guy. It was the computer.",
-      "speak": "Once it's late, The Log Book emails them every morning until it's back. You didn't have to be the bad guy. It was the computer."
+      "say": "Once it's late, The Logbook emails them that morning, again three days later, and then every week until it's back. You didn't have to be the bad guy. It was the computer.",
+      "speak": "Once it's late, The Log Book emails them that morning, again three days later, and then every week until it's back. You didn't have to be the bad guy. It was the computer."
     },
     {
       "id": "tabs",
-      "say": "You can see all of it on Temporary Loans. One tab is everything that's out. The other is what's overdue."
+      "say": "You can see all of it on the Loans tab. One list is everything that's out. The other is what's overdue."
     },
     {
       "id": "checkin",

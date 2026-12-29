@@ -69,6 +69,7 @@ const MANUAL_FIELD_IDS: Record<ManualField, string> = {
 import { entryMethodLabel } from '../utils/entryMethod';
 import { EntrySystemMarks } from '../components/EntrySystemMarks';
 import { entryStatusLabel } from '../utils/entryStatus';
+import { leaveReductionNote } from '../utils/leaveReduction';
 
 const PAGE_SIZE = 20;
 
@@ -616,7 +617,8 @@ const AdminHoursPage: React.FC = () => {
           </div>
           <div className="mt-5 space-y-5">
             {compliance.map((item) => {
-              const style = complianceStatusStyle(item.status);
+              const statusStyle = complianceStatusStyle(item.status);
+              const style = item.excused ? { ...statusStyle, label: 'Excused' } : statusStyle;
               const exactProgress =
                 item.requiredHours > 0 ? Math.min(100, (item.loggedHours / item.requiredHours) * 100) : 100;
               const progress = Math.round(exactProgress);
@@ -664,9 +666,16 @@ const AdminHoursPage: React.FC = () => {
                     <div className={`h-full rounded-full ${style.bar}`} style={{ width: `${exactProgress}%` }} />
                   </div>
                   <p className="text-theme-text-muted mt-1 text-xs">
-                    {met ? 'Requirement met' : `${formatHoursExact(remaining)} hrs still needed`} · period ends{' '}
-                    {formatDate(lastInstantBefore(item.periodEnd), tz)}
+                    {item.excused
+                      ? 'On leave for the whole period'
+                      : met
+                        ? 'Requirement met'
+                        : `${formatHoursExact(remaining)} hrs still needed`}{' '}
+                    · period ends {formatDate(lastInstantBefore(item.periodEnd), tz)}
                   </p>
+                  {leaveReductionNote(item) && (
+                    <p className="text-theme-text-muted mt-0.5 text-xs">{leaveReductionNote(item)}</p>
+                  )}
                 </div>
               );
             })}

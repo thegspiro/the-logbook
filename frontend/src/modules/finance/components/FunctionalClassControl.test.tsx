@@ -63,7 +63,7 @@ describe('FunctionalClassControl', () => {
     renderWithRouter(<FunctionalClassControl effective="program" subject="PR-1" onChange={onChange} />);
 
     const select = screen.getByRole('combobox', { name: 'Expense classification for PR-1' });
-    expect(screen.getByRole('option', { name: "Category's class (Program services)" })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Category: Program services' })).toBeInTheDocument();
     await user.selectOptions(select, 'fundraising');
 
     await waitFor(() => expect(onChange).toHaveBeenCalledWith('fundraising'));

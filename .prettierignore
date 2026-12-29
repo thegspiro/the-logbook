@@ -12,6 +12,9 @@ docs/DATABASE_SCHEMA.md
 # Rendered from the training guides by scripts/screenshots/status_report.py
 docs/training/SCREENSHOT_STATUS.md
 
+# API answers recorded for a video, written on one line by video-production/lib/replay.ts
+video-production/guides/*/api.json
+
 # Files carrying multi-line SCREENSHOT NEEDED markers.
 #
 # The marker convention is `> **[SCREENSHOT NEEDED — …]**` opening a blockquote

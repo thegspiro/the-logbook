@@ -139,8 +139,12 @@ _is_ the upgrade. Before it:
   and follow [Recover from a failed upgrade](BACKUP.md#recover-from-a-failed-upgrade).
 - **Never downgrade to "repair" a migration fork.** Several migrations
   deliberately do not reverse, and one loses data on the way down — the entries
-  below name them. Downgrading past `20260201_0016` is no longer possible at
-  all: `d75ecbc15bae` dropped the tables that revision's downgrade removes.
+  below name them. It also only goes so far back. On an installation that has
+  been upgraded since before August 2026, `alembic downgrade` stops at
+  `20260805_0001`, whose downgrade drops a column that a foreign key still
+  uses. On one first installed later, it can stop as early as `2ab993dafede`
+  (2026-12-04), because the foreign keys there have different names. To go
+  back to an earlier release, restore the backup you took.
 
 **On published release images** _(2026-12-06; updated 2026-12-15: first published as 1.0.0-rc.2, since rc.1 was never tagged)_: an installation
 that runs the pinned images through `docker-compose.release.yml` upgrades by
@@ -156,6 +160,117 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
+
+### The series-ending email gives the real date (2026-12-27)
+
+Nothing blocks a restart. Migration `c7d25e8f1a36` rewrites the stored
+**Recurring Series Ending Soon** email so it names the last date instead of saying "approximately
+6 months". A template your department has edited is left alone: open it under
+**Email Templates** and check that wording yourself.
+
+### Reasons for meeting excusals are encrypted (2026-12-28)
+
+Migration `f3a90c5e7b14` encrypts why each member was excused from a meeting.
+Nobody's excusal changes.
+
+- **`ENCRYPTION_KEY` must be set**, as it already must be for the backend to
+  start. The migration checks before changing anything.
+- **Stop the application while it upgrades**, as Docker Compose does.
+- **Backups taken before the upgrade still hold the plain text.** Take a new one
+  once the upgrade has finished.
+- **Going back** needs the same key. `alembic downgrade b6d41f0e7c25` decrypts
+  everything first, and stops without changing anything if the key is wrong or a
+  reason has grown past 64 KB.
+
+### Imported meetings stop counting toward voting until confirmed (2026-12-28)
+
+Migration `b6d41f0e7c25` adds `attendance_review`, `attendance_confirmed_by`
+and `attendance_confirmed_at` to `meetings`. It does not stop startup, but it
+changes who may vote:
+
+- Business meetings created by the Historical Data Import are marked as
+  waiting to be confirmed, and voter rules leave them out until someone does.
+  This includes imported meetings that were already approved.
+- **Before the next election**, have the secretary confirm them at **Elections
+  → Meeting Attendance → Past meetings**. The Elections pages show how many are
+  left.
+- Meetings recorded in The Logbook are unaffected.
+
+Downgrading drops the three columns. The attendance rows stay, every imported
+meeting counts again, and which ones had been confirmed is lost.
+
+### Only the IT Manager can change the mail server (2026-12-27)
+
+A new permission, `system.manage_mail_server`, is needed to change the email
+platform, server or sending account under **Settings → Email**. **No seeded
+position is given it**: the IT Manager holds it through full access. The Chief,
+the President and anyone else with Settings access keep the From name and the
+on/off switch, and see the rest without being able to change it. To let another
+position change it, add the permission to that position. There is no migration
+and nothing saved changes.
+
+Emails that carry a password, a sign-in link, a ballot or an applicant's status
+link can no longer be scheduled for later. One that was already waiting is
+marked cancelled instead of being sent; send it again from its own screen.
+
+### Sign-in credentials saved in Settings are deleted (2026-12-26)
+
+Migration `a91c5e7d2b48` deletes the client IDs, secrets and server address
+that **Settings > Authentication** used to store for Google, Microsoft and
+Authentik. No sign-in ever read them: the credentials in use are the
+`GOOGLE_*`, `AZURE_AD_*` and `AUTHENTIK_*` settings in `.env`, which this does
+not touch, and members keep signing in as before. The email settings'
+Microsoft credentials are kept.
+
+**This cannot be undone.** If the only copy of a client secret is in those old
+boxes, note it down before upgrading; once upgraded, it is only in your
+database backup.
+
+### Going back after a dues reversal or a handled Zeffy payment (2026-12-26)
+
+Nothing here blocks the upgrade. Three migrations add columns and change no
+stored value: `c4e8a1d7f253` (Zeffy payments marked as handled), `d7b3f05c9e18`
+(a member's dashboard choice) and `9e3b7c51d2a8` (reversed dues payments).
+
+Going back is different. Restoring the backup you took before the upgrade is
+still the way to do it. If you run `alembic downgrade` instead:
+
+- `9e3b7c51d2a8` **stops** while QuickBooks still holds a dues payment whose
+  reversal has not been exported. Export the days those payments were reversed,
+  import that file into QuickBooks, then run the downgrade again.
+- The same step then **deletes the reversed payments**, with who reversed them
+  and why. The members' balances stay right.
+- `c4e8a1d7f253` puts handled Zeffy payments back to **Needs review** and drops
+  the notes. The audit log keeps them. A payment that was handled from
+  **Awaiting confirmation** also comes back as **Needs review**.
+
+### Evaluations, notes about people and private links are encrypted (2026-12-27)
+
+Migrations `e839afc3b079` and `87d438b7c5da` encrypt what was still plain text:
+performance evaluations, notes and reasons kept about members and applicants, a
+trainee's comments on a shift report, and the links that approve a request, open
+a calendar feed or sign a guest in without an account.
+
+- **`ENCRYPTION_KEY` must be set**, as it already must be for the backend to
+  start. Each migration checks before changing anything.
+- **Stop the application while it upgrades**, as Docker Compose does. Links
+  already sent keep working afterwards.
+- **Backups taken before the upgrade still hold the plain text.** Take a new one
+  once the upgrade has finished, and remove the old ones when you no longer need
+  them to go back.
+- **Going back** needs the same key. `alembic downgrade 82a1258150fe` decrypts
+  everything first and stops, changing nothing, if the key is wrong or a note
+  has grown past the 64 KB the previous release could store.
+
+### Administrative aides to the Chief and the President (2026-12-28)
+
+Nothing blocks a restart, and nobody's access changes. Migration
+`3f9b6d20c8e7` inserts an **Administrative Aide to the Chief** and an
+**Administrative Aide to the President** position for every department that has
+none with that name or under the slugs `chief_administrative_aide` and
+`president_administrative_aide`. Both are assigned to nobody. A position the
+department already has under either slug or name is left alone. The downgrade keeps the
+positions, so nothing linked to them is lost.
 
 ### Critical security alerts are emailed as they are raised (2026-12-23)
 
@@ -183,6 +298,35 @@ names another application's database, point it at an empty one.
 `RATE_LIMIT_DEFAULT` is retired. It configured a second limiter that no route
 used, so it never limited anything. A `.env` that still sets it starts, with a
 warning asking for the line to be removed.
+
+### The apparatus report settings table is deleted (2026-12-23)
+
+Nothing blocks a restart. Migration `1c4857b759ad` drops
+`apparatus_report_configs` and every row in it. It held schedules for apparatus
+reports that were never sent, and no screen used it.
+
+- **To keep the rows,** export the table before upgrading:
+  `mysqldump <database> apparatus_report_configs`.
+- **Rolling back.** The previous version needs the table. The downgrade creates
+  it again, empty. Restoring the previous image alone does not.
+
+### The Chief and the President can assign the other offices (2026-12-23)
+
+Nothing blocks a restart. Migration `8e2d5c71a9f4` adds permissions to the
+built-in Chief and President positions, so that they can give members every
+office except IT Manager, Treasurer, Physicals Coordinator and, for the
+President, Youth Firesetter Interventionist.
+
+- **Chief:** `facilities.view`, `reports.manage`, `users.view_consents`,
+  `scheduling.assign_outreach` and the three `history` permissions.
+- **President:** `facilities.view_sensitive`, `inventory.check_view`,
+  `users.view_consents`, `scheduling.assign_outreach` and the three `history`
+  permissions.
+
+A position from which `members.assign_positions` was removed is left alone. If
+your department took one of these permissions away on purpose, take it away
+again under **Role Management**. The downgrade removes all of them from both
+positions.
 
 ### Duplicate dues, candidates and check results are settled (2026-12-22)
 
@@ -400,6 +544,53 @@ department set and the record of which reminders were sent.
   nothing, so a crontab line must send the credentials of a System Owner
   session. The header of `backend/app/services/scheduled_tasks.py` does not
   list this task yet.
+
+### Reimbursement request training link (2026-12-24)
+
+Nothing blocks a restart.
+
+- **Migration `abe8f723731a`** adds nullable `training_course_id` to
+  `reimbursement_request_types` and nullable `training_record_id` to
+  `reimbursement_requests`, both foreign keys with `ON DELETE SET NULL`, with
+  no backfill. No type names a course yet, so nothing already filed changes,
+  and approvals made before the upgrade start no training record.
+- **Downgrade refuses once a request has started a training record.** The
+  previous release cannot say which record came from which request. The
+  training records themselves are never removed. Restore the backup taken
+  before the upgrade instead.
+
+### Reimbursement request repayments (2026-12-24)
+
+Nothing blocks a restart.
+
+- **Migration `1c5c29f79f15`** adds nullable `member_left_on`,
+  `repayment_due` and `repayment_settled_at` to `reimbursement_requests`,
+  `member_left` to the request status, and the
+  `reimbursement_request_repayments` table, with no backfill. Nothing already
+  filed changes until the daily task below runs.
+- **A new daily task**, `reimbursement_commitment_departures`, runs at 08:40
+  department time. On its first run it records every member who already left
+  (dropped, retired or archived) during a commitment, closes those requests
+  and emails the finance office what each owes. A deployment that drives
+  tasks from cron adds
+  `40 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=reimbursement_commitment_departures`
+  (with a System Owner session, as for the other tasks).
+- **Downgrade refuses once a departure or repayment is recorded.** The
+  previous release has no status or table for them. Restore the backup taken
+  before the upgrade instead.
+
+### Reimbursement request service commitments (2026-12-23)
+
+Nothing blocks a restart.
+
+- **Migration `dc096694675f`** adds a nullable `service_commitment` to
+  `reimbursement_request_types` and nullable `commitment`,
+  `commitment_accepted_at` and `commitment_accepted_by` to
+  `reimbursement_requests`, with no backfill. Existing types ask for no
+  commitment, so nothing already filed changes.
+- **Downgrade refuses once a member has agreed to a commitment.** The columns
+  are the only record of what they agreed to. Restore the backup taken before
+  the upgrade instead.
 
 ### Reimbursement request deadlines (2026-12-19)
 
@@ -722,7 +913,7 @@ Nothing blocks a restart.
 
 - **Schema.** Migration `5d393e8331be` adds two nullable columns to
   `meeting_minutes`: `quorum_required` and `quorum_basis` (the description,
-  such as "50.0% of 40 active members = 20 required"). Existing rows get
+  such as "50% of 40 active members = 20 required"). Existing rows get
   NULL, so nothing is settled first. Each step is guarded, so a re-run does
   nothing. Its downgrade drops both columns.
 - **Behaviour.** Every quorum check writes both columns beside `quorum_met`
@@ -1932,8 +2123,8 @@ first restart. The groups most likely to carry such a line:
 - **Password and session policy** — `PASSWORD_*`, `HIPAA_*`,
   `ACCESS_TOKEN_EXPIRE_MINUTES`, `REFRESH_TOKEN_EXPIRE_DAYS`. These apply from
   the restart; a stricter password rule binds the next password set. A `.env` copied
-  from `.env.example.full` carries `ACCESS_TOKEN_EXPIRE_MINUTES=480`, which
-  replaces the 30-minute default.
+  from `.env.example.full` before 2026-12-23 carries
+  `ACCESS_TOKEN_EXPIRE_MINUTES=480`, which replaces the 30-minute default.
 - **Abuse controls** — `CAPTCHA_*`, `BREACHED_PASSWORD_*`, `MAX_LOGIN_ATTEMPTS`,
   `ACCOUNT_LOCKOUT_*`, `SUSPICIOUS_IP_*`, `RATE_LIMIT_*`,
   `PUBLIC_FORM_DAILY_LIMIT`, `GUEST_CHECK_IN_DAILY_LIMIT`.
@@ -2182,6 +2373,53 @@ every authentication and public endpoint at once.
 
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
+
+### Stored figures and dates that change on their own (2026-12-26)
+
+Nothing here blocks a restart. Six migrations run with the upgrade. Four of them
+change or fill in what is already stored:
+
+- **Campaign totals can go up** (`4d1f8a6b93ce`). A campaign's raised total now
+  includes what its fundraising events made after expenses. If somebody also
+  recorded an event's takings as a donation, that money is now counted twice:
+  check campaigns that have events, and correct one of the two. The public
+  website shows the new total. The downgrade goes back to donations only.
+- **Some hire dates change** (`7e4c1b93d5af`). A member's first Service History
+  stint and their hire date are now one date. Where they differed, the stint's
+  date wins and the hire date is changed to match. Nobody's length of service
+  changes. **The old hire dates are not kept**, so export the member list first
+  if you may need them. The downgrade changes nothing back.
+- **Every knowledge test gains a limit of 3** (`e7a42c91d5b6`). The third time a
+  member leaves an open test, it is submitted. Clear **Submit after leaving this
+  many times** on a test members may leave. The downgrade loses the recorded
+  leaves.
+- **Purchase and check requests record when they were submitted**
+  (`6ed5ac5705eb`). Older ones get the date they were made. A cancelled one with
+  no sign that it was ever submitted closes to approvers who never acted on it.
+
+The other two add and change nothing you will see: `6c2f9d40a7b1` (every
+QuickBooks file a payment went out in; earlier files were never recorded, so each
+payment starts with its newest) and `b6d2f8a4c1e9` (website colors and photos).
+**Downgrading `b6d2f8a4c1e9` deletes the website's photos**, which are kept
+nowhere else.
+
+### One backup a month is kept for a year (2026-12-26)
+
+Nothing blocks a restart. Pruning used to delete every backup older than
+`BACKUP_RETENTION_DAYS`. It now leaves the first backup of each month in place
+for the twelve months before this one.
+
+- **Restart the backup service** to pick it up: `docker compose up -d
+--force-recreate backup`, with your usual `-f` files. A running one keeps
+  the old rule.
+- **Allow disk space for up to 12 more archives.** Each is a full copy of the
+  database and uploads. `BACKUP_RETENTION_MONTHS` in `.env` changes the number,
+  and `0` restores the old behaviour. A Compose file you maintain by hand needs
+  that name added under the `backup` service before `.env` can change it; the
+  default of 12 applies without it.
+- **Keep replaced keys for at least 13 months**, and expect deleted member data
+  to stay in the monthly backups that long. See
+  [How long backups are kept](./BACKUP.md#how-long-backups-are-kept).
 
 ### Stock keys, payments over approval and scheduled sends (2026-12-22)
 
@@ -4555,7 +4793,7 @@ upgrade:**
 - The two other options are **15-day rule: proportional** and **15-day rule:
   half**. Neither is the old rule exactly, so a department that wants close to
   the old behaviour picks the half rule. See
-  [Training](training/02-training.md#months-on-leave--the-department-rule-2026-11-02).
+  [Training](training/02-training.md#months-on-leave-the-department-rule-2026-11-02).
 
 The downgrade drops the column and returns every department to the old 15-day
 rule.
@@ -4723,6 +4961,11 @@ upgrade**, so a member on Senior keeps matching no ballot restricted to
 regular or life members, exactly as before. If your bylaws treat senior
 members as regular members, set it under Members Admin → Settings →
 Membership Tiers.
+
+_(2026-12-26)_ A department set up from this date starts with Senior counting
+as Regular. That is the starting ladder only: no migration touches a ladder
+already saved, so on an existing installation Senior is still whatever it was,
+and the check above still applies.
 
 **Automatic tier advancement now moves administrative and social members
 too**, by status only; their class is never changed. An administrative
@@ -5011,7 +5254,8 @@ changes nothing.
 - **Older backups still hold the plain values.** Encrypting the live database
   does not reach dumps taken before the upgrade. They keep the plain-text
   phone numbers and addresses for as long as you retain them
-  (`BACKUP_RETENTION_DAYS`, 30 by default, and however long your offsite copy
+  (`BACKUP_RETENTION_DAYS`, 30 by default; `BACKUP_RETENTION_MONTHS`, 12 by
+  default, for one backup a month; and however long your offsite copy
   keeps them). Expire or re-encrypt them on the schedule your data-protection
   policy calls for.
 - **No longer searchable in SQL.** Nothing in the application filtered or sorted

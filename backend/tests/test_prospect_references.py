@@ -126,7 +126,7 @@ class TestCompletingTheStage:
 
         refused = await _advance(db_session, w)
         assert refused.status_code == 409
-        assert "at least 2 reference(s); only 1 recorded" in refused.json()["detail"]
+        assert "at least 2 references; only 1 recorded" in refused.json()["detail"]
 
         await _call(db_session, w.coordinator, "POST", w.path, json=_answer("Sam Roe"))
         listed = (await _call(db_session, w.coordinator, "GET", w.path)).json()

@@ -65,6 +65,7 @@ function getDeadlineUrgency(
   label: string;
   color: string;
   isUrgent: boolean;
+  isPast?: boolean;
 } {
   if (!deadlineDate) {
     const label =
@@ -82,7 +83,7 @@ function getDeadlineUrgency(
     return { label: formatDate(deadlineDate, timezone), color: 'text-theme-text-secondary', isUrgent: false };
   }
   if (daysLeft < 0) {
-    return { label: 'Expired', color: 'text-theme-text-muted', isUrgent: false };
+    return { label: 'Expired', color: 'text-theme-text-muted', isUrgent: false, isPast: true };
   }
   if (daysLeft <= 14) {
     return {
@@ -326,6 +327,11 @@ export const GrantOpportunitiesPage: React.FC = () => {
                         {urgency.label}
                       </span>
                     )}
+                    {urgency.isPast && (
+                      <span className="bg-theme-surface-secondary text-theme-text-secondary inline-flex rounded px-1.5 py-0.5 text-xs font-medium">
+                        {urgency.label}
+                      </span>
+                    )}
                   </div>
 
                   {/* Match Required */}
@@ -427,17 +433,44 @@ export const GrantOpportunitiesPage: React.FC = () => {
                           <p className="text-theme-text-secondary">{opp.matchDescription}</p>
                         </div>
                       )}
-                      {opp.applicationUrl && isSafeExternalUrl(opp.applicationUrl) && (
-                        <a
-                          href={opp.applicationUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                          Application Website
-                        </a>
+                      {opp.federalProgramCode && (
+                        <div>
+                          <p className="text-theme-text-muted mb-1 text-xs font-medium uppercase">
+                            Federal Program Code
+                          </p>
+                          <p className="text-theme-text-secondary">{opp.federalProgramCode}</p>
+                        </div>
                       )}
+                      {opp.notes && (
+                        <div>
+                          <p className="text-theme-text-muted mb-1 text-xs font-medium uppercase">Notes</p>
+                          <p className="text-theme-text-secondary whitespace-pre-wrap">{opp.notes}</p>
+                        </div>
+                      )}
+                      <div className="flex flex-wrap gap-x-4 gap-y-2">
+                        {opp.programUrl && isSafeExternalUrl(opp.programUrl) && (
+                          <a
+                            href={opp.programUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            Program Information
+                          </a>
+                        )}
+                        {opp.applicationUrl && isSafeExternalUrl(opp.applicationUrl) && (
+                          <a
+                            href={opp.applicationUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            Application Website
+                          </a>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>

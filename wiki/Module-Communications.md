@@ -833,6 +833,12 @@ Migration `a27f674ca8d2` rewrites a stored row of those six types only when
 its subject and both bodies still match the previous default exactly; edited
 rows are untouched.
 
+**Counts that read right for one (2026-12-24).** Four defaults hedged a plural
+("1 item(s)"). **Member Dropped** and **Property Return Reminder** now give the
+number alone beside "Outstanding items"; the new-course notice and the
+open-ended leave digest put the count after the words it counts. Migration
+`f92154b774ce` carries this onto stored rows nobody edited.
+
 **Store plain text (#5213).** The ten **Store —** templates' plain-text part
 was one sentence ("Order ORD-2026-0042 has a balance of $53.00."), with no
 items, pay link or window details. Each computed `_html` variable now has a
@@ -930,7 +936,7 @@ fails is left to the hourly `PendingFileDeletionSweep`, and the delete answers
 each email to a member's account as **required** (account and security,
 election ballots, department messages, leaving the department, store receipts,
 skills test results, overdue equipment, performance evaluations, training
-record changes, the weekly security report) or **optional** (event and training
+record changes, the weekly security report and critical security alerts) or **optional** (event and training
 reminders, shift notices, equipment and inventory updates, store announcements,
 your store balance, dues and finance requests, severe weather, action items,
 minutes for review, the monthly training summary, volunteer calls, election
@@ -1083,11 +1089,10 @@ notification no longer reads as read on one tab and unread on the next.
 - **Signing out clears the unread badge**, so on a shared station device the
   next member does not see the previous member's count while theirs loads.
 
-Still open, in `docs/KNOWN_LIMITATIONS.md`: skills-test results (for example
-"Failed (62%)") and a void reason appear in the push text on the lock screen
-(NOTIF2-22; owner decision 2026-12-16: generic push text, the detail stays
-in-app, not yet built), and one failing event can make the reminder task email an
-organization's event reminders again on its next run (NOTIF2-27).
+Skills-test results and void reasons stay in the app: the push text on the lock
+screen is generic _(2026-12-22, NOTIF2-22)_. The event-reminder task saves its
+work after each event, so a failure can repeat at most one event's reminders
+_(2026-12-06, NOTIF2-27)_.
 
 ## Long notification lists could skip a notification while you paged _(2026-09-05)_
 

@@ -1,7 +1,7 @@
 {
   "registry_name": "NREMT \u2014 EMT",
   "registry_description": "National Registry \u2014 Emergency Medical Technician recertification (NCCR model)",
-  "last_updated": "2026-04-11",
+  "last_updated": "2026-12-23",
   "source_url": "https://www.nremt.org/recertification",
   "source": "national",
   "nccr_topic_areas": [
@@ -38,12 +38,12 @@
   ],
   "requirements": [
     {
-      "name": "NREMT National Component",
-      "description": "Emergency Medical Technician (EMT) national component \u2014 NCCR topic area minimums",
+      "name": "NREMT EMT Recertification",
+      "description": "Emergency Medical Technician (EMT): 40 hours of continuing education per two-year cycle, at least 20 of them national component hours across the five topic areas",
       "registry_code": "NREMT",
       "requirement_type": "hours",
       "training_type": "continuing_education",
-      "required_hours": 50.0,
+      "required_hours": 40.0,
       "national_component_hours": 20.0,
       "frequency": "biannual",
       "applies_to_all": false,

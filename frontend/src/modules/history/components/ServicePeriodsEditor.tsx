@@ -165,7 +165,7 @@ export const ServicePeriodsEditor: React.FC<ServicePeriodsEditorProps> = ({
       {periods.length === 0 && <p className="text-theme-text-secondary text-sm">No periods of service recorded yet.</p>}
       {periods.map((period, index) => (
         <fieldset key={index} className="card-secondary space-y-3 rounded-md p-3">
-          <legend className="text-theme-text-primary font-medium">Period {index + 1}</legend>
+          <legend className="legend-inside text-theme-text-primary font-medium">Period {index + 1}</legend>
           <div className="grid gap-3 md:grid-cols-2">
             <PartialDateInput
               label="Joined"

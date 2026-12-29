@@ -107,6 +107,8 @@ from app.schemas.finance import (
     DuesDelinquencyReportResponse,
     DuesExportReadinessResponse,
     DuesPaymentResponse,
+    DuesPaymentReverse,
+    DuesPeriodResponse,
     DuesScheduleCreate,
     DuesScheduleResponse,
     DuesScheduleUpdate,
@@ -139,13 +141,17 @@ from app.schemas.finance import (
     FunctionalExpensesReportResponse,
     FundBalancesReportResponse,
     FundOptionResponse,
+    GenerateDuesRequest,
+    GenerateDuesResponse,
     GrantAccountsGrantResponse,
     GrantAccountsLineResponse,
     GrantChargeOptionResponse,
     LateSubstantiationReportResponse,
     ManualDenyRequest,
+    MemberDuesExempt,
     MemberDuesPayment,
     MemberDuesResponse,
+    MemberDuesUnexempt,
     MemberDuesUnwaive,
     MemberDuesWaive,
     MyBudgetRequestLinesResponse,
@@ -251,6 +257,7 @@ from app.services.restricted_funds import (
     fund_balances,
     fund_names,
     shortfalls,
+    viewer_sees_fund_figures,
 )
 from app.services.screening_cost_forecast import (
     chosen_category,
@@ -258,9 +265,10 @@ from app.services.screening_cost_forecast import (
     set_chosen_category,
 )
 from app.services.screening_invoice_service import ScreeningInvoiceService
+from app.services.separation_of_duties import SeparationOfDutiesError
 from app.services.upload_scanning import reject_if_malicious
 from app.utils import download_names
-from app.utils.csv_export import SafeCsvWriter
+from app.utils.csv_export import SafeCsvWriter, for_excel
 from app.utils.delete_outcome import set_delete_outcome
 from app.utils.finance_settings import DUAL_APPROVAL_TYPES, load_finance_settings
 from app.utils.grant_spending import viewer_sees_grant_figures, warnings_for_viewer
@@ -353,7 +361,8 @@ async def list_fiscal_year_options(
         require_permission("finance.request", "finance.view", "finance.manage")
     ),
 ):
-    """Active and draft fiscal years, for the request forms' picker.
+    """Draft, active and closing fiscal years (every year not yet locked),
+    for the request forms' picker.
 
     **Requires permission: finance.request, finance.view or finance.manage**
 
@@ -566,11 +575,11 @@ async def begin_fiscal_year_close(
 
     **Requires permission: finance.manage**
 
-    From here no new purchase requests, expense reports or check requests can
-    be raised or submitted against the year; what was already submitted can
-    still be approved, paid, issued or cancelled, and amendments are still
-    allowed. Lock it once nothing is open. A year in another department is
-    404.
+    Late requests are still taken against a closing year (owner decision
+    2026-12-18), and each draws on the budget only once approved; what was
+    already submitted can still be approved, paid, issued or cancelled, and
+    amendments are still allowed. Lock it once nothing is open. A year in
+    another department is 404.
     """
     service = FinanceService(db)
     org_id = str(current_user.organization_id)
@@ -605,8 +614,10 @@ async def list_fiscal_year_open_items(
     **Requires permission: finance.manage**
 
     Purchase requests, expense reports and check requests submitted but not
-    yet decided, and approved ones not yet paid or issued. A year in another
-    department is 404.
+    yet decided, and approved ones not yet paid or issued (purchases also
+    while ordered or received); reimbursement requests awaiting a decision;
+    and pending budget amendments. Outstanding cash advances are listed too,
+    with ``blocks_lock`` false. A year in another department is 404.
     """
     service = FinanceService(db)
     try:
@@ -780,6 +791,13 @@ async def create_budget_category(
     org_id = str(current_user.organization_id)
     try:
         category = await service.create_budget_category(org_id, **data.model_dump())
+        await _audit(
+            db,
+            current_user,
+            "budget_category_created",
+            category_id=category.id,
+            name=category.name,
+        )
         return await service.get_budget_category_detail(category.id, org_id)
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
@@ -801,6 +819,13 @@ async def update_budget_category(
     try:
         category = await service.update_budget_category(
             cat_id, org_id, **data.model_dump(exclude_unset=True)
+        )
+        await _audit(
+            db,
+            current_user,
+            "budget_category_updated",
+            category_id=category.id,
+            fields=sorted(data.model_fields_set),
         )
         return await service.get_budget_category_detail(category.id, org_id)
     except BudgetLimitExceededError as e:
@@ -828,6 +853,12 @@ async def delete_budget_category(
     try:
         deleted = await service.delete_budget_category(
             cat_id, str(current_user.organization_id)
+        )
+        await _audit(
+            db,
+            current_user,
+            "budget_category_deleted" if deleted else "budget_category_deactivated",
+            category_id=cat_id,
         )
         set_delete_outcome(response, deleted)
     except BudgetLimitExceededError as e:
@@ -985,6 +1016,13 @@ async def create_budget(
     try:
         budget = await service.create_budget(
             org_id, str(current_user.id), **data.model_dump()
+        )
+        await _audit(
+            db,
+            current_user,
+            "budget_created",
+            budget_id=budget.id,
+            amount=str(budget.amount_budgeted),
         )
         return await service.get_budget_detail(budget.id, org_id)
     except BudgetLimitExceededError as e:
@@ -1152,6 +1190,13 @@ async def update_budget(
     try:
         budget = await service.update_budget(
             budget_id, org_id, **data.model_dump(exclude_unset=True)
+        )
+        await _audit(
+            db,
+            current_user,
+            "budget_updated",
+            budget_id=budget.id,
+            fields=sorted(data.model_fields_set),
         )
         return await service.get_budget_detail(budget.id, org_id)
     except BudgetLimitExceededError as e:
@@ -1471,10 +1516,11 @@ async def list_budget_transactions(
 
     **Requires permission: finance.view** — or ownership of this line.
 
-    Approved and paid purchase requests, issued and voided check requests,
-    and paid expense-report line items charged to the line, each with its
-    requester's name and its effect (spent, encumbered, or none for a
-    voided check). Paginated with ``limit``/``offset``; ``total`` counts
+    Approved, ordered, received and paid purchase requests, issued and voided
+    check requests, expense-report line items charged to the line once their
+    report is approved, and approved reimbursement requests still holding
+    money, each with its requester's name and its effect (spent, encumbered,
+    or none for a voided check); the service method lists the exact rules. Paginated with ``limit``/``offset``; ``total`` counts
     every row. Same gate as the line (``_authorize_budget_view``).
     """
     await _authorize_budget_view(db, current_user, budget_id)
@@ -2320,7 +2366,7 @@ def _csv_download(rows: list[list], filename: str) -> Response:
     output = io.StringIO()
     SafeCsvWriter(output).writerows(rows)
     return Response(
-        content=output.getvalue(),
+        content=for_excel(output.getvalue()),
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
@@ -2815,9 +2861,9 @@ async def functional_expenses_report(
     **Requires permission: finance.view**
 
     Program services, management & general and fundraising, as IRS Form 990
-    Part IX reports expenses, plus anything not yet classified. The same
-    payments as the payments register for the period, so the totals agree. A
-    period longer than 366 days is 400. ``format=csv`` downloads the same rows.
+    Part IX reports expenses, plus anything not yet classified. The payments
+    register's payments for the period less cash advances, which are not an
+    expense until accounted for. A period longer than 366 days is 400. ``format=csv`` downloads the same rows.
     """
     service = FinanceReportService(db)
     try:
@@ -2998,22 +3044,102 @@ async def list_restricted_funds(
 
     **Requires permission: finance.request, finance.view, finance.approve or
     finance.manage**
+
+    What a fund has left is sent only to a holder of fundraising.view,
+    finance.view, finance.approve or finance.manage; for anyone else it is
+    null, and the form asks ``/funds/{campaign_id}/shortfall-check``.
     """
     org_id = str(current_user.organization_id)
     balances = await fund_balances(db, org_id)
+    figures = viewer_sees_fund_figures(current_user)
     return sorted(
         (
             FundOptionResponse(
                 campaign_id=f.campaign_id,
                 name=f.name,
                 purpose=f.purpose,
-                available=f.available,
+                available=f.available if figures else None,
             )
             for f in balances.values()
             if f.active
         ),
         key=lambda f: f.name.lower(),
     )
+
+
+@router.post(
+    "/funds/{campaign_id}/shortfall-check",
+    response_model=ShortfallCheckResponse,
+)
+async def check_fund_shortfall(
+    campaign_id: str,
+    data: ShortfallCheckRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.manage")
+    ),
+):
+    """Whether an amount is more than a restricted fund has left, so a request
+    form can warn before it is saved.
+
+    **Requires permission: finance.request or finance.manage**
+
+    Answers with a flag and no figures. Only an active restricted fund of the
+    caller's department is found. A member without a fund-figure permission
+    gets ten checks per fund in any 24 hours, then 429; every check is
+    audit-logged.
+    """
+    org_id = str(current_user.organization_id)
+    fund = next(iter((await fund_balances(db, org_id, [campaign_id])).values()), None)
+    if fund is None or not fund.active:
+        raise HTTPException(status_code=404, detail="Fund not found")
+    # SEC: keyed on the stored id, never the path's spelling of it; MySQL
+    # matches ids case-insensitively, so a variant spelling would otherwise
+    # bring a fresh allowance with it.
+    campaign_id = str(fund.campaign_id)
+    # SEC (owner decision of 2026-12-28, as for a grant line on 2026-12-21):
+    # asking amount after amount narrows down the fund's balance, so a member
+    # who may not read it gets ten checks a fund a day. The limit is taken only
+    # once the fund is found in the caller's department, so guessing ids
+    # spends no allowance.
+    if not viewer_sees_fund_figures(current_user):
+        try:
+            await check_rate_limit(
+                request,
+                max_requests=_SHORTFALL_CHECKS_PER_DAY,
+                window_seconds=86400,
+                lockout_seconds=0,
+                scope="fund_shortfall_check",
+                account=f"{org_id}:{current_user.id}:{campaign_id}",
+                across_addresses=True,
+            )
+        except HTTPException as exc:
+            if exc.status_code != 429:
+                raise
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    "Too many checks on this fund today. Save the request and "
+                    "Finance will review the amount."
+                ),
+                headers=exc.headers,
+            )
+    short = data.amount > fund.available
+    await log_audit_event(
+        db=db,
+        event_type="finance.fund_shortfall_checked",
+        event_category="finance",
+        severity="info",
+        event_data={
+            "fund_campaign_id": campaign_id,
+            "amount": f"{data.amount:.2f}",
+            "short": short,
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    return ShortfallCheckResponse(short=short)
 
 
 @router.get("/grant-lines", response_model=list[GrantChargeOptionResponse])
@@ -3882,7 +4008,9 @@ async def get_unrouted_approvals(
     List requests waiting for approval that no approval chain applies to
 
     These have no approval steps, so they can only be decided through the
-    manual approve and deny endpoints below.
+    manual approve and deny endpoints below. The caller's own requests, and
+    cash advances they raised for a member, are left out: they may not approve
+    them.
 
     **Authentication required**
     **Requires permission: finance.approve**
@@ -3890,6 +4018,7 @@ async def get_unrouted_approvals(
     service = FinanceService(db)
     return await service.get_unrouted_approvals(
         str(current_user.organization_id),
+        viewer_id=str(current_user.id),
         skip=pagination.skip,
         limit=pagination.limit,
     )
@@ -4038,9 +4167,11 @@ async def get_pending_cover_approvals(
     A cover approval asks the owner of a department budget line to let it
     cover what a grant line cannot pay for a request. The list holds those
     whose line resolves to a position the caller holds, and every pending one
-    for an approvals administrator. Each says what it asks to fund: the
-    request's title, number, requester and amount, never the grant/cover
-    split.
+    for an approvals administrator, except those for the caller's own
+    requests. Each says what it asks to fund: the request's title, number and
+    requester, and its amount only to a caller with a grant-figure permission
+    (the amount less the cover share the owner's line later shows is what the
+    grant had left). Never the grant/cover split.
 
     **Authentication required**
     **Requires permission: finance.request or finance.approve**
@@ -4054,6 +4185,9 @@ async def get_pending_cover_approvals(
         row = CoverApprovalResponse.model_validate(approval)
         for field, value in subjects.get(str(approval.id), {}).items():
             setattr(row, field, value)
+        # SEC (owner decision of 2026-12-28): see reads_only_as_cover_owner.
+        if not viewer_sees_grant_figures(current_user):
+            row.entity_amount = None
         rows.append(row)
     return rows
 
@@ -4156,6 +4290,21 @@ async def deny_cover(
         return approval
     except Exception as e:
         raise _cover_decision_error(e)
+
+
+async def _audit(
+    db: AsyncSession, user: User, event_type: str, **event_data: Any
+) -> None:
+    """Record a finance change under the member who made it."""
+    await log_audit_event(
+        db=db,
+        event_type=f"finance.{event_type}",
+        event_category="finance",
+        severity="info",
+        event_data=event_data,
+        user_id=str(user.id),
+        username=user.username,
+    )
 
 
 async def _commit_and_send_notices(db: AsyncSession, service: FinanceService) -> None:
@@ -4503,6 +4652,32 @@ def _with_payment_warnings(schema, paid, viewer: User):
     return redact_grant_figures(viewer, payload)
 
 
+async def _with_check_viewer_fields(
+    service, payload: CheckRequestResponse, org_id: str, viewer: User
+) -> None:
+    """Whether the viewer may issue the check, and who raised an advance for
+    whom. Issuing is decided by the rule issue_check enforces
+    (``assert_may_issue``), not re-derived on the page (pitfall #29)."""
+    try:
+        service.assert_may_issue(
+            str(viewer.id), payload.requested_by, payload.raised_by
+        )
+        refused = False
+    except SeparationOfDutiesError:
+        refused = True
+    payload.can_issue = (
+        user_has_permission(viewer, "finance.manage")
+        and payload.status == CheckRequestStatus.APPROVED
+        and not refused
+    )
+    if payload.raised_by:
+        names = await service.member_labels(
+            org_id, [payload.raised_by, payload.requested_by]
+        )
+        payload.raised_by_name = names.get(str(payload.raised_by))
+        payload.advance_holder_name = names.get(str(payload.requested_by))
+
+
 async def _with_approval_steps(
     service, payload, entity_type, entity_id, org_id, viewer: User
 ):
@@ -4534,6 +4709,11 @@ async def _with_approval_steps(
     payload.awaiting_second_approval = service.is_awaiting_second_approval(
         entity_type, payload, records
     )
+    payload.approve_refusal = await service.approve_refusal(
+        viewer, entity_type, entity_id, org_id
+    )
+    if entity_type == ApprovalEntityType.CHECK_REQUEST:
+        await _with_check_viewer_fields(service, payload, org_id, viewer)
     classifier = await FunctionalClassifier.load(service.db, org_id)
 
     def effective(
@@ -4595,6 +4775,12 @@ async def _with_approval_steps(
             exclude=(kind, str(payload.id)),
         )
         payload.fund_shortfall = sum(over.values(), Decimal("0")) if over else None
+        payload.fund_overspent = bool(over)
+        # SEC (owner decision of 2026-12-28): the shortfall is the fund's
+        # balance read backwards, so only a viewer of the fund's figures gets
+        # the amount; anyone else is told only that it is over.
+        if not viewer_sees_fund_figures(viewer):
+            payload.fund_shortfall = None
     # Undecided, the approver's question; approved, the treasurer's before
     # paying it. The service decides which statuses ask (pitfall #29).
     payload.grant_warnings = await service.grant_warnings(
@@ -4627,7 +4813,7 @@ async def _readable_purchase_request(
             ApprovalEntityType.PURCHASE_REQUEST,
             other.id,
             org_id,
-            submitted=other.status != PurchaseRequestStatus.DRAFT,
+            submitted=other.submitted_at is not None,
         ):
             pr = other
     return pr
@@ -4647,10 +4833,40 @@ async def _readable_check_request(
             ApprovalEntityType.CHECK_REQUEST,
             other.id,
             org_id,
-            submitted=other.status != CheckRequestStatus.DRAFT,
+            submitted=other.submitted_at is not None,
         ):
             cr = other
     return cr
+
+
+# Every figure a purchase or check request response carries. Withheld whole
+# from a reader who sees the document only as its cover line's owner.
+_DOCUMENT_AMOUNT_FIELDS = (
+    "estimated_amount",
+    "actual_amount",
+    "reapproval_from_amount",
+    "paid_difference",
+    "amount",
+    "fund_shortfall",
+    "grant_portion",
+    "cover_portion",
+)
+
+
+def _withhold_document_amounts(payload):
+    """``payload`` with no dollar figure on it, for a cover-only reader
+    (``FinanceService.reads_only_as_cover_owner``). The receipt goes too: it
+    shows what was paid. A field added to these responses that carries money
+    belongs in ``_DOCUMENT_AMOUNT_FIELDS``."""
+    for field in _DOCUMENT_AMOUNT_FIELDS + (
+        "receipt_url",
+        "receipt_document_id",
+        "receipt_file_url",
+    ):
+        if field in type(payload).model_fields:
+            setattr(payload, field, None)
+    payload.amounts_withheld = True
+    return payload
 
 
 @router.get("/purchase-requests/{pr_id}", response_model=PurchaseRequestResponse)
@@ -4674,7 +4890,9 @@ async def get_purchase_request(
     can read what they are asked to fund. ``finance.approve`` opens the route
     to an approver who raises no requests (an approvals administrator sent
     here from a cover approval); which request they may read is still
-    ``reviews_entity``'s answer.
+    ``reviews_entity``'s answer. A reader who sees it only as the cover
+    line's owner, without a grant-figure permission, gets no amounts and no
+    receipt (``amountsWithheld``).
     """
     service = FinanceService(db)
     org_id = str(current_user.organization_id)
@@ -4689,9 +4907,14 @@ async def get_purchase_request(
         str(current_user.organization_id),
         current_user,
     )
-    return await _with_reimbursement_links(
+    payload = await _with_reimbursement_links(
         service, payload, KIND_PURCHASE, pr, str(current_user.organization_id)
     )
+    if await service.reads_only_as_cover_owner(
+        current_user, ApprovalEntityType.PURCHASE_REQUEST, pr, org_id
+    ):
+        _withhold_document_amounts(payload)
+    return payload
 
 
 @router.put("/purchase-requests/{pr_id}", response_model=PurchaseRequestResponse)
@@ -4799,6 +5022,12 @@ async def mark_pr_ordered(
     service = FinanceService(db)
     try:
         row = await service.mark_pr_ordered(pr_id, str(current_user.organization_id))
+        await _audit(
+            db,
+            current_user,
+            "purchase_request_ordered",
+            request_number=row.request_number,
+        )
         return _as_viewer(PurchaseRequestResponse, row, current_user)
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
@@ -4820,6 +5049,12 @@ async def mark_pr_received(
     service = FinanceService(db)
     try:
         row = await service.mark_pr_received(pr_id, str(current_user.organization_id))
+        await _audit(
+            db,
+            current_user,
+            "purchase_request_received",
+            request_number=row.request_number,
+        )
         return _as_viewer(PurchaseRequestResponse, row, current_user)
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
@@ -4937,6 +5172,12 @@ async def cancel_purchase_request(
             pr_id,
             str(current_user.organization_id),
             requester_id=_requester_scope(current_user),
+        )
+        await _audit(
+            db,
+            current_user,
+            "purchase_request_cancelled",
+            request_number=row.request_number,
         )
         return _as_viewer(PurchaseRequestResponse, row, current_user)
     except FinanceEntityNotFoundError as e:
@@ -5098,7 +5339,7 @@ async def _readable_expense_report(service: FinanceService, er_id: str, user: Us
             ApprovalEntityType.EXPENSE_REPORT,
             er.id,
             org_id,
-            submitted=er.status != ExpenseReportStatus.DRAFT,
+            submitted=er.submitted_at is not None,
         )
     ):
         er = None
@@ -5365,6 +5606,12 @@ async def submit_expense_report(
             str(current_user.organization_id),
             current_user,
         )
+        await _audit(
+            db,
+            current_user,
+            "expense_report_submitted",
+            report_number=er.report_number,
+        )
         response = await _with_reimbursement_links(
             service, payload, KIND_EXPENSE, er, str(current_user.organization_id)
         )
@@ -5466,7 +5713,11 @@ async def request_reimbursement_check(
             org_id,
             current_user,
         )
-        return await _with_reimbursement_links(service, payload, KIND_CHECK, cr, org_id)
+        response = await _with_reimbursement_links(
+            service, payload, KIND_CHECK, cr, org_id
+        )
+        await _commit_and_send_notices(db, service)
+        return response
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -5591,7 +5842,9 @@ async def get_check_request(
     can read what they are asked to fund. ``finance.approve`` opens the route
     to an approver who raises no requests (an approvals administrator sent
     here from a cover approval); which request they may read is still
-    ``reviews_entity``'s answer.
+    ``reviews_entity``'s answer. A reader who sees it only as the cover
+    line's owner, without a grant-figure permission, gets no amounts and no
+    receipt (``amountsWithheld``).
     """
     service = FinanceService(db)
     org_id = str(current_user.organization_id)
@@ -5606,9 +5859,14 @@ async def get_check_request(
         str(current_user.organization_id),
         current_user,
     )
-    return await _with_reimbursement_links(
+    payload = await _with_reimbursement_links(
         service, payload, KIND_CHECK, cr, str(current_user.organization_id)
     )
+    if await service.reads_only_as_cover_owner(
+        current_user, ApprovalEntityType.CHECK_REQUEST, cr, org_id
+    ):
+        _withhold_document_amounts(payload)
+    return payload
 
 
 @router.put("/check-requests/{cr_id}", response_model=CheckRequestResponse)
@@ -5677,6 +5935,12 @@ async def submit_check_request(
             cr.id,
             str(current_user.organization_id),
             current_user,
+        )
+        await _audit(
+            db,
+            current_user,
+            "check_request_submitted",
+            request_number=cr.request_number,
         )
         response = await _with_reimbursement_links(
             service, payload, KIND_CHECK, cr, str(current_user.organization_id)
@@ -6011,11 +6275,19 @@ async def create_dues_schedule(
 ):
     service = FinanceService(db)
     try:
-        return await service.create_dues_schedule(
+        schedule = await service.create_dues_schedule(
             str(current_user.organization_id),
             str(current_user.id),
             **data.model_dump(),
         )
+        await _audit(
+            db,
+            current_user,
+            "dues_schedule_created",
+            schedule_id=schedule.id,
+            amount=str(schedule.amount),
+        )
+        return schedule
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -6033,11 +6305,19 @@ async def update_dues_schedule(
 ):
     service = FinanceService(db)
     try:
-        return await service.update_dues_schedule(
+        schedule = await service.update_dues_schedule(
             schedule_id,
             str(current_user.organization_id),
             **data.model_dump(exclude_unset=True),
         )
+        await _audit(
+            db,
+            current_user,
+            "dues_schedule_updated",
+            schedule_id=schedule.id,
+            fields=sorted(data.model_fields_set),
+        )
+        return schedule
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -6048,25 +6328,56 @@ async def update_dues_schedule(
 
 @router.post(
     "/dues-schedules/{schedule_id}/generate",
-    response_model=dict,
+    response_model=GenerateDuesResponse,
 )
 async def generate_member_dues(
     schedule_id: str,
+    data: Optional[GenerateDuesRequest] = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("finance.manage")),
 ):
     service = FinanceService(db)
     try:
         count = await service.generate_member_dues(
-            schedule_id, str(current_user.organization_id)
+            schedule_id,
+            str(current_user.organization_id),
+            data.period if data else None,
         )
-        return {"generated": count}
+        await _audit(
+            db,
+            current_user,
+            "dues_generated",
+            schedule_id=schedule_id,
+            generated=count,
+        )
+        return {"generated": count, "exempt": service.dues_generated_exempt}
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=safe_error_detail(e))
+
+
+@router.get(
+    "/dues-schedules/{schedule_id}/periods",
+    response_model=list[DuesPeriodResponse],
+)
+async def list_dues_periods(
+    schedule_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """The periods this dues schedule can bill now, oldest first.
+
+    **Requires permission: finance.manage** — the gate on generating dues.
+    """
+    try:
+        return await FinanceService(db).dues_periods(
+            schedule_id, str(current_user.organization_id)
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=safe_error_detail(e))
 
 
 @router.get(
@@ -6175,7 +6486,10 @@ async def list_dues_payments(
         names = await recorder_names(db, str(current_user.organization_id), payments)
         return [
             DuesPaymentResponse.model_validate(payment).model_copy(
-                update={"recorded_by_name": names.get(str(payment.recorded_by or ""))}
+                update={
+                    "recorded_by_name": names.get(str(payment.recorded_by or "")),
+                    "reversed_by_name": names.get(str(payment.reversed_by or "")),
+                }
             )
             for payment in payments
         ]
@@ -6183,6 +6497,60 @@ async def list_dues_payments(
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=404, detail=safe_error_detail(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=safe_error_detail(e))
+
+
+@router.post(
+    "/dues/{dues_id}/payments/{payment_id}/reverse",
+    response_model=MemberDuesResponse,
+)
+async def reverse_dues_payment(
+    dues_id: str,
+    payment_id: str,
+    data: DuesPaymentReverse,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """
+    Take a returned or refunded payment back off a member's dues.
+
+    The payment stays in the ledger, marked reversed with ``reason``, and the
+    dues are owed again. Returns the dues as they now stand. A payment already
+    reversed is refused with 400, and nobody may reverse one on their own dues.
+
+    **Authentication required**
+    **Requires permission: finance.manage**
+    """
+    service = FinanceService(db)
+    try:
+        dues = await service.reverse_dues_payment(
+            dues_id,
+            payment_id,
+            str(current_user.organization_id),
+            reversed_by=str(current_user.id),
+            reason=data.reason,
+        )
+        # The reason stays on the payment: free text does not go into the
+        # immutable audit log.
+        await log_audit_event(
+            db=db,
+            event_type="finance.dues_payment_reversed",
+            event_category="finance",
+            severity="warning",
+            event_data={
+                "dues_id": dues_id,
+                "payment_id": payment_id,
+                "restored_status": dues.status.value,
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        return dues
+    except FinanceEntityNotFoundError as e:
+        raise HTTPException(status_code=404, detail=safe_error_detail(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=safe_error_detail(e))
 
@@ -6278,6 +6646,71 @@ async def unwaive_dues(
         raise HTTPException(status_code=500, detail=safe_error_detail(e))
 
 
+@router.post("/dues/{dues_id}/exempt", response_model=MemberDuesResponse)
+async def exempt_dues(
+    dues_id: str,
+    data: MemberDuesExempt,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """
+    Mark one member's dues exempt, with a reason: they owe nothing more on
+    them and get no reminders or late fee.
+    """
+    service = FinanceService(db)
+    try:
+        dues = await service.exempt_dues(
+            dues_id,
+            str(current_user.organization_id),
+            str(current_user.id),
+            data.reason,
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance.dues_exempted",
+            event_category="finance",
+            severity="warning",
+            event_data={"dues_id": dues_id},
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        return dues
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=safe_error_detail(e))
+
+
+@router.post("/dues/{dues_id}/unexempt", response_model=MemberDuesResponse)
+async def unexempt_dues(
+    dues_id: str,
+    data: MemberDuesUnexempt,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """Remove an exemption, returning the dues to what the payment ledger says."""
+    service = FinanceService(db)
+    try:
+        dues = await service.unexempt_dues(dues_id, str(current_user.organization_id))
+        await log_audit_event(
+            db=db,
+            event_type="finance.dues_exemption_removed",
+            event_category="finance",
+            severity="warning",
+            event_data={
+                "dues_id": dues_id,
+                "restored_status": dues.status.value,
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        return dues
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=safe_error_detail(e))
+
+
 @router.get("/dues/summary", response_model=DuesSummaryResponse)
 async def get_dues_summary(
     schedule_id: Optional[str] = Query(None),
@@ -6326,10 +6759,18 @@ async def create_export_mapping(
 ):
     service = FinanceService(db)
     try:
-        return await service.create_export_mapping(
+        mapping = await service.create_export_mapping(
             str(current_user.organization_id),
             **data.model_dump(),
         )
+        await _audit(
+            db,
+            current_user,
+            "export_mapping_created",
+            mapping_id=mapping.id,
+            internal_category=mapping.internal_category,
+        )
+        return mapping
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -6347,11 +6788,19 @@ async def update_export_mapping(
 ):
     service = FinanceService(db)
     try:
-        return await service.update_export_mapping(
+        mapping = await service.update_export_mapping(
             mapping_id,
             str(current_user.organization_id),
             **data.model_dump(exclude_unset=True),
         )
+        await _audit(
+            db,
+            current_user,
+            "export_mapping_updated",
+            mapping_id=mapping.id,
+            fields=sorted(data.model_fields_set),
+        )
+        return mapping
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -6371,6 +6820,7 @@ async def delete_export_mapping(
         await service.delete_export_mapping(
             mapping_id, str(current_user.organization_id)
         )
+        await _audit(db, current_user, "export_mapping_deleted", mapping_id=mapping_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
     except Exception as e:
@@ -6493,7 +6943,7 @@ async def generate_export(
             data.date_range_end,
             data.file_format,
             include_exported=data.include_exported,
-            confirm_reimport=data.confirm_reimport,
+            deleted_export_ids=data.deleted_export_ids,
         )
         # Named for the department's calendar days it covers, so a month's
         # file does not overwrite the last one in the treasurer's downloads.
@@ -6512,7 +6962,7 @@ async def generate_export(
     except ReimportConfirmationRequired as e:
         raise CodedHTTPException(
             status_code=409,
-            detail=str(e),
+            detail={"message": str(e), "exportIds": e.export_ids},
             error_code=ErrorCode.FIN_REIMPORT_CONFIRMATION_REQUIRED,
         )
     except (BudgetLimitExceededError, ExportInProgressError) as e:
@@ -6545,7 +6995,7 @@ async def confirm_export_imported(
 
     Only a complete export can be confirmed (400 otherwise). Once confirmed,
     sending its payments again is refused (409, ``LB-FIN-001``) unless the
-    request says ``confirmReimport``.
+    request names it in ``deletedExportIds``.
     """
     org_id = str(current_user.organization_id)
     service = FinanceService(db)
@@ -6742,6 +7192,17 @@ _ER_RECEIPT_OPEN_TO_REQUESTER = {
 }
 
 
+async def _require_year_open(
+    service: FinanceService, fiscal_year_id: Optional[str], org_id: str
+) -> None:
+    """A locked year takes nothing at all; a closing year still takes receipts,
+    from members and the finance office alike."""
+    try:
+        await service.require_year_accepts(fiscal_year_id, org_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+
+
 async def _lock_receipts_folder(db: AsyncSession, user: User) -> DocumentFolder:
     """Finance > Receipts, share-locked before the request or report is.
 
@@ -6838,6 +7299,7 @@ async def upload_purchase_request_receipt(
             status_code=400,
             detail="A receipt can't be attached to a request in this status",
         )
+    await _require_year_open(service, pr.fiscal_year_id, org_id)
 
     document = await _store_receipt(
         db, receipt, current_user, folder, f"Receipt {pr.request_number}", str(pr.id)
@@ -6851,7 +7313,7 @@ async def upload_purchase_request_receipt(
     except Exception:
         await module_documents.discard_file(document)
         raise
-    return await _with_approval_steps(
+    payload = await _with_approval_steps(
         service,
         PurchaseRequestResponse.model_validate(pr),
         ApprovalEntityType.PURCHASE_REQUEST,
@@ -6859,6 +7321,7 @@ async def upload_purchase_request_receipt(
         org_id,
         current_user,
     )
+    return await _with_reimbursement_links(service, payload, KIND_PURCHASE, pr, org_id)
 
 
 @router.get("/purchase-requests/{pr_id}/receipt")
@@ -6875,13 +7338,19 @@ async def download_purchase_request_receipt(
 
     **Requires permission: finance.request, finance.view, finance.manage or finance.approve**
 
-    Readable by whoever may read the request itself.
+    Readable by whoever may read the request itself, except a reader who
+    sees it only as its cover line's owner: a receipt shows what was paid.
     """
     org_id = str(current_user.organization_id)
-    pr = await _readable_purchase_request(
-        FinanceService(db), current_user, pr_id, org_id
-    )
-    if not pr or not pr.receipt_document_id:
+    service = FinanceService(db)
+    pr = await _readable_purchase_request(service, current_user, pr_id, org_id)
+    if (
+        not pr
+        or not pr.receipt_document_id
+        or await service.reads_only_as_cover_owner(
+            current_user, ApprovalEntityType.PURCHASE_REQUEST, pr, org_id
+        )
+    ):
         raise HTTPException(status_code=404, detail="Receipt not found")
     tz = await resolve_scheduling_timezone(db, org_id)
     return await module_documents.serve_document(
@@ -6929,6 +7398,7 @@ async def upload_check_request_receipt(
             status_code=400,
             detail="A receipt can't be attached to a request in this status",
         )
+    await _require_year_open(service, cr.fiscal_year_id, org_id)
 
     document = await _store_receipt(
         db, receipt, current_user, folder, f"Receipt {cr.request_number}", str(cr.id)
@@ -6967,11 +7437,19 @@ async def download_check_request_receipt(
 
     **Requires permission: finance.request, finance.view, finance.manage or finance.approve**
 
-    Readable by whoever may read the request itself.
+    Readable by whoever may read the request itself, except a reader who
+    sees it only as its cover line's owner: a receipt shows what was paid.
     """
     org_id = str(current_user.organization_id)
-    cr = await _readable_check_request(FinanceService(db), current_user, cr_id, org_id)
-    if not cr or not cr.receipt_document_id:
+    service = FinanceService(db)
+    cr = await _readable_check_request(service, current_user, cr_id, org_id)
+    if (
+        not cr
+        or not cr.receipt_document_id
+        or await service.reads_only_as_cover_owner(
+            current_user, ApprovalEntityType.CHECK_REQUEST, cr, org_id
+        )
+    ):
         raise HTTPException(status_code=404, detail="Receipt not found")
     tz = await resolve_scheduling_timezone(db, org_id)
     return await module_documents.serve_document(
@@ -7057,12 +7535,7 @@ async def upload_expense_line_item_receipt(
             status_code=400,
             detail="A receipt can't be attached to a report in this status",
         )
-    # A locked year takes nothing at all; a closing year still takes receipts,
-    # from members and the finance office alike.
-    try:
-        await FinanceService(db).require_year_accepts(er.fiscal_year_id, org_id)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    await _require_year_open(FinanceService(db), er.fiscal_year_id, org_id)
     item = await _locked_expense_line_item(db, er, item_id)
 
     document = await _store_receipt(

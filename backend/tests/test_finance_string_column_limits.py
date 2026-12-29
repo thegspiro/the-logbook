@@ -11,9 +11,16 @@ import pytest
 from pydantic import ValidationError
 
 from app.schemas.finance import (
+    ApprovalChainStepCreate,
+    ApprovalChainStepUpdate,
+    CheckRequestCreate,
+    CheckRequestUpdate,
+    ExpenseLineItemCreate,
     ExportMappingCreate,
     ExportMappingUpdate,
     MemberDuesPayment,
+    PurchaseRequestCreate,
+    PurchaseRequestUpdate,
 )
 
 pytestmark = pytest.mark.unit
@@ -24,11 +31,28 @@ _MAPPING = {
     "qb_account_name": "Vehicles",
 }
 
+_STEP = {"name": "Chief", "step_order": 1, "step_type": "approval"}
+_PURCHASE = {"fiscal_year_id": "fy", "title": "Hose", "estimated_amount": "10.00"}
+_LINE = {
+    "description": "Hose",
+    "amount": "10.00",
+    "date_incurred": "2026-03-01T12:00:00Z",
+}
+_CHECK = {"fiscal_year_id": "fy", "payee_name": "Supply Co", "amount": "10.00"}
+
 CASES = [
     (MemberDuesPayment, {"amount_paid": "10.00"}, "payment_method", 50),
     (MemberDuesPayment, {"amount_paid": "10.00"}, "transaction_reference", 200),
     (ExportMappingCreate, _MAPPING, "qb_account_number", 50),
     (ExportMappingUpdate, {}, "qb_account_number", 50),
+    (ApprovalChainStepCreate, _STEP, "approver_value", 500),
+    (ApprovalChainStepUpdate, {}, "approver_value", 500),
+    (PurchaseRequestCreate, _PURCHASE, "vendor", 300),
+    (PurchaseRequestUpdate, {}, "vendor", 300),
+    (ExpenseLineItemCreate, _LINE, "merchant", 300),
+    (CheckRequestCreate, _CHECK, "memo", 500),
+    (CheckRequestUpdate, {}, "memo", 500),
+    (CheckRequestUpdate, {}, "check_number", 50),
 ]
 
 

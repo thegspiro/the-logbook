@@ -38,6 +38,7 @@ from app.models.user import User, UserStatus
 from app.services.email_theme import callout
 from app.services.passkey_service import has_second_factor
 from app.services.suspension_policy import may_sign_in
+from app.utils.counted import counted
 from app.utils.password_expiry import is_password_expired
 from app.utils.sql_results import rows_affected
 
@@ -400,7 +401,7 @@ class AuthService:
                 )
                 return None, (
                     "Account temporarily locked due to repeated failed sign-in "
-                    f"attempts. Try again in about {remaining_min} minute(s), or "
+                    f"attempts. Try again in about {counted(remaining_min, 'minute')}, or "
                     "reset your password."
                 )
             # Strict anti-enumeration path: the locked branch returns before the
@@ -700,9 +701,12 @@ class AuthService:
                     refresh_token=hash_data_sha256(new_refresh_token),
                     expires_at=now
                     + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
-                    # Set in Python (UTC) to avoid a timezone mismatch with
-                    # MySQL's onupdate=func.now() server-side default.
-                    last_activity=now,
+                    # A renewal is not activity: a background poll whose access
+                    # token has expired renews too, with nobody there. A
+                    # person's request is retried after the renewal and stamps
+                    # it then. Kept explicitly, because leaving the column out
+                    # would let its onupdate=func.now() stamp it.
+                    last_activity=UserSession.last_activity,
                 )
                 .execution_options(synchronize_session=False)
             )
@@ -955,7 +959,7 @@ class AuthService:
                 self.last_password_change_failure = PASSWORD_CHANGE_FAILURE_MINIMUM_AGE
                 return False, (
                     f"Password was changed recently. You must wait at least "
-                    f"{min_age_days} day(s) before changing your password again."
+                    f"{counted(min_age_days, 'day')} before changing your password again."
                 )
 
         # Validate new password strength

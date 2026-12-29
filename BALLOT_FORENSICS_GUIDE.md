@@ -259,7 +259,7 @@ The `audit_log.entries` array shows a chronological history:
 - **A void is walked with the chain and reported** _(2026-10-08, W50-31)_.
   Voided votes stay in the hash chain and **Run Check** verifies them with
   every other row, so an officer's own void (a single vote or a paper batch)
-  reads **PASS** with a line under it — _"N vote(s) voided by <officer>:
+  reads **PASS** with a line under it — _"N votes voided by <officer>:
   <reason>"_ — on the **Integrity & Audit** section and on the certified PDF. Voiding the
   chain's last vote is reported the same way rather than passing silently. A
   voided row whose recorded fields were altered still fails its signature,

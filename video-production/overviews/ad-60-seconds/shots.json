@@ -1,0 +1,151 @@
+{
+  "title": "The Binder Retires: The Logbook in 60 seconds",
+  "bpm": 128,
+  "bars": 32,
+  "shots": [
+    {
+      "beat": 0,
+      "beats": 8,
+      "kind": "shelf",
+      "word": "Every fire department has one."
+    },
+    {
+      "beat": 8,
+      "beats": 8,
+      "kind": "hero",
+      "word": "The Binder.",
+      "line": "In service since 1987"
+    },
+    {
+      "beat": 16,
+      "beats": 8,
+      "kind": "class",
+      "word": "He trained every rookie."
+    },
+    {
+      "beat": 24,
+      "beats": 8,
+      "kind": "coffee",
+      "word": "He survived the coffee of 2009."
+    },
+    {
+      "beat": 32,
+      "beats": 8,
+      "kind": "seat",
+      "word": "He spent three years under a seat in Engine 2."
+    },
+    {
+      "beat": 40,
+      "beats": 8,
+      "kind": "page",
+      "word": "Nobody ever found page 47."
+    },
+    {
+      "beat": 48,
+      "beats": 6,
+      "kind": "notes",
+      "word": "Only Linda could read him."
+    },
+    {
+      "beat": 54,
+      "beats": 6,
+      "kind": "postcard",
+      "word": "Linda moved to Florida."
+    },
+    {
+      "beat": 60,
+      "beats": 8,
+      "kind": "party",
+      "word": "So today, we thank him for his service."
+    },
+    {
+      "beat": 68,
+      "beats": 8,
+      "kind": "logo",
+      "word": "Meet the new guy.",
+      "line": "Your whole department. One place."
+    },
+    {
+      "beat": 76,
+      "beats": 4,
+      "kind": "phone",
+      "word": "Check in",
+      "line": "Knows who showed up.",
+      "screens": ["phone-1", "phone-2"]
+    },
+    {
+      "beat": 80,
+      "beats": 4,
+      "kind": "screen",
+      "word": "Training",
+      "line": "Knows who has their hours.",
+      "screens": ["requirements-before", "requirements-after"],
+      "crop": [852, 52, 362]
+    },
+    {
+      "beat": 84,
+      "beats": 4,
+      "kind": "screen",
+      "word": "Schedule",
+      "line": "Knows who's on tomorrow.",
+      "screens": ["schedule-2", "schedule-3"],
+      "crop": [1196, 240, 424]
+    },
+    {
+      "beat": 88,
+      "beats": 4,
+      "kind": "screen",
+      "word": "Gear",
+      "line": "Knows who has the coat.",
+      "screens": ["coat-2"],
+      "crop": [285, 340, 500]
+    },
+    {
+      "beat": 92,
+      "beats": 4,
+      "kind": "screen",
+      "word": "Trucks",
+      "line": "Knows when the oil is due.",
+      "screens": ["engine"],
+      "crop": [300, 325, 600]
+    },
+    {
+      "beat": 96,
+      "beats": 8,
+      "kind": "wall",
+      "word": "All in one place.",
+      "line": "Not under a seat.",
+      "screens": [
+        "dashboard",
+        "finalize-1",
+        "schedule-1",
+        "matrix-2",
+        "coat-1",
+        "qr",
+        "engine",
+        "requirements-after",
+        "records-after"
+      ]
+    },
+    {
+      "beat": 104,
+      "beats": 8,
+      "kind": "beach",
+      "word": "And The Binder?",
+      "line": "Doing great. Linda says hi."
+    },
+    {
+      "beat": 112,
+      "beats": 8,
+      "kind": "close",
+      "word": "thelogbook.us",
+      "line": "Free. Open source. Yours."
+    },
+    {
+      "beat": 120,
+      "beats": 8,
+      "kind": "lost",
+      "word": "Page 47 is still out there."
+    }
+  ]
+}

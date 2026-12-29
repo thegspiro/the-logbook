@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JV",
+  "title": "Spending a Restricted Fund",
+  "callout": "Campaigns → Mark as restricted fund",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Donors gave for a stated purpose? On the campaign's card, tap Mark as restricted fund.",
+      "caption": "Mark as restricted fund"
+    },
+    {
+      "id": "purpose",
+      "say": "Say what they gave for, and tap Mark as restricted.",
+      "caption": "What the donors gave for"
+    },
+    {
+      "id": "picker",
+      "say": "A member's purchase request can now charge it. The Restricted fund picker shows what each fund has left.",
+      "caption": "Restricted fund: what it has left"
+    },
+    {
+      "id": "warn",
+      "say": "Ask for more than that, and the form warns you at once. It can still be approved, and the approvers see the shortfall.",
+      "caption": "More than the fund has left"
+    },
+    {
+      "id": "submit",
+      "say": "Save the draft and submit it. The request names its fund, and how far over it goes.",
+      "caption": "Submitted, with its shortfall"
+    },
+    {
+      "id": "report",
+      "say": "On Finance reports, open Restricted funds. Received is completed donations. Spent is payments made.",
+      "caption": "Received · Spent"
+    },
+    {
+      "id": "figures",
+      "say": "Committed is approved but not yet paid. Available is what is left after both. Awaiting approval is shown, but not taken off.",
+      "caption": "Committed · Available · Awaiting approval"
+    }
+  ]
+}

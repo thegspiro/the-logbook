@@ -1,0 +1,72 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/27-knowledge-and-skills-tests-guide.md — EPISODE 1",
+  "series": "Knowledge and Skills Tests",
+  "chapter": "Episode 1",
+  "title": "Make a Knowledge Test",
+  "callout": "Write the questions once. Every test can use them.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Start with the program",
+      "say": "Somewhere in your station there's a folder of old written tests, and nobody's sure which copy is the right one. Let's make one you only have to write once."
+    },
+    {
+      "id": "requirement",
+      "say": "A test can do more than give a grade. Here's our recruit program, and the first phase asks for a written test, passed at eighty percent. If we connect our test to that line, passing it fills it in."
+    },
+    {
+      "id": "bank",
+      "section": "Put questions in a bank",
+      "say": "So let's build it. In Training Administration, open Evaluations, then Knowledge Tests, then Question Banks and Topics. A bank is a box of questions you can use again. Name it for the subject, not for the test."
+    },
+    {
+      "id": "question",
+      "say": "It opens up empty, so add a question. Type it in, type the choices, and mark the right one. Then add an explanation. It's optional, but it's what a member reads after they get it wrong."
+    },
+    {
+      "id": "types",
+      "say": "And you're not stuck with multiple choice. There are nineteen kinds. This one asks them to put the steps of a raise in order. You type the steps in the right order, and The Logbook mixes them up for the test.",
+      "speak": "And you're not stuck with multiple choice. There are nineteen kinds. This one asks them to put the steps of a raise in order. You type the steps in the right order, and The Log Book mixes them up for the test."
+    },
+    {
+      "id": "more",
+      "say": "Now write a few more than you need. We'll show you why in a minute."
+    },
+    {
+      "id": "test",
+      "section": "Build the test",
+      "say": "Now the test itself. Go to Tests, choose New test, and give it a name. We'll allow twenty minutes, give partial credit, and show the right answers once it's graded."
+    },
+    {
+      "id": "link",
+      "say": "Here's that line from the program. Check it, and the test counts toward it. Then check the bank you want the questions to come from."
+    },
+    {
+      "id": "draw",
+      "say": "This is why we wrote extra. Each person gets one written answer, and four questions pulled from the bank. So two recruits sitting side by side can get different tests."
+    },
+    {
+      "id": "retake",
+      "say": "And set a cooldown, so if somebody misses, they get a day to study before they try again. Save it."
+    },
+    {
+      "id": "written",
+      "section": "Add one only you can grade",
+      "say": "Some things a computer can't grade. Where do you put the tip for a rescue, and why? That's an open-ended question. Write down what a good answer has in it, because whoever does the grading will see that."
+    },
+    {
+      "id": "publish",
+      "say": "Until now it's been a draft, and nobody else could see it. Press Publish, and it's ready to take. Next time, we'll watch a recruit take it."
+    }
+  ]
+}

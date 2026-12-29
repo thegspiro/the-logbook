@@ -44,6 +44,7 @@ import { useSubmitGuard } from '@/hooks/useSubmitGuard';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { formatCurrency } from '@/utils/currencyFormatting';
+import { AmountOrWithheld, AmountsWithheldNotice } from '../components/AmountsWithheldNotice';
 import {
   type MonetaryAmount,
   ApprovalEntityType,
@@ -87,7 +88,8 @@ const APPROVAL_STEP_LABELS: Record<string, string> = {
   denied: 'Denied',
   skipped: 'Skipped',
   auto_approved: 'Auto-Approved',
-  sent: 'Sent',
+  // A notification step: it emails no one and nobody acts on it.
+  sent: 'For information',
 };
 
 // =============================================================================
@@ -187,7 +189,7 @@ const ApprovalTimeline: React.FC<ApprovalTimelineProps> = ({ isDraft, steps }) =
             <div className="flex-1 pt-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-theme-text-primary text-sm font-medium">
-                  {step.stepName ?? `Step ${String((step.stepOrder ?? 0) + 1)}`}
+                  {step.stepName ?? `Step ${String(step.stepOrder ?? idx + 1)}`}
                 </span>
                 <span
                   className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${APPROVAL_STEP_STATUS_COLORS[step.status] ?? 'bg-gray-100 text-gray-800 dark:bg-gray-500/20 dark:text-gray-400'}`}
@@ -264,8 +266,8 @@ const PurchaseRequestDetailPage: React.FC = () => {
         await purchaseRequestService.markOrdered(id);
         toast.success('Marked as ordered');
         void fetchPurchaseRequest(id);
-      } catch {
-        toast.error('Failed to mark as ordered');
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Could not mark the request as ordered'));
       }
     });
 
@@ -276,8 +278,8 @@ const PurchaseRequestDetailPage: React.FC = () => {
         await purchaseRequestService.markReceived(id);
         toast.success('Marked as received');
         void fetchPurchaseRequest(id);
-      } catch {
-        toast.error('Failed to mark as received');
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Could not mark the request as received'));
       }
     });
 
@@ -507,11 +509,15 @@ const PurchaseRequestDetailPage: React.FC = () => {
           </div>
         </div>
 
+        <AmountsWithheldNotice withheld={pr.amountsWithheld} />
+
         {/* Details grid */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           <div>
             <p className="text-theme-text-secondary text-xs">Estimated Amount</p>
-            <p className="text-theme-text-primary text-sm font-semibold">{formatCurrency(pr.estimatedAmount)}</p>
+            <p className="text-theme-text-primary text-sm font-semibold">
+              <AmountOrWithheld amount={pr.estimatedAmount} withheld={pr.amountsWithheld} />
+            </p>
           </div>
           {pr.status === PurchaseRequestStatus.PAID && pr.actualAmount != null && (
             <div>
@@ -636,7 +642,7 @@ const PurchaseRequestDetailPage: React.FC = () => {
           </div>
         )}
 
-        <FundShortfallNotice shortfall={pr.fundShortfall} />
+        <FundShortfallNotice shortfall={pr.fundShortfall} overspent={pr.fundOverspent} />
         {pr.reapprovalFromAmount != null && (
           <p className="alert-warning mt-4 text-sm">
             This was approved for {formatCurrency(pr.reapprovalFromAmount)}. The payment came to{' '}
@@ -670,7 +676,7 @@ const PurchaseRequestDetailPage: React.FC = () => {
         firstApprovedBy={pr.firstApprovedBy}
         coverPending={pr.coverApproval?.status === 'pending'}
         coverBudgetName={pr.coverBudgetName}
-        requesterId={pr.requestedBy}
+        approveRefusal={pr.approveRefusal}
         onDecided={() => void fetchPurchaseRequest(pr.id)}
       />
 

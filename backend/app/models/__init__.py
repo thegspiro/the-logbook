@@ -25,7 +25,6 @@ from app.models.apparatus import (
     ApparatusNFPACompliance,
     ApparatusOperator,
     ApparatusPhoto,
-    ApparatusReportConfig,
     ApparatusStatus,
     ApparatusStatusHistory,
     ApparatusType,
@@ -221,6 +220,8 @@ from app.models.finance import (
     ExpenseReport,
     ExpenseReportStatus,
     ExpenseType,
+    ExportEntry,
+    ExportEntryType,
     ExportLog,
     ExportMapping,
     FiscalYear,
@@ -285,7 +286,10 @@ from app.models.historical_import import (
     HistoricalStaffingFileKind,
     HistoricalStaffingRow,
     ImportedRecordKind,
+    ImportedSignupReview,
     ImportedSourceRecord,
+    SignupReviewKind,
+    SignupReviewStatus,
 )
 from app.models.history import (
     ApparatusDisposition,
@@ -540,6 +544,9 @@ from app.models.public_portal import (
     PublicPortalDataWhitelist,
 )
 from app.models.public_site import (
+    PublicSitePhoto,
+    PublicSitePhotoFocus,
+    PublicSitePhotoSlot,
     PublicSitePost,
     PublicSitePostStatus,
     PublicSiteSettings,
@@ -550,8 +557,10 @@ from app.models.reimbursement_request import (
     ReimbursementRequest,
     ReimbursementRequestDocument,
     ReimbursementRequestPayout,
+    ReimbursementRequestRepayment,
     ReimbursementRequestStatus,
     ReimbursementRequestType,
+    RepaymentKind,
 )
 from app.models.scheduling_module_config import SchedulingModuleConfig
 from app.models.security_alert import AlertType, SecurityAlertRecord, ThreatLevel
@@ -723,6 +732,9 @@ __all__ = [
     "PublicPortalAccessLog",
     "PublicPortalDataWhitelist",
     # Public Website models
+    "PublicSitePhoto",
+    "PublicSitePhotoFocus",
+    "PublicSitePhotoSlot",
     "PublicSitePost",
     "PublicSitePostStatus",
     "PublicSiteSettings",
@@ -821,7 +833,6 @@ __all__ = [
     "ApparatusLocationHistory",
     "ApparatusStatusHistory",
     "ApparatusNFPACompliance",
-    "ApparatusReportConfig",
     # Equipment check template models
     "EquipmentCheckTemplate",
     "EquipmentCheckTemplateRevision",
@@ -988,7 +999,10 @@ __all__ = [
     "HistoricalStaffingFileKind",
     "HistoricalStaffingRow",
     "ImportedRecordKind",
+    "ImportedSignupReview",
     "ImportedSourceRecord",
+    "SignupReviewKind",
+    "SignupReviewStatus",
     "ShiftHistoryImport",
     "ShiftHistoryImportMapping",
     "ShiftHistoryImportMappingKind",
@@ -1196,7 +1210,9 @@ __all__ = [
     "ReimbursementRequest",
     "ReimbursementRequestDocument",
     "ReimbursementRequestPayout",
+    "ReimbursementRequestRepayment",
     "ReimbursementRequestStatus",
+    "RepaymentKind",
     "ReimbursementRequestType",
     "ApprovalStepType",
     "ApproverType",
@@ -1218,6 +1234,8 @@ __all__ = [
     "DuesStatus",
     "ExportMapping",
     "ExportLog",
+    "ExportEntry",
+    "ExportEntryType",
     "QuickBooksChartAccount",
     "QuickBooksConnection",
     "QuickBooksPosting",

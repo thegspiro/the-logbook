@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { StaffingCommitPreview, StaffingUnfilledView } from '../../../modules/integrations/types/historicalImport';
@@ -17,7 +17,7 @@ vi.mock('../../../modules/integrations/services/historicalImportApi', () => ({
     getStaffingUnfilled: (...a: unknown[]) => mockUnfilled(...a) as unknown,
     assignStaffingUnfilled: (...a: unknown[]) => mockAssign(...a) as unknown,
     updateStaffingMembers: (...a: unknown[]) => mockMembers(...a) as unknown,
-    setStaffingIncludeUnstaffed: (...a: unknown[]) => mockOption(...a) as unknown,
+    setStaffingOptions: (...a: unknown[]) => mockOption(...a) as unknown,
     commitStaffing: (...a: unknown[]) => mockCommit(...a) as unknown,
   },
 }));
@@ -27,6 +27,7 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import StaffingCommitPanel from './StaffingCommitPanel';
+import { announceStepChanged } from './stepChanged';
 
 const options = [{ id: 'u-1', name: 'Alice Ng', membership_number: '101', status: 'active' }];
 
@@ -127,7 +128,7 @@ describe('StaffingCommitPanel', () => {
 
     const section = await screen.findByRole('region', { name: 'Paired with the hours already imported' });
     expect(section).toHaveTextContent('2,140 seats paired with hours.');
-    expect(section).toHaveTextContent('37 seats with no hours entry');
+    expect(section).toHaveTextContent('37 seats with no recorded time');
     expect(section).toHaveTextContent("12 hours entries on the roster's days with no seat");
 
     await user.click(within(section).getByRole('button', { name: /Seats with no hours \(first 1\)/ }));
@@ -168,6 +169,16 @@ describe('StaffingCommitPanel', () => {
     expect(await screen.findByText(/3,413 crew seats on 2,294 shifts/)).toBeInTheDocument();
   });
 
+  it('reads the roster again after another step is undone', async () => {
+    renderWithRouter(<StaffingCommitPanel importId="hist-1" />);
+    await screen.findByText(/3,413 crew seats on 2,294 shifts/);
+
+    mockPreview.mockResolvedValue(preview({ counts: { shifts: 1, shift_seats: 2 } }));
+    act(() => announceStepChanged('shifts'));
+
+    expect(await screen.findByText(/2 crew seats on 1 shift\./)).toBeInTheDocument();
+  });
+
   it('assigns a member to an unfilled seat', async () => {
     const user = userEvent.setup();
     renderWithRouter(<StaffingCommitPanel importId="hist-1" />);
@@ -181,7 +192,34 @@ describe('StaffingCommitPanel', () => {
     renderWithRouter(<StaffingCommitPanel importId="hist-1" />);
     await user.click(await screen.findByLabelText('Add events with no seats to the calendar too'));
 
-    await waitFor(() => expect(mockOption).toHaveBeenCalledWith('hist-1', false));
+    await waitFor(() => expect(mockOption).toHaveBeenCalledWith('hist-1', { include_unstaffed: false }));
+  });
+
+  it('says which seats other time backs, and where officers settle the rest', async () => {
+    mockPreview.mockResolvedValue(
+      preview({
+        counts: { ...preview().counts, unconfirmed_signups: 9 },
+        hours_match: { ...preview().hours_match, signups_without_hours: 32, backed_by_other_time: 5, to_review: 32 },
+      })
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<StaffingCommitPanel importId="hist-1" />);
+
+    const section = await screen.findByRole('region', { name: 'Paired with the hours already imported' });
+    expect(section).toHaveTextContent('5 seats backed by other recorded time');
+    expect(section).toHaveTextContent('32 past sign-ups will not count as attended until an officer settles them.');
+    expect(within(section).getByRole('link', { name: 'Scheduling Administration' })).toHaveAttribute(
+      'href',
+      '/scheduling/admin/signup-reviews'
+    );
+    expect(within(section).getByRole('link', { name: 'Events Administration' })).toHaveAttribute(
+      'href',
+      '/events/admin?tab=signup_reviews'
+    );
+    expect(screen.getByText(/9 sign-ups not confirmed as attended/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: /The events sheet lists who attended/ }));
+    await waitFor(() => expect(mockOption).toHaveBeenCalledWith('hist-1', { signups_are_attendance: true }));
   });
 
   it('waits for the members to be decided', async () => {

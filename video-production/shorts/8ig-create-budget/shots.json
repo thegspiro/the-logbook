@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IG",
+  "title": "Creating a Budget Line",
+  "callout": "Finance → Budgets → Add budget line",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Next year's budget needs a fire prevention line. In Finance, under Budgets, tap Add budget line.",
+      "caption": "Finance → Budgets → Add budget line"
+    },
+    {
+      "id": "year",
+      "say": "This year is already in force, so a new line there starts at zero. Pick next year's draft instead.",
+      "caption": "Fiscal year: next year's draft"
+    },
+    {
+      "id": "category",
+      "say": "Choose the category. With no owner picked, the line takes the category's owner, the Fire Marshal.",
+      "caption": "Category: Fire Prevention"
+    },
+    {
+      "id": "amount",
+      "say": "Enter $9,500 as the amount budgeted, then give the line its own owner, the Public Education Officer.",
+      "caption": "Amount budgeted: $9,500"
+    },
+    {
+      "id": "save",
+      "say": "Tap Add budget line. The list switches to next year.",
+      "caption": "Budget line added"
+    },
+    {
+      "id": "list",
+      "say": "Fire Prevention shows $9,500 budgeted and $9,500 remaining, since nothing is spent yet.",
+      "caption": "Remaining: $9,500"
+    }
+  ]
+}

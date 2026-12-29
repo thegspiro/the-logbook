@@ -1,0 +1,45 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IK",
+  "title": "Voiding an Issued Check",
+  "callout": "Check request → Void Request",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The Apparatus Repairs budget line shows $2,310 spent. $480 of it is a check the pump shop never received.",
+      "speak": "The Apparatus Repairs budget line shows two thousand three hundred ten dollars spent. Four hundred eighty dollars of it is a check the pump shop never received.",
+      "caption": "Spent: $2,310"
+    },
+    {
+      "id": "open",
+      "say": "Open its check request. Check 2093 went out to Example Pump Service, and the request reads Issued.",
+      "speak": "Open its check request. Check twenty ninety-three went out to Example Pump Service, and the request reads Issued.",
+      "caption": "Issued · Check 2093"
+    },
+    {
+      "id": "rules",
+      "say": "Only a finance manager can void a check, and only once it has been issued. Tap Void Request.",
+      "caption": "Void Request"
+    },
+    {
+      "id": "confirm",
+      "say": "A warning says the amount comes off the line's spending, and that this cannot be undone. Tap Void check.",
+      "caption": "This cannot be undone"
+    },
+    {
+      "id": "voided",
+      "say": "The request now reads Voided, with the time it was voided. It stays on record for the audit trail.",
+      "caption": "Voided"
+    },
+    {
+      "id": "budget",
+      "say": "Back on the budget line, spent is down to $1,830, and the check is listed as Reversed. To pay again, create a new check request.",
+      "speak": "Back on the budget line, spent is down to eighteen hundred thirty dollars, and the check is listed as Reversed. To pay again, create a new check request.",
+      "caption": "Spent: $1,830"
+    }
+  ]
+}

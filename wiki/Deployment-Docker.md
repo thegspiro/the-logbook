@@ -50,7 +50,7 @@ startup is described in
 
 ### Universal installer
 
-For Debian/Ubuntu/Raspberry Pi OS, Fedora/RHEL/Rocky/Alma/Amazon Linux, Alpine,
+For Debian/Ubuntu/Raspberry Pi OS, Fedora/RHEL/Rocky/Alma, Alpine,
 Arch, macOS and WSL2, on x86_64 or ARM64. The stack does not support 32-bit
 ARM. The installer has no interactive prompts,
 so it can be piped to `bash`:
@@ -63,9 +63,9 @@ curl -sSL https://raw.githubusercontent.com/thegspiro/the-logbook/main/scripts/u
 | Option               | Effect                                                                                                                                                                                                                             |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--public-url <url>` | Required. Written to `FRONTEND_URL`. Also read from `LOGBOOK_PUBLIC_URL`. Must start with `http://` or `https://`; `localhost`/`127.*` is refused. May be omitted only when an existing `.env` already has a public `FRONTEND_URL` |
-| `--dir <path>`       | Install directory. Default: the current directory, which must be empty or an existing checkout                                                                                                                                     |
+| `--dir <path>`       | Install directory. Default: the current directory when it is empty or a checkout, otherwise `./the-logbook` in it                                                                                                                                     |
 | `--profile <name>`   | `minimal`, `standard` (default), `full` or `auto` — see below                                                                                                                                                                      |
-| `--arm`              | Force ARM handling (normally detected)                                                                                                                                                                                             |
+| `--arm`              | Build ARM64 images on another kind of machine                                                                                                                                                                                             |
 | `--no-docker`        | Do not install Docker                                                                                                                                                                                                              |
 | `--help`             | Show usage                                                                                                                                                                                                                         |
 
@@ -93,13 +93,13 @@ Profiles:
 
 | Profile    | Effect                                                                                                 |
 | ---------- | ------------------------------------------------------------------------------------------------------ |
-| `minimal`  | Writes smaller MySQL/Redis tuning values to `.env`                                                     |
+| `minimal`  | Writes smaller MySQL tuning values to `.env`                                                     |
 | `standard` | Default tuning values                                                                                  |
-| `full`     | Larger tuning values, and also starts the `with-search` (Elasticsearch) and `with-s3` (MinIO) profiles |
-| `auto`     | Picks by RAM: under 2 GB `minimal`, under 6 GB `standard`, otherwise `full`                            |
+| `full`     | Larger tuning values, and also starts Elasticsearch and MinIO (`COMPOSE_PROFILES` and generated passwords in `.env`) |
+| `auto`     | Picks by RAM: under 3 GB `minimal`, under 7 GB `standard`, otherwise `full`                            |
 
 The tuning values (`MYSQL_BUFFER_POOL_SIZE`, `MYSQL_MAX_CONNECTIONS`) are read
-only by `docker-compose.arm.yml`; the installer does not apply
+by `docker-compose.prod.yml` and `docker-compose.arm.yml`; the installer does not apply
 `docker-compose.minimal.yml` or `docker-compose.arm.yml`. To use them, pin them
 in `COMPOSE_FILE` after installing (see [Memory Profiles](#memory-profiles) and
 [ARM and Raspberry Pi](#arm-and-raspberry-pi)).
@@ -131,16 +131,16 @@ cd the-logbook
 
 It installs Docker, copies `.env.example` to `.env` with generated secrets,
 `ENVIRONMENT=production`, the `COMPOSE_FILE` pin and
-`SECURITY_REQUIRE_TLS=false`, then builds, starts and migrates the production
-stack. Without `--public-url` (or `LOGBOOK_PUBLIC_URL`) it asks when run from a
+`SECURITY_REQUIRE_TLS=false`, then builds and starts the production stack and
+waits until the backend, which migrates the database as it starts, is ready. Without `--public-url` (or `LOGBOOK_PUBLIC_URL`) it asks when run from a
 terminal. Run with no arguments for an interactive menu.
 
 When it writes a new `.env`, `install.sh` appends the `--public-url` origin
 (scheme, hostname and optional port) to `ALLOWED_ORIGINS` _(2026-12-16)_; the
 backend derives both its CORS list and its Host-header allowlist from this
 value, so requests addressed to any other hostname are refused. An existing
-`.env` is kept as it is (only a `--department` re-run adds the origin, and only
-when the list names no public address). If members reach the site at more than
+`.env` is kept; a re-run adds the origin only when the list names no public
+address, and a `FRONTEND_URL` that is missing or `localhost` is filled in. If members reach the site at more than
 one address, add each origin and run `docker compose up -d`. Then add the HTTPS
 reverse proxy as above.
 
@@ -158,11 +158,9 @@ the variables it writes are in
 directly on the host under systemd instead of Docker. It needs Python 3.13 or
 newer (Debian 13, Ubuntu 25.04+, or installed beforehand) and stops before
 installing anything if it cannot find one. It also builds the frontend, which
-needs Node.js 22.22.1+ and npm 10+; the script installs the distribution's `nodejs`
-and `npm` without checking their versions, so install a current Node.js first.
-It does not install `ffmpeg`, which History audio and video uploads need
-(without it they are refused; photos and documents still upload): install it
-with `sudo apt-get install --no-install-recommends ffmpeg`.
+needs Node.js 22.22.1+ and npm 10+; the script stops if they are missing or
+older, so install a current Node.js first. It sets up ClamAV, `ffmpeg` and a
+Redis password itself.
 See
 [DEPLOYMENT.md → Traditional Server Deployment](https://github.com/thegspiro/the-logbook/blob/main/docs/DEPLOYMENT.md#option-2-traditional-server-deployment).
 
@@ -233,8 +231,8 @@ The backend applies database migrations itself when it starts.
 
 | Template            | Contents                                                                                                                             |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `.env.example`      | About 40 variables: secrets, database, Redis, CORS, `FRONTEND_URL`, ports, timezone, email. Defaults to `ENVIRONMENT=development`    |
-| `.env.example.full` | About 180 variables: adds storage, SSO, SMS, HIPAA and security tuning, and development tools. Defaults to `ENVIRONMENT=development` |
+| `.env.example`      | About 60 variables: secrets, database, Redis, CORS, `FRONTEND_URL`, ports, timezone, email. Defaults to `ENVIRONMENT=development`    |
+| `.env.example.full` | About 210 variables: adds storage, SSO, SMS, HIPAA and security tuning, and development tools. Defaults to `ENVIRONMENT=development` |
 
 Start from `.env.example` and copy individual settings from
 `.env.example.full` as needed. Do not copy `.env.example.full` wholesale for

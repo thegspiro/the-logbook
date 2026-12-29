@@ -42,11 +42,24 @@ MAX_PAYOUT_STAGES = 10
 # reach: a bound on the input, not a business rule; no course runs this long.
 MAX_WINDOW_DAYS = 730
 MAX_MONEY = Decimal("9999999999.99")
+# A bound on the input: ten years is longer than any department asks a
+# member to stay for a course it paid for.
+MAX_COMMITMENT_MONTHS = 120
 
 GateMode = Literal["block", "warn"]
 CompletionKind = Literal["yes_no", "number", "date"]
 PayoutAfterValue = Literal["approval", "completion"]
 PayoutPayeeValue = Literal["member", "vendor", "either"]
+# Where a service commitment's months count from: the day the last stage is
+# paid, the course end date, or a date the member answers on the completion
+# claim (a certification date) once the claim is verified.
+CommitmentStart = Literal["last_payout", "course_end", "certification"]
+# What a member who leaves during the commitment pays back of what was paid:
+# all of it, a share for the whole months left, or the percent of the tier
+# they left in. Leaving before it starts repays everything paid (owner
+# decision 2026-12-24).
+RepaymentRule = Literal["full", "prorated", "tiers"]
+MAX_REPAYMENT_TIERS = 12
 
 
 def _clean_label(value: str) -> str:
@@ -122,6 +135,70 @@ class PayoutStageDefinition(BaseModel):
     payee: PayoutPayeeValue = "either"
 
     _label = field_validator("label")(_clean_label)
+
+
+class RepaymentTier(BaseModel):
+    """Leaving before the end of ``through_month`` repays ``percent``."""
+
+    model_config = _REQUEST_CONFIG
+
+    through_month: int = Field(..., ge=1, le=MAX_COMMITMENT_MONTHS)
+    percent: Decimal = Field(..., ge=0, le=100, max_digits=5, decimal_places=2)
+
+
+class ServiceCommitmentDefinition(BaseModel):
+    """How long a member must stay once the request is settled, and the words
+    they agree to when they submit it."""
+
+    model_config = _REQUEST_CONFIG
+
+    months: int = Field(..., ge=1, le=MAX_COMMITMENT_MONTHS)
+    starts_from: CommitmentStart = "last_payout"
+    # The label of the date question whose answer starts the months; only
+    # with starts_from "certification".
+    start_question: Optional[str] = Field(None, max_length=200)
+    text: str = Field(..., min_length=1, max_length=5000)
+    repayment: RepaymentRule = "full"
+    # With repayment "tiers" only: in order, each ending later than the one
+    # before, the last no later than the commitment's end.
+    tiers: Optional[list[RepaymentTier]] = Field(None, max_length=MAX_REPAYMENT_TIERS)
+
+    @field_validator("text")
+    @classmethod
+    def _text(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Enter the commitment the member agrees to")
+        return value
+
+    @model_validator(mode="after")
+    def _question_when_certification(self):
+        question = (self.start_question or "").strip() or None
+        if self.starts_from == "certification":
+            if question is None:
+                raise ValueError(
+                    "Choose the date question whose answer starts the commitment"
+                )
+            self.start_question = _clean_label(question)
+        else:
+            self.start_question = None
+        if self.repayment != "tiers":
+            self.tiers = None
+            return self
+        if not self.tiers:
+            raise ValueError("Add at least one repayment tier")
+        previous = 0
+        for tier in self.tiers:
+            if tier.through_month <= previous:
+                raise ValueError(
+                    "Each repayment tier must end later than the one before it"
+                )
+            previous = tier.through_month
+        if previous > self.months:
+            raise ValueError(
+                "The last repayment tier cannot end after the commitment does"
+            )
+        return self
 
 
 class StatusGate(BaseModel):
@@ -208,6 +285,11 @@ class _TypeFields(BaseModel):
     # Days after the course end date to send the completion claim; null
     # means an approval of this type never lapses.
     completion_window_days: Optional[int] = Field(None, ge=1, le=MAX_WINDOW_DAYS)
+    # Null: the type asks for no commitment.
+    service_commitment: Optional[ServiceCommitmentDefinition] = None
+    # The training course approval starts a scheduled record for; null
+    # starts none.
+    training_course_id: Optional[str] = None
 
     @field_validator("preferred_vendors")
     @classmethod
@@ -253,7 +335,12 @@ class _TypeFields(BaseModel):
             )
         return value
 
-    @field_validator("description", "budget_category_id", "approval_chain_id")
+    @field_validator(
+        "description",
+        "budget_category_id",
+        "approval_chain_id",
+        "training_course_id",
+    )
     @classmethod
     def _blank_to_none(cls, value: Optional[str]) -> Optional[str]:
         if value is None:
@@ -297,6 +384,9 @@ class ReimbursementTypeResponse(UTCResponseBase):
     completion_questions: list[dict] = []
     payout_stages: list[dict] = []
     completion_window_days: Optional[int] = None
+    service_commitment: Optional[dict] = None
+    training_course_id: Optional[str] = None
+    training_course_name: Optional[str] = None
     request_count: int = 0
     created_at: datetime
     updated_at: datetime
@@ -411,6 +501,72 @@ class CompletionReturn(CompletionDecision):
     reason: str = Field(..., min_length=1, max_length=2000)
 
     _reason = field_validator("reason")(_clean_label)
+
+
+class RepaymentRecord(BaseModel):
+    """An amount a member who left early paid back, or the rest waived."""
+
+    model_config = _REQUEST_CONFIG
+
+    kind: Literal["repaid", "waived"]
+    # The amount repaid; a waiver always covers what is left.
+    amount: Optional[Decimal] = Field(None, gt=0, le=MAX_MONEY, decimal_places=2)
+    received_on: Optional[date] = None
+    method: Optional[str] = Field(None, max_length=50)
+    reference: Optional[str] = Field(None, max_length=200)
+    # A note on a repayment; the reason for a waiver, which needs one.
+    note: Optional[str] = Field(None, max_length=2000)
+    # What the recorder saw still owed. A second tap of the same entry, or
+    # one entered by somebody else meanwhile, finds a different amount owed
+    # and is refused rather than counted twice.
+    expected_outstanding: Decimal = Field(..., ge=0, le=MAX_MONEY, decimal_places=2)
+
+    @field_validator("method", "reference", "note")
+    @classmethod
+    def _blank_to_none(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @model_validator(mode="after")
+    def _shape(self):
+        if self.kind == "repaid":
+            if self.amount is None:
+                raise ValueError("Enter the amount repaid")
+            if self.received_on is None:
+                raise ValueError("Enter the day the repayment came in")
+        else:
+            if not self.note:
+                raise ValueError("Say why the rest is waived")
+            self.amount = None
+            self.received_on = None
+        return self
+
+
+class RepaymentResponse(UTCResponseBase):
+    model_config = _RESPONSE_CONFIG
+
+    id: str
+    kind: str
+    amount: Decimal
+    received_on: Optional[date] = None
+    method: Optional[str] = None
+    reference: Optional[str] = None
+    note: Optional[str] = None
+    recorded_by: Optional[str] = None
+    created_at: datetime
+
+
+class SubmitRequest(BaseModel):
+    """What the member confirms when they submit."""
+
+    model_config = _REQUEST_CONFIG
+
+    # The commitment text exactly as the member was shown it. Required when
+    # the type asks for a commitment, and refused if the type's text has
+    # changed since, so nobody is held to words they did not read.
+    accepted_commitment: Optional[str] = Field(None, max_length=5000)
 
 
 class CompletionDeadlineExtension(BaseModel):
@@ -553,9 +709,31 @@ class ReimbursementRequestResponse(UTCResponseBase):
     completion_due_extended_at: Optional[datetime] = None
     completion_due_extension_reason: Optional[str] = None
     expired_at: Optional[datetime] = None
+    # The terms the member accepted at submission; None when there were none.
+    commitment: Optional[dict] = None
+    commitment_accepted_at: Optional[datetime] = None
+    # When the commitment's months began and when they end, once the event it
+    # counts from has happened; None until then.
+    commitment_starts_on: Optional[date] = None
+    commitment_ends_on: Optional[date] = None
+    # When the member left during the commitment, and what they owe back.
+    member_left_on: Optional[date] = None
+    repayment_due: Optional[Decimal] = None
+    repayment_settled_at: Optional[datetime] = None
+    # What is still owed (detail view only): the amount due less what was
+    # repaid or waived.
+    repayment_outstanding: Optional[Decimal] = None
+    repayments: list[RepaymentResponse] = []
+    can_record_repayment: bool = False
+    # The scheduled training record approval started, and the course: that
+    # record's, or before approval the one the type will start.
+    training_record_id: Optional[str] = None
+    training_course_name: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     # Detail responses only.
+    # The type's commitment as it stands, for a draft's submit step.
+    service_commitment: Optional[dict] = None
     attachments: list[ReimbursementAttachmentResponse] = []
     missing_documents: list[str] = []
     retired_cost_lines: list[str] = []
@@ -564,11 +742,17 @@ class ReimbursementRequestResponse(UTCResponseBase):
     other_requests_this_year: list[MemberYearRequestResponse] = []
     approval_steps: list[ApprovalStepRecordResponse] = []
     awaiting_second_approval: bool = False
+    # Why approving would refuse the viewer on separation of duties, or null
+    # (FinanceService.approve_refusal).
+    approve_refusal: Optional[str] = None
     # The type's questions as they stand, for the claim form.
     completion_questions: list[dict] = []
     # Questions that need proof and have no file yet.
     missing_proof: list[str] = []
     can_claim: bool = False
+    # Approved, no claim sent, and the claim's deadline has passed: the claim
+    # is no longer taken while the request waits to lapse.
+    completion_past_due: bool = False
     can_verify: bool = False
     # Whether the viewer may move the claim's deadline later.
     can_extend_deadline: bool = False

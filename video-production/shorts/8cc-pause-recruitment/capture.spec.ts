@@ -312,7 +312,14 @@ test('capture 8cc-pause-recruitment', async ({ page }) => {
         await tap(page, dialog.getByRole('button', { name: 'Pause recruitment', exact: true }));
         await seen(page.getByText('Recruitment paused', { exact: true })).waitFor();
         expect(state.pauses).toEqual([
-          { mode: 'closed', freeze_applicants: true, message: MESSAGE, reopens_at: null, retention_days: null },
+          {
+            mode: 'closed',
+            freeze_applicants: true,
+            message: MESSAGE,
+            reopens_at: null,
+            retention_days: null,
+            expect_paused: false,
+          },
         ]);
         const banner = card.getByText('Recruitment is paused', { exact: false });
         await centre(page, banner);

@@ -16,7 +16,11 @@ from app.schemas.system_notices import (
     SystemNotice,
 )
 from app.services import key_custody_service
-from app.services.system_notices import KEY_CUSTODY_UNCONFIRMED, current_notices
+from app.services.system_notices import (
+    BACKUP_HELP_URL,
+    KEY_CUSTODY_UNCONFIRMED,
+    current_notices,
+)
 
 router = APIRouter()
 
@@ -33,6 +37,7 @@ _KEY_CUSTODY_NOTICE = SystemNotice(
         "the server and its backups, then confirm it here."
     ),
     action="confirm_key_custody",
+    help_url=f"{BACKUP_HELP_URL}#the-secrets-and-why-two-of-them-are-fatal",
 )
 
 

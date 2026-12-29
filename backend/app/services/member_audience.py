@@ -39,6 +39,7 @@ from app.services.email_policy import (
     department_required_kinds,
     member_receives_email,
 )
+from app.utils.held_positions import held_position_ids, rank_position_ids
 from app.utils.membership import (
     MemberClass,
     MemberStatus,
@@ -145,6 +146,7 @@ async def resolve_audience(
     statuses = {canonical_member_status(s) for s in audience.member_statuses}
     statuses.discard(None)
     positions = {str(p) for p in audience.position_ids if p}
+    rank_positions = await rank_position_ids(db, organization_id) if positions else {}
     required = department_required_kinds(organization)
 
     result = Audience()
@@ -163,8 +165,8 @@ async def resolve_audience(
             not in statuses
         ):
             continue
-        if positions and not positions.intersection(
-            str(p.id) for p in member.positions
+        if positions and positions.isdisjoint(
+            held_position_ids(member, rank_positions)
         ):
             continue
         if not member_receives_email(

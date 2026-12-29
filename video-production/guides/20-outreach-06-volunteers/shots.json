@@ -1,0 +1,80 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/20-community-outreach-manager-guide.md — EPISODE 6",
+  "series": "The Community Outreach Manager's Guide",
+  "chapter": "Episode 6",
+  "title": "Find Your Volunteers",
+  "callout": "Hallway yes? Put them on the sheet.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Open the sheet",
+      "say": "You asked the group chat who can help on Saturday. You got nineteen thumbs up and no idea who's coming. Let's use a signup sheet."
+    },
+    {
+      "id": "sheet",
+      "say": "On a scheduled request, find Volunteer Staffing.",
+      "speak": "On a sked-yooled request, find Volunteer Staffing."
+    },
+    {
+      "id": "presets",
+      "say": "If you set up roles for this kind of visit, they're already filled in."
+    },
+    {
+      "id": "open",
+      "say": "Change the numbers if you need to, then tap Open Signups."
+    },
+    {
+      "id": "own",
+      "say": "An event you planned yourself works the same way."
+    },
+    {
+      "id": "preset",
+      "say": "Open the event, go to Staffing and outreach, choose a preset under Start from, and open signups."
+    },
+    {
+      "id": "call",
+      "section": "Ask for help",
+      "say": "A sheet nobody knows about stays empty. Choose Email the Membership, decide who should get it, and add a line about why it matters."
+    },
+    {
+      "id": "note",
+      "say": "Third graders, twenty-four of them, very excited, is usually enough. Then send it."
+    },
+    {
+      "id": "members",
+      "say": "Members sign up on the event itself, or from Open Shifts in Scheduling.",
+      "speak": "Members sign up on the event itself, or from Open Shifts in Sked-yooling."
+    },
+    {
+      "id": "waiting",
+      "say": "If a role is full, they can join the waiting list."
+    },
+    {
+      "id": "badge",
+      "section": "Fill the gaps",
+      "say": "Watch this badge. It counts the essential seats first, because those are the ones that'll keep you up at night."
+    },
+    {
+      "id": "assign",
+      "say": "If someone tells you yes in the hallway, use Assign someone, and put them in the seat yourself."
+    },
+    {
+      "id": "short",
+      "say": "And if an essential seat is still open three days out, The Logbook emails you. That's not a lot of time, but it's enough to call the person who always says yes."
+    },
+    {
+      "id": "thanks",
+      "say": "Thank them. Then try to call somebody else next time."
+    }
+  ]
+}

@@ -392,7 +392,7 @@ export default function SystemsSection({ facilityId, canCreate, canEdit, canDele
                 label="Test Frequency (days)"
                 error={systemErrors.errors.test_frequency_days}
                 labelClassName={labelCls}
-                hint="Reference only. Enter the next test date yourself; nothing is scheduled from this."
+                hint="For reference only. No test is scheduled from this."
               >
                 {(field) => (
                   <input

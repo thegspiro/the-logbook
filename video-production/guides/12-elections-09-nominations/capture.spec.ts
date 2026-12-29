@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
+import { mockPastMeetings } from '../../lib/pastMeetings';
 import {
   SCALE,
   ZONE,
@@ -929,6 +930,7 @@ test('capture 12-elections-09-nominations', async ({ page }) => {
   await prepare(page);
   await page.clock.setFixedTime(NOW);
   await mockElections(page);
+  await mockPastMeetings(page, { pending: [], members: [], confirmed: [] });
 
   // Off camera: draw the logo on the app origin and plant the session.
   await page.goto('/privacy');
@@ -952,7 +954,8 @@ test('capture 12-elections-09-nominations', async ({ page }) => {
   const settingsSections = main.getByRole('navigation', { name: 'Election settings sections' });
   const sections = main.getByRole('navigation', { name: 'Election sections' });
   const section = (name: string) => sections.getByRole('link', { name: new RegExp(`^${name}`) });
-  const toast = (text: string) => page.getByRole('status').filter({ hasText: text }).first();
+  const toast = (text: string) =>
+    page.getByRole('status').or(page.getByRole('alert')).filter({ hasText: text }).first();
   const button = (name: string) => main.getByRole('button', { name, exact: true });
   const progress = main.getByRole('list', { name: 'Election progress' });
   const form = main.locator('form').filter({ has: page.getByRole('heading', { name: 'Submit a Nomination' }) });

@@ -6,6 +6,12 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { parseCsv, parseCsvRecords, csvValue, escapeCsvCell, normalizeHeader, buildCsv, downloadCsv } from './csv';
 
+const sources = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}', '!../e2e/**'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
 describe('parseCsv', () => {
   it('splits plain rows and columns', () => {
     expect(parseCsv('a,b\n1,2')).toEqual([
@@ -88,7 +94,12 @@ describe('parseCsvRecords', () => {
   });
 
   it('returns nothing for a file with no header row', () => {
-    expect(parseCsvRecords('')).toEqual({ headers: [], rows: [] });
+    expect(parseCsvRecords('')).toEqual({ headers: [], rows: [], surplusRow: null });
+  });
+
+  it('names the first data row with values past the last column', () => {
+    expect(parseCsvRecords('a,b\n1,2\n1,2,3').surplusRow).toBe(2);
+    expect(parseCsvRecords('a,b\n1,2,,').surplusRow).toBeNull();
   });
 });
 
@@ -189,5 +200,24 @@ describe('downloadCsv', () => {
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:fake');
     // The anchor must not be left behind in the document.
     expect(document.querySelector('a[download]')).toBeNull();
+  });
+
+  it('marks the file as UTF-8 so Excel reads accented names', async () => {
+    const createObjectURL = vi.fn().mockReturnValue('blob:fake');
+    vi.stubGlobal('URL', { ...URL, createObjectURL, revokeObjectURL: vi.fn() });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    downloadCsv('Name\r\nJosé', 'members.csv');
+
+    // Read as bytes: Blob.text() strips the mark.
+    const bytes = new Uint8Array(await (createObjectURL.mock.calls[0]?.[0] as Blob).arrayBuffer());
+    expect(Array.from(bytes.slice(0, 4))).toEqual([0xef, 0xbb, 0xbf, 'N'.charCodeAt(0)]);
+  });
+
+  it('is the only place a CSV file is built, so none goes out unmarked', () => {
+    const builders = Object.entries(sources)
+      .filter(([, text]) => /new Blob\([^;]*text\/csv/.test(text))
+      .map(([file]) => file);
+    expect(builders).toEqual(['./csv.ts']);
   });
 });

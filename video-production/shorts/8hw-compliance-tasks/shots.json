@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HW",
+  "title": "Adding a Compliance Task to a Grant",
+  "callout": "Compliance & Follow-Up → Add Task",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "This grant was awarded. Its follow-up work is kept as tasks on the Compliance and Follow-Up tab.",
+      "caption": "Awarded → Compliance & Follow-Up"
+    },
+    {
+      "id": "type",
+      "say": "Tap Add Task. Choose the task type, a Financial Report, and give it a title.",
+      "caption": "Add Task → Task Type, Title"
+    },
+    {
+      "id": "details",
+      "say": "Set the due date and the priority, and assign it to a member. Only current members are offered.",
+      "caption": "Due Date · Priority · Assigned To"
+    },
+    {
+      "id": "save",
+      "say": "Tap Add Task. The new task shows its due date and who it is assigned to.",
+      "caption": "Due date and assignee on the card"
+    },
+    {
+      "id": "reminders",
+      "say": "Reminder emails go to that member fourteen days before it is due, and again on the due date. If no one is assigned, everyone who manages fundraising gets them.",
+      "caption": "Email 14 days before, and on the day"
+    },
+    {
+      "id": "complete",
+      "say": "When the report is sent, tap Mark Complete. Its status reads Completed, and the reminders stop.",
+      "caption": "Mark Complete → Completed"
+    },
+    {
+      "id": "log",
+      "say": "The Activity Log notes that the task was completed.",
+      "caption": "Logged in the Activity Log"
+    }
+  ]
+}

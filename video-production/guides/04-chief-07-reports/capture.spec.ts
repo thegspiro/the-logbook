@@ -9,7 +9,7 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * on a landscape tablet.
  *
  * Signed in as Avery Brooks with exactly the seeded Chief position's grants
- * (the same 114 names as 04-chief-01-dashboard). What the tour shows, as the
+ * (all 122 names). What the tour shows, as the
  * app does it rather than as the script first described it:
  *
  * - Reports: /reports/available drops a report whose source permission the
@@ -28,8 +28,8 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  *   then Compare, which asks for the previous period of the same length
  *   (body asserted) and draws it under the first.
  * - Saved reports: two, made by the training officer. The Chief position has
- *   reports.view but not reports.manage, so there is no New saved report and
- *   no Edit (asserted). Run posts to /reports/saved/{id}/run with no body
+ *   reports.manage, so New saved report opens its form, which is closed again
+ *   without saving, and each card can be edited (asserted). Run posts to /reports/saved/{id}/run with no body
  *   (asserted) and returns to Reports with the result open.
  * - Scheduling Administration → Reports → Member Hours over the Last 30 days
  *   preset: the Outside Hours column, Outside apparatus staffed, and one
@@ -50,6 +50,14 @@ const month = (d: Date) => new Intl.DateTimeFormat('en-US', { month: 'long', tim
 
 /** The Chief position's grants (DEFAULT_POSITIONS["fire_chief"] in backend/app/core/permissions.py). */
 const CHIEF_PERMISSIONS = [
+  'facilities.view',
+  'history.manage',
+  'history.publish',
+  'history.view',
+  'medical_screening.approve_gap',
+  'reports.manage',
+  'scheduling.assign_outreach',
+  'users.view_consents',
   'users.view',
   'users.view_contact',
   'members.view',
@@ -892,10 +900,17 @@ test('capture 04-chief-07-reports', async ({ page }) => {
     });
 
     await shot('manage', async () => {
-      await expect(main.getByRole('button', { name: 'New saved report' })).toHaveCount(0);
-      await expect(main.getByRole('button', { name: `Edit ${CERT_CHECK}` })).toHaveCount(0);
-      await expect(main.getByRole('button', { name: `Run ${CERT_CHECK}` })).toBeVisible();
-      await page.waitForTimeout(1500);
+      await expect(main.getByRole('button', { name: `Edit ${CERT_CHECK}` })).toBeVisible();
+      await tap(page, main.getByRole('button', { name: 'New saved report' }));
+      const form = page.getByRole('dialog', { name: 'New saved report' });
+      await form.waitFor();
+      await settle(page);
+      await tap(page, form.getByRole('checkbox', { name: 'Email this report on a schedule' }));
+      await centre(page, form.getByLabel('How often'));
+      await page.waitForTimeout(2500);
+      await tap(page, form.getByRole('button', { name: 'Cancel' }));
+      await tap(page, page.getByRole('button', { name: 'Discard changes' }));
+      await expect(form).toHaveCount(0);
     });
 
     await shot('run', async () => {
@@ -926,7 +941,7 @@ test('capture 04-chief-07-reports', async ({ page }) => {
       await memberRow('Riley Park').waitFor({ timeout: 15_000 });
       await tap(page, main.getByRole('button', { name: 'Presets' }));
       await tap(page, page.getByRole('menuitem', { name: 'Last 30 days' }));
-      await expect(main.getByLabel('Start date')).toHaveValue(day(-30));
+      await expect(main.getByLabel('Start date')).toHaveValue(day(-29));
       await tap(page, main.getByRole('button', { name: 'Generate Report' }));
       await memberRow('Riley Park').waitFor({ timeout: 15_000 });
       await settle(page);

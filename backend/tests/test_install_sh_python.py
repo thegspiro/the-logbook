@@ -135,6 +135,8 @@ class TestTraditionalDeploymentRefusesOldPython:
         result = _run(
             tmp_path,
             _source("find_backend_python", "traditional_deployment")
+            + "require_frontend_node() { return 0; }\n"
+            + "apt-cache() { return 0; }\n"
             + "setup_environment() { exit 0; }\n"
             + "traditional_deployment",
         )

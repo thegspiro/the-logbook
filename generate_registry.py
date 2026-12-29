@@ -52,7 +52,10 @@ import re
 import sys
 from pathlib import Path
 
-# ── Valid enum values (must match backend/app/models/training.py) ──
+# ── Valid enum values (from backend/app/models/training.py) ──
+# Three requirement types are left out on purpose. The import has no column
+# for how many transports or refusals, or what share of sessions, they need,
+# so a department would get a requirement nobody can finish.
 
 VALID_REQUIREMENT_TYPES = [
     "hours",
@@ -63,6 +66,8 @@ VALID_REQUIREMENT_TYPES = [
     "skills_evaluation",
     "checklist",
     "knowledge_test",
+    "evaluated_shifts",
+    "evaluated_calls",
 ]
 
 VALID_FREQUENCIES = [
@@ -80,6 +85,7 @@ VALID_TRAINING_TYPES = [
     "orientation",
     "refresher",
     "specialty",
+    "policy_acknowledgment",
 ]
 
 VALID_SOURCES = ["state", "national", "department"]
@@ -457,17 +463,14 @@ def register_in_endpoint(registry_key: str, json_filename: str, repo_root: Path)
         print(f"  Registry '{registry_key}' is already registered in the endpoint.")
         return True
 
-    # 1. Add to registry_files dict
-    # Find the closing brace of the registry_files dict
-    dict_pattern = r"(registry_files\s*=\s*\{[^}]*)(})"
-    match = re.search(dict_pattern, content, re.DOTALL)
+    # 1. Add to the _REGISTRY_FILES dict, before its closing brace
+    match = re.search(r"^_REGISTRY_FILES = \{\n.*?(?=^\})", content, re.DOTALL | re.M)
     if not match:
-        print("  Warning: Could not find registry_files dict in endpoint file.")
+        print("  Warning: Could not find _REGISTRY_FILES in the endpoint file.")
         return False
 
-    json_path = f"backend/app/data/registries/{json_filename}"
-    new_entry = f'        "{registry_key}": "{json_path}",\n    '
-    content = content[: match.end(1)] + "\n" + new_entry + content[match.start(2) :]
+    new_entry = f'    "{registry_key}": "{json_filename}",\n'
+    content = content[: match.end()] + new_entry + content[match.end() :]
 
     # 2. Update the docstring
     docstring_pattern = r"(Available registries:\s*)([^\n]*)"

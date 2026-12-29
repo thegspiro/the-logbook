@@ -108,11 +108,13 @@ from sqlalchemy.orm import (
     mapped_column,
     relationship,
     synonym,
+    validates,
 )
 from sqlalchemy.sql import ColumnElement, and_, func
 
 from app.core.database import Base
 from app.core.encrypted_types import (
+    MEDIUMTEXT_LENGTH,
     EncryptedDate,
     EncryptedJSON,
     EncryptedText,
@@ -120,6 +122,7 @@ from app.core.encrypted_types import (
 )
 from app.core.permissions import position_mirrors_rank
 from app.core.utils import generate_uuid
+from app.utils.link_tokens import link_token_hash
 from app.utils.member_badge import generate_badge_code
 from app.utils.member_names import format_display_name, format_legal_name
 from app.utils.membership import (
@@ -438,7 +441,9 @@ class User(Base):
 
     # Referral data preserved from prospect record on transfer
     referral_source: Mapped[Optional[str]] = mapped_column(String(255))
-    interest_reason: Mapped[Optional[str]] = mapped_column(Text)
+    interest_reason: Mapped[Optional[str]] = mapped_column(
+        EncryptedText(MEDIUMTEXT_LENGTH)
+    )
     referred_by_user_id: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -502,6 +507,14 @@ class User(Base):
     # read through ``normalize_pulse_layout``, so a malformed value degrades to
     # the default rather than breaking the dashboard.
     dashboard_pulse: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True
+    )
+
+    # The member's order for the dashboard's "Your work" areas, and which they
+    # hid, as ``{"areas": [{"id", "visible"}]}``. NULL means never chosen, and
+    # their positions decide. Written as a whole by ``PUT
+    # /dashboard/work-layout`` and read through ``normalize_work_layout``.
+    dashboard_work: Mapped[Optional[dict[str, Any]]] = mapped_column(
         JSON, nullable=True
     )
 
@@ -573,7 +586,7 @@ class User(Base):
         DateTime(timezone=True)
     )  # When status last changed (used for drop-date tracking)
     status_change_reason: Mapped[Optional[str]] = mapped_column(
-        Text
+        EncryptedText(MEDIUMTEXT_LENGTH)
     )  # Reason for the last status change
     archived_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True)
@@ -684,8 +697,13 @@ class User(Base):
     )
     # Unguessable token for the member's personal read-only ICS calendar feed
     # (subscribed from Google/Apple Calendar, which can't do cookie auth).
+    # Stored encrypted and looked up only by its hash, so a database read does
+    # not yield a working feed address; the validator keeps the two in step.
     calendar_feed_token: Mapped[Optional[str]] = mapped_column(
-        String(64), index=True, nullable=True
+        EncryptedText, nullable=True
+    )
+    calendar_feed_token_hash: Mapped[Optional[str]] = mapped_column(
+        String(64), unique=True, index=True, nullable=True
     )
 
     # Timestamps
@@ -777,6 +795,13 @@ class User(Base):
             else self.locked_until.replace(tzinfo=timezone.utc)
         )
         return bool(datetime.now(timezone.utc) < locked)
+
+    @validates("calendar_feed_token")
+    def _sync_calendar_feed_token_hash(
+        self, _key: str, token: str | None
+    ) -> str | None:
+        self.calendar_feed_token_hash = link_token_hash(token) if token else None
+        return token
 
     def __repr__(self):
         return f"<User(id={self.id}, username={self.username})>"
@@ -1170,7 +1195,7 @@ class Prospect(Base):
     status: Mapped[Optional[str]] = mapped_column(
         String(50), default="applied"
     )  # applied, interviewing, accepted, rejected, withdrawn
-    notes: Mapped[Optional[str]] = mapped_column(Text)
+    notes: Mapped[Optional[str]] = mapped_column(EncryptedText(MEDIUMTEXT_LENGTH))
     referred_by: Mapped[Optional[str]] = mapped_column(String(255))  # Who referred them
 
     # Timestamps
@@ -1309,11 +1334,10 @@ class MemberServicePeriod(Base):
     derived from ``users.hire_date`` exactly as it was before this table
     existed -- which is why no backfill was needed.
 
-    ``start_date`` NULL means "the member's hire date". The stint written when
-    a member first separates is the one that began at hire, and pointing at
-    the column rather than copying it keeps a later correction of
-    ``hire_date`` flowing through instead of leaving a stale copy behind.
-    Rows written through the API always carry an explicit date.
+    ``start_date`` NULL means "the member's hire date". A member's first stint
+    is always stored this way: the first stint and the hire date are one date
+    (owner decision 2026-12-26), and pointing at the column rather than copying
+    it leaves nothing to disagree. Every later stint carries its own date.
     """
 
     __tablename__ = "member_service_periods"
@@ -1340,7 +1364,9 @@ class MemberServicePeriod(Base):
     counts_toward_service: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="1"
     )
-    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(
+        EncryptedText(MEDIUMTEXT_LENGTH), nullable=True
+    )
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

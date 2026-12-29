@@ -88,6 +88,7 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
     label: 'Inventory Administration',
     permissions: ['inventory.manage', 'inventory.check_manage', 'storefront.manage'],
   },
+  '/inventory/admin/quartermaster': { label: 'Quartermaster', permissions: ['inventory.manage'] },
   '/members/admin': { label: 'Members Administration', permissions: ['members.manage'] },
   '/training/admin': { label: 'Training Administration', permissions: ['training.manage'] },
   '/events/admin': { label: 'Events Administration', permissions: ['events.manage'] },
@@ -170,9 +171,8 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
   '/grants/opportunities': { permissions: ['fundraising.view'] },
   '/inventory/admin/checklists': { permissions: ['inventory.check_manage'] },
   '/inventory/checklists': { permissions: ['inventory.check_view'] },
-  // Registered for their labels, and so the hub-card agreement test covers
-  // them: both are Inventory Administration cards sitting outside the hub's URL
-  // space, and "checkouts" is not what either the card or the page calls this.
+  // Registered for its label, and so the hub-card agreement test covers it:
+  // "checkouts" is not what either the card or the page calls this.
   '/inventory/checkouts': { label: 'Temporary Loans', permissions: ['inventory.manage'] },
   // Labels only: the segments are "nfc" and "put-away", and the pages call
   // themselves "NFC Tags" and "Put Away by NFC". Gates match the routes.
@@ -201,6 +201,8 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
   '/scheduling/admin/planning': { label: 'Shift Planning', permissions: ['scheduling.manage'] },
   // Registered for its label: the segment is "history-import".
   '/scheduling/admin/history-import': { label: 'Shift History Import', permissions: ['scheduling.manage'] },
+  // Registered for its label: the segment is "signup-reviews".
+  '/scheduling/admin/signup-reviews': { label: 'Imported Sign-ups', permissions: ['scheduling.manage'] },
   // A leaf, registered only for its label: the segment is "positions" and the
   // page calls itself "Who Can Fill What", so the fallback would give the trail
   // and the heading two different names for one screen.

@@ -397,7 +397,9 @@ Below are ready-to-use email templates. Copy these into **Events Admin > Setting
 > yet, so a template can carry them always. Variables are filled in the
 > subject, the HTML body and, since 2026-11-26, the plain-text body too (before,
 > the plain-text part reached the requester with its placeholders unreplaced,
-> and an officer's per-send additions skipped it). Nothing else is filled in —
+> and an officer's per-send additions skipped it). In a template sent
+> automatically, `{{decline_reason}}` is the reason a request was declined and
+> `{{message}}` the note on a postponement. Nothing else is filled in —
 > an unknown variable reaches the requester literally. In particular there is **no status-link variable**, and
 > no automatic email sends the requester their status page. To give them one, press
 > **Email status link** on the request (Events Admin > Community Outreach > Outreach Requests), which sends

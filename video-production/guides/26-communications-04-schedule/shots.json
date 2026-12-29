@@ -1,0 +1,54 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 4",
+  "series": "The Communications Guide",
+  "chapter": "Episode 4",
+  "title": "Schedule It, Pin It, Take It Down",
+  "callout": "Editing doesn't resend. Wrong date? Post a new one.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Send it later",
+      "say": "It's almost midnight, and you just remembered the boot drive. You can write it now. Please don't send it now."
+    },
+    {
+      "id": "later",
+      "say": "Set Schedule for later, and pick tomorrow morning. The button changes to Schedule message."
+    },
+    {
+      "id": "listed",
+      "say": "Until then, nobody sees it but the officers who manage messages, and you can still change the time. It goes out within about fifteen minutes of the time you picked, so don't cut it close."
+    },
+    {
+      "id": "pin",
+      "section": "Keep it where they'll see it",
+      "say": "Pin to top keeps it above the newer ones. Keep in inbox after it is read is for a standing notice, like 'Bay two door is broken.'"
+    },
+    {
+      "id": "stays",
+      "say": "People can read it, and it stays put."
+    },
+    {
+      "id": "expires",
+      "say": "If you know when the news goes stale, set an expiry now. It takes itself down, and you don't have to remember."
+    },
+    {
+      "id": "typo",
+      "section": "Fix it or pull it",
+      "say": "Spotted a typo? Choose the pencil and fix it. But know this: saving a change doesn't send it again. If you had the wrong date, fixing it quietly won't help the people who already read it. Post a new one that says what changed."
+    },
+    {
+      "id": "delete",
+      "say": "Delete takes the message away from members. The record of who read it is kept."
+    }
+  ]
+}

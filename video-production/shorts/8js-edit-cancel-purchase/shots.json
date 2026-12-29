@@ -1,0 +1,54 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JS",
+  "title": "Fixing or Withdrawing a Purchase Request",
+  "callout": "Draft → Edit · Approved → Cancel Request",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Need to fix a purchase request? While it's a draft, you can edit it, or withdraw it with Cancel Request.",
+      "caption": "Draft → Edit"
+    },
+    {
+      "id": "form",
+      "say": "Tap Edit. The form opens on the fiscal year and budget line the draft was saved with.",
+      "caption": "Saved year and budget line"
+    },
+    {
+      "id": "amount",
+      "say": "Change the amount to $385. A draft saves as you type.",
+      "speak": "Change the amount to three hundred eighty-five dollars. A draft saves as you type.",
+      "caption": "Estimated Amount: $385"
+    },
+    {
+      "id": "saved",
+      "say": "Tap Save Changes. Once it is submitted, you cannot edit it or withdraw it yourself.",
+      "caption": "Submitted? No more edits"
+    },
+    {
+      "id": "line",
+      "say": "After that, the finance office cancels it. This line has $1,200 committed for an approved request.",
+      "speak": "After that, the finance office cancels it. This line has twelve hundred dollars committed for an approved request.",
+      "caption": "Committed: $1,200"
+    },
+    {
+      "id": "cancel",
+      "say": "Open it and tap Cancel Request. Any outstanding approval is withdrawn, and the budget held is released.",
+      "caption": "Cancel this purchase request?"
+    },
+    {
+      "id": "cancelled",
+      "say": "Confirm it. The request reads Cancelled for good.",
+      "caption": "Cancelled"
+    },
+    {
+      "id": "released",
+      "say": "On the line, Committed drops to zero. Paid or Reimbursed requests cannot be cancelled.",
+      "caption": "Committed $0"
+    }
+  ]
+}

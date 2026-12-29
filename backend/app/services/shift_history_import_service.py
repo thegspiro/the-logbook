@@ -65,9 +65,11 @@ from app.models.training import (
 from app.models.user import Organization, User, UserStatus
 from app.services import shift_history_import_engine as engine
 from app.services.call_tracking_service import CallTrackingService
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.pre_shift_work_service import PreShiftWorkService
 from app.services.scheduling_service import SchedulingService
-from app.utils.csv_reading import readable_csv
+from app.utils.csv_reading import readable_csv, surplus_values_problem
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_timezone import scheduling_timezone
 from app.utils.positions import (
     CANONICAL_POSITIONS,
@@ -147,6 +149,9 @@ def _read_csv_rows(
     for cells in reader:
         if not any(c.strip() for c in cells):
             continue
+        problem = surplus_values_problem(f"Line {reader.line_num}", cells, len(headers))
+        if problem:
+            raise ValueError(problem)
         rows.append(
             (
                 reader.line_num,
@@ -1043,6 +1048,10 @@ class ShiftHistoryImportService:
     async def commit(
         self, organization_id: str, import_id: str, committed_by: str
     ) -> ShiftHistoryImport:
+        # Before the draft and the shifts it adds to: settling an imported
+        # sign-up takes them this way round, and the hours written here weigh
+        # those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         # Locked for the whole commit so two admins pressing Commit on the
         # same draft cannot both write it: the second waits, then finds it no
         # longer a draft.
@@ -1228,6 +1237,7 @@ class ShiftHistoryImportService:
                 call_count=att.call_count,
                 notes=note,
                 status=ExternalShiftHoursStatus.COUNTED.value,
+                vouched_for=True,
             )
             self.db.add(entry)
             record(
@@ -1260,6 +1270,8 @@ class ShiftHistoryImportService:
         draft.committed_by = str(committed_by)
         draft.committed_at = now
         draft.summary = counts
+        # These hours may answer sign-ups the roster left unbacked.
+        await ImportedSignupService(self.db).recheck(org_id)
         await self.db.commit()
         logger.info(
             "Shift history import {} committed for org {}: {}",

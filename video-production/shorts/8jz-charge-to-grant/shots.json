@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JZ",
+  "title": "Charging a Request to a Grant",
+  "callout": "New Purchase Request → Paid from grant",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Is a grant paying for this purchase? Charge it on the request itself. On New Purchase Request, find Paid from grant.",
+      "caption": "Paid from grant"
+    },
+    {
+      "id": "grant",
+      "say": "It lists only grants that are awarded, active or reporting, by name and never with amounts. Choose the grant.",
+      "caption": "Awarded, Active or Reporting grants"
+    },
+    {
+      "id": "refuse",
+      "say": "Enter the amount. Leave the line on Choose a line, and the save is refused until you pick one.",
+      "caption": "Choose the grant's budget line"
+    },
+    {
+      "id": "line",
+      "say": "Pick the grant budget line. Budget and the restricted fund disappear, because the grant line is the whole charge.",
+      "caption": "The grant line is the whole charge"
+    },
+    {
+      "id": "save",
+      "say": "Save the draft. The request shows the grant and the line it is paid from.",
+      "caption": "Paid from grant: grant and line"
+    },
+    {
+      "id": "reserved",
+      "say": "Once it is fully approved, the amount shows as reserved on the grant line. When it is paid, it is recorded as spending on the grant.",
+      "caption": "Reserved, then spent"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/21-physicals-coordinator-guide.md — EPISODE 5",
+  "series": "The Physicals Coordinator's Guide",
+  "chapter": "Episode 5",
+  "title": "Write the Page That Answers the Phone",
+  "callout": "Blank forms only. Never a completed one.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "The same questions",
+      "say": "Where is it? Do I need to fast? Is there a form? You answer the same questions every year, one text at a time. Write it down once, and let the page do it."
+    },
+    {
+      "id": "office",
+      "section": "Where and how",
+      "say": "Open the Info Page tab. Start with the office: the name, the address, the phone and the hours. Do this before you book anybody, because it goes into the emails too."
+    },
+    {
+      "id": "instructions",
+      "say": "Then the instructions. How do they schedule? What do they bring? Be specific. Bring your license. Bring your glasses. Ask the clinic whether to fast. Short lists are easier to read on a phone.",
+      "speak": "Then the instructions. How do they sked-yool? What do they bring? Be specific. Bring your license. Bring your glasses. Ask the clinic whether to fast. Short lists are easier to read on a phone."
+    },
+    {
+      "id": "questions",
+      "section": "Questions and forms",
+      "say": "Under Frequently asked questions, add the ones you're tired of answering."
+    },
+    {
+      "id": "forms",
+      "say": "Forms live in Documents, in a folder called Medical Screening. Put the blank ones there, and they show up on the page. Blank ones only. Your members can open that folder, so a filled-out form never goes in it."
+    },
+    {
+      "id": "save",
+      "section": "Save and check",
+      "say": "Choose Save page. Then choose View as a member, and read it the way a new recruit would."
+    },
+    {
+      "id": "finished",
+      "say": "If you'd still have to call somebody, it isn't finished."
+    }
+  ]
+}

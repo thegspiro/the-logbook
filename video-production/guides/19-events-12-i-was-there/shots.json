@@ -1,0 +1,52 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/19-event-manager-guide.md — EPISODE 12",
+  "series": "Event Manager Guide",
+  "chapter": "Episode 12",
+  "title": "\"But I Was There\"",
+  "callout": "Wait a day. Answer requests. Then finalize.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "My phone died",
+      "say": "You know this one. Somebody's phone died, or they walked in with their hands full, and now they need credit. There's a better place for that than your text messages."
+    },
+    {
+      "id": "ask",
+      "section": "What the member does",
+      "say": "Tell them to open the event. Once check-in has closed, there's a button that says I was there. They say why they didn't check in, and when they came and went. They've got thirty days."
+    },
+    {
+      "id": "inbox",
+      "section": "Where it goes",
+      "say": "It goes to the event's organizer and the alternate. You can see every one of them under Attendance Requests. Switch to All events, and check for any that have been sitting."
+    },
+    {
+      "id": "approve",
+      "section": "Decide",
+      "say": "If they were there, choose Approve, and check the times, because those are the hours they'll get."
+    },
+    {
+      "id": "decline",
+      "say": "If they weren't, choose Decline, and give a reason. They'll see it, so be fair. And nobody decides their own."
+    },
+    {
+      "id": "catch",
+      "section": "Give it a day",
+      "say": "Here's the catch. Once an event is finalized, you can't approve a request until somebody reopens it."
+    },
+    {
+      "id": "wait",
+      "say": "So don't finalize in the parking lot. Give it a day or two, answer the requests, then close it."
+    }
+  ]
+}

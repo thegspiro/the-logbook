@@ -52,10 +52,16 @@ from app.models.election import (
     Vote,
 )
 from app.models.event import Event, EventRSVP, RSVPStatus
-from app.models.meeting import Meeting, MeetingAttendee, MeetingType
+from app.models.meeting import (
+    Meeting,
+    MeetingAttendee,
+    MeetingType,
+    attendance_is_confirmed,
+)
 from app.models.user import Organization, User
 from app.schemas.column_bounds import INT32_MAX
 from app.schemas.election import (
+    APPLICANT_ITEM_ID_PREFIX,
     VALID_MEETING_TYPES,
     VALID_QUORUM_TYPES,
     VALID_RCV_LAST_PLACE_TIES,
@@ -615,6 +621,18 @@ async def list_saved_ballot_templates(
     return list(result.scalars().all())
 
 
+def _is_applicant_question(item: BallotItem) -> bool:
+    """Whether this question was made from an applicant's election package.
+
+    What it says about them is personal and belongs to that vote. In a
+    template it would be reused under new ids, out of reach of the member's
+    anonymization, so a template is saved without it.
+    """
+    return item.type == "membership_approval" and item.id.startswith(
+        APPLICANT_ITEM_ID_PREFIX
+    )
+
+
 @router.post(
     "/templates/saved-ballots",
     response_model=SavedBallotTemplateResponse,
@@ -663,7 +681,14 @@ async def save_ballot_template(
         ).hexdigest(),
         description=payload.description,
         ballot_items=[
-            item.model_dump(exclude_none=True, exclude={"withdrawn_at"})
+            item.model_dump(
+                exclude_none=True,
+                exclude=(
+                    {"description", "withdrawn_at"}
+                    if _is_applicant_question(item)
+                    else {"withdrawn_at"}
+                ),
+            )
             for item in payload.ballot_items
         ],
         voting_method=payload.voting_method,
@@ -1448,9 +1473,11 @@ async def _apply_eligibility_defaults(
     department's defaults for that kind.
 
     Only what the request left out is filled: an explicit ``meeting_kind``,
-    ``eligibility_rules`` (null included, meaning "no rules") or
-    ``position_eligibility`` always wins. Defaults are copied, never
-    referenced, so a later settings change leaves this election alone.
+    ``eligibility_rules`` or ``position_eligibility`` always wins. A null
+    ``eligibility_rules`` counts as sent: the election then follows the
+    membership tiers' own voting rules, where version 2 rules naming no type
+    set none at all. Defaults are copied, never referenced, so a later
+    settings change leaves this election alone.
     """
     if not election_data.get("meeting_kind"):
         election_data["meeting_kind"] = await _meeting_kind_of_link(
@@ -2157,6 +2184,43 @@ def _as_update_value(field: str, stored: Any) -> Any:
         return stored
 
 
+def _keep_package_links(
+    items: Optional[List[Any]], stored: Optional[List[Any]]
+) -> None:
+    """Carry each stored question's applicant link onto the submitted ballot.
+
+    ``prospect_package_id`` is how closing the vote finds the applicant it
+    decided. The server sets it when an applicant is added to the ballot and
+    the item schema does not expose it, so a ballot saved from the editor
+    arrives without it: replacing the list as sent left an elected applicant
+    waiting on a vote that had already closed. Matched on the item id and read
+    only from the stored ballot, never from the request.
+
+    The question has to stay a Yes/No membership vote: the applicant's result
+    is its Approve answer, and a candidate contest has none, so even a winner
+    would be recorded as not elected.
+    """
+    links = {
+        item.get("id"): item["prospect_package_id"]
+        for item in stored or []
+        if isinstance(item, dict) and item.get("prospect_package_id")
+    }
+    for item in items or []:
+        if item.get("id") in links:
+            if (
+                item.get("type") != "membership_approval"
+                or item.get("vote_type") != "approval"
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=(
+                        f"'{item.get('title')}' decides a membership application, "
+                        "so it has to stay an Approve or Deny question"
+                    ),
+                )
+            item["prospect_package_id"] = links[item["id"]]
+
+
 @router.patch("/{election_id}", response_model=ElectionResponse)
 async def update_election(
     election_id: UUID,
@@ -2519,6 +2583,10 @@ async def update_election(
         and update_data[field] != _as_update_value(field, getattr(election, field))
         for field in service.BALLOT_SHAPE_FIELDS
     )
+
+    # After the comparison above, whose stored side has no links either.
+    if "ballot_items" in update_data:
+        _keep_package_links(update_data["ballot_items"], election.ballot_items)
 
     for field, value in update_data.items():
         if field in ALLOWED_ELECTION_UPDATE_FIELDS:
@@ -5147,6 +5215,20 @@ async def import_meeting_attendees(
     source_label = "meeting"
 
     if election.meeting_id:
+        meeting = (
+            await db.execute(
+                select(Meeting).where(
+                    Meeting.id == election.meeting_id,
+                    Meeting.organization_id == str(election.organization_id),
+                )
+            )
+        ).scalar_one()
+        if not attendance_is_confirmed(meeting):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="This meeting's attendance has not been confirmed. Confirm "
+                "it under Elections, Meeting Attendance, Past meetings first.",
+            )
         # Present, whether or not the member also holds a waiver for the
         # meeting: check-in wins (owner decision, 2026-11-10), the rule the
         # voting tally applies too (membership_tier_service.tally_attendance),

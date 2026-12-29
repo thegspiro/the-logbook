@@ -1,0 +1,78 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/20-community-outreach-manager-guide.md — EPISODE 7",
+  "series": "The Community Outreach Manager's Guide",
+  "chapter": "Episode 7",
+  "title": "Plan an Open House",
+  "callout": "Change the link, keep the poster.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Start from a template",
+      "say": "Not everything starts with a request. The open house is yours, and it's the biggest day of your year. Here's a head start."
+    },
+    {
+      "id": "templates",
+      "say": "On the Events page, choose Event Templates, along the top."
+    },
+    {
+      "id": "starters",
+      "say": "There are ready-made ones for outreach: a station tour, a school visit, a CPR class, a smoke alarm install day, and an open house."
+    },
+    {
+      "id": "add",
+      "say": "Tap Add on the ones you want. That gives you your own copy to change."
+    },
+    {
+      "id": "make",
+      "say": "Make an event from the open house template, and most of it is filled in."
+    },
+    {
+      "id": "filled",
+      "say": "Four hours, an hour to set up, and a signup sheet with greeters, tour guides, demonstrators and apparatus operators."
+    },
+    {
+      "id": "details",
+      "say": "Put in your date and your details."
+    },
+    {
+      "id": "draft",
+      "section": "Draft, then publish",
+      "say": "Save it as a draft while you sort things out with the chief."
+    },
+    {
+      "id": "publish",
+      "say": "When it's settled, publish it. That's also when the signup sheet opens to your members."
+    },
+    {
+      "id": "public",
+      "say": "If your department shows events on its public website, a published open house appears there too. A draft never does."
+    },
+    {
+      "id": "poster",
+      "section": "The poster",
+      "say": "Now the poster. If your department uses Short Links, make a new one, and point it at the page you want people to see."
+    },
+    {
+      "id": "name",
+      "say": "Give it a short name that fits on a poster. Choose carefully, because the name can't be changed later."
+    },
+    {
+      "id": "qr",
+      "say": "Then open its QR code, and download the picture."
+    },
+    {
+      "id": "change",
+      "say": "The best part is you can change where the link goes any time. So if the page moves after you've printed two hundred posters, you fix the link. You don't fix two hundred posters."
+    }
+  ]
+}

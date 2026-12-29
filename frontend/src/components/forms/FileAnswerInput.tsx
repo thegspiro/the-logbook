@@ -96,6 +96,8 @@ const FileAnswerInput = ({ id, labelledBy, value, onChange, className, disabled 
             disabled={disabled}
             onChange={(e) => {
               const file = e.target.files?.[0];
+              // Cleared so that choosing a refused file again fires a change.
+              e.target.value = '';
               if (file) handleFile(file);
             }}
           />

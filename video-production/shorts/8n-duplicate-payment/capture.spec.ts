@@ -2,6 +2,8 @@ import { test, type Locator, type Page, type Route } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, SCREEN, centre, choose, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { hubSummary, oakville } from '../../lib/treasurer';
+import type { MemberDues } from '../../../frontend/src/modules/finance/types';
 
 /**
  * Short 8N — "Recording a Dues Payment Twice Won't Charge Twice".
@@ -147,6 +149,9 @@ function summary() {
 let puts = 0;
 
 async function mockDues(page: Page) {
+  await page.route('**/api/v1/admin-hub/finance/summary**', (route) =>
+    json(route, hubSummary({ ...oakville(), dues: rows.map(wire) as MemberDues[] }, new Date().toISOString()))
+  );
   await page.route('**/api/v1/finance/dues**', async (route) => {
     const req = route.request();
     const path = new URL(req.url()).pathname;
@@ -238,6 +243,8 @@ test('capture 8n-duplicate-payment', async ({ page }) => {
     });
     await shot('same', async () => {
       await targetRow.getByText('Paid', { exact: true }).waitFor();
+      // The failure stays up until it is dismissed, over the history's title.
+      await tap(page, page.getByRole('button', { name: 'Close this notice' }).first());
       await centre(page, targetRow);
     });
     await shot('history', async () => {

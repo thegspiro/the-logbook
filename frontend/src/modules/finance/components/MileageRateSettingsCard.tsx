@@ -18,10 +18,10 @@ import toast from 'react-hot-toast';
 import { organizationService } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
 import { FIELD_ERROR_CLASS, FormField } from '@/components/ux/FormField';
-import { formatCurrency } from '@/utils/currencyFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { mapServerFieldErrors, type ServerFieldSpec } from '@/utils/serverFieldErrors';
 import { financeSettingsService } from '../services/api';
+import { formatMileageRate } from '../utils/mileage';
 
 /** The server's bounds: up to three decimal places, 0.001 to 5 dollars a mile. */
 const RATE_PATTERN = /^\d(\.\d{1,3})?$/;
@@ -120,7 +120,7 @@ export const MileageRateSettingsCard: React.FC = () => {
       ) : (
         <p className="text-theme-text-primary mt-2 text-sm">
           {rate
-            ? `${formatCurrency(rate)} a mile (${rate}).`
+            ? `${formatMileageRate(rate)} a mile.`
             : 'Not set: members claim mileage with an amount and an uploaded log.'}
         </p>
       )}

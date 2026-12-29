@@ -52,6 +52,7 @@
     {
       "id": "outro",
       "say": "Fix it, resubmit, done.",
+      "speak": "Fix it. Re-submit. Done.",
       "caption": "Fix it. Resubmit."
     }
   ]

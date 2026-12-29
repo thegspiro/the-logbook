@@ -112,6 +112,7 @@ from app.services.auth_service import (
     session_limits,
 )
 from app.services.branding_service import get_primary_branding
+from app.services.oauth_service import sso_provider_is_live
 from app.services.organization_service import OrganizationService
 from app.services.security_monitoring import security_monitor
 from app.services.suspension_policy import may_sign_in
@@ -354,34 +355,6 @@ _NO_OAUTH = {
     "microsoftEnabled": False,
     "authentikEnabled": False,
 }
-
-
-def sso_provider_is_live(provider: str) -> bool:
-    """Whether the server can actually sign people in through *provider*.
-
-    A department choosing a provider in Settings is not enough: the client
-    credentials live in the server's environment. Both the sign-in buttons and
-    the forgot-password refusal key off this, so a provider chosen but never
-    configured neither shows a dead button nor takes password reset away.
-    """
-    from app.services.oauth_service import (
-        AuthentikOAuthService,
-        GoogleOAuthService,
-        MicrosoftOAuthService,
-    )
-
-    services: dict[
-        str,
-        type[GoogleOAuthService]
-        | type[MicrosoftOAuthService]
-        | type[AuthentikOAuthService],
-    ] = {
-        "google": GoogleOAuthService,
-        "microsoft": MicrosoftOAuthService,
-        "authentik": AuthentikOAuthService,
-    }
-    service = services.get(provider)
-    return bool(service and service.is_configured())
 
 
 @router.get("/oauth-config")

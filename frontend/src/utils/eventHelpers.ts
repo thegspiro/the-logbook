@@ -283,6 +283,11 @@ export function getEventUrgency(
     return nowMs >= startsAt && nowMs < endsAt ? 'live' : 'check_in_open';
   }
 
+  // A private meeting seen from outside its audience (an events manager):
+  // the API refuses any RSVP from them, so there is nothing to answer, and
+  // a meeting they were never asked to is not one they missed.
+  if (event.user_outside_audience) return 'routine';
+
   const hasEnded = !Number.isNaN(endsAt) && endsAt < nowMs;
 
   // `user_attended` is absent on responses from a backend that predates the

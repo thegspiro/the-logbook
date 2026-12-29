@@ -14,7 +14,7 @@ import { useFinanceRequestAccess } from '../hooks/useFinanceRequestAccess';
 import { BudgetFormDialog } from '../components/BudgetFormDialog';
 import { budgetOwnerLabel } from '../utils/budgetOwnership';
 import { groupBudgetsByCategoryTree } from '../utils/budgetCategoryTree';
-import { formatCurrencyWhole } from '@/utils/currencyFormatting';
+import { formatCurrency } from '@/utils/currencyFormatting';
 import { SkeletonPage } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';
 import type { Budget } from '../types';
@@ -41,15 +41,17 @@ const BudgetProgress: React.FC<BudgetProgressProps> = ({ spent, encumbered, budg
   // widths topped out at 100, so an overspent line read "Near limit" here while
   // its own page (BudgetDetailPage's info card) said "Over budget".
   const totalPct = budgeted > 0 ? ((spent + encumbered) / budgeted) * 100 : 0;
-  const overBudget = totalPct > 90;
+  // A percentage of nothing is no percentage, but money has still gone.
+  const spentUnbudgeted = budgeted <= 0 && spent + encumbered > 0;
+  const overBudget = spentUnbudgeted || totalPct > 100;
 
   return (
     <div className="w-full">
       <div className="text-theme-text-secondary mb-1 flex items-center justify-between text-xs">
-        <span>{totalPct.toFixed(0)}% used</span>
-        {overBudget && (
+        <span>{spentUnbudgeted ? 'Nothing budgeted' : `${totalPct.toFixed(0)}% used`}</span>
+        {(overBudget || totalPct > 90) && (
           <span className="font-medium text-red-800 dark:text-red-300">
-            {totalPct > 100 ? 'Over budget' : 'Near limit'}
+            {overBudget ? 'Over budget' : 'Near limit'}
           </span>
         )}
       </div>
@@ -80,28 +82,28 @@ const SummaryCards: React.FC<SummaryCardsProps> = ({ budgets }) => {
   const cards = [
     {
       label: 'Total Budgeted',
-      value: formatCurrencyWhole(totalBudgeted),
+      value: formatCurrency(totalBudgeted),
       color: 'text-green-800 dark:text-green-300',
     },
     {
       label: 'Total Spent',
-      value: formatCurrencyWhole(totalSpent),
+      value: formatCurrency(totalSpent),
       color: 'text-blue-700 dark:text-blue-300',
     },
     {
       label: 'Encumbered',
-      value: formatCurrencyWhole(totalEncumbered),
+      value: formatCurrency(totalEncumbered),
       color: 'text-yellow-700 dark:text-yellow-600',
     },
     {
       label: 'Remaining',
-      value: formatCurrencyWhole(totalRemaining),
+      value: formatCurrency(totalRemaining),
       color: totalRemaining < 0 ? 'text-red-800 dark:text-red-300' : 'text-green-800 dark:text-green-300',
     },
   ];
 
   return (
-    <StatGrid columns={4}>
+    <StatGrid columns={4} money>
       {cards.map((c) => (
         <div key={c.label} className="card p-4">
           <p className="text-theme-text-secondary text-sm">{c.label}</p>
@@ -295,8 +297,8 @@ const BudgetsPage: React.FC = () => {
       {totalPlanned > 0 && (
         <div role="note" className="alert-info text-sm">
           Approved reimbursement requests are planned against this year&apos;s lines for{' '}
-          <span className="font-semibold">{formatCurrencyWhole(totalPlanned)}</span>. Each is held on its line when the
-          year starts, and the year cannot start while a line is too small for what it was promised.
+          <span className="font-semibold">{formatCurrency(totalPlanned)}</span>. Each is held on its line when the year
+          starts, and the year cannot start while a line is too small for what it was promised.
         </div>
       )}
 
@@ -403,7 +405,7 @@ const BudgetsPage: React.FC = () => {
                           className="text-theme-text-primary px-4 py-3 text-right text-sm font-semibold whitespace-nowrap"
                         >
                           <div className="min-w-0">
-                            {formatCurrencyWhole(Number(budget.amountBudgeted))}
+                            {formatCurrency(Number(budget.amountBudgeted))}
                             {budget.amendmentCount ? (
                               <span className="text-theme-text-secondary ml-1 text-xs font-normal">(amended)</span>
                             ) : null}
@@ -413,16 +415,16 @@ const BudgetsPage: React.FC = () => {
                           data-label="Spent"
                           className="text-theme-text-primary px-4 py-3 text-right text-sm whitespace-nowrap"
                         >
-                          {formatCurrencyWhole(Number(budget.amountSpent))}
+                          {formatCurrency(Number(budget.amountSpent))}
                         </td>
                         <td
                           data-label="Encumbered"
                           className="text-theme-text-secondary px-4 py-3 text-right text-sm whitespace-nowrap"
                         >
                           <div className="min-w-0">
-                            {formatCurrencyWhole(Number(budget.amountEncumbered))}
+                            {formatCurrency(Number(budget.amountEncumbered))}
                             {Number(budget.amountPlanned ?? 0) > 0 && (
-                              <p className="text-xs">{formatCurrencyWhole(Number(budget.amountPlanned))} planned</p>
+                              <p className="text-xs">{formatCurrency(Number(budget.amountPlanned))} planned</p>
                             )}
                           </div>
                         </td>
@@ -430,7 +432,7 @@ const BudgetsPage: React.FC = () => {
                           data-label="Remaining"
                           className={`px-4 py-3 text-right text-sm font-medium whitespace-nowrap ${remaining < 0 ? 'text-red-800 dark:text-red-300' : 'text-green-800 dark:text-green-300'}`}
                         >
-                          {formatCurrencyWhole(remaining)}
+                          {formatCurrency(remaining)}
                         </td>
                         <td data-label="% Used" className="px-4 py-3" style={{ minWidth: 160 }}>
                           <BudgetProgress
@@ -465,25 +467,25 @@ const BudgetsPage: React.FC = () => {
                             data-label="Budgeted"
                             className="text-theme-text-primary px-4 py-2 text-right text-sm font-semibold whitespace-nowrap"
                           >
-                            {formatCurrencyWhole(group.rows.reduce((s, r) => s + Number(r.budget.amountBudgeted), 0))}
+                            {formatCurrency(group.rows.reduce((s, r) => s + Number(r.budget.amountBudgeted), 0))}
                           </td>
                           <td
                             data-label="Spent"
                             className="text-theme-text-primary px-4 py-2 text-right text-sm font-semibold whitespace-nowrap"
                           >
-                            {formatCurrencyWhole(group.rows.reduce((s, r) => s + Number(r.budget.amountSpent), 0))}
+                            {formatCurrency(group.rows.reduce((s, r) => s + Number(r.budget.amountSpent), 0))}
                           </td>
                           <td
                             data-label="Encumbered"
                             className="text-theme-text-secondary px-4 py-2 text-right text-sm font-semibold whitespace-nowrap"
                           >
-                            {formatCurrencyWhole(group.rows.reduce((s, r) => s + Number(r.budget.amountEncumbered), 0))}
+                            {formatCurrency(group.rows.reduce((s, r) => s + Number(r.budget.amountEncumbered), 0))}
                           </td>
                           <td
                             data-label="Remaining"
                             className="text-theme-text-primary px-4 py-2 text-right text-sm font-semibold whitespace-nowrap"
                           >
-                            {formatCurrencyWhole(group.rows.reduce((s, r) => s + getRemaining(r.budget), 0))}
+                            {formatCurrency(group.rows.reduce((s, r) => s + getRemaining(r.budget), 0))}
                           </td>
                           <td data-label="% Used" colSpan={2} className="rwd-table-lead" />
                         </tr>,
@@ -505,25 +507,25 @@ const BudgetsPage: React.FC = () => {
                     data-label="Budgeted"
                     className="text-theme-text-primary px-4 py-3 text-right text-sm font-bold whitespace-nowrap"
                   >
-                    {formatCurrencyWhole(visibleBudgets.reduce((s, b) => s + Number(b.amountBudgeted), 0))}
+                    {formatCurrency(visibleBudgets.reduce((s, b) => s + Number(b.amountBudgeted), 0))}
                   </td>
                   <td
                     data-label="Spent"
                     className="text-theme-text-primary px-4 py-3 text-right text-sm font-bold whitespace-nowrap"
                   >
-                    {formatCurrencyWhole(visibleBudgets.reduce((s, b) => s + Number(b.amountSpent), 0))}
+                    {formatCurrency(visibleBudgets.reduce((s, b) => s + Number(b.amountSpent), 0))}
                   </td>
                   <td
                     data-label="Encumbered"
                     className="text-theme-text-secondary px-4 py-3 text-right text-sm font-bold whitespace-nowrap"
                   >
-                    {formatCurrencyWhole(visibleBudgets.reduce((s, b) => s + Number(b.amountEncumbered), 0))}
+                    {formatCurrency(visibleBudgets.reduce((s, b) => s + Number(b.amountEncumbered), 0))}
                   </td>
                   <td
                     data-label="Remaining"
                     className={`px-4 py-3 text-right text-sm font-bold whitespace-nowrap ${totalRemaining < 0 ? 'text-red-800 dark:text-red-300' : 'text-green-800 dark:text-green-300'}`}
                   >
-                    {formatCurrencyWhole(totalRemaining)}
+                    {formatCurrency(totalRemaining)}
                   </td>
                   <td colSpan={2} />
                 </tr>

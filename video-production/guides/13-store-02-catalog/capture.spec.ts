@@ -254,7 +254,7 @@ test('capture 13-store-02-catalog', async ({ page }) => {
       const shirt = main.locator('div.card').filter({ has: page.locator(`img[alt="${SHIRT}"]`) });
       await shirt.waitFor();
       await centre(page, shirt);
-      const sizes = shirt.getByRole('group', { name: 'Size' });
+      const sizes = shirt.getByRole('group', { name: 'Option' });
       const name = shirt.getByRole('textbox', { name: 'Name for embroidery' });
       await tap(page, sizes.getByRole('button', { name: 'XL', exact: true }));
       await tap(page, shirt.getByText('Name for embroidery', { exact: true }));

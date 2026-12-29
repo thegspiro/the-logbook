@@ -14,6 +14,7 @@ import { fetchFile, type DownloadedFile } from '../../../utils/fileDownload';
 import type {
   ApprovalRoutePreview,
   ReimbursementPayoutPayment,
+  ReimbursementRepaymentPayload,
   ReimbursementRequestCreatePayload,
   ReimbursementRequestRecord,
   ReimbursementRequestTypeRecord,
@@ -84,8 +85,12 @@ export const reimbursementRequestService = {
     return response.data;
   },
 
-  async submit(id: string): Promise<ReimbursementRequestRecord> {
-    const response = await api.post<ReimbursementRequestRecord>(`/finance/reimbursement-requests/${id}/submit`);
+  /** `acceptedCommitment`: the commitment's words as the member read them, when the type asks for one. */
+  async submit(id: string, acceptedCommitment?: string): Promise<ReimbursementRequestRecord> {
+    const response = await api.post<ReimbursementRequestRecord>(
+      `/finance/reimbursement-requests/${id}/submit`,
+      acceptedCommitment === undefined ? undefined : { acceptedCommitment }
+    );
     return response.data;
   },
 
@@ -126,6 +131,15 @@ export const reimbursementRequestService = {
     const response = await api.post<ReimbursementRequestRecord>(
       `/finance/reimbursement-requests/${id}/completion/deadline`,
       { dueOn, reason }
+    );
+    return response.data;
+  },
+
+  /** Record a repayment from a member who left early, or waive the rest (`finance.manage`). */
+  async recordRepayment(id: string, payload: ReimbursementRepaymentPayload): Promise<ReimbursementRequestRecord> {
+    const response = await api.post<ReimbursementRequestRecord>(
+      `/finance/reimbursement-requests/${id}/repayments`,
+      payload
     );
     return response.data;
   },

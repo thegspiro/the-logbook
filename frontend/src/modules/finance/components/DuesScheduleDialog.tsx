@@ -346,7 +346,7 @@ export const DuesScheduleDialog: React.FC<DuesScheduleDialogProps> = ({ schedule
       <div className="space-y-4">
         <p id="dues-schedule-form-description" className="text-theme-text-secondary text-sm">
           {isEdit
-            ? 'Changes apply to dues generated from now on. Dues already generated keep the amount and due date they were created with.'
+            ? 'A new amount or due date applies to dues generated from now on. A new grace period or late fee also applies to unpaid dues not yet charged one.'
             : 'What each member owes and when. Saving bills nobody yet: use Generate dues to create a dues record for every member it applies to.'}
         </p>
         {termsNotYetApplied && (
@@ -398,7 +398,13 @@ export const DuesScheduleDialog: React.FC<DuesScheduleDialogProps> = ({ schedule
               />
             )}
           </FormField>
-          <FormField id={FIELD_IDS.frequency} label="Frequency" required error={errors.frequency}>
+          <FormField
+            id={FIELD_IDS.frequency}
+            label="Frequency"
+            required
+            error={errors.frequency}
+            hint="How often members owe it. Generate dues once each period; it is fixed once members have been billed."
+          >
             {(field) => (
               <select
                 {...field}
@@ -419,7 +425,13 @@ export const DuesScheduleDialog: React.FC<DuesScheduleDialogProps> = ({ schedule
           </FormField>
         </div>
 
-        <FormField id={FIELD_IDS.dueDate} label="Due date" required error={errors.dueDate}>
+        <FormField
+          id={FIELD_IDS.dueDate}
+          label="Due date"
+          required
+          error={errors.dueDate}
+          hint="When the first period is due. Later periods fall due on the same day of the month."
+        >
           {(field) => (
             <input
               {...field}
@@ -649,7 +661,8 @@ export const DuesScheduleDialog: React.FC<DuesScheduleDialogProps> = ({ schedule
               }}
             />
             <span className="text-theme-text-primary">
-              Active — inactive schedules are hidden from the schedule list; their dues records stay.
+              Active — an inactive schedule is listed last, generates no dues, adds no late fees and sends no reminders.
+              Dues already generated from it are still owed.
             </span>
           </label>
         )}

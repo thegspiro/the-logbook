@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
+import { NOTHING_WAITING } from '../../lib/dashboardWork';
 import { SCALE, ZONE, centre, choose, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
@@ -30,8 +31,9 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  *   deploy-time BLOCKED_COUNTRIES are not listed.
  * - Lockout and throttle numbers are MAX_LOGIN_ATTEMPTS,
  *   ACCOUNT_LOCKOUT_DURATION_MINUTES and SUSPICIOUS_IP_* in core/config.py;
- *   the brute-force alert threshold is failed_logins_per_hour in
- *   services/security_monitoring.py.
+ *   the brute-force alert needs a pattern, here one address failing on five
+ *   or more members' accounts (accounts_failing_per_address in
+ *   services/security_monitoring.py).
  *
  * The step-up, the IP approval, the alert acknowledgement and resolution, and
  * the weekly-report schedule are asserted by body. Nothing toggles the MFA
@@ -188,10 +190,10 @@ const bruteForce = (): Alert => ({
   alert_type: 'brute_force',
   threat_level: 'high',
   timestamp: ago(2 * HOUR),
-  description: `Brute force attack detected from ${GUESSER_ADDRESS}`,
+  description: "One address is failing to sign in to several members' accounts",
   source_ip: GUESSER_ADDRESS,
   user_id: null,
-  details: { failed_attempts: 12, time_window: '1 hour', threshold: 10 },
+  details: { failed_attempts: 12, accounts_tried: 6, unknown_names_tried: 0, time_window: '1 hour' },
   acknowledged: false,
   acknowledged_by: null,
   acknowledged_at: null,
@@ -264,6 +266,7 @@ async function ipSecurityRoute(route: Route, request: Request) {
     if (path === 'exceptions') return json(route, { items: [state.exception], total: 1 });
     if (path === 'blocked-attempts') return json(route, { items: blockedAttempts(), total: 2 });
     if (path === 'blocked-countries') return json(route, []);
+    if (path === 'blocked-countries/management') return json(route, { enabled: false });
     state.unmocked.add(`GET /ip-security/${path}`);
     return route.fallback();
   }
@@ -765,6 +768,7 @@ async function mockSecurity(page: Page) {
 
   // ── The dashboard's personal reads, answered as for an account with no
   // shifts, events, training, gear or hours yet. ──
+  await page.route('**/api/v1/dashboard/work', (route) => json(route, NOTHING_WAITING));
   await page.route('**/api/v1/scheduling/my-hours-history**', (route) =>
     json(route, { current_month: { hours: 0, shifts: 0, calls: 0 }, months: [], years: [], all_time: { hours: 0 } })
   );
@@ -1065,7 +1069,7 @@ test('capture 03-admin-04-security', async ({ page }) => {
       await page.waitForURL('**/admin/security-alerts');
       await main.getByRole('heading', { name: 'Security Alerts', level: 1 }).waitFor();
       await settle(page);
-      await expect(alertCard()).toContainText(`Brute force attack detected from ${GUESSER_ADDRESS}`);
+      await expect(alertCard()).toContainText("One address is failing to sign in to several members' accounts");
       await expect(alertCard()).toContainText('failed attempts: 12');
       await centre(page, alertCard());
     });

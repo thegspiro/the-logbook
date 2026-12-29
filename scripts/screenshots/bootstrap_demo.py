@@ -152,7 +152,7 @@ def bootstrap(base_url: str, allow_remote: bool = False) -> None:
     )
     print("Encryption key safekeeping confirmed")
 
-    client.request(
+    completed = client.request(
         "POST",
         "/onboarding/complete",
         {"notes": "Documentation screenshot demo environment"},
@@ -163,7 +163,9 @@ def bootstrap(base_url: str, allow_remote: bool = False) -> None:
         raise SystemExit(
             "Onboarding did not complete; status still reports needs_onboarding"
         )
-    print(f"Onboarding complete for '{final.get('organization_name')}'.")
+    # Not from the status, which is open to anyone and so never names the
+    # department.
+    print(f"Onboarding complete for '{completed.get('organization')}'.")
 
 
 def main() -> int:

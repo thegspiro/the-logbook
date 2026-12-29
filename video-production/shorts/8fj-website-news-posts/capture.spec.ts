@@ -237,6 +237,7 @@ async function mock(page: Page, backend: Backend) {
   await page.route('**/api/v1/meetings/waiver-requests/attention', (route) =>
     json(route, { decides: false, pending: 0 })
   );
+  await page.route('**/api/v1/public-site/photos', (route) => json(route, { photos: {} }));
   await page.route('**/api/v1/public-site/settings', async (route) => {
     const req = route.request();
     if (req.method() === 'GET') return json(route, state.settings);
@@ -339,12 +340,12 @@ test('capture 8fj-website-news-posts', async ({ page }) => {
     await page.goto('/admin/public-website');
 
     const main = page.getByRole('main');
-    const section = main.locator('section[aria-labelledby="public-site-news"]');
+    const section = main.locator('#public-site-form');
+    const edit = main.getByRole('button', { name: 'Edit the News page' });
     const showNews = section.getByRole('switch', { name: 'Show the News page' });
     const saveChanges = main.getByRole('button', { name: 'Save changes' });
-    await showNews.waitFor();
+    await edit.waitFor();
     await settle(page);
-    await expect(showNews).toHaveAttribute('aria-checked', 'false');
 
     const dialog = page.getByRole('dialog', { name: 'New post' });
     const cards = main.locator('li.card');
@@ -354,7 +355,9 @@ test('capture 8fj-website-news-posts', async ({ page }) => {
     await recordShots(page, '8fj-website-news-posts', async (shot) => {
       await shot('hook', async () => {
         await page.waitForTimeout(900);
-        await centre(page, section);
+        await centre(page, edit);
+        await tap(page, edit);
+        await expect(showNews).toHaveAttribute('aria-checked', 'false');
         await expect(section).toContainText(
           'Lists the posts you have published, newest first, each on a page of its own. The latest three also appear on the home page. Drafts are never shown.'
         );
@@ -364,7 +367,6 @@ test('capture 8fj-website-news-posts', async ({ page }) => {
       });
 
       await shot('manage', async () => {
-        await centre(page, saveChanges);
         await tap(page, saveChanges);
         await expect(page.getByText('Saved. The website is published.')).toBeVisible();
         await page.waitForTimeout(200);
@@ -389,7 +391,7 @@ test('capture 8fj-website-news-posts', async ({ page }) => {
         await tap(page, title);
         await title.pressSequentially(TITLE, { delay: 25 });
         await tap(page, text);
-        await text.pressSequentially(TEXT, { delay: 8 });
+        await text.pressSequentially(TEXT, { delay: 8, timeout: 60_000 });
         await expect(text).toHaveValue(TEXT);
       });
 

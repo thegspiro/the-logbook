@@ -246,7 +246,6 @@
 07-02-new-folder-dialog
 07-03-upload-documents
 07-07-form-submissions
-07-09-notification-send-log
 07-11-new-message-form
 07-12-acknowledgment-report
 07-13-integrations
@@ -334,7 +333,6 @@
 12-06-application-budget-tab
 12-07-application-compliance-tab
 12-08-application-activity-log
-12-09-campaign-detail
 12-10-donors
 12-14-fundraising-reports
 13-01-medical-landing

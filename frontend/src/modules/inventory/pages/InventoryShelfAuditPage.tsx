@@ -56,6 +56,7 @@ import {
   type InventoryNfcReplayTap,
 } from '../types/nfc';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
+import { countOf } from '@/utils/countOf';
 
 interface Shelf {
   id: string;
@@ -265,7 +266,9 @@ export const InventoryShelfAuditPage: React.FC = () => {
     setTapped([...added, ...tappedRef.current]);
     setOfflineReads(stillOffline);
     if (unread > 0) {
-      setError(`${unread} tag(s) read without signal are not linked to anything usable, and were left out.`);
+      setError(
+        `${countOf(unread, 'tag')} read without signal ${unread === 1 ? 'is not linked to anything usable, and was' : 'are not linked to anything usable, and were'} left out.`
+      );
     } else if (!shelfRef.current && added.length > 0) {
       setError('Tap the shelf these items are on, or pick it below, then finish the audit.');
     }
@@ -411,7 +414,7 @@ export const InventoryShelfAuditPage: React.FC = () => {
     if (count > 0) {
       const ok = await confirm({
         title: 'Discard this audit?',
-        message: `The ${count} item(s) tapped so far will not be recorded.`,
+        message: `The ${countOf(count, 'item')} tapped so far will not be recorded.`,
         confirmLabel: 'Discard audit',
         cancelLabel: 'Keep auditing',
       });
@@ -442,7 +445,7 @@ export const InventoryShelfAuditPage: React.FC = () => {
       setAudit(result);
       setSelected(new Set());
       const moved = result.moved_item_ids?.length ?? 0;
-      if (moved > 0) toast.success(`${moved} item(s) moved onto ${result.storage_area_name}`);
+      if (moved > 0) toast.success(`${countOf(moved, 'item')} moved onto ${result.storage_area_name}`);
       void loadLists();
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Could not move those items.'));
@@ -502,12 +505,12 @@ export const InventoryShelfAuditPage: React.FC = () => {
                 <Box className="h-4 w-4" aria-hidden="true" />
                 {shelf ? (
                   <span>
-                    Auditing <strong>{shelf.name}</strong>: {tapped.length} item(s) tapped
-                    {offlineReadCount > 0 && `, ${offlineReadCount} tag(s) read without signal`}
+                    Auditing <strong>{shelf.name}</strong>: {countOf(tapped.length, 'item')} tapped
+                    {offlineReadCount > 0 && `, ${countOf(offlineReadCount, 'tag')} read without signal`}
                   </span>
                 ) : offlineReadCount > 0 ? (
                   <span>
-                    {offlineReadCount} tag(s) read without signal. The first shelf among them is the one audited.
+                    {countOf(offlineReadCount, 'tag')} read without signal. The first shelf tapped is the one audited.
                   </span>
                 ) : (
                   <span className="text-theme-text-secondary">

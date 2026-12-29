@@ -7,6 +7,10 @@ gated by area: a skipped job otherwise means an upstream `needs:` dependency
 died, and a gate that waved those through would pass a run in which nothing
 was tested.
 
+A draft pull request never passes. Its gated suites were deferred, and a green
+check left on the commit would let auto-merge take the pull request the moment
+it is marked ready, before the full run has started.
+
 The expectation is read from ci.yml rather than restated here, so a job's
 `if:` and the gate's idea of when it may be skipped cannot drift apart.
 scripts/check_ci_gate.py holds every `if:` to the one form this file parses.
@@ -64,6 +68,8 @@ def verdict(needs, jobs):
             bad[name] = "skipped (never ran: an upstream dependency failed)"
         else:
             bad[name] = str(result)
+    if outputs.get("draft") == "true" and CHANGES not in bad:
+        bad = {CHANGES: "draft: mark it ready to run the full checks", **bad}
     return bad
 
 

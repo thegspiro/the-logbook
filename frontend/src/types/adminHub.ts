@@ -1,7 +1,7 @@
 /**
  * Administration-page frame.
  *
- * Every admin page keeps the header, metrics row, attention queue and tab bar
+ * Every admin page keeps the header, headline numbers, attention queue and tabs
  * in the same place, so an officer who works across Members, Training and
  * Inventory learns the page once. Only the queue's contents change module to
  * module — the shapes below are shared by all of them.
@@ -19,7 +19,7 @@ export const AdminHubModule = {
 } as const;
 export type AdminHubModule = (typeof AdminHubModule)[keyof typeof AdminHubModule];
 
-/** One of the four cards in the metrics row. */
+/** One of the headline numbers under the title. */
 export interface AdminMetric {
   key: string;
   label: string;

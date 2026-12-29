@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JH",
+  "title": "Editing and Retiring a Dues Schedule",
+  "callout": "Finance → Dues → Edit schedule",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A dues schedule can change after it's set up. In Finance, under Dues, select the schedule and tap Edit schedule.",
+      "caption": "Finance → Dues → Edit schedule"
+    },
+    {
+      "id": "change",
+      "say": "Raise the amount, and note why. Dues already generated keep the amount and due date they were made with.",
+      "caption": "Amount per member: $125"
+    },
+    {
+      "id": "saved",
+      "say": "Now tap the Save schedule button. The new amount shows here, but the four members who already paid still show the old one.",
+      "caption": "Already billed: still $120"
+    },
+    {
+      "id": "retire",
+      "say": "When the year is over, retire it. Edit the schedule again, clear the Active box, and save.",
+      "caption": "Clear Active to retire it"
+    },
+    {
+      "id": "inactive",
+      "say": "It's still in the list, now shown as inactive, with its dues records, and Generate dues is switched off.",
+      "caption": "Inactive: Generate dues is off"
+    },
+    {
+      "id": "reactivate",
+      "say": "Retired it too soon? Tick Active again and save, and you can generate dues from it again.",
+      "caption": "Active again: Generate dues is on"
+    }
+  ]
+}

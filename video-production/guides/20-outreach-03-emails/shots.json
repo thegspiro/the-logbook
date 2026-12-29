@@ -1,0 +1,77 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/20-community-outreach-manager-guide.md — EPISODE 3",
+  "series": "The Community Outreach Manager's Guide",
+  "chapter": "Episode 3",
+  "title": "What the Requester Hears",
+  "callout": "Write directions once, send them every time.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "What goes out by itself",
+      "say": "A teacher asks for a visit. Then nothing, for three weeks. They don't know if you're coming, and there are twenty-four children who've been told you are."
+    },
+    {
+      "id": "posted",
+      "say": "Here's how The Logbook keeps people posted without you typing the same email all year."
+    },
+    {
+      "id": "automatic",
+      "say": "In Public Requests settings, open Emails. These go out on their own. One when the request arrives. One when you start working on it."
+    },
+    {
+      "id": "stages",
+      "say": "One when it's scheduled, postponed, declined, cancelled, or completed. And a reminder a week before, and the day before.",
+      "speak": "One when it's sked-yooled, postponed, declined, cancelled, or completed. And a reminder a week before, and the day before."
+    },
+    {
+      "id": "off",
+      "say": "They're all switched on already, and you can turn off any you don't want."
+    },
+    {
+      "id": "gap",
+      "say": "One thing to know. The scheduled email gives the date. It doesn't say where to park, or which door to use. That part's up to you.",
+      "speak": "One thing to know. The sked-yooled email gives the date. It doesn't say where to park, or which door to use. That part's up to you."
+    },
+    {
+      "id": "template",
+      "section": "Your own words",
+      "say": "So write it once, down here in Email Templates. Give it a name, a subject and a message. Leave it on Manual send only, and it's ready to pick whenever you email a requester."
+    },
+    {
+      "id": "fields",
+      "say": "These fields in curly brackets fill themselves in, so every teacher gets their own name and their own date."
+    },
+    {
+      "id": "days",
+      "say": "Or pick the days before event reminder, and your message goes out by itself."
+    },
+    {
+      "id": "three",
+      "say": "Three days ahead, here's the parking, here's the door, please bring the permission slips."
+    },
+    {
+      "id": "stage",
+      "say": "The same goes for the other stages. Pick Request scheduled, for example, and yours is sent instead of the built-in one.",
+      "speak": "The same goes for the other stages. Pick Request sked-yooled, for example, and yours is sent instead of the built-in one."
+    },
+    {
+      "id": "status",
+      "section": "The status link",
+      "say": "There's also a status page. On any request, choose Email status link,"
+    },
+    {
+      "id": "page",
+      "say": "and the requester can check where things stand, or cancel, without calling you. It never goes out by itself. You decide who gets it."
+    }
+  ]
+}

@@ -362,6 +362,7 @@ async function mock(page: Page, backend: Backend) {
   await page.route('**/api/v1/meetings/waiver-requests/attention', (route) =>
     json(route, { decides: false, pending: 0 })
   );
+  await page.route('**/api/v1/public-site/photos', (route) => json(route, { photos: {} }));
   await page.route('**/api/v1/public-site/settings', async (route) => {
     const req = route.request();
     if (req.method() === 'GET') return json(route, siteSettings());
@@ -466,19 +467,21 @@ test('capture 8ek-public-minutes-page', async ({ page }) => {
     await page.goto('/admin/public-website');
 
     const main = page.getByRole('main');
-    const section = main.locator('section[aria-labelledby="public-site-minutes"]');
+    const section = main.locator('#public-site-form');
+    const edit = main.getByRole('button', { name: 'Edit the Minutes page' });
     const showMinutes = section.getByRole('switch', { name: 'Show the Minutes page' });
     const note = section.getByRole('note');
     const saveChanges = main.getByRole('button', { name: 'Save changes' });
     const box = page.locator('#publishing-public');
-    await showMinutes.waitFor();
+    await edit.waitFor();
     await settle(page);
-    await expect(showMinutes).toHaveAttribute('aria-checked', 'false');
 
     await recordShots(page, '8ek-public-minutes-page', async (shot) => {
       await shot('hook', async () => {
         await page.waitForTimeout(900);
-        await centre(page, section);
+        await centre(page, edit);
+        await tap(page, edit);
+        await expect(showMinutes).toHaveAttribute('aria-checked', 'false');
         await page.waitForTimeout(900);
         await tap(page, showMinutes);
         await expect(showMinutes).toHaveAttribute('aria-checked', 'true');
@@ -492,7 +495,6 @@ test('capture 8ek-public-minutes-page', async ({ page }) => {
           );
           await centre(page, note);
           await page.waitForTimeout(600);
-          await centre(page, saveChanges);
           await tap(page, saveChanges);
           await expect(page.getByText('Saved. The website is published.')).toBeVisible();
           await centre(page, note);
@@ -525,10 +527,10 @@ test('capture 8ek-public-minutes-page', async ({ page }) => {
         await expect(page.getByText('Publishing settings saved')).toBeVisible();
         await page.waitForTimeout(500);
         await offCamera(async () => {
-          await page.goto('/admin/public-website');
+          await page.goto('/admin/public-website?tab=pages&page=minutes');
           await showMinutes.waitFor();
           await settle(page);
-          await section.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+          await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
           await page.waitForTimeout(300);
         });
         // The screencast sends a frame only when the screen changes, so the

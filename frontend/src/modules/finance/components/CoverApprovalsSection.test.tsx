@@ -115,6 +115,13 @@ describe('CoverApprovalsSection', () => {
     expect(screen.getByText('Requested by Sam Lee')).toBeInTheDocument();
   });
 
+  it('shows no amount when the server withholds it from the owner', async () => {
+    mockPending.mockResolvedValue([{ ...pr, entityAmount: null }]);
+    renderWithRouter(<CoverApprovalsSection />);
+    await screen.findByRole('link', { name: 'Hose couplings' });
+    expect(screen.queryByText(/\$/)).not.toBeInTheDocument();
+  });
+
   it('approves in one click and refreshes', async () => {
     const user = userEvent.setup();
     renderWithRouter(<CoverApprovalsSection />);

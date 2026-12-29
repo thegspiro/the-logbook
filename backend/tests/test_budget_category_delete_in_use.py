@@ -23,8 +23,10 @@ from app.models.finance import (
     PurchaseRequest,
     PurchaseRequestStatus,
 )
+from app.models.reimbursement_request import ReimbursementRequestType
 from app.services.finance_budget_request_service import FinanceBudgetRequestService
 from app.services.finance_service import FinanceService
+from app.services.screening_cost_forecast import set_chosen_category
 from tests.test_finance_budget_owners import _client, _org, _position, _user, _year
 
 pytestmark = pytest.mark.integration
@@ -109,6 +111,43 @@ class TestServiceDelete:
         await db.refresh(chain)
         # Still specific to this category, not a catch-all.
         assert chain.budget_category_id == gear.id
+
+    async def test_a_category_with_sub_categories_is_deactivated(self, dept):
+        """A child inherits its parent's restriction, owner and accounts, so
+        deleting the parent would quietly drop all three."""
+        db, org_id = dept["db"], dept["org_id"]
+        operations = await _category(db, org_id, "Operations")
+        gear = await _category(db, org_id, "Gear")
+        gear.parent_category_id = operations.id
+        await db.flush()
+
+        service = FinanceService(db)
+        assert await service.delete_budget_category(operations.id, org_id) is False
+        await db.refresh(gear)
+        assert gear.parent_category_id == operations.id
+
+    async def test_a_category_a_reimbursement_type_names_is_deactivated(self, dept):
+        """Left without one, the type accepts any budget line."""
+        db, org_id = dept["db"], dept["org_id"]
+        training = await _category(db, org_id, "Training")
+        kind = ReimbursementRequestType(
+            organization_id=org_id, name="Tuition", budget_category_id=training.id
+        )
+        db.add(kind)
+        await db.flush()
+
+        service = FinanceService(db)
+        assert await service.delete_budget_category(training.id, org_id) is False
+        await db.refresh(kind)
+        assert kind.budget_category_id == training.id
+
+    async def test_the_screening_cost_category_is_deactivated(self, dept):
+        db, org_id = dept["db"], dept["org_id"]
+        health = await _category(db, org_id, "Health")
+        await set_chosen_category(db, org_id, health.id)
+
+        service = FinanceService(db)
+        assert await service.delete_budget_category(health.id, org_id) is False
 
     async def test_an_unused_category_is_deleted(self, dept):
         db, org_id = dept["db"], dept["org_id"]

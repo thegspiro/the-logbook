@@ -857,3 +857,75 @@ class TestNullProgressPercentage:
         assert err is None
         assert out is progress
         assert progress.status == RequirementProgressStatus.IN_PROGRESS
+
+
+class TestCreditedHoursStartTheRequirement:
+    """A requirement with hours on it has been started.
+
+    Finalizing a class credits hours without naming a status, and the row kept
+    "Not started", which the member's page printed beside "12 / 16 hrs".
+    """
+
+    @staticmethod
+    async def _credit(monkeypatch, hours, *, status=None):
+        progress = SimpleNamespace(
+            id="p1",
+            enrollment_id="enr-1",
+            requirement_id="req-1",
+            enrollment=SimpleNamespace(
+                user_id="owner",
+                program_id="prog-1",
+                program=SimpleNamespace(organization_id="org-1"),
+                enrolled_at=None,
+                target_completion_date=None,
+            ),
+            requirement=SimpleNamespace(
+                id="req-1",
+                requirement_type=RequirementType.HOURS,
+                required_hours=16,
+            ),
+            status=RequirementProgressStatus.NOT_STARTED,
+            progress_percentage=0.0,
+            progress_value=0,
+            progress_notes=None,
+            started_at=None,
+            completed_at=None,
+            updated_at=None,
+        )
+        db = MagicMock()
+        db.execute = AsyncMock(return_value=_one(progress))
+        db.commit = AsyncMock()
+        db.refresh = AsyncMock()
+        service = TrainingProgramService(db)
+        service._recalculate_enrollment_progress = AsyncMock()
+        service._maybe_auto_advance_phase = AsyncMock()
+        monkeypatch.setattr(
+            "app.services.training_program_service.fetch_user_waivers",
+            AsyncMock(return_value=[]),
+        )
+        _, error = await service.update_requirement_progress(
+            progress_id=uuid4(),
+            organization_id=uuid4(),
+            updates=RequirementProgressUpdate(progress_value=hours, status=status),
+        )
+        assert error is None
+        return progress
+
+    async def test_partial_hours_read_in_progress(self, monkeypatch):
+        progress = await self._credit(monkeypatch, 4)
+        assert progress.status == RequirementProgressStatus.IN_PROGRESS
+        assert progress.started_at is not None
+        assert progress.progress_percentage == 25.0
+
+    async def test_no_hours_still_reads_not_started(self, monkeypatch):
+        progress = await self._credit(monkeypatch, 0)
+        assert progress.status == RequirementProgressStatus.NOT_STARTED
+        assert progress.started_at is None
+
+    async def test_an_officers_own_status_stands(self, monkeypatch):
+        progress = await self._credit(monkeypatch, 4, status="not_started")
+        assert progress.status == RequirementProgressStatus.NOT_STARTED
+
+    async def test_full_hours_complete_it(self, monkeypatch):
+        progress = await self._credit(monkeypatch, 16)
+        assert progress.status == RequirementProgressStatus.COMPLETED

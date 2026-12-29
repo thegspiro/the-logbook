@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.dependencies import require_permission, user_has_permission
 from app.core.audit import log_audit_event
 from app.core.database import get_db
+from app.core.event_audience import audit_title
 from app.core.utils import safe_error_detail, sanitize_error_message
 from app.models.meeting import MeetingStatus, MeetingType
 from app.models.user import User
@@ -37,9 +38,17 @@ from app.services.agenda_document_access import (
     has_linked_documents,
     narrow_documents,
 )
+from app.services.attendance_waiver_service import MEETING_SPEC
 from app.services.meetings_service import MeetingDeleteRefusedError, MeetingsService
+from app.utils.held_positions import holds_any_position
+from app.utils.separation_of_duties import is_own_grant
 
 router = APIRouter()
+
+_OWN_MEETING_WAIVER = (
+    "You cannot excuse yourself from a meeting. Ask to be excused on the "
+    "meeting's page, or have another officer record it."
+)
 
 
 # ============================================
@@ -137,7 +146,7 @@ async def create_meeting(
         event_type="meeting_created",
         event_category="meetings",
         severity="info",
-        event_data={"meeting_id": result.id, "title": result.title},
+        event_data={"meeting_id": result.id, "title": await audit_title(db, result)},
         user_id=str(current_user.id),
         username=current_user.username,
     )
@@ -289,7 +298,10 @@ async def approve_meeting(
         event_type="meeting_approved",
         event_category="meetings",
         severity="info",
-        event_data={"meeting_id": str(meeting_id), "title": result.title},
+        event_data={
+            "meeting_id": str(meeting_id),
+            "title": await audit_title(db, result),
+        },
         user_id=str(current_user.id),
         username=current_user.username,
     )
@@ -328,7 +340,7 @@ async def reopen_meeting(
         severity="warning",
         event_data={
             "meeting_id": str(meeting_id),
-            "title": result.title,
+            "title": await audit_title(db, result),
             "reason": data.reason,
             **(prior or {}),
         },
@@ -600,13 +612,22 @@ async def grant_attendance_waiver(
     appears in a URL; it is kept out of the audit log too, since it may be
     medical. A meeting the member missed then does not count against their
     attendance percentage; a meeting they were present at still counts as
-    attended (check-in wins). Only secretary, president, and chief (via
-    meetings.manage) can grant waivers.
+    attended (check-in wins).
+
+    An officer cannot excuse themselves: their own request goes to someone
+    else to decide. The President may (owner decision, 2026-12-26), since most
+    bylaws give that office the authority to approve waivers.
 
     **Requires permission: meetings.manage**
     """
     user_id = body.user_id
     reason = body.reason
+    if is_own_grant(current_user.id, user_id) and not holds_any_position(
+        current_user, MEETING_SPEC.self_excusing_slugs
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=_OWN_MEETING_WAIVER
+        )
     # Verify the meeting belongs to this org
     from app.models.meeting import Meeting
     from app.services.attendance_dashboard_service import AttendanceDashboardService
@@ -652,7 +673,7 @@ async def grant_attendance_waiver(
         # there was one, keeps it encrypted (CLAUDE.md pitfall #33).
         event_data={
             "meeting_id": str(meeting_id),
-            "meeting_title": meeting.title,
+            "meeting_title": await audit_title(db, meeting),
             "user_id": str(user_id),
         },
         user_id=str(current_user.id),
@@ -755,7 +776,7 @@ async def create_meeting_from_event(
         event_data={
             "meeting_id": meeting.id,
             "event_id": str(event_id),
-            "title": meeting.title,
+            "title": await audit_title(db, meeting),
         },
         user_id=str(current_user.id),
         username=current_user.username,

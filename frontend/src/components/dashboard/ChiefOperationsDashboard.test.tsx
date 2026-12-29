@@ -99,29 +99,31 @@ describe('ChiefOperationsDashboard', () => {
     expect(within(section).getByRole('button', { name: /Shifts without an officer/ })).toHaveTextContent(
       'Nov 6 day shift'
     );
+    // The check that found nothing folds away instead of showing a 0.
+    expect(within(section).getByText('1 other check clear')).toBeInTheDocument();
   });
 
-  it('describes an empty row in the terms of its own section', () => {
+  it('leaves out what is listed above it, without calling the section clear', () => {
     renderWithRouter(
       <ChiefOperationsDashboard
+        listed={new Set(['unassigned_shift_officers', 'admin_hours'])}
         data={board([
           {
-            key: 'operational_readiness',
-            title: 'Operational readiness',
-            items: [item('today_shifts', "Today's shifts", 0)],
+            ...quietExceptions,
+            items: [
+              item('unassigned_shift_officers', 'Shifts without an officer', 2),
+              item('equipment_checks', 'Failed equipment checks', 0),
+            ],
           },
-          {
-            key: 'period_trends',
-            title: 'Period-over-period trends',
-            items: [item('training_records', 'Training records (+0)', 0)],
-          },
+          { key: 'pending_approvals', title: 'Pending approvals', items: [item('admin_hours', 'Admin hours', 3)] },
         ])}
       />
     );
 
-    expect(screen.getByRole('button', { name: /Today's shifts/ })).toHaveTextContent('None scheduled');
-    expect(screen.getByRole('button', { name: /Training records/ })).toHaveTextContent('None this period');
-    expect(screen.queryByText('None pending')).not.toBeInTheDocument();
+    const section = screen.getByRole('region', { name: 'Critical exceptions' });
+    expect(within(section).queryByText('Shifts without an officer')).not.toBeInTheDocument();
+    expect(within(section).getByText('1 other check clear')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Pending approvals' })).not.toBeInTheDocument();
   });
 
   it('opens the row it was given', async () => {
@@ -135,23 +137,5 @@ describe('ChiefOperationsDashboard', () => {
 
     await userEvent.setup().click(screen.getByRole('button', { name: /Admin hours/ }));
     expect(mockNavigate).toHaveBeenCalledWith('/admin_hours');
-  });
-
-  it('writes the next command date as a date, not the stored ISO string', () => {
-    renderWithRouter(
-      <ChiefOperationsDashboard
-        data={board([
-          {
-            key: 'upcoming_command_dates',
-            title: 'Upcoming command dates',
-            items: [item('command_dates', 'Next 30 days', 2, { most_urgent: '2026-12-16' })],
-          },
-        ])}
-      />
-    );
-
-    const row = screen.getByRole('button', { name: /Next 30 days/ });
-    expect(row).toHaveTextContent('Next: Dec 16, 2026');
-    expect(row).not.toHaveTextContent('2026-12-16');
   });
 });

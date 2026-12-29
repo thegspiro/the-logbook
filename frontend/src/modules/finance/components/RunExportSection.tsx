@@ -8,8 +8,9 @@
  * the whole file, and the refusal names what to fix, which this shows as is.
  *
  * Resending a file the Treasurer marked as imported is refused with
- * `LB-FIN-001` until confirmed; the server says how many payments that is,
- * and the confirmation repeats the request with `confirmReimport`.
+ * `LB-FIN-001` until confirmed; the server says how many payments that is and
+ * which files hold them, and the confirmation repeats the request naming those
+ * files. One marked as imported since is asked about in turn.
  */
 
 import React, { useState } from 'react';
@@ -25,6 +26,13 @@ import { exportRange, MAX_EXPORT_DAYS, periodLength, previousMonth } from '../ut
 
 /** The server's refusal to resend payments from a file confirmed as imported. */
 const REIMPORT_CONFIRMATION_REQUIRED = 'LB-FIN-001';
+
+/** The files the refusal says hold the payments, so the confirmation covers those and no others. */
+const filesHolding = (err: unknown): string[] => {
+  const detail = (err as { response?: { data?: { detail?: { exportIds?: unknown } } } }).response?.data?.detail;
+  const ids = detail?.exportIds;
+  return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+};
 
 interface RunExportSectionProps {
   /** Called after a file is produced, so the history beside it can refresh. */
@@ -67,20 +75,28 @@ export const RunExportSection: React.FC<RunExportSectionProps> = ({ onExported }
     setError(null);
     const payload = { ...exportRange(period.start, period.end, tz), includeExported };
     try {
-      try {
-        saveFile(await exportMappingService.run(payload));
-      } catch (err: unknown) {
-        const appError = toAppError(err);
-        if (appError.code !== REIMPORT_CONFIRMATION_REQUIRED) throw err;
-        const confirmed = await confirm({
-          title: 'Already imported into QuickBooks',
-          message: `${appError.message} Have those entries been deleted in QuickBooks?`,
-          confirmLabel: 'They were deleted, include them',
-          cancelLabel: 'Cancel',
-          variant: 'warning',
-        });
-        if (!confirmed) return;
-        saveFile(await exportMappingService.run({ ...payload, confirmReimport: true }));
+      const deletedExportIds: string[] = [];
+      for (;;) {
+        try {
+          saveFile(
+            await exportMappingService.run(deletedExportIds.length ? { ...payload, deletedExportIds } : payload)
+          );
+          break;
+        } catch (err: unknown) {
+          const appError = toAppError(err);
+          const holding = filesHolding(err);
+          // With no file to name, asking again would never end.
+          if (appError.code !== REIMPORT_CONFIRMATION_REQUIRED || !holding.length) throw err;
+          const confirmed = await confirm({
+            title: 'Already imported into QuickBooks',
+            message: `${appError.message} Have those entries been deleted in QuickBooks?`,
+            confirmLabel: 'They were deleted, include them',
+            cancelLabel: 'Cancel',
+            variant: 'warning',
+          });
+          if (!confirmed) return;
+          deletedExportIds.push(...holding);
+        }
       }
       toast.success('QuickBooks file downloaded');
       onExported();

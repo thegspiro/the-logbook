@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JF",
+  "title": "Paying an Expense Report by Check",
+  "callout": "Expense Reports → Pay by Check",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "To pay a member back by check, open their approved expense report. You need to be a finance manager.",
+      "caption": "Approved report → Pay by Check"
+    },
+    {
+      "id": "advance",
+      "say": "Here, a cash advance already covered part of the report. The rest is still owed to the member.",
+      "caption": "The advance covered part of it"
+    },
+    {
+      "id": "dialog",
+      "say": "Tap Pay by Check. The check is for what the report still owes: the total, less the advance.",
+      "caption": "The total, less the advance"
+    },
+    {
+      "id": "details",
+      "say": "Add a mailing address and a memo if you want them, then tap Request check.",
+      "caption": "Mailing address, memo → Request check"
+    },
+    {
+      "id": "check",
+      "say": "The new check request is made out to the member, by their legal name. It goes through your check approval chain.",
+      "caption": "Payable to the member, for approval"
+    },
+    {
+      "id": "back",
+      "say": "Back on the report, Pay by Check and Mark Paid are gone while the check is open. Issuing it marks the report paid.",
+      "caption": "No second payment while the check is open"
+    }
+  ]
+}

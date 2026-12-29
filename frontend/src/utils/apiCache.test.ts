@@ -414,6 +414,10 @@ describe('apiCache', () => {
   // ---- isCacheable ----
 
   describe('isCacheable', () => {
+    it('never caches the dashboard work list, which carries screening lapses', () => {
+      expect(isCacheable('/dashboard/work')).toBe(false);
+    });
+
     it('returns true for general API endpoints', () => {
       expect(isCacheable('/events')).toBe(true);
       expect(isCacheable('/events/123')).toBe(true);
@@ -964,6 +968,12 @@ describe('invalidateAfterMutation', () => {
     ['a room is added, renamed or removed', '/facilities/rooms', '/locations'],
     ['a member answers an event', '/events/ev-1/rsvp', '/dashboard/widgets'],
     ['a supply is counted', '/inventory/items/i-1', '/dashboard/operations'],
+    ['an imported event sign-up is settled', '/signup-reviews/r-1/record', '/events/ev-1/stats'],
+    ['an imported shift sign-up is settled', '/signup-reviews/r-1/covered', '/scheduling/reports'],
+    ['admin hours answer a sign-up', '/admin-hours/entries/e-1/review', '/events/ev-1/stats'],
+    ['a training record answers a sign-up', '/training/records', '/events/ev-1/stats'],
+    ['outreach credit is taken back', '/crr/activities/a-1', '/events/ev-1/stats'],
+    ['a roster is imported', '/integrations/historical-imports/i-1/staffing/commit', '/events/ev-1/stats'],
   ])('drops what else shows it after %s', (_what, url, shownOn) => {
     setCache(getCacheKey(shownOn), []);
 

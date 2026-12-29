@@ -118,9 +118,9 @@ describe('BudgetsPage list (W61)', () => {
     };
     renderList();
     expect(screen.getByRole('note')).toHaveTextContent(
-      "Approved reimbursement requests are planned against this year's lines for $1,200"
+      "Approved reimbursement requests are planned against this year's lines for $1,200.00"
     );
-    expect(screen.getByText('$1,200 planned')).toBeInTheDocument();
+    expect(screen.getByText('$1,200.00 planned')).toBeInTheDocument();
   });
 
   it('says nothing of planned costs when there are none', () => {
@@ -132,6 +132,27 @@ describe('BudgetsPage list (W61)', () => {
   it('shows an overdrawn total in red', () => {
     renderList();
     const totals = screen.getByRole('row', { name: /^Total/ });
-    expect(within(totals).getByText('-$300')).toHaveClass('text-red-800');
+    expect(within(totals).getByText('-$300.00')).toHaveClass('text-red-800');
+  });
+
+  it('shows cents on a line, its category and the totals', () => {
+    storeState.current = {
+      ...storeState.current,
+      budgets: [{ ...overspent, amountSpent: '99.50', amountEncumbered: '0.75' }],
+    };
+    renderList();
+    const totals = within(screen.getByRole('row', { name: /^Total/ }));
+    expect(totals.getByText('$99.50')).toBeInTheDocument();
+    expect(totals.getByText('$899.75')).toBeInTheDocument();
+    // The tile, the line and the totals row all read the same figure.
+    expect(screen.getAllByText('$899.75')).toHaveLength(3);
+  });
+
+  it('does not say 0% used of a line with no budget and money spent', () => {
+    storeState.current = { ...storeState.current, budgets: [{ ...overspent, amountBudgeted: '0.00' }] };
+    renderList();
+    expect(screen.queryByText('0% used')).not.toBeInTheDocument();
+    expect(screen.getByText('Nothing budgeted')).toBeInTheDocument();
+    expect(screen.getByText('Over budget')).toBeInTheDocument();
   });
 });

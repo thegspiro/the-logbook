@@ -16,7 +16,7 @@ vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() 
 
 import { ApprovalStepActions } from './ApprovalStepActions';
 
-type Flags = Pick<ApprovalStepRecord, 'assigneeLabel' | 'canAct' | 'requiresOverride'>;
+type Flags = Pick<ApprovalStepRecord, 'assigneeLabel' | 'canAct' | 'requiresOverride' | 'approveRefusal'>;
 
 const record = (
   id: string,
@@ -132,6 +132,30 @@ describe('ApprovalStepActions', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Approve as approvals admin' }));
 
     await waitFor(() => expect(mockApproveStep).toHaveBeenCalledWith('sr-b', undefined, 'Treasurer on leave'));
+  });
+
+  it('withholds Approve from a viewer approving would refuse, keeps Deny and says why', async () => {
+    const refusal =
+      'You raised this cash advance for the member, so you cannot approve it. Separation of duties requires someone else to.';
+    const user = userEvent.setup();
+    renderActions({ steps: stepsWith({ canAct: true, approveRefusal: refusal }) });
+
+    expect(screen.getByText(`${refusal} You can still deny it.`)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Deny' }));
+    expect(within(screen.getByRole('dialog')).getByLabelText(/Reason/)).toBeInTheDocument();
+  });
+
+  it('withholds the override approval from an approvals admin approving would refuse', () => {
+    renderActions({
+      steps: stepsWith({
+        requiresOverride: true,
+        approveRefusal: 'You cannot approve your own purchase request.',
+      }),
+    });
+
+    expect(screen.queryByRole('button', { name: 'Approve as approvals admin' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Deny as approvals admin' })).toBeInTheDocument();
   });
 
   it('only says who the step is waiting on to a viewer who cannot act on it', () => {

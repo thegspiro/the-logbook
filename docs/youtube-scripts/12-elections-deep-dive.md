@@ -91,6 +91,14 @@ for new rules, and the voting and attendance settings left the membership tier
 screen for this one. Re-shoot the cue; a department's old tier settings seed
 the rows until the secretary first saves.]**
 
+**[SCREEN: All Elections, with the yellow notice "3 past meetings are not confirmed"; **Confirm past meetings**, then **Check attendance** on the first one.]**
+
+> "Settle one thing before your next election. If your department imported
+> its older meetings, a yellow notice here counts the ones nobody has
+> confirmed. They don't count toward voting yet. Select Confirm past
+> meetings, and check each one against its minutes. Leave it undone, and
+> your attendance rules judge members on fewer meetings than you held."
+
 > "One note for your IT manager: the settings page — like everything else in
 > this video — is gated behind the `elections.manage` permission. Members
 > can't wander in here."
@@ -377,10 +385,10 @@ the pending entry absent.]**
 > already voted. Search, filter, and expand any member to see exactly which
 > items they'll receive and why."
 
-**[SCREEN: Expand a red row — show the per-item reason. **The reason string is
-unchanged** by the class/status split: it still reads "membership type not
-eligible for N/M item(s) (requires: …; member has: …)". An existing capture of
-this row is still current.]**
+**[SCREEN: Expand a red row — show the per-item reason. The reason reads
+"membership type not eligible for N of M items (open only to: …; this member
+is: …)". A capture showing "item(s) (requires: …; member has: …)" is from before
+2026-12-23.]**
 
 > "This kills the number-one election headache: 'why can't I vote?' The
 > answer is right here, before it becomes a meeting-night argument."
@@ -1701,12 +1709,12 @@ before 2026-11-23.]**
 
 ### Add to “BALLOT ITEMS & TEMPLATES” — 1:30
 
-**[SCREEN: Your saved ballots shows name, item count, replacement warning, Apply/Delete. Then before/apply/after election settings.]**
+**[SCREEN: Your saved ballots shows name, item count, replacement warning and a trash icon; selecting one arms a Replace / Cancel confirmation. Then before/apply/after election settings.]**
 
 > "A saved ballot stores structure and election settings—not candidates, voters,
 > tokens, votes, attendance, or results. The picker only shows its name, item
 > count, warning, and actions, so verify restored voting method and write-in
-> setting on the election form after applying. Applying creates fresh item IDs.
+> setting in Preview Ballot after applying. Applying creates fresh item IDs.
 > Names are case-insensitively unique; replace and delete require confirmation."
 
 ### Add to “OPEN & SEND” and “TOKEN VOTING” — 0:50

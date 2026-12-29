@@ -89,6 +89,22 @@ describe('FundraisingEventDialog totals on edit', () => {
   });
 });
 
+// Owner decision 2026-12-26: an event's net counts toward its campaign.
+describe('FundraisingEventDialog what counts toward the campaign', () => {
+  const HINT = /Money raised less expenses counts toward the campaign/;
+  const campaigns = [{ id: 'camp-1', name: 'New Engine Fund' } as unknown as FundraisingCampaign];
+
+  it('says so once the event has a campaign, and warns against counting a gift twice', async () => {
+    const user = userEvent.setup();
+    render(<FundraisingEventDialog event={gala} campaigns={campaigns} onClose={vi.fn()} onSaved={vi.fn()} />, {
+      wrapper: ConfirmProvider,
+    });
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(/^Campaign/), 'camp-1');
+    expect(screen.getByText(HINT)).toHaveTextContent('or it counts twice');
+  });
+});
+
 // App review B14 pass 8: an event linked to a campaign the picker does not list
 // showed "No campaign" while saving kept the link, and it could not be unlinked.
 describe('FundraisingEventDialog campaign the picker does not list', () => {

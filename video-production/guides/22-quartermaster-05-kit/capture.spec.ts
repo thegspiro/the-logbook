@@ -49,7 +49,7 @@ quartermasterGuide(
         await add(3, 'Work Gloves', '2', "Member's size");
         await add(4, 'Duty Belt', '1');
         await dialog.getByRole('button', { name: 'Add Item' }).click();
-        await dialog.getByRole('textbox', { name: 'Custom item name, line 6' }).fill('Name tag');
+        await dialog.getByRole('textbox', { name: 'Custom item name, line 6' }).fill('Flashlight');
         await add(6, 'Winter Hat', '1');
         await centre(page, line(5, 'item'));
       }
@@ -86,10 +86,14 @@ quartermasterGuide(
       await choose(page, boots, (await ten.getAttribute('value')) ?? '');
       await ring(boots);
     });
-    await shot('nolink', async () => {
-      const tag = dialog.getByText(/Not linked to a catalog item/);
-      await centre(page, tag);
-      await ring(tag);
+    await shot('pick', async () => {
+      const light = dialog.getByRole('combobox', { name: 'Item for Flashlight' });
+      await centre(page, light);
+      await ring(light);
+      await beat(3);
+      const seven = light.locator('option', { hasText: /^Flashlight 7 / });
+      await choose(page, light, (await seven.getAttribute('value')) ?? '');
+      await ring(light);
     });
     await shot(
       'go',
@@ -98,16 +102,15 @@ quartermasterGuide(
         await dialog.waitFor({ state: 'hidden' });
         await settle(page);
       },
-      () => member('Riley')
+      () => member('Riley Santos')
     );
     await shot('bag', async () => {
-      await tap(
-        page,
-        page.getByRole('button', {
-          name: 'Show items assigned to Riley Santos',
-        })
-      );
-      await page.getByText(/Issued Items/).waitFor();
+      await beat(1);
+      await ring(page.getByRole('region', { name: 'Assigned to keep' }));
+      await beat(2);
+      const counted = page.getByRole('region', { name: 'Issued from stock' });
+      await centre(page, counted);
+      await ring(counted);
     });
   },
   async (call) => {

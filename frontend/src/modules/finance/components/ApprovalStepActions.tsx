@@ -8,6 +8,9 @@
  * is waiting on, from the same rule approve / deny enforce. A member the step
  * names may act without `finance.approve` (owner decision 2026-11-01), so no
  * permission is checked here; both flags are false for a notification step.
+ * `approveRefusal` is the separation-of-duties refusal approve would give the
+ * viewer (their own request, or an advance they raised for a member): Approve
+ * is withheld and the reason shown, while Deny stays, as the backend allows.
  *
  * Renders nothing unless the request is pending approval and has a pending
  * step. A pending request with no pending step is a different problem and is
@@ -45,6 +48,7 @@ export const ApprovalStepActions: React.FC<ApprovalStepActionsProps> = ({
 
   const canAct = current.canAct === true;
   const requiresOverride = !canAct && current.requiresOverride === true;
+  const approveRefusal = canAct || requiresOverride ? current.approveRefusal || null : null;
   const assigneeLabel = current.assigneeLabel || null;
   if (!assigneeLabel && !canAct && !requiresOverride) return null;
 
@@ -71,7 +75,8 @@ export const ApprovalStepActions: React.FC<ApprovalStepActionsProps> = ({
             Waiting on <span className="font-medium">{assigneeLabel}</span>.
           </p>
         )}
-        {canAct && <p>You can approve or deny this step.</p>}
+        {canAct && !approveRefusal && <p>You can approve or deny this step.</p>}
+        {approveRefusal && <p>{approveRefusal} You can still deny it.</p>}
         {requiresOverride && (
           <p className="flex flex-wrap items-center gap-2">
             <span className="badge bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
@@ -83,14 +88,16 @@ export const ApprovalStepActions: React.FC<ApprovalStepActionsProps> = ({
       </div>
       {canAct && (
         <div className="split-row-aside flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => open('approve')}
-            className="btn-success inline-flex items-center gap-1.5 text-sm font-medium"
-          >
-            <CheckCircle className="h-4 w-4" />
-            Approve
-          </button>
+          {!approveRefusal && (
+            <button
+              type="button"
+              onClick={() => open('approve')}
+              className="btn-success inline-flex items-center gap-1.5 text-sm font-medium"
+            >
+              <CheckCircle className="h-4 w-4" />
+              Approve
+            </button>
+          )}
           <button
             type="button"
             onClick={() => open('deny')}
@@ -103,14 +110,16 @@ export const ApprovalStepActions: React.FC<ApprovalStepActionsProps> = ({
       )}
       {requiresOverride && (
         <div className="split-row-aside flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => open('approve')}
-            className="btn-secondary inline-flex items-center gap-1.5 text-sm font-medium"
-          >
-            <CheckCircle className="h-4 w-4" />
-            Approve as approvals admin
-          </button>
+          {!approveRefusal && (
+            <button
+              type="button"
+              onClick={() => open('approve')}
+              className="btn-secondary inline-flex items-center gap-1.5 text-sm font-medium"
+            >
+              <CheckCircle className="h-4 w-4" />
+              Approve as approvals admin
+            </button>
+          )}
           <button
             type="button"
             onClick={() => open('deny')}

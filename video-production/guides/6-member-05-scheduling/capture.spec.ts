@@ -533,14 +533,14 @@ async function mockApparatusInventory(page: Page) {
     if (id === MEDIC.id) return json(route, medicInventory());
     return json(route, { apparatusId: ENGINE.id, apparatusName: ENGINE.name, compartments: [] });
   });
-  await page.route('**/api/v1/equipment-checks/items/*/used', (route) => {
+  await page.route('**/api/v1/equipment-checks/items/*/used**', (route) => {
     const id = route.request().url().split('/items/')[1]?.split('/')[0] ?? '';
     const body = (route.request().postDataJSON() ?? {}) as { quantity_used?: number };
     onTruck[id] = Math.max((onTruck[id] ?? 0) - (body.quantity_used ?? 1), 0);
     if (id === 'ti-tq') tourniquetReportedAt = NOW.toISOString();
     return json(route, { templateItemId: id, restockNeeded: true, quantityOnTruck: onTruck[id] }, 201);
   });
-  await page.route('**/api/v1/equipment-checks/items/*/deployed-lots', (route) =>
+  await page.route('**/api/v1/equipment-checks/items/*/deployed-lots**', (route) =>
     json(route, {
       templateItemId: 'ti-nalox',
       itemName: 'Naloxone 4 mg Nasal Spray',

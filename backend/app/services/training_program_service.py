@@ -57,6 +57,7 @@ from app.models.user import (
     User,
     UserStatus,
 )
+from app.utils.counted import counted
 
 # Members who have left the department: never enrolled, and not offered in the
 # enroll picker. Leave and suspension are not in it, since whether a member
@@ -2226,7 +2227,7 @@ class TrainingProgramService:
         unknown = [pid for pid in ids if pid not in names]
         if unknown:
             return None, (
-                f"{len(unknown)} prerequisite phase(s) are not part of this program"
+                f"{counted(len(unknown), 'prerequisite phase is', 'prerequisite phases are')} not part of this program"
             )
 
         if phase_id is not None and str(phase_id) in ids:
@@ -4594,6 +4595,16 @@ class TrainingProgramService:
                 # _reopen_if_below_target, which also tells the officers.
                 progress.status = RequirementProgressStatus.IN_PROGRESS
                 progress.completed_at = None
+            elif (
+                updates.status is None
+                and updates.progress_value > 0
+                and progress.status == RequirementProgressStatus.NOT_STARTED
+            ):
+                # Feeds such as a finalized class credit hours without naming a
+                # status, and "Not started" beside 12 of 16 hours is wrong.
+                progress.status = RequirementProgressStatus.IN_PROGRESS
+                if not progress.started_at:
+                    progress.started_at = datetime.now(timezone.utc)
 
         # Update notes. progress_notes is a whole-dict replacement for officers
         # and system callers, but a member's update is merged: officer-recorded

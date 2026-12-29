@@ -16,6 +16,7 @@ import type {
   TrainingProgressReport,
   TrainingSummaryReport,
 } from '../modules/reports/types';
+import type { AdminHubModule } from '../types/adminHub';
 import type { KnowledgeTest } from '../types/knowledgeTest';
 import type { ErrorCodeEntry, ErrorLogRecord } from '../services/adminServices';
 import type { PlatformAnalytics } from '../types/platformAnalytics';
@@ -247,6 +248,110 @@ const enrollments = () => [
  * reproduce that.
  */
 const requestDay = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+
+const workItem = (key: string, area: string, title: string, actionLabel: string, severity = 'warning') => ({
+  key,
+  area,
+  title,
+  detail: 'Oldest has waited 12 days',
+  action_label: actionLabel,
+  href: '/dashboard',
+  severity,
+  count: 2,
+});
+const DASHBOARD_WORK = {
+  titles: ['Assistant Membership Coordinator', 'Apparatus Officer'],
+  areas: [
+    { id: 'members', visible: true },
+    { id: 'apparatus', visible: true },
+    { id: 'scheduling', visible: true },
+  ],
+  personal: false,
+  items: [
+    workItem('apparatus-service-status', 'apparatus', '2 apparatus out of service', 'View apparatus', 'critical'),
+    workItem('stalled_prospects', 'members', '2 applications waiting over 30 days', 'Review applications'),
+    workItem('scheduling_understaffed', 'scheduling', '2 shifts short of minimum staffing', 'Review staffing'),
+    workItem('apparatus-overdue-checks', 'apparatus', '2 apparatus inspections expired', 'View inspections'),
+    workItem('admin_hours', 'members', '2 admin hours entries to approve', 'Approve hours'),
+    workItem('apparatus-maintenance', 'apparatus', '2 apparatus due for maintenance', 'View maintenance'),
+  ],
+  figures: [
+    {
+      key: 'shifts_needing_closeout',
+      area: 'scheduling',
+      label: 'Needs closeout',
+      value: '3',
+      context: 'oldest ended 9 days ago',
+    },
+  ],
+  unavailable: [],
+};
+
+/** The duty permissions behind each area above: AREA_RULES in backend dashboard_work_service.py. */
+const WORK_AREA_DUTIES: Record<string, string[]> = {
+  members: [
+    'members.manage',
+    'prospective_members.manage',
+    'admin_hours.manage',
+    'medical_screening.manage',
+    'medical_screening.approve_gap',
+  ],
+  apparatus: ['apparatus.manage', 'apparatus.maintenance', 'settings.manage', 'inventory.check_manage'],
+  scheduling: ['scheduling.manage'],
+};
+
+const holds = (permissions: string[], permission: string) =>
+  permissions.some((p) => p === '*' || p === permission || p === `${permission.split('.')[0] ?? ''}.*`);
+
+/** A member with none of those duties gets no work, and so no My Department tab, as on the backend. */
+const dashboardWork = (permissions: string[]) => {
+  const carries = ({ area }: { area: string }) =>
+    (WORK_AREA_DUTIES[area] ?? []).some((duty) => holds(permissions, duty));
+  const areas = DASHBOARD_WORK.areas.filter(({ id }) => carries({ area: id }));
+  return {
+    ...DASHBOARD_WORK,
+    titles: areas.length ? DASHBOARD_WORK.titles : [],
+    areas,
+    items: DASHBOARD_WORK.items.filter(carries),
+    figures: DASHBOARD_WORK.figures.filter(carries),
+  };
+};
+
+/**
+ * Backend AssetWidgetDashboard. The first is also a row in DASHBOARD_WORK, so
+ * it must not be drawn as a tile; one count waits and one is clear.
+ */
+const ASSET_WIDGETS = {
+  widgets: [
+    {
+      id: 'apparatus-service-status',
+      module: 'apparatus',
+      title: 'Out of service',
+      count: 2,
+      href: '/apparatus?status=out_of_service',
+      empty_state: 'Every apparatus is in service.',
+      severity: 'danger',
+    },
+    {
+      id: 'inventory-low-stock',
+      module: 'inventory',
+      title: 'Low stock',
+      count: 4,
+      href: '/inventory?stock=low',
+      empty_state: 'All stocked categories are above their reorder thresholds.',
+      severity: 'warning',
+    },
+    {
+      id: 'inventory-expiring-lots',
+      module: 'inventory',
+      title: 'Expiring lots',
+      count: 0,
+      href: '/inventory/admin/checklists/supply',
+      empty_state: 'No stocked lots are expired or expire in the next 30 days.',
+      severity: 'warning',
+    },
+  ],
+};
 
 /**
  * The Outreach Impact report, shaped as
@@ -1502,6 +1607,7 @@ const knowledgeTest = (overrides: Partial<KnowledgeTest> & Pick<KnowledgeTest, '
   retake_fresh_draw: true,
   retake_cooldown_hours: null,
   retake_requires_unlock: false,
+  leave_limit: 3,
   status: 'published',
   active_question_count: 20,
   attempt_count: 0,
@@ -1537,6 +1643,10 @@ const TRAINING_KNOWLEDGE_TESTS: KnowledgeTest[] = [
       passed: true,
       credited: true,
       credit_note: null,
+      leave_count: 0,
+      leave_limit: 3,
+      away_seconds: 0,
+      ended_by_leaving: false,
     },
   }),
   knowledgeTest({
@@ -1565,6 +1675,10 @@ const TRAINING_KNOWLEDGE_TESTS: KnowledgeTest[] = [
       passed: false,
       credited: false,
       credit_note: null,
+      leave_count: 0,
+      leave_limit: 3,
+      away_seconds: 0,
+      ended_by_leaving: false,
     },
   }),
 ];
@@ -3672,6 +3786,49 @@ const SHIFT_PATTERNS = [
   },
 ];
 
+// Imported sign-ups nothing recorded backs: a long unit name beside a long
+// member name, and a date-only one.
+const SIGNUP_REVIEWS = [
+  {
+    id: 'e2e-signup-1',
+    kind: 'shift',
+    status: 'open',
+    member_id: 'e2e-member-1',
+    member: 'Bartholomew Featherstonehaugh-Cholmondeley',
+    activity: 'Medic 106 Night Staff (1900-0700)',
+    title: 'Lead Technician',
+    starts_at: '2026-05-02T23:00:00Z',
+    ends_at: '2026-05-03T11:00:00Z',
+    has_times: true,
+    shift_id: 'e2e-shift-1',
+    event_id: null,
+    matched_kind: null,
+    covered_by: null,
+    note: null,
+    resolved_by: null,
+    resolved_at: null,
+  },
+  {
+    id: 'e2e-signup-2',
+    kind: 'shift',
+    status: 'open',
+    member_id: 'e2e-member-2',
+    member: 'Alice Ng',
+    activity: 'Engine 106 Day Staff',
+    title: 'Driver',
+    starts_at: '2026-04-11T04:00:00Z',
+    ends_at: '2026-04-11T05:00:00Z',
+    has_times: false,
+    shift_id: 'e2e-shift-2',
+    event_id: null,
+    matched_kind: null,
+    covered_by: null,
+    note: null,
+    resolved_by: null,
+    resolved_at: null,
+  },
+];
+
 // A draft still under review, with a long export filename, and one committed
 // with its counts — the two statuses `ShiftHistoryImportStatus` has.
 const HISTORY_IMPORTS = [
@@ -4921,6 +5078,48 @@ const SCREENING_INFO_PAGE = {
   documents_folder_id: 'folder-medical-screening',
 };
 
+/**
+ * The figures each Administration hub opens with: the `default_metrics` of its
+ * definition in `backend/app/services/admin_hub_service.py`. One hub's figure
+ * under another's title reads as a mistake in the demo videos, which film
+ * these fixtures.
+ */
+const HUB_FIGURES = {
+  members: [
+    ['active_members', 'Active', '36', 'across 3 membership types'],
+    ['probationary_members', 'Probationary', '2', 'still on probation'],
+    ['inactive_members', 'Inactive', '1', 'on the roster, not active'],
+  ],
+  training: [
+    ['compliance_rate', 'Compliance', '91.7%', '33 of 36 members current'],
+    ['hours_this_quarter', 'Hours this quarter', '1,240', 'to date'],
+    ['active_programs', 'Active programs', '3', 'open for enrollment'],
+  ],
+  inventory: [
+    ['items_tracked', 'Items tracked', '412', 'in service'],
+    ['issued_to_members', 'Issued to members', '186', 'held by 34 members'],
+    ['out_for_repair', 'Out for repair', '2', 'in maintenance'],
+  ],
+  events: [
+    ['upcoming_events', 'Upcoming', '4', 'in the next 30 days'],
+    ['rsvps_this_week', 'RSVPs this week', '12', '9 going'],
+    ['check_ins_logged', 'Check-ins logged', '38', 'logged in the last 30 days'],
+  ],
+  scheduling: [['shifts_needing_closeout', 'To close out', '1', 'waiting 1 day']],
+  storefront: [
+    ['open_orders', 'Open orders', '6', '2 ready for pickup'],
+    ['awaiting_payment', 'Awaiting payment', '2', 'unpaid or part-paid'],
+    ['outstanding_balance', 'Outstanding', '$84.00', 'across 2 orders'],
+  ],
+  finance: [
+    ['total_budgeted', 'Total budgeted', '$186,400', 'in the active fiscal year'],
+    ['total_spent', 'Total spent', '$151,220', 'in the active fiscal year'],
+    ['pending_approvals', 'Pending approvals', '0', 'nothing waiting'],
+  ],
+} satisfies Record<AdminHubModule, [key: string, label: string, value: string, context: string][]>;
+
+const isHubKey = (key: string): key is AdminHubModule => key in HUB_FIGURES;
+
 const routes = ({
   empty = false,
   permissions = [],
@@ -5036,6 +5235,14 @@ const routes = ({
           body: 'Free smoke alarms for residents, while supplies last.',
           status: 'published',
           published_at: '2026-11-20T15:00:00Z',
+          photo: {
+            id: 'photo-post',
+            alt_text: 'A member handing a resident a smoke alarm',
+            focus: 'center',
+            width: 1600,
+            height: 900,
+            version: 'e2e',
+          },
           created_at: '2026-11-19T12:00:00Z',
           updated_at: '2026-11-20T15:00:00Z',
         },
@@ -5046,6 +5253,7 @@ const routes = ({
           body: 'More than four hundred neighbours came out.',
           status: 'draft',
           published_at: '2026-10-04T13:00:00Z',
+          photo: null,
           created_at: '2026-10-03T12:00:00Z',
           updated_at: '2026-11-01T09:00:00Z',
         },
@@ -5056,6 +5264,7 @@ const routes = ({
           body: 'Slow down and leave room for apparatus.',
           status: 'draft',
           published_at: null,
+          photo: null,
           created_at: '2026-09-28T12:00:00Z',
           updated_at: '2026-09-28T12:00:00Z',
         },
@@ -5065,13 +5274,35 @@ const routes = ({
       limit: 50,
     }),
   ],
-  // The department's own public website: published, with the About page on
+  // One page of it, drawn with whatever is in the editor's form.
+  [
+    '**/api/v1/public-site/draft-page',
+    () => '<!doctype html><title>Page</title><main style="height: 2000px"><h1>The page</h1></main>',
+  ],
+  // Its photos: one place filled, so both kinds of row are drawn.
+  [
+    '**/api/v1/public-site/photos',
+    () => ({
+      photos: {
+        main: {
+          id: 'photo-main',
+          alt_text: 'Two engines parked in the open bays of the station',
+          focus: 'center',
+          width: 1600,
+          height: 900,
+          version: 'e2e',
+        },
+      },
+    }),
+  ],
+  // The department's own public website: published, in the look that also asks
+  // for the apparatus colors, with the About page on
   // and one contact detail the record does not hold.
   [
     '**/api/v1/public-site/settings',
     () => ({
       enabled: true,
-      theme: 'classic',
+      theme: 'station',
       tagline: 'Neighbors serving neighbors since 1947',
       welcome_text: 'We answer fire, rescue and medical calls around the clock.',
       about_text: 'Founded by eleven farmers with a single hand-me-down pumper.',
@@ -5100,6 +5331,29 @@ const routes = ({
       join_form_id: 'form-join',
       program_request_form_id: null,
       public_url: 'https://www.example.org',
+      door_color: null,
+      apparatus_color: '#cbdd2a',
+      apparatus_cab_color: null,
+      apparatus_stripe_color: null,
+      apparatus_lettering: 'CEDAR HOLLOW',
+      apparatus_presets: [
+        {
+          value: 'red-white',
+          label: 'Red with a white cab',
+          door_color: '#b3151d',
+          apparatus_color: '#b3151d',
+          apparatus_cab_color: '#f1f4f4',
+          apparatus_stripe_color: '#f1f4f4',
+        },
+        {
+          value: 'green-white',
+          label: 'Green with a white cab',
+          door_color: '#1d5c3a',
+          apparatus_color: '#1d5c3a',
+          apparatus_cab_color: '#f1f4f4',
+          apparatus_stripe_color: '#f3c22f',
+        },
+      ],
       form_options: [
         { id: 'form-join', name: 'Membership interest' },
         { id: 'form-visit', name: 'Request a visit or program' },
@@ -5109,6 +5363,7 @@ const routes = ({
         { value: 'classic', label: 'Classic', description: 'White pages under a deep red header.' },
         { value: 'modern', label: 'Modern', description: 'Cool greys under a navy header, with blue accents.' },
         { value: 'heritage', label: 'Heritage', description: 'Cream pages, serif headings and a dark green header.' },
+        { value: 'station', label: 'Fire station', description: 'The front of your station, in your colors.' },
       ],
       contact_on_record: {
         phone: '(540) 555-0142',
@@ -5354,23 +5609,28 @@ const routes = ({
           event_type: 'user.login',
           event_category: 'authentication',
           severity: 'info',
+          user_id: TEST_USER.id,
           username: 'e2euser',
-          description: 'Signed in from a new device',
-          created_at: new Date().toISOString(),
+          ip_address: '192.0.2.14',
+          event_data: { method: 'password' },
+          timestamp: new Date().toISOString(),
         },
         {
           id: 2,
           event_type: 'settings.update',
           event_category: 'settings',
           severity: 'warning',
+          user_id: TEST_USER.id,
           username: 'e2euser',
-          description: 'Changed the session timeout',
-          created_at: new Date().toISOString(),
+          ip_address: '192.0.2.14',
+          event_data: { setting: 'session_timeout_minutes' },
+          timestamp: new Date().toISOString(),
         },
       ],
       total: 2,
       skip: 0,
       limit: 25,
+      anchor_id: 2,
     }),
   ],
   // Registered after the list glob above, which also matches this URL: a later
@@ -5415,6 +5675,32 @@ const routes = ({
     }),
   ],
   ['**/api/v1/security/download-activity**', () => ({ exports: [] })],
+
+  // Without these the catch-all `{}` gave the elections pages' reminder a count
+  // of NaN and the Past Meetings page no list. The reminder reads zero, so the
+  // elections specs see the page most departments do.
+  [
+    '**/api/v1/past-meetings**',
+    () => ({
+      meetings: [
+        {
+          id: 'past-meeting-1',
+          title: 'Business Meeting',
+          meeting_type: 'business',
+          meeting_date: '2026-11-09',
+          state: 'pending',
+          present: 18,
+          recorded: 42,
+          imported: true,
+          confirmed_by_name: null,
+          confirmed_at: null,
+        },
+      ],
+      total: 1,
+      counts: { pending: 1, confirmed: 0, dismissed: 0 },
+    }),
+  ],
+  ['**/api/v1/past-meetings/pending-count', () => ({ pending: 0 })],
 
   // Both pages print these numbers straight into stat tiles, so the catch-all
   // `{}` rendered "NaN MB" and a bare "%" — screenshots of a broken page that
@@ -5461,6 +5747,7 @@ const routes = ({
         organizationId: 'e2e-org',
         duesScheduleId: 'e2e-dues-schedule',
         userId: `${id}-member`,
+        billingPeriod: '2026',
         amountDue: '150.00',
         amountPaid,
         status,
@@ -5489,6 +5776,13 @@ const routes = ({
         createdAt: '2026-01-02T15:00:00Z',
         updatedAt: '2026-01-02T15:00:00Z',
       },
+    ],
+  ],
+  [
+    '**/api/v1/finance/dues-schedules/*/periods',
+    () => [
+      { key: '2026', label: '2026', dueDate: '2026-03-01T05:00:00Z', membersBilled: 4, suggested: false },
+      { key: '2027', label: '2027', dueDate: '2027-03-01T05:00:00Z', membersBilled: 0, suggested: true },
     ],
   ],
   [
@@ -5811,7 +6105,7 @@ const routes = ({
         state,
         stateDetail:
           state === 'needs_review'
-            ? 'More than one donor matches this payer'
+            ? 'The donation it created was deleted in the Logbook.'
             : state === 'unmatched'
               ? "Waiting for a treasurer to confirm which member's dues it pays. The payer's email matches a member."
               : null,
@@ -5929,6 +6223,28 @@ const routes = ({
       receiptFooter: null,
     }),
   ],
+  // One payment the matcher could not place, so its order box and both buttons
+  // are on screen. The Payments tab reports the catch-all's `{}` as a failed load.
+  [
+    '**/api/v1/store/payments**',
+    () => ({
+      items: [
+        {
+          id: 'e2e-payment-1',
+          provider: 'paypal',
+          externalId: '8XY12345AB678901C',
+          amount: '42.50',
+          currency: 'USD',
+          payerName: 'Alexandra Montgomery-Fitzgerald',
+          payerEmail: 'alexandra.montgomery@example.com',
+          reference: 'Two shirts',
+          status: 'unmatched',
+          receivedAt: '2026-08-01T14:00:00Z',
+        },
+      ],
+      unresolvedCount: 1,
+    }),
+  ],
   [
     '**/api/v1/store/dashboard',
     () => ({
@@ -5957,16 +6273,26 @@ const routes = ({
   // actually promises.
   [
     '**/api/v1/admin-hub/*/summary**',
-    () => ({
-      moduleKey: 'scheduling',
-      generatedAt: new Date().toISOString(),
-      timezone: 'UTC',
-      metrics: [
-        { key: 'shifts_needing_closeout', label: 'To close out', value: '1', context: 'waiting 1 day', fixed: false },
-        { key: 'needs_attention', label: 'Needs attention', value: '0', context: 'nothing waiting', fixed: true },
-      ],
-      attention: [],
-    }),
+    (request) => {
+      const key = /admin-hub\/([^/]+)\/summary/.exec(new URL(request.url()).pathname)?.[1] ?? '';
+      const moduleKey = isHubKey(key) ? key : 'scheduling';
+      return {
+        moduleKey,
+        generatedAt: new Date().toISOString(),
+        timezone: 'UTC',
+        metrics: [
+          ...HUB_FIGURES[moduleKey].map(([metric, label, value, context]) => ({
+            key: metric,
+            label,
+            value,
+            context,
+            fixed: false,
+          })),
+          { key: 'needs_attention', label: 'Needs attention', value: '0', context: 'nothing waiting', fixed: true },
+        ],
+        attention: [],
+      };
+    },
   ],
 
   ['**/api/v1/notifications/my', () => (empty ? { logs: [] } : notificationLogs())],
@@ -6002,7 +6328,15 @@ const routes = ({
       open_ended_shift_cushion_hours: 12,
     }),
   ],
-  ['**/api/v1/scheduling/summary**', () => ({ hours_worked_this_month: 24 })],
+  [
+    '**/api/v1/scheduling/summary**',
+    () => ({
+      shifts_scheduled: 42,
+      shifts_scheduled_this_week: 7,
+      shifts_scheduled_this_month: 18,
+      hours_worked_this_month: 24,
+    }),
+  ],
   ['**/api/v1/scheduling/reports**', () => ({ reports: [], total: 0 })],
   [
     '**/api/v1/scheduling/reports/member-hours**',
@@ -6013,6 +6347,15 @@ const routes = ({
   // /scheduling still measures what it was ratcheted against.
   ['**/api/v1/scheduling/templates?active_only=false', () => (empty ? [] : SHIFT_TEMPLATES)],
   ['**/api/v1/scheduling/patterns?active_only=false', () => (empty ? [] : SHIFT_PATTERNS)],
+  [
+    '**/api/v1/signup-reviews?**',
+    () => ({
+      items: empty ? [] : SIGNUP_REVIEWS,
+      total: empty ? 0 : SIGNUP_REVIEWS.length,
+      older: empty ? 0 : 41,
+      members: empty ? [] : SIGNUP_REVIEWS.map((row) => ({ id: row.member_id, name: row.member })),
+    }),
+  ],
   // Exact, so `/history-import/:id` — which table-fit-scheduling.spec.ts routes
   // itself — and `/history-import/template` stay where they were.
   ['**/api/v1/scheduling/history-import', () => ({ imports: empty ? [] : HISTORY_IMPORTS })],
@@ -6470,6 +6813,12 @@ const routes = ({
     `**/api/v1/event-requests/${request.id}`,
     () => ({ ...request, ...EVENT_REQUEST_DETAIL }),
   ]),
+  // Backend DashboardWork. The dashboard asks for it on every visit; without it
+  // the catch-all's `{}` throws. Six rows, one urgent, so the sweeps measure
+  // the list, its chips and its figures.
+  ['**/api/v1/dashboard/work', () => dashboardWork(permissions)],
+  // Also on the My Department tab, and also read as an object with a list.
+  ['**/api/v1/dashboard/asset-widgets', () => ASSET_WIDGETS],
   ['**/api/v1/dashboard/community-engagement**', () => COMMUNITY_ENGAGEMENT],
   // After the glob above, which also matches this URL: the per-event list is an
   // array, and answered with the summary object the printable report's
@@ -7203,6 +7552,65 @@ const memberRecordRoutes = (): [string, () => unknown][] => [
     }),
   ],
   ['**/api/v1/users/*/audit-history**', () => []],
+  // The parts of the record that save on their own, shared by the member's
+  // profile and the edit page. One closed and one open stint, so the service
+  // table is measured with its rows.
+  [
+    '**/api/v1/users/*/service-history',
+    () => ({
+      user_id: TEST_USER.id,
+      hire_date: '2012-06-15',
+      periods: [
+        {
+          id: 'e2e-stint-1',
+          start_date: '2012-06-15',
+          start_is_hire_date: true,
+          end_date: '2016-04-30',
+          separation_status: 'dropped_voluntary',
+          counts_toward_service: true,
+          notes: null,
+          days: 1415,
+        },
+        {
+          id: 'e2e-stint-2',
+          start_date: '2018-01-10',
+          start_is_hire_date: false,
+          end_date: null,
+          separation_status: null,
+          counts_toward_service: true,
+          notes: null,
+          days: 3275,
+        },
+      ],
+      credited_days: 4690,
+      credited_years: 12.8,
+      prior_days: 0,
+      effective_service_start: '2014-02-24',
+      is_recorded: true,
+      is_estimated: false,
+      default_rejoin_credit: 'continue',
+    }),
+  ],
+  ['**/api/v1/users/*/supervisor', () => ({ member_id: TEST_USER.id, current: null, history: [] })],
+  ['**/api/v1/users/*/qualifications', () => []],
+  [
+    '**/api/v1/elections/members/*/voting-eligibility',
+    () => ({
+      user_id: TEST_USER.id,
+      member_type: 'operational',
+      member_type_label: 'Operational',
+      type_since: '2018-01-10',
+      wait_starts: '2018-01-10',
+      voting_wait_from: null,
+      voting_wait_waived: false,
+      voting_wait_override_reason: null,
+      outcomes: [],
+    }),
+  ],
+  [
+    '**/api/v1/users/*/status-change',
+    () => ({ user_id: TEST_USER.id, status: 'active', status_changed_at: null, status_change_reason: null }),
+  ],
 
   // Member evaluations: one in progress, and the member's figures measured
   // now, so the evaluation pages are measured with their content rather than

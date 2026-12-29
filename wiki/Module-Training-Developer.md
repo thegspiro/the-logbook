@@ -50,21 +50,21 @@ The hub shows seven areas as cards. `?page=` selects the area and `&tab=` the
 destination; the areas are declared in
 `frontend/src/components/training/trainingAdminAreas.ts`.
 
-| Area (`?page=`)                         | Destinations (`&tab=`)                                                                                                                                                         |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Overview** (`dashboard`)              | Dashboard (`overview`), Compliance Matrix, Expiring Certs, Training Waivers                                                                                                    |
-| **Records** (`records`)                 | Submissions to Review, Waiver Requests, Waiver Report (`waiver-report`), Sessions, Possible Double Credit (`double-credit`), Course Cohorts, Shift Reports, Monthly Status     |
-| **Curriculum** (`curriculum`)           | Requirements, Course Library, Course Links, Programs (`pipelines`), Qualifications (`qualifications`, 2026-12-11)                                                              |
-| **Evaluations** (`evaluations`)         | Skill Evaluations, Knowledge Tests, Skills Test Templates (`templates`), Skills Test Records (`tests`)                                                                         |
-| **Program Management** (`enhancements`) | Recertification, Competency, Instructors, Effectiveness, Multi-Agency, Reports                                                                                                 |
-| **Compliance Reporting** (`compliance`) | Annual Report, ISO Readiness, Record Quality, Attestations, Forecast                                                                                                           |
-| **Settings & Data** (`settings`)        | Manual Entry, Practical Skills, Session Waivers, Shift Evaluations, Requirements (`requirements-link`), Compliance, Integrations, Import History, Headline Metrics (`metrics`) |
+| Area (`?page=`)                         | Destinations (`&tab=`)                                                                                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview** (`dashboard`)              | Dashboard (`overview`), Compliance Matrix, Expiring Certs, Training Waivers                                                                                                                               |
+| **Records** (`records`)                 | Submissions to Review, Waiver Requests, Waiver Report (`waiver-report`), Sessions, Possible Double Credit (`double-credit`), Course Cohorts, Shift Reports, Monthly Status                                |
+| **Curriculum** (`curriculum`)           | Requirements, Course Library, Course Links, Programs (`pipelines`), Qualifications (`qualifications`, 2026-12-11)                                                                                         |
+| **Evaluations** (`evaluations`)         | Skill Evaluations, Knowledge Tests, Skills Test Templates (`templates`), Skills Test Records (`tests`)                                                                                                    |
+| **Program Management** (`enhancements`) | Recertification, Competency, Instructors, Effectiveness, Multi-Agency, Reports                                                                                                                            |
+| **Compliance Reporting** (`compliance`) | Annual Report, ISO Readiness, Record Quality, Attestations, Forecast                                                                                                                                      |
+| **Settings & Data** (`settings`)        | Manual Entry, Practical Skills, Session Waivers, Shift Evaluations, Categories (`categories`), Requirements (`requirements-link`), Compliance, Integrations, Import History, Headline Metrics (`metrics`) |
 
 Destination ids are unique across the hub, so a link is resolved by its
 `&tab=` first. Links that name the `setup` and `skills-testing` section ids, or
 carry only a flat `?tab=`, open the area that holds that destination. A bare
 `?page=setup` opens Curriculum and `?page=skills-testing` opens Evaluations. A
-red count on an area card or destination is the number of open items in the
+red count on an area tab or destination is the number of open items in the
 hub's Needs Attention queue that link to it.
 
 ### Legacy Redirects
@@ -862,6 +862,8 @@ PUT    /api/v1/training/knowledge-tests/attempts/{attempt_id}/answers  # Save an
 POST   /api/v1/training/knowledge-tests/attempts/{attempt_id}/evidence/{question_id}  # Upload a file/video answer
 DELETE /api/v1/training/knowledge-tests/attempts/{attempt_id}/evidence/{evidence_id}  # Remove an uploaded file
 GET    /api/v1/training/knowledge-tests/attempts/{attempt_id}/evidence/{evidence_id}/download  # Ranged download
+POST   /api/v1/training/knowledge-tests/attempts/{attempt_id}/leave    # Member left an open test: leave_id, seconds_ago, unsaved answers; submits it at the limit
+POST   /api/v1/training/knowledge-tests/attempts/{attempt_id}/return   # Member came back: ends that leave
 POST   /api/v1/training/knowledge-tests/attempts/{attempt_id}/submit   # Submit for grading
 POST   /api/v1/training/knowledge-tests/attempts/{attempt_id}/review   # Grade, override, finalize; not one's own attempt (training.manage)
 GET    /api/v1/training/knowledge-tests/review-queue                   # Attempts awaiting review, oldest first (training.manage)
@@ -888,7 +890,12 @@ department, reserved in `knowledge_test_evidence_reservations` before the
 upload is written. Each linked requirement freezes its own pass mark on the
 attempt (`knowledge_test_attempt_requirements.passing_score`) when the attempt
 starts, and compliance reads that mark. `/training/knowledge-test-library` is
-in `UNCACHEABLE_PREFIXES` because it returns answer keys. Migration
+in `UNCACHEABLE_PREFIXES` because it returns answer keys.
+_(2026-12-27, #5832)_ `knowledge_tests.leave_limit` (null means record only) is
+copied to each attempt when it starts, beside `leaves` and `ended_by_leaving`
+(migration `e7a42c91d5b6`). Both leave routes serve only the member sitting the
+test and need no permission; `leave` is safe to repeat, because the browser
+sends the same `leave_id` again. The engine's own migration is
 `7523f55d879b`; see [UPGRADING](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md).
 
 ### Skill Evaluations

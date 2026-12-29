@@ -235,6 +235,10 @@ Dropped** template is switched off, no email is sent; the report is still in
 Documents. `email_sent: true` in the response means the email was queued, not
 that it was delivered.
 
+If the report cannot be generated or saved, the drop still stands and the
+clearance is still opened, but no email goes out. The response carries the
+reason in `property_return_error`, and the profile page shows it _(2026-12-23)_.
+
 ## Troubleshooting
 
 ### CC Recipients Not Receiving Email
@@ -263,12 +267,12 @@ that it was delivered.
 
 ### Email Not Sending At All
 
-| Check                   | How                                                            |
-| ----------------------- | -------------------------------------------------------------- |
-| Email enabled globally? | Check `EMAIL_ENABLED` environment variable                     |
-| Org email enabled?      | `organization.settings.email_service.enabled`                  |
-| Email configured?       | Run the test under **Organization Settings → Email**           |
-| Check logs              | `docker logs the-logbook-backend-1 --tail 100` for SMTP errors |
+| Check                   | How                                                      |
+| ----------------------- | -------------------------------------------------------- |
+| Email enabled globally? | Check `EMAIL_ENABLED` environment variable               |
+| Org email enabled?      | `organization.settings.email_service.enabled`            |
+| Email configured?       | Run the test under **Organization Settings → Email**     |
+| Check logs              | `docker compose logs --tail 100 backend` for SMTP errors |
 
 ---
 

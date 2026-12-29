@@ -583,7 +583,7 @@ class TestDocumentTypes:
             "Minutes",
             "Newspaper clipping",
             "Certificate",
-            "Programme",
+            "Program",
             "Report",
             "Other",
         ]

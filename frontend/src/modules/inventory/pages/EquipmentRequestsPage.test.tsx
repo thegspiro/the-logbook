@@ -33,6 +33,7 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import EquipmentRequestsPage from './EquipmentRequestsPage';
+import { InsideQuartermaster } from '../test/InsideQuartermaster';
 
 const makeRequest = (overrides: Record<string, unknown> = {}) => ({
   id: 'req-1',
@@ -105,7 +106,7 @@ describe('EquipmentRequestsPage', () => {
   it('titles itself under the admin header and leaves the way back to it', () => {
     renderWithRouter(<EquipmentRequestsPage />);
     // A level-2 heading with no back link of its own: InventoryAdminLayout
-    // draws the page's header, trail and area cards around it.
+    // draws the page's header, trail and area tabs around it.
     expect(screen.getByRole('heading', { level: 2, name: 'Gear Requests' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Back to Admin/ })).not.toBeInTheDocument();
   });
@@ -243,7 +244,12 @@ describe('EquipmentRequestsPage', () => {
   it('approves a request', async () => {
     const user = userEvent.setup();
     mockReviewEquipmentRequest.mockResolvedValue({});
-    renderWithRouter(<EquipmentRequestsPage />);
+    const reload = vi.fn().mockResolvedValue(undefined);
+    renderWithRouter(
+      <InsideQuartermaster reload={reload}>
+        <EquipmentRequestsPage />
+      </InsideQuartermaster>
+    );
     await waitFor(() => {
       expect(screen.getByText('Radio XTS 5000')).toBeInTheDocument();
     });
@@ -258,6 +264,8 @@ describe('EquipmentRequestsPage', () => {
       });
     });
     expect(mockToastSuccess).toHaveBeenCalledWith('Request approved');
+    // The header's figures count what this page just settled.
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
   });
 
   it('denies a request with notes', async () => {

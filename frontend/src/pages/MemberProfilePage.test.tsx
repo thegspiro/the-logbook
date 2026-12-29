@@ -85,6 +85,7 @@ const checkContactInfoEnabled = vi.fn();
 const reactivateMember = vi.fn();
 const anonymizeMember = vi.fn();
 const getServiceHistory = vi.fn();
+const replaceServicePeriods = vi.fn();
 const getSupervisor = vi.fn();
 const changeStatus = vi.fn();
 const toastSuccess = vi.fn();
@@ -149,6 +150,7 @@ vi.mock('../services/api', () => ({
     reactivateMember: (...args: unknown[]) => reactivateMember(...args) as unknown,
     anonymizeMember: (...args: unknown[]) => anonymizeMember(...args) as unknown,
     getServiceHistory: (...args: unknown[]) => getServiceHistory(...args) as unknown,
+    replaceServicePeriods: (...args: unknown[]) => replaceServicePeriods(...args) as unknown,
     getSupervisor: (...args: unknown[]) => getSupervisor(...args) as unknown,
     changeStatus: (...args: unknown[]) => changeStatus(...args) as unknown,
     getStatusChange: (...args: Parameters<typeof getStatusChange>) => getStatusChange(...args),
@@ -200,6 +202,8 @@ describe('MemberProfilePage assigned inventory', () => {
     getUserWithRoles.mockResolvedValue(targetUser);
     checkContactInfoEnabled.mockReset();
     checkContactInfoEnabled.mockResolvedValue({ enabled: true, show_email: true, show_phone: true, show_mobile: true });
+    getServiceHistory.mockReset();
+    getServiceHistory.mockResolvedValue(RETURNED_HISTORY);
     getEnabledModules.mockResolvedValue({ enabled_modules: ['inventory'] });
     getUserInventory.mockResolvedValue({
       permanent_assignments: [
@@ -734,9 +738,9 @@ describe('MemberProfilePage membership and privacy', () => {
     grantedPermissions = ['members.manage'];
     renderWithRouter(<MemberProfilePage />);
 
-    const chip = await screen.findByRole('button', { name: 'Change status, currently Active' });
-    expect(chip).toHaveTextContent('Status: Active');
-    expect(chip).toHaveTextContent('Change');
+    const button = await screen.findByRole('button', { name: 'Change status, currently Active' });
+    expect(button).toHaveTextContent('Change status');
+    expect(screen.getByText('Active', { selector: '.badge' })).toBeInTheDocument();
   });
 
   it('opens the status change as a named dialog that Escape closes', async () => {
@@ -787,6 +791,37 @@ describe('MemberProfilePage membership and privacy', () => {
       )
     );
     await waitFor(() => expect(getUserWithRoles.mock.calls.length).toBeGreaterThan(fetchesBefore));
+  });
+
+  it('does not follow a reactivation with the status change dialog', async () => {
+    grantedPermissions = ['members.manage'];
+    reactivateMember.mockReset();
+    reactivateMember.mockResolvedValue({ user_id: TARGET_ID, new_status: UserStatus.ACTIVE });
+    getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.ARCHIVED });
+    renderWithRouter(<MemberProfilePage />);
+
+    await userEvent.click((await screen.findAllByTitle('Reactivate member'))[0] ?? document.body);
+    await screen.findByRole('group', { name: /Earlier service/ });
+    getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.ACTIVE });
+    await userEvent.click(screen.getByRole('button', { name: 'Reactivate' }));
+
+    expect(await screen.findByRole('button', { name: 'Change status, currently Active' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('links a members-manager, and nobody else, to the admin edit page', async () => {
+    grantedPermissions = ['members.manage'];
+    const { unmount } = renderWithRouter(<MemberProfilePage />);
+    expect(await screen.findByRole('link', { name: 'Edit Member' })).toHaveAttribute(
+      'href',
+      `/members/admin/edit/${TARGET_ID}`
+    );
+    unmount();
+
+    grantedPermissions = [];
+    renderWithRouter(<MemberProfilePage />);
+    await screen.findByRole('heading', { name: 'Membership' });
+    expect(screen.queryByRole('link', { name: 'Edit Member' })).not.toBeInTheDocument();
   });
 
   describe('anonymizing a departed member', () => {
@@ -1317,6 +1352,13 @@ describe('MemberProfilePage edit and restricted-PII gates on a colleague', () =>
 
   // W10-4: with a photo on file the button reads "Change", and its name was
   // still "Upload photo" (WCAG 2.5.3, label in name).
+  it('keeps the initial readable under the photo button', async () => {
+    grantedPermissions = ['members.manage'];
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByRole('button', { name: 'Upload photo' })).toHaveTextContent(/^$/);
+  });
+
   it('names the photo button by what it says', async () => {
     grantedPermissions = ['members.manage'];
     getUserWithRoles.mockResolvedValue({ ...fullColleague, photo_url: '/photos/x.jpg' });
@@ -1841,13 +1883,15 @@ describe('MemberProfilePage election eligibility card', () => {
     expect(screen.queryByTestId('election-eligibility-card')).not.toBeInTheDocument();
   });
 
-  it('does not show it when the Elections module is off', async () => {
+  it('does not show either card when the Elections module is off', async () => {
+    grantedPermissions = ['elections.manage'];
     getEnabledModules.mockResolvedValue({ configured: true, enabled_modules: ['training'] });
     renderPage();
 
     await screen.findByRole('heading', { level: 1 });
     await waitFor(() => expect(getEnabledModules).toHaveBeenCalled());
     expect(screen.queryByTestId('election-eligibility-card')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('voting-eligibility-section')).not.toBeInTheDocument();
   });
 
   it('shows a secretary both cards on their own profile', async () => {
@@ -1867,6 +1911,25 @@ describe('MemberProfilePage election eligibility card', () => {
     const card = await screen.findByTestId('election-eligibility-card');
     const before = card.getAttribute('data-refresh-key');
     await userEvent.setup().click(screen.getByRole('button', { name: 'save an override' }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('election-eligibility-card').getAttribute('data-refresh-key')).not.toBe(before)
+    );
+  });
+
+  // Correcting the hire date can end or start a voting wait.
+  it("re-reads the member's card when their service history is saved", async () => {
+    grantedPermissions = ['elections.manage', 'members.manage'];
+    getServiceHistory.mockReset();
+    getServiceHistory.mockResolvedValue(RETURNED_HISTORY);
+    replaceServicePeriods.mockReset();
+    replaceServicePeriods.mockResolvedValue(RETURNED_HISTORY);
+    renderPage();
+
+    const before = (await screen.findByTestId('election-eligibility-card')).getAttribute('data-refresh-key');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Edit service history' }));
+    await user.click(screen.getByRole('button', { name: 'Save history' }));
 
     await waitFor(() =>
       expect(screen.getByTestId('election-eligibility-card').getAttribute('data-refresh-key')).not.toBe(before)
@@ -1928,5 +1991,79 @@ describe('MemberProfilePage event attendance requirements', () => {
 
     await screen.findByRole('heading', { name: 'Jane Doe' });
     expect(getMemberEventProgress).not.toHaveBeenCalled();
+  });
+});
+
+describe('MemberProfilePage member type', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    routeUserId = TARGET_ID;
+    grantedPermissions = [];
+    checkContactInfoEnabled.mockReset();
+    checkContactInfoEnabled.mockResolvedValue({ enabled: true, show_email: true, show_phone: true, show_mobile: true });
+    getEnabledModules.mockReset();
+    getEnabledModules.mockResolvedValue({ enabled_modules: [] });
+    getUserWithRoles.mockReset();
+    getTierNames.mockReset();
+    getTierNames.mockResolvedValue([{ id: 'administrative', name: 'Administrative Member' }]);
+  });
+
+  // Rank, class, status and a position each said "Administrative" on one page.
+  it('says a member is administrative once in the header and once on the Membership card', async () => {
+    getUserWithRoles.mockResolvedValue({
+      ...targetUser,
+      member_class: 'administrative',
+      member_status: 'regular',
+      roles: [
+        {
+          id: 'r1',
+          name: 'Administrative Member',
+          slug: 'administrative_member',
+          is_system: false,
+          mirrors_rank: false,
+        },
+        { id: 'r2', name: 'Secretary', slug: 'secretary', is_system: true, mirrors_rank: false },
+      ],
+    });
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByText('Secretary')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByText(/administrative/i)).toHaveLength(2));
+    expect(screen.getByText('Member type')).toBeInTheDocument();
+    expect(screen.queryByText('Rank')).not.toBeInTheDocument();
+  });
+
+  it('hides only the position named after a tier as the department renamed it', async () => {
+    getTierNames.mockResolvedValue([{ id: 'life', name: 'Lifetime Service' }]);
+    const position = (id: string, name: string) => ({ id, name, slug: id, is_system: false, mirrors_rank: false });
+    getUserWithRoles.mockResolvedValue({
+      ...targetUser,
+      member_class: 'administrative',
+      member_status: 'life',
+      roles: [position('r1', 'Lifetime Service'), position('r2', 'Life Member')],
+    });
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByText('Life Member')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Lifetime Service')).not.toBeInTheDocument());
+  });
+
+  it('keeps a committee that shares the name of the tier', async () => {
+    getTierNames.mockResolvedValue([{ id: 'life', name: 'Honor Guard' }]);
+    getUserWithRoles.mockResolvedValue({
+      ...targetUser,
+      member_class: 'administrative',
+      member_status: 'life',
+      roles: [
+        { id: 'r1', name: 'Honor Guard', slug: 'r1', kind: 'committee', is_system: false, mirrors_rank: false },
+        { id: 'r2', name: 'Secretary', slug: 'secretary', kind: 'office', is_system: false, mirrors_rank: false },
+      ],
+    });
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByText('Secretary')).toBeInTheDocument();
+    // Once the tier names have loaded, so the names do match.
+    expect(await screen.findAllByText('Administrative · Honor Guard member')).not.toHaveLength(0);
+    expect(screen.getByText('Honor Guard')).toBeInTheDocument();
   });
 });

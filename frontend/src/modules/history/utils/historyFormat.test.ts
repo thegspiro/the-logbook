@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, formatPartialDate, formatPeriod, sanitizeArchiveHtml } from './historyFormat';
+import { formatDuration, formatPartialDate, formatPeriod, sanitizeArchiveHtml, withArticle } from './historyFormat';
 
 describe('formatDuration', () => {
   it('reads as minutes and seconds, with hours from an hour up', () => {
@@ -62,5 +62,13 @@ describe('sanitizeArchiveHtml', () => {
     expect(clean).not.toContain('<img');
     expect(clean).not.toContain('onclick');
     expect(clean).not.toContain('javascript:');
+  });
+});
+
+describe('withArticle', () => {
+  it('says "an" before a vowel and "a" before anything else', () => {
+    expect(withArticle('event type')).toBe('an event type');
+    expect(withArticle('apparatus type')).toBe('an apparatus type');
+    expect(withArticle('station')).toBe('a station');
   });
 });

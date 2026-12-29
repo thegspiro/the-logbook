@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, CalendarClock, ClipboardX, Gauge, UserRoundPlus, Users } from 'lucide-react';
+import { AlertTriangle, CalendarClock, ClipboardX, UserRoundPlus } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
 import DashboardStatCard from './DashboardStatCard';
@@ -14,12 +14,10 @@ import { getErrorMessage } from '../../utils/errorHandling';
 
 const DEFAULT_FILTERS: SchedulingWidgetFilters = { horizon_days: 14 };
 const WIDGETS = [
-  ['today_staffing', 'Today’s Staffing', 'today_staffing', Users, 'tab=schedule'],
   ['future_coverage_gaps', 'Future Coverage Gaps', 'future_coverage_gaps', AlertTriangle, 'tab=open-shifts'],
   ['open_slots', 'Open Slots', 'open_slots', UserRoundPlus, 'tab=open-shifts'],
   ['pending_staffing_changes', 'Pending Changes', 'pending_staffing_changes', CalendarClock, 'tab=requests'],
-  ['incomplete_closeouts', 'Incomplete Closeouts', 'incomplete_closeouts', ClipboardX, 'tab=shift-reports'],
-  ['workload_balance', 'Workload Balance', 'workload_imbalance', Gauge, 'tab=shift-reports'],
+  ['incomplete_closeouts', 'Incomplete Closeouts', 'incomplete_closeouts', ClipboardX, ''],
 ] as const;
 
 const SchedulingWidgets: React.FC<{ timezone: string }> = ({ timezone }) => {
@@ -29,7 +27,7 @@ const SchedulingWidgets: React.FC<{ timezone: string }> = ({ timezone }) => {
   // these.
   const [platoonOptions, setPlatoonOptions] = useState<string[]>([]);
   const [summaries, setSummaries] = useState<Record<string, SchedulingWidgetSummary>>({});
-  const [editing, setEditing] = useState('today_staffing');
+  const [editing, setEditing] = useState('future_coverage_gaps');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -109,14 +107,18 @@ const SchedulingWidgets: React.FC<{ timezone: string }> = ({ timezone }) => {
 
   const enabled = Object.values(summaries)[0]?.scheduling_enabled ?? true;
   const widgetLink = (key: string, baseQuery: string) => {
+    // Shifts that already ended are on Shift Close-Out; the schedule's tabs
+    // start from today and list none of them.
+    if (key === 'incomplete_closeouts') return '/scheduling/admin/closeout';
     const params = new URLSearchParams(baseQuery);
     const filters = preferences.widgets[key] ?? DEFAULT_FILTERS;
     params.set('date', getTodayLocalDate(timezone));
-    // Today's staffing counts today alone whatever the saved window is.
-    params.set('horizon_days', key === 'today_staffing' ? '1' : String(filters.horizon_days));
+    params.set('horizon_days', String(filters.horizon_days));
     if (filters.platoon) params.set('platoon', filters.platoon);
     return `/scheduling?${params.toString()}`;
   };
+  const closeoutPlatoon = preferences.widgets.incomplete_closeouts?.platoon;
+  const closeoutScope = closeoutPlatoon ? `Platoon ${closeoutPlatoon}, all ended shifts` : 'All ended shifts';
   return (
     <section aria-labelledby="scheduling-widgets-heading">
       <div className="split-row mb-4 gap-3 sm:items-end">
@@ -124,9 +126,7 @@ const SchedulingWidgets: React.FC<{ timezone: string }> = ({ timezone }) => {
           <h3 id="scheduling-widgets-heading" className="text-theme-text-primary text-lg font-semibold">
             Scheduling Operations
           </h3>
-          <p className="text-theme-text-muted text-sm">
-            Department-wide staffing for today and the rolling window below.
-          </p>
+          <p className="text-theme-text-muted text-sm">Coverage and requests to settle in the window you choose.</p>
         </div>
         <div className="split-row-aside flex flex-wrap items-end gap-2">
           <label className="text-theme-text-secondary text-xs">
@@ -198,13 +198,17 @@ const SchedulingWidgets: React.FC<{ timezone: string }> = ({ timezone }) => {
                 value={summary?.[field] ?? 0}
                 icon={Icon}
                 iconColor="text-red-600 dark:text-red-400"
-                // Today's staffing counts today alone whatever the window is.
+                // Closeouts count every shift left open, however old.
                 description={
-                  key === 'today_staffing' ? 'Today' : `${preferences.widgets[key]?.horizon_days ?? 14}-day window`
+                  key === 'incomplete_closeouts'
+                    ? closeoutScope
+                    : `${preferences.widgets[key]?.horizon_days ?? 14}-day window`
                 }
                 loading={loading}
                 onClick={() => void navigate(widgetLink(key, query))}
-                ariaLabel={`${label}: ${summary?.[field] ?? 0}. View filtered schedule.`}
+                ariaLabel={`${label}: ${summary?.[field] ?? 0}. ${
+                  key === 'incomplete_closeouts' ? 'Open Shift Close-Out.' : 'View filtered schedule.'
+                }`}
               />
             );
           })}

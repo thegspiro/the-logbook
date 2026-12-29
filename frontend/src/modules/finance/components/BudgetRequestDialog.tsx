@@ -225,7 +225,7 @@ export const BudgetRequestDialog: React.FC<BudgetRequestDialogProps> = ({
       footer={
         <>
           <button type="submit" disabled={saving} className="btn-primary">
-            {saving ? 'Saving...' : 'Save draft'}
+            {saving ? 'Saving...' : draftable ? 'Save draft' : 'Save changes'}
           </button>
           <button type="button" onClick={requestClose} className="btn-secondary">
             Cancel
@@ -238,8 +238,9 @@ export const BudgetRequestDialog: React.FC<BudgetRequestDialogProps> = ({
           {lineLabel
             ? `What ${lineLabel} needs in ${fiscalYearName}. `
             : `A budget line that does not exist yet in ${fiscalYearName}. `}
-          It is saved as a draft; the Treasurer sees it once you submit it.
-          {draftable ? ' The amount and justification can wait until then; submitting needs both.' : ''}
+          {draftable
+            ? 'It is saved as a draft; the Treasurer sees it once you submit it. The amount and justification can wait until then; submitting needs both.'
+            : 'It stays submitted, and the Treasurer sees the change once you save it.'}
           {target.kind === 'line' && target.lastYearBudgeted != null
             ? ` This year's budget is ${formatCurrency(target.lastYearBudgeted)}.`
             : ''}

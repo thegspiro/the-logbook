@@ -40,7 +40,7 @@ const form = {
   organization_id: 'org-1',
   name: 'Station Tour Request',
   description: 'Bring a class, a scout troop or your family to see the station and the trucks.',
-  category: 'public_outreach',
+  category: 'operations',
   status: 'published',
   allow_multiple_submissions: true,
   require_authentication: true,

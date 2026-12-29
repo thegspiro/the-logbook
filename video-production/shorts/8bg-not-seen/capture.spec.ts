@@ -112,7 +112,7 @@ test('capture 8bg-not-seen', async ({ page }) => {
 
   await page.goto('/inventory/admin/not-seen');
   const days = page.locator('#not-seen-days');
-  await seen(page.getByText('8 item(s) not seen since', { exact: false })).waitFor();
+  await seen(page.getByText('8 items not seen since', { exact: false })).waitFor();
   await settle(page);
 
   await recordShots(page, '8bg-not-seen', async (shot) => {
@@ -132,7 +132,7 @@ test('capture 8bg-not-seen', async ({ page }) => {
       const category = page.locator('#not-seen-category');
       await centre(page, category);
       await category.selectOption({ label: 'SCBA' });
-      await seen(page.getByText('4 item(s) not seen since', { exact: false })).waitFor();
+      await seen(page.getByText('4 items not seen since', { exact: false })).waitFor();
       await page.waitForTimeout(1500);
       const download = seen(page.getByRole('button', { name: 'Download CSV' }));
       await centre(page, download);

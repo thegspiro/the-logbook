@@ -54,8 +54,8 @@ interface GrantsState {
    * accounts, saved through Finance), without the full-page loading state.
    */
   refreshApplication: (id: string) => Promise<void>;
-  fetchCampaigns: (params?: { status?: string; campaignType?: string; search?: string }) => Promise<void>;
-  fetchDonors: (params?: { donorType?: string; active?: boolean; search?: string }) => Promise<void>;
+  fetchCampaigns: (params?: { status?: string; campaignType?: string }) => Promise<void>;
+  fetchDonors: (params?: { donorType?: string; search?: string }) => Promise<void>;
   fetchDonations: (params?: {
     campaignId?: string;
     donorId?: string;

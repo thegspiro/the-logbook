@@ -21,14 +21,17 @@ vi.mock('../services/api', () => ({
 vi.mock('react-hot-toast', () => ({ default: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('@/services/api', () => ({ userService: { getUsers: () => Promise.resolve([]) } }));
 
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import GrantApplicationFormPage from './GrantApplicationFormPage';
 
 const renderEdit = () =>
   render(
     <MemoryRouter initialEntries={['/grants/applications/app-1/edit']}>
-      <Routes>
-        <Route path="/grants/applications/:id/edit" element={<GrantApplicationFormPage />} />
-      </Routes>
+      <ConfirmProvider>
+        <Routes>
+          <Route path="/grants/applications/:id/edit" element={<GrantApplicationFormPage />} />
+        </Routes>
+      </ConfirmProvider>
     </MemoryRouter>
   );
 

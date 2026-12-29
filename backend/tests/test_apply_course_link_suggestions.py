@@ -71,6 +71,10 @@ class TestCandidates:
         assert len(result) == 2
         assert {tier for _, tier in result} == {"fragment"}
 
+    def test_a_name_inside_another_word_is_not_the_course(self):
+        library = [_course("c-emr", "EMR"), _course("c-ics", "ICS")]
+        assert applier._candidates("Ethics and Emrys review", library) == []
+
     def test_no_match(self):
         assert applier._candidates("Hazmat Awareness", LIBRARY) == []
 
@@ -246,6 +250,18 @@ class TestApply:
         assert change["before"] == ["CPR / BLS"]
         assert change["after"] == ["c-cpr"]
         assert change["organization_id"] == "org-a"
+
+    async def test_an_unwritable_rollback_file_stops_before_the_commit(
+        self, monkeypatch, tmp_path
+    ):
+        monkeypatch.setattr(applier, "log_audit_event", AsyncMock())
+        db = _fake_db([ORG_A], LIBRARY, [_req("r1", "CPR", ["CPR / BLS"])])
+        plan = await applier._plan(db, None, False)
+
+        with pytest.raises(FileNotFoundError):
+            await applier._apply(db, plan, str(tmp_path / "missing" / "r.json"))
+
+        db.commit.assert_not_awaited()
 
 
 class TestRestore:

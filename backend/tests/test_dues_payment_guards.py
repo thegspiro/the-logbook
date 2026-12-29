@@ -42,6 +42,7 @@ def _dues(payments: list[DuesPayment] | None = None, **overrides) -> MemberDues:
         "id": str(uuid.uuid4()),
         "organization_id": ORG_ID,
         "dues_schedule_id": str(uuid.uuid4()),
+        "billing_period": "2027",
         "user_id": str(uuid.uuid4()),
         "amount_due": Decimal("100.00"),
         "amount_paid": Decimal("0.00"),
@@ -71,6 +72,8 @@ def _service_for(dues: MemberDues) -> FinanceService:
     result = MagicMock()
     result.scalar_one_or_none = MagicMock(return_value=dues)
     db.execute = AsyncMock(return_value=result)
+    # The ledger is read by its own locking query, not off the relationship.
+    db.scalars = AsyncMock(side_effect=lambda _stmt: list(dues.payments))
     db.flush = AsyncMock()
     db.refresh = AsyncMock()
     return FinanceService(db)

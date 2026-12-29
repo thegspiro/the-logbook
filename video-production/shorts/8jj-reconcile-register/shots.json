@@ -1,0 +1,45 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JJ",
+  "title": "Reconciling the Check Register with the Bank",
+  "callout": "Finance → Reports → Payments register",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "November's bank statement is in. To check it, open Finance, then Reports, and tap Payments register.",
+      "caption": "Finance → Reports → Payments register"
+    },
+    {
+      "id": "period",
+      "say": "It opens on this month so far. Set From and To to the statement period, here, all of November.",
+      "caption": "From Nov 1 · To Nov 30"
+    },
+    {
+      "id": "rows",
+      "say": "Every payment in the period is listed, oldest first, with its date, type, number, who was paid, its budget line and the amount.",
+      "caption": "Oldest first"
+    },
+    {
+      "id": "void",
+      "say": "Check 2101 was voided in November, so it shows twice: once on the day it was written, and again as a negative on the day it was voided.",
+      "speak": "Check twenty-one oh one was voided in November, so it shows twice: once on the day it was written, and again as a negative on the day it was voided.",
+      "caption": "Written, then voided: −$480.00"
+    },
+    {
+      "id": "total",
+      "say": "They cancel out, since the bank never paid it. The total, $1,206.40, matches the statement.",
+      "speak": "They cancel out, since the bank never paid it. The total, twelve hundred six dollars and forty cents, matches the statement.",
+      "caption": "Total $1,206.40 = bank statement"
+    },
+    {
+      "id": "limit",
+      "say": "A period can be up to 366 days. A longer one is refused, so run it in two parts.",
+      "speak": "A period can be up to three hundred sixty-six days. A longer one is refused, so run it in two parts.",
+      "caption": "At most 366 days"
+    }
+  ]
+}

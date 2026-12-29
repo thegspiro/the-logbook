@@ -260,7 +260,7 @@ test('capture 14-cohorts-03-changes', async ({ page }) => {
     await shot('moved', async () => {
       await tap(page, main.getByRole('button', { name: 'Move class' }));
       await expect.poll(() => state.rescheduled).toMatchObject({ scheduled_start: at('2027-10-23', 9) });
-      await page.getByText('Class moved — the calendar event moved with it').waitFor();
+      await page.getByText('Class moved. The calendar event moved with it').waitFor();
     });
     await shot('cancel', async () => {
       const drill = classRow('Company Drill Night');

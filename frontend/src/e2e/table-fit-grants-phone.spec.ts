@@ -76,6 +76,8 @@ const recentDonations = [0, 1, 2, 3].map((i) => ({
   updatedAt: CREATED,
 }));
 
+const campaigns = [{ id: 'campaign-1', name: 'Replacement Engine and Extrication Equipment Fund' }];
+
 const dashboard = {
   activeGrants: 4,
   pendingApplications: 2,
@@ -119,18 +121,22 @@ test.describe('Grant applications table fits its card', () => {
 });
 
 // The dashboard's recent donations: date, a long donor name, a six-digit
-// amount, a campaign link and the payment method.
+// amount, its campaign's name and the payment method.
 test.describe('Recent donations table fits its card', () => {
   for (const viewport of VIEWPORTS) {
     test(`/grants (Recent Donations) — ${viewport.name}`, async ({ page }) => {
       await signInToGrants(page, viewport);
       await page.route('**/api/v1/grants/dashboard**', (route) => void route.fulfill(json(dashboard)));
+      await page.route('**/api/v1/grants/campaigns?**', (route) => void route.fulfill(json(campaigns)));
       await page.goto('/grants');
 
       const table = page
         .getByRole('table')
         .filter({ has: page.getByRole('columnheader', { includeHidden: true, name: 'Method', exact: true }) });
-      await table.waitFor();
+      await table
+        .getByRole('link', { name: /^Replacement Engine/ })
+        .first()
+        .waitFor();
       await expectTableFitsItsCard(table, 'Recent donations table');
     });
   }

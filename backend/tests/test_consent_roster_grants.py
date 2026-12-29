@@ -29,7 +29,12 @@ ROSTER_ACCEPTS = {
 }
 
 # Seeded positions whose job touches publication or the photo archive.
-EXPECTED_HOLDERS = {"communications_officer", "historian", "public_outreach"}
+PUBLICATION_HOLDERS = {"communications_officer", "historian", "public_outreach"}
+
+# These two assign those positions, and an officer can only assign what they
+# hold (owner decision, 2026-12-23; migration 8e2d5c71a9f4 backfills them).
+# Both already reached the roster through members.manage.
+EXPECTED_HOLDERS = PUBLICATION_HOLDERS | {"fire_chief", "president"}
 
 # Named individually rather than derived: these are the positions the 2026-08-25
 # review found reaching the roster through users.view, and the point of the
@@ -55,7 +60,7 @@ def test_permission_is_registered():
     assert any(p.name == PERMISSION for p in ALL_PERMISSIONS)
 
 
-def test_exactly_the_publication_positions_are_seeded_with_it():
+def test_exactly_these_positions_are_seeded_with_it():
     holders = {
         slug
         for slug, position in DEFAULT_POSITIONS.items()
@@ -99,16 +104,16 @@ def _load_migration():
     return migration
 
 
-def test_migration_backfills_every_position_the_registry_seeds():
+def test_migration_backfills_every_publication_position():
     """A registry grant reaches only *new* departments (CLAUDE.md pitfall 23).
 
-    The backfill migration has to cover the same slugs, or the Historian on
+    The backfill migration has to cover those slugs, or the Historian on
     every existing installation silently never gets the page.
     """
     migration = _load_migration()
 
     assert migration._PERMISSION == PERMISSION
-    assert set(migration._PRIOR_DEFAULTS) == EXPECTED_HOLDERS
+    assert set(migration._PRIOR_DEFAULTS) == PUBLICATION_HOLDERS
 
 
 def test_migration_snapshot_matches_the_registry_it_was_written_against():

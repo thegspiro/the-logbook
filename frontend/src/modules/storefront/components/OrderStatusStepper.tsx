@@ -74,6 +74,13 @@ const SETTLED_LABEL: Record<string, string> = {
   [StorePaymentStatus.REFUNDED]: 'Refunded',
 };
 
+/** The last stop also covers a fulfilled order, which is no longer waiting. */
+const readyLabel = (order: Pick<StoreOrder, 'status' | 'fulfillmentMethod'>): string => {
+  const shipping = order.fulfillmentMethod === StoreFulfillmentMethod.SHIP;
+  if (order.status === StoreOrderStatus.FULFILLED) return shipping ? 'Shipped' : 'Picked up';
+  return shipping ? 'Ready to ship' : 'Ready for pickup';
+};
+
 export const OrderStatusStepper: React.FC<{ order: StoreOrder }> = ({ order }) => {
   if (order.status === StoreOrderStatus.CANCELLED) {
     return (
@@ -120,8 +127,8 @@ export const OrderStatusStepper: React.FC<{ order: StoreOrder }> = ({ order }) =
         const label =
           step.key === 'payment' && state === 'complete'
             ? (SETTLED_LABEL[order.paymentStatus] ?? 'Settled')
-            : step.key === 'ready' && order.fulfillmentMethod === StoreFulfillmentMethod.SHIP
-              ? 'Ready to ship'
+            : step.key === 'ready'
+              ? readyLabel(order)
               : step.label;
         return (
           <React.Fragment key={step.key}>

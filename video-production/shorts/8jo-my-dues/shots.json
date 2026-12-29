@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JO",
+  "title": "Checking Your Own Dues",
+  "callout": "Finance → My Dues",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Want to see what you owe the department? Open the menu, then Finance. Every member has My Dues, with no finance access needed.",
+      "caption": "Every member has My Dues"
+    },
+    {
+      "id": "open",
+      "say": "It lists each schedule you are charged for, and the total you still owe.",
+      "caption": "Total still owed"
+    },
+    {
+      "id": "due",
+      "say": "Each card has the due date, the amount, what you have paid and what is still owed. This one is overdue. A five dollar late fee is added if it is still unpaid after the date shown.",
+      "caption": "A late fee is coming"
+    },
+    {
+      "id": "fee",
+      "say": "Here a fifteen dollar late fee was already added, and the amount includes it. It is partly paid, and your payment is listed underneath.",
+      "caption": "Late fee included"
+    },
+    {
+      "id": "paid",
+      "say": "Last year's record says Paid, and both payments are listed.",
+      "caption": "Payments under each"
+    },
+    {
+      "id": "treasurer",
+      "say": "The Treasurer records payments, so one you have just made may take a little while to appear.",
+      "caption": "The Treasurer records payments"
+    }
+  ]
+}

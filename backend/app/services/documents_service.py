@@ -10,7 +10,7 @@ and HTTPException-style error handling rather than tuple returns).
 """
 
 from datetime import datetime, timezone
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Set, Tuple
 from uuid import UUID
 
 from loguru import logger
@@ -71,6 +71,7 @@ from app.services.pending_file_deletions import (
 )
 from app.services.suspension_policy import SUSPENDED_FOLDER_PERMISSIONS, is_suspended
 from app.utils.document_locks import read_referencing_rows_nowait
+from app.utils.held_positions import held_position_ids, rank_position_ids
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
 from app.utils.org_scoping import assert_in_org
@@ -228,15 +229,17 @@ def member_folder_name(user: User) -> str:
     return f"{user.last_name}, {user.first_name}"
 
 
-def _get_user_position_ids(user: User) -> Set[str]:
+def _get_user_position_ids(user: User, rank_positions: Mapping[str, str]) -> Set[str]:
     """The ids of a user's positions, which a folder's allowed_roles holds.
+
+    A rank counts as its position: the folder form offers both.
 
     None while suspended: a folder restricted to a position is that position's
     authority, which a suspension pauses along with its permissions.
     """
     if is_suspended(user):
         return set()
-    return {str(role.id) for role in user.roles}
+    return held_position_ids(user, rank_positions)
 
 
 def _is_full_admin(user_permissions: Set[str]) -> bool:
@@ -422,6 +425,17 @@ class DocumentsService:
 
     def __init__(self, db: AsyncSession):
         self.db = db
+        self._rank_positions: Dict[str, Dict[str, str]] = {}
+
+    async def _rank_positions_for(self, folder: DocumentFolder) -> Mapping[str, str]:
+        """Each rank's own position in the folder's department, read once, and
+        only for a folder that is limited to positions."""
+        if not folder.allowed_roles:
+            return {}
+        org_id = str(folder.organization_id)
+        if org_id not in self._rank_positions:
+            self._rank_positions[org_id] = await rank_position_ids(self.db, org_id)
+        return self._rank_positions[org_id]
 
     # ============================================
     # Folder Management
@@ -626,9 +640,16 @@ class DocumentsService:
 
     @staticmethod
     def _folder_admits_user(
-        folder: DocumentFolder, user: User, *, require_write: bool = False
+        folder: DocumentFolder,
+        user: User,
+        *,
+        require_write: bool = False,
+        rank_positions: Optional[Mapping[str, str]] = None,
     ) -> bool:
         """Apply one folder's restrictions, without considering its parent.
+
+        ``rank_positions`` is :meth:`_rank_positions_for` the folder. Without
+        it a member's rank is not counted as a position, which only refuses.
 
         A full administrator (``*``) passes every folder; nothing else is an
         override. ``required_permissions`` carries a module's rights — a
@@ -681,7 +702,10 @@ class DocumentsService:
             ) == str(user.id)
 
         if folder.allowed_roles:
-            return bool(_get_user_position_ids(user) & set(folder.allowed_roles))
+            return bool(
+                _get_user_position_ids(user, rank_positions or {})
+                & set(folder.allowed_roles)
+            )
 
         return True
 
@@ -723,7 +747,12 @@ class DocumentsService:
 
             if str(current.organization_id) != expected_org:
                 return False
-            if not self._folder_admits_user(current, user, require_write=require_write):
+            if not self._folder_admits_user(
+                current,
+                user,
+                require_write=require_write,
+                rank_positions=await self._rank_positions_for(current),
+            ):
                 return False
 
             parent_id = current.parent_id
@@ -790,7 +819,9 @@ class DocumentsService:
         blocked = {
             str(folder.id)
             for folder in result.scalars().all()
-            if not self._folder_admits_user(folder, user)
+            if not self._folder_admits_user(
+                folder, user, rank_positions=await self._rank_positions_for(folder)
+            )
         }
         return await reachable_folder_ids(self.db, str(organization_id), blocked)
 
@@ -1503,7 +1534,10 @@ class DocumentsService:
                 # top-level caller (the documents.py endpoint) is guarded
                 # against, one level down the tree.
                 if current_user is not None and not self._folder_admits_user(
-                    child, current_user, require_write=True
+                    child,
+                    current_user,
+                    require_write=True,
+                    rank_positions=await self._rank_positions_for(child),
                 ):
                     raise ValueError(
                         "Folder subtree contains a folder this caller cannot "

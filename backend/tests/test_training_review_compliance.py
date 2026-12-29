@@ -26,6 +26,7 @@ from app.services import email_templates_monthly_training as tpl
 from app.services.cert_alert_service import CertAlertService, run_daily_cert_alerts
 from app.services.monthly_training_report import MemberMonth, MonthlyReport
 from app.services.training_compliance import MemberCompliance, RequirementEvaluation
+from app.utils.csv_export import UTF8_BOM
 
 AS_OF = date(2026, 11, 30)
 
@@ -129,6 +130,8 @@ def alert_run(monkeypatch):
             alert_60_sent_at=None,
             alert_30_sent_at=None,
             alert_7_sent_at=None,
+            expiry_alert_in_app_tier=None,
+            expiry_alert_email_attempts=0,
             escalation_sent_at=None,
             escalation_in_app_sent_at=None,
             escalation_email_attempts=0,
@@ -312,7 +315,7 @@ class TestAnnualReport:
             current_user=SimpleNamespace(organization_id="org-1"),
         )
         chunks = [chunk async for chunk in response.body_iterator]
-        rows = list(csv.DictReader(io.StringIO("".join(chunks))))
+        rows = list(csv.DictReader(io.StringIO("".join(chunks).removeprefix(UTF8_BOM))))
 
         assert [(r["Name"], r["Status"], r["Former Member"]) for r in rows] == [
             ("A", "At risk", "No"),
@@ -478,6 +481,8 @@ class TestRemindersFollowACorrectedExpiry:
             escalation_sent_at=sent,
             escalation_in_app_sent_at=sent,
             escalation_email_attempts=4,
+            expiry_alert_in_app_tier=7,
+            expiry_alert_email_attempts=2,
         )
         db_session.add(record)
         await db_session.flush()
@@ -501,6 +506,8 @@ class TestRemindersFollowACorrectedExpiry:
             record.escalation_sent_at,
             record.escalation_in_app_sent_at,
             record.escalation_email_attempts or None,
+            record.expiry_alert_in_app_tier,
+            record.expiry_alert_email_attempts or None,
         ]
 
     async def test_a_new_date_starts_the_reminders_again(self, db_session, monkeypatch):
@@ -508,7 +515,7 @@ class TestRemindersFollowACorrectedExpiry:
             db_session, monkeypatch, expiration_date=date(2028, 1, 1)
         )
 
-        assert stamps == [None] * 7
+        assert stamps == [None] * 9
 
     async def test_the_same_date_leaves_them_sent(self, db_session, monkeypatch):
         stamps = await self._correct(

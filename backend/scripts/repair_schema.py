@@ -3,8 +3,8 @@
 Deployments do not rely on the Alembic chain alone. Application startup runs
 ``Base.metadata.create_all(checkfirst=True)`` followed by a missing-column
 repair, and that is how model-only tables and later-added model columns
-actually materialize in a running installation. 37 tables exist in the models
-with no migration that creates them (``integrations``,
+actually materialize in a running installation. Dozens of tables exist in the
+models with no migration that creates them (``integrations``,
 ``approval_step_records``, ``positions``, ``skill_templates``, ...).
 
 CI has to mirror that or it tests a database production never has. When the

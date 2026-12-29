@@ -178,7 +178,8 @@ links to the **Medical Supply Categories** page it names.
 ### Naming
 
 The gear side is **Inventory** in navigation, with **Inventory Administration** as its
-administration hub; the screens under it keep the gear vocabulary a
+administration hub and, since 2026-12-27, **Quartermaster** for handing gear out and
+taking it back; these screens keep the gear vocabulary a
 quartermaster uses — **My Issued Gear**, **Gear Requests**, **Gear Kits**.
 
 The module was briefly called "Gear & Uniforms" outright, when gear and
@@ -378,13 +379,15 @@ event), and the maintenance form no longer offers it.
 A medical supply's ready stock is **shelf plus trucks**
 (`InventoryService.stock_breakdown`): in-date deployed lots, else the last count,
 else the position's target (tallied as uncounted). The low-stock list, the Low
-stock tile, the daily alert email and automatic reorder read that one figure;
+stock tile, the low-stock email and automatic reorder read that one figure;
 gear keeps judging the shelf alone. Auto-reorder is also checked after a daily
 check, a "report used" and a recount. The list's On hand shows "+N on trucks" and
 takes Low from the server (`is_low_stock`).
 
 - **Expiring**: `GET /medical-supplies/expiring-stock` lists truck stock beside
-  shelf lots; `/lots/expiring` is unchanged. The summary adds
+  shelf lots; `/lots/expiring` is unchanged. A position counted to 0
+  (`quantity_on_truck == 0`) is left out _(2026-12-26)_, because counting it empty
+  leaves its date behind; one never counted stays listed. The summary adds
   `expiring_soon_on_apparatus` and `expired_on_apparatus` and keeps its existing
   fields. Next expiry takes the soonest of the shelf and the trucks and reports
   `next_expiration_location` and `next_expiration_where`; a tie goes to the shelf.
@@ -542,7 +545,7 @@ for someone to act on a report:
 Inside the swap it would take the item lock after the lot lock — the reverse of
 `add_lot` — and risk InnoDB aborting a crew's swap as a deadlock victim; and a
 rollback in the request's session would expire the endpoint's loaded objects. A
-failure there is logged and never fails the swap; the daily low-stock alert
+failure there is logged and never fails the swap; the next low-stock alert
 still covers the item.
 
 Recipients are grouped by the domains they may actually see:

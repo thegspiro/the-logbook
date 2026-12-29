@@ -1,7 +1,7 @@
 {
   "registry_name": "NREMT \u2014 Paramedic",
   "registry_description": "National Registry \u2014 Paramedic recertification (NCCR model)",
-  "last_updated": "2026-04-11",
+  "last_updated": "2026-12-23",
   "source_url": "https://www.nremt.org/recertification",
   "source": "national",
   "nccr_topic_areas": [
@@ -38,12 +38,12 @@
   ],
   "requirements": [
     {
-      "name": "NRP National Component",
-      "description": "Paramedic national component \u2014 NCCR topic area minimums",
+      "name": "NREMT Paramedic Recertification",
+      "description": "Paramedic: 60 hours of continuing education per two-year cycle, at least 30 of them national component hours across the five topic areas",
       "registry_code": "NRP",
       "requirement_type": "hours",
       "training_type": "continuing_education",
-      "required_hours": 100.0,
+      "required_hours": 60.0,
       "national_component_hours": 30.0,
       "frequency": "biannual",
       "applies_to_all": false,

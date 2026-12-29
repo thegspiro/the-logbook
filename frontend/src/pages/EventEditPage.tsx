@@ -34,6 +34,7 @@ import { onlyChangedSeriesFields } from '../utils/eventSeriesChanges';
 import { formatDateCustom, toLocalISODate } from '../utils/dateFormatting';
 import { useTimezone } from '../hooks/useTimezone';
 import { useAuthStore } from '../stores/authStore';
+import { countOf } from '@/utils/countOf';
 
 /** The most rows the events list returns at once (its server-side cap). */
 const FINALIZED_LOOKUP_LIMIT = 500;
@@ -178,7 +179,7 @@ export const EventEditPage: React.FC = () => {
         // here goes: see onlyChangedSeriesFields.
         const changed = event ? onlyChangedSeriesFields(payload, event) : payload;
         const result = await eventService.updateFutureEvents(eventId, changed);
-        toast.success(`Updated ${result.updated_count} event(s) in the series`);
+        toast.success(`Updated ${countOf(result.updated_count, 'event')} in the series`);
       } else {
         await eventService.updateEvent(eventId, payload);
         toast.success('Event updated');
@@ -305,6 +306,7 @@ export const EventEditPage: React.FC = () => {
     is_restricted: event.is_restricted ?? false,
     attendance_mode: event.attendance_mode ?? 'in_person',
     virtual_meeting_url: event.virtual_meeting_url ?? '',
+    minutes_publish_target: event.minutes_publish_target ?? 'none',
     audience_position_ids: event.audience_position_ids ?? [],
     audience_added_member_ids: event.audience_added_member_ids ?? [],
     audience_removed_member_ids: event.audience_removed_member_ids ?? [],

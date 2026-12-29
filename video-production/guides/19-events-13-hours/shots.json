@@ -1,0 +1,56 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/19-event-manager-guide.md — EPISODE 13",
+  "series": "Event Manager Guide",
+  "chapter": "Episode 13",
+  "title": "Decide Where the Hours Go",
+  "callout": "No mapping, no hours",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "question",
+      "section": "The question you'll get",
+      "say": "Sooner or later a member asks, I was at the banquet for four hours, so where are my hours? The answer is in one setting, and it's worth ten minutes to get right."
+    },
+    {
+      "id": "cards",
+      "section": "Match events to hours",
+      "say": "Open Events Administration, then Settings, then Hour Tracking. Each card says, when somebody attends this kind of event, their hours go here. A new department starts with four: public education, fundraisers, business meetings, and recruitment."
+    },
+    {
+      "id": "missing",
+      "say": "Look for what's missing. Social events and ceremonies aren't on that list. If an event type has no mapping, people can still check in, but they don't get any hours. That might be what you want. Just make sure you decided it."
+    },
+    {
+      "id": "permission",
+      "section": "Add one",
+      "say": "You can see this page, but changing it takes a second permission, for managing admin hours. If Add gives you an error, that's why. In a new department, only the IT manager has it. So decide what you want, then ask them to add it, or to give you the permission."
+    },
+    {
+      "id": "add",
+      "say": "Adding one is quick. Pick the event type, pick the hours category, and choose Add. To split the time between two categories, change the percentage, and add both."
+    },
+    {
+      "id": "category",
+      "section": "Your own categories",
+      "say": "If you need something more specific, like honor guard details, make your own under Categories, then have that mapped too."
+    },
+    {
+      "id": "category-map",
+      "say": "When an event has your category, and the category has a mapping, that's the one that counts."
+    },
+    {
+      "id": "training",
+      "section": "Training is different",
+      "say": "Training events aren't on this page at all. Their hours go on the member's training record. So if it was a class, call it Training when you create it. That's why the type mattered back at the beginning."
+    }
+  ]
+}

@@ -46,11 +46,6 @@ _DECLARATION_ONLY = {
 # way. Anything NOT in here that loses its reader fails the test; anything in
 # here that GAINS one also fails, so the list cannot quietly rot.
 _KNOWN_UNWIRED = {
-    # Sent by `f"on_{new_status.value}"` in update_event_request_status, so the
-    # literal never appears in the source. tests/test_event_request_pipeline_
-    # review.py::test_every_trigger_the_code_sends_is_configurable proves it
-    # is genuinely reachable.
-    "request_pipeline.email_triggers.on_in_progress": "sent via f-string",
     # Writable through EventSettingsUpdate and consulted by nothing. Reported
     # 2026-08-25; left as-is deliberately rather than widening that change.
     # Fixing means either wiring them or removing them from the update schema.

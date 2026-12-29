@@ -181,7 +181,10 @@ test('capture 15-skills-03-validate', async ({ page }) => {
       await page.keyboard.type(VOID_REASON, { delay: 25 });
     });
     await shot('hidden', async () => {
-      await centre(page, page.getByRole('dialog').getByText(/Kara Smithers is not shown this reason/));
+      await centre(
+        page,
+        page.getByRole('dialog').getByText(/Kara Smithers is told the test was voided, but is not shown this reason/)
+      );
     });
     await shot('kept', async () => {
       const dialog = page.getByRole('dialog', { name: 'Void test result' });

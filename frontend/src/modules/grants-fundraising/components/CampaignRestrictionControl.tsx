@@ -17,6 +17,9 @@ import { getErrorMessage } from '@/utils/errorHandling';
 import { fundraisingService } from '../services/api';
 import type { FundraisingCampaign } from '../types';
 
+/** `CampaignUpdate.restriction_purpose` in schemas/grant.py. */
+const MAX_PURPOSE = 2000;
+
 interface CampaignRestrictionControlProps {
   campaign: FundraisingCampaign;
   canManage: boolean;
@@ -31,6 +34,7 @@ export const CampaignRestrictionControl: React.FC<CampaignRestrictionControlProp
   const { confirm } = useConfirm();
   const [asking, setAsking] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [purposeError, setPurposeError] = useState<string | null>(null);
 
   const save = async (data: Partial<FundraisingCampaign>, done: string) => {
     setSaving(true);
@@ -83,10 +87,19 @@ export const CampaignRestrictionControl: React.FC<CampaignRestrictionControlProp
       )}
       <PromptDialog
         isOpen={asking}
-        onClose={() => setAsking(false)}
-        onSubmit={(purpose) =>
-          void save({ isRestricted: true, restrictionPurpose: purpose }, 'Campaign is now a restricted fund')
-        }
+        onClose={() => {
+          setAsking(false);
+          setPurposeError(null);
+        }}
+        onSubmit={(purpose) => {
+          if (purpose.length > MAX_PURPOSE) {
+            setPurposeError(`Keep it to ${MAX_PURPOSE} characters; this is ${purpose.length}.`);
+            return;
+          }
+          setPurposeError(null);
+          void save({ isRestricted: true, restrictionPurpose: purpose }, 'Campaign is now a restricted fund');
+        }}
+        error={purposeError}
         title={`Make ${campaign.name} a restricted fund`}
         message="Donations to it can then be spent only on what the donors gave for. Finance requests can be charged to it, and its balance shows on the Restricted funds report."
         label="What the donors gave for"

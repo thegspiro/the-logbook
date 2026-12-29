@@ -14,7 +14,7 @@ const tabs: AdminHubCardTab<Id>[] = [
 
 const onTabChange = vi.fn();
 
-const renderTabs = (activeTab: Id = 'overview', panelsAlwaysRendered = false, showActiveDescription = true) =>
+const renderTabs = (activeTab: Id = 'overview') =>
   render(
     <AdminHubCardTabs<Id>
       tabs={tabs}
@@ -22,8 +22,6 @@ const renderTabs = (activeTab: Id = 'overview', panelsAlwaysRendered = false, sh
       onTabChange={onTabChange}
       label="Store sections"
       idPrefix="store"
-      panelsAlwaysRendered={panelsAlwaysRendered}
-      showActiveDescription={showActiveDescription}
     />
   );
 
@@ -66,14 +64,10 @@ describe('AdminHubCardTabs', () => {
     expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('tabindex', '-1');
   });
 
-  it('points only the selected card at a panel unless every panel is rendered', () => {
-    const { unmount } = renderTabs('payments');
+  it('points only the selected tab at a panel, the only one in the document', () => {
+    renderTabs('payments');
     expect(screen.getByRole('tab', { name: 'Payments' })).toHaveAttribute('aria-controls', 'store-panel-payments');
     expect(screen.getByRole('tab', { name: 'Overview' })).not.toHaveAttribute('aria-controls');
-    unmount();
-
-    renderTabs('payments', true);
-    expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-controls', 'store-panel-overview');
   });
 
   it('selects a card on click', async () => {
@@ -102,38 +96,37 @@ describe('AdminHubCardTabs', () => {
     expect(onTabChange).toHaveBeenLastCalledWith('settings');
   });
 
-  // On a phone the cards are chips with no room for their line, so the
-  // selected one is spelled out under the row instead.
-  it('spells out the selected section under the row', () => {
-    renderTabs('payments');
-
-    expect(screen.getByText(/Payments to match/, { selector: 'p' })).toHaveTextContent('Payments — Payments to match');
-  });
-
-  it('leaves the line out for a caller that already says where the user is', () => {
-    renderTabs('payments', false, false);
-
-    expect(screen.queryByText(/Payments to match/, { selector: 'p' })).not.toBeInTheDocument();
-  });
-
-  it('sizes six cards like the seven-card hubs, four to a row', () => {
-    const six = Array.from({ length: 6 }, (_, i) => ({
-      id: `area${i}`,
-      label: `Area ${i}`,
-      description: 'An area',
-      icon: Settings,
-    }));
+  // A total is not work waiting: "12 need attention" over the rejected
+  // applications would send an officer to do something about them.
+  it('says what a plain total counts, without the red', () => {
     render(
       <AdminHubCardTabs<string>
-        tabs={six}
-        activeTab="area0"
+        tabs={[
+          {
+            id: 'rejected',
+            label: 'Rejected',
+            description: 'Turned down',
+            icon: Settings,
+            count: 12,
+            countLabel: 'applications',
+          },
+        ]}
+        activeTab="rejected"
         onTabChange={onTabChange}
-        label="Six areas"
-        idPrefix="six"
+        label="Applicants"
+        idPrefix="applicants"
       />
     );
 
-    expect(screen.getByRole('tablist', { name: 'Six areas' })).toHaveClass('@3xl:grid-cols-4', '@5xl:grid-cols-6');
+    expect(screen.getByRole('tab', { name: 'Rejected' })).toHaveAccessibleDescription('Turned down. 12 applications');
+    expect(screen.getByText('12')).not.toHaveClass('bg-red-800');
+  });
+
+  // Every section is on screen at once on a computer; only a phone scrolls.
+  it('wraps the row from sm up', () => {
+    renderTabs();
+
+    expect(screen.getByRole('tablist', { name: 'Store sections' })).toHaveClass('sm:flex-wrap', 'sm:overflow-visible');
   });
 
   it('declares the row an intentional scroll region', () => {

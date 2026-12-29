@@ -16,7 +16,10 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
+from fastapi.exceptions import RequestValidationError
+from sqlalchemy import event, select
 
+from app.models.audit import AuditLog
 from app.models.user import MemberServicePeriod, Organization, User, UserStatus
 from app.schemas.member_service import (
     RejoinServiceOptions,
@@ -25,8 +28,10 @@ from app.schemas.member_service import (
 )
 from app.schemas.organization import RejoinServiceCredit
 from app.services.member_service_history_service import (
+    STALE_HISTORY_MESSAGE,
     MemberServiceHistoryService,
     effective_separation_at,
+    history_revision,
     is_separated,
     resolve_rejoin_credit,
     summarize,
@@ -373,6 +378,7 @@ async def _user(db, org, *, hire_date=None, status=UserStatus.ACTIVE, **kw):
         status=status,
         hire_date=hire_date,
         status_changed_at=kw.get("status_changed_at"),
+        **{k: kw[k] for k in ("member_class", "member_status") if k in kw},
     )
     db.add(user)
     await db.flush()
@@ -549,6 +555,90 @@ class TestLifecycleHooks:
         assert summary.credited_years == 2
         assert summary.prior_days == (date(2020, 9, 24) - date(2015, 9, 24)).days + 1
 
+    @pytest.mark.parametrize(
+        ("standing", "credit", "returning_as", "expected"),
+        [
+            ("life", "restart", UserStatus.ACTIVE, "regular"),
+            ("life", "restart", UserStatus.PROBATIONARY, "probationary"),
+            ("life", "continue", UserStatus.ACTIVE, "life"),
+            # A department's own tier that counts as Life is Life here too.
+            ("golden", "restart", UserStatus.ACTIVE, "regular"),
+            ("senior", "restart", UserStatus.ACTIVE, "senior"),
+        ],
+    )
+    async def test_restarting_at_zero_removes_life(
+        self, db_session, standing, credit, returning_as, expected
+    ):
+        org = await _org(
+            db_session,
+            {
+                "membership_tiers": {
+                    "tiers": [
+                        {"id": "senior", "name": "Senior", "ranks_as": "regular"},
+                        {"id": "golden", "name": "Golden", "ranks_as": "life"},
+                    ]
+                }
+            },
+        )
+        member = await _user(
+            db_session,
+            org,
+            hire_date=date(1995, 9, 24),
+            status=UserStatus.DROPPED_VOLUNTARY,
+            status_changed_at=datetime(2020, 9, 24, tzinfo=timezone.utc),
+            member_class="administrative",
+            member_status=standing,
+        )
+
+        await MemberServiceHistoryService(db_session).record_rejoin(
+            member,
+            date(2024, 9, 24),
+            RejoinServiceCredit(credit),
+            None,
+            today=TODAY,
+            returning_as=returning_as,
+        )
+        member.status = returning_as
+        await db_session.flush()
+
+        await db_session.refresh(member)
+        assert member.member_status == expected
+        assert member.member_class == "administrative"
+        # The flush must not turn a probationary return into an active one.
+        assert member.status == returning_as
+
+    async def test_restarting_does_not_guess_an_unset_class(self, db_session):
+        org = await _org(
+            db_session,
+            {
+                "membership_tiers": {
+                    "tiers": [{"id": "golden", "name": "Golden", "ranks_as": "life"}]
+                }
+            },
+        )
+        member = await _user(
+            db_session,
+            org,
+            hire_date=date(1995, 9, 24),
+            status=UserStatus.RETIRED,
+            status_changed_at=datetime(2020, 9, 24, tzinfo=timezone.utc),
+        )
+        await db_session.execute(
+            User.__table__.update()
+            .where(User.id == member.id)
+            .values(member_class=None, member_status="golden", membership_type="golden")
+        )
+        await db_session.refresh(member)
+
+        with pytest.raises(ValueError, match="member class has not been set"):
+            await MemberServiceHistoryService(db_session).record_rejoin(
+                member,
+                date(2024, 9, 24),
+                RejoinServiceCredit.RESTART,
+                None,
+                today=TODAY,
+            )
+
     async def test_rejoin_uses_the_department_default(self, db_session):
         org = await _org(
             db_session, {"membership_tiers": {"rejoin_service_credit": "restart"}}
@@ -598,6 +688,19 @@ class TestLifecycleHooks:
                 previous_service_end=previous_end,
                 today=TODAY,
             )
+
+    async def test_a_rejoin_with_nothing_on_file_sets_the_hire_date(self, db_session):
+        org = await _org(db_session)
+        member = await _user(db_session, org, hire_date=None, status=UserStatus.RETIRED)
+
+        await MemberServiceHistoryService(db_session).record_rejoin(
+            member, date(2024, 9, 24), RejoinServiceCredit.CONTINUE, None, today=TODAY
+        )
+        await db_session.flush()
+
+        assert member.hire_date == date(2024, 9, 24)
+        [stint] = await _stints(db_session, member)
+        assert (stint.start_date, stint.end_date) == (None, None)
 
     async def test_rejoin_refuses_while_a_stint_is_still_open(self, db_session):
         org = await _org(db_session)
@@ -690,11 +793,58 @@ class TestReplacePeriods:
         await db_session.flush()
 
         [stint] = await _stints(db_session, member)
+        # The one stint left is the first, so its start is the hire date.
         assert (stint.id, stint.start_date, stint.notes) == (
             keep.id,
-            date(2017, 6, 1),
+            None,
             "Corrected",
         )
+        assert member.hire_date == date(2017, 6, 1)
+
+    async def test_earlier_service_moves_the_hire_date_back(self, db_session):
+        # The stint that began on the old hire date keeps that date rather
+        # than following the hire date to the new first stint.
+        org = await _org(db_session)
+        member = await _user(db_session, org, hire_date=date(2010, 1, 1))
+
+        await MemberServiceHistoryService(db_session).replace_periods(
+            member,
+            [
+                {"start_date": None, "end_date": None},
+                {"start_date": date(1998, 5, 1), "end_date": date(2004, 5, 1)},
+            ],
+            None,
+            today=TODAY,
+        )
+        await db_session.flush()
+
+        assert member.hire_date == date(1998, 5, 1)
+        assert [
+            (s.start_date, s.end_date) for s in await _stints(db_session, member)
+        ] == [(None, date(2004, 5, 1)), (date(2010, 1, 1), None)]
+
+    async def test_a_first_stint_sets_a_missing_hire_date(self, db_session):
+        org = await _org(db_session)
+        member = await _user(db_session, org, hire_date=None)
+
+        await MemberServiceHistoryService(db_session).replace_periods(
+            member, [{"start_date": date(2012, 3, 4)}], None, today=TODAY
+        )
+        await db_session.flush()
+
+        assert member.hire_date == date(2012, 3, 4)
+        [stint] = await _stints(db_session, member)
+        assert stint.start_date is None
+
+    async def test_an_empty_list_keeps_the_hire_date(self, db_session):
+        org = await _org(db_session)
+        member = await _user(db_session, org, hire_date=date(2010, 1, 1))
+
+        await MemberServiceHistoryService(db_session).replace_periods(
+            member, [], None, today=TODAY
+        )
+
+        assert member.hire_date == date(2010, 1, 1)
 
     async def test_an_invalid_list_changes_nothing(self, db_session):
         org = await _org(db_session)
@@ -728,6 +878,78 @@ class TestReplacePeriods:
             await MemberServiceHistoryService(db_session).replace_periods(
                 member, [{"id": theirs.id, "start_date": date(2013, 1, 1)}], None
             )
+
+    async def test_a_list_loaded_before_earlier_service_was_added_is_refused(
+        self, db_session
+    ):
+        """The stint it calls the first no longer is, and starting it on the
+        hire date would credit the years between the two."""
+        org = await _org(db_session)
+        member = await _user(db_session, org, hire_date=date(2010, 1, 1))
+        svc = MemberServiceHistoryService(db_session)
+        [only] = await svc.replace_periods(member, [{}], None, today=TODAY)
+        await db_session.flush()
+        await svc.replace_periods(
+            member,
+            [
+                {"start_date": date(2000, 1, 1), "end_date": date(2003, 1, 1)},
+                {"id": only.id, "start_date": date(2010, 1, 1)},
+            ],
+            None,
+            today=TODAY,
+        )
+        await db_session.flush()
+
+        for stale in ({"id": only.id, "notes": "x"}, {"notes": "x"}):
+            with pytest.raises(ValueError, match="changed after you opened it"):
+                await svc.replace_periods(member, [stale], None, today=TODAY)
+
+    async def test_a_second_correction_of_the_first_start_is_refused(self, db_session):
+        """The start is the member's hire date, which the revision leaves out,
+        so the second officer's date replaced the first's without a word."""
+        org = await _org(db_session)
+        member = await _user(db_session, org, hire_date=date(2010, 1, 1))
+        svc = MemberServiceHistoryService(db_session)
+        [only] = await svc.replace_periods(member, [{}], None, today=TODAY)
+        await db_session.flush()
+        read = {
+            "revision": history_revision([only]),
+            "hire_date_read": date(2010, 1, 1),
+            "today": TODAY,
+        }
+
+        await svc.replace_periods(
+            member, [{"id": only.id, "start_date": date(2010, 2, 1)}], None, **read
+        )
+        await db_session.flush()
+        with pytest.raises(ValueError, match="changed after you opened it"):
+            await svc.replace_periods(
+                member, [{"id": only.id, "start_date": date(2010, 3, 1)}], None, **read
+            )
+
+    async def test_an_untouched_first_start_follows_a_corrected_hire_date(
+        self, db_session
+    ):
+        org = await _org(db_session)
+        member = await _user(db_session, org, hire_date=date(2010, 1, 1))
+        svc = MemberServiceHistoryService(db_session)
+        [only] = await svc.replace_periods(member, [{}], None, today=TODAY)
+        await db_session.flush()
+        member.hire_date = date(2010, 2, 1)
+
+        await svc.replace_periods(
+            member,
+            [{"id": only.id, "notes": "Joined as a cadet"}],
+            None,
+            today=TODAY,
+            revision=history_revision([only]),
+            hire_date_read=date(2010, 1, 1),
+        )
+
+        assert (member.hire_date, only.notes) == (
+            date(2010, 2, 1),
+            "Joined as a cadet",
+        )
 
 
 def _caller(org, user_id=None, username="officer"):
@@ -794,7 +1016,7 @@ class TestEndpoints:
         with pytest.raises(HTTPException) as exc:
             await ep.replace_service_periods(
                 outsider.id,
-                ServiceHistoryReplace(periods=[]),
+                ServiceHistoryReplace(periods=[], revision="", hire_date=None),
                 db=db_session,
                 current_user=_caller(org),
             )
@@ -819,7 +1041,9 @@ class TestEndpoints:
                         notes="  ",
                     ),
                     ServicePeriodItem(start_date=date(2020, 1, 1)),
-                ]
+                ],
+                revision=history_revision([]),
+                hire_date=date(2010, 1, 1),
             ),
             db=db_session,
             current_user=_caller(org, officer.id),
@@ -840,12 +1064,55 @@ class TestEndpoints:
             await ep.replace_service_periods(
                 member.id,
                 ServiceHistoryReplace(
-                    periods=[ServicePeriodItem(start_date=date(2011, 1, 1))] * 2
+                    periods=[ServicePeriodItem(start_date=date(2011, 1, 1))] * 2,
+                    revision=history_revision([]),
+                    hire_date=date(2010, 1, 1),
                 ),
                 db=db_session,
                 current_user=_caller(org),
             )
         assert exc.value.status_code == 400
+
+    async def test_a_history_changed_since_it_was_read_is_not_replaced(
+        self, db_session
+    ):
+        """The first officer moves the start of the one stint they were shown;
+        a second has recorded an earlier stint meanwhile."""
+        from app.api.v1.endpoints import member_service_history as ep
+
+        org = await _org(db_session)
+        member = await _user(db_session, org, hire_date=date(2010, 1, 1))
+        account = await _user(db_session, org, hire_date=date(2000, 1, 1))
+        officer = _caller(org, account.id)
+
+        async def save(revision, *periods):
+            return await ep.replace_service_periods(
+                member.id,
+                ServiceHistoryReplace(
+                    periods=list(periods),
+                    revision=revision,
+                    hire_date=date(2010, 1, 1),
+                ),
+                db=db_session,
+                current_user=officer,
+            )
+
+        first = await save(
+            history_revision([]), ServicePeriodItem(start_date=date(2010, 1, 1))
+        )
+        stint = first.periods[0].id
+        await save(
+            first.revision,
+            ServicePeriodItem(start_date=date(2000, 1, 1), end_date=date(2003, 1, 1)),
+            ServicePeriodItem(id=stint, start_date=date(2010, 1, 1)),
+        )
+        with pytest.raises(HTTPException) as exc:
+            await save(
+                first.revision,
+                ServicePeriodItem(id=stint, start_date=date(2011, 1, 1)),
+            )
+        assert exc.value.detail == STALE_HISTORY_MESSAGE
+        assert member.hire_date == date(2000, 1, 1)
 
 
 @pytest.mark.integration
@@ -860,7 +1127,9 @@ class TestStatusChangeWritesStints:
 
         org = await _org(db_session)
         officer = await _user(db_session, org, hire_date=date(2000, 1, 1))
-        member = await _user(db_session, org, hire_date=date(2012, 1, 1))
+        member = await _user(
+            db_session, org, hire_date=date(2012, 1, 1), member_status="life"
+        )
         caller = _caller(org, officer.id)
         # Retirement and rejoin are dated on the department's calendar.
         today = org_today(org)
@@ -909,6 +1178,19 @@ class TestStatusChangeWritesStints:
         assert (current.start_date, current.end_date) == (today, None)
         await db_session.refresh(member)
         assert member.status == UserStatus.ACTIVE
+        assert member.member_status == "regular"
+        logged = [
+            r.event_data
+            for r in await db_session.scalars(
+                select(AuditLog).where(AuditLog.event_type == "member_status_changed")
+            )
+            if r.event_data["target_user_id"] == str(member.id)
+            and r.event_data["new_status"] == "active"
+        ]
+        assert [
+            (e["previous_membership_status"], e["new_membership_status"])
+            for e in logged
+        ] == [("life", "regular")]
 
     async def test_a_back_dated_retirement_closes_the_stint_on_that_date(
         self, db_session
@@ -1153,22 +1435,46 @@ class TestHireDateEdit:
     ):
         officer, member = await self._setup(db_session)
 
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(RequestValidationError) as exc:
             await self._edit(db_session, monkeypatch, officer, member, new_hire)
 
-        assert exc.value.status_code == 400
-        assert "2014-06-30" in exc.value.detail
+        [error] = exc.value.errors()
+        assert error["loc"] == ("body", "hire_date")
+        assert "2014-06-30" in error["msg"]
         await db_session.refresh(member)
         assert member.hire_date == date(2010, 1, 1)
 
     async def test_clearing_the_hire_date_is_refused(self, db_session, monkeypatch):
         officer, member = await self._setup(db_session)
 
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(RequestValidationError) as exc:
             await self._edit(db_session, monkeypatch, officer, member, None)
 
-        assert exc.value.status_code == 400
-        assert "cannot be cleared" in exc.value.detail
+        [error] = exc.value.errors()
+        assert error["loc"] == ("body", "hire_date")
+        assert "cannot be cleared" in error["msg"]
+
+    async def test_a_number_already_taken_is_refused_on_the_field(
+        self, db_session, monkeypatch
+    ):
+        from app.api.v1.endpoints import users as ep
+        from app.schemas.user import UserUpdate
+
+        officer, member = await self._setup(db_session)
+        officer.membership_number = "117"
+        await db_session.flush()
+        monkeypatch.setattr(ep, "_has_permission", lambda *_: True)
+
+        with pytest.raises(RequestValidationError) as exc:
+            await ep.update_user_profile(
+                uuid.UUID(member.id),
+                UserUpdate(membership_number="117"),
+                db=db_session,
+                current_user=officer,
+                request=fake_request(),
+            )
+        [error] = exc.value.errors()
+        assert error["loc"] == ("body", "membership_number")
 
     async def test_a_hire_date_on_the_stints_last_day_is_saved(
         self, db_session, monkeypatch
@@ -1187,6 +1493,59 @@ class TestHireDateEdit:
 
         await db_session.refresh(member)
         assert member.hire_date == date(2011, 3, 1)
+
+    async def test_a_future_hire_date_is_refused_once_a_stint_is_recorded(
+        self, db_session, monkeypatch
+    ):
+        org = await _org(db_session)
+        officer = await _user(db_session, org, hire_date=date(2000, 1, 1))
+        member = await _user(db_session, org, hire_date=date(2010, 1, 1))
+        db_session.add(MemberServicePeriod(organization_id=org.id, user_id=member.id))
+        await db_session.flush()
+        tomorrow = org_today(org) + timedelta(days=1)
+
+        with pytest.raises(RequestValidationError) as exc:
+            await self._edit(db_session, monkeypatch, officer, member, tomorrow)
+
+        [error] = exc.value.errors()
+        assert error["loc"] == ("body", "hire_date")
+        assert "cannot be in the future" in error["msg"]
+        await db_session.refresh(member)
+        assert member.hire_date == date(2010, 1, 1)
+
+    async def test_someone_yet_to_join_can_have_a_future_hire_date(
+        self, db_session, monkeypatch
+    ):
+        org = await _org(db_session)
+        officer = await _user(db_session, org, hire_date=date(2000, 1, 1))
+        member = await _user(db_session, org)
+        tomorrow = org_today(org) + timedelta(days=1)
+
+        await self._edit(db_session, monkeypatch, officer, member, tomorrow)
+
+        await db_session.refresh(member)
+        assert member.hire_date == tomorrow
+
+    async def test_the_check_reads_stints_saved_while_it_waited(self, db_session):
+        """Two connections are needed to race it, so assert the mechanism: a
+        plain read answers from before the member's row was locked."""
+        _, member = await self._setup(db_session)
+        statements: list[str] = []
+
+        def record(_conn, _cursor, statement, *_):
+            statements.append(" ".join(statement.split()))
+
+        engine = db_session.bind.sync_engine
+        event.listen(engine, "before_cursor_execute", record)
+        try:
+            await MemberServiceHistoryService(db_session).check_hire_date_change(
+                member, date(2011, 3, 1), today=TODAY
+            )
+        finally:
+            event.remove(engine, "before_cursor_execute", record)
+
+        [stint_read] = [s for s in statements if "FROM member_service_periods" in s]
+        assert stint_read.endswith("FOR UPDATE")
 
 
 @pytest.mark.unit

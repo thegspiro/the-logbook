@@ -27,6 +27,7 @@ from app.models.finance import (
     PurchaseRequest,
     PurchaseRequestStatus,
 )
+from app.models.user import Position
 from app.services import file_storage_service
 from app.services.finance_approver_matching import ApproverMismatchError
 from app.services.finance_service import (
@@ -377,6 +378,33 @@ class TestPendingList:
         )
         assert {a.entity_id for a in everything} == {row.id, other.id}
 
+    async def test_the_requester_is_not_asked_to_cover_their_own(
+        self, db_session, env, people
+    ):
+        row = await _submit(db_session, env)
+        service = FinanceService(db_session)
+        row.requested_by = people["owner"].id
+        await db_session.flush()
+        assert (
+            await service.pending_cover_approvals(env["org_id"], people["owner"]) == []
+        )
+        # Somebody else still has it to decide.
+        others = await service.pending_cover_approvals(env["org_id"], people["admin"])
+        assert [a.entity_id for a in others] == [row.id]
+
+    async def test_whoever_raised_the_advance_is_not_asked_to_cover_it(
+        self, db_session, env, people
+    ):
+        row = await _submit(db_session, env, CheckRequest)
+        service = FinanceService(db_session)
+        row.raised_by = people["owner"].id
+        await db_session.flush()
+        assert (
+            await service.pending_cover_approvals(env["org_id"], people["owner"]) == []
+        )
+        others = await service.pending_cover_approvals(env["org_id"], people["admin"])
+        assert [a.entity_id for a in others] == [row.id]
+
     async def test_decided_ones_and_other_orgs_are_left_out(
         self, db_session, env, people
     ):
@@ -562,10 +590,15 @@ class TestTheOwnerSeesWhatTheyFund:
         assert item["entityNumber"] == row.request_number
         assert item["requesterName"]
         assert item["requesterName"] != "Unknown"
-        assert Decimal(str(item["entityAmount"])) == expected_amount
+        # The amount less the cover share their line later shows is what
+        # the grant had left (owner decision of 2026-12-28).
+        assert item["entityAmount"] is None
         # The split would reveal what the grant has left.
         assert "grantPortion" not in item
         assert "coverPortion" not in item
+        async with _client(db_session, people["admin"]) as client:
+            (shown,) = (await client.get("/finance/cover-approvals/pending")).json()
+        assert Decimal(str(shown["entityAmount"])) == expected_amount
 
 
 @pytest.mark.integration
@@ -661,11 +694,12 @@ async def _submitted_with_receipt(db, env, model):
 @pytest.mark.integration
 @pytest.mark.usefixtures("uploads")
 class TestTheCoverOwnerOpensTheReceipt:
-    """The receipt is read by whoever may read the request, and the cover
-    line's owner may read what they are asked to fund."""
+    """The receipt is read by whoever may read the request, except the cover
+    line's owner reading it only as that: a receipt shows what was paid
+    (owner decision of 2026-12-28)."""
 
     @pytest.mark.parametrize("model", [PurchaseRequest, CheckRequest])
-    async def test_the_owner_downloads_it_and_a_bystander_does_not(
+    async def test_the_requester_downloads_it_and_the_owner_does_not(
         self, db_session, env, people, model
     ):
         row = await _submitted_with_receipt(db_session, env, model)
@@ -677,15 +711,18 @@ class TestTheCoverOwnerOpensTheReceipt:
         key = "pr_id" if model is PurchaseRequest else "cr_id"
 
         served = await download(
-            **{key: str(row.id)}, db=db_session, current_user=people["owner"]
+            **{key: str(row.id)}, db=db_session, current_user=env["member"]
         )
         assert served.status_code == 200
 
-        with pytest.raises(HTTPException) as refused:
-            await download(
-                **{key: str(row.id)}, db=db_session, current_user=people["bystander"]
-            )
-        assert refused.value.status_code == 404
+        for reader in ("owner", "bystander"):
+            with pytest.raises(HTTPException) as refused:
+                await download(
+                    **{key: str(row.id)},
+                    db=db_session,
+                    current_user=people[reader],
+                )
+            assert refused.value.status_code == 404
 
 
 @pytest.mark.integration
@@ -729,3 +766,139 @@ class TestAnApprovalsAdministratorOpensTheDetail:
         async with _client(db_session, approver) as client:
             got = await client.get(f"/finance/{path}/{row.id}")
         assert got.status_code == 404, got.text
+
+
+AMOUNT_KEYS = (
+    "estimatedAmount",
+    "actualAmount",
+    "reapprovalFromAmount",
+    "paidDifference",
+    "amount",
+    "fundShortfall",
+    "grantPortion",
+    "coverPortion",
+    "receiptUrl",
+    "receiptDocumentId",
+    "receiptFileUrl",
+)
+
+
+def _amount_of(body, kind):
+    return body["estimatedAmount"] if kind == PR else body["amount"]
+
+
+@pytest.mark.integration
+class TestTheOwnerSeesNoAmount:
+    """SEC (owner decision of 2026-12-28): the cover line's own transactions
+    show the cover share once the split is fixed, so a reader who sees the
+    request only as that line's owner reads none of its amounts. The request
+    amount less the share would be what the grant line had left."""
+
+    @pytest.mark.parametrize(
+        ("model", "kind"), [(PurchaseRequest, PR), (CheckRequest, CR)]
+    )
+    async def test_the_owner_reads_the_request_without_a_figure(
+        self, db_session, env, people, model, kind
+    ):
+        row = await _submit(db_session, env, model)
+        path = "purchase-requests" if kind == PR else "check-requests"
+        async with _client(db_session, people["owner"]) as client:
+            got = await client.get(f"/finance/{path}/{row.id}")
+        assert got.status_code == 200, got.text
+        body = got.json()
+        assert body["amountsWithheld"] is True
+        for key in AMOUNT_KEYS:
+            assert body.get(key) is None, key
+        # What they are asked to fund is still named.
+        assert body["requestNumber"] == row.request_number
+        assert body["coverApproval"]["status"] == "pending"
+
+    async def test_still_withheld_once_the_split_is_fixed(
+        self, db_session, env, people
+    ):
+        row = await _submit(db_session, env)
+        service = FinanceService(db_session)
+        approval = await _approval(db_session, row)
+        await service.approve_cover(approval.id, env["org_id"], people["owner"])
+        await service.manual_approve(
+            PR, row.id, env["treasurer"].id, org_id=env["org_id"]
+        )
+        await db_session.refresh(row)
+        assert row.cover_portion is not None
+        assert row.cover_portion > 0
+        async with _client(db_session, people["owner"]) as client:
+            body = (await client.get(f"/finance/purchase-requests/{row.id}")).json()
+        assert body["amountsWithheld"] is True
+        assert body["estimatedAmount"] is None
+        assert body["coverPortion"] is None
+
+    @pytest.mark.parametrize(
+        ("model", "kind"), [(PurchaseRequest, PR), (CheckRequest, CR)]
+    )
+    async def test_the_requester_and_an_administrator_keep_the_amount(
+        self, db_session, env, people, model, kind
+    ):
+        row = await _submit(db_session, env, model)
+        path = "purchase-requests" if kind == PR else "check-requests"
+        for reader in (env["member"], people["admin"]):
+            async with _client(db_session, reader) as client:
+                body = (await client.get(f"/finance/{path}/{row.id}")).json()
+            assert body["amountsWithheld"] is False
+            assert Decimal(str(_amount_of(body, kind))) == Decimal("400")
+
+    async def test_an_owner_who_may_read_grant_figures_keeps_the_amount(
+        self, db_session, env, people
+    ):
+        row = await _submit(db_session, env)
+        owner_pos = (await db_session.get(Budget, env["owned"])).owner_position_id
+        figures = await _position(
+            db_session, env["org_id"], "Grant Reader", ["fundraising.view"]
+        )
+        member_pos = env["member"].positions[0].id
+        reader = await _user(
+            db_session,
+            env["org_id"],
+            "owner-who-reads",
+            [owner_pos, figures, member_pos],
+        )
+        async with _client(db_session, reader) as client:
+            body = (await client.get(f"/finance/purchase-requests/{row.id}")).json()
+        assert body["amountsWithheld"] is False
+        assert Decimal(str(body["estimatedAmount"])) == Decimal("400")
+
+    async def test_an_owner_who_also_approves_a_step_keeps_the_amount(
+        self, db_session, env, people
+    ):
+        # A step naming the owner's position asks them to approve the
+        # request itself, which needs its amount.
+        owner_pos = (await db_session.get(Budget, env["owned"])).owner_position_id
+        chain = ApprovalChain(
+            organization_id=env["org_id"],
+            name="Owner signs",
+            applies_to=PR,
+            created_by=env["treasurer"].id,
+        )
+        db_session.add(chain)
+        await db_session.flush()
+        db_session.add(
+            ApprovalChainStep(
+                chain_id=chain.id,
+                step_order=1,
+                name="Line owner",
+                step_type=ApprovalStepType.APPROVAL,
+                approver_type=ApproverType.POSITION,
+                # A position step names the position by slug.
+                approver_value=(await db_session.get(Position, owner_pos)).slug,
+            )
+        )
+        await db_session.flush()
+        row = await _submit(db_session, env)
+        approval = await _approval(db_session, row)
+        await FinanceService(db_session).approve_cover(
+            approval.id, env["org_id"], people["owner"]
+        )
+        assert await _steps(db_session, row)
+        async with _client(db_session, people["owner"]) as client:
+            body = (await client.get(f"/finance/purchase-requests/{row.id}")).json()
+        assert body["amountsWithheld"] is False
+        assert Decimal(str(body["estimatedAmount"])) == Decimal("400")

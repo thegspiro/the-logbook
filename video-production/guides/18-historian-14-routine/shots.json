@@ -1,0 +1,68 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/18-historian-guide.md — EPISODE 14",
+  "series": "The Historian's Guide",
+  "chapter": "Episode 14",
+  "title": "Your Weekly, Monthly and Yearly Routine",
+  "callout": "One person or one photo a week.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Every week",
+      "say": "You'll never finish this job, and that's okay. Nobody's timing you. What you need is a habit."
+    },
+    {
+      "id": "week",
+      "say": "Once a week, do one thing. One person, or one photo. Fifteen minutes. That's fifty people a year who won't be forgotten."
+    },
+    {
+      "id": "drafts",
+      "section": "Every month",
+      "say": "Once a month, go through your drafts. The overview lists some of the people."
+    },
+    {
+      "id": "filter",
+      "say": "For everything else, open the list and set Publication to Draft. Publish what's ready."
+    },
+    {
+      "id": "returned",
+      "say": "And if something came back from clearance, read the note and fix it."
+    },
+    {
+      "id": "coffee",
+      "say": "Then talk to somebody. Buy a retired member a cup of coffee, bring a few photos, and ask who's in them. The papers can wait. People can't."
+    },
+    {
+      "id": "left",
+      "section": "Every year",
+      "say": "Once a year, catch up with the present. When a member leaves, The Logbook starts a draft for them, marked Added when they left.",
+      "speak": "Once a year, catch up with the present. When a member leaves, The [[lˈɒɡ bˌʊk]] starts a draft for them, marked Added when they left."
+    },
+    {
+      "id": "open",
+      "say": "It has their name and their dates. It doesn't have their story. So open each one, and write it while people still remember."
+    },
+    {
+      "id": "days",
+      "say": "Do the same for this year's big days, and for any truck that's leaving. It doesn't feel like history yet. It will."
+    },
+    {
+      "id": "hand",
+      "section": "Handing it over",
+      "say": "And one day, somebody else will have this job. They won't get a box. They'll get names, faces and dates, and a note on where each one came from."
+    },
+    {
+      "id": "thanks",
+      "say": "You did that. Good work, historian."
+    }
+  ]
+}

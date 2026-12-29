@@ -13,7 +13,14 @@
 import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { formatCurrency } from '@/utils/currencyFormatting';
-import { MAX_TRIPS_PER_LINE, emptyTrip, priceTrips, totalMiles, type TripEntry } from '../utils/mileage';
+import {
+  MAX_TRIPS_PER_LINE,
+  emptyTrip,
+  formatMileageRate,
+  priceTrips,
+  totalMiles,
+  type TripEntry,
+} from '../utils/mileage';
 
 interface MileageTripLogProps {
   /** Prefix for the inputs' ids, unique on the page. */
@@ -24,9 +31,18 @@ interface MileageTripLogProps {
   rate: string | null;
   /** Today in the department's timezone, the latest date a trip may carry. */
   today: string;
+  /** The claiming-deadline warning for the line's earliest trip, if any. */
+  lateWarning?: string | null | undefined;
 }
 
-export const MileageTripLog: React.FC<MileageTripLogProps> = ({ idPrefix, trips, onChange, rate, today }) => {
+export const MileageTripLog: React.FC<MileageTripLogProps> = ({
+  idPrefix,
+  trips,
+  onChange,
+  rate,
+  today,
+  lateWarning,
+}) => {
   if (!rate) {
     return (
       <p className="alert-info text-sm" role="note">
@@ -47,7 +63,7 @@ export const MileageTripLog: React.FC<MileageTripLogProps> = ({ idPrefix, trips,
       <legend className="form-label">Trips</legend>
       <p className="text-theme-text-secondary text-xs">
         Record each trip instead of uploading a log. The amount is the miles at the department&apos;s rate of{' '}
-        {formatCurrency(rate)} a mile, and a line with trips needs no receipt. Leave the list empty to claim with a
+        {formatMileageRate(rate)} a mile, and a line with trips needs no receipt. Leave the list empty to claim with a
         receipt instead.
       </p>
       {trips.map((trip, index) => {
@@ -163,6 +179,7 @@ export const MileageTripLog: React.FC<MileageTripLogProps> = ({ idPrefix, trips,
           </p>
         )}
       </div>
+      {lateWarning && <p className="text-sm text-amber-800 dark:text-amber-300">{lateWarning}</p>}
     </fieldset>
   );
 };

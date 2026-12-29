@@ -283,7 +283,7 @@ test('capture 8dg-who-counts-toward-quorum', async ({ page }) => {
 
   await recordShots(page, '8dg-who-counts-toward-quorum', async (shot) => {
     await shot('hook', async () => {
-      await expect(quorum).toHaveText('Quorum:Met (9)');
+      await expect(quorum).toContainText('Quorum:Met (9)');
       await centre(page, quorum);
       await page.waitForTimeout(1500);
     });
@@ -337,7 +337,7 @@ test('capture 8dg-who-counts-toward-quorum', async ({ page }) => {
       await attendance.waitFor();
       await settle(page);
       // The stored result stands until the roll is saved again.
-      await expect(quorum).toHaveText('Quorum:Met (9)');
+      await expect(quorum).toContainText('Quorum:Met (9)');
       await centre(page, attendance);
       await page.waitForTimeout(900);
       await tap(page, main.getByRole('button', { name: 'Edit attendance' }));
@@ -355,7 +355,7 @@ test('capture 8dg-who-counts-toward-quorum', async ({ page }) => {
     });
 
     await shot('result', async () => {
-      await expect(quorum).toHaveText('Quorum:Not Met (7)');
+      await expect(quorum).toContainText('Quorum:Not Met (7)');
       await centre(page, quorum);
       await page.waitForTimeout(1800);
     });

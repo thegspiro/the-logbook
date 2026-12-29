@@ -54,6 +54,10 @@ import {
  * shown is real.
  */
 
+/** What the server answers when a PayPal or webhook connection is refused. */
+const PAYPAL_REFUSAL = 'PayPal needs: Client ID, Client Secret';
+const WEBHOOK_REFUSAL = /^URL resolves to a private\/internal IP address \(192\.0\.2\.10\)/;
+
 test.use({ viewport: SCREEN, deviceScaleFactor: SCALE, timezoneId: ZONE });
 
 test('capture 03-admin-06-integrations', async ({ page }) => {
@@ -99,6 +103,12 @@ test('capture 03-admin-06-integrations', async ({ page }) => {
   const stepUpDialog = page.getByRole('dialog', { name: "Confirm it's you", exact: true });
   /** Nothing on screen carries the dev server's address. */
   const noDevOrigin = () => expect(page.locator('body')).not.toContainText(devOrigin);
+
+  /** An error message stays until it is closed, and would sit over the next shot. */
+  const closeNotice = async (text: string | RegExp) => {
+    await tap(page, page.getByRole('button', { name: 'Close this notice', exact: true }));
+    await expect(page.getByText(text)).toHaveCount(0);
+  };
 
   await recordShots(page, '03-admin-06-integrations', async (shot) => {
     // ── The Integrations page ──
@@ -177,15 +187,22 @@ test('capture 03-admin-06-integrations', async ({ page }) => {
           {
             id: 'int-paypal',
             body: {
-              config: { environment: 'sandbox', auto_apply_payments: true, paypal_me_url: '', account_email: '' },
+              config: {
+                environment: 'sandbox',
+                auto_apply_payments: true,
+                paypal_me_url: '',
+                account_email: '',
+                webhook_id: '',
+              },
             },
           },
         ]);
-      await expect(page.getByText('PayPal needs: Client ID, Client Secret')).toBeVisible();
+      await expect(page.getByText(PAYPAL_REFUSAL)).toBeVisible();
       await page.waitForTimeout(3500);
       const dialog = connectDialog('PayPal');
       await tap(page, dialog.getByRole('button', { name: 'Cancel', exact: true }));
       await expect(dialog).toHaveCount(0);
+      await closeNotice(PAYPAL_REFUSAL);
       await expect(main.getByRole('button', { name: 'Connect PayPal', exact: true })).toBeVisible();
     });
 
@@ -207,7 +224,11 @@ test('capture 03-admin-06-integrations', async ({ page }) => {
       expect(state.connects[1]).toEqual({
         id: 'int-ical',
         body: {
-          config: { included_event_types: ['business_meeting', 'training', 'public_education'], include_shifts: true },
+          config: {
+            included_event_types: ['business_meeting', 'training', 'public_education'],
+            include_shifts: true,
+            include_outreach_details: false,
+          },
         },
       });
       await expect(dialog).toHaveCount(0);
@@ -252,12 +273,13 @@ test('capture 03-admin-06-integrations', async ({ page }) => {
       await expect.poll(() => state.connects.length).toBe(3);
       expect(state.connects[2]).toEqual({
         id: 'int-generic-webhook',
-        body: { config: { url: STATION_WEBHOOK, secret: '', event_types: [] } },
+        body: { config: { url: STATION_WEBHOOK, secret: '' } },
       });
-      await expect(page.getByText(/^URL resolves to a private\/internal IP address \(192\.0\.2\.10\)/)).toBeVisible();
+      await expect(page.getByText(WEBHOOK_REFUSAL)).toBeVisible();
     });
 
     await shot('webhook-connect', async () => {
+      await closeNotice(WEBHOOK_REFUSAL);
       const dialog = connectDialog('Generic Webhooks');
       const url = dialog.getByLabel('Webhook URL');
       await url.fill('');

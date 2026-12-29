@@ -279,3 +279,66 @@ describe('CourseSyllabusBuilder rooms', () => {
     );
   });
 });
+
+describe('A class with no length of its own', () => {
+  it('can be saved blank, for the cohort to fill in', async () => {
+    const user = userEvent.setup();
+    render(<CourseSyllabusBuilder course={course} />);
+    await user.click((await screen.findAllByRole('button', { name: /^Edit/ }))[0] as HTMLElement);
+
+    const length = screen.getByLabelText(/Duration \(minutes\)/);
+    await user.clear(length);
+    expect(length).toHaveAccessibleDescription(
+      'Leave blank to use the default class length set when the cohort is made.'
+    );
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => {
+      expect(mockUpdateClass).toHaveBeenCalledWith(
+        'course-1',
+        'a',
+        expect.objectContaining({ duration_minutes: null })
+      );
+    });
+  });
+
+  it('accepts any whole number of minutes, as the cohort default does', async () => {
+    const user = userEvent.setup();
+    render(<CourseSyllabusBuilder course={course} />);
+    await user.click((await screen.findAllByRole('button', { name: /^Edit/ }))[0] as HTMLElement);
+
+    const length = screen.getByLabelText(/Duration \(minutes\)/);
+    await user.clear(length);
+    await user.type(length, '50');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => {
+      expect(mockUpdateClass).toHaveBeenCalledWith('course-1', 'a', expect.objectContaining({ duration_minutes: 50 }));
+    });
+  });
+
+  it('is added without one', async () => {
+    const user = userEvent.setup();
+    render(<CourseSyllabusBuilder course={course} />);
+    await user.click(await screen.findByRole('button', { name: /add class/i }));
+    await user.selectOptions(screen.getByLabelText(/Course taught/), 'catalog-a');
+    await user.clear(screen.getByLabelText(/Duration \(minutes\)/));
+    await user.click(screen.getAllByRole('button', { name: /add class/i }).slice(-1)[0] as HTMLElement);
+
+    await waitFor(() => {
+      expect(mockAddClass).toHaveBeenCalled();
+    });
+    expect((mockAddClass.mock.calls[0]?.[1] as { duration_minutes?: number }).duration_minutes).toBeUndefined();
+  });
+
+  it('lists the start time alone, and a length alone', async () => {
+    mockGetClasses.mockResolvedValue([
+      { ...makeClass('a', 1, 0, 'Orientation'), duration_minutes: null },
+      { ...makeClass('b', 2, 1, 'SCBA Operations'), start_time: '' },
+    ]);
+    render(<CourseSyllabusBuilder course={course} />);
+
+    expect(await screen.findByText('19:00')).toBeInTheDocument();
+    expect(screen.getByText('3h')).toBeInTheDocument();
+  });
+});

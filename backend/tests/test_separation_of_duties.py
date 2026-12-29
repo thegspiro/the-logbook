@@ -134,6 +134,8 @@ class TestTheDocumentedCoverageMatchesTheCode:
     def test_the_call_site_total_matches_the_documented_count(self):
         # The table says "30 call sites among 11 modules" -- 10 app modules plus
         # the helper's own definition module, which the sweep above skips.
+        # approve_step and manual_approve share one guard,
+        # FinanceService._assert_may_approve, so they count once.
         total = sum(self._call_sites().values())
         assert total == 30, (
             f"assert_different_person now has {total} call sites, not the 30 "

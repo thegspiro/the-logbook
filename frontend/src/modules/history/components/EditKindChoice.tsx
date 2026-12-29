@@ -40,7 +40,7 @@ export const EditKindChoice: React.FC<EditKindChoiceProps> = ({
   minorGoesLive = false,
 }) => (
   <fieldset className="card-secondary rounded-md p-3">
-    <legend className="form-label">What kind of change is this?</legend>
+    <legend className="form-label legend-inside">What kind of change is this?</legend>
     <div className="flex flex-wrap gap-4">
       <label className="flex items-center gap-2 text-sm">
         <input type="radio" name="edit-kind" checked={kind === 'minor'} onChange={() => onKindChange('minor')} />

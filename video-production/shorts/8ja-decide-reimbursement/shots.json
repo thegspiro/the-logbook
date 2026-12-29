@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JA",
+  "title": "Approving a Reimbursement Request",
+  "callout": "Finance → Approvals → the request → Approve",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A member wants the department to pay for a course, and the request is waiting on you. Open Approvals, and tap it.",
+      "caption": "Finance → Approvals"
+    },
+    {
+      "id": "read",
+      "say": "Read what they asked for: the school, the course dates, each cost, and why it is needed.",
+      "caption": "Costs and Why it is needed"
+    },
+    {
+      "id": "context",
+      "say": "Below are the files attached, and the member's other requests in this budget year.",
+      "caption": "Files and other requests this year"
+    },
+    {
+      "id": "approve",
+      "say": "The timeline says the step is waiting on you. Tap Approve, add a note, then tap Approve again.",
+      "caption": "Approve → Notes → Approve"
+    },
+    {
+      "id": "result",
+      "say": "The request is approved, and its total is now held on the budget line.",
+      "caption": "Approved · held on the budget line"
+    },
+    {
+      "id": "member",
+      "say": "The member is emailed. Their request now lists the payouts, and the date to send the completion claim by.",
+      "caption": "What the member sees"
+    }
+  ]
+}

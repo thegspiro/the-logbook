@@ -1279,6 +1279,7 @@ class ComplianceSummary(BaseModel):
     completed: int = 0
     overdue: int = 0
     pending: int = 0
+    waived: int = 0
 
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 

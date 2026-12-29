@@ -186,7 +186,6 @@ function MyForm() {
 **Features:**
 
 - Warns before browser refresh/close
-- Blocks in-app navigation with confirmation dialog
 - Automatically compares current vs initial data
 - Customizable warning message
 

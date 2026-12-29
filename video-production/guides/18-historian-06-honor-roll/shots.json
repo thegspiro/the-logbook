@@ -1,0 +1,63 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/18-historian-guide.md — EPISODE 6",
+  "series": "The Historian's Guide",
+  "chapter": "Episode 6",
+  "title": "The Honor Roll",
+  "callout": "The date, the circumstances and the resting place are three separate choices.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Before you start",
+      "say": "This is the page that matters most, and it's the one to go slowly on. The Honor Roll lists the members who died in the line of duty."
+    },
+    {
+      "id": "family",
+      "say": "Before you type anything, talk to the family, if there's family to talk to. Ask what they're comfortable with. Then come back here."
+    },
+    {
+      "id": "mark",
+      "section": "Mark the record",
+      "say": "Open the person's record, choose Edit, and scroll to Memorial. If they died in the line of duty, tick that box, and they're listed on the Honor Roll."
+    },
+    {
+      "id": "later",
+      "say": "For somebody who passed away later, after they'd retired, tick only Has a memorial. Their page can remember them, and they won't be on the Honor Roll."
+    },
+    {
+      "id": "three",
+      "section": "Three separate choices",
+      "say": "Now you'll see three things: the date, the circumstances, and the resting place. Each one has its own setting for who sees it. They all start at Historian only."
+    },
+    {
+      "id": "some",
+      "say": "So you can write down what happened, and share just the date. Or all of it. Or none."
+    },
+    {
+      "id": "back",
+      "say": "Follow what the family told you. You can always share more later. It's hard to take something back once people have read it."
+    },
+    {
+      "id": "publish",
+      "section": "What members see",
+      "say": "When you publish the record to members, their name, titles and years of service appear on the Honor Roll, with only the details you chose to share."
+    },
+    {
+      "id": "member",
+      "say": "When you look at that page, you see everything, drafts included. Members don't. So once it's published, ask a member you trust to open it and tell you what they see."
+    },
+    {
+      "id": "year",
+      "say": "If you shared an exact date, it does one more thing. Every year, on that day, they're remembered on everybody's dashboard."
+    }
+  ]
+}

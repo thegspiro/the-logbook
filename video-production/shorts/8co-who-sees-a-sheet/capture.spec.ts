@@ -223,7 +223,7 @@ test('capture 8co-who-sees-a-sheet', async ({ page }) => {
     await shot(
       'save',
       async () => {
-        const save = main.getByRole('button', { name: 'Save Changes' });
+        const save = main.locator('form').getByRole('button', { name: 'Save Changes' });
         await centre(page, save);
         await tap(page, save);
         await expect.poll(() => state.updated.length).toBe(1);

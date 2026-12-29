@@ -2,7 +2,7 @@
 
 > **Canonical source.** A copy of this guide is published to the GitHub Wiki
 > from [`wiki/Onboarding.md`](wiki/Onboarding.md). The two are not synced
-> automatically — if you change this file, update the wiki page too.
+> automatically: if you change this file, update the wiki page too.
 
 The onboarding module handles first-time system setup and can be disabled once the platform is fully configured.
 
@@ -32,7 +32,7 @@ Before onboarding begins, the frontend performs a service health check that veri
 
 - Backend API is reachable
 - Database is connected and migrations are complete
-- Redis cache is available (optional — degraded mode is supported)
+- Redis cache is available (optional; degraded mode is supported)
 
 The health check includes auto-retry with exponential backoff (up to 20 attempts) and shows real-time migration progress. If services take longer than expected, a "Skip Wait & Continue" option appears after 5 failed attempts.
 
@@ -56,7 +56,7 @@ elsewhere (email, file storage, sign-in) until the end.
 - Upload organization logo (optional): PNG or JPG, up to 5 MB
 - Set department identifiers (FDID, State ID, or Department ID)
 - Say whether members carry numbers, with a prefix and a starting number. Asked
-  here because the counter only numbers members created after it is on — the
+  here because the counter only numbers members created after it is on: the
   System Owner and IT team are created later in this same wizard.
 - **Commits to database immediately**
 
@@ -65,7 +65,7 @@ elsewhere (email, file storage, sign-in) until the end.
 - Create the first administrator account
 - Enforces strong password requirements (12+ characters with complexity rules, no runs like
   123 or abc, no character three times in a row), all listed on the form
-- Membership Number is optional — all other fields are required
+- Membership Number is optional; all other fields are required
 - Automatically assigns Super Admin access
 
 #### Step 3: Encryption Key
@@ -84,13 +84,13 @@ cannot be skipped.
   - **Communication**: In-App Notifications, Public Information
   - **Advanced**: External Integrations
   - **Membership**: Prospective Members Pipeline
-- Modules the wizard does not ask about — Communications, Finance, Grants &
+- Modules the wizard does not ask about (Communications, Finance, Grants &
   Fundraising, History, HR & Payroll, Incidents, Links, Medical Screening and the
-  Testing Checklist — are turned on later under **Settings → Modules**
+  Testing Checklist) are turned on later under **Settings → Modules**
 
 #### Step 5: Ranks & Positions
 
-- Set the membership ladder — the stages a member progresses through, the years
+- Set the membership ladder: the stages a member progresses through, the years
   each takes, and what each one confers: voting in elections, holding office,
   any meeting-attendance threshold for voting, and training exemption. Turn off
   automatic advancement if your department promotes by vote or by application
@@ -99,7 +99,7 @@ cannot be skipped.
   shift eligibility. Set your own rank as System Owner
 - Configure operational positions with two-tier permissions (View Access / Manage Access)
 - Use pre-configured position templates by category (Leadership, Officers, Administrative, etc.)
-- A position left unselected is not created — except the System Owner's own and
+- A position left unselected is not created, except the System Owner's own and
   the baseline Member position, which are always kept
 
 #### Step 6: Stations
@@ -153,7 +153,7 @@ cannot be skipped.
 
 - Finalizes onboarding and hands off to the Department Setup checklist at `/setup`
 - The checklist derives each step from live entity counts rather than a stored list
-- Module-specific steps appear only for the modules that were enabled — a
+- Module-specific steps appear only for the modules that were enabled: a
   department that turned on the Department Store is told it needs a catalog
   before anyone can order
 
@@ -180,27 +180,27 @@ which is the reference this document defers to.
 
 The surface, so it is visible at a glance:
 
-| Purpose                          | Endpoint                                                           |
-| -------------------------------- | ------------------------------------------------------------------ |
-| Is onboarding needed             | `GET /api/v1/onboarding/status`                                    |
-| Begin a session                  | `POST /api/v1/onboarding/start`                                    |
-| Host and version details         | `GET /api/v1/onboarding/system-info`                               |
-| Security preconditions           | `GET /api/v1/onboarding/security-check`                            |
-| Database reachability            | `GET /api/v1/onboarding/database-check`                            |
-| Create the organization          | `POST /api/v1/onboarding/session/organization`                     |
-| Read back a resumable session    | `GET /api/v1/onboarding/session/data`                              |
-| Create the System Owner          | `POST /api/v1/onboarding/system-owner`                             |
-| Enable modules                   | `POST /api/v1/onboarding/session/modules`                          |
-| Email configuration              | `POST /api/v1/onboarding/session/email`                            |
-| Finish onboarding                | `POST /api/v1/onboarding/complete`                                 |
-| Reset — **destructive**          | `POST /api/v1/onboarding/reset`                                    |
-| Post-setup checklist             | `GET /api/v1/organization/setup-checklist`                         |
-| Acknowledge a checklist item     | `POST /api/v1/organization/setup-checklist/{item_key}/acknowledge` |
+| Purpose                       | Endpoint                                                           |
+| ----------------------------- | ------------------------------------------------------------------ |
+| Is onboarding needed          | `GET /api/v1/onboarding/status`                                    |
+| Begin a session               | `POST /api/v1/onboarding/start`                                    |
+| Host and version details      | `GET /api/v1/onboarding/system-info`                               |
+| Security preconditions        | `GET /api/v1/onboarding/security-check`                            |
+| Database reachability         | `GET /api/v1/onboarding/database-check`                            |
+| Create the organization       | `POST /api/v1/onboarding/session/organization`                     |
+| Read back a resumable session | `GET /api/v1/onboarding/session/data`                              |
+| Create the System Owner       | `POST /api/v1/onboarding/system-owner`                             |
+| Enable modules                | `POST /api/v1/onboarding/session/modules`                          |
+| Email configuration           | `POST /api/v1/onboarding/session/email`                            |
+| Finish onboarding             | `POST /api/v1/onboarding/complete`                                 |
+| Reset, **destructive**        | `POST /api/v1/onboarding/reset`                                    |
+| Post-setup checklist          | `GET /api/v1/organization/setup-checklist`                         |
+| Acknowledge a checklist item  | `POST /api/v1/organization/setup-checklist/{item_key}/acknowledge` |
 
 The last two rows about mail are not interchangeable. `/session/email` stores
 the encrypted SMTP settings, which `/complete` then persists into the
 organization. `/notifications` sets the `email_configured` flag and marks the
-step done — it returns the `email_enabled` and `sms_enabled` booleans it was
+step done; it returns the `email_enabled` and `sms_enabled` booleans it was
 given and discards everything else, so credentials sent there receive a success
 response and configure nothing.
 
@@ -308,7 +308,7 @@ The onboarding module is designed to be integrated with a frontend wizard:
 /onboarding/file-storage        → Step 10: File Storage Choice
 /onboarding/file-storage-config → Step 10 sub-page: File Storage Configuration (if a cloud service is selected)
 /onboarding/authentication      → Step 11: Sign-In Method
-/onboarding/navigation-choice   → Step 12: Navigation Choice — last step, so it
+/onboarding/navigation-choice   → Step 12: Navigation Choice: last step, so it
                                   calls POST /onboarding/complete
 /onboarding/complete            → Summary, then → /setup (Department Setup checklist)
 
@@ -423,12 +423,12 @@ a password that appears to satisfy the list. It must also contain:
 
 - no three sequential characters (`123`, `abc`, …) and no character repeated
   three times in a row
-- no keyboard pattern — `qwerty`, `asdfgh`, `zxcvbn`, `qazwsx`, `qweasd`,
+- no keyboard pattern: `qwerty`, `asdfgh`, `zxcvbn`, `qazwsx`, `qweasd`,
   `!@#$%^`, `1qaz2wsx`, `1234qwer`, `asdf1234`
 - nothing on the common-password list, which includes fire-service words
   (`firefighter`, `station`, `medic`, `ambulance`) as well as the usual ones
 
-The response lists every rule the password broke, not just the first — with two
+The response lists every rule the password broke, not just the first, with two
 exceptions: a password over `PASSWORD_MAX_LENGTH` is rejected on length alone,
 and the breached-password check runs only once every rule above passes, so a
 password

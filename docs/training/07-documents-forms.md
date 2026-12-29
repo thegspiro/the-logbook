@@ -8,12 +8,12 @@
 
 This guide covers four parts of The Logbook:
 
-- **Documents** — the department's file library: SOPs, policies and other
+- **Documents**: the department's file library, with SOPs, policies and other
   shared files.
-- **Forms** — build your own forms, share them, and collect the answers.
-- **Communications** — notifications, department messages and suggestion
+- **Forms**: build your own forms, share them, and collect the answers.
+- **Communications**: notifications, department messages and suggestion
   boxes.
-- **External integrations** — connecting The Logbook to other services.
+- **External integrations**: connecting The Logbook to other services.
 
 ## Lesson at a Glance
 
@@ -170,7 +170,7 @@ renamed by hand keeps the name they gave it.
 
 1. Open the folder the new one should sit in, or stay at the top level.
 2. Select **New Folder** at the top of the page.
-3. The window shows the **Location** it will be created in — **Root** at the
+3. The window shows the **Location** it will be created in: **Root** at the
    top level. Enter the **Folder Name** and, if you like, a **Description**.
 4. Under **Who can open it**, choose who may open the folder (see below).
 5. Select **Create Folder**.
@@ -214,13 +214,13 @@ settings:
   full administrator can choose a new **Owner**, for example when a member has
   left _(2026-12-22)_. A member who already has a folder in Member Files cannot
   be given a second one there.
-- **Move** — browse to the folder it should sit in (or **Top level**), select
+- **Move**: browse to the folder it should sit in (or **Top level**), select
   **Move here**, then **Save**. **Undo** cancels the move. A folder cannot be
   moved inside itself. If a level of folders cannot be loaded, the list says
   "The folders here could not be loaded." with **Try again** _(2026-11-30;
   before, it read "No folders here.", as if there were nowhere to move it)_.
   A level with more than 100 folders has **Show more folders** at its foot.
-- **Delete folder…** — asks first, naming what goes with it: the documents in
+- **Delete folder…**: asks first, naming what goes with it, which is the documents in
   it and how many subfolders, with everything inside them. The files are
   deleted too, and it cannot be undone. **Delete folder and contents**
   confirms; **Keep it** backs out.
@@ -289,7 +289,7 @@ retry." See [Location in the Photos You Upload](./17-privacy-data-rights.md#loca
 
 ### Document Actions
 
-- **Download** — save the file to your device. It is saved under a name
+- **Download**: save the file to your device. It is saved under a name
   The Logbook builds: the date the document was added and its **Document
   Name**, such as `2026-10-08_Treasurer-report.pdf`, not the name the file was
   uploaded with _(2026-12-05; before, the browser used the uploaded file
@@ -319,7 +319,7 @@ retry." See [Location in the Photos You Upload](./17-privacy-data-rights.md#loca
 
 ![Published business meeting minutes open in a Documents preview with a Close button](./images/07-55-document-preview.png)
 
-- **Delete** — permanently deletes the document and its file, after a
+- **Delete**: permanently deletes the document and its file, after a
   **Delete Document** confirmation that names the document and says it cannot
   be undone. Only roles that can manage documents see it. If the delete is
   refused, the reason shows in the confirmation itself _(2026-11-28; before,
@@ -383,7 +383,7 @@ are ignored.
 
 ![Forms listing page with status, submission counts, and actions, including Unpublish on a published form](./images/07-04-forms-list.png)
 
-> **Important — members fill in forms through the form's link.** There is no
+> **Important: members fill in forms through the form's link.** There is no
 > page where members browse forms. To have members fill in a form, turn on
 > **Public Access** and share the link (see
 > [Publishing and Sharing Forms](#publishing-and-sharing-forms)). Leave
@@ -393,6 +393,9 @@ are ignored.
 ---
 
 ## Building a Form
+
+<!-- video: 26-communications-11-form.mp4 -->
+<!-- /video -->
 
 **Who can do this:** roles that can create, edit and manage forms.
 
@@ -405,9 +408,9 @@ are ignored.
      **Training** or **Other** _(2026-12-05; before, **Other** was not
      offered here or in the list's category filter)_.
    - **Description**.
-   - **Public Form** — tick to let anyone open the form from a public link.
+   - **Public Form**: tick to let anyone open the form from a public link.
      Whether submitting needs a sign-in is set later under **Share**.
-   - **One submission per person** — see
+   - **One submission per person**: see
      [One submission per person](#one-submission-per-person).
 3. Select **Create Form**. The form opens in the editor, as a draft.
 
@@ -507,21 +510,24 @@ For each field you can set:
   Keep to simple syntax: letters and digits, classes such as `\d` and `[A-Z]`,
   and counts such as `{5}`. A pattern that is not a valid regular expression
   cannot be saved (_"This isn't a valid regular expression"_). In **Preview &
-  Submit** a wrong answer is marked "Doesn't match the required format" when
-  you leave the box. On the form's link the answer is checked only when the form is sent,
-  which is then refused with _"Value for '…' does not match the required
-  format"_. Spaces count: `12345 ` with a trailing space does not match
+  Submit** and on the form's link a wrong answer is marked "Doesn't match the
+  required format" when you leave the box, and the form is not sent until it is
+  corrected _(2026-12-28; before, the form's link checked only once the form
+  was sent)_. An applicant's follow-up form and an outreach feedback form mark
+  it when **Submit** or **Send feedback** is pressed. The answer is checked
+  again when the form is sent, and refused with _"Value for '…' does not match
+  the required format"_ if the browser left it to the server, as it does for
+  accented letters and for a pattern that repeats a group, such as
+  `(\d{3}-){2}`. To do this the page
+  carries the pattern, so anyone with the form's link can find it: never put
+  anything secret in one. Spaces count: `12345 ` with a trailing space does not match
   `\d{5}`;
 
   > **Caution: avoid a repeat inside a repeat.** A pattern such as `(a+)+$`, or
-  > `a{4,}.*` written to mean "at least four of these", can take the server a
-  > long time to check against a long answer, and anyone with the form's link
-  > can send one. While it is checked, the server slows for everyone using The
-  > Logbook. Nothing yet stops such a pattern being saved or limits how long
-  > the check runs. The owner decided on 2026-12-16 that each check will get a
-  > time limit, after which the answer is refused with "we couldn't check this
-  > answer"; that is not built yet (FORM2-37 in Known Limitations). Keep to the
-  > simple syntax above.
+  > `a{4,}.*` written to mean "at least four of these", can take a long
+  > time to check against a long answer. _(2026-12-22)_ Each check stops after
+  > two seconds, and the answer is then refused with "We couldn't check this
+  > answer", even if it was right. Keep to the simple syntax above.
 
 - the options, for dropdowns, multi-selects, checkboxes and radio buttons.
   Each option has a label, which people see, and a value, which is what is
@@ -535,10 +541,10 @@ For each field you can set:
   answer is stored with commas between the options chosen (_"The option value
   '…' contains a comma, …"_); the label may keep it. A field saved that way
   before 2026-12-05 can still be saved unchanged;
-- **Conditional Visibility** — show the field only when another question has a
+- **Conditional Visibility**: show the field only when another question has a
   certain answer;
-- **Sensitive** — keep the answers encrypted and restricted (see below).
-- **Pre-fill from applicant (follow-up forms)** _(2026-10-29)_ — pick a detail
+- **Sensitive**: keep the answers encrypted and restricted (see below).
+- **Pre-fill from applicant (follow-up forms)** _(2026-10-29)_: pick a detail
   from the applicant's record, such as **Phone** or **Street address**, or
   leave it on Don't pre-fill. It only matters when a prospective-members
   **Follow-up Form** stage sends the form. The field then opens with what the
@@ -701,6 +707,9 @@ Some templates are marked **Public**, and some say where they send responses
 
 ## Publishing and Sharing Forms
 
+<!-- video: 26-communications-12-share.mp4 -->
+<!-- /video -->
+
 A form takes submissions only once it is **published**. On a draft form's
 card, select **Publish Form**. Other buttons on a form's card are **Edit
 Fields**, **Submissions**, **Share**, **Integrations**, **Unpublish**,
@@ -807,11 +816,11 @@ If your department already has a website, a public form can sit **inside one
 of its pages** instead of sending visitors to The Logbook. Two switches are
 needed, at two levels:
 
-1. **Once, for the department** — someone with access to Organization Settings
+1. **Once, for the department**: someone with access to Organization Settings
    opens **Settings → Forms** and lists your website, one address per line,
    such as `https://www.oakvillefire.org`. Use `https://` and leave off any page
    path such as `/apply`. Only the sites listed here can show your forms.
-2. **For each form** — in the form's **Share** window, with **Public Access**
+2. **For each form**: in the form's **Share** window, with **Public Access**
    on, tick **Allow embedding on your website**. The window shows the **Embed
    code** and which sites it works on. Select **Copy embed code** and paste it
    into the page on your website, where your web host's editor accepts HTML.
@@ -888,7 +897,7 @@ who can manage events. See
 _(2026-12-22)_ On the form's **Form Builder** tab, tick **Email someone about
 each response**, enter up to 20 addresses separated by commas, and select **Save
 email setting**. Each new response then sends one email to those addresses,
-whether it came from the app or the form's link.
+whether it came from the app, the form's link or an applicant's follow-up form.
 
 - The email names the form, who sent the response and when, and links to
   **Forms**. It never includes the answers, which can hold private information.
@@ -896,6 +905,9 @@ whether it came from the app or the form's link.
 - A test response from **Preview & Submit** sends the email too.
 
 ## Viewing Submissions
+
+<!-- video: 26-communications-13-answers.mp4 -->
+<!-- /video -->
 
 1. Open the **Submissions** tab and choose the form (or select
    **Submissions** on its card).
@@ -945,15 +957,16 @@ than single answers.
 A form can pass each submission to another part of The Logbook. On the form's
 card, select **Integrations**:
 
-| Target Module  | What it can do                                        |
-| -------------- | ----------------------------------------------------- |
-| **Membership** | **Membership Interest** — create a prospective member |
-| **Inventory**  | **Equipment Assignment**                              |
-| **Events**     | **Event Registration** or **Event Request**           |
+| Target Module  | What it can do                                       |
+| -------------- | ---------------------------------------------------- |
+| **Membership** | **Membership Interest**: create a prospective member |
+| **Inventory**  | **Equipment Assignment**                             |
+| **Events**     | **Event Registration** or **Event Request**          |
 
 Choose the target and type, match each form field to the field it fills, then
 select **Add Integration**. The window shows how many submissions
-**Succeeded** and **Failed**.
+**Succeeded** and **Failed**. A form can have one integration for each target
+module; delete it before adding a different one.
 
 **Matches you set are kept when you change the form** _(2026-12-01)_. Adding,
 renaming or deleting a field keeps every match for a field that still exists;
@@ -994,7 +1007,8 @@ under **Integration Results**:
 - An event that is cancelled, not published, over or past its RSVP deadline
   refuses the registration and says why. The submission itself is kept.
 - An event ahead of the member's training phase refuses with a warning. Someone
-  who can manage forms can select **Register anyway** on that submission.
+  who can manage forms can select **Register anyway** on that submission. That
+  repeats the event registration only, not the form's other integrations.
 
 ---
 
@@ -1039,6 +1053,9 @@ setting you ended on.
 
 ### Notification Rules
 
+<!-- video: 26-communications-06-rules.mp4 -->
+<!-- /video -->
+
 **Every notification already goes out with its built-in settings.** A rule is
 how you switch one off. It stops for the whole department only when **every**
 rule for its trigger is switched off. With no rules at all, nothing is off.
@@ -1050,15 +1067,15 @@ notifications **Sent This Month**.
 
 The trigger list offers only the notifications a rule can actually switch off:
 
-| Trigger                         | What switching it off stops                                                                                                                                          |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Event Reminder**              | Reminders before scheduled events                                                                                                                                    |
-| **Training Expiry**             | Certification expiration alerts, when the training module has them switched on                                                                                       |
-| **Suggestion Submitted**        | Notices telling a suggestion box's reviewers, and anyone the box notifies, that a submission arrived. Replies and status updates still go out                        |
-| **Equipment Request Update**    | The notice telling a member the quartermaster approved, declined or issued their equipment request. Its status still shows on My Equipment                           |
-| **Inventory Request Submitted** | _(2026-12-22)_ The email and bell notice telling the quartermaster a member asked for gear or is returning some. The request still waits on Inventory Administration |
-| **Medical Screening Expiry**    | The emails reminding members that a medical screening falls due                                                                                                      |
-| **Medical Clearance Digest**    | _(2026-12-15)_ The morning email to medical screening viewers listing members in seats that need medical clearance who will not be cleared                           |
+| Trigger                         | What switching it off stops                                                                                                                                            |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Event Reminder**              | Reminders before scheduled events                                                                                                                                      |
+| **Training Expiry**             | Certification expiration alerts, when the training module has them switched on                                                                                         |
+| **Suggestion Submitted**        | Notices telling a suggestion box's reviewers, and anyone the box notifies, that a submission arrived. Replies and status updates still go out                          |
+| **Equipment Request Update**    | The notice telling a member the quartermaster approved, declined or issued their equipment request. Its status still shows on My Equipment                             |
+| **Inventory Request Submitted** | _(2026-12-22)_ The email and bell notice telling the quartermaster a member asked for gear or is returning some. The request still waits on the **Quartermaster** page |
+| **Medical Screening Expiry**    | The emails reminding members that a medical screening falls due                                                                                                        |
+| **Medical Clearance Digest**    | _(2026-12-15)_ The morning email to medical screening viewers listing members in seats that need medical clearance who will not be cleared                             |
 
 A rule made earlier for another trigger, such as Schedule Change or Form
 Submitted, is still listed, badged **Not enforced**: switching it does
@@ -1068,8 +1085,8 @@ With no rules, the tab says automated notifications already go out with their
 default settings.
 
 **On a phone, a rule's controls sit under its name** _(2026-12-20)_. When the
-card is too narrow for both — a phone, or a tablet with the side navigation
-open — the rule's **Active** or **Disabled** status, the edit and delete icons
+card is too narrow for both (a phone, or a tablet with the side navigation
+open), the rule's **Active** or **Disabled** status, the edit and delete icons
 and the on/off switch wrap onto their own line beneath the rule's name and
 description, at the right.
 Before, they stayed beside the text and squeezed the name and description to
@@ -1094,6 +1111,9 @@ Each rule has its own on/off switch. A switched-off rule keeps its settings.
 
 ### Changing or deleting a rule _(2026-10-25)_
 
+<!-- video: 8gn-notification-rule-changes-vertical.mp4 -->
+<!-- /video -->
+
 Members who manage notifications see an edit (pencil) and a delete (bin) icon on
 each rule's row. Either can switch a notification back **on** or **off** for
 the whole department: a trigger with no rules sends as normal, and one with
@@ -1101,8 +1121,8 @@ rules sends while any of them is on.
 
 - **Edit** opens **Edit Notification Rule** with the same fields. Select
   **Save Changes**. If changing the **Trigger Event** would switch a
-  notification on or off for the whole department — the rule stops counting
-  toward its old trigger and starts counting toward the new one — a warning in
+  notification on or off for the whole department; the rule stops counting
+  toward its old trigger and starts counting toward the new one. A warning in
   the window says which, before you save.
 - **Delete** asks **Delete this rule?**. When the rule is the one keeping a
   notification switched off, or the last one switched on for its trigger, the
@@ -1115,13 +1135,13 @@ rules sends while any of them is on.
 
 ### Send Log
 
-The **Send Log** tab shows **your own** delivery history — the email and in-app
+The **Send Log** tab shows **your own** delivery history: the email and in-app
 notifications sent to you. Every member can open it. It lists:
 
 - the date and time;
 - the subject and message;
 - the channel (Email or In-App);
-- the delivery status — hover over a failed one to see why.
+- the delivery status; hover over a failed one to see why.
 
 Use the **All**, **Email** and **In-App** filters, and **Mark all as read** to
 clear unread notifications.
@@ -1135,7 +1155,7 @@ getting through, needs a role that can manage notification rules.
 
 The dashboard's **My Updates** card shows your unread notifications and
 department messages in one list, five at a time. **Older Items** opens the
-full inbox — see
+full inbox; see
 [Administration & Reports → Dashboard Notification Management](./08-admin-reports.md#dashboard-notification-management).
 You mark notifications read on the **My Notifications** tab. Only a persistent
 department message has a clear button (✕) on the dashboard. _(2026-12-22)_ It
@@ -1161,17 +1181,23 @@ clears the message from your own dashboard and nobody else's (see
 
 <!-- /video -->
 
+<!-- video: 26-communications-01-tools.mp4 -->
+<!-- /video -->
+
 Department messages are announcements from leadership to the whole department
 or a chosen group.
 
 - **Members** read them under **Messages** in the menu (the megaphone), on the
-  **dashboard** — in **My Updates**, or **Needs you** while a message waits
-  for your acknowledgment — and in the notification **bell**. Anyone signed in
+  **dashboard** (in **My Updates**, or **Needs you** while a message waits
+  for your acknowledgment) and in the notification **bell**. Anyone signed in
   can read the messages sent to them.
 - **Officers** write and manage them at **Administration → Forms & Comms →
   Department Messages**. This needs a role that can manage notification rules.
 
 ### Posting a message
+
+<!-- video: 26-communications-02-send.mp4 -->
+<!-- /video -->
 
 1. Open **Administration → Forms & Comms → Department Messages** and select **New
    message**.
@@ -1179,11 +1205,11 @@ or a chosen group.
 3. Set the **priority**: **Normal**, **Important** or **Urgent**. It decides the
    styling and how far the message is pushed out (see below).
 4. Choose the **audience**:
-   - **Everyone** — the whole department.
-   - **By role** — one or more roles, such as Probationary Members.
-   - **By status** — **Active** or **Probationary**. Messages reach only
+   - **Everyone**: the whole department.
+   - **By role**: one or more roles, such as Probationary Members.
+   - **By status**: **Active** or **Probationary**. Messages reach only
      accounts that can sign in, so no other status is offered _(2026-12-22)_.
-   - **Specific members** — people you pick from a searchable list. The list
+   - **Specific members**: people you pick from a searchable list. The list
      offers current members only _(2026-11-20)_. When you edit a saved message
      whose audience already names someone who has since left, they stay
      listed, ticked and marked **(former member)**, so you can see them and
@@ -1191,7 +1217,7 @@ or a chosen group.
 5. If you like, tick **Pin to top**, **Keep in inbox after it is read** or
    **Require acknowledgment**. Set **Expires (optional)** and **Schedule for
    later (optional)** if needed.
-6. Select **Post message** — or **Schedule message** if you set a later time.
+6. Select **Post message**, or **Schedule message** if you set a later time.
 
 ![New department message form with audience and scheduling fields](./images/07-11-new-message-form.png)
 
@@ -1210,7 +1236,7 @@ and bell) **and by email**, at every priority. **Urgent** messages also go by
 
 - The dashboard card shows what still needs you: unread messages, messages you
   have not acknowledged, and persistent notices. Once dealt with, a message
-  leaves the card on your next visit — never while you are reading it. The
+  leaves the card on your next visit, never while you are reading it. The
   full history stays on the **Messages** page.
 - A member cannot opt out of a department message email: the department must
   be able to show the member was told. Important and urgent emails start with
@@ -1224,26 +1250,26 @@ and bell) **and by email**, at every priority. **Urgent** messages also go by
 - **Hourly limit:** a department sends at most 30 message emails an hour. A
   held-back email is queued and sent once the hour has room.
 - **Delivery failures:** a send the email service refuses, or cannot be
-  reached for, is retried five times — 5, 10, 20, 40 and 80 minutes apart.
+  reached for, is retried five times: 5, 10, 20, 40 and 80 minutes apart.
   After that it is marked failed.
 - **No longer reachable** _(2026-12-22)_: a retry stops when the member's
   address or number is removed or they withdraw consent to texts. The report
   says "The member can no longer be reached this way".
 
 The **acknowledgment report** shows each member's email (and text) when it has
-not simply gone out: _"Email not sent yet, trying again …"_ while a retry is
+not gone out normally: _"Email not sent yet, trying again …"_ while a retry is
 waiting, and _"Email failed — …"_ in red once the retries are used up. Follow
 up a failed one by hand.
 
-> **Important.** Treat the in-app inbox and the acknowledgment report — not the
-> email — as the record that a member was told. For anything urgent, use
+> **Important.** Treat the in-app inbox and the acknowledgment report, not the
+> email, as the record that a member was told. For anything urgent, use
 > **Require acknowledgment** and check the report.
 
 **Texts are sent only when all of these are true:**
 
 - the department has text messaging set up;
 - the member has a mobile number on file;
-- the member has given **express consent to texts** (US TCPA rules — a member
+- the member has given **express consent to texts** (US TCPA rules; a member
   never asked counts as _not_ consenting);
 - the member's own **Urgent Text Messages** setting is on.
 
@@ -1257,19 +1283,22 @@ message. The breadcrumb leads back to **Messages**. Opening the page marks the
 message read, and a message needing acknowledgment shows its **Acknowledge**
 button there.
 
-Only members the message was sent to can open it. Anyone else — or anyone
-opening a message that has expired or been removed — sees **Message
+Only members the message was sent to can open it. Anyone else (or anyone
+opening a message that has expired or been removed) sees **Message
 unavailable**, with a way back to the inbox.
 
 ![A department message on its own page: the breadcrumb back to Messages, the title, sender and sent date, and a body several paragraphs long](./images/19-42-message-detail.png)
 
 ### Requiring acknowledgment
 
+<!-- video: 26-communications-03-acknowledge.mp4 -->
+<!-- /video -->
+
 Tick **Require acknowledgment** for messages members must confirm they have
 read, such as an SOP change.
 
 - The member sees an **Acknowledge** button. The message counts as new until
-  they select it — just opening it is not enough.
+  they select it; just opening it is not enough.
 - Officers open the **acknowledgment report** (the bar-chart button on a
   message). It shows **X of Y acknowledged / read** and lists exactly who still
   owes an acknowledgment. _(2026-11-30)_ If you open one message's report and
@@ -1289,6 +1318,9 @@ read, such as an SOP change.
 
 ### Scheduling a message
 
+<!-- video: 26-communications-04-schedule.mp4 -->
+<!-- /video -->
+
 Set **Schedule for later** to a future time to post the message then, instead
 of now. Until then members cannot see it, and the officers' list shows a
 **Scheduled · (time)** badge. The Logbook checks about every 15 minutes, so it
@@ -1306,7 +1338,10 @@ be marked as posted while reaching nobody, and was never tried again)_.
 
 ### Editing and managing messages
 
-- **Edit** — the pencil button reopens the form. Fix the title, text, audience,
+<!-- video: 26-communications-19-routine.mp4 -->
+<!-- /video -->
+
+- **Edit**: the pencil button reopens the form. Fix the title, text, audience,
   settings or expiry in place. Saving does **not** send it again.
   - **The audience is worked out again only when you change it**
     _(2026-11-28)_. Fixing the text leaves the list of recipients as it was
@@ -1316,9 +1351,9 @@ be marked as posted while reaching nobody, and was never tried again)_.
   - **A message past its expiry can be edited** _(2026-11-28)_. Before, every
     save was refused with "The expiry time must be in the future", even a
     typing fix. Changing the expiry itself still needs a future time.
-- **Search and filter** — the officers' list has a search box and a priority
+- **Search and filter**: the officers' list has a search box and a priority
   filter, and pages through long histories.
-- **Delete** — the bin button removes the message from members' view. The
+- **Delete**: the bin button removes the message from members' view. The
   read and acknowledgment records are kept as evidence. _(2026-11-30)_ While
   the delete runs, the **Delete message** window shows a spinner and its
   buttons are greyed out, so a double tap deletes once. Before, the second tap
@@ -1346,7 +1381,7 @@ When **Keep in inbox after it is read** is ticked:
   they were first sent to.
 
 Use it for standing notices, such as "SCBA annual inspection mandatory by March
-31 — contact Lt. Smith to schedule".
+31; contact Lt. Smith to schedule".
 
 ### Member notification controls
 
@@ -1355,9 +1390,9 @@ Use it for standing notices, such as "SCBA annual inspection mandatory by March
 
 Members choose how they are reached under **My Account → Notifications**:
 
-- **Email Notifications** — the main switch for the emails a member may turn
+- **Email Notifications**: the main switch for the emails a member may turn
   off. Off stops all of them at once.
-- **Emails you can turn off** — one switch for each optional email: **Event
+- **Emails you can turn off**: one switch for each optional email: **Event
   reminders**, **Off the waitlist** (a place opened on an event you were
   waitlisted for), **Event changes and cancellations** (an event you said
   Going or Maybe to was cancelled or moved), **Training and certification reminders**, **Shift
@@ -1369,21 +1404,24 @@ Members choose how they are reached under **My Account → Notifications**:
   Members with an officer role also see the emails for their duties, such as
   events, scheduling, training, elections, evaluations, finance, quartermaster,
   membership and store. The notice still appears in the bell either way.
-- **Always emailed to you** — the emails nobody can turn off: account and
+- **Always emailed to you**: the emails nobody can turn off. They cover account and
   security, election ballots, **department messages**, leaving-the-department
   notices, store receipts, skills test results, overdue equipment, your
   performance evaluations and changes to your training record. Any optional
   email the department has made required is listed here too.
-- **Urgent Text Messages** — get a text for urgent messages. It needs a mobile
+- **Urgent Text Messages**: get a text for urgent messages. It needs a mobile
   number on file, text messaging set up by the department, **and** your express
   consent under **My Account → Privacy → Privacy Choices**. Turning texts off,
   or never consenting, never stops the email.
 
 The in-app notification always arrives, whatever these settings say.
 
-#### Which emails are required — Member Emails & Texts
+#### Which emails are required: Member Emails & Texts
 
 <!-- video: 8ay-required-email-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 26-communications-05-optout.mp4 -->
 <!-- /video -->
 
 **Administration → Forms & Comms → Member Emails & Texts** lists every email
@@ -1429,21 +1467,24 @@ requires cannot be made optional. Each change is recorded in the audit log.
 <!-- video: 8az-compliance-box-vertical.mp4 -->
 <!-- /video -->
 
-A department can run any number of **suggestion boxes** — "Training ideas",
+<!-- video: 26-communications-14-suggestions.mp4 -->
+<!-- /video -->
+
+A department can run any number of **suggestion boxes**: "Training ideas",
 "Station 2 facilities", a complaints box. Each has its own reviewers and its
 own rules about anonymity. Members send suggestions from one place, reviewers
 work through each box, and an anonymous sender can still talk with reviewers
 without ever being identified.
 
-| Who                       | Where                                                       | Needs                                                        |
-| ------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------ |
-| Every member              | **Suggestions** in the menu (after **Messages**)            | Signed in                                                    |
-| A box's reviewers         | The **Review** tab on the same page — only reviewers see it | Being named as a box's reviewer, or forwarded one suggestion |
-| Whoever sets up the boxes | **Administration → Forms & Comms → Suggestion Boxes**       | A role that can create and configure suggestion boxes        |
+| Who                       | Where                                                      | Needs                                                        |
+| ------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ |
+| Every member              | **Suggestions** in the menu (after **Messages**)           | Signed in                                                    |
+| A box's reviewers         | The **Review** tab on the same page; only reviewers see it | Being named as a box's reviewer, or forwarded one suggestion |
+| Whoever sets up the boxes | **Administration → Forms & Comms → Suggestion Boxes**      | A role that can create and configure suggestion boxes        |
 
 **Setting up boxes and reading them are separate on purpose.** Setting up
 boxes lets you create them and choose their reviewers. It does **not** let you
-read what anyone sent — only a box's own reviewers can. That makes a
+read what anyone sent; only a box's own reviewers can. That makes a
 complaints box possible even when the administrators might be what someone is
 complaining about. The Fire Chief, Deputy Chief, Assistant Chief, President
 and Communications Officer positions can set up boxes unless your department
@@ -1478,9 +1519,9 @@ anonymous, and follow-up is allowed.
 3. Add any **Questions** to ask first (see
    [Asking questions first](#asking-questions-first-and-sending-answers-to-another-box)).
 4. Choose its **Anonymity**:
-   - **Submitter chooses** — the member ticks **Submit anonymously** or not.
-   - **Always anonymous** — no submission to this box ever records who sent it.
-   - **Always named** — every submission carries the member's name.
+   - **Submitter chooses**: the member ticks **Submit anonymously** or not.
+   - **Always anonymous**: no submission to this box ever records who sent it.
+   - **Always named**: every submission carries the member's name.
 5. Tick **Allow follow-up** if reviewers and senders should be able to reply to
    each other and the sender should see the outcome. Leave it off for a one-way
    box: reviewers read everything but do not reply or report a status.
@@ -1488,7 +1529,7 @@ anonymous, and follow-up is allowed.
    [The idea board](#the-idea-board)).
 7. Pick the reviewers: any mix of **Reviewer positions** (whoever holds that
    position) and **Reviewer members**. An open box needs at least one. They
-   are the only people who will ever read it, so choose with care — a
+   are the only people who will ever read it, so choose with care: a
    complaints box reviewed by the people most likely to be complained about
    will not be used.
 8. Optionally, under **Also notify**, name people who should be told when
@@ -1541,7 +1582,7 @@ and **Pick a vehicle**.
 
 **Show only after this question.** A follow-up question can appear only when
 an earlier answer matches a rule: **is**, **is not**, **includes**, **is
-answered**, **is not answered**, or — for a rating or number — **at least** or
+answered**, **is not answered**, or (for a rating or number) **at least** or
 **at most** a value. Removing a question warns you how many follow-ups depend
 on it.
 
@@ -1622,7 +1663,7 @@ It is built into what is saved, not just hidden on screen:
   person was on shift" cannot be worked out.
 - **Screenshots are re-saved**, which removes location, device and other
   hidden details, and their file names are thrown away. What is _visible_ in a
-  screenshot is not changed — **if your name is on the screen you captured, it
+  screenshot is not changed: **if your name is on the screen you captured, it
   is in the screenshot.** The form reminds you.
 
 **Following up anonymously uses a key.** In a follow-up box, an anonymous
@@ -1634,20 +1675,20 @@ submission gives you a **follow-up key**, once:
 
 Select **Copy**, keep it somewhere private, then select **I saved it**. Later,
 open **Follow up with a key**, paste it and select **Open submission**. You see
-the status and replies and can answer — still without your name. **A lost key
+the status and replies and can answer, still without your name. **A lost key
 cannot be replaced**: the submission stays, but nobody can reconnect you to
 it.
 
 ![The Save your follow-up key panel shown after an anonymous submission, with a demonstration key and the Copy and I saved it buttons](./images/07-16-suggestion-follow-up-key.png)
 
 > **What anonymity does not cover.** Someone with access to the **server
-> itself** — its stored data and mail records — could match the time a
+> itself** (its stored data and mail records) could match the time a
 > submission arrived with who was signed in then. The Logbook does not show
 > this to anyone using it, but it is no protection against the people who run
 > the server. The Logbook's own web logs leave out sending and following up,
 > and a failed submission is not filed under your name. But a separate system
 > your department runs in front of The Logbook may log visits unless it is set
-> up the same way — ask whoever runs your server. The full list is in
+> up the same way; ask whoever runs your server. The full list is in
 > [Known Limitations](../KNOWN_LIMITATIONS.md). If that matters for your
 > report, raise it with leadership another way.
 
@@ -1704,8 +1745,8 @@ notification, where your department has them on) and an email when a
 submission or a sender's reply arrives. **Neither includes the submission's
 content, only a link.** _(2026-11-30)_ The email goes out first, so a push
 service that fails or stalls no longer stops the email, which is the record
-that the reviewer was told. Members can turn the email off — **Suggestion box**
-under My Account → Notifications — unless the department has made it required.
+that the reviewer was told. Members can turn the email off (**Suggestion box**
+under My Account → Notifications) unless the department has made it required.
 The in-app notice always arrives. A department can turn the new-submission
 notices off with a **Suggestion Submitted** rule under **Notifications →
 Notification Rules**; replies and status changes still go out.
@@ -1716,15 +1757,15 @@ Notification Rules**; replies and status changes still go out.
 **Also notify** in a box's settings names positions or members who are told
 when something arrives. They cannot open it: their notice says which box
 received a submission and that its reviewers have it, nothing more. Use it for
-someone who needs to know a box is being used — such as a chief who wants to
-know the Compliance box has something in it — without making them a reviewer.
+someone who needs to know a box is being used, such as a chief who wants to
+know the Compliance box has something in it, without making them a reviewer.
 The reviewers' email can be edited under **Administration → Forms & Comms →
 Email Templates → Suggestion Boxes → Suggestion Submitted**.
 
 **Forwarding one suggestion.** A box's reviewer can select **Forward** and
 choose members or positions.
 
-- They can read **that suggestion only** — its screenshots and thread — set
+- They can read **that suggestion only** (its screenshots and thread), set
   its disposition, keep the note and reply. They see nothing else in the box
   and cannot forward it on.
 - They are emailed a link and see a **Forwarded to you** badge.
@@ -1743,8 +1784,8 @@ the box's reviewers can forward it.
 
 **On a phone**, the list and the open submission stack instead of sitting side
 by side. Tap a submission and the page scrolls to it; scroll back up for the
-list. Two tabs take shorter names — **Mine** for My submissions and **Follow
-up** for Follow up with a key — so they usually all fit.
+list. Two tabs take shorter names (**Mine** for My submissions and **Follow
+up** for Follow up with a key), so they usually all fit.
 
 ![Suggestions → Review on a phone with a submission open: its title and details at the top of the screen, then the Disposition and Internal note, with the mobile bottom navigation below](./images/07-39-suggestion-review-phone.png)
 
@@ -1800,7 +1841,7 @@ The full list, with what each one does, is in
 4. Use **Test** on the card to check the connection, and the integration's
    **Details** page to see whether recent messages went through.
 
-> **Important — you cannot choose what posts.** A messaging integration posts
+> **Important: you cannot choose what posts.** A messaging integration posts
 > three things: a new event (a draft is posted when it is published, not
 > before), a new shift, and a completed training record _(2026-11-26)_.
 > Adding several training records at once posts one line counting the
@@ -1858,7 +1899,7 @@ and selects **Create Form**.
 She selects **Add Field** for each one. The driver's name does not need a
 field: each submission records who sent it.
 
-**Section 1 — Header:**
+**Section 1: Header:**
 
 | #   | Field type         | Label              | Required | Settings                                                                     |
 | --- | ------------------ | ------------------ | -------- | ---------------------------------------------------------------------------- |
@@ -1866,14 +1907,14 @@ field: each submission records who sent it.
 | 2   | **Date**           | Inspection Date    | Yes      | —                                                                            |
 | 3   | **Dropdown**       | Apparatus          | Yes      | Options: Engine 1, Engine 2, Ladder 1, Rescue 1, Squad 3, Chief 1, Utility 1 |
 
-**Section 2 — Exterior:**
+**Section 2: Exterior:**
 
-| #   | Field type         | Label                      | Required | Settings                                                                                                                                                              |
-| --- | ------------------ | -------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 4   | **Section Header** | Exterior Inspection        | —        | —                                                                                                                                                                     |
-| 5   | **Checkboxes**     | Tick each item that passed | No       | Options: Headlights / taillights / turn signals; Emergency lights and siren; Tires — tread, inflation, no damage; Body and compartment doors; Mirrors; Fuel above 3/4 |
+| #   | Field type         | Label                      | Required | Settings                                                                                                                                                             |
+| --- | ------------------ | -------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4   | **Section Header** | Exterior Inspection        | —        | —                                                                                                                                                                    |
+| 5   | **Checkboxes**     | Tick each item that passed | No       | Options: Headlights / taillights / turn signals; Emergency lights and siren; Tires: tread, inflation, no damage; Body and compartment doors; Mirrors; Fuel above 3/4 |
 
-**Section 3 — Engine and fluids:**
+**Section 3: Engine and fluids:**
 
 | #   | Field type         | Label                      | Required | Settings                                                                                                    |
 | --- | ------------------ | -------------------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
@@ -1881,14 +1922,14 @@ field: each submission records who sent it.
 | 7   | **Checkboxes**     | Tick each item that passed | No       | Options: Engine oil; Coolant; Transmission fluid; Power steering fluid; Battery connections clean and tight |
 | 8   | **Number**         | Current Mileage            | Yes      | Min Value: 0                                                                                                |
 
-**Section 4 — Equipment and cab:**
+**Section 4: Equipment and cab:**
 
 | #   | Field type         | Label                      | Required | Settings                                                                                                             |
 | --- | ------------------ | -------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
 | 9   | **Section Header** | Equipment & Cab            | —        | —                                                                                                                    |
 | 10  | **Checkboxes**     | Tick each item that passed | No       | Options: SCBA bottles full and secured; Portable radio charged; First aid kit stocked; Hand tools secured; Cab clean |
 
-**Section 5 — Summary:**
+**Section 5: Summary:**
 
 | #   | Field type         | Label                | Required | Settings                                                                                                                                                                |
 | --- | ------------------ | -------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1927,7 +1968,7 @@ tablet, which is signed in to The Logbook. He fills it in for Engine 1:
 - mileage: 28,523;
 - Overall Condition: **Minor Issues**;
 - the notes box appears, and he types: _"Rear passenger-side turn signal bulb
-  is out. Replacement bulb needed — have one in station supply. Will replace
+  is out. Replacement bulb needed; have one in station supply. Will replace
   after shift."_;
 - selects **Submit**.
 

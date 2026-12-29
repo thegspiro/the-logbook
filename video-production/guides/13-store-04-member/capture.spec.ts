@@ -146,7 +146,7 @@ test('capture 13-store-04-member', async ({ page }) => {
     });
     await shot('pick', async () => {
       await centre(page, shirt);
-      await tap(page, shirt.getByRole('group', { name: 'Size' }).getByRole('button', { name: 'XL', exact: true }));
+      await tap(page, shirt.getByRole('group', { name: 'Option' }).getByRole('button', { name: 'XL', exact: true }));
       await tap(page, shirt.getByText('Name for embroidery', { exact: true }));
       await shirt.getByRole('textbox', { name: 'Name for embroidery' }).pressSequentially('GARCIA', { delay: 80 });
     });

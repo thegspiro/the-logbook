@@ -38,6 +38,7 @@ class FakeApi:
         self.shifts: list[dict] = []
         self.assignments: list[dict] = []
         self.attendance: list[dict] = []
+        self.cleared_to_lead: set[str] = set()
 
     def get(self, path: str):
         if path.startswith("/scheduling/shifts?"):
@@ -50,8 +51,21 @@ class FakeApi:
             return list(self.attendance)
         raise AssertionError(f"unexpected GET {path}")
 
+    def put(self, path: str, payload: dict):
+        # /users/{id}/qualifications/{code}
+        _, _, user_id, _, code = path.split("/")
+        if code == "officer_in_charge":
+            self.cleared_to_lead.add(user_id)
+        return []
+
     def post(self, path: str, payload: dict):
         if path == "/scheduling/shifts":
+            # Every member here is ranked firefighter, which does not open the
+            # Officer seat.
+            if payload["shift_officer_id"] not in self.cleared_to_lead:
+                raise seed.ApiError(
+                    "POST", path, 400, "not eligible for the Officer seat"
+                )
             shift = {"id": "fixture", **payload}
             self.shifts.append(shift)
             # Naming the Shift Officer seats them, as the API does.

@@ -1,0 +1,55 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 8",
+  "series": "The Communications Guide",
+  "chapter": "Episode 8",
+  "title": "Make the Emails Sound Like You",
+  "callout": "Curly braces are blanks. Pick them, don't type them.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Find the template",
+      "say": "This went out in your department's name, and you didn't write it. You can, though. Every automatic email has a template, and you can change the words."
+    },
+    {
+      "id": "find",
+      "say": "Open Email Templates. They're in groups, like Events and Scheduling. Or just search. Pick the one you want. The words are under Edit, and what your members will see is under Preview."
+    },
+    {
+      "id": "words",
+      "section": "Change the words, not the codes",
+      "say": "The words sit inside some code. Change the sentence, and leave the tags around it alone. Leave the parts in double curly braces alone, too. Those are blanks The Logbook fills in, like the event's name and the member's name."
+    },
+    {
+      "id": "variables",
+      "say": "If you want another one, open Available Variables and pick it from the list. Don't type it yourself. If you spell it wrong, it comes out empty."
+    },
+    {
+      "id": "test",
+      "section": "Try it on yourself",
+      "say": "Choose Save, and then Send Test to Me. It sends the version you just saved, to you and nobody else."
+    },
+    {
+      "id": "read",
+      "say": "Read it on your phone, because that's where they'll read it. If something looks off, go back and fix it before the next one goes out."
+    },
+    {
+      "id": "off",
+      "section": "Off means off",
+      "say": "You can also switch a template off, and then that email doesn't go to anybody. A few, like the password reset, can't be switched off."
+    },
+    {
+      "id": "reset",
+      "say": "And if you make a mess of the wording, Reset puts the original back. It also throws away your version, so copy anything you want to keep."
+    }
+  ]
+}

@@ -71,10 +71,13 @@ export const positionLabel = (position: string | null | undefined): string => {
   const token = (position ?? '').trim();
   if (!token) return '';
 
-  // A training seat reads as the seat it trains for, marked as training.
-  // Mirrors `position_label` in `backend/app/utils/positions.py`.
+  // The department's words for the pair (owner decision, 2026-12-22): a
+  // Driving Candidate beside a Driver Trainer. Mirrors `position_label` in
+  // `backend/app/utils/positions.py`.
   const trainedSeat = trainingSeatBase(token);
-  if (trainedSeat) return `${positionLabel(trainedSeat)} (training)`;
+  if (trainedSeat) {
+    return trainedSeat.toLowerCase() === 'driver' ? 'Driving Candidate' : `${positionLabel(trainedSeat)} Candidate`;
+  }
 
   // Sync read of a cache a background load fills, as getPositionOptions does
   // for the same list. The kick is single-flight per organization, so a board
@@ -86,6 +89,16 @@ export const positionLabel = (position: string | null | undefined): string => {
   const folded = token.toLowerCase();
   const canonical = POSITION_ALIASES[folded] ?? folded;
   return POSITION_LABELS[canonical] ?? token.replace(/_/g, ' ');
+};
+
+/**
+ * A seat's name on one shift: the seat a trainee rides beside is the
+ * trainer's, so it reads "Driver Trainer" there and "Driver/Operator" on every
+ * other shift.
+ */
+export const shiftSeatLabel = (seat: { position: string; besideTrainee?: boolean | undefined }): string => {
+  if (!seat.besideTrainee) return positionLabel(seat.position);
+  return seat.position.trim().toLowerCase() === 'driver' ? 'Driver Trainer' : `${positionLabel(seat.position)} Trainer`;
 };
 
 /**

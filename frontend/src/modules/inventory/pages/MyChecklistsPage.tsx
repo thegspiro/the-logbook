@@ -153,7 +153,7 @@ const timingBadgeClass = (timing: string | undefined) =>
     : 'border-amber-500/20 bg-amber-500/10 text-amber-900 dark:text-amber-300';
 
 const DAY_HEADING_CLASS =
-  'bg-theme-bg text-theme-text-primary mobile-header-inset sticky z-10 flex items-baseline gap-2 py-1.5 text-sm font-semibold md:top-0';
+  'bg-theme-bg text-theme-text-primary mobile-header-inset sticky z-10 flex items-baseline gap-2 py-1.5 text-sm font-semibold md:top-[env(safe-area-inset-top)]';
 
 /** Consecutive runs of one key, in the order given — the lists arrive sorted. */
 function groupRuns<T>(items: T[], keyOf: (item: T) => string): { key: string; items: T[] }[] {

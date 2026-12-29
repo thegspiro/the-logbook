@@ -45,6 +45,7 @@ vi.mock('../hooks/useRanks', () => ({
     rankOptions: [
       { value: 'captain', label: 'Captain' },
       { value: 'firefighter', label: 'Firefighter' },
+      { value: 'fire_chief', label: 'Fire Chief', disabled: true },
     ],
     ranks: [],
     loading: false,
@@ -853,6 +854,14 @@ describe('AddMember — the position dropdown', () => {
     const position = screen.getByRole('combobox', { name: 'Position' });
     expect(await within(position).findByRole('option', { name: 'Secretary' })).toBeEnabled();
     expect(within(position).getByRole('option', { name: 'Treasurer (grants access you do not have)' })).toBeDisabled();
+  });
+
+  it('lists a rank the officer cannot give, but not as a choice', () => {
+    renderWithRouter(<AddMember />);
+
+    const rank = screen.getByRole('combobox', { name: 'Rank' });
+    expect(within(rank).getByRole('option', { name: 'Captain' })).toBeEnabled();
+    expect(within(rank).getByRole('option', { name: 'Fire Chief (grants access you do not have)' })).toBeDisabled();
   });
 
   it('leaves out the positions that mirror a rank, and says where a rank goes', async () => {

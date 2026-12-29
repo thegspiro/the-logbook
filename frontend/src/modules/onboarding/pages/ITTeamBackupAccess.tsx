@@ -15,6 +15,7 @@ import { useOnboardingStore } from '../store';
 import { apiClient } from '../services/api-client';
 import { isValidEmail, isValidPhoneNumber } from '../utils/validation';
 import { useRanks } from '../../../hooks/useRanks';
+import { RankOptions } from '../../../components/RankOptions';
 import { nextStepName, nextStepPath, previousStepPath } from '../config/steps';
 
 interface ITTeamMember {
@@ -430,11 +431,7 @@ const ITTeamBackupAccess: React.FC = () => {
                             aria-label={`Operational rank for IT contact ${index + 1}`}
                           >
                             <option value="">{ranksLoading ? 'Loading ranks…' : 'No rank'}</option>
-                            {rankOptions.map((option) => (
-                              <option key={option.value} value={option.value}>
-                                {option.label}
-                              </option>
-                            ))}
+                            <RankOptions options={rankOptions} />
                           </select>
                           <p className="text-theme-text-muted mt-1 text-xs">
                             Optional. The ranks themselves are edited under Members → Settings → Operational Ranks.

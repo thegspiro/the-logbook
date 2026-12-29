@@ -90,11 +90,11 @@ evaluation — cut to the progress bar moving.]**
 **[CALLOUT: "Sessions · Shifts · Skills tests · Imported courses — all automatic"]**
 
 **[SCREEN: A shift's details panel as a driver candidate: an open
-Driver/Operator (training) seat reading "Open to members in the program", with
+Driving Candidate seat reading "Open to members in the program", with
 Sign up.]**
 
 > "In a driver or officer program? Watch the schedule for a **training seat** —
-> **Driver/Operator (training)** or **Officer (training)**. It sits beside the
+> **Driving Candidate** or **Officer Candidate**. It sits beside the
 > real seat, it's open only to members enrolled in that program, and you ride
 > with a designated trainer. Sign up, and the report at the end of the shift is
 > filed against your program."
@@ -187,7 +187,7 @@ the full progress page, use a build from 2026-12-13 or later.]**
 
 > "And if the date does pass, your enrollment goes to **Expired** — and you'll be
 > told, as will your training officers. That's not the end of it: an officer can
-> **reopen** it, usually with a new deadline. Everything you'd already finished
+> **reopen** it with a new deadline. Everything you'd already finished
 > is still there. Nothing you did gets thrown away." _(added 2026-08-09)_
 
 ### CHECKLIST STEPS YOU CAN ACTUALLY READ (added 2026-08-09)

@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HS",
+  "title": "Moving a Grant Application Along",
+  "callout": "Edit → Application Status → Submitted",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The proposal went out today, but this grant application still says Preparing. Here's how to move it along.",
+      "caption": "Still in Preparing"
+    },
+    {
+      "id": "edit",
+      "say": "Members who manage fundraising have an Edit button. The Application Status list offers only the stages allowed next.",
+      "caption": "Only the allowed next stages"
+    },
+    {
+      "id": "submit",
+      "say": "Choose Submitted. Under Dates, enter today as the Submitted date. No stage requires it, but it keeps the record straight.",
+      "caption": "Submitted date: today"
+    },
+    {
+      "id": "save",
+      "say": "Tap the Save Changes button. The badge now reads Submitted.",
+      "caption": "Now Submitted"
+    },
+    {
+      "id": "dates",
+      "say": "On the Overview, Key Dates shows the day it went out.",
+      "caption": "Key Dates → Submitted"
+    },
+    {
+      "id": "log",
+      "say": "The Activity Log notes the status change from preparing to submitted.",
+      "caption": "Status changed from preparing to submitted"
+    },
+    {
+      "id": "close",
+      "say": "From here it can go only to Under Review, Awarded or Denied. It can't slip back into drafting.",
+      "caption": "Next: Under Review, Awarded or Denied"
+    }
+  ]
+}

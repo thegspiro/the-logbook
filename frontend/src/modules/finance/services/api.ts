@@ -53,6 +53,7 @@ import type {
   CheckRequest,
   DuesPayment,
   DuesPaymentPayload,
+  DuesPeriod,
   DuesSchedule,
   DuesScheduleCreatePayload,
   DuesScheduleUpdatePayload,
@@ -575,10 +576,18 @@ const stepDecisionBody = (notes?: string, overrideReason?: string, acknowledgeLa
 
 /** Restricted funds: fundraising campaigns marked restricted. */
 export const fundService = {
-  /** The active funds a payment may be charged to, with what each has left. */
+  /** The active funds a payment may be charged to, with what each has left for a viewer of the figures. */
   async list(): Promise<FundOption[]> {
     const response = await api.get<FundOption[]>('/finance/funds');
     return asArray(response.data);
+  },
+
+  /** Whether the amount is more than the fund has left; a bare flag, for a requester sent no balance. */
+  async isShort(campaignId: string, amount: number): Promise<boolean> {
+    const response = await api.post<{ short: boolean }>(`/finance/funds/${campaignId}/shortfall-check`, {
+      amount: amount.toFixed(2),
+    });
+    return response.data.short;
   },
 };
 
@@ -1171,8 +1180,17 @@ export const duesService = {
     return response.data;
   },
 
-  async generateDues(scheduleId: string): Promise<{ generated: number }> {
-    const response = await api.post<{ generated: number }>(`/finance/dues-schedules/${scheduleId}/generate`);
+  /** The periods this schedule can bill now, oldest first. */
+  async periods(scheduleId: string): Promise<DuesPeriod[]> {
+    const response = await api.get<DuesPeriod[]>(`/finance/dues-schedules/${scheduleId}/periods`);
+    return response.data;
+  },
+
+  async generateDues(scheduleId: string, period: string): Promise<{ generated: number; exempt: number }> {
+    const response = await api.post<{ generated: number; exempt: number }>(
+      `/finance/dues-schedules/${scheduleId}/generate`,
+      { period }
+    );
     return response.data;
   },
 
@@ -1198,6 +1216,12 @@ export const duesService = {
     return asArray(response.data);
   },
 
+  /** Take a returned or refunded payment back off the dues; it stays in the ledger, marked reversed. */
+  async reversePayment(duesId: string, paymentId: string, reason: string): Promise<MemberDues> {
+    const response = await api.post<MemberDues>(`/finance/dues/${duesId}/payments/${paymentId}/reverse`, { reason });
+    return response.data;
+  },
+
   async waive(duesId: string, reason: string): Promise<MemberDues> {
     const response = await api.post<MemberDues>(`/finance/dues/${duesId}/waive`, { reason });
     return response.data;
@@ -1205,6 +1229,17 @@ export const duesService = {
 
   async unwaive(duesId: string, reason: string): Promise<MemberDues> {
     const response = await api.post<MemberDues>(`/finance/dues/${duesId}/unwaive`, { reason });
+    return response.data;
+  },
+
+  /** The member owes nothing more on these dues and gets no reminders. */
+  async exempt(duesId: string, reason: string): Promise<MemberDues> {
+    const response = await api.post<MemberDues>(`/finance/dues/${duesId}/exempt`, { reason });
+    return response.data;
+  },
+
+  async unexempt(duesId: string, reason: string): Promise<MemberDues> {
+    const response = await api.post<MemberDues>(`/finance/dues/${duesId}/unexempt`, { reason });
     return response.data;
   },
 

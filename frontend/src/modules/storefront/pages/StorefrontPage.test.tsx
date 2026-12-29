@@ -16,6 +16,8 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import StorefrontPage from './StorefrontPage';
+import { useAuthStore } from '../../../stores/authStore';
+import type { CurrentUser } from '../../../types/auth';
 import { useStorefrontStore } from '../store/storefrontStore';
 import { EmbroideryThreadColor, PersonalizationMethod } from '../types';
 import type { Storefront, StorefrontProductOffer } from '../types';
@@ -93,6 +95,8 @@ const realLoadStorefront = useStorefrontStore.getState().loadStorefront;
 describe('StorefrontPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // A signed-in member's cart is kept here and would reach the next test.
+    localStorage.clear();
     useStorefrontStore.setState({
       loadStorefront: realLoadStorefront,
       storefront: null,
@@ -103,6 +107,9 @@ describe('StorefrontPage', () => {
       error: null,
     });
     mockGetStorefront.mockResolvedValue(storefront());
+    useAuthStore.setState({
+      user: { id: 'u1', permissions: ['storefront.view', 'storefront.order'] } as unknown as CurrentUser,
+    });
   });
 
   afterEach(() => {
@@ -241,5 +248,46 @@ describe('StorefrontPage', () => {
 
     finishLoad();
     expect(await screen.findByText('The store is closed')).toBeInTheDocument();
+  });
+
+  it('still leads to past orders while the store is closed', async () => {
+    mockGetStorefront.mockResolvedValue(storefront({ isEnabled: false }));
+    renderPage();
+
+    expect(await screen.findByText('The store is closed')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View my past orders' })).toHaveAttribute('href', '/store/orders');
+  });
+
+  it('says so when switching to another order window fails', async () => {
+    mockGetStorefront.mockResolvedValueOnce(storefront({ otherOpenWindows: [{ id: 'w2', name: 'Coin order' }] }));
+    renderPage();
+    await screen.findByRole('heading', { name: 'Job Shirt' });
+
+    mockGetStorefront.mockRejectedValueOnce(new Error('Network Error'));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Choose an order window' }), 'w2');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/network error/i);
+  });
+
+  it('tells a member who may only look that they cannot order', async () => {
+    useAuthStore.setState({ user: { id: 'u1', permissions: ['storefront.view'] } as unknown as CurrentUser });
+    renderPage();
+    await screen.findByRole('heading', { name: 'Job Shirt' });
+
+    expect(screen.getByText(/You can browse the store, but/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Add to cart/ })).not.toBeInTheDocument();
+  });
+
+  it("shows the store's description and the window's pickup instructions", async () => {
+    mockGetStorefront.mockResolvedValue(
+      storefront({
+        description: 'Run by the auxiliary. All proceeds go to the kids camp.',
+        window: { id: 'w1', name: 'Fall', pickupInstructions: 'After Tuesday drill, station office' },
+      })
+    );
+    renderPage();
+
+    expect(await screen.findByText(/All proceeds go to the kids camp/)).toBeInTheDocument();
+    expect(screen.getByText(/After Tuesday drill, station office/)).toBeInTheDocument();
   });
 });

@@ -13,6 +13,7 @@ from typing import Any, Iterable, Optional, Sequence
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.event_audience import INCLUDE_RESTRICTED, audience_clause
 from app.models.event import (
     AttendanceMode,
     AudienceEntryKind,
@@ -78,8 +79,9 @@ APPLICANT_LINKS_REFUSAL = (
 )
 NOT_IN_AUDIENCE = "That member is not in this meeting's audience. Add them to it first."
 MINUTES_PUBLISH_REFUSAL = (
-    "Minutes of a restricted meeting cannot be published yet: the library "
-    "and public copies are read by members outside its audience."
+    "These are a private meeting's minutes, and the meeting keeps them with "
+    'its audience. To publish them, choose where under "When final minutes '
+    'are approved, publish to" on the meeting.'
 )
 
 
@@ -391,6 +393,28 @@ class EventAudienceService:
                 audience.add(str(organizer))
         return audience
 
+    async def outside_audience(self, events: Sequence[Event], user_id: Any) -> set[str]:
+        """The ids of the restricted ``events`` that ``user_id`` sees without
+        being in their audience: an events manager, as a rule.
+
+        Such a viewer answers no RSVP on them (``OUTSIDE_AUDIENCE_RSVP``),
+        so screens withhold the controls. One query for the lot, read the
+        way ``audience_clause`` decides who sees a meeting. Insiders are
+        selected and subtracted rather than outsiders selected, because
+        negating the clause yields NULL on a meeting with no alternate
+        organizer and would drop that meeting.
+        """
+        restricted = {str(e.id) for e in events if e.is_restricted}
+        if not restricted:
+            return set()
+        inside = await self.db.scalars(
+            select(Event.id)
+            .where(Event.id.in_(restricted))
+            .where(audience_clause(Event, str(user_id)))
+            .execution_options(**{INCLUDE_RESTRICTED: True})
+        )
+        return restricted - {str(event_id) for event_id in inside}
+
     async def keep_audience(self, event: Event, user_ids: Iterable[Any]) -> list[str]:
         """``user_ids`` in order, less anyone outside ``event``'s audience."""
         ids = [str(uid) for uid in user_ids]
@@ -484,3 +508,46 @@ async def hidden_event_ids(db: AsyncSession, event_ids: Iterable[Any]) -> set[st
         .execution_options(**{INCLUDE_RESTRICTED: True})
     )
     return {str(r) for r in rows.scalars()}
+
+
+#: The fields a training record copies from the event that credited it and
+#: that describe the meeting: its name, the code a session gave it, who led
+#: it and what was noted. Hours, dates and status are the member's credit and
+#: always show.
+TRAINING_RECORD_MASKED_FIELDS = ("course_name", "course_code", "instructor", "notes")
+
+
+async def masked_training_record_ids(
+    db: AsyncSession, records: Iterable[Any]
+) -> set[str]:
+    """Ids of the training ``records`` credited by a restricted meeting the
+    current viewer may not see, other than the viewer's own.
+
+    The credit counts for every reader; a reader outside the meeting's
+    audience is shown "Private meeting" in place of what the record copied
+    from it (``mask_training_record``). A member always sees their own record
+    whole, even after leaving the audience (owner decision, 2026-12-19).
+    """
+    from app.core.event_audience import limited_viewer_id
+
+    viewer = limited_viewer_id()
+    if viewer is None:
+        return set()
+    others = [r for r in records if r.source_event_id and str(r.user_id) != viewer]
+    hidden = await hidden_event_ids(db, (r.source_event_id for r in others))
+    return {str(r.id) for r in others if str(r.source_event_id) in hidden}
+
+
+def mask_training_record(values: dict[str, Any]) -> dict[str, Any]:
+    """``values`` (a record's fields, as a response holds them) with what the
+    record copied from a hidden meeting replaced. A copy: the stored record
+    keeps its name, and must, since a masked row is never written back."""
+    from app.core.event_audience import PRIVATE_MEETING_TITLE
+
+    masked = dict(values)
+    for field in TRAINING_RECORD_MASKED_FIELDS:
+        if field in masked:
+            masked[field] = None
+    if "course_name" in masked:
+        masked["course_name"] = PRIVATE_MEETING_TITLE
+    return masked

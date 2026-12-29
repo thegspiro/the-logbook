@@ -24,14 +24,14 @@ from typing import Any, Literal, Optional, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+# Each card is something to follow up or progress against a target (owner rule,
+# 2026-12-26). A saved layout naming one of the retired cards (cash flow,
+# application stages, community engagement) loses that entry on read.
 PulseCardId = Literal[
     "dues",
-    "cash_flow",
     "budget_threshold",
     "grant_deadlines",
-    "application_stages",
     "campaign_progress",
-    "community_engagement",
     "public_requests",
 ]
 

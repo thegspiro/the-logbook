@@ -41,6 +41,7 @@ from app.services.short_link_service import (
     GENERATED_CODE_LENGTH,
     ShortLinkService,
 )
+from app.utils.csv_export import UTF8_BOM
 
 pytestmark = pytest.mark.integration
 
@@ -627,7 +628,7 @@ class TestTheClickReport:
             link_id=link.id, db=db_session, current_user=user
         )
         body = "".join([chunk async for chunk in response.body_iterator])
-        rows = list(csv.reader(io.StringIO(body)))
+        rows = list(csv.reader(io.StringIO(body.removeprefix(UTF8_BOM))))
 
         assert response.media_type == "text/csv"
         assert rows[0] == [

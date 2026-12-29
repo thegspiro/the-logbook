@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KH",
+  "title": "Setting a Grant Line's QuickBooks Accounts",
+  "callout": "Finance → QuickBooks Export → Grant accounts",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Paying from a grant? Each grant line posts to its own QuickBooks accounts.",
+      "caption": "Finance › QuickBooks Export"
+    },
+    {
+      "id": "list",
+      "say": "Scroll down to Grant accounts. Each grant line shows Posts to, Paid from, and Class.",
+      "caption": "Grant accounts"
+    },
+    {
+      "id": "missing",
+      "say": "Turnout gear has neither account, so it's marked Missing account.",
+      "caption": "Missing account"
+    },
+    {
+      "id": "blocked",
+      "say": "Export a month that paid for turnout gear, and it's refused, naming the grant and the line.",
+      "caption": "Refused until the line has both"
+    },
+    {
+      "id": "edit",
+      "say": "Tap the pencil. Posts to is the expense account. Paid from is the bank or card account, spelled as in QuickBooks.",
+      "caption": "Posts to · Paid from"
+    },
+    {
+      "id": "saved",
+      "say": "Save accounts, and the warning is gone.",
+      "caption": "Grant line accounts saved"
+    },
+    {
+      "id": "class",
+      "say": "Class is the line's functional class, not a QuickBooks class. Without one, its payments are unclassified in the Functional expenses report.",
+      "caption": "Class → Functional expenses report"
+    },
+    {
+      "id": "download",
+      "say": "Now the export goes through, with the gear posted to the grant line's own accounts.",
+      "caption": "QuickBooks file downloaded"
+    }
+  ]
+}

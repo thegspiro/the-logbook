@@ -180,8 +180,10 @@ const EventCheckInMonitoringPage: React.FC = () => {
               <div className="text-sm">
                 <SkeletonText className="w-36" />
               </div>
-              <div className="mt-1 inline-flex px-3 py-1 text-sm">
-                <SkeletonText className="w-24" />
+              <div className="mt-1 flex sm:justify-end">
+                <div className="px-3 py-1 text-sm">
+                  <SkeletonText className="w-24" />
+                </div>
               </div>
             </div>
           }
@@ -258,7 +260,7 @@ const EventCheckInMonitoringPage: React.FC = () => {
               </p>
             )}
             <div className="text-theme-text-muted text-sm">Last updated: {formatTime(lastUpdated, tz)}</div>
-            <div className="mt-1">
+            <div className="mt-1 flex sm:justify-end">
               {stats.is_check_in_active ? (
                 <span className="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-900 dark:bg-green-500/20 dark:text-green-300">
                   <span className="mr-2 h-2 w-2 animate-pulse rounded-full bg-green-600"></span>

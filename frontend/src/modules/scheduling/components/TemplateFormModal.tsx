@@ -27,6 +27,7 @@ import {
 import { getCachedShiftSettings } from '../services/shiftSettingsApi';
 import { positionLabel } from '../utils/positionLabels';
 import { DraftNumberInput } from './DraftNumberInput';
+import { countOf } from '@/utils/countOf';
 
 /**
  * A hex field is developer-facing, and the old default was the same red the
@@ -643,7 +644,7 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
                 {checklistsUnavailable ? (
                   <p className="text-theme-text-muted text-xs">
                     {formData.equipment_check_template_ids.length > 0
-                      ? `${formData.equipment_check_template_ids.length} checklist(s) configured. The list cannot be loaded right now, but saving will keep them.`
+                      ? `${countOf(formData.equipment_check_template_ids.length, 'checklist')} configured. The list cannot be loaded right now, but saving will keep them.`
                       : 'Checklists cannot be loaded right now.'}
                   </p>
                 ) : checkTemplates.length === 0 ? (

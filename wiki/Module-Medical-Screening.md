@@ -34,6 +34,9 @@ Once it is on, the page is at **Administration → Members → Medical Screening
 
 ## Who can see what
 
+<!-- video: 21-physicals-02-who-sees.mp4 -->
+<!-- /video -->
+
 | Permission                       | Grants                                                                                                                                                             |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `medical_screening.view`         | The page; the requirements; every member's and applicant's records and their status, dates and outcome; the compliance roster; expiring lists                      |
@@ -120,6 +123,9 @@ The department-wide picture — access control, audit chain, BAAs — is on
 
 ## The page
 
+<!-- video: 21-physicals-01-job.mp4 -->
+<!-- /video -->
+
 `/medical-screening` has four tabs, and the tab is in the address
 (`?tab=requirements`, `?tab=records`, `?tab=compliance`, `?tab=info`) so a
 link can open the right one. It opens on **Requirements**. **Info Page**
@@ -127,11 +133,18 @@ _(2026-12-02)_ edits the Physicals page; a `.view`-only role sees there that
 editing needs the manage permission, with an **Open the information page**
 button.
 
-A banner across the top counts screenings expiring in the next 30 days.
+A banner across the top counts screenings expiring in the next 30 days, and
+those past due but still in their grace period separately _(2026-12-23)_.
 _(2026-12-09)_ A failed check reads "Screenings expiring in the next 30 days
 could not be checked." with **Check again**, instead of showing no banner.
 
 ### 1. Set up requirements
+
+<!-- video: 8jn-screening-costs-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 21-physicals-03-require.mp4 -->
+<!-- /video -->
 
 **Requirements → Add Requirement.**
 
@@ -174,6 +187,9 @@ visit, Interior Firefighter $425.50. Billed quarterly."
 <!-- /video -->
 
 <!-- video: 8db-start-from-a-standard-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 21-physicals-04-cleared.mp4 -->
 <!-- /video -->
 
 Owner decisions of 2026-12-14, the first of three changes joining Medical
@@ -229,6 +245,9 @@ the 30 that **Add Requirement** starts with), Standard "NFPA 1582".
 
 ### 2. Record a screening
 
+<!-- video: 21-physicals-08-result.mp4 -->
+<!-- /video -->
+
 **Records → Add Record.**
 
 1. Choose **Member** or **Prospect**, then the person. The member list is
@@ -279,6 +298,11 @@ Expired.
   [Prospective Members](Module-Prospective-Members#stage-types)). An applicant
   on hold, rejected or withdrawn is never moved this way.
 
+**Clinic invoices** _(2026-12-23)_. Where Finance is on, **Clinic invoices** on
+the **Records** tab opens Screening Invoices, which matches a clinic's bill to
+its visits. A paid invoice locks the date, cost and payer of its visits until
+the treasurer marks it open.
+
 **What each visit cost** _(2026-12-18)_. Once a saved record says a visit
 took place — any status but Scheduled or Waived, with a **Completed Date** of
 today or earlier — editing it shows a **Visit cost** box. It reads "Priced at
@@ -305,6 +329,9 @@ screening forecast. It never sees the result."
 
 ### 3. Check compliance
 
+<!-- video: 21-physicals-09-behind.mp4 -->
+<!-- /video -->
+
 **Compliance** shows a roster of every member and open applicant, graded
 against the requirements that apply to them, with totals (Requirements,
 Compliant, Not compliant, Expiring soon, Waiting on the doctor) and a filter:
@@ -327,6 +354,9 @@ screening with days left — "(by frequency)" when the date was derived from the
 requirement rather than entered.
 
 ### 4. The Physicals page _(2026-12-02)_
+
+<!-- video: 21-physicals-05-page.mp4 -->
+<!-- /video -->
 
 One page per department (owner decision 2026-12-02), at
 `/medical-screening/info`, headed **Physicals**. It shows only what is filled
@@ -381,6 +411,9 @@ category (the list could not be loaded)**, not **Don't offer admin hours**.
 <!-- /video -->
 
 <!-- video: 8dl-hours-for-your-physical-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 21-physicals-06-members-book.mp4 -->
 <!-- /video -->
 
 Owner decision 2026-12-07. **Your physicals**, at the top of the Physicals
@@ -438,6 +471,9 @@ levels for the whole department. It never shows one member another's.
   dates**. Each change is audited.
 
 ### 5. The scheduled-screening email _(2026-12-02)_
+
+<!-- video: 21-physicals-07-book.mp4 -->
+<!-- /video -->
 
 Saving a member's record as **Scheduled** with a **Scheduled Date** of today
 or later (in the department's timezone) emails the member. So does moving a
@@ -536,6 +572,9 @@ the members' page. A record carried across to membership reminds the member.
 <!-- video: 8em-applicant-physicals-page-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 21-physicals-10-applicants.mp4 -->
+<!-- /video -->
+
 An applicant cannot sign in, so their email's button opens
 `/physicals/<token>`: the same page, headed **Physicals**, with no **Edit
 this page**, and its forms downloadable by the same token.
@@ -593,10 +632,8 @@ this page**, and its forms downloadable by the same token.
   `medical_screening.manage`, audited). Saving the record again also retries a
   confirmation that failed.
 - **The expiring list leaves out a position-scoped requirement the member no
-  longer holds**, as the roster does, but still names people who have left or
-  prospects who were rejected or withdrew (MS2-18). Owner decision
-  2026-12-15, not yet built: limit the list, and its MCP tool, to the
-  roster's population.
+  longer holds**, as the roster does. The list, its MCP tool and the reminder emails are
+  limited to the people the roster grades _(2026-12-22, MS2-18)_.
 - **Add, edit and delete are offered only with `medical_screening.manage`.** A
   `medical_screening.view` holder reads the tabs and the roster; the server
   refuses every write without `.manage` either way. The one exception is a

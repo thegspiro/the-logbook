@@ -29,8 +29,8 @@
       "caption": "Approval"
     },
     {
-      "id": "supermajority",
-      "say": "Supermajority: one choice each, but the winner needs two thirds. That's the rule for amending your bylaws.",
+      "id": "two-thirds",
+      "say": "Two-thirds required: one choice each, but the winner needs two votes in three. That's the usual rule for amending bylaws.",
       "caption": "Two thirds"
     }
   ]

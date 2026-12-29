@@ -42,11 +42,11 @@ The Meeting Minutes module enables organizations to create, manage, and publish 
 
 ### Enums
 
-| Enum            | Values                                                                                                      |
-| --------------- | ----------------------------------------------------------------------------------------------------------- |
-| `MeetingType`   | `business`, `special`, `committee`, `board`, `trustee`, `executive`, `annual`, `other`                      |
-| `MinutesStatus` | `draft`, `submitted`, `approved`, `rejected` (UI: Draft, Awaiting approval, Approved, Returned for changes) |
-| `DocumentType`  | `uploaded`, `generated`                                                                                     |
+| Enum            | Values                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------------- |
+| `MeetingType`   | `business`, `special`, `committee`, `board`, `trustee`, `executive`, `annual`, `other`                         |
+| `MinutesStatus` | `draft`, `submitted`, `approved`, `rejected` (UI: Draft, Circulated for review, Adopted, Returned for changes) |
+| `DocumentType`  | `uploaded`, `generated`                                                                                        |
 
 ### Key Files
 
@@ -692,8 +692,8 @@ executive, whatever the minutes' type is now: the list leaves it out and the
 single read answers 404 (`MinutesRecordService._sealed_as_executive`, which
 reads the snapshot's `meeting_type` and fails closed on a snapshot it cannot
 read). Before, executive minutes reopened, retyped and approved again exposed
-version 1's closed-session record to every member. Whether the type may change
-at all once a version exists is open (MM7-8, `KNOWN_LIMITATIONS.md`).
+version 1's closed-session record to every member. _(2026-12-22, MM7-8)_ The meeting type
+is locked once any version of the minutes has been approved.
 
 ### Action items between meetings
 
@@ -703,7 +703,9 @@ executive-session items are never offered to another kind of meeting).
 `POST /{id}/carry-forward {"item_ids": [...]}` copies them into draft minutes
 and stamps the originals `carried_forward_at`, so an item is open in exactly one
 place — in the stats, the list counts and the due-date reminders. It is all or
-nothing, and the same item cannot be carried twice.
+nothing, and the same item cannot be carried twice. Items from a restricted
+event's minutes are offered only to the minutes of another restricted event
+_(2026-12-23)_.
 
 `GET /action-items/mine` lists the caller's own items from approved minutes
 (`?include_closed=true` for finished ones); it needs no permission beyond being
@@ -1251,11 +1253,33 @@ states the outcome rather than echoing the switches.
   private until it is added there. It carries the meeting facts, attendance as
   counts plus the officers present with their titles, printed sections, motions
   with who moved and seconded and the result, action items, closed sessions as
-  reason, authority and times, election turnout and counts, and the adoption
+  reason, authority and times, election eligible-voter and vote counts, and the adoption
   line and signatures. It leaves out the attendance roll, individual votes,
   discussion notes, closed-session participants and summaries, attachments and
   library links. Editing or reopening the minutes does not change what the
   public sees until the corrected version is published.
+- **Minutes of a private meeting** _(2026-12-24)_. Minutes linked to a
+  restricted event, directly or through their meeting record, publish only where
+  that event's **When final minutes are approved, publish to**
+  (`events.minutes_publish_target`) says:
+
+  | Choice                                  | Value     | Library copy opens to                    | Public copy |
+  | --------------------------------------- | --------- | ---------------------------------------- | ----------- |
+  | Nowhere: they stay with the audience    | `none`    | Publishing is refused (the default)      | No          |
+  | The members' document library           | `library` | Every member who can open the folder     | No          |
+  | The public minutes page                 | `public`  | Filed, but only the audience can open it | Yes         |
+  | The library and the public minutes page | `both`    | Every member who can open the folder     | Yes         |
+
+  The department switches above still apply on top. Only the published copy, and
+  the files it lists, open beyond the audience; the minutes, revisions, action
+  items and closed sessions do not. The choice is read on every read
+  (`minutes_open_in_library`, `minutes_open_on_public_page` in
+  `app/core/event_audience.py`), so going back to `none` closes both copies at
+  once. Minutes belonging to two restricted events open only where both allow.
+  `GET /{id}/publishing` returns `private_meeting_places` (null for any other
+  minutes), and the note on the minutes says which applies. Choosing the value is
+  described in `wiki/Module-Events.md`, "Where its minutes publish".
+
 - **Checked twice.** The settings are checked when posting and again on every
   read of the public page, so switching public posting off, or withdrawing a
   copy, takes effect at once. Responses are `no-store`.
@@ -1475,7 +1499,9 @@ and `docs/UPGRADING.md`.
   This applies to the voting check, the attendance dashboard and the
   evaluation's business-meeting figure.
 - **Secretary's grant** — `POST /meetings/{id}/attendance-waiver` reads
-  `user_id` and `reason` from a JSON body. _(2026-12-05, #4939, MM8-5)_ The
+  `user_id` and `reason` from a JSON body. An officer who names themselves gets
+  a 403, except a holder of the President's office _(owner decision,
+  2026-12-26)_. _(2026-12-05, #4939, MM8-5)_ The
   reason may be medical, so reading another member's is audited:
   `GET /meetings/{id}/attendance-waivers` and
   `GET /elections/{id}/attendance/{user_id}/meetings` write
@@ -1500,8 +1526,11 @@ and `docs/UPGRADING.md`.
   not read as a meeting id. An approved request writes the waiver onto the
   attendee row, "Excused: approved request" plus the category, never the
   member's reason, and links it by `meeting_attendees.waiver_request_id`. The
-  screens are `/minutes/attendance/waiver-settings` and
-  `/meetings/waiver-requests`.
+  policy screen is a page of Events settings
+  (`/events/admin?tab=settings&section=attendance&page=meeting_waivers`, moved
+  2026-12-26). `/minutes/attendance/waiver-settings` forwards there, or draws
+  the screen itself for an officer with `meetings.manage` but not
+  `events.manage`. The queue is `/meetings/waiver-requests`.
 - **Waiver rules of 2026-11-23** (#4608, #4619). Cancelling or deleting the
   meeting's event voids an approved request too, and `_unapply_meeting_waiver`
   takes its row off the minutes (only a row the request wrote, by

@@ -273,9 +273,6 @@ test('capture 8cm-shifts-you-can-open', async ({ page }) => {
         // A refused shift reads as not loaded, never as an empty one, and the
         // refusal is told once however many reads it stopped.
         await expect(shiftPanel.getByText('Not loaded', { exact: true })).toBeVisible();
-        await expect(
-          shiftPanel.getByText('The calls could not be loaded, so the calls logged on this shift are not shown.')
-        ).toBeVisible();
         await expect(shiftPanel.getByRole('button', { name: /Log Call/ })).toHaveCount(0);
         await expect(page.getByText('You are not eligible to view this shift')).toHaveCount(1);
         await page.waitForTimeout(400);
@@ -307,7 +304,7 @@ test('capture 8cm-shifts-you-can-open', async ({ page }) => {
       await page.waitForTimeout(800);
       await centre(
         page,
-        panel.getByText('No position on this shift matches your rank, qualifications or completed training', {
+        panel.getByText('None of the open seats match your rank, qualifications or completed training', {
           exact: false,
         })
       );

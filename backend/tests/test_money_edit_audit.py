@@ -1,5 +1,6 @@
 """Hand edits to donations, pledges, grant budget lines and expenditures are
-audited with ids, amounts and status (owner decision 2026-12-16, GF2-29)."""
+audited with ids, amounts and status (owner decision 2026-12-16, GF2-29), and a
+fundraising event's money and campaign with them."""
 
 import json
 import uuid
@@ -83,6 +84,36 @@ async def test_the_campaign_is_named_when_switched_and_not_when_kept(
     rows = await _rows(bench, row_id)
     assert [r.event_data["new_campaign_id"] for r in rows] == [first, second]
     assert rows[1].event_data["old_campaign_id"] == first
+
+
+async def test_event_money_and_its_campaign_are_recorded(bench: _Bench):
+    """An event's money counts toward its campaign, restricted funds included."""
+    row_id = await bench.make("fundraising_event")
+    campaign = await bench.make("campaign")
+    path = _KINDS["fundraising_event"][2].format(id=row_id)
+
+    for body in (
+        {"actual_revenue": "900.00", "expenses": "150.00", "campaign_id": campaign},
+        {"actual_revenue": "900.00", "name": "Spring gala"},
+    ):
+        answer = await bench.client.put(path, json=body)
+        assert answer.status_code == 200, answer.text
+        await bench.reset()
+
+    (row,) = await _rows(bench, row_id)
+    assert row.event_type == "fundraising_event_updated"
+    assert str(row.user_id) == str(bench.user.id)
+    assert row.event_data == {
+        "record_id": row_id,
+        "campaign_id": campaign,
+        "fields_changed": ["actual_revenue", "campaign_id", "expenses"],
+        "old_actual_revenue": "0.00",
+        "new_actual_revenue": "900.00",
+        "old_expenses": "0.00",
+        "new_expenses": "150.00",
+        "old_campaign_id": None,
+        "new_campaign_id": campaign,
+    }
 
 
 async def test_an_expenditure_moved_to_another_budget_line_is_recorded(bench: _Bench):

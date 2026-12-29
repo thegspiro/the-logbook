@@ -299,9 +299,7 @@ dropped on save.
   member in a marked seat, under Warn or Block; it is empty while Off. The
   panel fetches it only with the permission and the module on, and says so
   when it fails to load.
-- **Open** (`docs/KNOWN_LIMITATIONS.md`): the signup picker, calendar and Open
-  Shifts still offer a marked seat to a member the gate will refuse
-  (SCH2-74); a training seat is never checked (SCH2-73); Warn tells nobody at
+- **Open** (`docs/KNOWN_LIMITATIONS.md`): Warn tells nobody at
   the moment of assignment; the position editor shows the refusal without the
   override.
 
@@ -565,6 +563,9 @@ _(2026-11-21, #4531)_.
 <!-- video: 8cp-trainers-for-other-seats-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8gv-past-shifts-lock-vertical.mp4 -->
+<!-- /video -->
+
 <!-- video: 09-pipelines-officer-05-training-seats.mp4 -->
 <!-- /video -->
 
@@ -579,6 +580,11 @@ _(2026-11-21, #4531)_.
   filtered out of the picker. A member who signed themselves up during a leave
   carries an amber **On leave** badge _(2026-12-02)_. Officers edit times, apparatus, colour, notes and positions from
   the panel.
+- **Removing a member or deleting an upcoming shift tells those affected**
+  _(2026-12-23)_. An officer's removal notifies the member, on the same
+  settings as the assignment notice; a member giving up their own seat gets no
+  such notice. Deleting a shift sends its crew the cancellation notice, in-app
+  and by email.
 - **Cancel a shift** — cancels instead of deleting: the record is kept, the crew
   is notified, and the shift drops out of open-shift signup. Finalized shifts
   cannot be cancelled. _(owner decision 2026-12-16, SCH2-90, #5386)_ Nor can a
@@ -605,14 +611,20 @@ _(2026-11-21, #4531)_.
   a completion report against that program.
 - **Training seats** _(2026-12-10, #5120, #5131)_ — under **Make this a
   training shift**, an officer ticks **Driver/Operator training seat** and/or
-  **Officer training seat**. Each adds a **Driver/Operator (training)** or
-  **Officer (training)** seat beside the real one (`shifts.training_positions`;
-  the assignment is stored as `training:<seat>`). Only a member with an active
+  **Officer training seat**. Each adds a **Driving Candidate** or **Officer
+  Candidate** seat beside the real one, which then reads **Driver Trainer** or
+  **Officer Trainer** (`shifts.training_positions`; the assignment is stored as
+  `training:<seat>`). The **Create Shift** form can build one from the start.
+  The trainee takes a spare seat on the apparatus, or a crew seat the shift
+  manager gives up to them when there is none _(2026-12-22)_; if that seat is
+  held, the manager names who comes off the shift, and that member is
+  notified. Only a member with an active
   enrollment in a program for that seat may take it, and an officer's override
-  does not bypass that. A trainee does not count toward minimum staffing, the
-  crew total or the "positions filled" tally, and is never read as the shift's
-  driver or officer. **Move a crew member into a training seat** converts a
-  filled shift, adding a training seat if none is free. Any seat on the
+  does not bypass that. A trainee counts toward minimum staffing and the crew
+  total only in a crew seat they are cleared for themselves, and is never read
+  as the shift's driver or officer. **Move a crew member into a training seat** converts a
+  filled shift, adding a training seat if none is free; on a full apparatus
+  the member stays in the seat they ride in. Any seat on the
   crew, including the department's own, can take a training seat. From the
   moment a training seat is added _(2026-12-11, #5155; before, only while a
   trainee was aboard)_, only a member holding that seat's **trainer card** may
@@ -624,8 +636,10 @@ _(2026-11-21, #4531)_.
   and a seat with no card has no trainer rule. The card is needed as well as
   the seat's own qualification. With the trainer seated, the officer is
   offered **Make … the evaluator for …'s report** when that trainer could file
-  the report. A trainee keeps their training seats if the enrollment later
-  ends (SCH2-70, an open owner decision in `docs/KNOWN_LIMITATIONS.md`).
+  the report. When the enrollment
+  ends, the trainee's future training seats are released, unless another active
+  program trains them for that seat, and the shift's officer and the trainee are
+  told _(2026-12-22, SCH2-70)_.
 - **Writing an apparatus NFC tag** from the panel needs
   `apparatus.manage_nfc_tags`.
 
@@ -960,8 +974,9 @@ given hours manually.
 
 ### Scoring, review and credit
 
-- **1–5 skill scores** with inline labels: 1 = Needs work, 2 = Developing,
-  3 = Competent, 4 = Proficient, 5 = Excellent. Scores flow into
+- **1–5 skill scores** with inline labels: 1 = Unsatisfactory, 2 = Developing,
+  3 = Competent, 4 = Proficient, 5 = Exemplary, or the names the department set
+  in its rating scale. Scores flow into
   `SkillCheckoff` records and competency score history; a score outside 1–5 is
   a `422`.
 - **Drafts** do not credit training; neither does `pending_review`. Credit
@@ -1325,15 +1340,16 @@ forwards to the section's route.
 
 ### Dashboard staffing widgets
 
-Seven tiles for `scheduling.manage` — Today's Staffing, Future Coverage Gaps,
-Open Slots, Pending Changes, Incomplete Closeouts, Workload Balance, Special
-Operations — each linking into the schedule already filtered to what it
-counted. Each tile keeps its own horizon and filters, stored per member
+Four tiles for `scheduling.manage` — Future Coverage Gaps, Open Slots, Pending
+Changes and Incomplete Closeouts — each linking into the schedule already filtered to what it
+counted. Today's Staffing and Workload Balance were removed on 2026-12-26: a
+dashboard number has to be something to follow up or progress against a target. The exception is Incomplete Closeouts: it counts the whole close-out
+backlog, narrowed by platoon only, and opens Shift Close-Out, which lists those
+shifts for every platoon. Each tile keeps its own horizon and filters, stored per member
 (`/scheduling/dashboard/widget-preferences`).
 
-A trainee in a training seat fills no crew seat on Open Slots or Future
-Coverage Gaps; Today's Staffing still counts them as on duty _(2026-12-11,
-SCH2-65)_.
+A trainee in a training seat fills a crew seat on Open Slots and Future
+Coverage Gaps only when they are cleared for the seat they use _(2026-12-22)_.
 
 `GET /scheduling/dashboard/widgets` bounds its own window: a range that is
 inverted, or 93 days or longer, is a `422`. `station_id` and `platoon` are
@@ -1375,12 +1391,19 @@ endpoints need `scheduling.report`, and **Availability** needs
 
 ## Shift History Import
 
+<!-- video: 8gl-shift-history-import-vertical.mp4 -->
+<!-- /video -->
+
 `scheduling.manage` users bring past shifts in from a CSV (one row per member
 per shift) at `/scheduling/admin/history-import`; the full walkthrough is the
 [Shift History Import user guide](Scheduling-History-Import).
 
 - Uploads are drafts (`shift_history_imports`, `shift_history_import_rows`),
   reviewed at `/scheduling/admin/history-import/{importId}`.
+- **Imported Sign-ups** (`/scheduling/admin/signup-reviews`), beside it in the
+  hub, lists past shift sign-ups from a
+  [Historical Data Import](Integration-Historical-Data-Import#sign-ups-with-no-recorded-time)
+  that no recorded time backs _(2026-12-28)_.
 - Times are read in the department's IANA zone, the only one accepted
   (owner decision, 2026-12-20): an upload or settings change naming another is
   refused with a 400. A draft uploaded before the department's zone was changed
@@ -1565,8 +1588,8 @@ day on the shared scheduling clock tick.
 
 ## What the 2026-11-26 scheduling review changed
 
-_(Merged 2026-11-27, app-review B19 pass 6.)_ Nine open decisions from the same
-pass are in
+_(Merged 2026-11-27, app-review B19 pass 6.)_ The nine owner decisions from
+the same pass, all built since, are in
 [`docs/KNOWN_LIMITATIONS.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/KNOWN_LIMITATIONS.md)
 under "Scheduling — Decisions From App Review B19 Pass 6".
 
@@ -1586,9 +1609,8 @@ and Cancel on Requests are each sent once on a double tap.
 
 **Time off.** Approving time off skips finalized shifts: the seat and its
 credited hours stay. _(2026-12-16, #5354)_ It also skips every shift dated
-before the department's today, finalized or not. A shift today, even one
-already started, still loses the seat (SCH2-6; the owner decided only shifts
-not yet started are touched).
+before the department's today, finalized or not. A shift today that has already started
+keeps its seat too _(2026-12-22, SCH2-6)_.
 
 **Check-out.** Member check-out locks the shift and the attendance row, so two
 check-outs at once, or a check-out racing finalize, write one result.
@@ -1619,8 +1641,8 @@ reload.
 
 ## What the 2026-12-01 scheduling review changed
 
-_(Merged 2026-12-02, app-review B19 pass 7.)_ Six open decisions from the same
-pass (SCH2-39 to SCH2-44) are in
+_(Merged 2026-12-02, app-review B19 pass 7.)_ The six owner decisions from the same
+pass (SCH2-39 to SCH2-44), all built since, are in
 [`docs/KNOWN_LIMITATIONS.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/KNOWN_LIMITATIONS.md)
 under "Scheduling — Decisions From App Review B19 Pass 7".
 

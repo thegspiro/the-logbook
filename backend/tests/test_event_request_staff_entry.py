@@ -133,6 +133,13 @@ def _notifying_org():
     )
 
 
+def _no_templates_db():
+    """A db in which the department has attached no template to the trigger."""
+    db = AsyncMock()
+    db.scalar.return_value = None
+    return db
+
+
 async def _notify(contact_email, **kwargs):
     email_service = MagicMock()
     email_service._render_unless_switched_off = AsyncMock(
@@ -152,7 +159,7 @@ async def _notify(contact_email, **kwargs):
         patch("app.services.notifications_service.NotificationsService"),
     ):
         sent = await send_request_notification(
-            AsyncMock(), request, "on_submitted", _notifying_org(), **kwargs
+            _no_templates_db(), request, "on_submitted", _notifying_org(), **kwargs
         )
     return sent, email_service.send_email
 

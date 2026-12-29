@@ -60,6 +60,8 @@ def _user(first="Ada", last="Rivera", username="arivera"):
 
 def _assignment(position="firefighter", status="confirmed", training=False):
     return SimpleNamespace(
+        id=f"assignment-{position}",
+        shift_id="shift-1",
         position=position,
         assignment_status=status,
         is_training=training,

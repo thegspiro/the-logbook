@@ -187,6 +187,7 @@ mkdir -p infrastructure/nginx/ssl infrastructure/nginx/certbot
 openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj "/CN=localhost" \
   -keyout infrastructure/nginx/ssl/privkey.pem \
   -out infrastructure/nginx/ssl/fullchain.pem
+sudo chown root:root infrastructure/nginx/ssl/privkey.pem   # or nginx cannot read it
 docker compose up -d
 
 DOMAIN=logbook.example.org
@@ -251,7 +252,8 @@ Recommended additions the backend warns about when missing:
 (`scripts/backup-sidecar.sh`). Nightly at `BACKUP_TIME` it writes the database,
 uploads and audit archives to the `backups` volume as a checksummed
 `logbook_backup_YYYYmmdd_HHMMSS.tar.gz`, and prunes archives older than
-`BACKUP_RETENTION_DAYS`. Run `./scripts/backup-keygen.sh` once to have them
+`BACKUP_RETENTION_DAYS`, except one a month, which it keeps for
+`BACKUP_RETENTION_MONTHS`. Run `./scripts/backup-keygen.sh` once to have them
 encrypted: until then they are plaintext and administrators see a "Backups are
 not encrypted" notice. An encrypted backup is three files, ending `.enc`,
 `.enc.key` and `.enc.sha256`, that must stay together. See
@@ -261,11 +263,12 @@ fresh dump into a private, temporary MySQL server inside the backup container
 database, and checks it. A failed drill fails the run, `RUN_ONCE=1` exits
 nonzero, and the drill is retried every night until it passes _(2026-12-16)_.
 
-| Variable                 | Default | Meaning                             |
-| ------------------------ | ------- | ----------------------------------- |
-| `BACKUP_TIME`            | `02:00` | Daily run time, UTC, `HH:MM`        |
-| `BACKUP_RETENTION_DAYS`  | `30`    | Prune archives older than this      |
-| `VERIFY_EVERY_N_BACKUPS` | `7`     | Restore-drill cadence; `0` disables |
+| Variable                  | Default | Meaning                                               |
+| ------------------------- | ------- | ----------------------------------------------------- |
+| `BACKUP_TIME`             | `02:00` | Daily run time, UTC, `HH:MM`                          |
+| `BACKUP_RETENTION_DAYS`   | `30`    | Prune archives older than this                        |
+| `BACKUP_RETENTION_MONTHS` | `12`    | Also keep one archive a month this long; `0` disables |
+| `VERIFY_EVERY_N_BACKUPS`  | `7`     | Restore-drill cadence; `0` disables                   |
 
 There is no on/off switch: backups run whenever the service runs.
 

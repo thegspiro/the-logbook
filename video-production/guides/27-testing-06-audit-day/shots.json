@@ -1,0 +1,71 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/27-knowledge-and-skills-tests-guide.md — EPISODE 6",
+  "series": "Knowledge and Skills Tests",
+  "chapter": "Episode 6",
+  "title": "Audit Day: Prove They're Qualified",
+  "callout": "Find the gap before the auditor does.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "The question",
+      "say": "The letter says, show us that the person driving Engine 1 is qualified. You've got until Friday. Let's see if we can do it before the coffee gets cold.",
+      "speak": "The letter says, show us that the person driving Engine One is qualified. You've got until Friday. Let's see if we can do it before the coffee gets cold."
+    },
+    {
+      "id": "profile",
+      "say": "Walt Brennan drives Engine 1. Open Walt's profile, and go to Qualifications. Driver operator. In force. It shows the day it was granted, the day it runs out, and that it came from a training record.",
+      "speak": "Walt Brennan drives Engine One. Open Walt's profile, and go to Qualifications. Driver operator. In force. It shows the day it was granted, the day it runs out, and that it came from a training record."
+    },
+    {
+      "id": "record",
+      "section": "The paper trail",
+      "say": "So let's find that record. View Full History, and set it to all time. Pump Operations. There's the date, the hours, and the certificate number. Files is where you keep the certificate itself."
+    },
+    {
+      "id": "skills",
+      "section": "Can they still do it?",
+      "say": "A certificate says they learned it once. A skills test says they can still do it. In Skills Test Records, search for Walt. Two pump tests this year. Both passed."
+    },
+    {
+      "id": "scorecard",
+      "say": "Open one, and it's all there. Every step, who was watching, and how long it took."
+    },
+    {
+      "id": "export",
+      "say": "Do they want a copy? Keep Walt's name in the search, pick your dates, and export a spreadsheet. You get a row for every step of every test."
+    },
+    {
+      "id": "packet",
+      "say": "For Walt's whole file, go back to Training History. Turn on signature lines, and export the PDF. That's one member, done.",
+      "speak": "For Walt's whole file, go back to Training History. Turn on signature lines, and export the P D F. That's one member, done."
+    },
+    {
+      "id": "matrix",
+      "section": "Now, everybody else",
+      "say": "They might ask about more than one person. The Compliance Matrix checks every member against every requirement, and puts the worst first. Ben Harlow is behind on hours. Better that you find that out than they do."
+    },
+    {
+      "id": "quality",
+      "say": "Record Quality checks the paperwork itself. Is there a date, an instructor, a location? Missing pieces are easy to fix in March, and hard to fix the night before."
+    },
+    {
+      "id": "report",
+      "say": "And the Annual Report puts the year on one page. Export it, and send it with the rest."
+    },
+    {
+      "id": "close",
+      "section": "Make it easy next time",
+      "say": "So here's the habit. Once a month, look at the matrix, and look at Record Quality. Then when the letter comes, you're not getting ready. You're already done."
+    }
+  ]
+}

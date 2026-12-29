@@ -2479,7 +2479,7 @@ DEFAULT_MEMBER_DROPPED_HTML = build_shell(
         </p>
         <p><strong>Reason:</strong> {{reason}}</p>
 """
-    + facts([[fact("Outstanding items", "{{item_count}} item(s)")]])
+    + facts([[fact("Outstanding items", "{{item_count}}")]])
     + """        {{items_list_html}}
         <p>
             In accordance with department policy, all department-issued property must be
@@ -2513,7 +2513,7 @@ Your membership status with {{organization_name}} has been changed to {{drop_typ
 
 Reason: {{reason}}
 
-Outstanding Items: {{item_count}} item(s)
+Outstanding Items: {{item_count}}
 Total Assessed Value: ${{total_value}}
 Return Deadline: {{return_deadline}}
 
@@ -2721,7 +2721,7 @@ DEFAULT_PROPERTY_RETURN_REMINDER_HTML = build_shell(
     + facts(
         [
             [
-                fact("Outstanding items", "{{item_count}} item(s)"),
+                fact("Outstanding items", "{{item_count}}"),
                 fact("Days since separation", "{{days_since_drop}}"),
             ],
         ]
@@ -2746,7 +2746,7 @@ Dear {{member_name}},
 
 This is a reminder that you still have outstanding department property that needs to be returned.
 
-Outstanding Items: {{item_count}} item(s)
+Outstanding Items: {{item_count}}
 Total Assessed Value: ${{total_value}}
 Days Since Separation: {{days_since_drop}}
 Return Deadline: {{return_deadline}}
@@ -3546,10 +3546,10 @@ DEFAULT_INVENTORY_REQUEST_SUBMITTED_SUBJECT = (
 DEFAULT_EXTERNAL_COURSE_MATCH_HTML = build_shell(
     "New Course Version to Map",
     """        <p>Hello {{recipient_name}},</p>
-        <p>{{provider_name}} sent {{course_count}} course(s) the Logbook has not
-        seen before that look like courses already in your library. Members
-        who completed them are not credited toward the library course until
-        each one is mapped.</p>
+        <p>New courses from {{provider_name}} to review: {{course_count}}.
+        Each looks like a course already in your library. Members who
+        completed it are not credited toward the library course until it is
+        mapped.</p>
         {{courses_html}}
         <p>Mapping a course credits the members who already completed it.</p>
 """ + action("{{mappings_url}}", "Map Courses"),
@@ -3561,9 +3561,9 @@ DEFAULT_EXTERNAL_COURSE_MATCH_TEXT = """New Course Version to Map
 
 Hello {{recipient_name}},
 
-{{provider_name}} sent {{course_count}} course(s) the Logbook has not seen
-before that look like courses already in your library. Members who completed
-them are not credited toward the library course until each one is mapped.
+New courses from {{provider_name}} to review: {{course_count}}. Each looks
+like a course already in your library. Members who completed it are not
+credited toward the library course until it is mapped.
 
 {{courses_text}}
 
@@ -3964,7 +3964,7 @@ DEFAULT_EVENT_REMINDER_SUBJECT = "Reminder: {{event_title}} — {{event_start}}"
 # Default series end reminder email
 DEFAULT_SERIES_END_REMINDER_HTML = build_shell(
     "Recurring Series Ending Soon",
-    """        <p>Hello {{recipient_name}}, this is a reminder that the following recurring event series is scheduled to end in approximately <strong>6 months</strong>.</p>
+    """        <p>Hello {{recipient_name}}, this is a reminder that the following recurring event series ends on {{series_end_date}}.</p>
 """
     + facts(
         [
@@ -3988,7 +3988,7 @@ DEFAULT_SERIES_END_REMINDER_TEXT = """Recurring Series Ending Soon
 
 Hello {{recipient_name}},
 
-This is a reminder that the following recurring event series is scheduled to end in approximately 6 months:
+This is a reminder that the following recurring event series ends on {{series_end_date}}:
 
 Event: {{event_title}}
 Pattern: {{recurrence_pattern}}
@@ -4418,12 +4418,21 @@ STATUS_LINK_TYPES: frozenset = frozenset(
 # Emails whose content is built by the sender that owns them. Scheduled by
 # hand there is nothing to build it from, so the email would go out with an
 # empty link or an empty list; the scheduler refuses them.
-NEVER_SCHEDULED_TYPES: frozenset = STATUS_LINK_TYPES | {
-    # The daily digest's member list is built by its own scheduled task.
-    EmailTemplateType.MEDICAL_CLEARANCE_DIGEST,
-    # The member, item and link come from the request being announced.
-    EmailTemplateType.INVENTORY_REQUEST_SUBMITTED,
-}
+#
+# SEC (ADV3-1): the credential emails are here for a second reason. A request
+# to schedule one carries its own variable values, so a settings officer could
+# send a genuine password-reset or ballot email whose link was theirs, while
+# editing those templates needs full control and a fresh step-up.
+NEVER_SCHEDULED_TYPES: frozenset = (
+    ALWAYS_SENT_TYPES
+    | STATUS_LINK_TYPES
+    | {
+        # The daily digest's member list is built by its own scheduled task.
+        EmailTemplateType.MEDICAL_CLEARANCE_DIGEST,
+        # The member, item and link come from the request being announced.
+        EmailTemplateType.INVENTORY_REQUEST_SUBMITTED,
+    }
+)
 
 
 _STATUS_URL_VARIABLE = re.compile(r"\{\{\s*status_url\s*\}\}")
@@ -6472,3 +6481,13 @@ class EmailTemplateService:
             created.append(template)
 
         return created
+
+
+def markup_variables_in(context: Dict[str, Any]) -> List[str]:
+    """The names in *context* whose values are inserted without escaping.
+
+    Only application code may supply those, so a context that arrived in a
+    request must name none of them.
+    """
+    raw = EmailTemplateService._RAW_HTML_VARIABLES
+    return sorted(raw & {str(name) for name in context})

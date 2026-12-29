@@ -1,0 +1,71 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/18-historian-guide.md — EPISODE 1",
+  "series": "The Historian's Guide",
+  "chapter": "Episode 1",
+  "title": "Your Job in the Archive",
+  "callout": "Draft, then members, then public.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "It's all in a box",
+      "say": "Somewhere in your station there's a box. Old photos, a roster from 1952, a newspaper clipping nobody has read in years. And there's one retired chief who can tell you who everybody is."
+    },
+    {
+      "id": "job",
+      "say": "You're the historian. Your job is to get it out of the box, and out of the chief's head, while you still can."
+    },
+    {
+      "id": "menu",
+      "section": "One place for all of it",
+      "say": "Open History in the menu. If you don't see it, ask your administrator to turn the module on. It starts switched off."
+    },
+    {
+      "id": "cards",
+      "say": "The overview has a card for everything the archive keeps: past members, photos, documents, events, apparatus, stations, and the articles you write."
+    },
+    {
+      "id": "build",
+      "say": "The timeline and the honor roll build themselves from those records. You only enter a fact once."
+    },
+    {
+      "id": "yours",
+      "say": "These last two are yours. One brings in an old roster. The other is where you set things up."
+    },
+    {
+      "id": "draft",
+      "section": "Who sees what",
+      "say": "Every record is at one of three levels. A draft is for you, and whoever helps you keep the archive."
+    },
+    {
+      "id": "members",
+      "say": "Published to members means anybody in the department can read it when they sign in."
+    },
+    {
+      "id": "public",
+      "say": "And public means it's cleared for the outside world."
+    },
+    {
+      "id": "safe",
+      "say": "Everything you add starts as a draft. So you can get it wrong, look it up, and fix it before anybody else reads it."
+    },
+    {
+      "id": "only",
+      "section": "The Historian only boxes",
+      "say": "Some boxes are marked Historian only. Birth dates, addresses, where you found something, and your own notes. Those never show to members or the public, even after the rest of the record is published."
+    },
+    {
+      "id": "next",
+      "say": "When somebody tells you something in confidence, that's where it goes. Next, we'll set up your lists."
+    }
+  ]
+}

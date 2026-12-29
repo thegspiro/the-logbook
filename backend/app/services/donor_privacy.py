@@ -190,10 +190,15 @@ async def present_pledges(
 
 
 def mask_zeffy_payer(payment: ZeffyPaymentResponse) -> ZeffyPaymentResponse:
-    """A payment row without who paid: their name, and the receipt made out to
-    them."""
+    """A payment row without who paid: their name, the receipt made out to
+    them, and the treasurer's note, which may name them."""
     masked: ZeffyPaymentResponse = payment.model_copy(
-        update={"payer_name": None, "receipt_url": None, "payer_hidden": True}
+        update={
+            "payer_name": None,
+            "receipt_url": None,
+            "payer_hidden": True,
+            "handled_note": None,
+        }
     )
     return masked
 

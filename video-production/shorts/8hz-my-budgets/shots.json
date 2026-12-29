@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HZ",
+  "title": "My Budgets for Line Owners",
+  "callout": "Finance → My Budgets",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "If your position owns a budget line, you can follow its spending yourself, without access to the rest of finance. Open the menu.",
+      "caption": "Your position owns a budget line"
+    },
+    {
+      "id": "menu",
+      "say": "Under Finance, My Budgets appears only for a member who owns at least one line.",
+      "caption": "Finance → My Budgets"
+    },
+    {
+      "id": "years",
+      "say": "Your lines are grouped by fiscal year. This year comes first, then closed years, which you keep seeing.",
+      "caption": "Grouped by fiscal year"
+    },
+    {
+      "id": "figures",
+      "say": "Each line shows its owner position, the current budget, what is spent, what is committed, meaning approved but not yet paid, and what remains.",
+      "caption": "Spent · Committed · Remaining"
+    },
+    {
+      "id": "detail",
+      "say": "Tap a line to read it, with its amendments and its transaction history. Nothing here can be changed. That stays with the Treasurer.",
+      "caption": "Read-only for the owner"
+    },
+    {
+      "id": "other",
+      "say": "And a link to a line you don't own just says, Budget not found.",
+      "caption": "Budget not found"
+    }
+  ]
+}

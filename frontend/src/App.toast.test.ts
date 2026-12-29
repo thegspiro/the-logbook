@@ -49,9 +49,10 @@ describe('global toast presentation', () => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('announces routine messages politely and errors assertively', () => {
-    expect(app).toMatch(/ariaProps:\s*\{\s*role:\s*'status',\s*'aria-live':\s*'polite'/);
-    expect(app).toMatch(/error:\s*\{[\s\S]*?ariaProps:\s*\{\s*role:\s*'alert',\s*'aria-live':\s*'assertive'/);
+  it('styles each kind of notice, leaving announcement to AppToast', () => {
+    // react-hot-toast ignores ariaProps in toastOptions, so a copy here would
+    // only look like it set the role; AppToast.test.tsx checks the real one.
+    expect(app).not.toMatch(/ariaProps/);
     expect(app).toMatch(/success:\s*\{\s*className:\s*'app-toast app-toast--success'/);
     expect(app).toMatch(/error:\s*\{\s*className:\s*'app-toast app-toast--error'/);
     expect(stylesheet).toContain('.app-toast--warning');

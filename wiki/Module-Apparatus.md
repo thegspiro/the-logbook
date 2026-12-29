@@ -15,6 +15,9 @@ operators and crew positions. It offers both a full module and a lightweight
 
 ### Full Apparatus Module
 
+<!-- video: 8hm-maintenance-due-vertical.mp4 -->
+<!-- /video -->
+
 - **Vehicle Management** — Complete CRUD for department apparatus (engines, ladders, rescues, ambulances, etc.), with configurable types and statuses. There are no per-department custom fields: the unused custom-field endpoints and stored values were removed on 2026-12-12 (#5182)
 - **Crew Positions** — Define crew positions per vehicle with minimum staffing requirements
 - **Maintenance Tracking** — Schedule and track vehicle maintenance, inspections, and repairs, with configurable maintenance types and service providers
@@ -130,6 +133,12 @@ POST   /api/v1/scheduling/apparatus/{id}/reactivate  # Bring a deactivated one b
 
 ## Editing and archiving a unit
 
+<!-- video: 8he-crew-seats-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8hj-fuel-log-vertical.mp4 -->
+<!-- /video -->
+
 - **Clearing a field on edit persists.** The update endpoint applies
   `exclude_unset`, so the form sends emptied text, dates and numbers as
   explicit `null`. The four `NOT NULL` columns (`unitNumber`,
@@ -160,10 +169,9 @@ POST   /api/v1/scheduling/apparatus/{id}/reactivate  # Bring a deactivated one b
   that changes something, and a save that removes a seat members have asked
   for first lists who is waiting (**Decline the requests for the removed
   seats?**), going ahead only on **Remove and decline**; **Go back** returns
-  to the dialog. Claiming or releasing a seat still writes no audit row (AP2-30
-  in `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-15 that every
-  seat change, self sign-ups and releases included, is audited, not yet
-  built).
+  to the dialog. Every seat change is
+  audited, self sign-ups and releases included _(2026-12-22, AP2-30)_; moving a
+  member writes a row for each seat.
 - **Field errors and the single-save rule** _(2026-11-20, forms batch 23)_.
   The add / edit form and the Documents tab's upload form use `FormField`, with
   an `ErrorSummary` on the form. Adding refuses until every flagged box is
@@ -211,12 +219,10 @@ POST   /api/v1/scheduling/apparatus/{id}/reactivate  # Bring a deactivated one b
     -39, -42, -47). An open record with no due date reads "Scheduled _date_"
     or **No due date**, not "Due N/A" (AP2-40). A label link to deleted
     records says they no longer exist (AP2-46).
-  - AP2-49 is built _(2026-12-22)_: the report-config routes are gone. So is
-    AP2-51: the label preview returns each label's record id and the print page
-    pairs by it. AP2-50 (maintenance records and component notes hard-deleted
-    with no audit row) is in
-    `docs/KNOWN_LIMITATIONS.md` → "Apparatus — Decisions From App Review B2
-    Pass 9".
+  - AP2-49 is built _(2026-12-22)_: the report-config routes are gone, and
+    _(2026-12-23)_ so is their table. So is AP2-51: the label preview returns each label's record id and the print page
+    pairs by it. Deleting a maintenance record
+    or a component note writes an audit row _(2026-12-22, AP2-50)_.
 - **The edit page never saves one vehicle's form onto another** _(AP2-9)_. The
   store drops a fetched record whose id is not the one in the URL, and the
   detail and edit pages wait for a matching record, so a failed fetch no
@@ -272,6 +278,9 @@ switch is on, and it is off by default for each new vehicle.
 
 ## EVOC driver levels
 
+<!-- video: 8hc-evoc-on-a-vehicle-vertical.mp4 -->
+<!-- /video -->
+
 EVOC (Emergency Vehicle Operator Course) levels are organization-configurable
 rows in `evoc_levels` — a level number, name, code and description, cumulative
 by default (a higher level implies the lower ones) and optionally tied to a
@@ -302,7 +311,8 @@ training program. They are managed through `/api/v1/apparatus/evoc-levels`.
 - **Driver exceptions** — a member can request an exception to the EVOC
   requirement (`POST /apparatus/driver-exceptions`). It confers nothing until
   someone else holding `apparatus.approve_driver_exception` approves it, and it
-  can be revoked. _(2026-12-09, AP2-37)_ The **Request exception** form on
+  can be revoked. The requester or the driver, if they hold that permission,
+  can turn a pending request down _(2026-12-28)_. _(2026-12-09, AP2-37)_ The **Request exception** form on
   **Who Can Fill What → Driver exceptions** lists the Apparatus module's
   vehicles; it used to list the scheduling rigs, whose ids the backend
   refuses, so only **Any apparatus** could be sent. The blocked-driver window
@@ -323,6 +333,9 @@ training program. They are managed through `/api/v1/apparatus/evoc-levels`.
 <!-- video: 8ak-seal-not-full-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8hb-rig-deficiency-vertical.mp4 -->
+<!-- /video -->
+
 Equipment checklists belong to the Inventory module (a checklist is a list of
 inventory items) and are documented in full in
 [Inventory → Authoring and performing a check](Module-Inventory#authoring-and-performing-a-check).
@@ -332,22 +345,27 @@ In brief:
   items, targeting a specific apparatus or every apparatus of a type, and
   optionally assigned to positions (e.g. Driver/Operator checks). Presets exist
   for common apparatus types.
-- **Item types** — four kinds of answer: `level` (a number against a
+- **Item types** — five kinds of answer: `level` (a number against a
   threshold), `function` (pass/fail), `count` (a quantity; short of par is a
-  restock line, not a failure) and `expiry` (a date). `header` and `text` are
+  restock line, not a failure), `expiry` (a date) and `presence` (present or
+  absent). `header` and `text` are
   layout. `app/utils/check_types.py` is the write-side authority; the request
   schema still accepts legacy type names and normalizes them before storing.
 - **Sealed containers** — a compartment can carry a numbered tamper seal
   (`check_template_compartments.is_sealed`). Confirming an intact seal whose
-  number matches the last check carries the previous counts forward; it never
+  number matches the last check carries the previous counts forward and passes
+  the `function` and `presence` items _(`presence` since 2026-12-23)_; it never
   clears expiry dates or readings, and it does not write counts up to par.
+  Like the one-tap compartment buttons, it leaves an item the crew already
+  failed or marked not on the truck as it is.
   Nested sealed containers get their own card.
 - **Performing a check** — on a shift or standalone, with photos (up to 3 per
-  item). Expired items and items below required quantity fail regardless of
-  the submitted result.
+  item). Expired items and counts below their Min to Pass or Critical Min fail
+  regardless of the submitted result.
 - **Deficiency flag** — a failed check sets `has_deficiency` and
-  `deficiency_since` on the apparatus; a later check in which every item passes
-  clears it. Failures notify shift officers and configured roles in-app and,
+  `deficiency_since` on the apparatus. It clears only when the latest check of
+  every checklist the truck's crews are given is free of open findings
+  _(2026-12-22)_. Failures notify shift officers and configured roles in-app and,
   optionally, by email.
 - **Catalog linking, on-truck counts, restock reports and deployed lots** —
   positions link to inventory items (`inventory_item_id`), record

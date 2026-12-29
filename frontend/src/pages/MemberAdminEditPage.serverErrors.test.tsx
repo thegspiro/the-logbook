@@ -13,12 +13,25 @@ const mockNavigate = vi.fn();
 
 vi.mock('../services/api', () => ({
   userService: {
+    getUserConsents: () => Promise.resolve([]),
     getUserWithRoles: (...args: unknown[]) => mockGetUserWithRoles(...args) as unknown,
     updateUserProfile: (...args: unknown[]) => mockUpdateUserProfile(...args) as unknown,
     setComplianceExemption: vi.fn(),
   },
   memberStatusService: { getTierNames: vi.fn().mockResolvedValue([]) },
   locationsService: { getLocations: vi.fn().mockResolvedValue([]) },
+}));
+
+// The parts of the record that save on their own have their own tests.
+vi.mock('../components/member-profile/ServiceHistorySection', () => ({ ServiceHistorySection: () => null }));
+vi.mock('../components/member-profile/SupervisorSection', () => ({ SupervisorSection: () => null }));
+vi.mock('../components/member-profile/QualificationsSection', () => ({ QualificationsSection: () => null }));
+vi.mock('../components/member-profile/MemberStatusControls', () => ({ MemberStatusControls: () => null }));
+vi.mock('../hooks/useEnabledModules', () => ({
+  useEnabledModules: () => ({ isLoading: false, isModuleOn: () => true, enabledModules: null }),
+}));
+vi.mock('../hooks/useConnectedIntegrations', () => ({
+  useConnectedIntegrations: () => ({ isConnected: () => false, loading: false }),
 }));
 
 vi.mock('react-router', async () => {
@@ -49,9 +62,13 @@ const member = {
   emergency_contacts: [{ name: 'Pat Reyes', relationship: 'Spouse', phone: '555-0100', email: '', is_primary: true }],
 };
 
-const renderPage = async () => {
+const openTab = (name: string) => userEvent.click(screen.getByRole('tab', { name }));
+/** Opens the page on its first tab, whatever the previous test left in the address bar. */
+const renderPage = async (tab?: string) => {
+  window.history.replaceState({}, '', '/');
   renderWithRouter(<MemberAdminEditPage />);
   await screen.findByDisplayValue('Dana');
+  if (tab) await openTab(tab);
 };
 
 describe('MemberAdminEditPage › refusals on their fields', () => {
@@ -96,6 +113,35 @@ describe('MemberAdminEditPage › refusals on their fields', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Phone was not saved.');
   });
 
+  // The server checks the hire date before the phone, so the two refusals
+  // arrive in two answers.
+  it('flags fields refused one answer after another and still saves the rest', async () => {
+    const refusal = (field: string, message: string) => ({
+      response: { status: 422, data: { detail: [{ field, message }] } },
+    });
+    mockUpdateUserProfile
+      .mockRejectedValueOnce(refusal('hire_date', 'The hire date cannot be in the future.'))
+      .mockRejectedValueOnce(refusal('phone', 'Enter a 10-digit phone number.'));
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.type(screen.getByLabelText(/^Middle Name/), 'x');
+    await user.type(screen.getByLabelText(/^Hire Date/), '2099-01-01');
+    const phone = screen.getByLabelText(/^Phone/, { selector: '#member-phone' });
+    await user.clear(phone);
+    await user.type(phone, '703-555-010');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(mockUpdateUserProfile).toHaveBeenLastCalledWith('u1', { middle_name: 'Leex' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText(/^Hire Date/)).toHaveAccessibleDescription(/cannot be in the future/)
+    );
+    expect(screen.getByLabelText(/^Phone/, { selector: '#member-phone' })).toHaveAccessibleDescription(
+      /10-digit phone number/
+    );
+    expect(screen.getByText('The rest of the member information was saved.')).toBeInTheDocument();
+  });
+
   it("puts a refused contact email on that contact's Email field", async () => {
     mockUpdateUserProfile.mockRejectedValueOnce({
       response: {
@@ -114,14 +160,54 @@ describe('MemberAdminEditPage › refusals on their fields', () => {
     expect(screen.getByLabelText(/^Email$/)).toHaveAccessibleDescription('value is not a valid email address');
   });
 
-  it('asks before Cancel leaves a changed page', async () => {
+  // A field on a closed tab cannot take focus, so the tab it is on opens first.
+  it('opens the tab of a refused field and puts focus on it', async () => {
+    mockUpdateUserProfile.mockRejectedValueOnce({
+      response: { status: 422, data: { detail: [{ field: 'phone', message: 'Enter a 10-digit phone number.' }] } },
+    });
+    const user = userEvent.setup();
+    await renderPage('Contact');
+
+    await user.type(screen.getByLabelText(/^Phone/, { selector: '#member-phone' }), '9');
+    await openTab('Personal');
+    await user.type(screen.getByLabelText(/^Middle Name/), 'x');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Contact' })).toHaveAttribute('aria-selected', 'true'));
+    await waitFor(() => expect(screen.getByLabelText(/^Phone/, { selector: '#member-phone' })).toHaveFocus());
+  });
+
+  it('lets a clean page be left with Cancel', async () => {
     const user = userEvent.setup();
     await renderPage();
 
-    await user.type(screen.getByLabelText(/^Middle Name/), 'x');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/members/admin');
+  });
 
+  it('asks before discarding, and puts back what was last saved', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await user.type(screen.getByLabelText(/^Middle Name/), 'x');
+
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
     await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText(/^Middle Name/)).toHaveValue('Leex');
+
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    await waitFor(() => expect(screen.getByLabelText(/^Middle Name/)).toHaveValue('Lee'));
+    expect(screen.getByText('No unsaved changes.')).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('asks before View History leaves a changed page', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await user.type(screen.getByLabelText(/^Middle Name/), 'x');
+
+    await user.click(screen.getByRole('link', { name: 'View History' }));
+    await user.click(await screen.findByRole('button', { name: 'Stay here' }));
     expect(mockNavigate).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/^Middle Name/)).toHaveValue('Leex');
   });

@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JX",
+  "title": "Who Owns a Budget Line",
+  "callout": "Finance → Settings → Owner position",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A budget line belongs to a position, not a person. In Finance Settings, Training has no owner. Tap the edit button beside it.",
+      "caption": "Finance Settings → Edit Training"
+    },
+    {
+      "id": "owner",
+      "say": "Under Owner position, choose Training Officer. Lines in this category without an owner of their own now belong to it. Then select Save.",
+      "caption": "Owner position: Training Officer"
+    },
+    {
+      "id": "saved",
+      "say": "Category saved. Whoever holds Training Officer owns these lines in every fiscal year, and the next officer inherits them.",
+      "caption": "The position owns it, not the person"
+    },
+    {
+      "id": "list",
+      "say": "In Budgets, Public Education has no owner, so it shows a dash. Both Training lines read Training Officer, from category.",
+      "caption": "Training Officer (from category)"
+    },
+    {
+      "id": "line",
+      "say": "The line for Station 2 should answer to its captain. Open it, tap Edit, and choose Captain as its owner position.",
+      "caption": "A line's own owner"
+    },
+    {
+      "id": "result",
+      "say": "Save budget line. Its own owner overrides the category's. Owning a line never lets the owner set its amount.",
+      "caption": "Owners follow lines; managers set amounts"
+    }
+  ]
+}

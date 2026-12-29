@@ -33,6 +33,7 @@ def test_repeated_decimal_payments_add_without_binary_drift() -> None:
                 payment_method=None,
                 transaction_reference="one",
                 notes=None,
+                reversed_at=None,
             ),
             SimpleNamespace(
                 amount=Decimal("0.20"),
@@ -40,6 +41,7 @@ def test_repeated_decimal_payments_add_without_binary_drift() -> None:
                 payment_method=None,
                 transaction_reference="two",
                 notes=None,
+                reversed_at=None,
             ),
         ],
         amount_due=Decimal("0.30"),
@@ -127,11 +129,11 @@ async def test_csv_export_preserves_two_decimal_money_strings() -> None:
     empty.scalars.return_value = []
     db = AsyncMock()
     db.add = MagicMock()
-    # Seven counts (purchase requests, check requests, expense lines, voided
-    # checks, advance returns, reports settling an advance, new advances)
+    # Eight counts (purchase requests, check requests, expense lines, voided
+    # checks, dues reversals, advance returns, reports settling an advance, new advances)
     # precede the stream; the stream then resolves the org's timezone and
     # pages the one purchase.
-    db.scalar.side_effect = [1, 0, 0, 0, 0, 0, 0]
+    db.scalar.side_effect = [1, 0, 0, 0, 0, 0, 0, 0]
     org = MagicMock()
     org.scalar_one_or_none.return_value = SimpleNamespace(timezone="UTC")
     # The reimbursement checks in the period, their voids and the reports

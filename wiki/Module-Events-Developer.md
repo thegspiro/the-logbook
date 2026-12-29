@@ -29,13 +29,14 @@ events module. What the module does and how departments use it is on
 | `/events/youth-firesetter`          | Youth firesetter cases                                                                                                          | `youth_firesetter.manage`            |
 
 The Events Admin Hub (`EVENTS_ADMIN_TABS` / `EVENTS_ADMIN_AREAS` in
-`pages/eventsAdminTabs.ts`) groups ten pages under four areas: **Events**
+`pages/eventsAdminTabs.ts`) groups eleven pages under four areas: **Events**
 (**Create Event**, **Past Events**), **Community Outreach** (**Overview**,
 **Outreach Requests**, **CRR Activities**, **Outreach Impact**, **Apparatus
 Events**),
-**Check-ins** (**QR Code Analytics**, **Card Check-ins**) and **Settings**.
+**Check-ins** (**QR Code Analytics**, **Card Check-ins**, **Imported
+Sign-ups**) and **Settings**.
 The tab ids did not change with the 2026-11-21 renames (`?tab=requests`,
-`?tab=community`). An area card opens on its first destination, so
+`?tab=community`). An area tab opens on its first destination, so
 **Community Outreach** lands on `?tab=overview` _(2026-11-21)_.
 
 **Outreach Overview** (`pages/outreach-overview/`) reads
@@ -747,15 +748,15 @@ serialized with an explicit UTC offset.
 
 ## Data Model
 
-| Table                        | Purpose                                                                                                                                                                           |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `events`                     | The event                                                                                                                                                                         |
-| `event_rsvps`                | One RSVP per member per event (unique `event_id, user_id`), with check-in, override and duration fields                                                                           |
-| `rsvp_history`               | RSVP status changes                                                                                                                                                               |
-| `event_templates`            | Reusable event defaults; `training_details` JSON on Training templates only, one shape settled at write; `staffing_roles` JSON (2026-12-11) on outreach and recruitment templates |
-| `event_external_attendees`   | Guests and non-member attendees                                                                                                                                                   |
-| `event_attendance_petitions` | "I was there" requests (unique `event_id, user_id`)                                                                                                                               |
-| `event_hour_mappings`        | Event type / custom category → admin hours category, with percentage                                                                                                              |
+| Table                        | Purpose                                                                                                                                                                                                                                                         |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `events`                     | The event                                                                                                                                                                                                                                                       |
+| `event_rsvps`                | One RSVP per member per event (unique `event_id, user_id`), with check-in, override and duration fields                                                                                                                                                         |
+| `rsvp_history`               | RSVP status changes                                                                                                                                                                                                                                             |
+| `event_templates`            | Reusable event defaults; `training_details` JSON on Training templates only, one shape settled at write; `staffing_roles` JSON (2026-12-11) on outreach and recruitment templates; category, required member types, RSVP answers and guest sign-in (2026-12-24) |
+| `event_external_attendees`   | Guests and non-member attendees                                                                                                                                                                                                                                 |
+| `event_attendance_petitions` | "I was there" requests (unique `event_id, user_id`)                                                                                                                                                                                                             |
+| `event_hour_mappings`        | Event type / custom category → admin hours category, with percentage                                                                                                                                                                                            |
 
 ### `events` — notable columns
 

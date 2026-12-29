@@ -325,17 +325,13 @@ export interface FormsSettings {
 
 export interface AuthSettings {
   provider: string;
-  // Google OAuth
-  google_client_id?: string;
-  google_client_secret?: string;
-  // Microsoft Azure AD
-  microsoft_tenant_id?: string;
-  microsoft_client_id?: string;
-  microsoft_client_secret?: string;
-  // Authentik SSO
-  authentik_url?: string;
-  authentik_client_id?: string;
-  authentik_client_secret?: string;
+}
+
+/** Which single sign-on providers the server's environment is set up for. */
+export interface AuthServerStatus {
+  google: boolean;
+  microsoft: boolean;
+  authentik: boolean;
 }
 
 export interface NotificationPreferences {
@@ -612,6 +608,8 @@ export interface ServiceHistory {
   user_id: string;
   hire_date: string | null;
   periods: ServicePeriod[];
+  /** Sent back with an edit, so one made from an older list is refused. */
+  revision: string;
   credited_days: number;
   credited_years: number;
   /** Service from earlier stints that no longer counts (a restarted clock). */

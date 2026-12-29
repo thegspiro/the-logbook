@@ -11,21 +11,18 @@ import { quartermasterGuide } from '../../lib/quartermaster';
 quartermasterGuide(
   '22-quartermaster-15-routine',
   'your routine',
-  '/inventory/admin',
-  async ({ page, shot, top, ring, beat, hub, open, item }) => {
-    const waiting = page.getByRole('heading', { name: /Waiting for action/ });
-    const members = page.getByRole('heading', {
-      name: 'Member Equipment',
-      level: 2,
-    });
+  '/inventory/admin/quartermaster',
+  async ({ page, shot, top, ring, beat, hub, open, item, member }) => {
+    const asking = page.getByRole('region', { name: 'Asking for gear' });
+    const members = page.getByRole('heading', { name: 'Members', level: 2 });
 
     await shot('hook', () => beat(1));
     await shot(
       'weekly',
       async () => {
-        await top(waiting);
-        await beat(5);
-        await ring(page.getByRole('listitem').filter({ hasText: 'Pending gear request' }).first());
+        await top(asking, 160);
+        await beat(4);
+        await ring(asking.getByRole('listitem').first());
       },
       () => hub('/inventory/admin/requests', page.getByRole('heading', { name: 'Gear Requests', level: 2 }))
     );
@@ -63,20 +60,14 @@ quartermasterGuide(
     );
     await shot(
       'charges',
-      () => ring(page.getByRole('row', { name: /pending/ })),
-      () => hub('/inventory/admin/members', members)
+      () => ring(page.getByRole('row', { name: /pending/i })),
+      () => member('Alice Novak')
     );
     await shot(
       'spot',
       async () => {
-        await beat(1);
-        await tap(
-          page,
-          page.getByRole('button', {
-            name: 'Show items assigned to Alice Novak',
-          })
-        );
-        await page.getByText(/Permanent Assignments/).waitFor();
+        await beat(1.5);
+        await ring(page.getByRole('region', { name: 'Assigned to keep' }));
       },
       () => hub('/inventory/admin/allowances', page.getByRole('heading', { name: 'Issuance Allowances', level: 2 }))
     );

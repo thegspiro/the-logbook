@@ -50,6 +50,7 @@ export const DEFAULT_FORM_DATA: EventCreate = {
   is_restricted: false,
   attendance_mode: 'in_person',
   virtual_meeting_url: '',
+  minutes_publish_target: 'none',
   audience_position_ids: [],
   audience_added_member_ids: [],
   audience_removed_member_ids: [],

@@ -32,6 +32,7 @@ from app.models.grant import (
 )
 from app.models.user import User
 from app.models.zeffy import ZeffyCampaignLink
+from app.services.campaign_money import raised_by_campaign
 from app.services.money_edit_audit import audit_money_edit, snapshot
 from app.services.public_site_fundraising import free_campaign_slug, is_campaign_slug
 from app.services.restricted_funds import is_charged
@@ -129,6 +130,16 @@ def pledge_status_after(
     return PledgeStatus.PARTIAL if fulfilled > 0 else PledgeStatus.PENDING
 
 
+def _check_campaign_dates(start: Optional[date], end: Optional[date]) -> None:
+    """Refuse a campaign that ends before it starts.
+
+    The form checks this too, but an update may send only one of the two
+    dates, so the rule is applied to the values the row will hold.
+    """
+    if start is not None and end is not None and end < start:
+        raise ValueError("The end date cannot be before the start date.")
+
+
 class FundraisingService:
     """Service for fundraising management"""
 
@@ -171,17 +182,18 @@ class FundraisingService:
         return list(result.scalars().all())
 
     async def get_campaign(
-        self, campaign_id: str, organization_id: str
+        self, campaign_id: str, organization_id: str, for_update: bool = False
     ) -> Optional[FundraisingCampaign]:
         # Deleting a campaign only clears ``active``, so every by-id read and
         # mutation goes through here and treats a deleted one as not found.
-        result = await self.db.execute(
-            select(FundraisingCampaign).where(
-                FundraisingCampaign.id == campaign_id,
-                FundraisingCampaign.organization_id == organization_id,
-                FundraisingCampaign.active.is_(True),
-            )
+        query = select(FundraisingCampaign).where(
+            FundraisingCampaign.id == campaign_id,
+            FundraisingCampaign.organization_id == organization_id,
+            FundraisingCampaign.active.is_(True),
         )
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        result = await self.db.execute(query)
         fundraising_campaign: Optional[FundraisingCampaign] = (
             result.scalar_one_or_none()
         )
@@ -190,6 +202,7 @@ class FundraisingService:
     async def create_campaign(
         self, organization_id: str, data: Dict[str, Any], user_id: str
     ) -> FundraisingCampaign:
+        _check_campaign_dates(data.get("start_date"), data.get("end_date"))
         campaign = FundraisingCampaign(
             organization_id=organization_id,
             created_by=user_id,
@@ -271,7 +284,12 @@ class FundraisingService:
         data: Dict[str, Any],
         user_id: Optional[str] = None,
     ) -> Optional[FundraisingCampaign]:
-        campaign = await self.get_campaign(campaign_id, organization_id)
+        # Locked, so two saves moving opposite dates cannot each pass the date
+        # check against the row as both read it and store a campaign that ends
+        # before it starts: the second waits and checks the first's dates.
+        campaign = await self.get_campaign(
+            campaign_id, organization_id, for_update=True
+        )
         if not campaign:
             return None
         public_before = _public_choices(campaign)
@@ -300,6 +318,7 @@ class FundraisingService:
         self._note_first_listing(campaign)
         if campaign.is_restricted and not (campaign.restriction_purpose or "").strip():
             raise ValueError("A restricted fund needs the purpose it is for.")
+        _check_campaign_dates(campaign.start_date, campaign.end_date)
         await self.db.flush()
         # Listing a campaign on the public website, or printing one of its
         # figures or its donors there, publishes the department's data to
@@ -706,11 +725,6 @@ class FundraisingService:
         old_campaign_id = donation.campaign_id
         old_donor_id = donation.donor_id
         old_pledge_id = donation.pledge_id
-        old_share = (
-            pledge_share(old_pledge_id, donation.amount, donation.payment_status)
-            if old_pledge_id
-            else Decimal(0)
-        )
 
         # Validate any reassigned FK is in-org before applying — the recompute
         # below fetches and writes the referenced campaign/donor.
@@ -728,17 +742,38 @@ class FundraisingService:
         # reason create_donation locks them before its insert.
         new_campaign_id = data.get("campaign_id", old_campaign_id)
         new_donor_id = data.get("donor_id", old_donor_id)
-        for cid in {old_campaign_id, new_campaign_id}:
-            if cid is not None:
-                await self._lock_campaign(cid, organization_id)
-        for did in {old_donor_id, new_donor_id}:
-            if did is not None:
-                await self._lock_donor(did, organization_id)
+        # In sorted order, as every save that locks two campaigns does, or two
+        # moves between the same pair could each hold what the other wants.
+        for cid in sorted({str(c) for c in (old_campaign_id, new_campaign_id) if c}):
+            await self._lock_campaign(cid, organization_id)
+        for did in sorted({str(d) for d in (old_donor_id, new_donor_id) if d}):
+            await self._lock_donor(did, organization_id)
 
         new_pledge_id = data["pledge_id"] if "pledge_id" in data else old_pledge_id
         new_pledge_id = str(new_pledge_id) if new_pledge_id else None
         pledges = await self._lock_pledges(
             [old_pledge_id, new_pledge_id], organization_id
+        )
+        # Another edit of this gift may have committed while the locks above
+        # were waited for. Its share is taken off the pledge from the row as it
+        # stands now, or the amount before that edit would come off twice.
+        # Read after the parents, the order every other write takes them in.
+        await self.db.refresh(
+            donation,
+            ["campaign_id", "donor_id", "pledge_id", "amount", "payment_status"],
+            with_for_update=True,
+        )
+        if (donation.campaign_id, donation.donor_id, donation.pledge_id) != (
+            old_campaign_id,
+            old_donor_id,
+            old_pledge_id,
+        ):
+            raise ValueError(
+                "This donation was changed while you were saving it. Reload it "
+                "and try again."
+            )
+        old_share = pledge_share(
+            old_pledge_id, donation.amount, donation.payment_status
         )
         if new_pledge_id:
             self._check_pledge_link(
@@ -793,21 +828,30 @@ class FundraisingService:
         await reload_updated_at(self.db, donation)
         return donation
 
-    async def _lock_campaign(self, campaign_id: str, organization_id: str) -> None:
+    async def _lock_campaign(
+        self, campaign_id: str, organization_id: str, *, wait: bool = True
+    ) -> None:
         """Acquire a FOR UPDATE lock on a campaign ahead of a child insert/update.
 
         Called before `create_donation`/`update_donation` flush a `Donation`
         row whose `campaign_id` FK would otherwise be the first thing to
         lock this row this transaction (see the callers for the deadlock
         this avoids).
+
+        A request's ids are UUID objects, which SQLAlchemy sends to MySQL
+        without dashes, so compared as they are they match no row: hence
+        ``str`` here and below.
+
+        Lock several in sorted order. ``wait=False`` raises instead of waiting
+        for another transaction, for a caller already holding a child row.
         """
         await self.db.execute(
             select(FundraisingCampaign.id)
             .where(
-                FundraisingCampaign.id == campaign_id,
+                FundraisingCampaign.id == str(campaign_id),
                 FundraisingCampaign.organization_id == organization_id,
             )
-            .with_for_update()
+            .with_for_update(nowait=not wait)
         )
 
     async def _lock_donor(self, donor_id: str, organization_id: str) -> None:
@@ -818,7 +862,7 @@ class FundraisingService:
         await self.db.execute(
             select(Donor.id)
             .where(
-                Donor.id == donor_id,
+                Donor.id == str(donor_id),
                 Donor.organization_id == organization_id,
             )
             .with_for_update()
@@ -827,7 +871,7 @@ class FundraisingService:
     async def _update_campaign_total(
         self, campaign_id: str, organization_id: str
     ) -> None:
-        """Recalculate a campaign's running total from its donations.
+        """Recalculate a campaign's running total from its donations and events.
 
         Read-then-write aggregate recompute (Pitfall #27): two donations to
         the same campaign, recorded/updated concurrently, would each read a
@@ -841,24 +885,21 @@ class FundraisingService:
         camp_result = await self.db.execute(
             select(FundraisingCampaign)
             .where(
-                FundraisingCampaign.id == campaign_id,
+                FundraisingCampaign.id == str(campaign_id),
                 FundraisingCampaign.organization_id == organization_id,
             )
             .with_for_update()
+            # A copy loaded before the wait may already hold this total, and
+            # setting it again would then write nothing.
+            .execution_options(populate_existing=True)
         )
         campaign = camp_result.scalar_one_or_none()
         if not campaign:
             return
-        result = await self.db.execute(
-            select(func.coalesce(func.sum(Donation.amount), 0))
-            .where(
-                Donation.campaign_id == campaign_id,
-                Donation.organization_id == organization_id,
-                Donation.payment_status == PaymentStatus.COMPLETED.value,
-            )
-            .with_for_update()
+        raised = await raised_by_campaign(
+            self.db, organization_id, [str(campaign_id)], lock=True
         )
-        campaign.current_amount = result.scalar() or Decimal(0)
+        campaign.current_amount = raised.get(str(campaign_id), Decimal(0))
 
     async def _update_donor_stats(self, donor_id: str, organization_id: str) -> None:
         """Recalculate a donor's lifetime stats from their donations.
@@ -870,7 +911,7 @@ class FundraisingService:
         donor_result = await self.db.execute(
             select(Donor)
             .where(
-                Donor.id == donor_id,
+                Donor.id == str(donor_id),
                 Donor.organization_id == organization_id,
             )
             .with_for_update()
@@ -886,7 +927,7 @@ class FundraisingService:
                 func.max(Donation.donation_date),
             )
             .where(
-                Donation.donor_id == donor_id,
+                Donation.donor_id == str(donor_id),
                 Donation.organization_id == organization_id,
                 Donation.payment_status == PaymentStatus.COMPLETED.value,
             )
@@ -964,6 +1005,7 @@ class FundraisingService:
         organization_id: str,
         status: Optional[str] = None,
         campaign_id: Optional[str] = None,
+        donor_id: Optional[str] = None,
         skip: int = 0,
         limit: int = 100,
     ) -> List[Pledge]:
@@ -972,6 +1014,8 @@ class FundraisingService:
             query = query.where(Pledge.status == status)
         if campaign_id:
             query = query.where(Pledge.campaign_id == campaign_id)
+        if donor_id:
+            query = query.where(Pledge.donor_id == donor_id)
         # Tie-broken by id: due_date is nullable and often shared — see
         # list_campaigns for why an unbroken ORDER BY breaks pagination.
         query = query.order_by(*nulls_last_asc(Pledge.due_date), Pledge.id.asc())
@@ -1149,6 +1193,11 @@ class FundraisingService:
         self, organization_id: str, data: Dict[str, Any], user_id: str
     ) -> FundraisingEvent:
         await self._validate_fundraising_event_fks(data, organization_id)
+        # Before the insert, whose own foreign-key check would lock the
+        # campaign first (see create_donation). A new event has made nothing
+        # yet, so the campaign's total does not change here.
+        if data.get("campaign_id"):
+            await self._lock_campaign(str(data["campaign_id"]), organization_id)
         event = FundraisingEvent(
             organization_id=organization_id,
             created_by=user_id,
@@ -1168,6 +1217,7 @@ class FundraisingService:
         event_id: str,
         organization_id: str,
         data: Dict[str, Any],
+        by: Optional[User] = None,
     ) -> Optional[FundraisingEvent]:
         result = await self.db.execute(
             select(FundraisingEvent).where(
@@ -1181,8 +1231,26 @@ class FundraisingService:
         await self._validate_fundraising_event_fks(
             data, organization_id, event.campaign_id
         )
+        old_campaign_id = event.campaign_id
+        new_campaign_id = data.get("campaign_id", old_campaign_id)
+        # The campaigns first, then the event: the order every write to a
+        # campaign's money takes them in.
+        campaign_ids = sorted({str(c) for c in (old_campaign_id, new_campaign_id) if c})
+        for campaign_id in campaign_ids:
+            await self._lock_campaign(campaign_id, organization_id)
+        await self.db.refresh(event, with_for_update=True)
+        if event.campaign_id != old_campaign_id:
+            raise ValueError(
+                "This event was changed while you were saving it. Reload it "
+                "and try again."
+            )
+        before = snapshot(event)
         apply_updates(event, data, skip={"organization_id", "id"})
         await self.db.flush()
+        for campaign_id in campaign_ids:
+            await self._update_campaign_total(campaign_id, organization_id)
+        await self.db.flush()
+        await audit_money_edit(self.db, event, "updated", by, before)
         await reload_updated_at(self.db, event)
         return event
 

@@ -24,6 +24,7 @@ import os
 import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 REPO = Path(__file__).resolve().parents[2]
@@ -533,14 +534,24 @@ class Seeder:
                         "expiration_date": ahead(days),
                         "quantity": quantity,
                         "received_date": ago(60),
+                        "idempotency_key": str(uuid4()),
                     },
                 )
                 self.lots[number] = str(pick(lot, "id"))
             # The one unit a counted item must start with lands as a lot with no
-            # number or date, and these are stocked from dated lots alone.
+            # number or date, and these are stocked from dated lots alone. A lot
+            # that still holds units cannot be deleted, so it is emptied first.
             for lot in items(self.api.get(path), "lots"):
                 if not pick(lot, "lot_number", "lotNumber"):
-                    self.api.delete(f"/medical-supplies/lots/{pick(lot, 'id')}")
+                    spare = f"/medical-supplies/lots/{pick(lot, 'id')}"
+                    self.api.patch(
+                        spare,
+                        {
+                            "quantity": 0,
+                            "expected_quantity": pick(lot, "quantity"),
+                        },
+                    )
+                    self.api.delete(spare)
 
     def trucks(self) -> None:
         """Checklists for the two rigs, with real lots aboard."""

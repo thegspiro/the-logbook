@@ -103,14 +103,17 @@ hold the next member's sign-in.
 
 Your department may let you sign in with your work Google or Microsoft account
 instead of a Logbook password. This is called _single sign-on_. If it is turned
-on, the sign-in page shows **Google** and/or **Microsoft** buttons under
-"Or continue with".
+on, the sign-in page opens with a **Sign in with Google** or **Sign in with
+Microsoft** button. A department uses one or the other, so you see one button.
 
-1. Select **Google** or **Microsoft**.
+1. Select **Sign in with Google** or **Sign in with Microsoft**.
 2. Sign in on the Google or Microsoft page. Approve access if it asks.
 3. You come back to The Logbook and see your dashboard.
 
-![Login page with Google and Microsoft single sign-on choices](./images/00-21-login-sso-options.png)
+![The sign-in page of a department that uses Google: the Sign in with Google button, then the Sign in with a password link under it](./images/00-21-login-sso-options.png)
+
+**You can still use your password.** Select **Sign in with a password** under
+the button to open the username and password boxes _(2026-12-25)_.
 
 **Your account must already exist.** Signing in with Google or Microsoft does
 not create a new Logbook account. The email address on your Google or
@@ -147,7 +150,9 @@ When the change goes through, you get a security notice in the bell and by
 email so you would know if it was not you. The change is recorded in the audit
 log, and so is a refused attempt, with the reason (wrong current password,
 changed too recently, too weak, found in a breach, reused, or the same as the
-current one), never the password itself.
+current one), never the password itself. You get the same notice when you reset
+your password from an emailed link, or when an administrator sets it for you
+_(2026-12-23)_. If you did not ask for the change, contact an administrator.
 
 ![The change password form with its three fields and the strength requirements](./images/00-19-change-password.png)
 
@@ -158,7 +163,7 @@ Your new password needs:
 - at least 12 characters (your department may ask for more);
 - an uppercase letter, a lowercase letter, a number and a special character
   such as `!` or `#`;
-- no runs like `123` or `abc`; and
+- no runs like `123`, `abc` or `qwerty`; and
 - no character three times in a row, such as `aaa`.
 
 You also cannot reuse any of your last 12 passwords, and very common
@@ -231,6 +236,9 @@ and drop-down lists also close when you click away.
 
 ### Messages in the corner of the screen _(2026-12-19)_
 
+<!-- video: 8gs-corner-messages-vertical.mp4 -->
+<!-- /video -->
+
 After you save, send or delete something, a short message appears at the top
 right of the screen (on a phone, across the top, under the header). There are
 two kinds:
@@ -299,23 +307,23 @@ normal.
 **Training**, **Operations** and **Governance** are groups. Select one to open
 its list of pages.
 
-| Menu item            | What it's for                                                                                                                                              |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dashboard**        | Your home page, with your hours and what's coming up                                                                                                       |
-| **Learning Center**  | Short how-to tasks: open one, do it, tick it off                                                                                                           |
-| **Members**          | The department's member list and member profiles                                                                                                           |
-| **Events**           | Upcoming and past department events                                                                                                                        |
-| **Documents**        | Shared files, such as SOPs and policies                                                                                                                    |
-| **Training** ▾       | My Training, Submit Training, Course Library, Programs, Skills Testing                                                                                     |
-| **My Admin Hours**   | Log hours spent on department administration (if your department uses it)                                                                                  |
-| **Shift Scheduling** | The duty roster, your shifts and open shifts                                                                                                               |
-| **Operations** ▾     | My Issued Gear, My Checklists, Apparatus Inventory, and — if your position allows — Inventory, Medical Supplies, Fleet Readiness, Apparatus and Facilities |
-| **Governance** ▾     | Org Chart, Elections, Minutes, Action Items, Legal Documents                                                                                               |
-| **Notifications**    | Your inbox. The number beside it is how many you haven't read                                                                                              |
-| **Messages**         | Department messages and announcements                                                                                                                      |
-| **Suggestions**      | Send an idea, question or concern to one of your department's suggestion boxes, and follow up on ones you sent                                             |
-| **My Account**       | Your own settings: details, password, security, emergency contacts, event needs, appearance and notifications                                              |
-| **My ID Card**       | Your digital member ID card, with its QR code and barcode                                                                                                  |
+| Menu item            | What it's for                                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dashboard**        | Your home page, with your hours and what's coming up                                                                                                     |
+| **Learning Center**  | Short how-to tasks: open one, do it, tick it off                                                                                                         |
+| **Members**          | The department's member list and member profiles                                                                                                         |
+| **Events**           | Upcoming and past department events                                                                                                                      |
+| **Documents**        | Shared files, such as SOPs and policies                                                                                                                  |
+| **Training** ▾       | My Training, Submit Training, Course Library, Programs, Skills Testing                                                                                   |
+| **My Admin Hours**   | Log hours spent on department administration (if your department uses it)                                                                                |
+| **Shift Scheduling** | The duty roster, your shifts and open shifts                                                                                                             |
+| **Operations** ▾     | My Issued Gear, My Checklists, Apparatus Inventory, and, if your position allows, Inventory, Medical Supplies, Fleet Readiness, Apparatus and Facilities |
+| **Governance** ▾     | Org Chart, Elections, Minutes, Action Items, Legal Documents                                                                                             |
+| **Notifications**    | Your inbox. The number beside it is how many you haven't read                                                                                            |
+| **Messages**         | Department messages and announcements                                                                                                                    |
+| **Suggestions**      | Send an idea, question or concern to one of your department's suggestion boxes, and follow up on ones you sent                                           |
+| **My Account**       | Your own settings: details, password, security, emergency contacts, event needs, appearance and notifications                                            |
+| **My ID Card**       | Your digital member ID card, with its QR code and barcode                                                                                                |
 
 If your department doesn't use a part of the app, its link is not shown. For
 example, a department that doesn't hold elections has no **Elections** link.
@@ -331,7 +339,7 @@ one of them; see
 
 ![The navigation sidebar with the member-facing sections expanded](./images/00-15-sidebar-member.png)
 
-![An ordinary member's view: the Suggestions item in the sidebar just below Messages, and the Suggestions page open on its Submit tab with the Training ideas box chosen and its description showing — no Review tab](./images/20-15-suggestions-sidebar-submit.png)
+![An ordinary member's view: the Suggestions item in the sidebar just below Messages, and the Suggestions page open on its Submit tab with the Training ideas box chosen and its description showing, with no Review tab](./images/20-15-suggestions-sidebar-submit.png)
 
 ### The Administration Section
 
@@ -345,7 +353,8 @@ member links. Each person sees only the parts their position allows.
 | **Events Administration**     | Create events, see event reports and change event settings                                                                                                                                               |
 | **Training Administration**   | Review training submissions, manage requirements and check who is up to date                                                                                                                             |
 | **Scheduling Administration** | Plan shifts, platoons and positions; scheduling reports and settings                                                                                                                                     |
-| **Inventory Administration**  | Manage gear, uniforms and equipment checklists; see what each member has been issued                                                                                                                     |
+| **Quartermaster**             | Hand out gear, take it back and answer gear requests; see what each member has been issued _(2026-12-27)_                                                                                                |
+| **Inventory Administration**  | Manage the catalog, stock, equipment checklists and setup                                                                                                                                                |
 | **Department Store**          | The store console: products, order windows and handing out orders. (The **Department Store** link among the member links is the shop itself.)                                                            |
 | **Admin Hours**               | Review and approve administrative hours                                                                                                                                                                  |
 | **Forms & Comms** ▾           | Email Templates, Messages, Suggestion Boxes, Photo Use Consent, Forms, Integrations                                                                                                                      |
@@ -376,17 +385,19 @@ department, and only administrators see it.
 
 The dashboard is the first page you see after signing in. It has two tabs:
 
-- **Personal**: your own gear, hours, training, shifts and anything waiting on
-  you. Everyone has this tab.
-- **My Department**: department-wide totals and links for running the
-  department. Only officers and administrators have this tab.
+- **Personal**: your own hours, training, shifts, and anything waiting on you as
+  a member. Everyone has this tab.
+- **My Department**: the work that comes with your positions, what needs
+  attention across the department, and progress against its targets. You have
+  this tab if any of your positions carries department work.
 
-The two tabs never mix. Nothing on **Personal** is someone else's, and nothing
-on **My Department** is shown as yours. The one exception is **Department
-pulse** _(2026-11-04)_, the department's money, grant and outreach totals: it
-sits on **My Department**, but a member whose positions reach those totals
-without giving them a **My Department** tab (a treasurer, say) sees it on
-**Personal** instead, so nobody loses it.
+_(2026-12-26)_ The two tabs never mix. Nothing on **Personal** is someone
+else's, and work that comes with a position is on **My Department**, even when
+you are the only one who does it. A treasurer, for example, now has a **My
+Department** tab with the dues and budget work on it. A number beside the tab's
+name says how many items are waiting there, so you can see it from
+**Personal**. The number is red when something is urgent and amber when nothing
+is.
 
 ![The dashboard's personal tab: the member's own attention items, shifts and hours, under a tab strip whose other tab is the leadership view](./images/00-24-dashboard-my-department.png)
 
@@ -410,9 +421,23 @@ your department uses.
   positions cannot hold a shift seat (for example an administrative member) no
   longer sees **Take a Shift** or a Standby row, unless hours were credited to
   them anyway.
-- **Quick stats.** Total and active members, upcoming events and training
-  compliance (see below). **Upcoming Events** counts events starting in the
-  next 30 days; draft and cancelled events are not counted.
+- **Your work as (your position).** _(2026-12-26)_ At the top of **My
+  Department**. What is waiting on you because of the positions you hold: shifts
+  without an officer for a Captain, requests to approve for a Treasurer, apparatus out of service for an Apparatus Officer.
+  Each part of the department has its own color. A red edge and the word
+  **Urgent** mark what cannot wait; an amber edge marks the rest. Four rows show
+  at first, and **Also waiting** opens the others. Someone with two positions
+  sees both. Anything your department has switched off is left out, so a
+  Treasurer whose department keeps its books elsewhere sees no dues or budget.
+  Members whose positions carry no department work do not see the section. An
+  item listed here is not repeated in the cards below it. When there is nothing
+  to do it says **Nothing is waiting on you.** Shift, training, store and
+  finance officers may also see a few figures under the list, such as the
+  training compliance rate or the budget remaining. If part of the list could
+  not be loaded, a line names it and offers **Retry**, so an empty list is never
+  mistaken for a clear one.
+  Select **Choose areas** to change the order or hide an area. Only you see that
+  choice, and **Use the order for my positions** undoes it.
 - **Upcoming events** and **upcoming shifts.** What's next for you.
 - **Next 30 days.** Upcoming shifts, including open ones. If you are allowed
   to take an open shift, it shows **Sign Up**. If you aren't, it shows **Not
@@ -427,7 +452,8 @@ your department uses.
   on a day with nothing.
 - **Needs you.** Anything waiting for you to act. For example, a department
   message that asks you to confirm you have read it has an **Acknowledge**
-  button here. An officer who must sign off on an applicant sees _"(name) is
+  button here. An amber edge marks what is waiting, and a red edge what is
+  already past due _(2026-12-26)_. An officer who must sign off on an applicant sees _"(name) is
   waiting on your sign-off"_ with a **Review** button.
 - **My Updates.** Department messages and your notifications in one list, with
   a count of unread items. Pinned messages come first, then _persistent_
@@ -443,21 +469,16 @@ your department uses.
   has switched off (Training, Shift Scheduling or your issued equipment), it
   opens your notifications inbox instead.
 - **Scheduling Operations** (officers who manage scheduling, on the **My
-  Department** tab). Seven tiles: Today's Staffing, Future Coverage Gaps, Open
-  Slots, Pending Changes, Incomplete Closeouts, Workload Balance and Special
-  Operations. Select a tile to open the schedule already filtered to what it
-  counted. **Today’s Staffing** counts today only, and says **Today**; the
-  others name their window, such as "14-day window".
+  Department** tab). Four tiles: Future Coverage Gaps, Open Slots, Pending
+  Changes and Incomplete Closeouts. Select a tile to open the schedule already
+  filtered to what it counted. Each names its window, such as "14-day window";
+  **Incomplete Closeouts** counts all ended shifts and opens Shift Close-Out.
 - **Operations panels** (on the **My Department** tab, each for the officers
-  whose permissions feed it). _(2026-11-04)_ When every count in **Critical
-  exceptions** or **Pending approvals** is zero, the panel folds to one line,
-  **All clear · _n_ checks**; select it to see each check. A zero elsewhere says
-  what it means for that panel, such as **None scheduled** or **None this
-  period**. _(2026-12-13)_ **Upcoming command dates** names the next one as
-  **Next: Dec 16, 2026**, in your department's date style, rather than
-  "2026-12-16". Under **Operational readiness**, **Today's shifts** and
-  **Shifts without an officer** no longer carry an age: both count only shifts
-  from today on, so the "0 days old" they always showed meant nothing.
+  whose permissions feed it). **Critical exceptions** and **Pending approvals**
+  list what is waiting. _(2026-12-26)_ Checks that found nothing fold into one
+  line, such as **2 other checks clear**; select it to see them. Totals that
+  asked for nothing (active members, events ahead, today's shifts, training
+  records, inventory items) were removed.
 - **Department pulse.** _(2026-11-05)_ The money, grant and outreach cards sit on
   **My Department** for leaders instead of crowding the top of **Personal**, and
   the one period they cover is named once in the section description. The Station
@@ -514,7 +535,7 @@ Each notification is a card. Select a card to open it and read the details.
   for example "3 attendance validations". Select the stack to see each one, or
   select **Mark all read**.
 
-![The notifications inbox — a shift assignment pinned and expanded to its details, View Shift button and Unpin control, the rest collapsed to a summary line](./images/00-22-notification-card-expanded.png)
+![The notifications inbox: a shift assignment pinned and expanded to its details, View Shift button and Unpin control, the rest collapsed to a summary line](./images/00-22-notification-card-expanded.png)
 
 **A notification that asks you to do something goes away once it's done.** For
 example, an officer gets a "validate attendance" notification when an event
@@ -568,7 +589,7 @@ Here you can:
 Some details on the **Account** tab, such as your membership number, rank and
 station, are greyed out. Only an officer can change those.
 
-![My Account on its Account tab — the tab row leads to Password, Security, Privacy, Emergency Contacts, Event Needs, Appearance, Notifications and App](./images/00-09-account-settings.png)
+![My Account on its Account tab; the tab row leads to Password, Security, Privacy, Emergency Contacts, Event Needs, Appearance, Notifications and App](./images/00-09-account-settings.png)
 
 **Phone numbers.** Use digits, with spaces, dashes, dots or brackets if you
 like, and a `+` at the start for an international number. A number needs 7 to
@@ -593,7 +614,8 @@ second way: with a **passkey** on your phone or computer (see
 You can set up either or both; either one is enough. This keeps your account
 safe even if someone learns your password. When you set up your first one,
 you get a set of **recovery codes**. Each one works once, if you ever lose
-your phone. Save them somewhere safe and private.
+your phone. You can type one with or without its dashes _(2026-12-23)_. Save
+them somewhere safe and private.
 
 **Two-step sign-in is required if you hold an administrative role.** Whatever
 your department chose for everyone else, a member who can manage settings,
@@ -716,16 +738,17 @@ on your phone or computer.
 <!-- video: 8br-sign-out-vertical.mp4 -->
 <!-- /video -->
 
-| What happened                                        | What it means, and what to do                                                                                                                                                                                                                                                                                                                                  |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| I typed the wrong password several times             | After 5 wrong tries in a row, your account is locked for 15 minutes. (Your department can change both numbers.) While it is locked, the message still says only _"Incorrect username or password"_, even when the password is right. Wait 15 minutes, use **Forgot Password?**, or ask your IT manager to reset your password, which also unlocks the account. |
-| I asked for a password reset twice                   | Only the first request sends an email. For the next 30 minutes, more requests show the same "check your email" message but send nothing. Use the link in the first email, or wait 30 minutes.                                                                                                                                                                  |
-| A warning says my session will expire in 60 seconds  | You haven't used The Logbook for a while (15 minutes, unless your department set a different time). Move the mouse or press a key to stay signed in. If you don't, you are signed out and the sign-in page says _"You were signed out after a period of inactivity. Sign in again."_                                                                           |
-| I was sent to the sign-in page while working         | The Logbook renews your sign-in quietly in the background while you work. If that renewal fails, you are sent to the sign-in page. Sign in again. Anything you had not saved is lost.                                                                                                                                                                          |
-| "Sign-out could not be confirmed"                    | The Logbook tried to sign you out three times and could not confirm it. You may still be signed in on this browser. Close every window of the browser, especially on a shared computer. **Try signing out again** removes the notice once sign-out works.                                                                                                      |
-| I have The Logbook open in several tabs              | This is fine. You stay signed in on all of them.                                                                                                                                                                                                                                                                                                               |
-| An officer changed my position while I was signed in | Your new permissions apply straight away. The menu and buttons may not change until you reload the page.                                                                                                                                                                                                                                                       |
-| "Too many requests"                                  | You did the same thing many times very quickly. Wait for the time shown in the message, then try again.                                                                                                                                                                                                                                                        |
+| What happened                                            | What it means, and what to do                                                                                                                                                                                                                                                                                                                                  |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| I typed the wrong password several times                 | After 5 wrong tries in a row, your account is locked for 15 minutes. (Your department can change both numbers.) While it is locked, the message still says only _"Incorrect username or password"_, even when the password is right. Wait 15 minutes, use **Forgot Password?**, or ask your IT manager to reset your password, which also unlocks the account. |
+| I asked for a password reset twice                       | Only the first request sends an email. The page says so: _"If you already asked in the last 30 minutes, use the link you were sent: a second one is not sent."_ Use the link in the first email, or wait 30 minutes. If the email could not be sent at all, you can ask again straight away.                                                                   |
+| A warning says my session will expire in 60 seconds      | You haven't used The Logbook for a while (15 minutes, unless your department set a different time). Move the mouse or press a key to stay signed in. If you don't, you are signed out and the sign-in page says _"You were signed out after a period of inactivity. Sign in again."_                                                                           |
+| I was sent to the sign-in page while working             | The Logbook renews your sign-in quietly in the background while you work. If that renewal fails, you are sent to the sign-in page. Sign in again. Anything you had not saved is lost.                                                                                                                                                                          |
+| The app says **No signal** when I open it _(2026-12-27)_ | The Logbook could not reach the server to check your sign-in. Wait: it opens by itself when your signal returns. After a long wait you may have to sign in again. See [Opening the app with no signal](./10-mobile-pwa.md#opening-the-app-with-no-signal-2026-12-27).                                                                                          |
+| "Sign-out could not be confirmed"                        | The Logbook tried to sign you out three times and could not confirm it. You may still be signed in on this browser. Close every window of the browser, especially on a shared computer. **Try signing out again** removes the notice once sign-out works.                                                                                                      |
+| I have The Logbook open in several tabs                  | This is fine. Working in one tab keeps you signed in on all of them _(2026-12-23)_.                                                                                                                                                                                                                                                                            |
+| An officer changed my position while I was signed in     | Your new permissions apply straight away. The menu and buttons may not change until you reload the page.                                                                                                                                                                                                                                                       |
+| "Too many requests"                                      | You did the same thing many times very quickly. Wait for the time shown in the message, then try again.                                                                                                                                                                                                                                                        |
 
 ---
 
@@ -737,7 +760,8 @@ on your phone or computer.
   The page shows **No Reset Link Was Sent** instead in two cases: your
   department signs in through Google or Microsoft (reset your password with
   them), or your department has turned off reset emails (ask an administrator
-  to reset it).
+  to reset it). If it says **Could Not Check This Link** when you open the link,
+  The Logbook did not answer. The link may still be good; select **Try again**.
 - **Locked out?** If your correct password keeps being refused, your account
   is probably locked. The message won't say so. See the first row of
   [Sign-In and Session Problems](#sign-in-and-session-problems).

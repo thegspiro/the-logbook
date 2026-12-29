@@ -304,6 +304,7 @@ that code (pitfall #29).
 | `training.requirements_met_pct`    | share of applicable training requirements met (dashboard rules)                     |
 | `training.session_attendance_pct`  | sessions counting toward the member's attendance requirement, its rule              |
 | `events.meeting_attendance_pct`    | business meetings attended out of those held                                        |
+| `events.restricted_meetings`       | private meetings invited to and attended, one line per audience (never scored)      |
 | `events.attended_count`            | department events checked in to                                                     |
 | `events.attended_by_type`          | department events checked in to, one line per event type                            |
 | `events.requirements`              | event attendance requirement periods overlapping the review, count against target   |
@@ -409,7 +410,7 @@ prints as before.
 - **Data shown with this item** groups sources by their catalogue `module`
   (`groupDataSources()`), in catalogue order; an unknown module goes under
   "Other". `events.meeting_attendance_pct` is tagged `meetings`; its key is
-  unchanged.
+  unchanged. `events.restricted_meetings` _(2026-12-23)_ is tagged `meetings` too.
 - `GET /data-sources` sets `unavailable_reason` when the Training module is
   off (training sources), the Scheduling module is off (shift and call
   sources) or call tracking is off (call sources). Such a source reads
@@ -616,7 +617,8 @@ goal review prints each goal's target.
 
 **The goals are copied into the evaluation** when it is drafted, under
 `data_snapshot.previous_goals`, and copied again when the figures are
-refreshed, which is allowed until the evaluator locks their part. A review
+refreshed, which is allowed until the evaluator locks their part and never
+on an amended revision. A review
 amended later does not change the copy once locked. Because the copy is part of
 the record:
 
@@ -766,7 +768,7 @@ All under `/api/v1/evaluations`.
 | `GET /crew`                                                                                                                   | sign-in; lists only the evaluations of members the caller supervises today                    |
 | `GET /{id}` and its actions                                                                                                   | anyone with a part in it; the service decides who may do what, and answers 404 to anyone else |
 | `PUT /{id}/parts/{kind}`, `POST /{id}/parts/{kind}/submit`                                                                    | the part's author: the member for the self-evaluation, the evaluator for theirs               |
-| `POST /{id}/refresh-data`                                                                                                     | the evaluator or `manage`, until the evaluator locks their part                               |
+| `POST /{id}/refresh-data`                                                                                                     | the evaluator or `manage`, until the evaluator locks their part; never once amended           |
 | `GET /{id}/document`                                                                                                          | anyone who may read the evaluation; each download is audited                                  |
 | `POST /{id}/sign`                                                                                                             | the signer the open step waits on, with step-up                                               |
 | `POST /{id}/calibration/complete`                                                                                             | the person named on the step, else `view_all`; never the evaluator                            |

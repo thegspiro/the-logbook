@@ -1,5 +1,5 @@
 /**
- * Finance Administration's card registry: every page the hub's area cards and
+ * Finance Administration's card registry: every page the hub's area tabs and
  * page strip offer.
  *
  * Each card carries the gate of the route it opens, and
@@ -15,6 +15,7 @@
 
 import {
   BarChart3,
+  Stethoscope,
   CalendarRange,
   ClipboardCheck,
   FileSpreadsheet,
@@ -110,6 +111,18 @@ export const FINANCE_HUB_CARDS: FinanceHubCard[] = [
     icon: BarChart3,
     section: 'Reports',
     permission: 'finance.view',
+    requiresModule: 'finance',
+  },
+  {
+    // The route also admits the physicals coordinator, who opens it from
+    // Medical Screening; the hub is the treasurer's way in.
+    id: 'screening-invoices',
+    label: 'Screening Invoices',
+    description: 'Clinic bills and the visits each one covers',
+    path: '/finance/screening-invoices',
+    icon: Stethoscope,
+    section: 'Reports',
+    permission: 'finance.manage',
     requiresModule: 'finance',
   },
   {

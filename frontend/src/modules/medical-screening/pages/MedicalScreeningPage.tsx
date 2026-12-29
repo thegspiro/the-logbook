@@ -35,7 +35,9 @@ import { costSummary } from '../utils/screeningCost';
 import { useAuthStore } from '../../../stores/authStore';
 import { useEnabledModules } from '../../../hooks/useEnabledModules';
 import AdminPageHeader from '../../../components/admin/AdminPageHeader';
-import { AdminHubCardTabs, type AdminHubCardTab } from '../../../components/admin/AdminHubCardTabs';
+import AdminPageTabs from '../../../components/admin/AdminPageTabs';
+import type { AdminHubCardTab } from '../../../components/admin/AdminHubCardTabs';
+import { adminTabPanelProps } from '../../../components/admin/adminTabPanel';
 import { ConfirmDialog } from '../../../components/ux/ConfirmDialog';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { SCREENING_TYPE_LABELS, SCREENING_INFO_PATH } from '../types';
@@ -229,7 +231,7 @@ export const MedicalScreeningPage: React.FC = () => {
       <AdminPageHeader
         title="Medical Screening"
         description="Set screening requirements, record screenings, and see which ones expire soon."
-        className="mb-6"
+        className="mb-3"
         actions={
           !canManage ? undefined : activeTab === 'requirements' ? (
             <>
@@ -307,21 +309,16 @@ export const MedicalScreeningPage: React.FC = () => {
         </div>
       )}
 
-      <div className="mb-6">
-        <AdminHubCardTabs<Tab>
-          tabs={tabs}
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          label="Medical Screening sections"
-          idPrefix="medical-screening"
-        />
-      </div>
+      <AdminPageTabs<Tab>
+        tabs={tabs}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        label="Medical Screening sections"
+        idPrefix="medical-screening"
+        className="mb-6"
+      />
 
-      <div
-        id={`medical-screening-panel-${activeTab}`}
-        role="tabpanel"
-        aria-labelledby={`medical-screening-tab-${activeTab}-label`}
-      >
+      <div {...adminTabPanelProps('medical-screening', activeTab)}>
         {/* Each tab shows its own list's state. The Compliance tab's roster,
           panel and expiring list load and report for themselves. */}
         {tabError && (

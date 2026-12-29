@@ -431,6 +431,74 @@ class TestApplyAndIgnore:
         assert settled is not None
         assert settled.payment_status == StorePaymentStatus.PAID
 
+    async def test_an_unmatched_payment_is_attached_by_its_order_number(
+        self, db_session
+    ):
+        # The review queue's box takes what an administrator can see, and the
+        # only name an order has on any screen is its number. The internal id
+        # is shown nowhere, so a lookup by id alone refused every attempt.
+        org = await _make_org(db_session)
+        service = StorefrontService(db_session)
+        order = await _placed_order(db_session, org, service)
+
+        event = await service.record_external_payment(
+            org.id, "paypal", _capture(None, Decimal("45.00"))
+        )
+
+        applied = await service.apply_payment_event(
+            event.id, org.id, None, order_id=f"  {order.order_number.lower()} "
+        )
+        assert applied.status == StorePaymentEventStatus.APPLIED
+        assert applied.matched_order_id == order.id
+
+    async def test_another_organizations_order_number_is_not_found(self, db_session):
+        org_a = await _make_org(db_session, "Org A")
+        org_b = await _make_org(db_session, "Org B")
+        service = StorefrontService(db_session)
+        other = await _placed_order(db_session, org_b, service)
+        event = await service.record_external_payment(
+            org_a.id, "paypal", _capture(None, Decimal("45.00"))
+        )
+
+        with pytest.raises(ValueError, match="Order not found"):
+            await service.apply_payment_event(
+                event.id, org_a.id, None, order_id=other.order_number
+            )
+
+    async def test_a_foreign_currency_payment_is_not_applied_by_hand(self, db_session):
+        # The order has no currency of its own and record_payment adds the bare
+        # amount, so CAD 45 applied to a USD 45 order would read as paid in
+        # full. The automatic path already refuses this; the manual one must
+        # too, whether the order is typed or the matcher found it.
+        org = await _make_org(db_session)
+        service = StorefrontService(db_session)
+        order = await _placed_order(db_session, org, service)
+
+        unmatched = await service.record_external_payment(
+            org.id, "paypal", _capture(None, Decimal("45.00"), currency="CAD")
+        )
+        with pytest.raises(ValueError, match="in CAD and the store charges in USD"):
+            await service.apply_payment_event(
+                unmatched.id, org.id, None, order_id=order.order_number
+            )
+
+        named = await service.record_external_payment(
+            org.id,
+            "paypal",
+            _capture(order.order_number, Decimal("45.00"), currency="CAD"),
+        )
+        assert named.status == StorePaymentEventStatus.AMBIGUOUS
+        with pytest.raises(ValueError, match="in CAD and the store charges in USD"):
+            await service.apply_payment_event(named.id, org.id, None)
+
+        untouched = await service.get_order(order.id, org.id)
+        assert untouched is not None
+        assert untouched.payment_status == StorePaymentStatus.UNPAID
+        for event_id in (unmatched.id, named.id):
+            still = await service.get_payment_event(event_id, org.id)
+            assert still is not None
+            assert still.status != StorePaymentEventStatus.APPLIED
+
     async def test_applying_twice_is_a_no_op(self, db_session):
         org = await _make_org(db_session)
         service = StorefrontService(db_session)

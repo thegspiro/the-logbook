@@ -52,6 +52,9 @@ test.describe('shared modal mobile regression', () => {
       await expect(submit).toBeInViewport();
       await expect(panel).toHaveCSS('overflow', 'hidden');
       await expect(body).toHaveCSS('overflow-y', 'auto');
+      // Screen-reader-only text in the body is absolutely positioned. It must be
+      // placed against the body, or it stretches the panel into blank space.
+      await expect(body).toHaveCSS('position', 'relative');
       expect(await panel.evaluate((node) => node.getBoundingClientRect().height)).toBeLessThanOrEqual(scenario.height);
 
       await body.evaluate((node) => node.scrollTo(0, node.scrollHeight));

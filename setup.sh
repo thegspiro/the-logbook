@@ -94,11 +94,6 @@ if [ "$BACKEND_ONLY" = false ]; then
         ./setup.sh
     fi
 
-    if [ $? -ne 0 ]; then
-        echo "❌ Frontend setup failed"
-        exit 1
-    fi
-
     echo ""
 fi
 
@@ -120,11 +115,6 @@ if [ "$FRONTEND_ONLY" = false ]; then
     fi
 
     ./setup.sh $BACKEND_ARGS
-
-    if [ $? -ne 0 ]; then
-        echo "❌ Backend setup failed"
-        exit 1
-    fi
 
     echo ""
 fi
@@ -151,17 +141,17 @@ echo "   cd frontend"
 echo "   npm run dev"
 echo ""
 echo "3. Access the application:"
-echo "   Frontend: http://localhost:5173"
+echo "   Frontend: http://localhost:3000"
 echo "   Backend API Docs: http://localhost:3001/docs"
 echo ""
 echo "📚 Documentation:"
 echo "   - README.md - Project overview"
-echo "   - QUICK_START_GITHUB.md - Quick start guide"
 echo "   - docs/DEPLOYMENT.md - Deployment instructions"
 echo "   - docs/TRAINING_PROGRAMS.md - Training module docs"
 echo ""
 echo "🐳 Docker (Alternative):"
-echo "   docker-compose up -d"
+echo "   cp .env.example .env   # then fill in its CHANGE_ME values"
+echo "   docker compose up -d"
 echo ""
 echo "Happy coding! 🚀"
 echo ""

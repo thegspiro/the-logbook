@@ -1137,7 +1137,10 @@ export const EventDetailPage: React.FC = () => {
     !isPastEvent &&
     !isAttendanceFinalized &&
     (!event.rsvp_deadline || new Date(event.rsvp_deadline) > new Date());
-  const canRSVP = !crewSeat && rsvpOpen;
+  // Only a private meeting's audience answers its RSVP; an events manager
+  // who sees it from outside is refused every answer, Not Going included.
+  const outsideAudience = event.user_outside_audience === true;
+  const canRSVP = !crewSeat && rsvpOpen && !outsideAudience;
   // The seat settles that they are coming, not who comes with them.
   const canChangeGuests =
     Boolean(crewSeat) && rsvpOpen && event.allow_guests === true && event.user_rsvp_status === RSVPStatusEnum.GOING;
@@ -1489,7 +1492,12 @@ export const EventDetailPage: React.FC = () => {
                           : 'Going'}
                   </button>
                 )}
-                {rsvpCountdown && !event.user_rsvp_status && !onLeaveUnanswered && (
+                {outsideAudience && rsvpOpen && !crewSeat && (
+                  <span className="text-theme-text-secondary text-sm">
+                    Only the members this meeting is for answer its RSVP.
+                  </span>
+                )}
+                {rsvpCountdown && !event.user_rsvp_status && !onLeaveUnanswered && !outsideAudience && (
                   <span className={`inline-flex items-center gap-1.5 text-sm ${rsvpCountdown.color}`}>
                     <Clock className="h-4 w-4" />
                     {rsvpCountdown.text}
@@ -2670,6 +2678,8 @@ export const EventDetailPage: React.FC = () => {
                     allow_guests: event.allow_guests,
                     ask_dietary_restrictions: event.ask_dietary_restrictions,
                     require_checkout: event.require_checkout || false,
+                    allow_guest_check_in: event.allow_guest_check_in ?? false,
+                    guest_check_in_creates_prospect: event.guest_check_in_creates_prospect ?? false,
                     send_reminders: event.send_reminders,
                     reminder_target: event.reminder_target,
                     reminder_schedule: event.reminder_schedule,
@@ -2681,6 +2691,11 @@ export const EventDetailPage: React.FC = () => {
                   if (event.location_id) templateData.default_location_id = event.location_id;
                   if (event.location) templateData.default_location = event.location;
                   if (event.location_details) templateData.default_location_details = event.location_details;
+                  if (event.custom_category) templateData.custom_category = event.custom_category;
+                  if (event.is_mandatory && event.mandatory_membership_types?.length)
+                    templateData.mandatory_membership_types = event.mandatory_membership_types;
+                  if (event.allowed_rsvp_statuses?.length)
+                    templateData.allowed_rsvp_statuses = event.allowed_rsvp_statuses;
                   if (event.max_attendees) templateData.max_attendees = event.max_attendees;
                   // Carried so a template made from a roster-published event
                   // does not quietly revert to the org default. Assigned

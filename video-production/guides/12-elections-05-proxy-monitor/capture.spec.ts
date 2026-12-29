@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
+import { mockPastMeetings } from '../../lib/pastMeetings';
 import {
   SCALE,
   ZONE,
@@ -1330,6 +1331,7 @@ test('capture 12-elections-05-proxy-monitor', async ({ page }) => {
   // 7:25 PM on meeting night. Timers still run.
   await page.clock.setFixedTime(NOW);
   await mockElections(page);
+  await mockPastMeetings(page, { pending: [], members: [], confirmed: [] });
 
   // Off camera: draw the logo on the app origin and plant the session.
   await page.goto('/privacy');
@@ -1412,7 +1414,7 @@ test('capture 12-elections-05-proxy-monitor', async ({ page }) => {
       await choose(page, holder, GRANT);
       await expect(delegating.locator(`option[value="${GRANT}"]`)).toHaveCount(0);
       const type = main.getByRole('combobox', { name: 'Type *' });
-      await expect(type.locator('option')).toHaveText(['Single Election', 'Regular (Ongoing)']);
+      await expect(type.locator('option')).toHaveText(['Single Election', 'Standing Proxy']);
       await expect(type).toHaveValue('single_election');
       await centre(page, type);
       await tap(page, reason);
@@ -1641,10 +1643,10 @@ test('capture 12-elections-05-proxy-monitor', async ({ page }) => {
       async () => {
         const log = main.getByRole('table', { name: 'Audit log entries' });
         await centre(page, main.getByRole('heading', { name: /^Audit Log/ }));
-        await expect(log.getByText('proxy_vote_cast', { exact: true })).toHaveCount(3);
-        await expect(log.getByText('proxy_authorization_revoked', { exact: true })).toHaveCount(1);
-        await expect(log.getByText('proxy_authorization_granted', { exact: true })).toHaveCount(2);
-        await expect(log.getByRole('row').filter({ hasText: 'proxy_authorization_granted' }).first()).toContainText(
+        await expect(log.getByText('Proxy vote cast', { exact: true })).toHaveCount(3);
+        await expect(log.getByText('Proxy authorization revoked', { exact: true })).toHaveCount(1);
+        await expect(log.getByText('Proxy authorization granted', { exact: true })).toHaveCount(2);
+        await expect(log.getByRole('row').filter({ hasText: 'Proxy authorization granted' }).first()).toContainText(
           'warning'
         );
         await page.waitForTimeout(1200);
@@ -1744,11 +1746,11 @@ test('capture 12-elections-05-proxy-monitor', async ({ page }) => {
     await shot('reminded', async () => {
       await tap(page, remind.getByRole('button', { name: 'Send Reminders (6)', exact: true }));
       await expect.poll(() => state.reminders).toEqual([{ message: REMINDER_MESSAGE }]);
-      await expect(toast('Reminders sent to 4 non-voter(s), 2 skipped (see banner)')).toBeVisible({
+      await expect(toast('Reminders sent to 4 non-voters, 2 skipped (see banner)')).toBeVisible({
         timeout: 15_000,
       });
       await remind.waitFor({ state: 'detached' });
-      const banner = main.getByText('2 member(s) skipped when sending reminders');
+      const banner = main.getByText('2 members skipped when sending reminders');
       await banner.waitFor();
       await expect(main.getByText(HONORARY).first()).toBeVisible();
       await expect(main.getByText(OFF_ROLL).first()).toBeVisible();

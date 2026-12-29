@@ -26,6 +26,9 @@ from app.services.member_files import FileRemoval, MemberFiles
 from app.services.notification_erasure import NotificationErasure
 from app.services.user_deletion_service import ApplicantRecordRemoval
 from tests.fake_request import fake_request
+from tests.signup_lock_support import without_signup_lock
+
+_no_signup_lock = without_signup_lock("app.api.v1.endpoints.users")
 
 
 def _result(scalar_one=None, scalars_all=None):

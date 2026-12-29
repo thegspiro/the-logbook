@@ -319,7 +319,14 @@ class AdminHoursComplianceItem(UTCResponseBase):
     category_id: str
     category_name: str
     category_color: Optional[str] = None
+    # The target after leave: what the member owes and is graded against.
     required_hours: float
+    # The profile's target before leave lowered it.
+    base_required_hours: float
+    # Months of the period a leave of absence excused at least part of.
+    waived_months: int = 0
+    # Leave covers the whole period: nothing is owed and the status is met.
+    excused: bool = False
     logged_hours: float
     frequency: str
     status: str

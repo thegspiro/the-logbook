@@ -115,8 +115,8 @@ DIGEST_SUBJECT = "Open-ended leaves to review ({{leave_count}})"
 DIGEST_HTML = build_shell(
     "Leaves With No End Date",
     """        <p>Hello {{recipient_name}},</p>
-        <p>{{leave_count}} leave(s) of absence have no end date and began six
-        or more months ago. Each one keeps excusing the member's training
+        <p>Leaves of absence with no end date that began six or more months
+        ago: {{leave_count}}. Each one keeps excusing the member's training
         requirements until it is given an end date or removed.</p>
         {{leaves_html}}
         <p>If a member has returned, give their leave an end date.</p>
@@ -129,9 +129,9 @@ DIGEST_TEXT = """Leaves With No End Date
 
 Hello {{recipient_name}},
 
-{{leave_count}} leave(s) of absence have no end date and began six or more
-months ago. Each one keeps excusing the member's training requirements until
-it is given an end date or removed.
+Leaves of absence with no end date that began six or more months ago:
+{{leave_count}}. Each one keeps excusing the member's training requirements
+until it is given an end date or removed.
 
 {{leaves_text}}
 

@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KK",
+  "title": "Meeting a Reimbursement Request's Completion Deadline",
+  "callout": "Reimbursement request → Completion → Send completion claim",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Approved for a course? Under Completion, your request names the day to send the completion claim by, or the approval lapses.",
+      "caption": "Completion → Send the claim by …"
+    },
+    {
+      "id": "date",
+      "say": "That day is when the course ends, plus the days your request type allows, set when it was approved. Two weeks before it, you're emailed a reminder.",
+      "caption": "End date + the type's days"
+    },
+    {
+      "id": "claim",
+      "say": "Answer the questions, with any proof under Files, and tap the Send completion claim button before that day.",
+      "caption": "Send completion claim"
+    },
+    {
+      "id": "sentback",
+      "say": "Sent in time, the claim meets the deadline. If it's sent back for a fix, you can correct it and send it again, even after the date.",
+      "caption": "Sent back → claim again"
+    },
+    {
+      "id": "lapsed",
+      "say": "Miss the day, and the next morning a request shows Lapsed. Its budget hold is released, and anything paid stays paid.",
+      "caption": "Missed → Lapsed"
+    },
+    {
+      "id": "noclaim",
+      "say": "A lapsed request can't be claimed or paid. File a new request instead.",
+      "caption": "No claim on a lapsed request"
+    }
+  ]
+}

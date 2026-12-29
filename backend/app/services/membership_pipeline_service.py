@@ -74,7 +74,11 @@ from app.models.user import (
     UserStatus,
     generate_uuid,
 )
-from app.schemas.election import VALID_VICTORY_CONDITIONS
+from app.schemas.election import (
+    APPLICANT_ITEM_ID_PREFIX,
+    BALLOT_ITEM_DESCRIPTION_MAX,
+    VALID_VICTORY_CONDITIONS,
+)
 from app.schemas.membership_pipeline import resolve_conversion_outcome
 from app.services import file_storage_service as file_storage
 from app.services import form_files, pending_file_deletions
@@ -90,6 +94,7 @@ from app.services.pending_file_deletions import (
 )
 from app.services.prospect_assignment_service import ProspectAssignmentService
 from app.services.prospect_reference_service import reference_check_progress
+from app.utils.counted import counted
 from app.utils.held_positions import held_position_slugs
 from app.utils.membership import (
     ADMINISTRATIVE_RANK_MESSAGE,
@@ -878,6 +883,21 @@ def _stage_entry_time() -> datetime:
     return datetime.now(timezone.utc).replace(microsecond=0)
 
 
+def _ballot_statement(config: Optional[Dict[str, Any]]) -> str:
+    """The package's supporting statement, refused if a ballot can't hold it.
+
+    A longer one stored on a ballot would fail every later read of the
+    election, because the response schema has the same limit.
+    """
+    statement = str((config or {}).get("supporting_statement") or "").strip()
+    if len(statement) > BALLOT_ITEM_DESCRIPTION_MAX:
+        raise ValueError(
+            "The supporting statement is longer than the "
+            f"{BALLOT_ITEM_DESCRIPTION_MAX:,} characters a ballot can show"
+        )
+    return statement
+
+
 class MembershipPipelineService:
     """Service for membership pipeline management"""
 
@@ -1182,8 +1202,9 @@ class MembershipPipelineService:
         active_count = active_count_result.scalar() or 0
         if active_count > 0:
             raise ValueError(
-                f"Cannot delete pipeline — {active_count} active/on-hold "
-                f"prospect(s) are still assigned to it. Move or resolve "
+                "Cannot delete pipeline — "
+                f"{counted(active_count, 'active or on-hold prospect is', 'active or on-hold prospects are')} "
+                f"still assigned to it. Move or resolve "
                 f"them before deleting."
             )
 
@@ -2788,12 +2809,12 @@ class MembershipPipelineService:
             recorded = progress["recorded_count"]
             if recorded < required_count:
                 raise ValueError(
-                    f"This step requires interviews by at least {required_count} "
-                    f"different member(s); only {recorded} recorded."
+                    f"This step requires interviews by at least "
+                    f"{counted(required_count, 'member', 'different members')}; only {recorded} recorded."
                 )
             if progress["recommendation_met"] is False:
                 raise ValueError(
-                    f"This step requires {required_count} interviewer(s) with a "
+                    f"This step requires {counted(required_count, 'interviewer')} with a "
                     f"'{_recommendation_label(progress['required_recommendation'])}' "
                     f"recommendation or better; only "
                     f"{progress['recommended_count']} so far."
@@ -2871,8 +2892,8 @@ class MembershipPipelineService:
             standing = await reference_check_progress(self.db, prospect, step)
             if standing["required_before_advance"] and not standing["complete"]:
                 raise ValueError(
-                    f"This step requires at least {standing['required_count']} "
-                    f"reference(s); only {standing['answered_count']} recorded "
+                    f"This step requires at least "
+                    f"{counted(standing['required_count'], 'reference')}; only {standing['answered_count']} recorded "
                     "with an outcome."
                 )
             # An unfavorable reference is for a person to weigh, so it stops
@@ -9387,6 +9408,11 @@ class MembershipPipelineService:
             merged.update(applied["package_config"])
             applied["package_config"] = merged
 
+        # Checked here and not only on the ballot: once the package is ready
+        # its editor is gone, so a refusal at assignment came too late for the
+        # coordinator to shorten the statement.
+        _ballot_statement(applied.get("package_config", pkg.package_config))
+
         apply_updates(pkg, applied, skip=self._ELECTION_PKG_PROTECTED_FIELDS)
 
         await self._log_activity(
@@ -9578,6 +9604,8 @@ class MembershipPipelineService:
         # Use stage config overrides if available
         config = pkg.package_config or {}
         recommended = config.get("recommended_ballot_item") or {}
+        # What the coordinator wrote for voters, in place of the stock sentence.
+        statement = _ballot_statement(config)
         if recommended.get("victory_condition"):
             victory_condition = recommended.get("victory_condition")
             victory_percentage = recommended.get("victory_percentage")
@@ -9591,13 +9619,13 @@ class MembershipPipelineService:
             victory_condition, victory_percentage = await self._stage_pass_rule(
                 pkg.step_id, organization_id
             )
-        ballot_item_id = f"pkg_{pkg.id[:8]}_{generate_uuid()[:8]}"
+        ballot_item_id = f"{APPLICANT_ITEM_ID_PREFIX}{pkg.id[:8]}_{generate_uuid()[:8]}"
 
         ballot_item = {
             "id": ballot_item_id,
             "type": "membership_approval",
             "title": recommended.get("title") or title,
-            "description": recommended.get("description") or description,
+            "description": recommended.get("description") or statement or description,
             "eligible_voter_types": (
                 recommended.get("eligible_voter_types") or eligible_voter_types
             ),
@@ -9620,6 +9648,10 @@ class MembershipPipelineService:
         pkg.status = "added_to_ballot"
         updated_config = copy.deepcopy(pkg.package_config or {})
         updated_config["ballot_item_id"] = ballot_item_id
+        if statement and ballot_item["description"] == statement:
+            # What anonymizing the member has to take off the ballot again. Kept
+            # apart from supporting_statement, which can still be edited.
+            updated_config["ballot_statement"] = statement
         updated_config["assigned_by"] = assigned_by
         updated_config["assigned_at"] = datetime.now(timezone.utc).isoformat()
         pkg.package_config = updated_config

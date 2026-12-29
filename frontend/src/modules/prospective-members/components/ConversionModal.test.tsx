@@ -50,6 +50,8 @@ vi.mock('../store/prospectiveMembersStore', () => ({
   useProspectiveMembersStore: () => ({ refreshPipelineView: mockRefreshPipelineView, currentPipeline }),
 }));
 vi.mock('./TargetRolePicker', () => ({ default: () => null }));
+const mockUseRanks = vi.fn();
+vi.mock('../../../hooks/useRanks', () => ({ useRanks: (...args: unknown[]) => mockUseRanks(...args) as unknown }));
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
@@ -86,6 +88,15 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockGetWelcomeEmailAvailability.mockReset();
   mockGetWelcomeEmailAvailability.mockResolvedValue({ available: true });
+  mockUseRanks.mockReset();
+  mockUseRanks.mockReturnValue({
+    rankOptions: [
+      { value: 'firefighter', label: 'Firefighter' },
+      { value: 'fire_chief', label: 'Fire Chief', disabled: true },
+    ],
+    loading: false,
+    failed: false,
+  });
   mockGetTierNames.mockReset();
   mockGetTierNames.mockResolvedValue([]);
   mockConvertToMember.mockReset();
@@ -98,6 +109,31 @@ beforeEach(() => {
     welcome_email_sent: true,
   });
   mockRefreshPipelineView.mockResolvedValue(undefined);
+});
+
+// The rank was a free-text box: a name typed as the screens show it, a rank not
+// on the ladder and one above the coordinator's own access all read as fine
+// until the server refused the conversion.
+describe('the starting rank', () => {
+  it("offers the department's ranks, and greys out one the coordinator cannot give", async () => {
+    const user = userEvent.setup();
+    await openStepTwo(user);
+
+    const rank = screen.getByRole('combobox', { name: 'Rank' });
+    expect(screen.getByRole('option', { name: 'Fire Chief (grants access you do not have)' })).toBeDisabled();
+
+    await user.selectOptions(rank, 'Firefighter');
+    await user.click(convert());
+    await waitFor(() => expect(mockConvertToMember).toHaveBeenCalled());
+    expect(mockConvertToMember.mock.calls[0]?.[1]).toHaveProperty('rank', 'firefighter');
+  });
+
+  it('says so when the ranks could not be read', async () => {
+    mockUseRanks.mockReturnValue({ rankOptions: [], loading: false, failed: true });
+    await openStepTwo(userEvent.setup());
+
+    expect(screen.getByText(/rank list could not be loaded/i)).toBeInTheDocument();
+  });
 });
 
 describe('when email can send', () => {

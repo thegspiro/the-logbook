@@ -38,6 +38,7 @@ from typing import Any, Optional, Sequence
 from sqlalchemy import ColumnElement, Select, and_, event, exists, func
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import literal, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import ORMExecuteState, Session, aliased, with_loader_criteria
 
 from app.models.analytics import AnalyticsEvent
@@ -48,6 +49,7 @@ from app.models.event import (
     Event,
     EventAudienceEntry,
     EventRSVP,
+    MinutesPublishTarget,
     RSVPStatus,
 )
 from app.models.meeting import Meeting, MeetingActionItem, MeetingAttendee
@@ -75,11 +77,26 @@ INCLUDE_RESTRICTED = "include_restricted_events"
 class EventViewer:
     """The member whose request is running, as the audience rule needs them."""
 
-    __slots__ = ("user_id", "sees_all")
+    __slots__ = ("user_id", "sees_all", "suspended")
 
-    def __init__(self, user_id: str, sees_all: bool) -> None:
+    def __init__(self, user_id: str, sees_all: bool, suspended: bool = False) -> None:
         self.user_id = user_id
         self.sees_all = sees_all
+        self.suspended = suspended
+
+    def runs(self, evt: Any) -> bool:
+        """Whether they answer for ``evt``: ``can_manage_organizers`` in
+        event_organizer_service, from what was settled at sign-in. A suspended
+        organizer keeps the name on the event but none of the authority.
+        """
+        if self.sees_all:
+            return True
+        organizers = {
+            str(member)
+            for member in (evt.organizer_id, evt.alternate_organizer_id)
+            if member
+        }
+        return not self.suspended and self.user_id in organizers
 
 
 _viewer: contextvars.ContextVar[Optional[EventViewer]] = contextvars.ContextVar(
@@ -97,10 +114,12 @@ def viewer_for(user: Any) -> EventViewer:
     """
     # Imported here: app.api.dependencies imports this module.
     from app.api.dependencies import user_has_permission
+    from app.services.suspension_policy import is_suspended
 
     return EventViewer(
         user_id=str(user.id),
         sees_all=bool(user_has_permission(user, EVENT_MANAGER_PERMISSION)),
+        suspended=is_suspended(user),
     )
 
 
@@ -288,6 +307,81 @@ def public_minutes_clause(minutes_id: Any) -> ColumnElement[bool]:
     return ~exists().where(minutes.id == minutes_id, restricted)
 
 
+#: Where each ``MinutesPublishTarget`` lets a restricted meeting's published
+#: minutes be read beyond its audience.
+LIBRARY, PUBLIC = "library", "public"
+PUBLISH_PLACES: dict[str, frozenset[str]] = {
+    MinutesPublishTarget.NONE.value: frozenset(),
+    MinutesPublishTarget.LIBRARY.value: frozenset({LIBRARY}),
+    MinutesPublishTarget.PUBLIC.value: frozenset({PUBLIC}),
+    MinutesPublishTarget.BOTH.value: frozenset({LIBRARY, PUBLIC}),
+}
+
+
+def publish_places(events: Sequence[Any]) -> frozenset[str]:
+    """Where minutes belonging to every one of ``events`` (their restricted
+    events) may be read beyond the audience. Minutes can belong to two
+    meetings, a direct event and a meeting record's, and then only a place
+    both open counts: one meeting's choice cannot publish the other's."""
+    places = frozenset({LIBRARY, PUBLIC})
+    for evt in events:
+        places &= PUBLISH_PLACES.get(evt.minutes_publish_target, frozenset())
+    return places
+
+
+#: The targets that keep each place closed to everyone outside the audience.
+_CLOSED_TO = {
+    place: tuple(t for t, places in PUBLISH_PLACES.items() if place not in places)
+    for place in (LIBRARY, PUBLIC)
+}
+
+
+def _published_beyond_audience(
+    minutes_id: Any, closed: Sequence[str]
+) -> ColumnElement[bool]:
+    minutes = MeetingMinutes.__table__.alias()
+    meeting = Meeting.__table__.alias()
+    direct, via_meeting = Event.__table__.alias(), Event.__table__.alias()
+    holds_back = or_(
+        exists().where(
+            direct.c.id == minutes.c.event_id,
+            direct.c.is_restricted.is_(True),
+            direct.c.minutes_publish_target.in_(closed),
+        ),
+        exists().where(
+            meeting.c.id == minutes.c.meeting_id,
+            via_meeting.c.id == meeting.c.event_id,
+            via_meeting.c.is_restricted.is_(True),
+            via_meeting.c.minutes_publish_target.in_(closed),
+        ),
+    )
+    return exists().where(minutes.c.id == minutes_id, ~holds_back)
+
+
+def minutes_open_in_library(minutes_id: Any) -> ColumnElement[bool]:
+    """Minutes ``minutes_id`` exist and their library copy may be read by any
+    member: no restricted event they belong to, directly or through their
+    meeting record, keeps the library closed. Minutes of no restricted event
+    qualify.
+
+    Only the published copy is opened by this: the minutes themselves, their
+    revisions and closed sessions stay with the audience. Read at every read,
+    so a meeting switched back to ``none`` takes its copy down at once.
+
+    Bare tables, as in :func:`not_from_restricted_event`: under a viewer the
+    session rule would hide the very event and minutes this checks. And no
+    place argument: inside a ``with_loader_criteria`` lambda SQLAlchemy wraps
+    the values passed to a call to track them, so a Python test on one would
+    not see the value.
+    """
+    return _published_beyond_audience(minutes_id, _CLOSED_TO[LIBRARY])
+
+
+def minutes_open_on_public_page(minutes_id: Any) -> ColumnElement[bool]:
+    """As :func:`minutes_open_in_library`, for the public minutes page."""
+    return _published_beyond_audience(minutes_id, _CLOSED_TO[PUBLIC])
+
+
 #: Rows read on their own that carry a meeting record's or a set of minutes'
 #: deliberation: action items, attendance, motions, revisions, signatures,
 #: closed-session notes and the published copies.
@@ -375,14 +469,22 @@ def limited_viewer_id() -> Optional[str]:
     return str(viewer.user_id)
 
 
-def hidden_from_viewer(event_id: Any) -> ColumnElement[bool]:
+def hidden_from_viewer(event_id: Any, owner_id: Any = None) -> ColumnElement[bool]:
     """A row copied from event ``event_id`` that the current viewer may not
     see, for a reader that keeps the row (a member's hours or credit stand)
-    and masks what it copied (the event's title). False with no viewer."""
+    and masks what it copied (the event's title). False with no viewer.
+
+    ``owner_id`` is the member the row belongs to. A member always sees a
+    restricted meeting in their own history, even after leaving its
+    audience (owner decision, 2026-12-19), so their own row is never hidden.
+    """
     viewer = _viewer.get()
     if viewer is None or viewer.sees_all:
         return literal(False)
-    return ~linked_event_visible(event_id, viewer.user_id)
+    hidden = ~linked_event_visible(event_id, viewer.user_id)
+    if owner_id is None:
+        return hidden
+    return and_(owner_id != str(viewer.user_id), hidden)
 
 
 def public_event_clause(entity: Any = Event) -> ColumnElement[bool]:
@@ -396,7 +498,15 @@ def public_event_clause(entity: Any = Event) -> ColumnElement[bool]:
 def audience_fields(evt: Any) -> dict[str, list[str]]:
     """The audience lists of ``evt`` for a response, or nothing when they
     were not loaded: reading an unloaded relationship in async code raises.
+
+    Who a private meeting was opened to, and above all who was left out of it
+    by name, is for whoever runs it. Anyone else gets nothing, even when they
+    are in the audience themselves. Asked of the request's viewer rather than
+    a ``User``: a response is often built after a rollback expired that row.
     """
+    viewer = _viewer.get()
+    if viewer is None or not viewer.runs(evt):
+        return {}
     if "audience_entries" in sa_inspect(evt).unloaded:
         return {}
     by_kind: dict[str, list[str]] = {k.value: [] for k in AudienceEntryKind}
@@ -433,6 +543,43 @@ def booking_title(evt: Any) -> str:
     if viewer is not None and viewer.sees_all:
         return str(evt.title)
     return PRIVATE_MEETING_TITLE
+
+
+async def audit_title(
+    db: AsyncSession, record: Event | Meeting | MeetingMinutes
+) -> str:
+    """The title to write to the audit log for an event, or for a meeting
+    record or minutes belonging to one.
+
+    ``audit.view`` is granted apart from ``events.manage``, so a reader of the
+    log may be outside a private meeting's audience. The entry keeps the
+    record's id, which leads anyone in the audience to the title. Masked for
+    every writer, unlike ``booking_title``: what matters is who reads it.
+    """
+    if isinstance(record, (Meeting, MeetingMinutes)):
+        links = [Event.id == record.event_id] if record.event_id else []
+        if isinstance(record, MeetingMinutes) and record.meeting_id:
+            links.append(
+                Event.id.in_(
+                    select(Meeting.event_id).where(Meeting.id == record.meeting_id)
+                )
+            )
+        restricted = bool(links) and (
+            await db.scalar(
+                select(Event.id)
+                .where(
+                    or_(*links),
+                    Event.organization_id == record.organization_id,
+                    Event.is_restricted.is_(True),
+                )
+                .limit(1)
+                .execution_options(**{INCLUDE_RESTRICTED: True})
+            )
+            is not None
+        )
+    else:
+        restricted = bool(getattr(record, "is_restricted", False))
+    return PRIVATE_MEETING_TITLE if restricted else str(record.title)
 
 
 #: A room-conflict message names at most this many events.
@@ -516,7 +663,8 @@ def _apply_audience_rule(state: ORMExecuteState) -> None:
             include_aliases=True,
         ),
         # The library copy of published minutes is a Document pointing back
-        # at them by source_id.
+        # at them by source_id. A restricted meeting that publishes its
+        # minutes to the library opens this copy, and only it, to everyone.
         with_loader_criteria(
             Document,
             lambda cls: and_(
@@ -524,6 +672,7 @@ def _apply_audience_rule(state: ORMExecuteState) -> None:
                     cls.source_type.is_(None),
                     cls.source_type != MINUTES_SOURCE,
                     linked_minutes_visible(cls.source_id, user_id),
+                    minutes_open_in_library(cls.source_id),
                 ),
                 ~in_hidden_event_folder(cls.folder_id, user_id),
             ),

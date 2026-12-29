@@ -34,7 +34,7 @@ record and hard to lose track of.
 2. [Turning the Store On](#turning-the-store-on)
 3. [Store Settings](#store-settings)
 4. [Building the Catalog](#building-the-catalog)
-5. [Options — Sizes and Colours](#options--sizes-and-colours)
+5. [Options: Sizes and Colours](#options-sizes-and-colours)
 6. [Personalization](#personalization)
 7. [Product Photos](#product-photos)
 8. [Order Windows](#order-windows)
@@ -71,8 +71,8 @@ Catalog**, **Store Orders** and **Store Payments**. Each opens the console on
 that tab.
 
 **How the console is laid out.** Like Training, Events and Members
-Administration, the console has four area cards, and under them a strip of the
-chosen area's pages with a line naming the open one. Choosing an area card
+Administration, the console has four area tabs, and under them a strip of the
+chosen area's pages with a line naming the open one. Choosing an area tab
 opens its first page.
 
 | Area                  | Pages                          |
@@ -82,7 +82,7 @@ opens its first page.
 | **Orders & Payments** | **Orders**, **Payments**       |
 | **Store Settings**    | **Settings**                   |
 
-An area card and the page under it carry a red count when the **Needs
+An area tab and the page under it carry a red count when the **Needs
 attention** list has items there.
 
 Two sidebar entries are called **Department Store**. The one among the member
@@ -114,9 +114,9 @@ cannot mark their own order paid, waive it or refund it. Another officer has to.
 
 There are two separate switches, and it is worth knowing why.
 
-1. **The module** — **Organization Settings → Modules → Department Store**.
+1. **The module**: **Organization Settings → Modules → Department Store**.
    This decides whether the store appears in the menus at all.
-2. **The store itself** — the console's **Settings** tab, **Store is live for
+2. **The store itself**: the console's **Settings** tab, **Store is live for
    members**.
 
 The second switch lets you take the members' shop offline without hiding the
@@ -196,10 +196,10 @@ every order.
 
 With PayPal ticked, choose where its button sends members:
 
-- **The account entered below** — the PayPal.Me link and email you type here.
+- **The account entered below**: the PayPal.Me link and email you type here.
   This is how every store worked before November 14, 2026, and stays the
   default.
-- **The connected PayPal account** — the PayPal.Me link and email entered on
+- **The connected PayPal account**: the PayPal.Me link and email entered on
   the PayPal integration (**Integrations → PayPal → Settings**). Payments to it
   are matched to orders automatically; see
   [Automatic PayPal Reconciliation](#automatic-paypal-reconciliation).
@@ -227,12 +227,12 @@ clear its details too and the button goes for everyone.
 
 The **Pricing and delivery** section holds:
 
-| Field                                 | Notes                                                        |
-| ------------------------------------- | ------------------------------------------------------------ |
-| **Sales tax (%)**                     | A percentage, to at most three decimal places, such as 8.875 |
-| **Flat shipping rate**                | Added to orders that are shipped                             |
-| **Allow pickup** / **Allow shipping** | Leave at least one on. With both off, every order is refused |
-| **Pickup location**                   | Where members collect, shown at checkout                     |
+| Field                                 | Notes                                                                   |
+| ------------------------------------- | ----------------------------------------------------------------------- |
+| **Sales tax (%)**                     | A percentage, to at most three decimal places, such as 8.875            |
+| **Flat shipping rate**                | Added to orders that are shipped                                        |
+| **Allow pickup** / **Allow shipping** | Leave at least one on. The page refuses to save both off _(2026-12-23)_ |
+| **Pickup location**                   | Where members collect, shown at checkout                                |
 
 Tax is worked out once, on the order's taxable items together, and rounded to
 the cent with a half cent rounding up, as sales tax does. The cart shows the
@@ -253,7 +253,7 @@ it again and save.
 The **Order text** section holds **Terms shown at checkout** and **Receipt
 footer**.
 
-### Unpaid orders — your department's rule
+### Unpaid orders: your department's rule
 
 <!-- video: 13g-unpaid-rule-vertical.mp4 -->
 <!-- /video -->
@@ -341,8 +341,8 @@ goes only to the member whose order it is. The **New order alert** is the one
 exception: it is a single staff email, so you and the extra recipients see each
 other's addresses.
 
-**A switch is a ceiling.** Actions with an "email" box — opening a window,
-closing one, recording the vendor order — can still skip a single send. A
+**A switch is a ceiling.** Actions with an "email" box (opening a window,
+closing one, recording the vendor order) can still skip a single send. A
 window can also choose not to announce itself. Neither can send a notice you
 have switched off here.
 
@@ -354,7 +354,7 @@ Some of what the emails say is set here rather than in the email wording:
 - the one-off message you can type when you open, close or record the vendor
   order
 
-The rest of the wording can be edited too — see
+The rest of the wording can be edited too; see
 [Rewriting one properly](#rewriting-one-properly). The layout, logo and colours
 come from your department's email branding.
 
@@ -372,7 +372,7 @@ Venmo handle, the cash instructions, the receipt footer, the store name and
 your branding all come from your saved settings. So the preview is the quickest
 way to check: _is my cashtag right? does the Zelle handle read properly? did I
 leave a method ticked that I never filled in?_ A method you do not accept is
-simply not there.
+not there.
 
 Three things to know:
 
@@ -461,7 +461,7 @@ time zone from **Organization Settings → General → Profile**.
 | ------------------------------------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | Edited a template and nobody got it              | The **switch** for that notice is off. Editing the words does not turn it on         | Tick it under **Settings → Notifications**                                                                                  |
 | Deleted a template to "start over"               | You get the standard wording back, not your earlier version                          | Use **Reset to default**; it does the same thing more simply                                                                |
-| Made a template inactive                         | The store goes back to its standard wording, and your edit is kept                   | This is the safe way to undo — nothing is lost                                                                              |
+| Made a template inactive                         | The store goes back to its standard wording, and your edit is kept                   | This is the safe way to undo: nothing is lost                                                                               |
 | Left the subject blank                           | The standard subject is used                                                         | An email with no subject looks like spam, so the store never sends one                                                      |
 | Rewrote the formatted version but not plain text | Nearly everyone sees your version; the few with plain-text email see the old wording | Edit the plain-text version too, or leave both alone                                                                        |
 | Mistyped a placeholder, like `{{ordr_number}}`   | It shows as nothing. No braces reach the member, but no order number does either     | Copy placeholder names from the list in the editor                                                                          |
@@ -513,22 +513,22 @@ then switch it to **Active (for sale)**.
 
 ---
 
-## Options — Sizes and Colours
+## Options: Sizes and Colours
 
 Add **options** for anything a member has to choose between: S/M/L/XL, navy
 or black, men's or women's cut. Use **Add option** on the item form.
 
 Each option has:
 
-- **Label** — what the member picks, such as "XL" or "Navy — Women's"
-- **+/- price** — added to the item's price. `+3.00` on 2XL is the usual case;
+- **Label**: what the member picks, such as "XL" or "Navy — Women's"
+- **+/- price**: added to the item's price. `+3.00` on 2XL is the usual case;
   a negative amount works too, for a youth size for example, but not one that
   takes the price below zero. _(2026-11-18)_ An item, option or order-window
   price that would put any option below zero is refused when you save it, and
   checkout refuses a line priced below zero, including one saved before this
   rule. Before, a below-zero line could make an order total zero or less,
   which was created already paid.
-- **Stock** — counted per option, not just per item. Leave it blank to count
+- **Stock**: counted per option, not just per item. Leave it blank to count
   only the item's own stock
 
 **Stock is what you have on hand** _(2026-12-22)_. With **Limit sales to stock on
@@ -645,7 +645,8 @@ ordering**.
 Each window row has **Open ordering** and **Close ordering**, and the
 confirmation button repeats the same words.
 
-- Opening a window can **Email the membership**.
+- Opening a window can **Email the membership**. Nothing is sent while the store
+  itself is switched off, because members could not order _(2026-12-23)_.
 - Closing it can **Email everyone who ordered about what happens next**.
 - Either can carry an **Extra message for the email (optional)**.
 
@@ -708,7 +709,8 @@ Select **Department Store** in the sidebar.
 
 1. Browse the items in the open window.
 2. Pick a size or colour if the item has options.
-3. Type the name to embroider or engrave, if offered.
+3. Type the name to embroider or engrave, if offered. It is sent to the vendor
+   exactly as you type it, capitals included.
 4. Set the quantity and tap **Add to cart · $(line total)**.
 5. Tap **Review order** and check the cart: subtotal, tax, shipping and total.
    The cart is kept **in this browser**, per member and per order window, so a
@@ -736,6 +738,11 @@ order** says _"Enter the address to ship to, or choose pickup."_ under
 **Shipping address**, and nothing is sent. If the store refuses the order for
 another reason, the reason stays on the page beside **Submit order** and your
 cart is kept.
+
+_(2026-12-24)_ If the connection drops while your order is being sent, stay on
+the page and tap **Submit order** again. If the first try did go through, you
+get that same order, not a second one. If you reloaded the page or closed the
+app, look under **My Orders** before you submit again.
 
 You get an order number like `ORD-2026-0042` and a confirmation email. That
 number links your payment to your order, so keep it.
@@ -924,8 +931,10 @@ stays whenever money has been paid.
 
 To move many orders at once, select them on the **Orders** tab. Then use
 **Mark selected paid** or **New status for selected orders**. "Everything's in,
-mark them all ready for pickup" is one action, not forty. **Export CSV**
-downloads the list.
+mark them all ready for pickup" is one action, not forty. Changing a filter
+unticks every order, so an action never reaches one you cannot see
+_(2026-12-23)_. **Export CSV** downloads the orders your filters show, one row
+for each item ordered.
 
 ### Two statuses, not one
 
@@ -1049,7 +1058,7 @@ PayPal then tells The Logbook what it received. Orders whose payment carries
 the order number settle themselves, with nobody marking them paid.
 
 Full setup:
-[Integrations guide, PayPal section](./16-integrations.md#paypal--store-payment-reconciliation).
+[Integrations guide, PayPal section](./16-integrations.md#paypal-store-payment-reconciliation).
 
 A payment settles by itself only when **both** are true:
 
@@ -1060,17 +1069,18 @@ Everything else goes to the console's **Payments** tab for you to decide:
 
 | What you see          | What happened                                                        |
 | --------------------- | -------------------------------------------------------------------- |
-| Applied               | Matched and settled — nothing for you to do                          |
+| Applied               | Matched and settled; nothing for you to do                           |
 | Matched — not applied | Would have settled, but automatic settlement is off                  |
 | No order found        | No order number in the reference                                     |
 | Needs a decision      | The amount does not match, or the order is cancelled or already paid |
 | Dismissed             | You decided it was not a store payment                               |
 
-For each one you can **Apply to order** (entering the order if none was found)
+For each one you can **Apply to order** (typing the order number, such as
+`ORD-2026-0042`, if none was found)
 or **Dismiss** it. Dismiss is for a donation, dues, or a refund that is not
 store business.
 
-Payments that match nothing still appear here. That is the point: the money
+Payments that match nothing still appear here, because the money
 has already left the member's account, so a person has to see it.
 
 **Why only PayPal?** Venmo has no way to report personal transfers, and Zelle
@@ -1119,9 +1129,10 @@ how many were held, so you know who to chase.
 
 **Recording it again is safe** _(2026-11-21)_. Once recorded, the button reads
 **Update vendor order**, and the form says when it was recorded: "Already
-recorded … Saving again updates the details and resets the recorded date to
-today." Use it to correct the vendor or reference, or to send in the members
-who paid since. Only the orders it newly marks **Ordered from vendor** get an
+recorded … Saving again updates the details. The recorded date moves to today
+only if more orders are marked ordered." Use it to correct the vendor or
+reference, or to send in the members who paid since. A box you empty is cleared
+_(2026-12-23)_. Only the orders it newly marks **Ordered from vendor** get an
 email, so nobody is told twice.
 
 ---
@@ -1138,7 +1149,7 @@ email, so nobody is told twice.
 2. Open the window's **Tally**. It shows the money (order count, members,
    gross, collected, outstanding), then two tables.
 3. **Order this from the vendor** is your purchase order: the quantity of each
-   size, added up across every member. _"10 job shirts — 3 M, 2 L, 3 XL, 1 2XL,
+   size, added up across every member. _"10 job shirts: 3 M, 2 L, 3 XL, 1 2XL,
    1 3XL."_ Send this to the vendor. Under the _payment before the vendor
    order_ rule, unpaid members are left out here and listed under **Held back**
    instead.
@@ -1200,7 +1211,7 @@ payment status to see who still owes.
 
 9. Select **Close ordering**. The Tally reads: 14 orders, 19 shirts, $952.00
    gross, $843.00 collected, $109.00 outstanding. 12 members paid, 2 have not.
-10. **Order this from the vendor**: 2 M, 6 L, 7 XL, 1 2XL, 1 3XL — **17
+10. **Order this from the vendor**: 2 M, 6 L, 7 XL, 1 2XL, 1 3XL. That is **17
     shirts**, not 19. **Line detail** lists the 9 names to embroider. Send
     both.
 11. **Held back — unpaid (2 orders)** is underneath: 1 M and 1 2XL, $109.00
@@ -1322,9 +1333,9 @@ are filed under **storefront_order_update**; newer ones under
 
 ## Related Guides
 
-- [Integrations](./16-integrations.md) — connecting PayPal
-- [Inventory Management](./05-inventory.md) — the Inventory Administration hub
-- [Finance](./11-finance.md) — how store income relates to budgets and dues
+- [Integrations](./16-integrations.md): connecting PayPal
+- [Inventory Management](./05-inventory.md): the Inventory Administration hub
+- [Finance](./11-finance.md): how store income relates to budgets and dues
 
 ---
 
@@ -1379,8 +1390,8 @@ have moved, been renamed or work differently.
   orders CSV does too, with the zone's short name.
 - **A store manager cannot settle their own order.** Older notes may say
   otherwise.
-- **If turning the store on failed in an older version** — the console showed
-  an error, or the setup wizard's Enable button did nothing — check
+- **If turning the store on failed in an older version**: the console showed
+  an error, or the setup wizard's Enable button did nothing. Check
   **Organization Settings → Modules** and turn **Department Store** on.
 - **An order cannot be moved backwards freely** _(2026-11-14)_. Older notes
   may describe setting a fulfilled order back to Awaiting payment. Only

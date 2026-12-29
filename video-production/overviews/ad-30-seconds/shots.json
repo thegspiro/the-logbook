@@ -1,0 +1,105 @@
+{
+  "title": "The Logbook in 30 seconds",
+  "bpm": 128,
+  "bars": 16,
+  "shots": [
+    { "beat": 0, "beats": 2, "kind": "problem", "word": "Spreadsheets." },
+    { "beat": 2, "beats": 2, "kind": "problem", "word": "Binders." },
+    { "beat": 4, "beats": 2, "kind": "problem", "word": "Group texts." },
+    { "beat": 6, "beats": 2, "kind": "enough", "word": "Enough." },
+    {
+      "beat": 8,
+      "beats": 8,
+      "kind": "logo",
+      "word": "The Logbook",
+      "line": "Your whole department. One place."
+    },
+    {
+      "beat": 16,
+      "beats": 4,
+      "kind": "phone",
+      "word": "Check in",
+      "line": "Scan. Tap. You're in.",
+      "screens": ["phone-1", "phone-2"]
+    },
+    {
+      "beat": 20,
+      "beats": 4,
+      "kind": "screen",
+      "word": "Training",
+      "line": "Drill done. Hours logged.",
+      "screens": ["requirements-before", "requirements-after"],
+      "crop": [852, 52, 362]
+    },
+    {
+      "beat": 24,
+      "beats": 4,
+      "kind": "screen",
+      "word": "Schedule",
+      "line": "See the open seat. Take it.",
+      "screens": ["schedule-2", "schedule-3"],
+      "crop": [1196, 240, 424]
+    },
+    {
+      "beat": 28,
+      "beats": 4,
+      "kind": "screen",
+      "word": "Gear",
+      "line": "Know who has what.",
+      "screens": ["coat-2"],
+      "crop": [285, 340, 500]
+    },
+    {
+      "beat": 32,
+      "beats": 4,
+      "kind": "screen",
+      "word": "Trucks",
+      "line": "What's done. What's due.",
+      "screens": ["engine"],
+      "crop": [300, 325, 600]
+    },
+    {
+      "beat": 36,
+      "beats": 4,
+      "kind": "screen",
+      "word": "Compliance",
+      "line": "Who's current? One page.",
+      "screens": ["matrix-1"],
+      "crop": [283, 232, 372]
+    },
+    {
+      "beat": 40,
+      "beats": 8,
+      "kind": "wall",
+      "word": "All of it.",
+      "line": "In one place.",
+      "screens": [
+        "dashboard",
+        "finalize-1",
+        "schedule-1",
+        "matrix-2",
+        "coat-1",
+        "qr",
+        "engine",
+        "requirements-after",
+        "records-after"
+      ]
+    },
+    { "beat": 48, "beats": 2, "kind": "claim", "word": "Free." },
+    { "beat": 50, "beats": 2, "kind": "claim", "word": "Open source." },
+    {
+      "beat": 52,
+      "beats": 4,
+      "kind": "claim",
+      "word": "Yours.",
+      "line": "On your own server or cloud account."
+    },
+    {
+      "beat": 56,
+      "beats": 8,
+      "kind": "close",
+      "word": "thelogbook.us",
+      "line": "Install it free, or ask for help setting it up"
+    }
+  ]
+}

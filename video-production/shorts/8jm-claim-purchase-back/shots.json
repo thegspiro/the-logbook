@@ -1,0 +1,48 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JM",
+  "title": "Paying Yourself Back for a Purchase",
+  "callout": "Request Reimbursement → Start expense report",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Bought an approved item with your own money? Claim it back from your purchase request.",
+      "caption": "Your own request · Approved"
+    },
+    {
+      "id": "open",
+      "say": "Tap Request Reimbursement. It fills in the amount and the vendor from the request.",
+      "caption": "Request Reimbursement"
+    },
+    {
+      "id": "fill",
+      "say": "Enter what you actually paid, $176.40, the day you paid, and where you bought it.",
+      "speak": "Enter what you actually paid, one hundred seventy-six dollars and forty cents, the day you paid, and where you bought it.",
+      "caption": "What you paid · Paid on · Where"
+    },
+    {
+      "id": "start",
+      "say": "Tap Start expense report. A draft report opens, charged to the same Small Tools budget line.",
+      "caption": "Start expense report"
+    },
+    {
+      "id": "receipt",
+      "say": "The receipt on the request came with it. Check the line, then tap Submit for Approval.",
+      "caption": "Receipt copied · Submit for Approval"
+    },
+    {
+      "id": "submitted",
+      "say": "The report is pending approval, and it links back to the purchase request.",
+      "caption": "Claims back purchase"
+    },
+    {
+      "id": "linked",
+      "say": "The request links to the report. Once the report is paid, the request reads Reimbursed.",
+      "caption": "Reimbursement: the expense report"
+    }
+  ]
+}

@@ -203,6 +203,7 @@ class TestTheDuesSummary:
                 organization_id=org_id,
                 dues_schedule_id=schedule.id,
                 user_id=theirs,
+                billing_period="2026",
                 amount_due=Decimal("80.00"),
                 amount_paid=Decimal("80.00"),
                 status="paid",
@@ -291,6 +292,7 @@ class TestWhatGivesAnAnonymousGiftAway:
         rows = await grants.list_pledges(
             status_filter=None,
             campaign_id=None,
+            donor_id=None,
             pagination=SimpleNamespace(skip=0, limit=50),
             db=db,
             current_user=_user(*permissions, org_id=org_id),

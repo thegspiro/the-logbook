@@ -10,7 +10,7 @@
   "shots": [
     {
       "id": "hook",
-      "say": "No need to type every screening requirement. On the Requirements tab, tap Start from a standard.",
+      "say": "No need to type every screening requirement. On Medical Screening, open Requirements and tap Start from a standard.",
       "caption": "Requirements → Start from a standard"
     },
     {

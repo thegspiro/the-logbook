@@ -80,6 +80,7 @@ from app.services.integration_services.calendar_common import (
     google_event_id,
 )
 from app.services.integration_services.calendar_interface import CalendarSyncInterface
+from app.utils.counted import counted
 from app.utils.org_timezone import scheduling_timezone
 
 CALENDAR_INTEGRATION_TYPES = ("google-calendar", "outlook")
@@ -655,12 +656,12 @@ async def reconcile_integration(
         success, error = False, state.stop_error
     elif state.first_failure is not None:
         success, error = False, (
-            f"{counts['failed']} event(s) could not be published and will be "
+            f"{counted(counts['failed'], 'event')} could not be published and will be "
             f"retried. First error: {state.first_failure}"
         )
     elif counts["waiting"]:
         success, error = False, (
-            f"{counts['waiting']} event(s) are out of date in the calendar after "
+            f"{counted(counts['waiting'], 'event is', 'events are')} out of date in the calendar after "
             "failed attempts and will be retried."
         )
     else:

@@ -6,24 +6,24 @@ The Compliance module provides organization-wide compliance tracking, reporting,
 
 ## Key Features
 
-- **Compliance Dashboard** — Overview of department-wide compliance status
-- **Compliance Matrix** — Triage rail of members grouped by standing (since 2026-09-05; see below), with a printable matrix
-- **Compliance Summary** — Per-member green/yellow/red indicator on profiles
-- **Certification Tracking** — Monitor certification statuses and expiration dates
-- **Tiered Alerts** — Automated notifications at 90/60/30/7 days before cert expiration
-- **Escalation** — Expired certifications escalate to training, compliance, and chief officers
-- **Monthly Training Emails** — _(2026-12-09, #5095)_ A member summary, a training officer report and a chief's escalation, each switched on per department and sent in the first week of the month with compliance as of the previous month's last day. A requirement's **Tell the chief after this many days out of compliance** sets its escalation limit. See [Compliance Configuration](Compliance-Configuration#monthly-training-emails)
-- **Event Attendance Requirements** — _(2026-12-19, #5474–#5477)_ A compliance profile can require a number of check-ins at events of chosen types or categories per year, half year, quarter or month ("3 community outreach events a year"). Shown on the member's profile with the events that counted, in the **Event Attendance Requirements** report and in evaluations, with optional quarterly reminder emails; it does not change the training compliance percentage. See [Compliance Configuration](Compliance-Configuration#how-a-members-profile-is-chosen)
-- **Waiver Adjustments** — Leaves of Absence proportionally reduce requirements
-- **Compliance Calculations** — Documented formulas for every requirement type and frequency
-- **Reporting** — Annual training reports, compliance trends, member-level detail
-- **Compliance Officer Dashboard** — _(2026-03-05)_ Dedicated dashboard for compliance officers with ISO readiness scoring, attestation workflows, and NFPA 1401 record quality analysis
-- **ISO Readiness Scoring** — _(2026-03-05)_ ISO 9001/14001/45001 readiness scoring based on attestation completion rates
-- **Attestation Workflows** — _(2026-03-05)_ Configurable annual compliance sign-off workflows assigned to members with tracking and reminders
-- **NFPA 1401 Record Quality** — _(2026-03-05)_ Training record quality analysis per NFPA 1401 standards (requires ≥10 records for meaningful scores)
-- **Requirement Grandfathering** — _(2026-10-03)_ A requirement can exempt members who joined before a cutoff, or give them a catch-up deadline during which an unmet requirement (`catch_up`) counts neither for nor against their standing
-- **Department-Date Grading** — _(2026-09-26)_ Every compliance view judges "today" as the department's date rather than the UTC server date
-- **Configurable Evaluation Period** — _(2026-05-29)_ Org-wide and per-requirement control over whether the in-progress (current) month counts toward compliance, so members aren't flagged non-compliant mid-month when drills happen late in the period
+- **Compliance Dashboard**: Overview of department-wide compliance status
+- **Compliance Matrix**: Triage rail of members grouped by standing (since 2026-09-05; see below), with a printable matrix
+- **Compliance Summary**: Per-member green/yellow/red indicator on profiles
+- **Certification Tracking**: Monitor certification statuses and expiration dates
+- **Tiered Alerts**: Automated notifications at 90/60/30/7 days before cert expiration
+- **Escalation**: Expired certifications escalate to training, compliance, and chief officers
+- **Monthly Training Emails**: _(2026-12-09, #5095)_ A member summary, a training officer report and a chief's escalation, each switched on per department and sent in the first week of the month with compliance as of the previous month's last day. A requirement's **Tell the chief after this many days out of compliance** sets its escalation limit. See [Compliance Configuration](Compliance-Configuration#monthly-training-emails)
+- **Event Attendance Requirements**: _(2026-12-19, #5474–#5477)_ A compliance profile can require a number of check-ins at events of chosen types or categories per year, half year, quarter or month ("3 community outreach events a year"). Shown on the member's profile with the events that counted, in the **Event Attendance Requirements** report and in evaluations, with optional quarterly reminder emails; it does not change the training compliance percentage. See [Compliance Configuration](Compliance-Configuration#how-a-members-profile-is-chosen)
+- **Waiver Adjustments**: Leaves of Absence proportionally reduce requirements
+- **Compliance Calculations**: Documented formulas for every requirement type and frequency
+- **Reporting**: Annual training reports, compliance trends, member-level detail
+- **Compliance Officer Dashboard**: _(2026-03-05)_ Dedicated dashboard for compliance officers with ISO readiness scoring, attestation workflows, and NFPA 1401 record quality analysis
+- **ISO Readiness Scoring**: _(2026-03-05)_ ISO 9001/14001/45001 readiness scoring based on attestation completion rates
+- **Attestation Workflows**: _(2026-03-05)_ Configurable annual compliance sign-off workflows assigned to members with tracking and reminders
+- **NFPA 1401 Record Quality**: _(2026-03-05)_ Training record quality analysis per NFPA 1401 standards (requires ≥10 records for meaningful scores)
+- **Requirement Grandfathering**: _(2026-10-03)_ A requirement can exempt members who joined before a cutoff, or give them a catch-up deadline during which an unmet requirement (`catch_up`) counts neither for nor against their standing
+- **Department-Date Grading**: _(2026-09-26)_ Every compliance view judges "today" as the department's date rather than the UTC server date
+- **Configurable Evaluation Period**: _(2026-05-29)_ Org-wide and per-requirement control over whether the in-progress (current) month counts toward compliance, so members aren't flagged non-compliant mid-month when drills happen late in the period
 
 ---
 
@@ -54,14 +54,14 @@ adjusted_required = base_required × (active_months / total_months)
 
 How much of a partly covered month is waived is the department's **Months on
 leave** rule (`compliance_configs.leave_month_rule`, since 2026-11-02):
-`full_month` (the default — any covered day waives the whole month),
+`full_month` (the default; any covered day waives the whole month),
 `proportional` (covered days over days in the month) or `half` (15 or more
 covered days waive half; a fully covered month, all of it).
 
 **Excused for the whole period** _(2026-12-01, #4856)_. When waivers and leave
 excuse every month of the period, nothing is owed. The requirement is `completed`
-with `excused`: it counts as met, and every screen reads **Excused** rather
-than met — a neutral cell on the matrix, **Exc** on the printout. A
+with `excused`. It counts as met, but every screen reads **Excused** instead of
+met: a neutral cell on the matrix, **Exc** on the printout. A
 session-attendance requirement whose held sessions were all excused reads the
 same. On 2026-11-30 this case was not graded at all.
 
@@ -75,7 +75,7 @@ same. On 2026-11-30 this case was not graded at all.
 | Courses       | No       | Binary completion      |
 | Certification | No       | Valid or not           |
 
-### Who a Requirement Grades — Grandfathering _(2026-10-03)_
+### Who a Requirement Grades: Grandfathering _(2026-10-03)_
 
 Before a requirement is evaluated for a member, its three nullable dates are
 checked against the member's **join date** (`hire_date`, else the account's
@@ -86,12 +86,12 @@ creation date; `training_compliance.member_join_date`):
 | `new_member_cutoff_date`, no deadline                 | before the cutoff                     | Not graded at all                                                                      |
 | `new_member_cutoff_date` + `existing_member_deadline` | before the cutoff, today ≤ deadline   | Unmet → `catch_up`, due on the deadline; left out of both counts by `tally_standing()` |
 | same                                                  | before the cutoff, after the deadline | Graded normally                                                                        |
-| `applies_to_joined_before`                            | on or after that date                 | Not graded by this (older) requirement — its newer copy grades them                    |
+| `applies_to_joined_before`                            | on or after that date                 | Not graded by this (older) requirement; its newer copy grades them                     |
 
 All `NULL` (every row before migration `d058b5e7c1f4`) keeps the old behaviour.
-Every screen that decides who a requirement grades — dashboard, matrix and
+Every screen that decides who a requirement grades (dashboard, matrix and
 print, profile card, My Training, member status, forecast,
-annual report, CSV/PDF exports (which print N/A) — goes through
+annual report, CSV/PDF exports, which print N/A) goes through
 `requirement_applies_to_member` with the join date, and
 `tests/test_requirement_grandfathering.py` fails on a call that omits it. The
 same change made the dashboard, matrix and member-status views honour
@@ -131,7 +131,7 @@ instead of a red "0/0 — 0%" (W29-4, closing CMP4-4).
   holds rank slugs; every screen used to compare them with position ids, so a
   requirement scoped only by role applied to nobody. It now grades the members of
   those ranks everywhere, in the annual report, and in Scheduling's Shift
-  Compliance report — which also now honours required membership types.
+  Compliance report, which also now honours required membership types.
   Profile `role_ids` are unchanged (position ids).
 - **Certification name matching is legacy-only.** A completed record whose
   course name merely contains a certification requirement's name (a "CPR
@@ -300,7 +300,7 @@ chance to train that month. The evaluation period is now configurable:
   window, waiver proration, and overdue checks
 - **Exception:** the certification **"expiring soon"** lookahead always uses the
   actual current date (the department's, since 2026-09-26), never the resolved
-  as-of date — upcoming expirations are not shifted by the evaluation period
+  as-of date; upcoming expirations are not shifted by the evaluation period
 
 ### UI
 
@@ -323,10 +323,10 @@ returns 403. See the [Training Module](Module-Training#member--officer-exports).
 
 ## Related Documentation
 
-- **[Training Compliance Calculations](https://github.com/thegspiro/the-logbook/blob/main/docs/training-compliance-calculations.md)** — Complete formula reference
-- **[Calculations Reference](https://github.com/thegspiro/the-logbook/blob/main/docs/CALCULATIONS.md)** — Every calculation across the app, compliance included, on one page
-- **[Training Waivers](https://github.com/thegspiro/the-logbook/blob/main/backend/app/docs/TRAINING_WAIVERS.md)** — Waiver system details
-- **[Training Module](Module-Training)** — Full training documentation
+- **[Training Compliance Calculations](https://github.com/thegspiro/the-logbook/blob/main/docs/training-compliance-calculations.md)**: Complete formula reference
+- **[Calculations Reference](https://github.com/thegspiro/the-logbook/blob/main/docs/CALCULATIONS.md)**: Every calculation across the app, compliance included, on one page
+- **[Training Waivers](https://github.com/thegspiro/the-logbook/blob/main/backend/app/docs/TRAINING_WAIVERS.md)**: Waiver system details
+- **[Training Module](Module-Training)**: Full training documentation
 
 ---
 
@@ -341,7 +341,7 @@ The member × requirement icon grid is replaced by a **triage rail**. Every cell
 said only "met" or "not met", so a coordinator could see who was short without
 seeing by how much, and the screen offered nowhere to go next.
 
-Members — or requirements, on the other axis — are now grouped by standing,
+Members (or requirements, on the other axis) are now grouped by standing,
 ordered worst-first, and stepped through one at a time, with the numbers behind
 each status on the row: _"6 of 24 hours"_, _"Lapsed 41 days ago"_, _"Expires in
 26 days"_.
@@ -358,7 +358,7 @@ Two grading defects were fixed, and both were in the pessimistic direction:
   alongside as `requirements_met` / `requirements_total`.
 - **A certification expiring soon read as a failure.** The tally counted only
   the `met` tone, so a member holding a card valid for another 26 days rendered
-  under "Compliant" reading _"1 of 2 met · 1 open item"_ — a contradiction on
+  under "Compliant" reading _"1 of 2 met · 1 open item"_, a contradiction on
   the face of the screen. **A cert valid today is met today**; the tone is a
   renewal warning, and the orange "Due soon" pill still marks the row.
 
@@ -376,7 +376,7 @@ silently re-apply a filter that was just dismissed.
 `base_required`, `waived_months`, and the evaluation window), per-requirement
 meta (type, frequency, target, unit), and a top-level `as_of`.
 
-**Additive only** — the four original cell keys are unchanged, so the printable
+**Additive only**: the four original cell keys are unchanged, so the printable
 report and any other consumer keep working.
 
 `as_of` matters more than it looks: compliance is evaluated through a cut-off,
@@ -388,7 +388,7 @@ turned a certificate the backend had accepted into a lapsed cell.
 
 Print, a CSV export written through the formula-injection-safe `buildCsv`, and
 links to member training records. **The mock's Notify and Assign buttons had no
-endpoint** — a control wired to nothing invites somebody to believe a message
+endpoint**: a control wired to nothing invites somebody to believe a message
 was sent.
 
 ### A screen reports what the backend decided
@@ -398,7 +398,7 @@ the backend already defines were re-derived in the frontend and drifted from
 every one of them: which requirements grade a member, the compliant/at-risk
 thresholds, when a requirement is at risk, and who the "non-compliant" deep
 link means. None raised, none failed a test, and each produced a number that
-looked plausible on its own — visible only by opening two screens and noticing
+looked plausible on its own, visible only by opening two screens and noticing
 they disagree.
 
 ## Certification expiry on the matrix, its CSV and printout _(2026-11-23)_

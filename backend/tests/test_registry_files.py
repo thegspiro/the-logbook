@@ -73,6 +73,26 @@ def test_each_ems_level_has_its_national_component_scoped_to_that_level():
         assert comp["frequency"] == "biannual"
 
 
+def test_each_ems_level_asks_for_the_national_registry_hours():
+    """Per two-year cycle, half of them national component hours: the National
+    Registry's recertification guide, nremt.org/document/recertification."""
+    expected = {
+        "emr": (16.0, 8.0),
+        "emt": (40.0, 20.0),
+        "aemt": (50.0, 25.0),
+        "paramedic": (60.0, 30.0),
+    }
+    found = {}
+    for level, code in EMS_LEVEL_CODES.items():
+        recert = next(
+            r for r in _load(level)["requirements"] if r["registry_code"] == code
+        )
+        national = sum(d["min_hours"] for d in recert["category_hour_distributions"])
+        assert national == recert["national_component_hours"]
+        found[level] = (recert["required_hours"], national)
+    assert found == expected
+
+
 def test_nfpa_registry_covers_the_core_standards():
     codes = {r.get("registry_code") for r in _load("nfpa")["requirements"]}
     expected = {

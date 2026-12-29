@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IH",
+  "title": "Creating a Budget Category",
+  "callout": "Finance Settings → Budget Categories → New Category",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Hose repairs need a budget category of their own. In Finance Settings, under Budget Categories, tap New Category.",
+      "caption": "Budget Categories → New Category"
+    },
+    {
+      "id": "name",
+      "say": "Name it Hose and Nozzles. To nest it, choose Apparatus as the parent category.",
+      "caption": "Parent category: Apparatus"
+    },
+    {
+      "id": "owner",
+      "say": "The owner position fills in from Apparatus, the Fleet Officer. Change it to the Engine Captain, who runs hose testing.",
+      "caption": "Owner position: Engine Captain"
+    },
+    {
+      "id": "class",
+      "say": "Set the expense classification to Program services. If you leave it unset, it follows the parent category. Then tap Create.",
+      "caption": "Expense classification → Create"
+    },
+    {
+      "id": "tree",
+      "say": "Category created, and the list now shows Hose and Nozzles under Apparatus, with the Engine Captain as its owner.",
+      "caption": "Apparatus › Hose and Nozzles"
+    }
+  ]
+}

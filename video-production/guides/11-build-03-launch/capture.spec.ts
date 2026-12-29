@@ -238,7 +238,7 @@ test('capture 11-build-03-launch', async ({ page }) => {
       await dialog.locator('#enroll-target-date').fill(TARGET);
       await page.waitForTimeout(500);
       await tap(page, dialog.getByRole('button', { name: 'Enroll 4 Members' }));
-      await page.getByText(`Enrolled 4 member(s) in ${NAME}`).first().waitFor();
+      await page.getByText(`Enrolled 4 members in ${NAME}`).first().waitFor();
       if (
         JSON.stringify(state.bulk?.user_ids ?? []) !== JSON.stringify(RECRUITS.map((p) => p.id)) ||
         state.bulk?.target_completion_date !== TARGET

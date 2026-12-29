@@ -50,6 +50,8 @@ def _record(days_until, **fields):
         "alert_60_sent_at": None,
         "alert_30_sent_at": None,
         "alert_7_sent_at": None,
+        "expiry_alert_in_app_tier": None,
+        "expiry_alert_email_attempts": 0,
         "escalation_sent_at": None,
         "escalation_in_app_sent_at": None,
         "escalation_email_attempts": 0,
@@ -538,6 +540,95 @@ class TestExpiredEscalation:
 
         assert record.escalation_sent_at is not None
         assert record.escalation_email_attempts == 2
+
+
+class TestReminderWhileMailIsDown:
+    """A reminder whose email failed was stamped as sent, so that email never
+    went. It follows the escalation's rule: one bell notice, and the email
+    tried again on the next three days (owner decision NOTIF2-12)."""
+
+    async def _run(self, monkeypatch, record, accepted, render_error=None):
+        bell = AsyncMock()
+        send_email = AsyncMock(return_value=(accepted, None))
+        monkeypatch.setattr(
+            "app.services.cert_alert_service.NotificationsService",
+            lambda db: SimpleNamespace(log_notification=bell),
+        )
+        monkeypatch.setattr(
+            "app.services.cert_alert_service.EmailService",
+            lambda org: SimpleNamespace(send_email=send_email),
+        )
+        if render_error is not None:
+            monkeypatch.setattr(
+                _ShippedCertTemplate,
+                "render_stored_or_default",
+                AsyncMock(side_effect=render_error),
+            )
+        await CertAlertService(_scripted_db(record, _member())).process_alerts("org-1")
+        return bell.await_count, send_email.await_count
+
+    async def test_the_email_is_tried_again_and_the_bell_is_not(self, monkeypatch):
+        record = _record(60)
+
+        first = await self._run(monkeypatch, record, accepted=0)
+        second = await self._run(monkeypatch, record, accepted=1)
+
+        assert first == (1, 1)
+        assert second == (0, 1)
+        assert record.alert_60_sent_at is not None
+
+    async def test_it_is_given_up_after_three_retries(self, monkeypatch):
+        record = _record(60)
+
+        for _ in range(3):
+            await self._run(monkeypatch, record, accepted=0)
+            assert record.alert_60_sent_at is None
+        await self._run(monkeypatch, record, accepted=0)
+
+        assert record.alert_60_sent_at is not None
+        assert await self._run(monkeypatch, record, accepted=1) == (0, 0)
+
+    async def test_the_next_reminder_starts_afresh(self, monkeypatch):
+        record = _record(31, alert_90_sent_at=datetime.now(timezone.utc))
+        await self._run(monkeypatch, record, accepted=0)
+        record.expiration_date = date.today() + timedelta(days=30)
+
+        assert await self._run(monkeypatch, record, accepted=0) == (1, 1)
+        assert record.expiry_alert_in_app_tier == 30
+        assert record.expiry_alert_email_attempts == 1
+
+    async def test_the_officers_are_copied_on_the_retry_too(self, monkeypatch):
+        chief = SimpleNamespace(id="o1", email="to@x.org")
+        monkeypatch.setattr(
+            CertAlertService,
+            "_get_officers_with_roles",
+            AsyncMock(return_value=[chief]),
+        )
+        record = _record(30)
+
+        first = await self._run(monkeypatch, record, accepted=0)
+        send_email = AsyncMock(return_value=(1, None))
+        monkeypatch.setattr(
+            "app.services.cert_alert_service.EmailService",
+            lambda org: SimpleNamespace(send_email=send_email),
+        )
+        await CertAlertService(_scripted_db(record, _member())).process_alerts("org-1")
+
+        assert first == (2, 1)
+        assert send_email.await_args.kwargs["cc_emails"] == ["to@x.org"]
+
+    async def test_an_email_that_cannot_be_built_does_not_repeat_the_bell(
+        self, monkeypatch
+    ):
+        record = _record(60)
+        broken = RuntimeError("template")
+
+        first = await self._run(monkeypatch, record, 1, render_error=broken)
+        second = await self._run(monkeypatch, record, 1, render_error=broken)
+
+        assert first == (1, 0)
+        assert second == (0, 0)
+        assert record.expiry_alert_email_attempts == 2
 
 
 if __name__ == "__main__":  # pragma: no cover

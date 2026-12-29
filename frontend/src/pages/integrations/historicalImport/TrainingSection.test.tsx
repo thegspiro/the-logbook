@@ -241,6 +241,13 @@ describe('TrainingSection', () => {
     expect(screen.getByText(/3 of the rows are yours\. Another officer has to import those\./)).toBeInTheDocument();
   });
 
+  it('says when one row was left for another officer', async () => {
+    mockPreview.mockResolvedValue(preview({ result: { records_created: 12, own_records_skipped: 1 } }));
+    await openSection();
+
+    expect(screen.getByText(/1 of the rows is yours\. Another officer has to import it\./)).toBeInTheDocument();
+  });
+
   it('says nothing about own rows when there are none', async () => {
     mockPreview.mockResolvedValue(preview({ result: { records_created: 12, own_records_skipped: 0 } }));
     await openSection();

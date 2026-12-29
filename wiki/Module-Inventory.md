@@ -33,8 +33,7 @@ The canonical terms live in one place
 | **Distribution**   | One mixed batch that may create assignments, temporary loans and issuances |
 
 The glossary is the target vocabulary, not a description of every label on
-every screen. Some screens still use older wording: the expanded row on
-**Member Equipment** says **Active Checkouts**. The batch scanner is titled
+every screen. Some screens still use older wording: the batch scanner is titled
 **Distribute Items**.
 
 **API payload values use the older names** (`checkout`, `assignment`,
@@ -138,28 +137,31 @@ every screen. Some screens still use older wording: the expanded row on
   a quartermaster reviews them before processing. While an item has an open
   (`requested`) notice, its row on My Issued Gear reads **Quartermaster
   notified** with the date instead of offering the button again — the same
-  one-open-notice-per-item rule `create_return_request` refuses a second
-  notice by _(W39-9, 2026-11-20)_. The page loads gear requests and return
+  one-open-notice-per-holding rule `create_return_request` refuses a second
+  notice by, so a member with two issues of one item can announce both
+  _(W39-9, 2026-11-20; per holding since 2026-12-23)_. The page loads gear requests and return
   notices independently (`Promise.allSettled`), so one failing no longer
   blanks the other
 - **Gear Kits** — named bundles (e.g. "New Recruit PPE Kit") issued in one
   operation with per-component tracking. A component can be flagged
   **optional** (`equipment_kit_items.optional`), and an optional component
-  that is out of stock does not block issuing the rest of the kit. Issuing a
-  kit asks for confirmation, naming the member. _(2026-12-10, INV2-38)_ A kit
+  that is out of stock does not block issuing the rest of the kit; it is named
+  afterwards. **Leave this item out** on the review skips an optional line the
+  member does not need _(2026-12-23)_. Issuing a kit asks for confirmation, naming the member. _(2026-12-10, INV2-38)_ A kit
   is issued whole or not at all: each line runs in a savepoint and the kit
   commits once, so a required line that fails rolls back the lines before it
   (before, they stayed issued, and a retry issued them again). An optional
-  line that fails is rolled back alone and skipped. A required line with no
-  item (category-only, or its item deleted) is still skipped silently
-  (INV2-61; owner decision 2026-12-16, not yet built: ask for a pick at issue
-  time and refuse to finish until every required line has one)
+  line that fails is rolled back alone and skipped. For a required
+  line with no item (category-only, or its item deleted) the quartermaster picks
+  one at issue time, and the kit cannot finish until every required line has one
+  _(2026-12-22, INV2-61)_
 - **Bulk issuance** — one pool item issued to several members at once
   (`POST /items/{id}/bulk-issue`)
 - **Issuance Allowances** — `/inventory/admin/allowances` configures
   per-category issue caps by role and period (`annual` / `career` /
   `one_time`). `role_id` NULL applies to all members; the most specific match
-  (highest-priority position) wins. Enforced on pool issuance unless an admin
+  (highest-priority position, a rank counting as the position of the same
+  name) wins. Enforced on pool issuance unless an admin
   sets `override_allowance`; all mutations are audit-logged. Units the member
   has returned do not count toward the cap. A category with
   no rule is unlimited, and the UI says so in words
@@ -181,7 +183,8 @@ every screen. Some screens still use older wording: the expanded row on
   assignment was already returned another way, resolving the line changes
   nothing else, even when the item has since been assigned again
   _(2026-12-18)_
-- **Property return reminders** — dropped members still holding property get
+- **Property return reminders** — dropped members still holding property
+  (assignments, loans and, since 2026-12-23, units issued from stock) get
   a 30-day and then a 90-day reminder (see
   [Scheduled tasks](#scheduled-tasks))
 - **Write-Off Approval** — supervisor-reviewed workflow for lost, stolen,
@@ -235,6 +238,9 @@ every screen. Some screens still use older wording: the expanded row on
 
 ### Catalog, variants and the items list
 
+<!-- video: 8ha-group-the-list-vertical.mp4 -->
+<!-- /video -->
+
 - **CSV Import** — bulk import via CSV upload with a downloadable template,
   header validation and duplicate-serial detection. The parser is RFC 4180
   (`"Gauze Pads, 4x4 Sterile"` is one field), so the preview and the import
@@ -275,8 +281,15 @@ every screen. Some screens still use older wording: the expanded row on
 - **Mobile Card Views & FAB** — responsive card layouts on mobile, and a
   floating action button offering **Add Item** and **Distribute Items** to
   quartermasters
-- **Sort & Filter on Member Equipment** — sort by name, total items, overdue
-  first or most assigned
+- **Quartermaster** — its own entry in the Administration menu _(2026-12-27)_,
+  for `inventory.manage`. The **Desk** finds the member at the counter by name,
+  number or ID card, and lists who is asking for gear, bringing it back or
+  leaving with it. The other tabs are Member Gear, Requests & Returns, Loans,
+  Kits & Limits, and Losses & Charges. Inventory Administration keeps the
+  catalog, stock and setup, including **Reorder Requests**
+- **Member Gear** — the member list beside one member's sizes, requests and
+  everything they hold _(2026-12-28)_. The list sorts by name, most items,
+  overdue first or most assigned to keep
 - **Taxonomy Soft-Delete** — `DELETE` on categories (blocked while active
   items reference them), variant groups and kits sets `active = False` and
   audit-logs rather than hard-deleting
@@ -290,7 +303,9 @@ every screen. Some screens still use older wording: the expanded row on
   (see [Impact Planner](#impact-planner))
 - **Reorder Requests** — workflow (pending → approved → ordered → partially
   received → received, or cancelled) with vendor/PO tracking, stock receipts
-  (`reorder_receipts`) and audit logging
+  (`reorder_receipts`) and audit logging. **Close short** ends an order whose
+  remainder will never come; cancelling is only for one with nothing received
+  _(2026-12-23)_
 - **Vendor Tracking & Cleanup** — suppliers as rows with contacts, merge and
   attach tools (see [Vendors](Module-Inventory-Developer#vendors))
 - **NFPA 1851/1852 Compliance** — per-item compliance records, exposure
@@ -332,12 +347,16 @@ every screen. Some screens still use older wording: the expanded row on
   show the shared `LoadErrorAlert` (the reason with **Try again**) in place of
   the empty state and its create-first button. Those screens and Members and
   the item list also drop an answer from a superseded filter, search or
-  selection. The admin hub's **Waiting for action** says "Filed 3d ago" for
-  requests, return notices and write-offs instead of "3d overdue"
+  selection. Requests, return notices and write-offs say when they were
+  made instead of "3d overdue"; since 2026-12-27 they are listed on the
+  Quartermaster's Desk, not on the admin hub
 
 ---
 
 ## The Items List
+
+<!-- video: 8gx-pin-your-items-vertical.mp4 -->
+<!-- /video -->
 
 `/inventory` (also `/inventory/admin/items`):
 
@@ -409,7 +428,9 @@ every screen. Some screens still use older wording: the expanded row on
   for an item with no variant attributes. `getDisplayName()` strips the
   ` — size [— color] [— style]` suffix for lists and cards.
 - **Stock matrix.** VariantGroupsPage shows each group's on-hand quantity by
-  size × colour (or style); a zero cell is highlighted red.
+  size × colour (or style); a zero cell is highlighted red, and a dash marks a
+  size not kept in that colour. Lot-stocked items count their ready lots, and
+  retired sizes are left out _(2026-12-23)_.
 - **Filters.** `GET /api/v1/inventory/items` accepts `size`, `color` and
   `style`, offered as dropdowns on the items list.
 
@@ -499,7 +520,7 @@ Review and fulfilment:
 - Both sides show one status vocabulary, `EQUIPMENT_REQUEST_STATUS_LABELS`:
   pending → **Pending**, approved → **Approved**, denied →
   **Declined**, fulfilled → **Issued**. The quartermaster's review button
-  reads **Deny**. Filter values sent to the API use the
+  reads **Decline**. Filter values sent to the API use the
   stored values. The member's request list shows `review_notes`
   ("Quartermaster: …").
 
@@ -675,11 +696,11 @@ resolves by apparatus.
   submit's does; before, `restock_reported_by` was left empty.
 - **Expiry at submit** is read from the earliest lot aboard
   (`_soonest_expiration`), not the item's own date column, for items that track
-  expiry. When no lot is aboard it falls back to the item's own
-  `expiration_date`, which is not kept in step with its lots: a lot used up or
-  corrected leaves a phantom date (EC2-38; decided 2026-12-15, not yet built: stop the fallback once any lot has existed). Recall is keyed on the item's
-  catalog link and lot number, so re-linking or unlinking a position with lots
-  aboard hides them from the recall views (EC2-39; decided 2026-12-15, not yet built: key recall on the lot's own catalog item).
+  expiry. The item's own
+  `expiration_date` is used only when no lot has ever been recorded there, so a
+  lot used up or corrected leaves no phantom date _(2026-12-22, EC2-38)_. Recall
+  follows the lot's own catalog item, so re-linking or unlinking a position
+  with lots aboard does not hide them _(2026-12-22, EC2-39)_.
 - **Incomplete is its own status** on the compliance tab ("Incomplete") and the
   check-detail PDF ("INCOMPLETE"); neither maps it to Fail.
 - **Navigation.** The checklists admin page links to **Fleet readiness** and
@@ -800,17 +821,17 @@ new issue end to end and acts on the result. Saved plans live in
 
 ### Capabilities
 
-| Capability                      | Description                                                                                                                                                                                                                                |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Stock-aware shortfall**       | Per-size demand netted against available on-hand stock (pool `quantity − quantity_issued` and available individual units). Sizes match by a normalized key (drops boot-width/parenthetical notes; canonicalizes aliases like `3XL`↔`XXXL`) |
-| **Cost estimation**             | Per-size and total purchase cost from the stock category's item prices (`replacement_cost`, then `purchase_price`; category-average fallback)                                                                                              |
-| **One-click reorder**           | One pending, pre-priced `ReorderRequest` per size with a shortfall                                                                                                                                                                         |
-| **Replacement-aware targeting** | Members whose only held items are worn (poor/damaged/out of service) or past NFPA retirement count as needing a replacement                                                                                                                |
-| **Bulk-issue**                  | Issues matching on-hand pool stock through `issue_from_pool`; skips are reported with reasons; respects allowances; publishes a WebSocket event                                                                                            |
-| **Allowance-aware warnings**    | Flags members at or over their per-category `issuance_allowances` cap (a role-specific allowance beats an org-wide one); bulk-issue skips them                                                                                             |
-| **Request sizes**               | In-app notification to members with no size on file, linking to self-service preferences                                                                                                                                                   |
-| **PDF / CSV**                   | Print-ready PDF summary (ReportLab; organization name, filter parameters, member names and contact strings are XML-escaped) and client-side CSV export. Every page is footed "Inventory Impact Plan · Page N of M" (2026-11-18, #4421)     |
-| **Saved plans**                 | Named filter sets for reuse (annual refresh, seasonal cycles)                                                                                                                                                                              |
+| Capability                      | Description                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Stock-aware shortfall**       | Per-size demand netted against stock that can be issued now (in-date lots or `quantity` for a pool item, one per available individual unit; nothing from inactive, damaged or out-of-service stock, _2026-12-23_). Sizes match by a normalized key (drops boot-width/parenthetical notes; canonicalizes aliases like `3XL`↔`XXXL`) |
+| **Cost estimation**             | Per-size and total purchase cost from the stock category's item prices (`replacement_cost`, then `purchase_price`; category-average fallback)                                                                                                                                                                                      |
+| **One-click reorder**           | One pending, pre-priced `ReorderRequest` per size with a shortfall                                                                                                                                                                                                                                                                 |
+| **Replacement-aware targeting** | Members whose only held items are worn (poor/damaged/out of service) or past NFPA retirement count as needing a replacement                                                                                                                                                                                                        |
+| **Bulk-issue**                  | Issues matching on-hand pool stock through `issue_from_pool`; skips are reported with reasons; respects allowances; publishes a WebSocket event                                                                                                                                                                                    |
+| **Allowance-aware warnings**    | Flags members at or over their per-category `issuance_allowances` cap (a role-specific allowance beats an org-wide one); bulk-issue skips them                                                                                                                                                                                     |
+| **Request sizes**               | Email and in-app notification to members with no size on file, linking to self-service preferences; a member asked in the last 7 days is not asked again _(2026-12-23)_                                                                                                                                                            |
+| **PDF / CSV**                   | Print-ready PDF summary (ReportLab; organization name, filter parameters, member names and contact strings are XML-escaped) and client-side CSV export. Every page is footed "Inventory Impact Plan · Page N of M" (2026-11-18, #4421)                                                                                             |
+| **Saved plans**                 | Named filter sets for reuse (annual refresh, seasonal cycles)                                                                                                                                                                                                                                                                      |
 
 Member contact details follow the org's `contact_info_visibility` settings
 (enabled + per-field), matching the member list.
@@ -931,7 +952,7 @@ All four run in the in-process scheduler per organization through
 `_for_each_org`. Since 2026-12-09 (#5092) the built-in scheduler runs each at
 its cron time on the department's clock (low stock 07:00, overdue loans 07:30,
 property returns 07:45, audit digest 08:00), not 24 hours after the last
-restart; an external crontab can drive the same lines instead. Property
+restart. No external crontab is needed. Property
 return reminders can also be run on demand with
 `POST /users/property-return-reminders/process`.
 
@@ -974,11 +995,8 @@ Open items, each tracked in
 
 - A reorder request made in the app cannot be received until an inventory
   item is linked to it.
-- The check log and fleet board count a checklist as missed on days before it
-  existed.
 - A department on basic apparatus cannot pin a checklist to one unit.
-- A required kit line with no item is skipped and the kit reports success
-  (INV2-61; decided 2026-12-16, not yet built).
+
 - Two issues at once to one member, from different items in a category, can
   both pass the category allowance (INV2-62; accepted 2026-12-16 as a soft
   cap, no counter table).

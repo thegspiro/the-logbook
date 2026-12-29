@@ -45,7 +45,7 @@ class TestSchema:
             period="year",
             cards=[
                 PulseCardPreference(id="dues", title="  Dues owed  "),
-                PulseCardPreference(id="cash_flow", visible=False, title="   "),
+                PulseCardPreference(id="budget_threshold", visible=False, title="   "),
             ],
         )
         assert layout.cards[0].title == "Dues owed"
@@ -83,14 +83,27 @@ class TestNormalize:
     def test_unusable_values_read_as_not_set(self, stored):
         assert normalize_pulse_layout(stored) is None
 
+    def test_a_retired_card_is_dropped_from_a_saved_layout(self):
+        layout = normalize_pulse_layout(
+            {
+                "cards": [
+                    {"id": "cash_flow"},
+                    {"id": "dues"},
+                    {"id": "application_stages"},
+                ]
+            }
+        )
+        assert layout is not None
+        assert [card.id for card in layout.cards] == ["dues"]
+
     def test_bad_entries_are_dropped_not_fatal(self):
         stored = {
             "period": "quarter",
             "cards": [
                 "dues",
                 {"id": "nope"},
-                {"id": "cash_flow", "visible": 0, "title": 5},
-                {"id": "cash_flow"},
+                {"id": "budget_threshold", "visible": 0, "title": 5},
+                {"id": "budget_threshold"},
                 {"id": "dues", "title": "x" * 99},
             ],
         }
@@ -98,7 +111,7 @@ class TestNormalize:
         assert layout is not None
         assert layout.period == "quarter"
         assert [(c.id, c.visible, c.title) for c in layout.cards] == [
-            ("cash_flow", True, None),
+            ("budget_threshold", True, None),
             ("dues", True, None),
         ]
 
@@ -248,14 +261,14 @@ class TestPersistence:
 
         await set_department_pulse_layout(
             body=DashboardPulseLayout(
-                period="year", cards=[PulseCardPreference(id="community_engagement")]
+                period="year", cards=[PulseCardPreference(id="campaign_progress")]
             ),
             request=fake_request(),
             current_user=admin,
             db=db_session,
         )
         seen = await get_pulse_layout(db=db_session, current_user=member)
-        assert _ids(seen)[0] == "community_engagement"
+        assert _ids(seen)[0] == "campaign_progress"
         assert seen.layout.period == "year"
         assert seen.organization_default is True
         assert seen.personal is False

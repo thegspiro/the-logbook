@@ -73,7 +73,7 @@ const Welcome: React.FC = () => {
 
   return (
     <div className="from-theme-bg-from via-theme-bg-via to-theme-bg-to relative flex min-h-screen items-center justify-center bg-linear-to-br p-4">
-      <ThemeToggle className="absolute top-4 right-4" />
+      <ThemeToggle className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-4" />
       <main id="main-content" className="w-full max-w-3xl space-y-8 text-center">
         {/* Title */}
         <h1

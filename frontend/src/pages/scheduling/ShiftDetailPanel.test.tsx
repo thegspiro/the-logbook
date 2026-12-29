@@ -1391,6 +1391,22 @@ describe('ShiftDetailPanel delete and withdraw', () => {
 
       await waitFor(() => expect(mockWithdraw).toHaveBeenCalledWith('shift-1'));
     });
+
+    it('stays offered through the night on an overnight shift dated yesterday', async () => {
+      // Two in the morning on a shift that began at seven last evening: its
+      // date is yesterday's, but the crew is still out and the server accepts
+      // a withdrawal until the end plus the grace period.
+      vi.setSystemTime(new Date('2026-06-15T02:00:00Z'));
+      const overnight = {
+        ...shift,
+        shift_date: '2026-06-14',
+        start_time: '2026-06-14T19:00:00Z',
+        end_time: '2026-06-15T07:00:00Z',
+      };
+      renderWithRouter(<ShiftDetailPanel shift={overnight as never} onClose={vi.fn()} />);
+
+      expect(await screen.findByRole('button', { name: /Withdraw from this shift/ })).toBeInTheDocument();
+    });
   });
 });
 
@@ -1463,6 +1479,49 @@ describe('ShiftDetailPanel crew count while loading', () => {
     });
 
     expect(await screen.findByRole('button', { name: /Fill All Open \(2\)/ })).toBeInTheDocument();
+  });
+
+  it('still lists a member whose seat a trainee has taken over', async () => {
+    vi.mocked(schedulingService.getShiftAssignments).mockResolvedValueOnce([
+      { ...member, position: 'firefighter' },
+    ] as never);
+    const shortened = {
+      ...sized,
+      positions: [
+        { position: 'driver', required: true },
+        { position: 'firefighter', required: true },
+      ],
+      training_positions: [{ position: 'driver', seat: 'training:driver', in_place_of: 'firefighter' }],
+    };
+    renderWithRouter(<ShiftDetailPanel shift={shortened as never} onClose={vi.fn()} />);
+
+    const extra = await screen.findByRole('heading', { name: 'Additional Crew' });
+    // The only mention of the member is the row under that heading, not one in the seats above it.
+    const name = screen.getByText(member.user_name);
+    expect(extra.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
+  it('counts the seats this shift names, not the usual ones for its apparatus', async () => {
+    const shortened = {
+      ...sized,
+      positions: [
+        { position: 'officer', required: true },
+        { position: 'driver', required: true },
+        { position: 'firefighter', required: true },
+      ],
+      apparatus_positions: [
+        { position: 'officer', required: true },
+        { position: 'driver', required: true },
+        { position: 'firefighter', required: true },
+        { position: 'firefighter', required: true },
+      ],
+    };
+    renderWithRouter(<ShiftDetailPanel shift={shortened as never} onClose={vi.fn()} />);
+
+    expect(await screen.findByText(/3 open/)).toBeInTheDocument();
+    expect(screen.queryByText(/4 open/)).not.toBeInTheDocument();
   });
 
   it('still reports an empty crew as zero once the roster has loaded', async () => {

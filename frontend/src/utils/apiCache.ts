@@ -39,6 +39,7 @@ const UNCACHEABLE_PREFIXES = [
   '/medical-screening/', // member medical screening records & compliance (PHI)
   '/finance/screening-', // screening invoices and visits: which named member had a screening and when (health-adjacent PII); a stale list would also show a visit as unbilled after it was matched
   '/message-history', // sent-message log: recipient emails, subjects (PII)
+  '/signup-reviews', // named members' missed shifts and events, with officers' notes; a stale list would also offer settled ones
   '/roles/my/', // current user's permissions (security-sensitive)
   '/notifications/my', // user-specific notification state (list too, not just sub-paths)
   '/notifications/logs', // delivery logs: recipient identities (PII)
@@ -115,6 +116,7 @@ const UNCACHEABLE_PREFIXES = [
   '/minutes-records', // meeting minutes with potentially sensitive discussions; no
   // trailing slash so GET /minutes-records (the list — titles can name a member,
   // e.g. a disciplinary matter) is covered too, not just a specific record's detail
+  '/past-meetings', // past meetings' rolls: who was absent, and excusal reasons that may be medical
   '/meetings', // meeting list + detail: attendee PII, notes/motions/agenda (no trailing slash covers both)
   '/event-requests', // external event-request intake: contact name/email/phone, venue address (PII)
   '/crr/', // CRR activities carry residents' addresses and contact details (PII), and the activity form's member list
@@ -159,6 +161,7 @@ const UNCACHEABLE_PREFIXES = [
   '/roles/admin-access', // admin-status probe (authz decision — must not go stale)
   '/facilities/occupants', // facility occupant PII
   '/facilities/access-keys', // physical building access-key inventory
+  '/dashboard/work', // carries the admin-hub queues below, screening lapses included
   '/admin-hub/', // module attention queues: medical-screening lapses, applicant backlogs (PHI/PII-adjacent)
   '/equipment-checks', // reporter/member names, free-text restock notes, deployed-lot detail (PII)
   '/analytics/export', // raw analytics events: per-event user_id + free-form metadata
@@ -364,7 +367,16 @@ const RELATED_PREFIXES: Readonly<Record<string, readonly string[]>> = {
   // its calendar event.
   '/event-requests': ['/events'],
   // A log entry credits or removes Admin Hours.
-  '/crr': ['/admin-hours'],
+  '/crr': ['/admin-hours', '/events'],
+  // Settling an imported sign-up checks the member in at the event or records
+  // their time on the shift, and reopening it takes that back.
+  '/signup-reviews': ['/events', '/scheduling'],
+  // Recorded time can answer an imported event sign-up, which checks the member
+  // in, and withdrawing it checks them out: approvals here, `/crr` above.
+  '/admin-hours': ['/events'],
+  '/training': ['/events'],
+  // An imported history writes all four, and so does its undo.
+  '/integrations': ['/events', '/scheduling', '/admin-hours', '/training'],
   // Claiming or leaving a seat marks the member going or not on the event, and
   // scheduling nights creates events, so the event page and the calendar
   // answered from cache for 90 seconds afterwards.

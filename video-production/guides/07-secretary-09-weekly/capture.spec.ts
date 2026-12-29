@@ -14,6 +14,8 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { attentionButton, openAttention } from '../../lib/adminHub';
+import { dashboardWork, workRow } from '../../lib/dashboardWork';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -22,17 +24,15 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * to a chapter that films it in depth.
  *
  * Signed in with exactly the Secretary position's grants, the dashboard opens
- * on My Department: the Department pulse (community engagement, one public
- * request) and the operations cards (two overdue minutes action items, active
- * members, the next 30 days). The overdue row opens Action Items on those two;
+ * on My Department, whose "Your work as Secretary" lists two overdue minutes
+ * action items and a public request. The overdue row opens Action Items on those two;
  * Mark complete on Riley Park's is asserted to PUT `{status: 'completed'}` to
- * its minutes, and Open then lists everything still to do. Back on the
- * dashboard, Next 30 days opens Events on the coming business meeting. Minutes
+ * its minutes, and Open then lists everything still to do. Events
+ * then shows the coming business meeting. Minutes
  * shows last meeting's minutes circulated for review (Pending Approval 1) and
  * the one before adopted.
  *
- * Then the weekly stops — the roster seeded from the dashboard's Active
- * members link, Events Administration's Needs attention, a department-built
+ * Then the weekly stops — the roster filtered to active members, Events Administration's Needs attention, a department-built
  * Records Request form's submissions, and the suggestion Review tab — and the
  * monthly and yearly ones: the Meeting Minutes folder in Documents and the
  * Meeting Attendance dashboard over three, then twelve, months.
@@ -202,7 +202,6 @@ const ROSTER = [
   member(9, 'u-kim', 'Drew', 'Kim', 'captain', 'retired', 'life'),
 ];
 /** ACTIVE_ACCOUNT_STATUSES: active and probationary, as the dashboard counts them. */
-const ACTIVE_COUNT = ROSTER.filter((m) => m.status === 'active' || m.status === 'probationary').length;
 const nameOf = (id: string) => ROSTER.find((m) => m.id === id)?.full_name ?? '';
 
 // ── Meetings and minutes ─────────────────────────────────────────────────────
@@ -454,16 +453,7 @@ const EVENTS_HUB = {
 
 // ── Dashboard ────────────────────────────────────────────────────────────────
 
-const PULSE_IDS = [
-  'dues',
-  'cash_flow',
-  'budget_threshold',
-  'grant_deadlines',
-  'application_stages',
-  'campaign_progress',
-  'community_engagement',
-  'public_requests',
-];
+const PULSE_IDS = ['dues', 'budget_threshold', 'grant_deadlines', 'campaign_progress', 'public_requests'];
 
 /** As get_operations_dashboard builds it for the Secretary's grants. */
 function operations() {
@@ -498,39 +488,47 @@ function operations() {
           },
         ],
       },
-      {
-        key: 'membership_health',
-        title: 'Membership health',
-        items: [
-          {
-            key: 'active_members',
-            label: 'Active members',
-            severity: 'info',
-            count: ACTIVE_COUNT,
-            oldest_age_days: null,
-            most_urgent: null,
-            href: '/members?status=active',
-          },
-        ],
-      },
-      {
-        key: 'upcoming_command_dates',
-        title: 'Upcoming command dates',
-        items: [
-          {
-            key: 'command_dates',
-            label: 'Next 30 days',
-            severity: 'info',
-            count: UPCOMING.length,
-            oldest_age_days: null,
-            // The server sends the first event's local date as isoformat().
-            most_urgent: dayKey(zoneDay(3)),
-            href: '/events?range=next-30-days',
-          },
-        ],
-      },
     ],
   };
+}
+
+/** GET /dashboard/work for the Secretary: events and minutes lead, then members. */
+function secretaryWork() {
+  const waiting = operations().sections[0]?.items.find((i) => i.key === 'minutes_action_items');
+  const overdue = waiting?.count ?? 0;
+  const urgent = { severity: 'critical' } as const;
+  const [request] = EVENTS_HUB.attention;
+  return dashboardWork(
+    ['Secretary'],
+    ['events', 'members'],
+    [
+      ...(waiting && overdue
+        ? [
+            workRow(
+              waiting.key,
+              'events',
+              overdue,
+              overdue === 1 ? 'minutes action item overdue' : 'minutes action items overdue',
+              'Review items',
+              waiting.href,
+              {
+                ...urgent,
+                detail: `Oldest has waited ${String(waiting.oldest_age_days)} days`,
+              }
+            ),
+          ]
+        : []),
+      workRow(
+        'events:pending_event_requests',
+        'events',
+        1,
+        'public event request awaiting a reply',
+        'Open requests',
+        '/events/admin?tab=requests',
+        { ...urgent, detail: request?.detail ?? '' }
+      ),
+    ]
+  );
 }
 
 // ── Forms ────────────────────────────────────────────────────────────────────
@@ -843,6 +841,7 @@ async function mock(page: Page) {
       community: { public_events: 2, member_attendees: 31, external_attendees: 140, pending_public_requests: 1 },
     })
   );
+  await page.route('**/api/v1/dashboard/work', (route) => json(route, secretaryWork()));
   await page.route('**/api/v1/dashboard/operations**', (route) => json(route, operations()));
   await page.route('**/api/v1/dashboard/action-items/page**', (route) =>
     json(route, itemPage(new URL(route.request().url()).searchParams))
@@ -1013,7 +1012,12 @@ async function mock(page: Page) {
       const [id = '', sub = ''] = path.split('/');
       const target = FORMS.find((f) => f.id === id);
       if (!target) return json(route, { detail: 'Form not found' }, 404);
-      if (sub === '') return json(route, { ...target, fields: id === RECORDS ? FIELDS : [], integrations: [] });
+      if (sub === '')
+        return json(route, {
+          ...target,
+          fields: id === RECORDS ? FIELDS : [],
+          integrations: [],
+        });
       if (sub === 'submissions') {
         const skip = Number(url.searchParams.get('skip') ?? 0);
         const limit = Number(url.searchParams.get('limit') ?? 20);
@@ -1084,10 +1088,13 @@ test('capture 07-secretary-09-weekly', async ({ page }) => {
   await page.goto('/dashboard?tab=department');
 
   const main = page.getByRole('main');
-  const section = (key: string) => main.locator(`section[aria-labelledby="operations-${key}"]`);
+  const work = main.locator('section[aria-labelledby="your-work-heading"]');
+  const workItem = (text: string) => work.getByRole('listitem').filter({ hasText: text });
   const openDashboard = async () => {
-    await main.getByRole('heading', { name: 'Department pulse' }).waitFor({ timeout: 15_000 });
-    await section('upcoming_command_dates').waitFor();
+    await workItem('public event request awaiting a reply').waitFor({
+      timeout: 15_000,
+    });
+    await main.getByRole('heading', { name: 'Critical exceptions' }).waitFor();
     await settle(page);
   };
   await openDashboard();
@@ -1095,16 +1102,11 @@ test('capture 07-secretary-09-weekly', async ({ page }) => {
   await recordShots(page, '07-secretary-09-weekly', async (shot) => {
     await shot('dashboard', async () => {
       const tabs = page.getByRole('tablist', { name: 'Dashboard view' });
-      await expect(tabs.getByRole('tab', { name: 'My Department' })).toHaveAttribute('aria-selected', 'true');
-      await expect(main.getByRole('link', { name: /^Public requests/ })).toContainText('Pending outreach requests');
-      await expect(main.getByRole('link', { name: /^Community engagement/ })).toBeVisible();
-      const exceptions = section('critical_exceptions');
-      await centre(page, exceptions);
-      await expect(exceptions.getByRole('button', { name: /^Overdue action items/ })).toContainText('None');
-      await expect(exceptions.getByRole('button', { name: /^Minutes action items/ })).toContainText(
-        'Oldest overdue minutes action item · 12 days old'
-      );
-      await expect(section('membership_health')).toContainText(String(ACTIVE_COUNT));
+      await expect(tabs.getByRole('tab', { name: /^My Department/ })).toHaveAttribute('aria-selected', 'true');
+      await expect(work.getByRole('heading', { name: 'Your work as Secretary' })).toBeVisible();
+      await expect(workItem('2 minutes action items overdue')).toContainText('Oldest has waited 12 days');
+      await expect(workItem('1 public event request awaiting a reply')).toContainText('Urgent');
+      await expect(main.getByText('1 other check clear')).toBeVisible();
       await page.waitForTimeout(1200);
     });
 
@@ -1112,7 +1114,12 @@ test('capture 07-secretary-09-weekly', async ({ page }) => {
     const source = main.getByRole('combobox', { name: 'Filter action items by source' });
     const row = (description: string) => main.getByRole('link', { name: new RegExp(description.replace('.', '\\.')) });
     await shot('overdue', async () => {
-      await tap(page, section('critical_exceptions').getByRole('button', { name: /^Minutes action items/ }));
+      await tap(
+        page,
+        workItem('minutes action items overdue').getByRole('link', {
+          name: /^Review items/,
+        })
+      );
       await page.waitForURL(/\/action-items\?source=minutes&status=overdue$/);
       await row(FUNDRAISER).waitFor({ timeout: 15_000 });
       await settle(page);
@@ -1143,7 +1150,7 @@ test('capture 07-secretary-09-weekly', async ({ page }) => {
         await choose(page, source, '');
         await row('Book the hall for the awards banquet.').waitFor();
         await expect(main.getByTestId('action-items-open')).toHaveText('4');
-        await expect(row('Book the hall for the awards banquet.')).toContainText('high');
+        await expect(row('Book the hall for the awards banquet.')).toContainText('High');
         await expect(row('Update the member phone tree.')).toContainText('No due date');
         await expect(
           main.getByRole('button', {
@@ -1162,14 +1169,12 @@ test('capture 07-secretary-09-weekly', async ({ page }) => {
     await shot(
       'meeting',
       async () => {
-        const dates = section('upcoming_command_dates');
-        await centre(page, dates);
-        await tap(page, dates.getByRole('button', { name: /^Next 30 days/ }));
-        await page.waitForURL(/\/events\?range=next-30-days$/);
+        const nav = page.getByRole('navigation', { name: 'Side navigation' });
+        await tap(page, nav.getByRole('button', { name: 'Events', exact: true }));
+        await page.waitForURL(/\/events$/);
         const card = main.getByRole('link', { name: new RegExp(`^${NEXT_TITLE}`) });
         await card.waitFor({ timeout: 15_000 });
         await settle(page);
-        await expect(main.getByRole('button', { name: 'Clear filter: next 30 days' })).toBeVisible();
         await expect(card).toContainText('14 going');
         await centre(page, card);
         await page.waitForTimeout(900);
@@ -1226,7 +1231,7 @@ test('capture 07-secretary-09-weekly', async ({ page }) => {
       },
       async () => {
         await page.goto('/events/admin');
-        await page.getByRole('group', { name: 'Needs attention' }).waitFor({ timeout: 15_000 });
+        await attentionButton(page).waitFor();
         await settle(page);
       }
     );
@@ -1234,7 +1239,12 @@ test('capture 07-secretary-09-weekly', async ({ page }) => {
     await shot(
       'requests',
       async () => {
-        await expect(page.getByRole('group', { name: 'Upcoming' })).toContainText('in the next 30 days');
+        const figures = main.getByRole('list', { name: 'Headline metrics' });
+        await expect(figures.getByRole('listitem').filter({ hasText: 'Upcoming' })).toContainText(
+          String(UPCOMING.length)
+        );
+        await page.waitForTimeout(900);
+        await openAttention(page);
         const request = page.getByText('1 public event request awaiting a reply');
         await centre(page, request);
         await expect(page.getByRole('link', { name: 'Open requests' })).toBeVisible();

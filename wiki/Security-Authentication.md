@@ -156,11 +156,17 @@ authorization-code flow in `services/oauth_service.py`.
 
 **The credentials come from the server's environment, not the Settings
 screen.** Settings → Authentication chooses which provider the login page
-offers; the client ID, secret and server URL fields there are kept for the
-department's records and read by nothing. A provider shows a button only when
+offers and shows whether this server is set up for it _(2026-12-24)_; the client
+ID, secret and server URL boxes it used to have were read by nothing and are
+gone. A provider shows a button only when
 the department chose it **and** the server is configured for it. Until then,
 members keep signing in with passwords and can reset them: forgot-password
 refers people to a provider only when that provider is actually live.
+
+While a provider is live, the sign-in page opens with its button, and **Sign in
+with a password** underneath opens the username and password boxes
+_(2026-12-25)_. Passwords keep working, for a provider outage and for members
+whose email has no account there.
 
 ### How It Works
 
@@ -342,7 +348,8 @@ verification tolerates ±30 s of clock drift.
    the rest of the app (enforced server-side in `get_current_user`); the
    requirement is stored at `org.settings["security"]["mfa_required"]`
 
-Recovery codes are single-use and stored hashed; the MFA secret is encrypted at
+Recovery codes are single-use and stored hashed, and may be typed with or
+without their dashes; the MFA secret is encrypted at
 rest. A member who loses their authenticator and exhausts their recovery codes
 can have MFA reset by an administrator (Members admin → **Reset MFA**, or
 `POST /users/{user_id}/reset-mfa`), then re-enroll from **My Account → Security**.
@@ -393,16 +400,16 @@ the app):
 
 ## Session Management
 
-| Feature                | Details                                                                                                                                                                                                                                      |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Access token lifetime  | 30 minutes by default (`ACCESS_TOKEN_EXPIRE_MINUTES`), renewed silently by the refresh flow                                                                                                                                                  |
-| Refresh token lifetime | 7 days by default (`REFRESH_TOKEN_EXPIRE_DAYS`)                                                                                                                                                                                              |
-| Inactivity timeout     | 15 minutes by default (`HIPAA_SESSION_TIMEOUT_MINUTES`), enforced server-side; the app warns 60 seconds before sign-out                                                                                                                      |
-| Absolute lifetime      | 12 hours by default (`SESSION_ABSOLUTE_MAX_HOURS`), however active the session is; the member then signs in again                                                                                                                            |
-| Kiosk sessions         | Members with `security.kiosk_session` can switch their own session to a 12-hour idle timeout and 7-day lifetime (`SESSION_KIOSK_IDLE_TIMEOUT_MINUTES`, `SESSION_KIOSK_ABSOLUTE_MAX_HOURS`); the app warns 5 minutes before the lifetime ends |
-| Session IP monitoring  | Alerts on IP change during session                                                                                                                                                                                                           |
-| Password change        | Signs the member out of every session                                                                                                                                                                                                        |
-| Stored tokens          | The `sessions` table holds SHA-256 digests of the access and refresh tokens, never the tokens themselves, so a copy of the table cannot be replayed as a sign-in. Backups carry no session rows, and a restore signs everyone out            |
+| Feature                | Details                                                                                                                                                                                                                                                                                                                 |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Access token lifetime  | 30 minutes by default (`ACCESS_TOKEN_EXPIRE_MINUTES`), renewed silently by the refresh flow                                                                                                                                                                                                                             |
+| Refresh token lifetime | 7 days by default (`REFRESH_TOKEN_EXPIRE_DAYS`)                                                                                                                                                                                                                                                                         |
+| Inactivity timeout     | 15 minutes by default (`HIPAA_SESSION_TIMEOUT_MINUTES`), enforced server-side; the app warns 60 seconds before sign-out. Activity in any tab of the browser counts for all of them _(2026-12-23)_. Only a person's own use counts: background checks and an app that reopened by itself do not extend it _(2026-12-27)_ |
+| Absolute lifetime      | 12 hours by default (`SESSION_ABSOLUTE_MAX_HOURS`), however active the session is; the member then signs in again                                                                                                                                                                                                       |
+| Kiosk sessions         | Members with `security.kiosk_session` can switch their own session to a 12-hour idle timeout and 7-day lifetime (`SESSION_KIOSK_IDLE_TIMEOUT_MINUTES`, `SESSION_KIOSK_ABSOLUTE_MAX_HOURS`); the app warns 5 minutes before the lifetime ends                                                                            |
+| Session IP monitoring  | Alerts on IP change during session                                                                                                                                                                                                                                                                                      |
+| Password change        | Signs the member out of every session                                                                                                                                                                                                                                                                                   |
+| Stored tokens          | The `sessions` table holds SHA-256 digests of the access and refresh tokens, never the tokens themselves, so a copy of the table cannot be replayed as a sign-in. Backups carry no session rows, and a restore signs everyone out                                                                                       |
 
 ### Refresh Rotation Is Strict — No Replay Grace
 
@@ -459,6 +466,9 @@ bring back a plain login screen.
 <!-- video: 8bq-held-offline-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8hk-sign-out-clears-vertical.mp4 -->
+<!-- /video -->
+
 Equipment checks, shift reports and generic submissions queued while offline
 record the owning member (`ownerId`) when they are written, and nothing is
 written with nobody signed in. Every drain sends only the signed-in member's own
@@ -486,9 +496,18 @@ deactivated, and expire naturally.
   (`expires_in_minutes`, 30), and shows **No Reset Link Was Sent** with the
   server's message when the organization uses an SSO provider, instead of
   "Check Your Email". A rate-limited reset link reads **Too Many Attempts**
-  with the wait, rather than "invalid".
+  with the wait, rather than "invalid". A server that does not answer reads
+  **Could Not Check This Link**, with **Try again** _(2026-12-23)_.
+- **One reset link at a time** _(2026-12-23)_. A second request inside the
+  first link's 30 minutes sends nothing, and the page says to use the link
+  already sent. If the email could not be sent, the link is withdrawn so the
+  member can ask again. A password change or an administrator reset also
+  withdraws an open link.
+- **The member is told of every change.** Changing a password, resetting it
+  from a link and an administrator reset each send a notice in the bell and by
+  email.
 - **Both password checklists list every server rule** — length, the four
-  classes, no runs (123, abc), no character three times in a row — from the
+  classes, no runs (123, abc, qwerty), no character three times in a row — from the
   moment the form opens.
 - **Deep links survive sign-in** with their query and anchor, through one
   `postLoginRedirect` helper that keeps the open-redirect guard (a single

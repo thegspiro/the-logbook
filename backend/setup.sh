@@ -14,10 +14,10 @@ echo "Backend Setup Script"
 echo "============================================"
 echo ""
 
-# Check if Python 3.11+ is installed
+# Check if Python 3.13+ is installed
 if ! command -v python3 &> /dev/null; then
     echo "❌ Error: Python 3 is not installed"
-    echo "Please install Python 3.11+ from https://www.python.org/"
+    echo "Please install Python 3.13+ from https://www.python.org/"
     exit 1
 fi
 
@@ -26,8 +26,8 @@ PYTHON_VERSION=$(python3 --version | cut -d' ' -f2 | cut -d'.' -f1,2)
 PYTHON_MAJOR=$(echo $PYTHON_VERSION | cut -d'.' -f1)
 PYTHON_MINOR=$(echo $PYTHON_VERSION | cut -d'.' -f2)
 
-if [ "$PYTHON_MAJOR" -lt 3 ] || ([ "$PYTHON_MAJOR" -eq 3 ] && [ "$PYTHON_MINOR" -lt 11 ]); then
-    echo "❌ Error: Python 3.11 or higher is required"
+if [ "$PYTHON_MAJOR" -lt 3 ] || ([ "$PYTHON_MAJOR" -eq 3 ] && [ "$PYTHON_MINOR" -lt 13 ]); then
+    echo "❌ Error: Python 3.13 or higher is required"
     echo "Current version: $(python3 --version)"
     exit 1
 fi
@@ -56,10 +56,15 @@ if [ ! -f .env ]; then
     if [ -f ../.env.example ]; then
         echo "📝 Creating .env file from ../.env.example..."
         cp ../.env.example .env
+        # The example names the services as Compose does; here they run on this
+        # machine.
+        sed -i.bak -e 's/^DB_HOST=mysql$/DB_HOST=localhost/' \
+            -e 's/^REDIS_HOST=redis$/REDIS_HOST=localhost/' .env
+        rm -f .env.bak
         echo "✅ .env file created"
         echo ""
         echo "⚠️  IMPORTANT: Please review and update the .env file with your configuration:"
-        echo "   - DATABASE_URL"
+        echo "   - DB_HOST, DB_NAME, DB_USER and DB_PASSWORD"
         echo "   - SECRET_KEY (MUST be changed for production!)"
         echo "   - ENCRYPTION_KEY (MUST be changed for production!)"
         echo ""
@@ -87,20 +92,12 @@ fi
 # Activate virtual environment
 echo "🔌 Activating virtual environment..."
 source venv/bin/activate
-
-if [ $? -eq 0 ]; then
-    echo "✅ Virtual environment activated"
-    echo ""
-else
-    echo "❌ Failed to activate virtual environment"
-    exit 1
-fi
+echo "✅ Virtual environment activated"
+echo ""
 
 # Upgrade pip
 echo "⬆️  Upgrading pip..."
-pip install --upgrade pip setuptools wheel
-
-if [ $? -eq 0 ]; then
+if pip install --upgrade pip setuptools wheel; then
     echo "✅ pip upgraded successfully"
     echo ""
 else
@@ -113,9 +110,7 @@ echo "📦 Installing dependencies from requirements.txt..."
 echo "This may take several minutes..."
 echo ""
 
-pip install -r requirements.txt
-
-if [ $? -eq 0 ]; then
+if pip install -r requirements.txt; then
     echo ""
     echo "✅ Dependencies installed successfully!"
     echo ""
@@ -127,7 +122,7 @@ else
 fi
 
 # Check database connection (optional)
-if [ "$1" == "--skip-db-check" ]; then
+if [[ " $* " == *" --skip-db-check "* ]]; then
     echo "⏭️  Skipping database connection check"
     echo ""
 else
@@ -137,8 +132,7 @@ else
 
     # Try to run a simple alembic command to check database
     if command -v alembic &> /dev/null; then
-        alembic current &> /dev/null || true
-        if [ $? -eq 0 ]; then
+        if alembic current &> /dev/null; then
             echo "✅ Database connection successful"
             echo ""
         else
@@ -153,11 +147,9 @@ else
 fi
 
 # Run database migrations (optional)
-if [ "$1" == "--run-migrations" ] || [ "$2" == "--run-migrations" ]; then
+if [[ " $* " == *" --run-migrations "* ]]; then
     echo "🗄️  Running database migrations..."
-    alembic upgrade head
-
-    if [ $? -eq 0 ]; then
+    if alembic upgrade head; then
         echo "✅ Database migrations completed"
         echo ""
     else
@@ -175,7 +167,7 @@ echo ""
 echo "📋 Next Steps:"
 echo ""
 echo "1. Review and update .env file with your configuration"
-echo "   Especially: SECRET_KEY, ENCRYPTION_KEY, DATABASE_URL"
+echo "   Especially: SECRET_KEY, ENCRYPTION_KEY, DB_PASSWORD"
 echo ""
 echo "2. Ensure MySQL 8.0+ is running and database exists"
 echo ""

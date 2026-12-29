@@ -1,0 +1,56 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 12",
+  "series": "The Communications Guide",
+  "chapter": "Episode 12",
+  "title": "Get Your Form in Front of People",
+  "callout": "For the public? Tick 'Allow submissions without signing in'.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Publish it",
+      "say": "Your form is finished, and nobody can fill it in. That's because it's still a draft. Two more steps."
+    },
+    {
+      "id": "publish",
+      "say": "On the form's card, choose Publish. Now it's taking answers. If you ever need to stop it, choose Unpublish. Everything you've collected stays."
+    },
+    {
+      "id": "share",
+      "section": "Who can answer",
+      "say": "Then choose Share, and turn on Public Access. That gives the form a link, and this next part trips everybody up. With just the link, anyone can look at the form, but only your members can send it. That's perfect for a member survey."
+    },
+    {
+      "id": "public",
+      "say": "If it's for the public, like people who want to join, also tick Allow submissions without signing in. Forget that, and you'll wonder why nobody's applying."
+    },
+    {
+      "id": "link",
+      "section": "Put it somewhere",
+      "say": "Copy the link, and put it in a message or on your social page. Download the QR code for a poster."
+    },
+    {
+      "id": "embed",
+      "say": "Or, if your department has a website, you can put the form right inside a page. Somebody with access to Organization Settings lists your website first, under Forms."
+    },
+    {
+      "id": "once",
+      "section": "Once each",
+      "say": "Taking a vote on T-shirt colors? Tick One submission per person, so nobody votes nine times. That one always needs people to sign in, because that's how it knows."
+    },
+    {
+      "id": "names",
+      "section": "Is it anonymous?",
+      "say": "One warning. When a member is signed in, their name goes on their answers. So don't promise a form is anonymous. If you want honest and nameless, use a suggestion box. That's coming up in two videos."
+    }
+  ]
+}

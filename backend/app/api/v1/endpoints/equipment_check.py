@@ -87,6 +87,8 @@ from app.services.equipment_readiness_service import EquipmentReadinessService
 from app.services.truck_stock_service import TruckStockService
 from app.services.upload_scanning import reject_if_malicious
 from app.utils.check_types import check_type_label, status_label
+from app.utils.counted import counted
+from app.utils.csv_export import for_excel
 from app.utils.image_processing import optimize_image
 from app.utils.org_timezone import resolve_scheduling_timezone
 
@@ -1598,7 +1600,7 @@ async def upload_check_item_photos(
         raise HTTPException(
             status_code=400,
             detail=(
-                f"Item already has {len(existing_urls)} photo(s); "
+                f"Item already has {counted(len(existing_urls), 'photo')}; "
                 f"maximum is {MAX_PHOTOS_PER_ITEM}"
             ),
         )
@@ -1862,7 +1864,7 @@ async def export_csv(
     output.seek(0)
     filename = f"equipment_check_{report_type}.csv"
     return StreamingResponse(
-        iter([output.getvalue()]),
+        iter([for_excel(output.getvalue())]),
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
@@ -2070,7 +2072,7 @@ async def download_csv_sample(
 
     csv_content = EquipmentCheckService.generate_csv_sample()
     return Response(
-        content=csv_content,
+        content=for_excel(csv_content),
         media_type="text/csv",
         headers={
             "Content-Disposition": (

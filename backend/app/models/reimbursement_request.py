@@ -74,6 +74,7 @@ if TYPE_CHECKING:
         BudgetCategory,
         FiscalYear,
     )
+    from app.models.training import TrainingCourse, TrainingRecord
     from app.models.user import User
 
 
@@ -91,6 +92,29 @@ class ReimbursementRequestStatus(str, enum.Enum):
     # course end date (owner decision 2026-12-16): what was still held is
     # released, and any stage already paid stays paid.
     EXPIRED = "expired"
+    # The member left the department (dropped, retired or archived) before
+    # their service commitment ended: any unpaid stages are dropped and what
+    # was still held is released (owner decision 2026-12-24). Stages already
+    # paid stay paid, and what the member owes back is ``repayment_due``.
+    MEMBER_LEFT = "member_left"
+
+
+# Closed before every stage was paid, keeping what was paid: the paid part
+# still counts in the yearly gates, the stages still show, and a void of a
+# paid stage cannot reopen the request for another payment.
+CLOSED_PART_PAID = (
+    ReimbursementRequestStatus.EXPIRED,
+    ReimbursementRequestStatus.MEMBER_LEFT,
+)
+
+
+class RepaymentKind(str, enum.Enum):
+    """A line in what a member who left early has settled."""
+
+    # Money the member paid back.
+    REPAID = "repaid"
+    # The rest written off by the finance office, with a reason.
+    WAIVED = "waived"
 
 
 class CompletionState(str, enum.Enum):
@@ -172,6 +196,26 @@ class ReimbursementRequestType(Base):
     completion_window_days: Mapped[Optional[int]] = mapped_column(
         Integer, nullable=True
     )
+    # How long a member must stay after the request is settled, and the words
+    # they agree to: {"months": int, "starts_from": "last_payout" |
+    # "course_end" | "certification", "start_question": str | None,
+    # "text": str}. Null when the type asks for none. Copied onto each request
+    # when it is submitted, so a later edit here does not change what a
+    # member agreed to.
+    service_commitment: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    # The training course a request of this type starts for the member, as a
+    # scheduled training record, when it is approved. The request never
+    # completes it: the training officer does, as for any other record
+    # (owner decision 2026-12-16). Null starts nothing.
+    training_course_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "training_courses.id",
+            ondelete="SET NULL",
+            name="fk_reimbursement_types_training_course",
+        ),
+        nullable=True,
+    )
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -190,6 +234,9 @@ class ReimbursementRequestType(Base):
     )
     approval_chain: Mapped[Optional["ApprovalChain"]] = relationship(
         "ApprovalChain", foreign_keys=[approval_chain_id]
+    )
+    training_course: Mapped[Optional["TrainingCourse"]] = relationship(
+        "TrainingCourse", foreign_keys=[training_course_id]
     )
 
     __table_args__ = (
@@ -369,6 +416,46 @@ class ReimbursementRequest(Base):
     expired_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # The type's service commitment as the member accepted it at
+    # submission, word for word; null when the type asked for none.
+    commitment: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    commitment_accepted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    commitment_accepted_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "users.id",
+            ondelete="SET NULL",
+            name="fk_reimbursement_requests_commitment_accepter",
+        ),
+        nullable=True,
+    )
+    # The day the member left during the commitment (their status change, on
+    # the department's calendar), recorded once by the daily check, which
+    # then leaves the request alone.
+    member_left_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # What the member owes back, worked out on the amount paid when they
+    # left; null when they owe nothing.
+    repayment_due: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(12, 2), nullable=True
+    )
+    # When repayments and a waiver covered all of it.
+    repayment_settled_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # The scheduled training record approval started from the type's course,
+    # or an existing scheduled one for that course it adopted. The training
+    # side owns it from then on; cancelling or closing the request leaves it.
+    training_record_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "training_records.id",
+            ondelete="SET NULL",
+            name="fk_reimbursement_requests_training_record",
+        ),
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -386,6 +473,9 @@ class ReimbursementRequest(Base):
         "FiscalYear", foreign_keys=[fiscal_year_id]
     )
     requester: Mapped["User"] = relationship("User", foreign_keys=[requested_by])
+    training_record: Mapped[Optional["TrainingRecord"]] = relationship(
+        "TrainingRecord", foreign_keys=[training_record_id]
+    )
     budget: Mapped[Optional["Budget"]] = relationship(
         "Budget", foreign_keys=[budget_id]
     )
@@ -400,6 +490,12 @@ class ReimbursementRequest(Base):
         back_populates="request",
         cascade="all, delete-orphan",
         order_by="ReimbursementRequestPayout.position",
+    )
+    repayments: Mapped[list["ReimbursementRequestRepayment"]] = relationship(
+        "ReimbursementRequestRepayment",
+        back_populates="request",
+        cascade="all, delete-orphan",
+        order_by="ReimbursementRequestRepayment.created_at",
     )
 
     __table_args__ = (
@@ -520,4 +616,61 @@ class ReimbursementRequestPayout(Base):
         UniqueConstraint(
             "request_id", "position", name="uq_reimbursement_payouts_position"
         ),
+    )
+
+
+class ReimbursementRequestRepayment(Base):
+    """Money a member who left early paid back, or the rest waived.
+
+    Recorded as money in, in the manner of a dues payment, not as a reversal
+    of what was spent: the spend happened, and the line keeps it.
+    """
+
+    __tablename__ = "reimbursement_request_repayments"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    request_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey(
+            "reimbursement_requests.id",
+            ondelete="CASCADE",
+            name="fk_reimbursement_repayments_request",
+        ),
+        nullable=False,
+        index=True,
+    )
+    kind: Mapped[RepaymentKind] = mapped_column(
+        SQLEnum(RepaymentKind, values_callable=lambda x: [e.value for e in x]),
+        nullable=False,
+    )
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    # The day the money came in; null for a waiver.
+    received_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    method: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    reference: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    # A note on a repayment; the reason, always given, for a waiver.
+    note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # SET NULL requires nullable=True (MySQL 1830). The record of money in
+    # outlives the treasurer who entered it.
+    recorded_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "users.id",
+            ondelete="SET NULL",
+            name="fk_reimbursement_repayments_recorder",
+        ),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    request: Mapped["ReimbursementRequest"] = relationship(
+        "ReimbursementRequest", back_populates="repayments"
     )

@@ -204,6 +204,14 @@ been ordered from the vendor yet, and a shirt can be sitting on the shelf ready
 for pickup while the member still owes for it. Collapsing them into one status
 would force a false ordering on two independent things.
 
+**A checkout sent twice places one order** _(2026-12-24)_. `POST /store/orders`
+takes an optional `clientRequestId` (8 to 64 letters, digits, `-` or `_`),
+stored on the order and unique per member. A repeat returns the order already
+placed: no second order, no second stock change, email or audit entry, even if
+the window has closed or the last unit has gone since. The browser repeats the
+id only while an earlier attempt has no answer. Cancelling an order clears its
+id, so the same checkout sent after a cancel is a new order.
+
 **Which status changes staff can make** (owner decision, W67b-4, 2026-11-14).
 `POST /store/orders/{id}/status` and its bulk sibling apply these rules:
 
@@ -443,6 +451,10 @@ in `skipped` with the balance in the message. They were not on the sheet the
 vendor received, so recording them as ordered would be a lie the member
 discovers at pickup.
 
+A detail left out of the request is kept, and one sent as an explicit `null`
+is cleared, so emptying a box in **Update vendor order** removes what was
+recorded there.
+
 ### Recording money
 
 <!-- video: 13c-sent-not-paid-vertical.mp4 -->
@@ -469,6 +481,11 @@ recorded, and the reported reference is cleared. The member is told the
 payment could not be verified, reminders resume, and the member can change
 the payment method. A report never moves `amount_paid`, so neither does
 turning one down (W67b-14).
+
+**A refunded, waived or cancelled order owes nothing.** The screens, the
+export, the payment reminders and the server all read the balance through one
+rule (`amount_owed`, `utils/orderStatus.ts`), so a full refund does not put
+the order back on the list of people to chase.
 
 Every one of these takes the **payment method actually used**, which need not
 be the one the member chose at checkout — they picked Venmo and then handed
@@ -508,6 +525,12 @@ is worse than a wait in a queue.
 Every inbound payment is recorded whether or not it matched. The unmatched ones
 are the point — the money has already left the member's account, so discarding
 the notification would leave them chasing an order that still reads unpaid.
+
+An officer applies one by typing the **order number** the member sees. A payment
+in a currency other than the store's is refused there, because the bare number
+would be credited as the store's currency; record what it was worth on the
+order and dismiss the payment. The provider's payload is kept for support
+without the payer's email, address or phone.
 
 **Why only PayPal?** Venmo publishes no API for personal or peer-to-peer
 transfers, Cash App has no equivalent merchant webhook for this use, and Zelle
@@ -753,8 +776,10 @@ typed note, so the default reads correctly either way.
 <!-- video: 13-store-07-vendor.mp4 -->
 <!-- /video -->
 
-`GET /store/orders/export` produces a line-level CSV for a window or status —
-the file you hand a vendor or a treasurer.
+`GET /store/orders/export` produces a line-level CSV — the file you hand a
+vendor or a treasurer. It takes every filter the Orders tab offers (window,
+status, payment status, payment method, search and the quick filters), so the
+file holds the rows the list was showing.
 
 Written with `SafeCsvWriter`, never bare `csv.writer`. Member names and
 personalization text are free text that ends up in Excel, and a member named

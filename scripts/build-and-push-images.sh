@@ -7,11 +7,15 @@
 # and pushes them to GitHub Container Registry.
 #
 # Usage:
-#   ./scripts/build-and-push-images.sh
+#   ./scripts/build-and-push-images.sh [tag]
+#
+# With no tag it publishes :latest. A plain version (1.2.3 or v1.2.3) also
+# moves :latest; any other tag, such as 1.2.3-rc.1 or test, does not, because
+# servers that follow :latest would install it.
 #
 # Prerequisites:
 #   - Docker installed
-#   - Logged into ghcr.io (see DOCKER-BUILD-PUBLISH.md)
+#   - Logged into ghcr.io (see docs/DOCKER-BUILD-PUBLISH.md)
 #
 # ============================================
 
@@ -32,6 +36,10 @@ FRONTEND_IMAGE="ghcr.io/${GITHUB_USERNAME}/${REPO_NAME}-frontend"
 
 # Get version tag (optional)
 VERSION_TAG="${1:-latest}"
+MOVE_LATEST=false
+if [[ "$VERSION_TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    MOVE_LATEST=true
+fi
 
 echo -e "${BLUE}============================================${NC}"
 echo -e "${BLUE}Building and Publishing The Logbook Images${NC}"
@@ -50,7 +58,7 @@ if ! docker info > /dev/null 2>&1; then
 fi
 
 # Check if logged into GitHub Container Registry
-if ! docker pull ghcr.io/hello-world > /dev/null 2>&1; then
+if ! grep -q '"ghcr.io"' "${DOCKER_CONFIG:-$HOME/.docker}/config.json" 2>/dev/null; then
     echo -e "${YELLOW}WARNING: You may not be logged into GitHub Container Registry${NC}"
     echo ""
     echo "To login, run:"
@@ -84,8 +92,8 @@ cd "${PROJECT_ROOT}/backend"
 echo -e "${YELLOW}Building: ${BACKEND_IMAGE}:${VERSION_TAG}${NC}"
 docker build --target production -t "${BACKEND_IMAGE}:${VERSION_TAG}" .
 
-# Also tag as latest if building a version tag
-if [ "${VERSION_TAG}" != "latest" ]; then
+# Also tag as latest if building a release version
+if [ "${MOVE_LATEST}" = "true" ]; then
     echo -e "${YELLOW}Tagging as latest${NC}"
     docker tag "${BACKEND_IMAGE}:${VERSION_TAG}" "${BACKEND_IMAGE}:latest"
 fi
@@ -107,8 +115,8 @@ cd "${PROJECT_ROOT}"
 echo -e "${YELLOW}Building: ${FRONTEND_IMAGE}:${VERSION_TAG}${NC}"
 docker build -f frontend/Dockerfile --target production -t "${FRONTEND_IMAGE}:${VERSION_TAG}" .
 
-# Also tag as latest if building a version tag
-if [ "${VERSION_TAG}" != "latest" ]; then
+# Also tag as latest if building a release version
+if [ "${MOVE_LATEST}" = "true" ]; then
     echo -e "${YELLOW}Tagging as latest${NC}"
     docker tag "${FRONTEND_IMAGE}:${VERSION_TAG}" "${FRONTEND_IMAGE}:latest"
 fi
@@ -128,7 +136,7 @@ echo ""
 echo -e "${YELLOW}Pushing: ${BACKEND_IMAGE}:${VERSION_TAG}${NC}"
 docker push "${BACKEND_IMAGE}:${VERSION_TAG}"
 
-if [ "${VERSION_TAG}" != "latest" ]; then
+if [ "${MOVE_LATEST}" = "true" ]; then
     echo -e "${YELLOW}Pushing: ${BACKEND_IMAGE}:latest${NC}"
     docker push "${BACKEND_IMAGE}:latest"
 fi
@@ -148,7 +156,7 @@ echo ""
 echo -e "${YELLOW}Pushing: ${FRONTEND_IMAGE}:${VERSION_TAG}${NC}"
 docker push "${FRONTEND_IMAGE}:${VERSION_TAG}"
 
-if [ "${VERSION_TAG}" != "latest" ]; then
+if [ "${MOVE_LATEST}" = "true" ]; then
     echo -e "${YELLOW}Pushing: ${FRONTEND_IMAGE}:latest${NC}"
     docker push "${FRONTEND_IMAGE}:latest"
 fi
@@ -169,7 +177,7 @@ echo ""
 echo -e "${YELLOW}Images published:${NC}"
 echo "  • ${BACKEND_IMAGE}:${VERSION_TAG}"
 echo "  • ${FRONTEND_IMAGE}:${VERSION_TAG}"
-if [ "${VERSION_TAG}" != "latest" ]; then
+if [ "${MOVE_LATEST}" = "true" ]; then
     echo "  • ${BACKEND_IMAGE}:latest"
     echo "  • ${FRONTEND_IMAGE}:latest"
 fi
@@ -179,9 +187,7 @@ echo "  1. Make images public on GitHub (if first time):"
 echo "     - Go to: https://github.com/${GITHUB_USERNAME}?tab=packages"
 echo "     - Set both packages to 'Public'"
 echo ""
-echo "  2. On Unraid, pull and start the containers:"
-echo "     cd /mnt/user/appdata/the-logbook"
-echo "     docker-compose pull"
-echo "     docker-compose up -d"
+echo "  2. To run them on a server, follow docs/DOCKER-BUILD-PUBLISH.md. The Unraid"
+echo "     compose files build their own images and do not pull these."
 echo ""
 echo -e "${GREEN}Done!${NC}"

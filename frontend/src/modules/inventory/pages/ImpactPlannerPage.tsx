@@ -47,6 +47,7 @@ import type {
   ImpactPlannerRequestSizesResponse,
   ImpactPlan,
 } from '../types';
+import { downloadCsv } from '@/utils/csv';
 import { csvEscape } from '../utils/csv';
 
 const URGENCY_OPTIONS = [
@@ -95,7 +96,7 @@ const CheckGroup: React.FC<CheckGroupProps> = ({ label, options, selected, onTog
 
 interface StatCardProps {
   icon: React.ReactNode;
-  value: number;
+  value: number | string;
   label: string;
   iconBg: string;
 }
@@ -335,6 +336,11 @@ const ImpactPlannerPage: React.FC = () => {
     setSortDir(direction);
   }, []);
 
+  // What the analysis on screen looked at, whatever the filters say now.
+  const resultChecksExisting = Boolean(
+    lastRequest?.related_category_id || (lastRequest?.size_field && lastRequest.stock_category_id)
+  );
+
   // Every button on the result acts on the request behind it, not on filters
   // changed since, so the page says when the two have parted.
   const filtersChanged = lastRequest !== null && JSON.stringify(lastRequest) !== JSON.stringify(buildRequest());
@@ -414,6 +420,7 @@ const ImpactPlannerPage: React.FC = () => {
       'Email',
       'Phone',
     ];
+    const existingAnswer = (yes: boolean) => (!resultChecksExisting ? 'Not checked' : yes ? 'Yes' : 'No');
     const rows = result.members.map((m) => [
       m.full_name || '',
       m.membership_number || '',
@@ -421,21 +428,15 @@ const ImpactPlannerPage: React.FC = () => {
       m.station || '',
       enumLabel(m.status),
       m.needed_size ? sizeLabel(m.needed_size) : '',
-      m.has_related_item ? 'Yes' : 'No',
-      m.needs_replacement ? 'Yes' : 'No',
+      existingAnswer(m.has_related_item),
+      existingAnswer(m.needs_replacement),
       (m.related_item_names || []).join('; '),
       m.email || '',
       m.phone || '',
     ]);
     const csv = [headers, ...rows].map((row) => row.map((cell) => csvEscape(String(cell))).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'impact-plan.csv';
-    link.click();
-    URL.revokeObjectURL(url);
-  }, [result]);
+    downloadCsv(csv, 'impact-plan.csv');
+  }, [result, resultChecksExisting]);
 
   return (
     <div className="min-h-screen">
@@ -701,8 +702,8 @@ const ImpactPlannerPage: React.FC = () => {
                   />
                   <StatCard
                     icon={<CheckCircle2 className="h-5 w-5 text-green-700 dark:text-green-400" />}
-                    value={result.members_with_related_item}
-                    label="Already have one"
+                    value={resultChecksExisting ? result.members_with_related_item : '—'}
+                    label={resultChecksExisting ? 'Already have one' : 'Existing items not checked'}
                     iconBg="bg-green-500/10"
                   />
                   <StatCard
@@ -1010,7 +1011,7 @@ const ImpactPlannerPage: React.FC = () => {
                                 />
                               </th>
                             )}
-                            {checksExisting && (
+                            {resultChecksExisting && (
                               <th className="text-theme-text-secondary px-3 py-2 text-xs font-semibold tracking-wider uppercase">
                                 Existing
                               </th>
@@ -1058,7 +1059,7 @@ const ImpactPlannerPage: React.FC = () => {
                                   )}
                                 </td>
                               )}
-                              {checksExisting && (
+                              {resultChecksExisting && (
                                 <td data-label="Existing" className="px-3 py-2.5">
                                   {m.has_related_item ? (
                                     <span

@@ -175,9 +175,11 @@ export const ExportHistorySection: React.FC = () => {
                         >
                           {STATUS_LABELS[log.status] ?? log.status}
                         </span>
-                        {(log.errorMessage || STATUS_HINTS[log.status]) && (
+                        {/* The status's own advice first: the server writes one
+                            generic line for every interrupted or failed run. */}
+                        {(STATUS_HINTS[log.status] || log.errorMessage) && (
                           <span className="text-theme-text-secondary mt-1 block text-xs">
-                            {log.errorMessage || STATUS_HINTS[log.status]}
+                            {STATUS_HINTS[log.status] || log.errorMessage}
                           </span>
                         )}
                       </div>

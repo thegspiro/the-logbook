@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GV",
+  "title": "Why a Past Shift Is Locked",
+  "callout": "Shift Details → locks at the end time + grace",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your shift ended at seven, and your department gives an hour's grace. Until eight, you can still confirm it, decline it, or withdraw.",
+      "caption": "Ended at 7:00 PM · one hour's grace"
+    },
+    {
+      "id": "late",
+      "say": "Leave the screen open past eight, then tap the check mark. It's refused: this shift ended too long ago to change its roster.",
+      "caption": "Refused: the shift ended too long ago"
+    },
+    {
+      "id": "gone",
+      "say": "Close the notice. The buttons and Withdraw are gone, but your status stays.",
+      "caption": "Roster locked · your status stays"
+    },
+    {
+      "id": "officer",
+      "say": "An officer sees no Remove beside any name.",
+      "caption": "Officers: no Remove"
+    },
+    {
+      "id": "admin",
+      "say": "A scheduling administrator can still correct it. Fixing an old roster is their job.",
+      "caption": "Scheduling admins can still correct it"
+    },
+    {
+      "id": "closed",
+      "say": "Once the shift is closed out, the crew is locked for everyone. To fix it, reopen the shift first.",
+      "caption": "Closed out: reopen it first"
+    }
+  ]
+}

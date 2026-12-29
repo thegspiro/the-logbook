@@ -1,5 +1,5 @@
 /**
- * Events Administration's two-level navigation: the area cards and page
+ * Events Administration's two-level navigation: the area tabs and page
  * strip Training, Inventory and Scheduling Administration draw, driven by the
  * unchanged `?tab=` URL.
  */
@@ -24,6 +24,9 @@ vi.mock('./outreach-overview/OutreachOverviewTab', () => ({ default: () => <p>ov
 vi.mock('./AnalyticsDashboardPage', () => ({ default: () => <p>qr analytics body</p> }));
 vi.mock('./CommunityEngagementTab', () => ({ default: () => <p>community body</p> }));
 vi.mock('./EventCardCheckinsTab', () => ({ default: () => <p>card check-ins body</p> }));
+vi.mock('../components/signupReviews/SignupReviewList', () => ({
+  default: ({ kind }: { kind: string }) => <p>imported {kind} sign-ups body</p>,
+}));
 vi.mock('./ApparatusEventsTab', () => ({ default: () => <p>apparatus events body</p> }));
 vi.mock('./EventsSettingsTab', () => ({ default: () => <p>settings body</p> }));
 
@@ -67,21 +70,13 @@ describe('EventsAdminHub', () => {
     expect(await screen.findByText('create body')).toBeInTheDocument();
   });
 
-  it('keeps the Events strip above the admin header, so the sections stay one tap away', async () => {
+  // Owner decision, 2026-12-26: the module's member pages stay in the side
+  // menu, and the hub's own tabs are the first thing under the title.
+  it('draws its own tabs under the title, with no strip of the Events pages', async () => {
     renderAt('/events/admin?tab=requests');
 
-    const sections = screen.getByRole('navigation', { name: 'Events sections' });
-    expect(within(sections).getByRole('link', { name: 'Events' })).toHaveAttribute('href', '/events');
-    expect(within(sections).getByRole('link', { name: 'Attendance Requests' })).toHaveAttribute(
-      'href',
-      '/events/attendance-requests'
-    );
-    // Above the title, below the trail — the order the officer-only settings
-    // screens inside a section group already use.
-    const heading = screen.getByRole('heading', { level: 1, name: 'Events Administration' });
-    expect(sections.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING
-    );
+    expect(screen.queryByRole('navigation', { name: 'Events sections' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('admin-hub-hint')).toHaveTextContent(/^Outreach Requests: /);
     expect(await screen.findByText('requests body')).toBeInTheDocument();
   });
 
@@ -89,9 +84,14 @@ describe('EventsAdminHub', () => {
     renderAt('/events/admin?tab=card_checkins');
 
     expect(screen.getByRole('tab', { name: 'Check-ins' })).toHaveAttribute('aria-selected', 'true');
+    // Without analytics.view, QR Code Analytics is not among the area's pages.
     const strip = screen.getByRole('tablist', { name: 'Check-ins pages' });
-    expect(within(strip).getByRole('tab', { name: 'Card Check-ins' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(strip).queryByRole('tab', { name: 'QR Code Analytics' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('admin-hub-hint')).toHaveTextContent(/^Card Check-ins: /);
     expect(await screen.findByText('card check-ins body')).toBeInTheDocument();
+
+    await userEvent.click(within(strip).getByRole('tab', { name: 'Imported Sign-ups' }));
+    expect(await screen.findByText('imported event sign-ups body')).toBeInTheDocument();
   });
 
   it('lands on an area’s first page when its card is chosen', async () => {

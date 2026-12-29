@@ -401,6 +401,22 @@ export const HistoryPersonPage: React.FC = () => {
                       {full.public_changes_pending ? 'Publish changes to the public' : 'Publish to the public'}
                     </button>
                   )}
+                  {full.publication_level === 'public' && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="btn-secondary btn-sm rounded-md"
+                      onClick={() =>
+                        void run(
+                          () => historyService.unpublish(full.id, 'members'),
+                          'Unpublished',
+                          'Could not unpublish this record'
+                        )
+                      }
+                    >
+                      Members only
+                    </button>
+                  )}
                   {full.publication_level !== 'draft' && (
                     <button
                       type="button"
@@ -408,17 +424,13 @@ export const HistoryPersonPage: React.FC = () => {
                       className="btn-secondary btn-sm rounded-md"
                       onClick={() =>
                         void run(
-                          () =>
-                            historyService.unpublish(
-                              full.id,
-                              full.publication_level === 'public' ? 'members' : 'draft'
-                            ),
+                          () => historyService.unpublish(full.id, 'draft'),
                           'Unpublished',
                           'Could not unpublish this record'
                         )
                       }
                     >
-                      {full.publication_level === 'public' ? 'Members only' : 'Return to draft'}
+                      Return to draft
                     </button>
                   )}
                 </div>

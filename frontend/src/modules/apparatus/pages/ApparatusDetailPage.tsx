@@ -7,6 +7,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
+import toast from 'react-hot-toast';
 import { Truck, Wrench, Fuel, Users, Package, FileText, AlertTriangle, Info, Shield } from 'lucide-react';
 import { useApparatusStore } from '../store/apparatusStore';
 import { ApparatusDetailHeader } from '../components/ApparatusDetailHeader';
@@ -53,8 +54,18 @@ export const ApparatusDetailPage: React.FC = () => {
   // member moved on would clear the new tab's spinner over an empty list.
   const tabRequest = useRef(0);
 
-  const { currentApparatus, types, statuses, isLoading, error, fetchApparatus, fetchTypes, fetchStatuses, clearError } =
-    useApparatusStore();
+  const {
+    currentApparatus,
+    types,
+    statuses,
+    isLoading,
+    error,
+    fetchApparatus,
+    reloadApparatus,
+    fetchTypes,
+    fetchStatuses,
+    clearError,
+  } = useApparatusStore();
 
   // Only for a department that tracks NFPA compliance, on an apparatus with
   // tracking turned on.
@@ -134,6 +145,18 @@ export const ApparatusDetailPage: React.FC = () => {
   const handleTabRefresh = useCallback(() => {
     void loadTabData(activeTab);
   }, [activeTab, loadTabData]);
+
+  // A fuel log's mileage and hours readings move the vehicle's own figures up
+  // on the server, so the vehicle is re-read as well as the list.
+  const handleFuelLogSaved = useCallback(() => {
+    void loadTabData('fuel');
+    if (!id) return;
+    reloadApparatus(id).catch(() => {
+      toast.error(
+        "The fuel log is saved, but the vehicle's mileage and hours could not be refreshed. Reopen the vehicle to see them."
+      );
+    });
+  }, [id, loadTabData, reloadApparatus]);
 
   const handleTabChange = (tab: TabType) => {
     if (tab === 'overview') {
@@ -291,7 +314,7 @@ export const ApparatusDetailPage: React.FC = () => {
             loadingTab={loadingTab}
             timezone={tz}
             apparatusId={id || ''}
-            onRefresh={handleTabRefresh}
+            onRefresh={handleFuelLogSaved}
           />
         )}
 

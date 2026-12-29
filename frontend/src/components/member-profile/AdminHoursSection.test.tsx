@@ -21,6 +21,9 @@ const item = (overrides: Partial<AdminHoursComplianceItem> = {}): AdminHoursComp
   categoryName: 'Station Duty',
   categoryColor: null,
   requiredHours: 12,
+  baseRequiredHours: 12,
+  waivedMonths: 0,
+  excused: false,
   loggedHours: 6,
   frequency: 'annual',
   status: 'non_compliant',
@@ -50,5 +53,26 @@ describe('AdminHoursSection', () => {
     renderSection(item({ requiredHours: 1.83, loggedHours: 1.75, status: 'compliant' }));
     expect(screen.getByText('1.83 / 1.83 hrs')).toBeInTheDocument();
     expect(screen.getByText('Complete')).toBeInTheDocument();
+  });
+
+  it('says why a target is lower than the one the department set', () => {
+    renderSection(item({ requiredHours: 9, baseRequiredHours: 12, waivedMonths: 3 }));
+    expect(screen.getByText('6 / 9 hrs')).toBeInTheDocument();
+    expect(screen.getByText('Reduced from 12 hrs for 3 months on leave')).toBeInTheDocument();
+  });
+
+  it('reads Excused for a period spent on leave', () => {
+    renderSection(
+      item({
+        requiredHours: 0,
+        baseRequiredHours: 12,
+        waivedMonths: 12,
+        excused: true,
+        loggedHours: 0,
+        status: 'compliant',
+      })
+    );
+    expect(screen.getByText('Excused')).toBeInTheDocument();
+    expect(screen.queryByText('Complete')).not.toBeInTheDocument();
   });
 });

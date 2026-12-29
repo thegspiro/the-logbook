@@ -1,0 +1,64 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/21-physicals-coordinator-guide.md — EPISODE 8",
+  "series": "The Physicals Coordinator's Guide",
+  "chapter": "Episode 8",
+  "title": "Record the Result",
+  "callout": "Record the outcome, not the diagnosis.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Open the same record",
+      "say": "The clinic's letter came back. Don't add a new record. Find the appointment you already booked, and edit it."
+    },
+    {
+      "id": "passed",
+      "say": "Set the status to Passed, and enter the date they were seen. The expiration date fills itself in from the requirement. If the doctor gave a shorter date, use the doctor's."
+    },
+    {
+      "id": "summary",
+      "section": "Write less",
+      "say": "Then the result summary. Write as little as you can. Cleared for full duty is plenty."
+    },
+    {
+      "id": "less",
+      "say": "You don't need the blood pressure, the medication, or the reason. If it isn't in here, it can't be seen by the wrong person."
+    },
+    {
+      "id": "failed",
+      "section": "When it isn't a pass",
+      "say": "If the doctor says no, set it to Failed, with the date they were seen. That wins over last year's pass, right away."
+    },
+    {
+      "id": "tell",
+      "say": "And The Logbook won't tell the member. You should, in person, and in private. And it won't take them off shifts they already have, so let scheduling know they're unavailable. You don't have to say why.",
+      "speak": "And The [[lˈɒɡ bˌʊk]] won't tell the member. You should, in person, and in private. And it won't take them off shifts they already have, so let sked-yooling know they're unavailable. You don't have to say why."
+    },
+    {
+      "id": "pending",
+      "say": "They've been, but the doctor hasn't answered? Use Waiting on the Doctor, with the date of the visit. If they went on time, they stay compliant while you wait."
+    },
+    {
+      "id": "remind",
+      "say": "After thirty days, you'll get an email reminding you to call."
+    },
+    {
+      "id": "waived",
+      "section": "Waived is not a shortcut",
+      "say": "Waived means this person doesn't have to do it. It counts the same as a pass, and that includes clearing them for duty. So it takes a real decision from someone with the authority to make it."
+    },
+    {
+      "id": "until",
+      "say": "Put down who approved it and when, and always give it an end date."
+    }
+  ]
+}

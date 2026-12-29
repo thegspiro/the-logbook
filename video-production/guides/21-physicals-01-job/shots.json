@@ -1,0 +1,51 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/21-physicals-coordinator-guide.md — EPISODE 1",
+  "series": "The Physicals Coordinator's Guide",
+  "chapter": "Episode 1",
+  "title": "Your Job in Medical Screening",
+  "callout": "The doctor decides. You keep the record, and keep it private.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Your job",
+      "say": "You're the one who gets everybody to the doctor. You book the physicals, you chase the late ones, and you know things about people that nobody else in the building should. The Logbook can help with all three. Here's where your job lives.",
+      "speak": "You're the one who gets everybody to the doctor. You book the physicals, you chase the late ones, and you know things about people that nobody else in the building should. The [[lˈɒɡ bˌʊk]] can help with all three. Here's where your job lives."
+    },
+    {
+      "id": "find",
+      "section": "Four tabs",
+      "say": "Open Administration, then Members, then Medical Screening. There are four tabs."
+    },
+    {
+      "id": "tabs",
+      "say": "Requirements is what your department asks for, and how often. Records is each person's visits. Compliance shows who's up to date and who isn't. And Info Page is where you write the directions every member reads."
+    },
+    {
+      "id": "amber",
+      "say": "If anything runs out in the next thirty days, an amber line at the top tells you how many. On a busy morning, that might be the only thing you need to read."
+    },
+    {
+      "id": "members",
+      "section": "What the job is",
+      "say": "Your members don't see any of those tabs. They get one page of their own, called Physicals. It says what they need, when it's due, and where to go."
+    },
+    {
+      "id": "doctor",
+      "say": "One thing to be clear about. You're not the doctor. The doctor decides who's fit. You keep the record straight, and you keep it private."
+    },
+    {
+      "id": "next",
+      "say": "Private comes first, so that's the next video."
+    }
+  ]
+}

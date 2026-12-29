@@ -54,6 +54,27 @@ describe('My Dues', () => {
     expect(listMine).toHaveBeenCalledTimes(1);
   });
 
+  it('shows a payment that was reversed, and why', async () => {
+    listMine.mockResolvedValue([
+      row({
+        amountPaid: '0.00',
+        balance: '120.00',
+        status: 'pending',
+        payments: [
+          {
+            id: 'p-1',
+            amount: '40.00',
+            receivedAt: '2027-01-10T15:00:00Z',
+            reversedAt: '2027-01-20T15:00:00Z',
+            reversalReason: 'Check returned unpaid',
+          },
+        ],
+      }),
+    ]);
+    renderPage();
+    expect(await screen.findByText(/^Reversed .*does not count as paid: Check returned unpaid$/)).toBeInTheDocument();
+  });
+
   it('warns of a late fee still to come, and when', async () => {
     listMine.mockResolvedValue([row({ lateFeeAmount: '15.00', lateFeeAfter: '2027-03-31T00:00:00Z' })]);
     renderPage();
@@ -69,6 +90,15 @@ describe('My Dues', () => {
     renderPage();
     expect(await screen.findByText('Includes a late fee of $15.00.')).toBeInTheDocument();
     expect(screen.getByText('Overdue')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['exempt', 'Exempt: Life member'],
+    ['waived', 'Waived: Life member'],
+  ] as const)('names why %s dues are not owed', async (status, text) => {
+    listMine.mockResolvedValue([row({ status, balance: '0.00', waiveReason: 'Life member' })]);
+    renderPage();
+    expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
   it('tells a member with no dues so', async () => {

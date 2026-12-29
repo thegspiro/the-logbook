@@ -154,6 +154,14 @@ export const signInForRoute = async (
 
 export const ALL_ROUTES: RouteCheck[] = [
   { path: '/dashboard', maxSmallTargets: 0, maxTinyText: 0 },
+  {
+    path: '/dashboard?tab=department',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    // The tab and its panel are drawn only for a holder of the duties behind them.
+    permissions: ['members.manage', 'apparatus.manage'],
+    expectText: 'Your work as Assistant Membership Coordinator and Apparatus Officer',
+  },
   // Granted the manage permission its header buttons are gated on, so the
   // header check in mobile-presentation.spec.ts has buttons to measure here:
   // without it this route's header renders none, and a lopsided row or a
@@ -269,6 +277,39 @@ export const ALL_ROUTES: RouteCheck[] = [
     permissions: ['members.manage'],
     fixture: { memberRecord: true },
     expectText: 'Edit Member: Alex Tester',
+  },
+  // The other tabs, each a different body the bare address does not draw.
+  {
+    path: '/members/admin/edit/1?tab=contact',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['members.manage'],
+    fixture: { memberRecord: true },
+    expectText: 'Emergency Contacts',
+  },
+  {
+    path: '/members/admin/edit/1?tab=membership',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['members.manage'],
+    fixture: { memberRecord: true },
+    expectText: 'Department Information',
+  },
+  {
+    path: '/members/admin/edit/1?tab=staffing',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['members.manage'],
+    fixture: { memberRecord: true },
+    expectText: 'Qualifications',
+  },
+  {
+    path: '/members/admin/edit/1?tab=account',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['members.manage'],
+    fixture: { memberRecord: true },
+    expectText: 'Account Status',
   },
   {
     path: '/members/admin/history/1',
@@ -609,12 +650,19 @@ export const ALL_ROUTES: RouteCheck[] = [
     expectText: 'Event Settings',
     states: [
       {
-        selector: 'nav[aria-label="Event settings sections"] button',
+        selector: '[role="navigation"][aria-label="Event settings sections"] button',
         label: 'Event settings section',
         max: 9,
         mayRepeatArrival: true,
       },
     ],
+  },
+  {
+    path: '/events/admin?tab=settings&section=attendance&page=meeting_waivers',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['events.manage', 'meetings.manage'],
+    expectText: 'Positions copied on waiver decisions',
   },
   // Both crashed the Events hub on a malformed response; see the Training
   // block above.
@@ -755,6 +803,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     permissions: SCHEDULING_ADMIN,
     expectText: 'Legacy CAD export Jan-Jun 2024 (Stations 1-3).csv',
   },
+  {
+    path: '/scheduling/admin/signup-reviews',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: SCHEDULING_ADMIN,
+    expectText: '2 sign-ups, and 41 more older than 18 months',
+  },
   // With platoons on: off, the page leads with a banner saying so, and the
   // groups under it are not what a department using platoons sees.
   {
@@ -874,6 +929,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     expectText: 'Inventory Administration',
   },
   {
+    path: '/inventory/admin/quartermaster',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['inventory.manage'],
+    expectText: 'Who is at the counter?',
+  },
+  {
     path: '/inventory/admin/setup',
     maxSmallTargets: 0,
     maxTinyText: 0,
@@ -913,7 +975,7 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxSmallTargets: 0,
     maxTinyText: 0,
     permissions: ['inventory.manage'],
-    expectText: 'Member Equipment',
+    expectText: 'Member Gear',
   },
   {
     path: '/inventory/admin/charges',
@@ -1208,7 +1270,7 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxSmallTargets: 0,
     maxTinyText: 0,
     permissions: ['storefront.manage', 'storefront.view'],
-    expectText: 'Order windows, catalog, orders, and payment reconciliation',
+    expectText: 'Order workflow',
   },
   {
     path: '/inventory/admin/store?tab=orders',
@@ -1424,6 +1486,7 @@ export const ALL_ROUTES: RouteCheck[] = [
   // sub-44px controls were switches, and both its unnamed selects are named.
   { path: '/elections/settings', maxSmallTargets: 0, maxTinyText: 0, permissions: ['elections.manage'] },
   { path: '/elections/attendance', maxSmallTargets: 0, maxTinyText: 0, permissions: ['elections.manage'] },
+  { path: '/elections/past-meetings', maxSmallTargets: 0, maxTinyText: 0, permissions: ['meetings.manage'] },
   { path: '/account', maxSmallTargets: 0, maxTinyText: 0 },
   { path: '/testing', maxSmallTargets: 0, maxTinyText: 0 },
 
@@ -1851,6 +1914,20 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxTinyText: 0,
     permissions: ['settings.manage'],
     expectText: 'Public Website',
+  },
+  {
+    path: '/admin/public-website?tab=look',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['settings.manage'],
+    expectText: 'Your apparatus colors',
+  },
+  {
+    path: '/admin/public-website?tab=pages&page=support',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['settings.manage'],
+    expectText: 'Fundraising goals',
   },
   {
     path: '/admin/public-website/news',

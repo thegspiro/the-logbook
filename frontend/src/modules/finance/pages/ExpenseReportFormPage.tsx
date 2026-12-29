@@ -42,7 +42,7 @@ import { MileageTripLog } from '../components/MileageTripLog';
 import { useMileageRate } from '../hooks/useMileageRate';
 import { useTimezone } from '@/hooks/useTimezone';
 import { getTodayLocalDate } from '@/utils/dateFormatting';
-import { priceTrips, toTripPayload, tripLogError, type TripEntry } from '../utils/mileage';
+import { earliestTripDate, priceTrips, toTripPayload, tripLogError, type TripEntry } from '../utils/mileage';
 
 // =============================================================================
 // Validation Schema
@@ -178,7 +178,7 @@ const ExpenseReportFormPage: React.FC = () => {
   // The member's own advances with something left to account for; only they
   // can be chosen (the server checks the same).
   const advances = useMyOpenAdvances();
-  const { rate: mileageRate } = useMileageRate();
+  const { rate: mileageRate, loaded: rateLoaded } = useMileageRate();
   const tz = useTimezone();
 
   // A line's log counts only while it is mileage and the department has a rate.
@@ -186,6 +186,11 @@ const ExpenseReportFormPage: React.FC = () => {
     item.expenseType === ExpenseType.MILEAGE && Boolean(mileageRate) && item.trips.length > 0;
   const lineAmount = (item: LineItemEntry) =>
     isLogged(item) ? Number(priceTrips(item.trips, mileageRate) ?? 0) : item.amount || 0;
+  // A logged line is graded by its earliest trip, as the server dates it.
+  const lateTripWarning = (item: LineItemEntry) => {
+    const firstTrip = isLogged(item) ? earliestTripDate(item.trips) : null;
+    return firstTrip ? lateWarning(firstTrip) : null;
+  };
 
   const {
     register,
@@ -294,9 +299,13 @@ const ExpenseReportFormPage: React.FC = () => {
     setLineItems((prev) => prev.filter((_, i) => i !== index));
     // Keyed by index, so a removed line would shift the rest onto the wrong lines.
     setLineFieldErrors({});
+    // The errors are keyed by position, so the lines after this one move up with theirs.
     setLineItemErrors((prev) => {
-      const next = { ...prev };
-      delete next[index];
+      const next: Record<number, string> = {};
+      for (const [key, message] of Object.entries(prev)) {
+        const at = Number(key);
+        if (at !== index) next[at > index ? at - 1 : at] = message;
+      }
       return next;
     });
   };
@@ -724,7 +733,7 @@ const ExpenseReportFormPage: React.FC = () => {
                         />
                       )}
                     </FormField>
-                    {item.expenseType === ExpenseType.MILEAGE && (
+                    {item.expenseType === ExpenseType.MILEAGE && rateLoaded && (
                       <div className="sm:col-span-3">
                         <MileageTripLog
                           idPrefix={`line-${String(index)}`}
@@ -732,6 +741,7 @@ const ExpenseReportFormPage: React.FC = () => {
                           onChange={(trips) => updateLineItem(index, 'trips', trips)}
                           rate={mileageRate}
                           today={getTodayLocalDate(tz)}
+                          lateWarning={lateTripWarning(item)}
                         />
                       </div>
                     )}

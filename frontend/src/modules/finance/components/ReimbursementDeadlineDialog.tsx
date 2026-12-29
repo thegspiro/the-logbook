@@ -73,7 +73,7 @@ export const ReimbursementDeadlineDialog: React.FC<Props> = ({ request, onClose,
           {request.completionDueOn
             ? `The member has until ${formatCalendarDate(request.completionDueOn)} to send the completion claim. `
             : ''}
-          They are emailed again 14 days before the new date.
+          They are emailed a reminder 14 days before the new date, or the next day if it is closer than that.
         </p>
         <FormField id={`${uid}-due`} label="New last day" required error={errors.dueOn}>
           {(field) => (

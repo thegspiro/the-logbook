@@ -11,12 +11,13 @@ from typing import TYPE_CHECKING, Any, Optional
 from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy import ForeignKey, Index, Integer, String, Text, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from sqlalchemy.sql import func
 
 from app.core.database import Base
 from app.core.encrypted_types import EncryptedText, keep_email_fingerprint
 from app.core.utils import generate_uuid
+from app.utils.link_tokens import link_token_hash
 
 if TYPE_CHECKING:
     from app.models.location import Location
@@ -64,6 +65,24 @@ class AttendeeVisibility(str, Enum):
 
     MANAGERS = "managers"
     MEMBERS = "members"
+
+
+class MinutesPublishTarget(str, Enum):
+    """Where a restricted meeting's final minutes may be read beyond its
+    audience once they are published (owner decision, 2026-12-19: the
+    department chooses). Stored as a string, as ``AttendanceMode`` is.
+
+    ``none`` keeps the published copy with the audience; ``library`` lets every
+    member read the copy filed in Documents; ``public`` lets the public minutes
+    page serve it; ``both`` does both. Only the published copy is opened up:
+    the working minutes, drafts, revisions and closed sessions stay with the
+    audience whatever this says. An event that is not restricted ignores it.
+    """
+
+    NONE = "none"
+    LIBRARY = "library"
+    PUBLIC = "public"
+    BOTH = "both"
 
 
 class AttendanceMode(str, Enum):
@@ -304,6 +323,15 @@ class Event(Base):
     virtual_meeting_url: Mapped[Optional[str]] = mapped_column(
         String(500), nullable=True
     )
+    # MinutesPublishTarget: who besides the audience reads the published
+    # minutes of a restricted meeting. Read when the copy is read, so changing
+    # it takes a copy down or puts it up at once.
+    minutes_publish_target: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default=MinutesPublishTarget.NONE.value,
+        server_default=MinutesPublishTarget.NONE.value,
+    )
 
     # Attendance settings
     is_mandatory: Mapped[bool] = mapped_column(
@@ -373,7 +401,12 @@ class Event(Base):
     # opens nothing unless allow_guest_check_in is also on. Never serialized in
     # the event detail any member can read — only the events.manage endpoint
     # returns it (see GuestCheckInService.issue_link_token).
+    # Encrypted, and looked up only by its hash; the validator keeps the two in
+    # step.
     guest_check_in_token: Mapped[Optional[str]] = mapped_column(
+        EncryptedText, nullable=True
+    )
+    guest_check_in_token_hash: Mapped[Optional[str]] = mapped_column(
         String(64), nullable=True, unique=True, index=True
     )
 
@@ -522,6 +555,13 @@ class Event(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+
+    @validates("guest_check_in_token")
+    def _sync_guest_check_in_token_hash(
+        self, _key: str, token: str | None
+    ) -> str | None:
+        self.guest_check_in_token_hash = link_token_hash(token) if token else None
+        return token
 
     __table_args__ = (
         Index("ix_events_organization_id", "organization_id"),
@@ -867,6 +907,31 @@ class EventTemplate(Base):
     # A standing meeting's link. Templates are read by events managers only.
     virtual_meeting_url: Mapped[Optional[str]] = mapped_column(
         String(500), nullable=True
+    )
+    minutes_publish_target: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default=MinutesPublishTarget.NONE.value,
+        server_default=MinutesPublishTarget.NONE.value,
+    )
+
+    # The rest of what an event made from the template opens with, each in the
+    # shape Event keeps it. Member types only while the template is mandatory,
+    # where NULL is every member; NULL answers are the default pair; the
+    # pipeline follow-up only while guests can sign in
+    # (EventService._settle_template_event_settings).
+    custom_category: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    mandatory_membership_types: Mapped[Optional[list[str]]] = mapped_column(
+        JSON, nullable=True
+    )
+    allowed_rsvp_statuses: Mapped[Optional[list[str]]] = mapped_column(
+        JSON, nullable=True
+    )
+    allow_guest_check_in: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    guest_check_in_creates_prospect: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
     )
 
     # Metadata

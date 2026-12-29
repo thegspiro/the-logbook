@@ -39,10 +39,16 @@ const CHIP_UNAVAILABLE =
 interface StoreProductCardProps {
   offer: StorefrontProductOffer;
   onAdd: (variantId: string | undefined, quantity: number, personalizationText: string | undefined) => void;
+  /** False for a member who may browse but not order: no add controls. */
+  canOrder?: boolean | undefined;
 }
 
-export const StoreProductCard: React.FC<StoreProductCardProps> = ({ offer, onAdd }) => {
-  const [variantId, setVariantId] = useState<string>(offer.variants[0]?.id ?? '');
+export const StoreProductCard: React.FC<StoreProductCardProps> = ({ offer, onAdd, canOrder = true }) => {
+  // The first option that can be ordered: starting on a sold-out one badged the
+  // whole item "Sold out" while other sizes were still for sale.
+  const [variantId, setVariantId] = useState<string>(
+    (offer.variants.find((v) => v.isAvailable) ?? offer.variants[0])?.id ?? ''
+  );
   const [quantity, setQuantity] = useState(1);
   // A required personalization is not a choice, so the box starts ticked and
   // stays that way — the member's only decision is what to put in it.
@@ -64,8 +70,9 @@ export const StoreProductCard: React.FC<StoreProductCardProps> = ({ offer, onAdd
   const atMemberLimit =
     soldOut && offer.maxPerMember != null && stockLeft !== undefined && (stockLeft === null || stockLeft > 0);
   const trimmedText = personalizationText.trim();
-  const missingRequiredText = offer.personalizationEnabled && offer.personalizationRequired && !trimmedText;
   const personalizing = offer.personalizationEnabled && personalizationOn;
+  // Ticked and left blank used to add the plain item without a word.
+  const missingText = personalizing && !trimmedText;
 
   const lineTotal = useMemo(
     () => (basePrice + (personalizing && trimmedText ? upcharge : 0)) * quantity,
@@ -73,13 +80,19 @@ export const StoreProductCard: React.FC<StoreProductCardProps> = ({ offer, onAdd
   );
 
   const Glyph = productGlyph(offer);
-  const canAdd = !soldOut && !(offer.requiresVariant && !variantId) && !missingRequiredText;
+  const canAdd = !soldOut && !(offer.requiresVariant && !variantId) && !missingText;
   // The prompt names the process, so a coin does not ask to be embroidered.
   const personalizationLabel = offer.personalizationLabel || personalizationPrompt(offer.personalizationMethod);
   const stitched = usesThreadColor(offer.personalizationMethod);
   // Falls back to the historical gold for an offer served by a backend that
   // predates the setting, so the preview never renders with no color at all.
   const threadHex = offer.personalizationThreadColorHex || DEFAULT_EMBROIDERY_THREAD_COLOR_HEX;
+
+  const chooseVariant = (variant: StorefrontVariantOption) => {
+    setVariantId(variant.id);
+    const limit = variant.availableQuantity;
+    if (limit != null) setQuantity((q) => Math.max(1, Math.min(q, limit)));
+  };
 
   const handleAdd = () => {
     onAdd(variantId || undefined, quantity, (personalizing && trimmedText) || undefined);
@@ -126,11 +139,11 @@ export const StoreProductCard: React.FC<StoreProductCardProps> = ({ offer, onAdd
           <div>
             <p
               className="text-theme-text-secondary mb-1.5 text-[10px] font-bold tracking-[.1em] uppercase"
-              id={`size-${offer.id}`}
+              id={`option-${offer.id}`}
             >
-              Size
+              Option
             </p>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={`size-${offer.id}`}>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={`option-${offer.id}`}>
               {offer.variants.map((variant) => {
                 const selected = variant.id === variantId;
                 return (
@@ -139,7 +152,7 @@ export const StoreProductCard: React.FC<StoreProductCardProps> = ({ offer, onAdd
                     type="button"
                     aria-pressed={selected}
                     disabled={!variant.isAvailable}
-                    onClick={() => setVariantId(variant.id)}
+                    onClick={() => chooseVariant(variant)}
                     className={`${CHIP_BASE} ${
                       !variant.isAvailable ? CHIP_UNAVAILABLE : selected ? CHIP_SELECTED : CHIP_IDLE
                     }`}
@@ -196,9 +209,17 @@ export const StoreProductCard: React.FC<StoreProductCardProps> = ({ offer, onAdd
                   </span>
                 </div>
 
-                {/* Decorative: the input above already announces its own value,
-                    and the uppercasing here is display-only — the raw text is
-                    what gets embroidered. */}
+                {missingText && (
+                  <p className="text-theme-text-secondary mt-1.5 text-xs">
+                    {offer.personalizationRequired
+                      ? 'Type the text to add. This item needs it.'
+                      : 'Type the text to add, or untick the box.'}
+                  </p>
+                )}
+
+                {/* Decorative: the input above already announces its own value.
+                    Shown exactly as typed, because that is what the vendor is
+                    sent. */}
                 {trimmedText && (
                   <div
                     aria-hidden="true"
@@ -217,7 +238,7 @@ export const StoreProductCard: React.FC<StoreProductCardProps> = ({ offer, onAdd
                         by the quartermaster at runtime and resolved to a hex by
                         the API, so there is no class name to compile ahead. */}
                     <span
-                      className="font-mono text-sm font-bold tracking-[.14em] uppercase"
+                      className="font-mono text-sm font-bold tracking-[.14em]"
                       style={{ color: stitched ? threadHex : ENGRAVED_TEXT }}
                     >
                       {trimmedText}
@@ -235,58 +256,60 @@ export const StoreProductCard: React.FC<StoreProductCardProps> = ({ offer, onAdd
           </p>
         )}
 
-        <div className="mt-auto flex items-center gap-2">
-          {!soldOut && (
-            <div className="border-theme-surface-border bg-theme-surface flex shrink-0 items-center rounded-lg border">
-              <button
-                type="button"
-                aria-label={`Decrease quantity of ${offer.name}`}
-                className="btn-icon text-theme-text-secondary"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-              <span
-                className="text-theme-text-primary w-8 text-center text-sm font-semibold"
-                aria-live="polite"
-                aria-atomic="true"
-              >
-                <span className="sr-only">Quantity </span>
-                {quantity}
-              </span>
-              <button
-                type="button"
-                aria-label={`Increase quantity of ${offer.name}`}
-                className="btn-icon text-theme-text-secondary disabled:opacity-40"
-                // Up to what this member may still order (stock, the window's
-                // cap and their own allowance); the server refused anything more.
-                disabled={remaining != null && quantity >= remaining}
-                onClick={() => setQuantity((q) => (remaining != null ? Math.min(q + 1, remaining) : q + 1))}
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-          <button
-            type="button"
-            className="btn-primary btn-md flex min-h-[44px] flex-1 items-center justify-center gap-2 font-semibold"
-            disabled={!canAdd}
-            onClick={handleAdd}
-          >
-            {soldOut ? (
-              atMemberLimit ? (
-                `You have ordered your limit of ${String(offer.maxPerMember)}`
-              ) : (
-                'Sold out this window'
-              )
-            ) : (
-              <>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Add to cart · {formatCurrency(lineTotal)}
-              </>
+        {canOrder && (
+          <div className="mt-auto flex items-center gap-2">
+            {!soldOut && (
+              <div className="border-theme-surface-border bg-theme-surface flex shrink-0 items-center rounded-lg border">
+                <button
+                  type="button"
+                  aria-label={`Decrease quantity of ${offer.name}`}
+                  className="btn-icon text-theme-text-secondary"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <span
+                  className="text-theme-text-primary w-8 text-center text-sm font-semibold"
+                  aria-live="polite"
+                  aria-atomic="true"
+                >
+                  <span className="sr-only">Quantity </span>
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Increase quantity of ${offer.name}`}
+                  className="btn-icon text-theme-text-secondary disabled:opacity-40"
+                  // Up to what this member may still order (stock, the window's
+                  // cap and their own allowance); the server refused anything more.
+                  disabled={remaining != null && quantity >= remaining}
+                  onClick={() => setQuantity((q) => (remaining != null ? Math.min(q + 1, remaining) : q + 1))}
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
             )}
-          </button>
-        </div>
+            <button
+              type="button"
+              className="btn-primary btn-md flex min-h-[44px] flex-1 items-center justify-center gap-2 font-semibold"
+              disabled={!canAdd}
+              onClick={handleAdd}
+            >
+              {soldOut ? (
+                atMemberLimit ? (
+                  `You have ordered your limit of ${String(offer.maxPerMember)}`
+                ) : (
+                  'Sold out this window'
+                )
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Add to cart · {formatCurrency(lineTotal)}
+                </>
+              )}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

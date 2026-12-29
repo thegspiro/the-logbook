@@ -7,8 +7,8 @@
 # and image builds without requiring a running database.
 #
 # Usage:
-#   ./scripts/verify-docker-build.sh           # Run all checks
-#   ./scripts/verify-docker-build.sh --quick   # Skip image builds (faster)
+#   ./scripts/verify-docker-build.sh           # Every check except image builds
+#   ./scripts/verify-docker-build.sh --quick   # The same, without TypeScript
 #   ./scripts/verify-docker-build.sh --build   # Include full image builds
 #
 # Exit codes:
@@ -32,18 +32,22 @@ WARNINGS=0
 ERRORS=()
 
 # Parse arguments
-SKIP_BUILD=false
+QUICK=false
 FULL_BUILD=false
 for arg in "$@"; do
     case $arg in
-        --quick) SKIP_BUILD=true ;;
+        --quick) QUICK=true ;;
         --build) FULL_BUILD=true ;;
         --help|-h)
             echo "Usage: $0 [--quick|--build]"
-            echo "  --quick  Skip Docker image builds (faster)"
+            echo "  --quick  Skip the TypeScript check as well (faster)"
             echo "  --build  Include full image builds (slower but thorough)"
             echo "  (default) Validates config, Dockerfiles, and TypeScript"
             exit 0
+            ;;
+        *)
+            echo "Unknown option: $arg (see --help)" >&2
+            exit 1
             ;;
     esac
 done
@@ -51,7 +55,7 @@ done
 # Find project root
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-cd "$PROJECT_ROOT"
+cd "$PROJECT_ROOT" || exit 1
 
 echo -e "${BLUE}============================================${NC}"
 echo -e "${BLUE}  The Logbook - Docker Build Verification${NC}"
@@ -95,16 +99,10 @@ else
     fail "Docker is not installed"
 fi
 
-if command -v docker compose &> /dev/null || command -v docker-compose &> /dev/null; then
-    if command -v docker compose &> /dev/null; then
-        COMPOSE_VERSION=$(docker compose version 2>/dev/null || echo "unknown")
-        pass "Docker Compose installed: ${COMPOSE_VERSION}"
-    else
-        COMPOSE_VERSION=$(docker-compose --version 2>/dev/null || echo "unknown")
-        pass "Docker Compose installed: ${COMPOSE_VERSION}"
-    fi
+if COMPOSE_VERSION=$(docker compose version 2>/dev/null); then
+    pass "Docker Compose installed: ${COMPOSE_VERSION}"
 else
-    fail "Docker Compose is not installed"
+    fail "Docker Compose (the 'docker compose' plugin) is not installed"
 fi
 
 # ============================================
@@ -151,48 +149,50 @@ done
 # ============================================
 section "3. Docker Compose Configuration"
 
-# Main compose file
-if docker compose -f docker-compose.yml config --quiet 2>/dev/null; then
-    pass "docker-compose.yml is valid"
-else
-    fail "docker-compose.yml has configuration errors"
+# The files refuse to be read without the secrets .env holds. These checks are
+# about the files, so a checkout with no .env gets stand-in values for them.
+if [[ ! -f .env ]]; then
+    for var in MYSQL_ROOT_PASSWORD DB_PASSWORD REDIS_PASSWORD SECRET_KEY ENCRYPTION_KEY ENCRYPTION_SALT; do
+        export "$var=${!var:-placeholder}"
+    done
 fi
 
-# Compose with minimal override
+# compose_is_valid PASS_MESSAGE FAIL_MESSAGE FILE...
+compose_is_valid() {
+    local ok="$1" bad="$2" file output
+    local -a args=()
+    shift 2
+    for file in "$@"; do args+=(-f "$file"); done
+    if output=$(docker compose "${args[@]}" config --quiet 2>&1); then
+        pass "$ok"
+    else
+        fail "$bad"
+        printf '%s\n' "$output" | sed 's/^/       /'
+    fi
+}
+
+compose_is_valid "docker-compose.yml is valid" \
+    "docker-compose.yml has configuration errors" docker-compose.yml
+compose_is_valid "docker-compose.yml + production override is valid" \
+    "Production override has configuration errors" docker-compose.yml docker-compose.prod.yml
 if [[ -f "docker-compose.minimal.yml" ]]; then
-    if docker compose -f docker-compose.yml -f docker-compose.minimal.yml config --quiet 2>/dev/null; then
-        pass "docker-compose.yml + minimal override is valid"
-    else
-        fail "Minimal override has configuration errors"
-    fi
+    compose_is_valid "docker-compose.yml + minimal override is valid" \
+        "Minimal override has configuration errors" docker-compose.yml docker-compose.minimal.yml
 fi
-
-# Compose with ARM override
 if [[ -f "docker-compose.arm.yml" ]]; then
-    if docker compose -f docker-compose.yml -f docker-compose.arm.yml config --quiet 2>/dev/null; then
-        pass "docker-compose.yml + ARM override is valid"
-    else
-        fail "ARM override has configuration errors"
-    fi
+    compose_is_valid "docker-compose.yml + ARM override is valid" \
+        "ARM override has configuration errors" docker-compose.yml docker-compose.arm.yml
 fi
-
-# Compose with both minimal and ARM
 if [[ -f "docker-compose.minimal.yml" ]] && [[ -f "docker-compose.arm.yml" ]]; then
-    if docker compose -f docker-compose.yml -f docker-compose.minimal.yml -f docker-compose.arm.yml config --quiet 2>/dev/null; then
-        pass "docker-compose.yml + minimal + ARM override is valid"
-    else
-        fail "Minimal + ARM override combination has configuration errors"
-    fi
+    compose_is_valid "docker-compose.yml + minimal + ARM override is valid" \
+        "Minimal + ARM override combination has configuration errors" \
+        docker-compose.yml docker-compose.minimal.yml docker-compose.arm.yml
 fi
-
-# Unraid compose file (standalone)
-if [[ -f "unraid/docker-compose-unraid.yml" ]]; then
-    if docker compose -f unraid/docker-compose-unraid.yml config --quiet 2>/dev/null; then
-        pass "unraid/docker-compose-unraid.yml is valid"
-    else
-        fail "Unraid compose file has configuration errors"
+for f in unraid/docker-compose-unraid.yml unraid/docker-compose-build-from-source.yml; do
+    if [[ -f "$f" ]]; then
+        compose_is_valid "$f is valid" "$f has configuration errors" "$f"
     fi
-fi
+done
 
 # `config --quiet` above validates YAML and interpolation only — it never opens
 # the Dockerfile, so a compose file naming a build context that no longer holds
@@ -324,7 +324,9 @@ fi
 # ============================================
 section "6. TypeScript Compilation"
 
-if [[ -f "frontend/package.json" ]] && [[ -f "frontend/tsconfig.json" ]]; then
+if [[ "$QUICK" == "true" ]]; then
+    echo "  Skipped (--quick mode)"
+elif [[ -f "frontend/package.json" ]] && [[ -f "frontend/tsconfig.json" ]]; then
     # Via the package script, not `npx tsc`: `tsc` on PATH is the
     # TypeScript 5.9.3 that typescript-eslint needs, while the project
     # compiles with the 7.0.2 installed under the `typescript-native`
@@ -346,13 +348,20 @@ section "7. Backend Python Syntax"
 
 if command -v python3 &> /dev/null; then
     PYTHON_ERRORS=0
-    # Check critical backend files for syntax errors
+    # One process for the whole tree: it prints each file that does not parse.
     while IFS= read -r pyfile; do
-        if ! python3 -c "import py_compile; py_compile.compile('$pyfile', doraise=True)" 2>/dev/null; then
-            fail "Python syntax error in: $pyfile"
-            ((PYTHON_ERRORS++))
-        fi
-    done < <(find backend/app -name "*.py" -not -path "*/migrations/*" -not -path "*/__pycache__/*" 2>/dev/null | head -50)
+        fail "Python syntax error in: $pyfile"
+        ((PYTHON_ERRORS++))
+    done < <(python3 -c '
+import ast, pathlib
+for path in sorted(pathlib.Path("backend").rglob("*.py")):
+    if "venv" in path.parts:
+        continue
+    try:
+        ast.parse(path.read_text(encoding="utf-8"))
+    except SyntaxError as error:
+        print(f"{path}: {error}")
+')
 
     if [[ $PYTHON_ERRORS -eq 0 ]]; then
         pass "Backend Python files have valid syntax"
@@ -388,7 +397,7 @@ fi
 # ============================================
 # 9. Docker Image Build (optional)
 # ============================================
-if [[ "$SKIP_BUILD" == "false" ]] && [[ "$FULL_BUILD" == "true" ]]; then
+if [[ "$FULL_BUILD" == "true" ]]; then
     section "9. Docker Image Build"
     echo "  Building Docker images (this may take several minutes)..."
 
@@ -409,11 +418,7 @@ if [[ "$SKIP_BUILD" == "false" ]] && [[ "$FULL_BUILD" == "true" ]]; then
     fi
 else
     section "9. Docker Image Build (skipped)"
-    if [[ "$SKIP_BUILD" == "true" ]]; then
-        echo "  Skipped (--quick mode)"
-    else
-        echo "  Skipped (use --build to include image builds)"
-    fi
+    echo "  Skipped (use --build to include image builds)"
 fi
 
 # ============================================
@@ -422,13 +427,17 @@ fi
 section "10. Service Naming Consistency"
 
 # Check that all compose files use consistent service names
-if docker compose -f docker-compose.yml config --services 2>/dev/null | grep -q "mysql"; then
+if grep -qx mysql <<<"$(docker compose -f docker-compose.yml config --services 2>/dev/null)"; then
     pass "Main compose uses 'mysql' service name"
+else
+    fail "Main compose has no 'mysql' service"
 fi
 
 if [[ -f "docker-compose.arm.yml" ]]; then
-    if docker compose -f docker-compose.yml -f docker-compose.arm.yml config --services 2>/dev/null | grep -q "mysql"; then
+    if grep -qx mysql <<<"$(docker compose -f docker-compose.yml -f docker-compose.arm.yml config --services 2>/dev/null)"; then
         pass "ARM override maintains 'mysql' service name"
+    else
+        fail "ARM override has no 'mysql' service"
     fi
 fi
 

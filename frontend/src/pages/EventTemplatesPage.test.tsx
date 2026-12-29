@@ -23,6 +23,8 @@ vi.mock('../services/api', () => ({
     createTemplate: (...a: unknown[]) => mockCreateTemplate(...a) as unknown,
     getTemplateStarters: (...a: unknown[]) => mockGetTemplateStarters(...a) as unknown,
     addTemplateStarter: (...a: unknown[]) => mockAddTemplateStarter(...a) as unknown,
+    // The form's category and member type lists; it opens without them.
+    getVisibleEventTypesWithCategories: () => Promise.reject(new Error('unavailable')),
   },
 }));
 

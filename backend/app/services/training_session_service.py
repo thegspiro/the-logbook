@@ -60,6 +60,7 @@ from app.schemas.training_session import (
 )
 from app.services.admin_hours_service import AdminHoursService
 from app.services.attendance_waiver_service import add_months
+from app.services.cert_alert_service import restart_expiry_alerts
 from app.services.event_audience_service import EventAudienceService
 from app.services.event_service import (
     EventService,
@@ -67,6 +68,7 @@ from app.services.event_service import (
     attendance_locked_error,
 )
 from app.services.file_storage_service import StorageArea
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.location_service import LocationService
 from app.services.member_files import attachment_paths_by_area
 from app.services.pending_file_deletions import (
@@ -83,6 +85,7 @@ from app.services.training_credit_duplicates import (
 )
 from app.utils.json_ids import json_array_contains
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_scoping import assert_current_members, is_in_org
 from app.utils.org_timezone import local_and_utc_dates, resolve_scheduling_timezone
 
@@ -2105,7 +2108,21 @@ class TrainingSessionService:
             record.location = (event.location or "")[:255] or None
             record.updated_at = now
             written.append(record)
+        await self.db.flush()
+        await self._weigh_signups_again(organization_id, written)
         return written
+
+    async def _weigh_signups_again(
+        self, organization_id: UUID | str, records: Sequence[TrainingRecord]
+    ) -> None:
+        """Compare imported sign-ups with the credit just given. Credit given
+        a second time is compared again even when the record looks the same:
+        the class may have moved, which only the event shows."""
+        signups = ImportedSignupService(self.db)
+        for record in records:
+            await signups.record_changed(
+                str(organization_id), str(record.id), str(record.user_id)
+            )
 
     async def _adoptable_event_record(
         self, query, *, earlier_finalize_credited: bool
@@ -2399,6 +2416,7 @@ class TrainingSessionService:
                     records.append(record)
 
         changed = 0
+        withdrawn: List[str] = []
         touched_courses: List[Tuple[str, str]] = []
         orphaned: Dict[str, StorageArea] = {}
         for record in records:
@@ -2441,7 +2459,13 @@ class TrainingSessionService:
                 record.status = TrainingStatus.CANCELLED
                 record.hours_completed = 0.0
                 record.updated_at = datetime.now(timezone.utc)
+                withdrawn.append(str(record.id))
             changed += 1
+
+        # An imported sign-up this credit answered is asked about again.
+        signups = ImportedSignupService(self.db)
+        for record_id in withdrawn:
+            await signups.reopen_unbacked(org, record_id)
 
         if orphaned:
             # Queued in the caller's transaction, so a rolled-back void leaves
@@ -3008,6 +3032,9 @@ class TrainingSessionService:
 
         Returns: (success, error_message)
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and the credit written here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         # Get approval. The token alone is not an authorization boundary:
         # it travels by email and can leak, so the approving user must
         # belong to the approval's organization. Filtering here (rather
@@ -3434,8 +3461,9 @@ class TrainingSessionService:
                 existing_record.instructor = training_session.instructor
                 existing_record.location = location
                 # A blank here leaves an officer's own entry on the record.
-                if expires_on:
+                if expires_on and existing_record.expiration_date != expires_on:
                     existing_record.expiration_date = expires_on
+                    restart_expiry_alerts(existing_record)
                 if issuing_agency:
                     existing_record.issuing_agency = issuing_agency
                 existing_record.updated_at = now
@@ -3529,6 +3557,8 @@ class TrainingSessionService:
                         course_id=course_id,
                     )
                 )
+
+        await self._weigh_signups_again(organization_id, completed_records)
 
         # A member who already holds this class from a self-report or a
         # hand-entered record is flagged for an officer, never merged.

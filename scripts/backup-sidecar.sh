@@ -4,7 +4,8 @@
 # ============================================
 # Runs inside the `backup` service (docker-compose.prod.yml): a nightly
 # mysqldump + uploads archive written to the backups volume, pruned after
-# BACKUP_RETENTION_DAYS, with an automated restore-verification drill
+# BACKUP_RETENTION_DAYS except for one archive a month, which is kept for
+# BACKUP_RETENTION_MONTHS (scripts/backup_retention.sh), with an automated restore-verification drill
 # (verify_backup.sh) every VERIFY_EVERY_N_BACKUPS runs.
 #
 # Archive layout matches scripts/backup.sh (database.sql.gz [+ uploads.tar.gz]
@@ -30,6 +31,8 @@
 #   BACKUP_ENCRYPT_EXISTING default true: encrypt plaintext archives once keys exist
 #   BACKUP_TIME          HH:MM, default 02:00 (container timezone, UTC)
 #   BACKUP_RETENTION_DAYS default 30
+#   BACKUP_RETENTION_MONTHS default 12: also keep the first archive of each month
+#                        this many months back (0 keeps no monthly archives)
 #   VERIFY_EVERY_N_BACKUPS default 7 (0 disables the drill)
 #   RUN_ONCE=1           single backup+verify cycle, then exit (testing)
 
@@ -42,6 +45,7 @@ DB_USER="${DB_USER:-intranet_user}"
 BACKUP_DIR="${BACKUP_DIR:-/backups}"
 BACKUP_TIME="${BACKUP_TIME:-02:00}"
 RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-30}"
+RETENTION_MONTHS="${BACKUP_RETENTION_MONTHS:-12}"
 VERIFY_EVERY="${VERIFY_EVERY_N_BACKUPS:-7}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RUN_COUNTER_FILE="$BACKUP_DIR/.verify_counter"
@@ -50,6 +54,8 @@ export BACKUP_KEYS_DIR
 
 # shellcheck source=backup_crypto.sh
 source "$SCRIPT_DIR/backup_crypto.sh"
+# shellcheck source=backup_retention.sh
+source "$SCRIPT_DIR/backup_retention.sh"
 # shellcheck source=db_tls.sh
 source "$SCRIPT_DIR/db_tls.sh"
 
@@ -84,12 +90,14 @@ run_backup() {
     echo "[backup] $(date -Is) starting $name"
     # MYSQL_PWD keeps the password out of the process list;
     # --no-tablespaces avoids needing the PROCESS privilege (app user).
+    # --column-statistics=0: a MariaDB server (docker-compose.arm.yml) does not
+    # have the table this image's client otherwise reads, and the dump fails.
     if ! MYSQL_PWD="$DB_PASSWORD" mysqldump \
         -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" \
         ${DB_TLS_ARGS[@]+"${DB_TLS_ARGS[@]}"} \
         --ignore-table="${DB_NAME}.sessions" "$DB_NAME" \
         --single-transaction --quick --lock-tables=false \
-        --routines --triggers --no-tablespaces \
+        --routines --triggers --no-tablespaces --column-statistics=0 \
         > "$work/database.sql"; then
         echo "[backup] ERROR: mysqldump failed — nothing published, nothing pruned" >&2
         rm -rf "$workroot"
@@ -104,7 +112,7 @@ run_backup() {
         -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" \
         ${DB_TLS_ARGS[@]+"${DB_TLS_ARGS[@]}"} \
         --single-transaction --quick --lock-tables=false --no-tablespaces \
-        --no-data --set-gtid-purged=OFF "$DB_NAME" sessions >> "$work/database.sql"; then
+        --no-data --set-gtid-purged=OFF --column-statistics=0 "$DB_NAME" sessions >> "$work/database.sql"; then
         echo "[backup] ERROR: dumping the sessions schema failed — nothing published, nothing pruned" >&2
         rm -rf "$workroot"
         return 1
@@ -116,14 +124,14 @@ run_backup() {
     fi
 
     if [[ -d /uploads ]]; then
-        if ! tar -czf "$work/uploads.tar.gz" -C / uploads; then
+        if ! bk_archive_folder / uploads "$work/uploads.tar.gz"; then
             echo "[backup] ERROR: archiving /uploads failed — aborting run" >&2
             rm -rf "$workroot"
             return 1
         fi
     fi
     if [[ -d /audit_archives ]]; then
-        if ! tar -czf "$work/audit_archives.tar.gz" -C / audit_archives; then
+        if ! bk_archive_folder / audit_archives "$work/audit_archives.tar.gz"; then
             echo "[backup] ERROR: archiving /audit_archives failed — aborting run" >&2
             rm -rf "$workroot"
             return 1
@@ -171,9 +179,11 @@ run_backup() {
 
     # Prune ONLY after a verified-successful publish: pruning on a failed run
     # would delete good backups while adding a broken one.
-    find "$BACKUP_DIR" -name 'logbook_backup_*.tar.gz*' \
-        -mtime "+$RETENTION_DAYS" -delete
-    echo "[backup] pruned archives older than $RETENTION_DAYS days"
+    if br_prune "$BACKUP_DIR" "$RETENTION_DAYS" "$RETENTION_MONTHS"; then
+        echo "[backup] pruned archives older than $RETENTION_DAYS days, except one a month for $RETENTION_MONTHS months"
+    else
+        echo "[backup] WARNING: old archives were not all pruned" >&2
+    fi
 
     maybe_verify "$archive"
 }
@@ -230,7 +240,7 @@ if [[ "${RUN_ONCE:-0}" == "1" ]]; then
     exit "$?"
 fi
 
-echo "[backup] sidecar started; daily at $BACKUP_TIME, retention ${RETENTION_DAYS}d, verify every $VERIFY_EVERY run(s)"
+echo "[backup] sidecar started; daily at $BACKUP_TIME, retention ${RETENTION_DAYS}d plus one a month for $RETENTION_MONTHS months, verify every $VERIFY_EVERY run(s)"
 while true; do
     sleep "$(seconds_until "$BACKUP_TIME")"
     # Run asynchronously so the function itself is not evaluated as part of

@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IS",
+  "title": "Creating an Approval Chain",
+  "callout": "Finance → Settings → Approval Chains",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Large purchases can go to the Chief. On the Approval Chains page in the finance settings, the Treasurer taps New Chain.",
+      "caption": "Finance → Settings → Approval Chains"
+    },
+    {
+      "id": "name",
+      "say": "Give the chain a name and a description. It applies to purchase requests, from any budget category.",
+      "caption": "Name, description, Applies To"
+    },
+    {
+      "id": "range",
+      "say": "Set a minimum of $2,500, and leave the maximum blank for no limit. Both ends of the range are included.",
+      "caption": "Min Amount $2,500, no maximum"
+    },
+    {
+      "id": "create",
+      "say": "Tap Create Chain. The new chain is listed, with its minimum, and no steps yet.",
+      "caption": "Approval chain created"
+    },
+    {
+      "id": "step",
+      "say": "Open it and tap Add step. Name the step, keep it an approval step, and choose the Fire Chief position.",
+      "caption": "Add step → Position: Fire Chief"
+    },
+    {
+      "id": "added",
+      "say": "Tap Add step. From the next one submitted, purchase requests of $2,500 or more wait for the Chief.",
+      "caption": "Step added"
+    }
+  ]
+}

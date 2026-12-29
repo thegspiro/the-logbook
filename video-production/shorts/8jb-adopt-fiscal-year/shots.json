@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JB",
+  "title": "Adopting and Starting a Fiscal Year",
+  "callout": "Finance Settings → Record adoption → Start the year",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The board has voted on next year's budget. In Finance Settings, it's in Board review. Tap Record adoption.",
+      "caption": "Finance Settings → Record adoption"
+    },
+    {
+      "id": "vote",
+      "say": "Enter the meeting date, the motion that adopted it, and any notes, like the vote.",
+      "caption": "Meeting date and motion"
+    },
+    {
+      "id": "adopted",
+      "say": "Tap Record adoption. The year reads Adopted, with the board's date and motion, and it can't be moved back.",
+      "caption": "Adopted: no moving back"
+    },
+    {
+      "id": "refused",
+      "say": "When the new year begins, tap Start the year. It's refused while last year is still active.",
+      "caption": "Only one year can be active"
+    },
+    {
+      "id": "close",
+      "say": "So on last year, tap Begin year-end close, and confirm. It now reads Closing.",
+      "caption": "Begin last year's close first"
+    },
+    {
+      "id": "start",
+      "say": "Now tap Start the year again. It's Active, and line owners are emailed their adopted amounts.",
+      "caption": "Active: line owners are emailed"
+    },
+    {
+      "id": "budgets",
+      "say": "Budgets now opens on the new year, with its lines ready to spend against.",
+      "caption": "The new year's lines, ready to spend"
+    }
+  ]
+}

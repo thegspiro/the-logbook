@@ -60,7 +60,7 @@ thing.
 27. [Departure Clearance](#departure-clearance)
 28. [NFPA 1851/1852 Compliance Tracking](#nfpa-18511852-compliance-tracking)
 29. [Impact Planner](#impact-planner)
-30. [Inventory Administration Hub](#inventory-administration-hub)
+30. [Quartermaster](#quartermaster) and [Inventory Administration Hub](#inventory-administration-hub)
 31. [Equipment Checklists](#equipment-checklists)
 32. [Medical Supplies](#medical-supplies)
 33. [Realistic Example: Departure Clearance for a Departing Member](#realistic-example-departure-clearance-for-a-departing-member)
@@ -78,13 +78,14 @@ thing.
 
 Members and quartermasters use different screens:
 
-| Screen                        | Who uses it                              | What it is for                                                                                                |
-| ----------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **My Issued Gear**            | Every member                             | Your own gear, your temporary loans, your requests and your sizes                                             |
-| **Inventory** (the item list) | Officers who can manage inventory        | Every item in the department, with search, filters and sorting                                                |
-| **Item detail**               | Officers, and members opening their gear | One item's full record: barcode, history, inspections, NFPA data                                              |
-| **Storage Areas**             | Officers who can manage inventory        | Racks, shelves and bins inside each room                                                                      |
-| **Inventory Administration**  | Quartermasters and some other officers   | The hub that links to every inventory tool. See [Inventory Administration Hub](#inventory-administration-hub) |
+| Screen                        | Who uses it                              | What it is for                                                                                  |
+| ----------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **My Issued Gear**            | Every member                             | Your own gear, your temporary loans, your requests and your sizes                               |
+| **Inventory** (the item list) | Officers who can manage inventory        | Every item in the department, with search, filters and sorting                                  |
+| **Item detail**               | Officers, and members opening their gear | One item's full record: barcode, history, inspections, NFPA data                                |
+| **Storage Areas**             | Officers who can manage inventory        | Racks, shelves and bins inside each room                                                        |
+| **Quartermaster**             | Officers who can manage inventory        | Handing gear out, taking it back, and what members ask for. See [Quartermaster](#quartermaster) |
+| **Inventory Administration**  | Quartermasters and some other officers   | The catalog, stock and setup. See [Inventory Administration Hub](#inventory-administration-hub) |
 
 The item list needs the **Manage gear, uniforms and equipment** permission.
 Members do not browse the whole list. They see their own gear and ask for more
@@ -93,6 +94,9 @@ from **My Issued Gear**.
 ![Inventory Items list with search, category filter, and status pills](./images/05-01-inventory-items.png)
 
 ### Putting your own items first
+
+<!-- video: 8gx-pin-your-items-vertical.mp4 -->
+<!-- /video -->
 
 The list is in alphabetical order. That is a poor match for how a quartermaster
 works: the gear you handle every day sits between things touched once a year.
@@ -109,6 +113,9 @@ Select the **pin** at the right of a row to pin that item. It moves to a
 
 ### Grouping the list
 
+<!-- video: 8ha-group-the-list-vertical.mp4 -->
+<!-- /video -->
+
 **Group by**, beside the filters, sorts the list into groups by **Category**,
 **Item type**, **Color**, **Size**, **Condition**, **Style**, **Location** or
 **Vendor**. Each group has a heading you can collapse.
@@ -120,8 +127,10 @@ Select the **pin** at the right of a row to pin that item. It moves to a
   already says it. When you group by Category, a **Size** column takes its
   place.
 
-**Export** gives you a spreadsheet of what you are looking at: the current
-filters and grouping, not the whole catalog.
+**Export** gives you a spreadsheet of what your filters show, not the whole
+catalog. Grouping is not applied to the file: it is one list, in the same sort
+order _(2026-12-21)_. Its **Storage Area** column gives each item's shelf as a
+full path _(2026-12-23)_.
 
 ![The items list grouped by category, with collapsible group headings carrying whole-set counts and a Size column in place of the Category column](./images/05-03-items-grouped.png)
 
@@ -148,7 +157,7 @@ open, the items could not be sorted at all.
 
 ![The inventory item list on a tablet: the Sort list and its direction button above the items, which are shown as cards](./images/05-158-inventory-items-tablet-sort.png)
 
-![The inventory items table on a phone — each row stacked into a card with the field name on the left and its value on the right](./images/05-70-inventory-table-mobile.png)
+![The inventory items table on a phone: each row stacked into a card with the field name on the left and its value on the right](./images/05-70-inventory-table-mobile.png)
 
 ---
 
@@ -203,7 +212,7 @@ add them again. Each step also links to its own full page for doing the work
 in bulk. The page remembers which step you are on, so you can bookmark it or
 reload it without losing your place.
 
-### Step 1 — Rooms
+### Step 1: Rooms
 
 A room is the place an item is kept: a station bay, a gear room, a supply
 closet. Only the name is required. The building and room number are optional;
@@ -219,7 +228,7 @@ they help you tell two similar rooms apart.
 
 ![Step 1 of the inventory setup workflow, with no rooms declared yet](./images/05-73-setup-rooms.png)
 
-### Step 2 — Storage areas
+### Step 2: Storage areas
 
 Choose the room, then add an area for each place gear actually sits. On the
 full **Storage Areas** page you can nest areas inside each other later (rack,
@@ -227,7 +236,7 @@ then shelf, then box). This step keeps to one level so you can get started.
 
 ![Step 2 of the setup workflow, adding storage areas to the selected room](./images/05-77-setup-storage.png)
 
-### Step 3 — Categories
+### Step 3: Categories
 
 This step saves the most time. Instead of inventing your own groups, pick from
 the standard fire-service categories: turnout gear, SCBA, helmets, station
@@ -250,7 +259,7 @@ set.
 
 ![Step 3 offering the standard fire-service starter categories, one of them already added](./images/05-74-setup-categories.png)
 
-### Step 4 — First items
+### Step 4: First items
 
 Choose the room, storage area and category for your first items. **Add an
 item** then opens the item form with all three already selected. If your
@@ -260,7 +269,7 @@ catalog is already in a spreadsheet, use **Import from CSV** beside it.
 
 ![The Add Item form opened from the setup workflow with room, storage area and category pre-filled](./images/05-75-setup-item-prefilled.png)
 
-### Step 5 — What to set up next
+### Step 5: What to set up next
 
 The last step sums up what was created. It points to what most departments need
 next: issuance allowances, gear kits, the impact planner, and barcode labels.
@@ -349,7 +358,8 @@ every screen, for example **One Size** and **3XL**.
 Use **Retire**. The edit form does not let you switch an item off or set it to
 retired. **Retire** refuses an item that is assigned, on loan, or (for counted
 stock) still issued to someone, and it checks who holds the item at the moment
-you press it. Officers who manage medical supplies have their own **Retire**
+you press it. **Change Status** does not offer **Assigned** or **Checked Out**
+_(2026-12-23)_: an item gets those only when you give it to a member. Officers who manage medical supplies have their own **Retire**
 action for medical items.
 
 ---
@@ -408,6 +418,11 @@ Every item is tracked one of two ways:
   with members).
 - Issuing moves units from on hand to issued. A return moves them back.
 - A pool item must start with a quantity of at least 1.
+- To give one item to several people, use **Bulk Issue** on **Inventory
+  Administration → Pool Items**. _(2026-12-23)_ If someone cannot be issued to,
+  they stay in the window with the reason beside them. The others have their
+  items and leave the window, so pressing the button again issues to nobody
+  twice.
 - A pool item is never assigned or lent whole. _(2026-12-10)_ An attempt is
   refused with "Pool items are issued from stock, not checked out or assigned
   whole. Use Issue for pool items." Before, it marked the whole stock as
@@ -434,11 +449,11 @@ of gloves saved that way could not be issued by count.
 There is no single panel showing on hand, issued and available side by side.
 Read them like this:
 
-| Number                    | Where to find it                                                         | Example: Class B shirt |
-| ------------------------- | ------------------------------------------------------------------------ | ---------------------- |
-| On hand                   | The **Qty** column on the item list, left of the slash                   | 11                     |
-| Total the department owns | The same column, right of the slash                                      | 12                     |
-| Issued                    | The difference, and per member on **Inventory Administration → Members** | 1                      |
+| Number                    | Where to find it                                                  | Example: Class B shirt |
+| ------------------------- | ----------------------------------------------------------------- | ---------------------- |
+| On hand                   | The **Qty** column on the item list, left of the slash            | 11                     |
+| Total the department owns | The same column, right of the slash                               | 12                     |
+| Issued                    | The difference, and per member on **Quartermaster → Member Gear** | 1                      |
 
 **On hand and available are the same number.** Issuing lowers the on-hand
 count and a return raises it, so what is on the shelf is exactly what you can
@@ -578,11 +593,14 @@ empty group's detail view points you to this picker.
 
 On the **Variant Groups** page:
 
-- Each group is a card with its name, category, price and number of variants.
+- Each group is a card with its name, category, price and number of variants,
+  and how many of them are out of stock.
 - Select a card to open its detail view, with every item in the group and a
   **Stock Matrix**. Sizes run down the side and colours (or styles) across the
   top. Each cell shows the number on hand: green when there is stock, red at
-  zero. Empty sizes stay visible so you can see what to reorder.
+  zero. A dash means that size is not kept in that colour _(2026-12-23)_. Sizes
+  you have run out of stay visible so you can see what to reorder. Retired sizes
+  are left out. Items kept in dated lots count their ready lots.
 - **Active/Inactive**: switching a group off does not change its items. They
   stay linked for reporting, but the group is not offered for new items.
 - Changing a group's price does not change the cost recorded on existing
@@ -603,7 +621,7 @@ A **gear kit** bundles several items into one named package, so you can hand
 them out in one step. For example, a "New Recruit PPE Kit" with a coat, pants,
 helmet, gloves and boots.
 
-Kits live on **Inventory Administration → Gear Kits** and need the **Manage
+Kits live on **Quartermaster → Kits & Limits → Gear Kits** and need the **Manage
 gear, uniforms and equipment** permission.
 
 ![Equipment kits admin page listing kits with their component counts](./images/05-31-equipment-kits.png)
@@ -695,8 +713,8 @@ Members can record their uniform and PPE sizes. Quartermasters use them when
 planning orders, and the request form uses them to pick the right size.
 
 - **Members** edit their own sizes from **My Issued Gear** → **My Sizes**.
-- **Quartermasters** edit any member's sizes from **Inventory Administration →
-  Members** → **Sizes** on the member's row. Seeing or changing another
+- **Quartermasters** edit any member's sizes from **Quartermaster →
+  Member Gear**: open the member, then select **Edit sizes**. Seeing or changing another
   member's sizes needs the **Manage gear, uniforms and equipment** permission.
 
 ### Recording Size Preferences
@@ -710,7 +728,7 @@ planning orders, and the request form uses them to pick the right size.
      **Boot Width**, **Glove Size**, **Hat Size**
 3. Select **Save Sizes**.
 
-If a member has never saved sizes, the form simply opens blank. Fields you leave
+If a member has never saved sizes, the form opens blank. Fields you leave
 empty are not stored.
 
 _(2026-11-15)_ If one size is refused, the others still save. The window stays
@@ -753,7 +771,7 @@ The top of the page shows cards:
 | **Assignment** | Who holds a tracked item, with **Assign Item** or **Unassign**           |
 
 With NFC tags switched on, quartermasters also see **NFC Tags** and **Last
-Seen (NFC)** cards (see [NFC Tags](#nfc-tags)).
+Seen** cards (see [NFC Tags](#nfc-tags)).
 
 Below the cards are tabs:
 
@@ -785,7 +803,7 @@ your department.
 
 ![An item's barcode and asset tag on its detail page](./images/05-61-item-barcode-fields.png)
 
-![An item with a barcode but no asset tag — the empty field showing its -- placeholder rather than being hidden](./images/05-67-empty-asset-tag.png)
+![An item with a barcode but no asset tag: the empty field showing its -- placeholder rather than being hidden](./images/05-67-empty-asset-tag.png)
 
 ![An item's Basic Info card, its sequential barcode value beside the asset tag](./images/05-56-item-barcode-value.png)
 
@@ -808,7 +826,7 @@ in, depending on whether you start from the item or from the person.
 
 1. Open the item's page.
 2. In the **Assignment** card, select **Assign Item**. It appears only on
-   tracked items that are not already assigned. An assigned item shows
+   tracked items whose status is **Available**. An assigned item shows
    **Unassign** instead.
 3. Search for the member and choose them.
 4. Choose **Permanent** ("Theirs until they return it or leave, like
@@ -818,7 +836,7 @@ in, depending on whether you start from the item or from the person.
    no notes or condition field.
 
 **Temporary** here makes a temporary loan _(2026-12-06)_. The item is listed
-under **Inventory Administration → Temporary Loans**, is checked in from there,
+under **Quartermaster → Loans**, is checked in from there,
 and its **Assignment** card reads "Currently on a temporary loan". The
 **Return date** must be in the future. Before 2026-12-06 it was saved as a
 temporary assignment instead, which never reached the Temporary Loans list.
@@ -850,8 +868,8 @@ choose the person first, then work on their gear.
 <!-- video: 22-quartermaster-03-hand.mp4 -->
 <!-- /video -->
 
-1. Go to **Inventory Administration → Members** and select **Assign** on the
-   member's row. Or select **Assign to Member** at the top of **Inventory
+1. Go to **Quartermaster → Member Gear**, open the member and select **Hand
+   out**. Or select **Assign to Member** at the top of **Inventory
    Administration** and pick the member there. The **Distribute Items** window
    opens.
 2. Under **Intended duration**, choose one:
@@ -868,8 +886,9 @@ choose the person first, then work on their gear.
    items are issued from stock whichever you choose.
 
 3. Scan each item, or type its name, barcode, serial number or asset tag and
-   press **Enter**. Items stack up in a list, each with a quantity. An item
-   added twice is refused with a message, not counted twice.
+   press **Enter**. If what you typed matches several items, choose one from the
+   list. Items stack up in a list, each with a quantity. An item added twice is
+   refused with a message, not counted twice.
 4. Select **Review _n_ Items**. Check the list; each line says what it will
    become. Then select **Confirm** in the **Confirm Distribution** box.
 
@@ -895,7 +914,7 @@ new holder.
 ![The member picker opened from Assign to Member, with its search field and roster](./images/05-55-member-picker.png)
 
 Under each name, the picker says what that member already holds, by kind, in
-the same words as the **Members** page: for example "1 permanent · 2 issued", or
+the same words as the Quartermaster's **Desk**: for example "1 permanent · 2 issued", or
 "3 checked out". Pool stock issued to a member counts as **issued**, not as an
 assigned item.
 
@@ -904,10 +923,11 @@ assigned item.
 <!-- video: 22-quartermaster-10-back.mp4 -->
 <!-- /video -->
 
-1. Go to **Inventory Administration → Members**.
-2. Select **Return** on the member's row. The **Return Items** window lists
-   everything they hold, with nothing selected. Tick what came back, or use
-   **Select All**.
+1. Go to **Quartermaster → Member Gear** and open the member.
+2. Select **Take back**. The **Return Items** window lists everything they hold,
+   with nothing selected. Tick what came back, or use **Select All**. For one
+   item, select **Return** (or **Check in**, for a loan) beside it instead: the
+   window opens with that item already ticked.
 3. Set a return condition for each item: **Excellent**, **Good**, **Fair**,
    **Poor** or **Damaged**. Each one starts at **Good**. For pool items you can return fewer than were
    issued.
@@ -932,8 +952,9 @@ assigned item.
 A temporary loan is a tracked item lent to a member until a set date. You
 create one with **Temporary loan** in [Item Distribution](#item-distribution).
 
-**Inventory Administration → Temporary Loans** lists them, with **Active** and
-**Overdue** tabs and a search box.
+**Quartermaster → Loans** lists them, with **Active** and
+**Overdue** tabs and a search box. The number on each tab counts every loan. The
+page shows at most 200 at once, and says so when there are more.
 
 - **Check In** closes a loan when the item comes back.
 - **Extend** gives the member a new due date. The new date runs to the end of
@@ -993,8 +1014,8 @@ the quartermaster denies the notice, or after they receive the item.
 _(2026-12-22)_ The quartermaster also gets a bell notice and an email (see
 [What the quartermaster is told](#what-the-quartermaster-is-told)).
 
-The notice appears on **Inventory Administration → Return Requests**, and as a
-"Pending return" row in **Waiting for action**. When the gear arrives:
+The notice appears on **Quartermaster → Requests & Returns → Return Requests**, and
+under **Coming back** on the Quartermaster's **Desk**. When the gear arrives:
 
 1. Open the notice and receive it.
 2. Choose the condition you see.
@@ -1023,7 +1044,7 @@ item and would end every other member's issuance.
 
 ![Receive Item for Nadia Belhaj's return of two pairs of Firefighting Gloves: Good chosen as the observed condition, the quantity box empty with the hint that the count must match the 2 the member reported, and Receive disabled](./images/05-96-receive-pool-return.png)
 
-![The top of Inventory Administration: Waiting for action with a Pending return row for Nadia Belhaj's Firefighting Gloves and its Review action, and the Return Requests card under Requests & Approvals carrying its count of one](./images/05-97-needs-attention-pending-return.png)
+![The Quartermaster's Desk: the Coming back list with Nadia Belhaj's Firefighting Gloves and its Review action, and the Requests & Returns tab carrying its count of one](./images/05-97-needs-attention-pending-return.png)
 
 > **What if the gear came back another way?** If you take the item back through
 > **Return** on the members page, a pool return or a loan check-in, the
@@ -1047,7 +1068,7 @@ item and would end every other member's issuance.
 <!-- video: 22-quartermaster-11-damaged.mp4 -->
 <!-- /video -->
 
-**Inventory Administration → Charges** recovers the cost of damaged gear. A row
+**Quartermaster → Losses & Charges → Charges** recovers the cost of damaged gear. A row
 appears here only when a pool item's return notice is received as poor, damaged
 or out of service with **Charge review** chosen as the safety follow-up. There is
 no way to start a charge for a tracked item, or for a loss with nothing returned.
@@ -1079,23 +1100,40 @@ You can enter another amount before you apply the charge.
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
-**Inventory Administration → Members** opens the **Member Equipment** page, a
-view of every member's gear. For each member it shows:
+**Quartermaster → Member Gear** shows the member list beside one member's gear
+_(2026-12-28)_. On a phone you see the list first, then the member you choose;
+**All members** goes back.
 
-- Counts of permanent assignments, active loans, issued items and anything
-  overdue.
-- A row you can expand to see each item. Loans are listed under **Active
-  Checkouts**.
-- **Assign**, **Return** and **Sizes** buttons. Each is named for the member
-  ("Assign items to _name_"), so a screen reader can tell them apart.
+**The list.** Search by name or membership number, or change the order to **Most
+items**, **Overdue first** or **Most assigned to keep**. Each row says how many
+items the member holds, how many are overdue, and what they have asked for or are
+bringing back.
+
+**The member.** Select a row to see, on one screen:
+
+- Their rank, membership number and station. Select the name to open their
+  profile.
+- **Hand out** (see [Item Distribution](#item-distribution)) and **Take back**
+  (see [Batch Return](#batch-return)).
+- The sizes they have saved, with **Edit sizes**.
+- **Waiting for you**: their gear requests and return notices, each with
+  **Review**. Shown only when there are some.
+- **On loan**, with the due date or how many days overdue, and **Check in** for
+  each.
+- **Assigned to keep**, with the date, condition, serial number and asset tag, and
+  **Return** for each.
+- **Issued from stock**, with the quantity, size and date, and **Return** for each.
+
+A sort order or search changes only the list. The member you have open stays open.
 
 Officers who can manage member profiles also see a **Former members still
-holding property** panel above the list. It shows each dropped member with
+holding property** panel above the list when any former member still has gear. It
+shows each dropped member with
 items still out: when they were dropped, the number and value of items, and
 which reminders have gone. **Send due reminders** runs the daily reminder check
 straight away. See [Membership](./01-membership.md#member-status-management).
 
-![Members inventory tab listing each member and their assigned item count](./images/05-24-member-inventory.png)
+![Member Gear: the member list beside one member's sizes, loans and assigned gear](./images/05-24-member-inventory.png)
 
 ### Scanning a Member's ID Card
 
@@ -1104,10 +1142,11 @@ straight away. See [Membership](./01-membership.md#member-status-management).
 
 Instead of searching by name, scan the member's ID card:
 
-1. Select **Scan Member ID** at the top of the page.
+1. Select **Scan ID card** at the top of the member list.
 2. Your camera opens.
 3. Point it at the QR code or barcode on the member's card.
-4. The member is selected and their gear loads.
+4. The member opens, with everything they hold. Select **Hand out** or **Take
+   back**.
 
 This is useful on a phone at a handout, when you have many members to process.
 
@@ -1166,13 +1205,13 @@ Gear** walkthrough.
 _(2026-12-10)_ If your gear itself fails to load, the page says so, with the
 reason and **Try again**, in place of the tiles and lists. Before, a failed
 load showed three tiles at 0 and "Nothing has been issued to you yet.", which
-told you that you held nothing when the page simply had not loaded.
+told you that you held nothing when the page had not loaded.
 
 ![My Issued Gear shows that the equipment could not be loaded and offers Try again](./images/05-162-my-equipment-load-failed.png)
 
 The gear widget on your dashboard uses the same counts and words as this page.
 
-![My Issued Gear as an ordinary member — the count tiles and their permanent assignments](./images/05-66-my-equipment.png)
+![My Issued Gear as an ordinary member: the count tiles and their permanent assignments](./images/05-66-my-equipment.png)
 
 ![My Issued Gear for a member who holds nothing: the subtitle, the Issued to me, Temporary loans and Pending requests tiles at 0, Nothing has been issued to you yet with the link to the Learning Center walkthrough, and the Active Temporary Loans explanation](./images/05-98-my-equipment-empty.png)
 
@@ -1196,7 +1235,8 @@ Quartermasters review the requests and hand the gear out.
 3. Choose a size. The size step starts from **your size on file** (marked "from
    your profile"), and your fit preference (such as Women's) is preselected. Any
    other size the department stocks is one tap away.
-4. For counted items, enter how many (1 to 99).
+4. For counted items, and for gear you described in your own words, enter how
+   many (1 to 99).
 5. Under **How long do you need it?**, choose **Temporary — I expect to return
    it** or **Ongoing — I need it as regular assigned gear**. This is a guide;
    the quartermaster decides how it is issued.
@@ -1234,7 +1274,7 @@ the size you asked for, so the quartermaster knows exactly what you wanted.
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
-1. Go to **Inventory Administration → Gear Requests**. The page opens on
+1. Go to **Quartermaster → Requests & Returns → Gear Requests**. The page opens on
    **Pending**. Switch **Filter by status** to **All Statuses** to see every
    request. An empty list says what it is filtered to, for example "No pending
    requests."
@@ -1289,7 +1329,9 @@ never sent.
 - The email's wording is the **Inventory Request Submitted** template, under
   **Communications → Email Templates → Inventory & Property**.
 
-The request also waits under **Waiting for action**, as before.
+The request also waits on the **Desk** of the
+[Quartermaster](#quartermaster) page, under **Asking for gear** _(2026-12-27; it
+used to be on Inventory Administration)_.
 
 ### Equipment Request Fulfillment
 
@@ -1396,7 +1438,7 @@ receive in a period. For example, "3 job shirts per year per firefighter".
 
 ### Creating an Allowance
 
-1. Go to **Inventory Administration → Issuance Allowances**.
+1. Go to **Quartermaster → Kits & Limits → Issuance Allowances**.
 2. Select **New Allowance**.
 3. Fill in the form:
    - **Category** (required). It cannot be changed when you edit the allowance.
@@ -1415,7 +1457,9 @@ receive in a period. For example, "3 job shirts per year per firefighter".
 When you issue a **pool** item, The Logbook checks the member's remaining
 allowance for that category. Only pool items in the category count.
 
-- The member's **highest-ranking position** decides which allowance applies. A
+- The member's **highest-ranking position** decides which allowance applies.
+  Their rank counts as the position of the same name, so an allowance for
+  Lieutenant applies to a member whose rank is Lieutenant. A
   position-specific allowance wins over the all-members one. If that position
   has no allowance, the all-members one applies, or no limit if there is none.
   An allowance on a lower position the member also holds is not used.
@@ -1439,12 +1483,13 @@ allowance for that category. Only pool items in the category count.
 
 ### Allowance Edge Cases
 
-| What happens                       | What it means                                               |
-| ---------------------------------- | ----------------------------------------------------------- |
-| The category has no allowance      | Unlimited. Issuing is never blocked                         |
-| The member holds several positions | The highest-ranking position decides                        |
-| The allowance is 0                 | The member cannot receive that category without an override |
-| You tick **Override allowance**    | The limit is skipped; the issuance is recorded normally     |
+| What happens                                                  | What it means                                               |
+| ------------------------------------------------------------- | ----------------------------------------------------------- |
+| The category has no allowance                                 | Unlimited. Issuing is never blocked                         |
+| The member holds several positions                            | The highest-ranking position decides                        |
+| You add a second allowance for the same category and position | Refused. Edit the one you have _(2026-12-23)_               |
+| The allowance is 0                                            | The member cannot receive that category without an override |
+| You tick **Override allowance**                               | The limit is skipped; the issuance is recorded normally     |
 
 > **Check it yourself (INV2-62):** two issues to the same member at the
 > same moment, from different items in one category (two sizes of the same
@@ -1475,7 +1520,7 @@ Needs the **Manage gear, uniforms and equipment** permission.
 2. Set the **Reorder Point**: the stock level at which you want a warning.
 3. Save.
 
-When the stock drops to or below the reorder point, the item goes in the daily
+When the stock drops to or below the reorder point, the item goes in the next
 low-stock email and is counted on **Pool Items**. **Waiting for action** follows
 a different number, the category's **Low Stock Threshold** (see
 [Low Stock Alerts](#low-stock-alerts)).
@@ -1514,7 +1559,11 @@ Each change of status is recorded with who made it, when, and any notes.
 
 If the supplier will not send the rest of a partially received order, select
 **Close short**. The order moves to **Received** and keeps both figures, so it
-still shows that 7 of 10 arrived.
+still shows that 7 of 10 arrived. **Cancel** is offered only until something has
+arrived.
+
+The search box on **Reorder Requests** finds an order by item, vendor or order
+number _(2026-12-23)_.
 
 **Receiving** a delivery adds the units to the item's stock straight away, so
 they can be issued at once.
@@ -1527,8 +1576,11 @@ they can be issued at once.
 - **Editing an order that has started arriving.** **Edit** can still change the
   quantity, vendor details and notes. It refuses a **Quantity requested** lower
   than what has already arrived ("Quantity requested cannot be lower than the 6
-  already received"). To stop waiting for the rest, cancel the remainder
+  already received"). To stop waiting for the rest, select **Close short**
   instead.
+- **The item has been retired.** Stock cannot be received onto a retired item
+  _(2026-12-23)_, because it would be on no list. Link the request to an active
+  item first.
 - **Restocked another way.** If stock comes back through a return rather than
   the reorder, the request stays open. Close or cancel it yourself.
 - **Deleting an order that has received stock** _(2026-12-10)_. Only a
@@ -1554,8 +1606,9 @@ category's own **Low Stock Threshold**, with what is on hand and that threshold
 (shown as "par"). It does not read an item's reorder point, so one size can run
 out while its category still looks well stocked: set the reorder point on the
 item to hear about that. The **Reorder Requests** card shows how many there
-are. The same list also flags maintenance that is due or overdue, overdue loans
-and overdue deliveries.
+are. The same list also flags maintenance that is due or overdue, and overdue
+deliveries. Overdue loans are on the [Quartermaster](#quartermaster) page
+_(2026-12-27)_.
 
 **On Pool Items.** The **Low Stock Alerts** card counts the pool items at or
 below their own reorder point, and **Low stock only** lists just those
@@ -1648,11 +1701,11 @@ the date it was received.
 
 An item's on-hand figure comes from one of two places:
 
-| Item                  | On-hand figure                    |
-| --------------------- | --------------------------------- |
-| Has lots              | The total of its **in-date** lots |
-| Has no lots           | The item's own **Quantity**       |
-| Has lots, all expired | **Zero**                          |
+| Item                  | On-hand figure                                                   |
+| --------------------- | ---------------------------------------------------------------- |
+| Has lots              | The total of its **in-date** lots, without any that are recalled |
+| Has no lots           | The item's own **Quantity**                                      |
+| Has lots, all expired | **Zero**                                                         |
 
 **Expired stock counts as nothing.** An equipment-check swap refuses it anyway,
 so counting it would hide the shortage you most need to order for.
@@ -1730,6 +1783,10 @@ pressed. Tapping **+** three times quickly adds three. (Before 2026-11-21 only
 the first press in a quick run was saved, so the screen showed one count and
 the server kept another.) If a save fails, the tab reloads the lots so you see
 the count actually stored.
+
+The line above the lots counts the units you can use now. Expired and recalled
+units are counted apart, and a recalled lot is marked **Recalled**
+_(2026-12-23)_.
 
 ### Which trucks carry this item
 
@@ -1893,7 +1950,8 @@ each other: a rack holds shelves, a shelf holds boxes.
 Select an area to expand it. Its items appear in a panel with their name,
 serial number, status and condition. Select an item to open its page. An area
 with no items says "No items found in this area." Areas with nothing inside them
-have no expand toggle.
+have no expand toggle. A large area shows its first 50 items, with **Show more**
+_(2026-12-23)_.
 
 ![Storage areas page with an expanded area listing its items](./images/05-36-storage-areas.png)
 
@@ -2008,19 +2066,20 @@ yet gets one when it prints.
 
 ## Barcode and QR Scanning
 
-Scanning happens **inside** the assign and return windows. It is not a lookup
-screen of its own: you choose the person and what you are doing first, then
-scan.
+Scanning happens **inside** the hand-out window. It is not a lookup screen of
+its own: you choose the person first, then scan.
 
-1. Go to **Inventory Administration → Members**, or select **Assign to Member**
-   at the top of **Inventory Administration**.
-2. Select **Assign** or **Return** for the member.
+1. Go to **Quartermaster → Member Gear**, or select **Hand Out Gear**
+   at the top of **Quartermaster**.
+2. On Member Gear, open the member and select **Hand out**.
 3. Select **Start Camera** and hold the barcode or QR code up to it. Each
    successful read adds the item to the list.
 4. Repeat for every item, then confirm the whole batch.
 
-If a code matches more than one item (for example, the same serial number in
-two categories), all matches are shown. The same code scanned again within 3
+A scan adds an item only when the code is that item's own barcode, serial number
+or asset tag _(2026-12-23)_. Before, a scan of "123" could add the item labelled
+"1234". Typed text can match part of a name: when it matches several items, the
+page asks you to choose one from the list. The same code scanned again within 3
 seconds is ignored, so one item is not added twice.
 
 > **Tip.** On a desktop, a USB barcode scanner types the code into the search
@@ -2707,7 +2766,7 @@ a barcode that scans is to avoid any scaling.
 size cards are the label printer (when one is set up), copies per item, what
 prints on the label, and the direction settings.
 
-![The label settings panel — size presets, auto-rotate, and the test-label download](./images/05-64-label-settings.png)
+![The label settings panel: size presets, auto-rotate, and the test-label download](./images/05-64-label-settings.png)
 
 ### Direct printing to a network label printer
 
@@ -2835,7 +2894,7 @@ any fault or warning the printer reported.
   labels are whatever roll is loaded, and the settings panel says so.
 
 > **Why sizes still matter.** Direct printing does not shrink anything to fit.
-> An oversized layout simply prints past the edge of the label.
+> An oversized layout prints past the edge of the label.
 
 > **Sheet sizes are not offered.** _Letter Paper (Grid)_ is an Avery sheet of 30
 > labels and means nothing on a roll. Choosing it turns off direct printing.
@@ -2945,7 +3004,7 @@ Open **inspections** are never offered here, because **Complete work** records
 no pass or fail. Use **Record inspection** for those.
 
 An item that is **In Maintenance** stays out of service until you choose
-**Return to service**. After you save, a **Work completed** box offers **Return
+**Return to service**. After you save, a **Return to service?** box offers **Return
 to service** or **Keep out of service**. If you recorded its condition as poor,
 damaged or out of service, it cannot be returned to service until a later
 inspection records a safe condition.
@@ -2961,7 +3020,7 @@ given the same item.
 
 An item that was never taken out of service, such as an Available coat that
 was cleaned, keeps its status. The form says "This will record the completed
-work." and no **Work completed** box appears _(2026-12-06)_. The same goes for
+work." and no **Return to service?** box appears _(2026-12-06)_. The same goes for
 a passed inspection: the box appears only when the item is still **In
 Maintenance** after the save.
 
@@ -3000,6 +3059,9 @@ inspection schedule alone.
 So a coat inspected in April and repaired in August is still due for its next
 inspection in April, as the standard requires.
 
+An old inspection entered late does not move the dates back _(2026-12-23)_. They
+always follow the newest inspection on record.
+
 ---
 
 ## Write-Off Requests
@@ -3022,7 +3084,7 @@ This is offered for tracked items only.
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
-1. Go to **Inventory Administration → Write-Offs**. The page is headed
+1. Go to **Quartermaster → Losses & Charges → Write-Offs**. The page is headed
    **Write-Off Requests**.
 2. Select a request to review it: the item, the reason and the description.
 3. Type review notes. **They are required** before either button works.
@@ -3039,6 +3101,7 @@ What approval does to the item:
   returned **Out of Service**. Before, an open checkout stayed open, kept
   counting as overdue, and checking it in later put the written-off item back
   in service.
+- A return notice the member had sent for the item is closed _(2026-12-23)_.
 - **Approve and mark lost** and **Approve and mark stolen** set the item's
   status to Lost or Stolen.
 - **Approve and retire item** (damaged beyond repair, obsolete or other)
@@ -3073,7 +3136,7 @@ The **property return report** created when a member is dropped is a separate
 document. See
 [Membership > Member Status Management](./01-membership.md#member-status-management).
 
-![The Waiting for action card on the Inventory Administration hub with an Unresolved departure clearance row: the member, one item outstanding, the due date and a Review button](./images/05-132-departure-clearance-needs-attention.png)
+![The Leaving the department list on the Quartermaster's Desk: the member, one item still to return, the due date and an Open clearance button](./images/05-132-departure-clearance-needs-attention.png)
 
 ### Creating a Clearance
 
@@ -3083,18 +3146,18 @@ button to start a clearance by hand.
 1. Drop the member while they hold department property. The clearance is
    created with one line for each assignment, temporary loan and pool issuance
    they hold.
-2. On **Inventory Administration**, **Waiting for action** shows "Unresolved
-   departure clearance · _member_ · _n_ outstanding". Select **Review**.
+2. On **Quartermaster**, **Leaving the department** lists the member with "_n_
+   items still to return". Select **Open clearance**.
 3. The clearance opens titled **Departure clearance — _member_**, with its
    status, the date it opened and the gear due date beneath. The trail above
-   the title leads back to **Inventory Administration** _(2026-12-14; it used to
-   have a **Back to Admin** link)_. The clearance shows the totals (items,
+   the title leads back to **Quartermaster**. The clearance shows the totals (items,
    resolved, **Outstanding**, **Value outstanding**) and every line, with how it
    was held and what has happened to it.
 4. Select **Resolve** on a line and choose what happened:
-   - **Returned**: handed back in usable condition. Choose the **Condition**.
-   - **Returned damaged**: handed back damaged. The condition starts at
-     Damaged.
+   - **Returned**: handed back in usable condition. Choose the **Condition**:
+     Excellent, Good or Fair.
+   - **Returned damaged**: handed back damaged. The condition is Damaged or
+     Poor, and starts at Damaged.
    - **Written off**: lost or not coming back.
    - **Waived**: the department does not need it back.
 
@@ -3116,9 +3179,10 @@ button to start a clearance by hand.
 > not coming back, tick it on the item list and use **Change Status** to set it
 > to Lost. Do this for tracked items only. A pool item is one shared record, so
 > setting it to Lost would stop you issuing the units still on the shelf. For
-> pool units that are not coming back, the note on the line is the record: they
-> stay recorded as issued, and do not count toward return reminders or keep the
-> member from being archived.
+> pool units that are not coming back, the note on the line is the record. They
+> stay recorded as issued and do not keep the member from being archived. Until
+> the member is archived, they are still counted on the **Former members still
+> holding property** list and named in the return reminders _(2026-12-23)_.
 
 > **What if I return the gear from another page instead?** The gear goes back,
 > but the clearance line stays open. Resolve each line on the clearance instead;
@@ -3146,9 +3210,12 @@ Each run sends a member **at most one** reminder: the latest one they are due,
 if it has not gone already. An earlier reminder that was missed is skipped, not
 sent late.
 
-The reminders are based on what the member still holds (assignments and loans),
-less anything the clearance wrote off or waived. A member stops getting them once no assigned or loaned
-item is left on their record.
+The reminders list what the member still holds: assignments, loans and, since
+2026-12-23, pieces issued from stock such as uniforms. Assignments and loans the
+clearance wrote off or waived are left out. The date to return things by is the
+one in the member's own return letter. A member stops getting reminders once
+nothing is left to list. If an email cannot be sent, the officers are told why,
+and it is tried again each day for a week.
 
 ---
 
@@ -3167,7 +3234,7 @@ Needs the **Manage gear, uniforms and equipment** permission.
 3. Switch on **NFPA Tracking Enabled**.
 4. Save.
 
-### Item Detail — NFPA Tabs
+### Item Detail: NFPA Tabs
 
 An item in an NFPA-tracked category has these extra tabs on its page:
 
@@ -3222,7 +3289,7 @@ For SCBA, extra fields track:
 <!-- video: 22-quartermaster-13-plan.mp4 -->
 <!-- /video -->
 
-The **Impact Planner** (**Inventory Administration → Impact Planner**) helps
+The **Impact Planner** (**Quartermaster → Kits & Limits → Impact Planner**) helps
 you plan a new issue. It works out who needs the item, in which sizes, what you
 must buy, and what it will cost. Then it can create the orders and issue the
 stock for you.
@@ -3231,13 +3298,14 @@ Needs the **Manage gear, uniforms and equipment** permission.
 
 ### How to Use the Impact Planner
 
-1. Go to **Inventory Administration → Impact Planner**.
+1. Go to **Quartermaster → Kits & Limits → Impact Planner**.
 2. **Choose the members** with the filters: status, rank, station, membership
    type and position.
 3. **Choose the item category**, for example "Job Shirts" or "Turnout Coats".
 4. **Choose a size field**: Shirt, Pant, Jacket, Boot, Glove or Hat.
 5. Optionally choose a stock category to subtract current stock, or leave it on
-   **— Don't subtract current stock —**.
+   **— Don't subtract current stock —**. Only stock you could issue today is
+   subtracted: not damaged, inactive or expired stock _(2026-12-23)_.
 6. Select **Analyze**.
 
 ![Inventory impact planner with its filter panel and member analysis](./images/05-45-impact-planner.png)
@@ -3267,6 +3335,10 @@ Needs the **Manage gear, uniforms and equipment** permission.
 
 You can take up to four actions from the results. Three of them appear only
 when the analysis gives them something to act on.
+
+If you change a filter after the analysis, the page warns you that the results
+and their buttons still use the old filters. Run the analysis again first
+_(2026-12-23)_.
 
 #### Create Reorder Requests
 
@@ -3358,7 +3430,7 @@ chip appears beside the member list heading. Members needing a replacement count
 toward **Need the item** in the summary cards, not toward **Already have one**,
 because you must buy for them.
 
-![The Impact Planner's Impacted Members table with replacement-aware analysis on — each member badged Has item, Replace or Needs item against the chosen category](./images/05-71-impact-planner-replacement.png)
+![The Impact Planner's Impacted Members table with replacement-aware analysis on: each member badged Has item, Replace or Needs item against the chosen category](./images/05-71-impact-planner-replacement.png)
 
 ### Allowance-Aware Warnings
 
@@ -3383,17 +3455,68 @@ members are over their issuance allowance**. Then:
 
 ---
 
-## Inventory Administration Hub
+## Quartermaster
 
-<!-- video: 22-quartermaster-01-job.mp4 -->
-<!-- /video -->
+**Quartermaster** is its own entry in the **Administration** menu, above
+**Inventory Administration** _(2026-12-27)_. It holds everything to do with gear
+in members' hands. Before, that work was split between two areas of Inventory
+Administration. Every page kept its address, so bookmarks still work.
+
+**Who can open it:** officers with the **Manage gear, uniforms and equipment**
+permission, in departments with the Inventory module on.
+
+The header shows how many items are **Out to current members**, how many loans are
+**Overdue**, and how many things are **Waiting for you**. **Hand Out Gear** opens a
+member picker and then the **Distribute Items** window (see
+[Item Distribution](#item-distribution)).
+
+| Tab                    | What is there                                         |
+| ---------------------- | ----------------------------------------------------- |
+| **Desk**               | The page it opens on, described below                 |
+| **Member Gear**        | Every member, what they hold, and their sizes         |
+| **Requests & Returns** | Gear Requests and Return Requests                     |
+| **Loans**              | Temporary Loans: gear due back on a date              |
+| **Kits & Limits**      | Gear Kits, Issuance Allowances and the Impact Planner |
+| **Losses & Charges**   | Write-Offs, and Charges for lost or damaged gear      |
+
+A red number on a tab is work waiting there.
+
+### The Desk
+
+1. **Who is at the counter?** Type a name or membership number, or select **Scan
+   ID card**. Each match shows what the member holds, with **Hand out** and **Take
+   back** buttons. Select the name to open their full record. **Take back gear**
+   lets you choose from the whole list instead.
+2. **Asking for gear.** Requests waiting for a decision, high priority first and
+   then the longest wait.
+3. **Coming back.** Overdue loans, then members who have said they are bringing
+   gear back.
+4. **Leaving the department.** Members with an open departure clearance. Shown
+   only when there is one.
+5. **Losses to decide.** Write-offs waiting for a decision. Shown only when there
+   are some.
+
+Asking for gear, Coming back and Losses to decide show the first five. The number
+beside each title counts all of them, and the link on the right opens the full
+list. If something does not load, the page says so and offers **Retry** instead of
+showing a zero.
+
+A request, a return notice and a write-off have no due date, so their rows say when
+they were made ("Asked 3d ago"). Only a loan or a clearance with a due date can read
+as overdue.
+
+## Inventory Administration Hub
 
 <!-- video: 23-inventory-01-job.mp4 -->
 <!-- /video -->
 
-The **Inventory Administration** page links to every inventory tool. It is
-described as "Gear, uniforms and EMS supplies — stock, issuance, and what needs
-a decision today".
+<!-- video: 22-quartermaster-01-job.mp4 -->
+<!-- /video -->
+
+The **Inventory Administration** page links to the tools for the stock itself. It is
+described as "Gear, uniforms and EMS supplies — the catalog, stock levels and
+upkeep". Handing gear out, taking it back and answering requests are on their own
+page, [Quartermaster](#quartermaster) _(2026-12-27)_.
 
 **Who can open it:** officers with the **Manage gear, uniforms and equipment**,
 **Create and edit equipment check templates** or **Manage the store catalog, order windows, orders, and payments**
@@ -3425,25 +3548,24 @@ The page is laid out like **Training Administration**. From top to bottom:
    expired read fine here and empty on the low-stock list its **Review
    items** link opens.
 
-3. **Seven area cards.** Select one to see its pages in the strip below it. A
+3. **Five area tabs.** Select one to see its pages in the strip below it. A
    red number on a card or a page is work waiting there.
 4. **The page strip**, and a line naming the page you are on and what it is
    for. A page marked with an arrow (↗) opens on its own, without this header:
-   the kiosk, the NFC scanning tools, Storage Areas, Print Labels, Import, Temporary Loans,
+   the kiosk, the NFC scanning tools, Storage Areas, Print Labels, Import,
    EMS Supplies and the store's own console.
 
 The header stays at the top of every administration page, so you move between
-pages with the area cards and the strip rather than going back to the hub.
+pages with the area tabs and the strip rather than going back to the hub.
 
 **The pages that open on their own use the administration header too**
 _(2026-12-14)_. **Inventory Items** when it opens outside Inventory
-Administration, **Storage Areas**, **Import**, **Temporary Loans**, **Put
+Administration, **Storage Areas**, **Import**, **Put
 Away by NFC** and **Shelf Audit** are open only to officers. Each now opens,
 top to bottom, with a trail that starts **⌂ › Administration › Inventory**
-(Storage Areas, Import and Temporary Loans continue **› Inventory
+(Storage Areas and Import continue **› Inventory
 Administration**, and Put Away and Shelf Audit add **› Storage Areas**), the
-Inventory sections row, the small
-**ADMINISTRATION** label, and the title with its buttons. The title no longer
+Inventory sections row, and the title with its buttons. The title no longer
 has an icon beside it. Member pages such as **My Issued Gear** keep the
 Inventory header. See
 [Every administration page has the same header](./08-admin-reports.md#breadcrumbs).
@@ -3451,9 +3573,7 @@ Inventory header. See
 | Area                       | Pages                                                                                                                |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | **Overview**               | Dashboard, Headline Metrics                                                                                          |
-| **Catalog**                | All Items, Pool Items, Categories, Variant Groups, Storage Areas, Vendors, Print Labels                              |
-| **Issuance & Members**     | Members, Temporary Loans, Gear Kits, Issuance Allowances, Impact Planner                                             |
-| **Requests & Approvals**   | Gear Requests, Return Requests, Reorder Requests, Write-Offs, Charges                                                |
+| **Catalog**                | All Items, Pool Items, Categories, Variant Groups, Storage Areas, Vendors, Print Labels, Reorder Requests            |
 | **Readiness & Compliance** | Maintenance, Equipment Checklists, Check Reports, Expiring on Apparatus, Items Not Seen                              |
 | **Department Store**       | Store Overview, Store Catalog, Store Orders, Store Payments                                                          |
 | **Setup & Tools**          | Setup Guide, Import, Put Away by NFC, Shelf Audit, Self-Service Kiosk, Tag Items in Bulk, NFC Tag Register, NFC Tags |
@@ -3465,23 +3585,17 @@ manage inventory.
 The **Overview** dashboard shows:
 
 1. **Waiting for action** (officers who can manage inventory). One list of work
-   waiting on you, most urgent first: overdue deliveries, gear requests,
-   pending returns, pending write-offs, low-stock items, maintenance due,
-   overdue loans and unresolved departure clearances. Each row has an action,
-   such as **Review**, **Receive**, **Check in** or **Open item**. When it is
-   empty it reads "Nothing is waiting for action. All inventory work is up to date."
+   waiting on you, most urgent first: maintenance due, overdue deliveries and
+   low-stock items. Each row has an action, such as **Receive** or **Open
+   item**. When it is empty it reads "Nothing about the stock is waiting for
+   action." A line beneath says how many things are waiting on the
+   **Quartermaster** page.
 
-   _(2026-12-10)_ A gear request, a return notice or a write-off has no due
-   date, so its row says when it was filed, for example "Filed 3d ago ·
-   12/7/2026" or "Filed today · …". Before, it read "3d overdue", counted from the
-   day it was filed, as if it had missed a deadline. A loan or a departure
-   clearance with no due date reads "Loaned …" or "Opened …" the same way.
-   One with a due date, and an overdue delivery, still
-   reads "*n*d overdue · due …", and a date-only due date (a delivery, a
-   maintenance due date) is now compared on your department's calendar: a
-   delivery due today is not overdue until today ends. Before, it turned
-   overdue around 7 pm the evening before in US Eastern time. The
-   **Maintenance** page counts its due dates the same way.
+   _(2026-12-10)_ A date-only due date (a delivery, a maintenance due date) is
+   compared on your department's calendar: a delivery due today is not overdue
+   until today ends. Before, it turned overdue around 7 pm the evening before
+   in US Eastern time. The **Maintenance** page counts its due dates the same
+   way.
 
 2. **Finish inventory setup**, until rooms, storage areas, categories and items
    all exist (see [First-Run Setup](#first-run-setup)).
@@ -3492,14 +3606,10 @@ The **Overview** dashboard shows:
 
 The red numbers count:
 
-| Page                 | Count                                 |
-| -------------------- | ------------------------------------- |
-| **Temporary Loans**  | Overdue loans                         |
-| **Maintenance**      | Items due for maintenance             |
-| **Gear Requests**    | Requests awaiting review              |
-| **Return Requests**  | Return notices waiting to be received |
-| **Write-Offs**       | Write-offs awaiting a decision        |
-| **Reorder Requests** | Items running low                     |
+| Page                 | Count                     |
+| -------------------- | ------------------------- |
+| **Maintenance**      | Items due for maintenance |
+| **Reorder Requests** | Items running low         |
 
 ![Inventory admin hub with its area cards and page strip](./images/05-25-admin-hub.png)
 
@@ -3867,7 +3977,9 @@ item picker and **Catalog Links** allow for this:
 > **Swapping stock during a check.** A crew member without permission to manage
 > gear can swap stock onto the truck only within limits: the lot being replaced
 > must actually be on the item, and the quantity cannot exceed what it
-> replaces. Officers who manage gear are not limited.
+> replaces. They can also refill a short item, up to its target, here or with
+> **Swap** on **Apparatus Inventory** _(2026-12-23)_. Officers who manage gear are
+> not limited.
 
 ### Fleet views and reports
 
@@ -4025,7 +4137,7 @@ _(2026-12-06)_.
 
 A medical supply's **ready stock is the shelf plus the trucks**. Units aboard an
 apparatus count from their in-date lots, else the last count, else the position's
-target (shown as uncounted). **Low stock**, the daily alert email and automatic
+target (shown as uncounted). **Low stock**, the low-stock email and automatic
 reorder all read that one figure, so a supply that is plentiful on the rigs and
 empty on the shelf is no longer flagged, and a rig that runs short lowers the
 total. Gear is unchanged: it is still judged on the shelf alone.
@@ -4055,7 +4167,9 @@ total. Gear is unchanged: it is still judged on the shelf alone.
   visits, and the weekly email keeps 30 days.
 - On the **Expiring** tab, a row for stock on a truck names the apparatus and
   compartment and links to that apparatus's inventory, where the swap and
-  restock are done.
+  restock are done. A spot a crew has counted as empty is left off
+  _(2026-12-26; its old date used to keep it listed)_. A spot nobody has counted
+  stays listed.
 
 > **An item's own lot and date end where its lots begin** _(2026-12-22)_. The
 > lot number and date typed on a checklist item describe units aboard before
@@ -4091,7 +4205,9 @@ Supplies categories page.
   before it deletes. Only medical categories are offered.
 - **A category with subcategories cannot be deleted.** Move or delete the
   subcategories first.
-- **The supplies' low-stock levels follow their new category.**
+- **The supplies count toward the new category's low-stock threshold.** That
+  threshold is compared with the whole category added together. Each supply keeps
+  its own reorder point.
 
 ![Medical supply categories: each card reads Show and its number of supplies, and Airway & Oxygen is opened to list its supplies and their stock](./images/05-91-medical-categories.png)
 
@@ -4205,13 +4321,9 @@ at once.
 
 A lot with no lot number cannot be recalled.
 
-> **Check it yourself (EC2-39, decided, not yet built).** A recall follows the checklist item's
-> catalog link. Re-linking a truck position to a different catalog item while
-> lots are aboard drops a recall on the old item's lot from the recalled list,
-> and unlinking it drops the position from the medical expiring and recall
-> views altogether. Pull recalled units before changing a position's link.
-> The owner decided on 2026-12-15 that a recall will follow the lot's own
-> catalog item instead.
+> **A recall follows the lot itself** _(2026-12-22)_. Linking a truck position
+> to a different catalog item, or unlinking it, no longer hides the lots aboard
+> from the recalled list.
 
 ![The Recalled lots panel on the Medical Supplies Expiring tab: Nasal Cannula lot NC-2519, the date it was recalled, how many are still to pull and Lift recall](./images/05-144-recalled-lots-panel.png)
 
@@ -4247,8 +4359,8 @@ FF Garcia holds:
 1. The membership officer changes FF Garcia's status to **Dropped
    (Voluntary)**. Because he still holds gear, The Logbook creates a property
    return report and a departure clearance.
-2. On **Inventory Administration**, Lt. Park selects **Review** on
-   "Unresolved departure clearance · Tom Garcia · 7 outstanding".
+2. On **Quartermaster**, under **Leaving the department**, Lt. Park selects
+   **Open clearance** beside Tom Garcia, "7 items still to return".
 3. The clearance lists all 7 items he holds. Its status is **Open**.
 
 ---
@@ -4298,8 +4410,7 @@ FF Garcia brings his gear to the station. Lt. Park resolves each line with
   member is not listed on **Members**, and their row on the card reads "Former
   member", matched by quantity and issue date. Lt. Park then resolves the line as
   **Waived**, with the note "2 of 3 pairs returned; 1 used up." The used-up
-  pair stays recorded as issued to him. Issued stock does not count toward
-  return reminders or the former-members list.
+  pair stays recorded as issued to him.
 
 As lines are resolved, the status moves to **In progress**.
 
@@ -4322,11 +4433,10 @@ Every line is now resolved:
 Lt. Park selects **Complete clearance**. The status changes to **Completed**,
 and the completion is recorded in the audit log.
 
-Because no assigned or loaned item is left on FF Garcia's record, he drops off
-the **Former
-members still holding property** panel at the top of **Member Equipment** (and
-on **Members Administration → Member Management**), and no more return reminders go to
-him.
+Every line is settled and nothing he was assigned or lent is left on FF Garcia's
+record, so The Logbook archives him. He drops off the **Former members still
+holding property** panel at the top of **Member Gear** (and on **Members
+Administration → Member Management**), and no more return reminders go to him.
 
 > **Tip.** If FF Garcia could not be reached and some items would never come
 > back, Lt. Park could select **Close incomplete** instead. The confirmation
@@ -4391,12 +4501,12 @@ NFPA 1851 §6.3 requires.
 She opens the coat's page, goes to the **Inspections** tab and selects **+ Add
 Record**. She chooses **Record inspection**:
 
-| Field                   | Value                                                                                                                   |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **Result**              | Pass                                                                                                                    |
-| **Completion date**     | September 15, 2026                                                                                                      |
-| **Technician / Vendor** | Capt. Elena Torres                                                                                                      |
-| **Task Description**    | All seams intact. Moisture barrier tested — no leaks. Reflective trim in good condition. Thermal liner shows no damage. |
+| Field                   | Value                                                                                                                  |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Result**              | Pass                                                                                                                   |
+| **Completion date**     | September 15, 2026                                                                                                     |
+| **Technician / Vendor** | Capt. Elena Torres                                                                                                     |
+| **Task Description**    | All seams intact. Moisture barrier tested, no leaks. Reflective trim in good condition. Thermal liner shows no damage. |
 
 The inspection is added to the item's history. The next inspection due date is
 worked out from the coat's own **Inspection Interval (days)**: 365 days after
@@ -4422,13 +4532,13 @@ Exposure**:
 
 She does the same for the pants. Both now show that cleaning is pending.
 
-After the gear is professionally cleaned, she updates each exposure:
+After the gear is professionally cleaned, she selects **Record decon done** on
+each exposure:
 
-| Field                         | Value                     |
-| ----------------------------- | ------------------------- |
-| **Decontamination Completed** | Yes                       |
-| **Decontamination Date**      | November 8, 2026          |
-| **Decontamination Method**    | Professional ISP cleaning |
+| Field                 | Value                     |
+| --------------------- | ------------------------- |
+| **Date done**         | November 8, 2026          |
+| **Method (optional)** | Professional ISP cleaning |
 
 The pending warning clears.
 
@@ -4474,7 +4584,7 @@ do not know them.
 | A name is only spaces                   | Refused. Names are trimmed. A blank serial, asset tag or barcode is stored as empty, so two blank items do not clash                                                                                         |
 | An asset tag or barcode is already used | Refused, naming the identifier that clashes. A serial number is checked against retired items too                                                                                                            |
 | A number is too large for its field     | Refused, naming the field                                                                                                                                                                                    |
-| You change the tracking type            | Refused while the item is assigned or has stock issued. Return it first                                                                                                                                      |
+| You change the tracking type            | Refused while the item is assigned, on loan or has stock issued. Return it first                                                                                                                             |
 | A category is given itself as parent    | Refused, and so is any category below it                                                                                                                                                                     |
 | A vendor is renamed to only spaces      | Refused: "Vendor name cannot be blank" _(2026-12-10)_                                                                                                                                                        |
 
@@ -4488,17 +4598,17 @@ do not know them.
 
 ### Label Generation
 
-| What happens                                                              | What it means                                                                                                                     |
-| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| None of the chosen items has a barcode, asset tag or serial number        | "No valid items found for label generation." An item needs one of these to have a label                                           |
-| A code contains accented letters                                          | Those letters are left out of the printed barcode                                                                                 |
-| A custom label is very small                                              | Bars below the minimum readable width may not scan. Use a larger label                                                            |
-| More than 500 items are picked one by one                                 | Refused before anything prints: "A maximum of 500 inventory items can be printed in one batch. Select fewer items and try again." |
-| More than 500 items match your filters                                    | The run prints in parts of at most 500 labels each. Print and confirm each part in turn                                           |
-| More than 5,000 items match your filters                                  | Refused before anything prints: "_N_ items match. One print run can hold up to 5,000 — narrow the filters and try again."         |
-| The filters match no active items                                         | "No active items match these filters.", with **Choose different items** back to the picker                                        |
-| An item marked as labelled has its barcode changed                        | It goes back to **Needs a label**; the label on the gear no longer matches                                                        |
-| An item with no barcode, asset tag or serial number is marked as labelled | It is skipped; it has nothing to print, so it is never marked                                                                     |
+| What happens                                                              | What it means                                                                                                                                                                          |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| None of the chosen items has a barcode, asset tag or serial number        | "No valid items found for label generation." An item needs one of these to have a label                                                                                                |
+| A code contains accented letters _(2026-12-23)_                           | That code is not printed, because part of it would not scan. The asset tag or serial number prints instead. **PDF** and **Print to _printer name_** give the item a new barcode number |
+| A custom label is very small                                              | Bars below the minimum readable width may not scan. Use a larger label                                                                                                                 |
+| More than 500 items are picked one by one                                 | Refused before anything prints: "A maximum of 500 inventory items can be printed in one batch. Select fewer items and try again."                                                      |
+| More than 500 items match your filters                                    | The run prints in parts of at most 500 labels each. Print and confirm each part in turn                                                                                                |
+| More than 5,000 items match your filters                                  | Refused before anything prints: "_N_ items match. One print run can hold up to 5,000 — narrow the filters and try again."                                                              |
+| The filters match no active items                                         | "No active items match these filters.", with **Choose different items** back to the picker                                                                                             |
+| An item marked as labelled has its barcode changed                        | It goes back to **Needs a label**; the label on the gear no longer matches                                                                                                             |
+| An item with no barcode, asset tag or serial number is marked as labelled | It is skipped; it has nothing to print, so it is never marked                                                                                                                          |
 
 ### Lists that fail to load _(2026-12-10)_
 
@@ -4518,6 +4628,7 @@ invited you to re-enter what was already on file:
 | **Apparatus Inventory**                                                                                        | Nothing at all                                                                                                                          |
 | **Vendors**                                                                                                    | "No vendors yet", with **Add First Vendor**                                                                                             |
 | **Reorder Requests**                                                                                           | "No reorder requests found"                                                                                                             |
+| **Pool Items**, **Maintenance**, **Charges**, **Return Requests** _(2026-12-23)_                               | An empty list, or figures of 0                                                                                                          |
 | **Issuance Allowances**, **Categories**, **Variant Groups**, **Gear Kits**, **Storage Areas**, **Setup Guide** | The empty state and its create-first button                                                                                             |
 
 On **Gear Requests**, **Try again** after a later page fails retries that page,
@@ -4585,8 +4696,9 @@ have moved, been renamed or work differently.
 - **The hub's cards are grouped differently.** The old three headline cards
   (Items, Members, Checkouts) and the groups "Inventory Management", "Requests &
   Workflows" and "Tools" are gone. The hub opens on three supply lines, then
-  Catalog, Issuance & Members, Requests & Approvals, Readiness & Compliance,
-  Department Store, and Setup & Tools. There is no "Import / Export" card: the
+  Catalog, Readiness & Compliance, Department Store, and Setup & Tools. Members,
+  loans, requests, returns, kits, write-offs and charges moved to
+  [Quartermaster](#quartermaster) _(2026-12-27)_. There is no "Import / Export" card: the
   card is **Import**, and **Export** is a button on the item list. There is no
   Label Printing card; print from the item list.
 - **The Department Store console is inside Inventory Administration.** Old
@@ -4606,8 +4718,8 @@ have moved, been renamed or work differently.
   same words.
 - **Gear request statuses** read **Pending**, **Approved**, **Declined** and
   **Issued** (they were Pending, Approved, Denied and Fulfilled). The review
-  button is **Deny**.
-- **The members page** is headed **Member Equipment**.
+  button is **Decline**.
+- **The members page** is **Member Gear**, under **Quartermaster**.
 - **The browser-print button on shared label pages** reads **Print in
   browser**, and the test button reads **Download test label**.
 

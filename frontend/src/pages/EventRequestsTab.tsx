@@ -908,7 +908,7 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
           ? `${detail.contact_name} will get a link to follow this request at ${detail.contact_email}, and can cancel it from there.`
           : undefined
       }
-      label="Note (optional)"
+      label="Note"
       placeholder="e.g. We look forward to seeing your group."
       required={false}
       multiline

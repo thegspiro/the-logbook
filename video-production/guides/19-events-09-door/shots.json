@@ -1,0 +1,53 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/19-event-manager-guide.md — EPISODE 9",
+  "series": "Event Manager Guide",
+  "chapter": "Episode 9",
+  "title": "Run the Door",
+  "callout": "You check them in: full credit. Really late? Edit Times.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Keep the line moving",
+      "say": "There's a line at the door, one phone is dead, and somebody forgot their password. Here's how to keep it moving."
+    },
+    {
+      "id": "check-in",
+      "section": "Check somebody in",
+      "say": "Tap Check In, next to the event's name. You get a list of members, with the people who said they're coming at the top. Search a name, and tap Check In. That's it. They're in."
+    },
+    {
+      "id": "credited",
+      "say": "If it's ten minutes after the start, don't worry. Anyone you check in is credited from the scheduled start, because you're vouching that they were there."
+    },
+    {
+      "id": "late",
+      "section": "Somebody came late",
+      "say": "If they really did come late, check them in, then fix it. On the Attendance tab, open the three dots on their name, choose Edit Times, and put in when they walked through the door."
+    },
+    {
+      "id": "watch",
+      "section": "Watch from across the room",
+      "say": "If you want to see how it's going without crowding the door, open More, then Monitoring Dashboard. It updates by itself, and shows who's checked in, and when they got there."
+    },
+    {
+      "id": "early",
+      "section": "Arrived early",
+      "say": "It'll also tell you who checked in early. They don't get extra time for it. Their credit starts when the event does. If somebody came an hour early to set up chairs, and you want that hour to count, use Edit Times."
+    },
+    {
+      "id": "print",
+      "section": "No internet, no problem",
+      "say": "And print the roster before you start, in case the internet goes down. If it does, mark people off by hand, have anybody who isn't on it sign the bottom, and check them all in afterward. Nobody loses credit because the wifi quit."
+    }
+  ]
+}

@@ -344,6 +344,7 @@ async function mock(page: Page, backend: Backend) {
   await page.route('**/api/v1/meetings/waiver-requests/attention', (route) =>
     json(route, { decides: false, pending: 0 })
   );
+  await page.route('**/api/v1/public-site/photos', (route) => json(route, { photos: {} }));
   await page.route('**/api/v1/public-site/settings', async (route) => {
     const req = route.request();
     const view = async () => {
@@ -446,20 +447,22 @@ test('capture 8el-public-history-pages', async ({ page }) => {
     await page.goto('/admin/public-website');
 
     const main = page.getByRole('main');
-    const section = main.locator('section[aria-labelledby="public-site-history"]');
+    const section = main.locator('#public-site-form');
+    const edit = main.getByRole('button', { name: 'Edit the History page' });
     const showHistory = section.getByRole('switch', { name: 'Show the History pages' });
     const note = section.getByRole('note');
     const saveChanges = main.getByRole('button', { name: 'Save changes' });
     const publicWebsite = main.locator('section[aria-labelledby="public-website-heading"]');
     const box = (label: string) => publicWebsite.getByRole('checkbox', { name: new RegExp(`^${label}\\b`) });
-    await showHistory.waitFor();
+    await edit.waitFor();
     await settle(page);
-    await expect(showHistory).toHaveAttribute('aria-checked', 'false');
 
     await recordShots(page, '8el-public-history-pages', async (shot) => {
       await shot('hook', async () => {
         await page.waitForTimeout(900);
-        await centre(page, section);
+        await centre(page, edit);
+        await tap(page, edit);
+        await expect(showHistory).toHaveAttribute('aria-checked', 'false');
         await page.waitForTimeout(900);
         await tap(page, showHistory);
         await expect(showHistory).toHaveAttribute('aria-checked', 'true');
@@ -473,7 +476,6 @@ test('capture 8el-public-history-pages', async ({ page }) => {
           );
           await centre(page, note);
           await page.waitForTimeout(600);
-          await centre(page, saveChanges);
           await tap(page, saveChanges);
           await expect(page.getByText('Saved. The website is published.')).toBeVisible();
           await centre(page, note);
@@ -503,10 +505,10 @@ test('capture 8el-public-history-pages', async ({ page }) => {
 
       await shot('back', async () => {
         await offCamera(async () => {
-          await page.goto('/admin/public-website');
+          await page.goto('/admin/public-website?tab=pages&page=history');
           await showHistory.waitFor();
           await settle(page);
-          await section.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+          await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
           await page.waitForTimeout(300);
         });
         await centre(page, section);

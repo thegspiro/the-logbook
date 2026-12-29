@@ -473,7 +473,7 @@ test('capture 8fb-declined-and-not-asked', async ({ page }) => {
       'This training session counts against you, and you have not asked to be excused from it.',
     `Requests for this training session close ${closes}. After that it counts as missed.`,
     'You have used 1 of 3 waivers (2 left).',
-    'If you can make it after all, update your RSVP instead. You will not be reminded about this training session again.',
+    'If you can make it after all, update your RSVP instead. You will not be reminded about this training session again unless its deadline changes.',
   ];
   const link = `${SHOWN_ORIGIN}/events/${DECLINED.id}`;
   expect(early).toBe(false);

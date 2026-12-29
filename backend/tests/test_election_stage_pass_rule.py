@@ -1,4 +1,5 @@
-"""The membership vote stage's pass rule reaches the ballot item.
+"""The membership vote stage's pass rule, and the package's supporting
+statement, reach the ballot item.
 
 The election-vote stage lets a coordinator choose how an applicant carries
 (majority, supermajority at a percentage, two-thirds). The ballot item that
@@ -11,12 +12,18 @@ thirds could carry on a plurality.
 
 import uuid
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from uuid import UUID
 
 import pytest
-from sqlalchemy import text
+from fastapi import HTTPException
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.endpoints.elections import save_ballot_template, update_election
 from app.models.election import Election, ElectionStatus
+from app.models.membership_pipeline import ProspectElectionPackage
+from app.schemas.election import BallotItem, ElectionUpdate, SavedBallotTemplateCreate
 from app.services.membership_pipeline_service import MembershipPipelineService
 
 pytestmark = [pytest.mark.integration]
@@ -217,6 +224,200 @@ class TestStagePassRuleReachesBallot:
             {"voting_method": "approval", "victory_condition": "majority"},
         )
         assert item["voting_method"] is None
+
+
+class TestSupportingStatementReachesBallot:
+    """The drawer's Supporting Statement box says "Statement shown to voters on
+    the ballot", but nothing read it: voters saw a stock sentence instead."""
+
+    async def test_the_statement_is_what_voters_read(self, db_session, org_and_admin):
+        org_id, admin_id = org_and_admin
+        item = await _assigned_item(
+            db_session,
+            org_id,
+            admin_id,
+            {"victory_condition": "majority"},
+            package_config={"supporting_statement": "  Recommended by the panel.  "},
+        )
+        assert item["description"] == "Recommended by the panel."
+        package = await db_session.get(
+            ProspectElectionPackage, item["prospect_package_id"]
+        )
+        # Anonymizing the member finds the ballot's copy through this.
+        assert package.package_config["ballot_statement"] == item["description"]
+
+    async def test_a_recommended_description_still_wins(
+        self, db_session, org_and_admin
+    ):
+        org_id, admin_id = org_and_admin
+        item = await _assigned_item(
+            db_session,
+            org_id,
+            admin_id,
+            {"victory_condition": "majority"},
+            package_config={
+                "supporting_statement": "Recommended by the panel.",
+                "recommended_ballot_item": {"description": "Read this instead."},
+            },
+        )
+        assert item["description"] == "Read this instead."
+
+    @pytest.mark.parametrize("blank", [None, "", "   "])
+    async def test_without_one_the_ballot_says_what_the_vote_is(
+        self, db_session, org_and_admin, blank
+    ):
+        """An applicant is not a member yet, so not a probationary one."""
+        org_id, admin_id = org_and_admin
+        item = await _assigned_item(
+            db_session,
+            org_id,
+            admin_id,
+            {"victory_condition": "majority"},
+            package_config={"supporting_statement": blank},
+        )
+        assert item["description"].startswith("Vote to accept App Licant")
+        assert item["description"].endswith("as a new member.")
+
+    async def test_a_statement_too_long_for_a_ballot_is_refused(
+        self, db_session, org_and_admin
+    ):
+        """Stored, it would fail every later read of the election."""
+        org_id, admin_id = org_and_admin
+        with pytest.raises(ValueError, match="10,000 characters"):
+            await _assigned_item(
+                db_session,
+                org_id,
+                admin_id,
+                {"victory_condition": "majority"},
+                package_config={"supporting_statement": "x" * 10_001},
+            )
+
+    async def test_it_is_refused_while_the_coordinator_can_still_shorten_it(
+        self, db_session, org_and_admin
+    ):
+        """A ready package has no editor, so a refusal at the ballot is too late."""
+        org_id, admin_id = org_and_admin
+        svc = MembershipPipelineService(db_session)
+        pipeline = await svc.create_pipeline(organization_id=org_id, name="P")
+        prospect = await svc.create_prospect(
+            organization_id=org_id,
+            data={
+                "first_name": "App",
+                "last_name": "Licant",
+                "email": f"a-{_uid()[:8]}@example.com",
+                "pipeline_id": pipeline.id,
+            },
+            created_by=admin_id,
+        )
+        await svc.create_election_package(prospect.id, org_id, created_by=admin_id)
+
+        with pytest.raises(ValueError, match="10,000 characters"):
+            await svc.update_election_package(
+                prospect.id,
+                org_id,
+                {"package_config": {"supporting_statement": "x" * 10_001}},
+                admin_id,
+            )
+        pkg = await svc.get_election_package(prospect.id, org_id)
+        assert pkg.status == "draft"
+
+
+class TestEditingTheBallotKeepsTheApplicant:
+    """Closing the vote finds the applicant through the question's package link,
+    which the ballot editor never sees and so cannot send back."""
+
+    async def test_the_link_survives_a_save_from_the_editor(
+        self, db_session, org_and_admin
+    ):
+        org_id, admin_id = org_and_admin
+        item = await _assigned_item(
+            db_session, org_id, admin_id, {"victory_condition": "majority"}
+        )
+        election = (
+            await db_session.execute(
+                select(Election).where(Election.organization_id == org_id)
+            )
+        ).scalar_one()
+        shown = BallotItem.model_validate(item).model_dump()
+        assert "prospect_package_id" not in shown
+        budget = {"id": "budget", "type": "general_vote", "title": "Budget"}
+
+        await update_election(
+            election_id=UUID(election.id),
+            election_update=ElectionUpdate(ballot_items=[budget, shown]),
+            db=db_session,
+            current_user=SimpleNamespace(id=admin_id, organization_id=org_id),
+        )
+
+        await db_session.refresh(election)
+        assert [
+            (i["id"], i.get("prospect_package_id")) for i in election.ballot_items
+        ] == [("budget", None), (item["id"], item["prospect_package_id"])]
+
+    @pytest.mark.parametrize(
+        "change", [{"vote_type": "candidate_selection"}, {"type": "general_vote"}]
+    )
+    async def test_it_stays_a_yes_or_no_membership_question(
+        self, db_session, org_and_admin, change
+    ):
+        """The applicant's result is the question's Approve answer; any other
+        format has none, and would record a winner as not elected."""
+        org_id, admin_id = org_and_admin
+        item = await _assigned_item(
+            db_session, org_id, admin_id, {"victory_condition": "majority"}
+        )
+        election = (
+            await db_session.execute(
+                select(Election).where(Election.organization_id == org_id)
+            )
+        ).scalar_one()
+        shown = BallotItem.model_validate(item).model_dump()
+
+        with pytest.raises(HTTPException) as refused:
+            await update_election(
+                election_id=UUID(election.id),
+                election_update=ElectionUpdate(ballot_items=[{**shown, **change}]),
+                db=db_session,
+                current_user=SimpleNamespace(id=admin_id, organization_id=org_id),
+            )
+        assert refused.value.status_code == 400
+        assert item["title"] in refused.value.detail
+
+
+class TestSavedTemplateLeavesTheApplicantOut:
+    async def test_the_statement_is_not_saved_with_the_ballot(
+        self, db_session, org_and_admin
+    ):
+        """A ballot loaded from a template has new ids, so a statement saved in
+        one could not be found again when the member is anonymized."""
+        org_id, admin_id = org_and_admin
+        item = await _assigned_item(
+            db_session,
+            org_id,
+            admin_id,
+            {"victory_condition": "majority"},
+            package_config={"supporting_statement": "Recommended by the panel."},
+        )
+        shown = BallotItem.model_validate(item).model_dump()
+        budget = {
+            "id": "budget",
+            "type": "general_vote",
+            "title": "Budget",
+            "description": "For 2027",
+        }
+
+        saved = await save_ballot_template(
+            payload=SavedBallotTemplateCreate(
+                name="Membership night", ballot_items=[shown, budget]
+            ),
+            db=db_session,
+            current_user=SimpleNamespace(id=admin_id, organization_id=org_id),
+        )
+
+        assert [(i["title"], i.get("description")) for i in saved.ballot_items] == [
+            (item["title"], None),
+            ("Budget", "For 2027"),
+        ]
 
 
 class TestStagePercentageMustBeWhole:

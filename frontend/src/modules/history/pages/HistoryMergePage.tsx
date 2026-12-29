@@ -215,7 +215,9 @@ export const HistoryMergePage: React.FC = () => {
 
               {differing.length > 0 && (
                 <fieldset className="card mb-4 p-4">
-                  <legend className="text-theme-text-primary px-1 text-lg font-semibold">Choose what to keep</legend>
+                  <legend className="legend-inside text-theme-text-primary mb-3 text-lg font-semibold">
+                    Choose what to keep
+                  </legend>
                   <div className="space-y-4">
                     {differing.map((f) => (
                       <div key={f.field} role="radiogroup" aria-label={f.label}>

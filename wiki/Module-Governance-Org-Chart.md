@@ -56,6 +56,10 @@ either a `user_id` or a plain `display_name`, which is how the town attorney,
 a mutual-aid liaison or a county fire marshal appears on the chart without
 being given an account.
 
+_(2026-12-23)_ A seat holds up to 25 people added by hand. Someone added as a
+member who has since left stays on the seat, marked "(not a current member)" in
+its window, until you change it.
+
 ## Linking a seat to a position or rank
 
 A seat can name a **position** or a **rank code**. This _assists_ the seat; it

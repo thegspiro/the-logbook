@@ -71,45 +71,47 @@ CLAUDE.md pitfall #23), so a member whose only position is a committee still
 reaches the member screens; `tests/test_baseline_member_grants.py` holds the
 four to the baseline.
 
-| Position (slug)                                                           | Priority | What it manages beyond the baseline                                                                                                                                                                                               |
-| ------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **IT Manager** (`it_manager`)                                             | 100      | `*` — every permission. The System Owner position held by whoever sets up the platform                                                                                                                                            |
-| **Chief** (`fire_chief`)                                                  | 95       | Full operational and administrative authority: members, positions, organization settings, security, member evaluations, juvenile firesetter cases and most modules; not finance, medical screening or history records             |
-| **President** (`president`)                                               | 95       | Full administrative authority: members, positions, organization settings, security and most modules; not finance, member evaluations, medical screening, history records or juvenile firesetter cases                             |
-| **Deputy Chief** (`deputy_chief`)                                         | 90       | Members and position assignment, training, compliance, scheduling, inventory, apparatus, facilities, events, elections, fundraising, integrations, short links; not positions or organization settings                            |
-| **Assistant Chief** (`assistant_chief`)                                   | 85       | As Deputy Chief, without elections, fundraising, integrations or deletes on apparatus, facilities, events and locations                                                                                                           |
-| **Quartermaster** (`quartermaster`)                                       | 85       | Gear, uniforms, medical supplies, equipment checklists, storefront                                                                                                                                                                |
-| **Vice President** (`vice_president`)                                     | 80       | Members and position assignment, meetings, minutes, elections, compliance, fundraising, reports, the NFC tag grants                                                                                                               |
-| **Secretary** (`secretary`)                                               | 75       | Members (create, manage, assign positions, ID cards), meetings, minutes, elections, events, forms, documents, compliance, reports, contact visibility                                                                             |
-| **Treasurer** (`treasurer`)                                               | 75       | Finance (manage, approve, approval chains), fundraising, documents, reports                                                                                                                                                       |
-| **Captain** (`captain`)                                                   | 70       | Members, training, compliance, scheduling, equipment checklists, events, apparatus maintenance                                                                                                                                    |
-| **Board of Directors** (`board_of_directors`)                             | 70       | Leadership read access plus `reports.manage`                                                                                                                                                                                      |
-| **Assistant Secretary** (`assistant_secretary`)                           | 70       | Members (manage, ID cards, check-in), meetings, minutes, documents                                                                                                                                                                |
-| **Safety Officer** (`safety_officer`)                                     | 65       | Compliance, training, documents, forms, reports, events                                                                                                                                                                           |
-| **Training Officer** (`training_officer`)                                 | 65       | Training (including department analytics), compliance, events, locations, reports                                                                                                                                                 |
-| **Lieutenant** (`lieutenant`)                                             | 60       | Training, scheduling, equipment checklists, events, apparatus maintenance                                                                                                                                                         |
-| **Compliance Officer** (`compliance_officer`)                             | 60       | Compliance, training, documents, reports                                                                                                                                                                                          |
-| **Meeting Hall Coordinator** (`meeting_hall_coordinator`)                 | 60       | Events and locations                                                                                                                                                                                                              |
-| **EMS Supply Officer** (`ems_supply_officer`)                             | 55       | Medical supplies and equipment checklists — no gear or uniforms                                                                                                                                                                   |
-| **Community Outreach Manager** (`public_outreach`)                        | 55       | Events, locations, short links, the photo-use consent roster, CRR activities and residents' details (`crr.record`, `crr.view_contact`), assigning members to community outreach signup sheets only (`scheduling.assign_outreach`) |
-| **Youth Firesetter Interventionist** (`youth_firesetter_interventionist`) | 55       | The baseline, plus juvenile firesetter intervention cases (`youth_firesetter.manage`)                                                                                                                                             |
-| **Physicals Coordinator** (`physicals_coordinator`)                       | 55       | The baseline, plus medical screening: records, clinical detail, requirements and the Info Page (`medical_screening.view`, `.view_details`, `.manage`). The only position besides the IT Manager that opens it                     |
-| **Communications Officer / PIO** (`communications_officer`)               | 55       | Events, notification rules, suggestion boxes, short links, the photo-use consent roster                                                                                                                                           |
-| **Membership Coordinator** (`membership_coordinator`)                     | 55       | Member records (create, edit, manage, assign positions, ID cards), the applicant pipeline                                                                                                                                         |
-| **Fundraising Chair** (`fundraising_chair`)                               | 55       | Fundraising, events, reports                                                                                                                                                                                                      |
-| **Scheduling Officer** (`scheduling_officer`)                             | 55       | Scheduling and equipment checklists                                                                                                                                                                                               |
-| **Apparatus Officer** (`apparatus_officer`)                               | 50       | Apparatus records and maintenance, apparatus NFC tags, inventory including medical supplies, equipment checklists, storefront                                                                                                     |
-| **Assistant Membership Coordinator** (`assistant_membership_coordinator`) | 50       | The applicant pipeline and member ID cards, with a read-only roster                                                                                                                                                               |
-| **Historian** (`historian`)                                               | 50       | Documents, history records (edit and publish) and the photo-use consent roster                                                                                                                                                    |
-| **Facilities Manager** (`facilities_manager`)                             | 50       | Facilities, room NFC tags, inventory, storefront                                                                                                                                                                                  |
-| **Engineer / Driver Operator** (`engineer`)                               | 40       | Apparatus maintenance                                                                                                                                                                                                             |
-| **Firefighter** (`firefighter`)                                           | 15       | Baseline only                                                                                                                                                                                                                     |
-| **EMT** (`emt`)                                                           | 12       | Baseline only                                                                                                                                                                                                                     |
-| **Member** (`member`)                                                     | 10       | The baseline every member holds (below)                                                                                                                                                                                           |
-| **Community Outreach Team** (`community_outreach_team`)                   | 10       | A committee: the baseline, plus recording CRR activities (`crr.record`)                                                                                                                                                           |
-| **History Committee** (`history_committee`)                               | 10       | A committee: nothing beyond the baseline                                                                                                                                                                                          |
-| **Fundraising Committee** (`fundraising_committee`)                       | 10       | A committee: nothing beyond the baseline                                                                                                                                                                                          |
-| **Membership Committee** (`membership_committee`)                         | 10       | A committee: nothing beyond the baseline                                                                                                                                                                                          |
+| Position (slug)                                                            | Priority | What it manages beyond the baseline                                                                                                                                                                                               |
+| -------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **IT Manager** (`it_manager`)                                              | 100      | `*` — every permission. The System Owner position held by whoever sets up the platform                                                                                                                                            |
+| **Chief** (`fire_chief`)                                                   | 95       | Full operational and administrative authority: members, positions, organization settings, security, member evaluations, juvenile firesetter cases and most modules; not finance management or medical screening records           |
+| **President** (`president`)                                                | 95       | Full administrative authority: members, positions, organization settings, security and most modules; not finance, member evaluations, medical screening or juvenile firesetter cases                                              |
+| **Deputy Chief** (`deputy_chief`)                                          | 90       | Members and position assignment, training, compliance, scheduling, inventory, apparatus, facilities, events, elections, fundraising, integrations, short links; not positions or organization settings                            |
+| **Assistant Chief** (`assistant_chief`)                                    | 85       | As Deputy Chief, without elections, fundraising, integrations or deletes on apparatus, facilities, events and locations                                                                                                           |
+| **Quartermaster** (`quartermaster`)                                        | 85       | Gear, uniforms, medical supplies, equipment checklists, storefront                                                                                                                                                                |
+| **Vice President** (`vice_president`)                                      | 80       | Members and position assignment, meetings, minutes, elections, compliance, fundraising, reports, the NFC tag grants                                                                                                               |
+| **Secretary** (`secretary`)                                                | 75       | Members (create, manage, assign positions, ID cards), meetings, minutes, elections, events, forms, documents, compliance, reports, contact visibility                                                                             |
+| **Treasurer** (`treasurer`)                                                | 75       | Finance (manage, approve, approval chains), fundraising, documents, reports                                                                                                                                                       |
+| **Captain** (`captain`)                                                    | 70       | Members, training, compliance, scheduling, equipment checklists, events, apparatus maintenance                                                                                                                                    |
+| **Board of Directors** (`board_of_directors`)                              | 70       | Leadership read access plus `reports.manage`                                                                                                                                                                                      |
+| **Assistant Secretary** (`assistant_secretary`)                            | 70       | Members (manage, ID cards, check-in), meetings, minutes, documents                                                                                                                                                                |
+| **Safety Officer** (`safety_officer`)                                      | 65       | Compliance, training, documents, forms, reports, events                                                                                                                                                                           |
+| **Training Officer** (`training_officer`)                                  | 65       | Training (including department analytics), compliance, events, locations, reports                                                                                                                                                 |
+| **Lieutenant** (`lieutenant`)                                              | 60       | Training, scheduling, equipment checklists, events, apparatus maintenance                                                                                                                                                         |
+| **Compliance Officer** (`compliance_officer`)                              | 60       | Compliance, training, documents, reports                                                                                                                                                                                          |
+| **Meeting Hall Coordinator** (`meeting_hall_coordinator`)                  | 60       | Events and locations                                                                                                                                                                                                              |
+| **EMS Supply Officer** (`ems_supply_officer`)                              | 55       | Medical supplies and equipment checklists — no gear or uniforms                                                                                                                                                                   |
+| **Community Outreach Manager** (`public_outreach`)                         | 55       | Events, locations, short links, the photo-use consent roster, CRR activities and residents' details (`crr.record`, `crr.view_contact`), assigning members to community outreach signup sheets only (`scheduling.assign_outreach`) |
+| **Youth Firesetter Interventionist** (`youth_firesetter_interventionist`)  | 55       | The baseline, plus juvenile firesetter intervention cases (`youth_firesetter.manage`)                                                                                                                                             |
+| **Physicals Coordinator** (`physicals_coordinator`)                        | 55       | The baseline, plus medical screening: records, clinical detail, requirements and the Info Page (`medical_screening.view`, `.view_details`, `.manage`). The only position besides the IT Manager that opens it                     |
+| **Administrative Aide to the Chief** (`chief_administrative_aide`)         | 55       | The baseline, plus events (not apparatus event crews), CRR activities, meetings, minutes, documents, forms, member contact details, and read-only reports, compliance, apparatus and facilities                                   |
+| **Administrative Aide to the President** (`president_administrative_aide`) | 55       | As the Chief's aide, without apparatus and facilities                                                                                                                                                                             |
+| **Communications Officer / PIO** (`communications_officer`)                | 55       | Events, notification rules, suggestion boxes, short links, the photo-use consent roster                                                                                                                                           |
+| **Membership Coordinator** (`membership_coordinator`)                      | 55       | Member records (create, edit, manage, assign positions, ID cards), the applicant pipeline                                                                                                                                         |
+| **Fundraising Chair** (`fundraising_chair`)                                | 55       | Fundraising, events, reports                                                                                                                                                                                                      |
+| **Scheduling Officer** (`scheduling_officer`)                              | 55       | Scheduling and equipment checklists                                                                                                                                                                                               |
+| **Apparatus Officer** (`apparatus_officer`)                                | 50       | Apparatus records and maintenance, apparatus NFC tags, inventory including medical supplies, equipment checklists, storefront                                                                                                     |
+| **Assistant Membership Coordinator** (`assistant_membership_coordinator`)  | 50       | The applicant pipeline and member ID cards, with a read-only roster                                                                                                                                                               |
+| **Historian** (`historian`)                                                | 50       | Documents, history records (edit and publish) and the photo-use consent roster                                                                                                                                                    |
+| **Facilities Manager** (`facilities_manager`)                              | 50       | Facilities, room NFC tags, inventory, storefront                                                                                                                                                                                  |
+| **Engineer / Driver Operator** (`engineer`)                                | 40       | Apparatus maintenance                                                                                                                                                                                                             |
+| **Firefighter** (`firefighter`)                                            | 15       | Baseline only                                                                                                                                                                                                                     |
+| **EMT** (`emt`)                                                            | 12       | Baseline only                                                                                                                                                                                                                     |
+| **Member** (`member`)                                                      | 10       | The baseline every member holds (below)                                                                                                                                                                                           |
+| **Community Outreach Team** (`community_outreach_team`)                    | 10       | A committee: the baseline, plus recording CRR activities (`crr.record`)                                                                                                                                                           |
+| **History Committee** (`history_committee`)                                | 10       | A committee: nothing beyond the baseline                                                                                                                                                                                          |
+| **Fundraising Committee** (`fundraising_committee`)                        | 10       | A committee: nothing beyond the baseline                                                                                                                                                                                          |
+| **Membership Committee** (`membership_committee`)                          | 10       | A committee: nothing beyond the baseline                                                                                                                                                                                          |
 
 The **baseline** (the Member position) is read access to the member directory,
 organization, training, scheduling, inventory, storefront, meetings, elections,
@@ -150,9 +152,23 @@ the database through the seeded positions, so **changing a seeded grant needs a
 migration, not just a registry edit**: see
 [docs/rules/migrations.md](https://github.com/thegspiro/the-logbook/blob/main/docs/rules/migrations.md#a-seeded-rank-grant-reaches-the-database-through-a-position).
 
+**A rank also counts as holding its mirror position** _(2026-12-23)_.
+`app/utils/held_positions.py` is the one answer to "which positions does this
+member hold", rank included. Leave, waiver and exception decisions, officer
+notices, letters, the officer list, the organization chart, budget ownership,
+message audiences and gear rules all use it. It grants no new access, because
+the mirror carries the rank's own permissions. A department's own position that
+happens to share the name does not count.
+
+**A rank can be retired** _(2026-12-23)_ under **Members Administration →
+Settings → Operational Ranks**. Nobody new can be given it; members who hold it
+keep it and its permissions. A rank cannot be deleted while a member, an org
+chart seat, a training requirement, an inventory plan or an Hours Board list
+names it.
+
 ## Permission catalogue
 
-The registry (`ALL_PERMISSIONS`) holds 141 permissions. The categories are the
+The registry (`ALL_PERMISSIONS`) holds 142 permissions. The categories are the
 groups the Role Management screen shows.
 
 | Category                                   | Permission                           | Description                                                                                  |
@@ -254,6 +270,7 @@ groups the Role Management screen shows.
 | Administration and system                  | `admin.access`                       | Full administrative access                                                                   |
 |                                            | `system.run_tasks`                   | Trigger platform-wide background tasks                                                       |
 |                                            | `system.manage_link_domain`          | Change the address links in outgoing email use                                               |
+|                                            | `system.manage_mail_server`          | Change the mail server or account that sends the department's email                          |
 | Minutes                                    | `minutes.view`                       | View meeting minutes                                                                         |
 |                                            | `minutes.manage`                     | Create, edit, and manage meeting minutes                                                     |
 | Documents                                  | `documents.view`                     | View documents                                                                               |
@@ -323,7 +340,9 @@ groups the Role Management screen shows.
 - **`integrations.mcp_keys`** (issuing and revoking the Claude MCP service key),
   **`integrations.historical_import`** (Integrations > Historical Data Import,
   which writes years of every member's hours in one pass) and
-  **`system.manage_link_domain`** (the address emailed links use) are held by
+  **`system.manage_link_domain`** (the address emailed links use) and
+  **`system.manage_mail_server`** (which server or account sends email, since
+  2026-12-27) are held by
   no default position; only the IT Manager's `*` matches them.
 - **The Integrations screen follows the integrations grants, not
   `settings.manage`.** `/integrations` opens for `integrations.manage` or
@@ -338,9 +357,16 @@ groups the Role Management screen shows.
   other records inside a facility. The **Add Member** page (`/members/add`)
   needs only `users.create`, the grant `POST /users` checks, so a delegated
   creator reaches the form without the Members Administration hub
-  (`members.manage`). The dashboard's **Dues**, **Cash flow** and **Budget
+  (`members.manage`). The dashboard's **Dues** and **Budget
   threshold** cards link to Finance only for `finance.view` holders; with
   `finance.manage` alone they show their figures without a link.
+- **A position's permissions decide what is on its holder's dashboard**
+  _(2026-12-26)_. **Your work** on the **My Department** tab lists what is waiting in
+  each area the member's rank and positions manage, with the module switched on.
+  Anyone whose positions carry department work has that tab.
+  The section grants nothing: a member still needs the permission the linked
+  page asks for. Low stock and expiring items also need `inventory.view`, which
+  `inventory.manage` does not include.
 - **Grant expenditures are a finance write.** Recording, editing or deleting a
   hand-entered grant expenditure, and setting a grant budget line's posting
   accounts, need `finance.manage`; `fundraising.manage` does not cover them.
@@ -404,16 +430,16 @@ position carrying permissions the person saving does not hold (the grant
 ceiling); positions the member already held are not re-checked. The baseline
 Member position can be removed only from an archived member.
 
-> **Open (ORU2-34).** The ceiling applies to giving a position, not to taking
-> one apart. `DELETE /roles/{id}` checks no ceiling, so a holder of
-> `positions.delete` can delete a custom position carrying permissions they
-> lack, removing it from every holder; removing a position from a member
-> (`DELETE /users/{id}/roles/{role_id}`, `PUT /users/{id}/roles`) checks none
-> either; and `PUT /roles/{id}` checks it only when the permission list
-> changes, so a more privileged custom position can be renamed or re-kinded.
-> The last-administrator guard still holds. Grant `positions.delete` only to
-> people trusted with every custom position. See "ORU2-34" in
-> `docs/KNOWN_LIMITATIONS.md`.
+The same ceiling applies to taking a position apart _(2026-12-22, ORU2-34)_:
+deleting a custom position, renaming it, or removing it from a member is
+refused when it carries permissions the person doing it does not hold.
+
+**A former member who comes back is the exception** _(2026-12-23)_. Reactivating
+an archived member, or returning a dropped or retired one to service, is
+allowed even when their old rank and positions reach beyond the officer's own
+permissions. The rank and every position but **Member** are removed as they
+return, and the audit log records it as `member_access_removed_on_return`.
+Undoing a drop keeps the ceiling and is refused.
 
 ### Editing positions
 

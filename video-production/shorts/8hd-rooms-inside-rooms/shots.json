@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HD",
+  "title": "Nesting Rooms Inside Rooms",
+  "callout": "Facility → Rooms → Located Inside",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A storage space inside an office is still a room of its own. Open the station's page and tap Rooms.",
+      "caption": "Facility → Rooms"
+    },
+    {
+      "id": "tree",
+      "say": "The rooms are a tree. A sub-room sits indented under the room that holds it, and that room says how many it has.",
+      "caption": "Sub-rooms indented, with a count"
+    },
+    {
+      "id": "add",
+      "say": "On the volunteer office, tap the plus button: Add a room inside this one.",
+      "caption": "+ Add a room inside this one"
+    },
+    {
+      "id": "form",
+      "say": "Located Inside is already set to the volunteer office. On any room's form, you can choose it yourself. Name the room, and tap Save Room.",
+      "caption": "Located Inside → Save Room"
+    },
+    {
+      "id": "saved",
+      "say": "The new room now sits under the volunteer office.",
+      "caption": "Volunteer Office · 1 sub-room"
+    },
+    {
+      "id": "event",
+      "say": "Its event location takes the whole path as its name: Quartermaster's Storage, Volunteer Office, Station 1.",
+      "caption": "Storage — Office — Station 1"
+    },
+    {
+      "id": "why",
+      "say": "So when you pick it for an event, nobody mixes it up with another storage room.",
+      "caption": "One clear name, wherever it's listed"
+    }
+  ]
+}

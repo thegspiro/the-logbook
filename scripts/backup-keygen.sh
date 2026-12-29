@@ -23,6 +23,10 @@
 #
 # If both are lost, every encrypted backup is unrecoverable. That is the point.
 #
+# Once the keys are in place it runs a backup in the running backup service, so
+# the first encrypted archive exists now and the application's "Backups are not
+# encrypted" notice clears. The keys are kept whether or not that backup works.
+#
 # Options:
 #   --keys-dir DIR            where to write the keys (default: BACKUP_KEYS_DIR,
 #                             else ./backup-keys beside this script's parent)
@@ -33,8 +37,10 @@
 #   --private-key-out FILE    write the generated private key here instead of
 #                             printing it. Must be outside the keys directory.
 #   --force                   replace existing keys. Backups made with the old
-#                             keys stay readable only with the old keys.
+#                             keys stay readable only with the old keys, which
+#                             are kept beside the new ones as *.old.<date>.
 #   --yes                     skip the "have you saved it" confirmation
+#   --no-backup               do not run a backup once the keys are in place
 # ============================================
 
 set -euo pipefail
@@ -47,6 +53,7 @@ DRILL_ONLY=false
 PRIVATE_KEY_OUT=""
 FORCE=false
 ASSUME_YES=false
+RUN_BACKUP=true
 
 die() {
     echo "✗ $*" >&2
@@ -61,7 +68,8 @@ while [[ $# -gt 0 ]]; do
         --private-key-out) PRIVATE_KEY_OUT="${2:?--private-key-out needs a file}"; shift 2 ;;
         --force) FORCE=true; shift ;;
         --yes) ASSUME_YES=true; shift ;;
-        -h|--help) sed -n '2,41p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --no-backup) RUN_BACKUP=false; shift ;;
+        -h|--help) sed -n '2,/^set -euo/{/^#/p;}' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) die "Unknown option: $1" ;;
     esac
 done
@@ -69,11 +77,25 @@ done
 command -v openssl >/dev/null 2>&1 || die "openssl is required"
 [[ "$DRILL_ONLY" == "true" && -n "$IMPORT_CERT" ]] && die "--drill-key-only and --import-certificate are exclusive"
 
-DRILL_FILE="$KEYS_DIR/backup-drill.key"
-CERT_FILE="$KEYS_DIR/backup-recipient.pem"
+# Docker creates a missing bind-mount folder as root, so starting the stack
+# before running this leaves a keys folder the login user cannot change. Checked
+# before the search for existing keys, which an unreadable folder would hide.
+# The chown is not recursive on purpose: the folder is all this script needs.
+if [[ -d "$KEYS_DIR" && ! -O "$KEYS_DIR" && "$(id -u)" != "0" ]]; then
+    keys_owner_fix="sudo chown $(id -u):$(id -g) $(printf '%q' "$KEYS_DIR")"
+    die "$KEYS_DIR belongs to another user, so the keys cannot be written there.
+  This happens when Docker is started before the keys exist: it creates the folder as root.
+  Nothing was changed. Take ownership of the folder, then run this script again:
+
+    $keys_owner_fix
+"
+fi
+
+LIVE_DRILL_FILE="$KEYS_DIR/backup-drill.key"
+LIVE_CERT_FILE="$KEYS_DIR/backup-recipient.pem"
 
 if [[ "$FORCE" != "true" ]]; then
-    for existing in "$DRILL_FILE" "$CERT_FILE"; do
+    for existing in "$LIVE_DRILL_FILE" "$LIVE_CERT_FILE"; do
         [[ -e "$existing" ]] && die "$existing already exists. Replacing keys makes backups made with them unreadable without them; pass --force if you mean it."
     done
 fi
@@ -100,31 +122,34 @@ umask 077
 mkdir -p "$KEYS_DIR"
 chmod 700 "$KEYS_DIR"
 
+# The new keys are made apart from the ones in use and moved into place at the
+# end, so a replacement that is not confirmed leaves the current keys alone.
+staging="$(mktemp -d "$KEYS_DIR/.new.XXXXXX")"
+trap 'rm -rf "$staging"' EXIT
+DRILL_FILE="$staging/backup-drill.key"
+CERT_FILE="$staging/backup-recipient.pem"
+
 NEW_PRIVATE_KEY=""
 openssl rand -hex 32 > "$DRILL_FILE"
 chmod 600 "$DRILL_FILE"
 
-if [[ "$DRILL_ONLY" == "true" ]]; then
-    rm -f "$CERT_FILE"
-elif [[ -n "$IMPORT_CERT" ]]; then
+if [[ -n "$IMPORT_CERT" ]]; then
     cp "$IMPORT_CERT" "$CERT_FILE"
     chmod 644 "$CERT_FILE"
-else
-    scratch="$(mktemp -d)"
-    trap 'rm -rf "$scratch"' EXIT
+elif [[ "$DRILL_ONLY" != "true" ]]; then
     openssl req -x509 -newkey rsa:4096 -nodes -sha256 -days 3650 \
-        -keyout "$scratch/private.pem" -out "$CERT_FILE" \
+        -keyout "$staging/private.pem" -out "$CERT_FILE" \
         -subj "/CN=The Logbook backup recipient" 2>/dev/null
     chmod 644 "$CERT_FILE"
-    NEW_PRIVATE_KEY="$(cat "$scratch/private.pem")"
+    NEW_PRIVATE_KEY="$(cat "$staging/private.pem")"
 fi
 
 fingerprint() { openssl dgst -sha256 -r "$1" | cut -c1-16; }
 
 echo
-echo "✓ Drill key written to $DRILL_FILE (fingerprint $(fingerprint "$DRILL_FILE"))"
+echo "✓ Drill key made for $LIVE_DRILL_FILE (fingerprint $(fingerprint "$DRILL_FILE"))"
 if [[ "$DRILL_ONLY" != "true" ]]; then
-    echo "✓ Certificate written to $CERT_FILE (SHA-256 $(openssl x509 -in "$CERT_FILE" -noout -fingerprint -sha256 | cut -d= -f2))"
+    echo "✓ Certificate made for $LIVE_CERT_FILE (SHA-256 $(openssl x509 -in "$CERT_FILE" -noout -fingerprint -sha256 | cut -d= -f2))"
 fi
 
 if [[ -n "$NEW_PRIVATE_KEY" ]]; then
@@ -142,7 +167,8 @@ if [[ -n "$NEW_PRIVATE_KEY" ]]; then
 fi
 
 echo
-echo "Also store a copy of $DRILL_FILE somewhere other than this server."
+echo "Also store a copy of the drill key somewhere other than this server."
+[[ "$ASSUME_YES" == "true" ]] || echo "Drill key: $(cat "$DRILL_FILE")"
 echo "Keep ENCRYPTION_KEY and ENCRYPTION_SALT stored separately too: a restored"
 echo "database cannot decrypt its encrypted fields without them."
 
@@ -150,10 +176,52 @@ if [[ "$ASSUME_YES" != "true" ]]; then
     echo
     read -r -p "Type SAVED once the private key and drill key are stored safely: " answer
     if [[ "$answer" != "SAVED" ]]; then
-        rm -f "$DRILL_FILE" "$CERT_FILE"
         [[ -n "$PRIVATE_KEY_OUT" ]] && rm -f "$PRIVATE_KEY_OUT"
-        die "Not confirmed: the new keys were removed. Run this again when you are ready."
+        die "Not confirmed: the new keys were removed and nothing else changed. Run this again when you are ready."
     fi
 fi
 
-echo "✓ Done. Backups from the next run on are encrypted; plaintext archives already on disk are encrypted then."
+stamp="$(date +%Y%m%d_%H%M%S)"
+for existing in "$LIVE_DRILL_FILE" "$LIVE_CERT_FILE"; do
+    [[ -e "$existing" ]] || continue
+    mv "$existing" "$existing.old.$stamp"
+    echo "✓ Kept the previous key as $existing.old.$stamp, for backups made with it"
+done
+mv "$DRILL_FILE" "$LIVE_DRILL_FILE"
+[[ "$DRILL_ONLY" == "true" ]] || mv "$CERT_FILE" "$LIVE_CERT_FILE"
+
+echo "✓ Keys are in place. Backups from the next run on are encrypted; plaintext archives already on disk are encrypted then."
+
+# Prints the id of the running backup service that reads the key just made.
+# Several installs can share a host, and a service started without the keys
+# folder would write another plaintext archive, so the key itself is compared.
+find_backup_service() {
+    local id
+    for id in $(docker ps -q --filter label=com.docker.compose.service=backup 2>/dev/null); do
+        if docker exec "$id" cat /keys/backup-drill.key 2>/dev/null | cmp -s - "$LIVE_DRILL_FILE"; then
+            printf '%s' "$id"
+            return 0
+        fi
+    done
+    return 1
+}
+
+if [[ "$RUN_BACKUP" == "true" ]]; then
+    echo
+    if ! command -v docker >/dev/null 2>&1; then
+        echo "No backup was run: docker is not available here. The next scheduled backup will be encrypted."
+    elif ! service="$(find_backup_service)"; then
+        echo "No backup was run: no running backup service can read the new keys in $KEYS_DIR."
+        echo "If you use the backup service, restart it and run a backup:"
+        echo "  docker compose up -d --force-recreate backup"
+        echo "  docker compose exec -e RUN_ONCE=1 backup bash /scripts/backup-sidecar.sh"
+    else
+        echo "Running an encrypted backup now. This can take several minutes; the keys are already saved."
+        if docker exec -e RUN_ONCE=1 "$service" bash /scripts/backup-sidecar.sh; then
+            echo "✓ Encrypted backup finished. Reload The Logbook and the \"Backups are not encrypted\" notice is gone."
+        else
+            echo "✗ The keys are in place, but this backup failed. Fix the error above, then run:" >&2
+            echo "  docker compose exec -e RUN_ONCE=1 backup bash /scripts/backup-sidecar.sh" >&2
+        fi
+    fi
+fi

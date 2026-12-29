@@ -1,0 +1,46 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 6",
+  "series": "The Communications Guide",
+  "chapter": "Episode 6",
+  "title": "Switch Off a Notification for Everybody",
+  "callout": "No rules? Everything uses its normal settings.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "What a rule is",
+      "say": "This page looks like you need to set something up before anything gets sent. You don't. It's the opposite."
+    },
+    {
+      "id": "what",
+      "say": "Your automatic notifications already go out with their normal settings. A rule is an off switch. You make one when your department wants to stop a certain kind of notice for everybody."
+    },
+    {
+      "id": "make",
+      "section": "Make one",
+      "say": "Say your quartermaster tells people in person when their gear request is approved, and doesn't want a notice going out as well. Open Notifications, then Notification Rules, and choose Add Rule. Name it, and pick the trigger. It tells you exactly what that one controls."
+    },
+    {
+      "id": "off",
+      "say": "Create it. Then switch it off. That's it. It stops for the whole department, until somebody switches it back on."
+    },
+    {
+      "id": "before",
+      "section": "Before you do",
+      "say": "The list is short on purpose. Those are the only ones a rule can stop. And think hard before you turn off event reminders or expiring certifications. One noisy week isn't worth a lapsed EMT card."
+    },
+    {
+      "id": "one",
+      "say": "If it's just one member who's tired of it, you don't need a rule. They can turn off their own email."
+    }
+  ]
+}

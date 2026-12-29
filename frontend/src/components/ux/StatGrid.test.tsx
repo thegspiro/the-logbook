@@ -35,6 +35,18 @@ describe('StatGrid', () => {
     for (const c of absent) expect(classes.filter((k) => k.endsWith(c))).toEqual([]);
   });
 
+  // "$195,500.00" ran out of its half of a 320px phone.
+  it('keeps dollar amounts one to a row until a pair fits', () => {
+    render(
+      <StatGrid columns={4} money>
+        <div>a</div>
+      </StatGrid>
+    );
+    const classes = columnClasses();
+    expect(classes).toContain('@[22rem]:grid-cols-2');
+    expect(classes).not.toContain('@[17rem]:grid-cols-2');
+  });
+
   it('keeps a landmark label and the caller’s spacing on the outer element', () => {
     render(
       <StatGrid columns={5} gap={4} className="mb-8" role="region" aria-label="Forms statistics">

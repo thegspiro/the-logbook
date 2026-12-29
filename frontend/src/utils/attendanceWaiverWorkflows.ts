@@ -57,6 +57,8 @@ export interface AttendanceWaiverWorkflow {
   fallbackDeciders: string;
   /** The decided-notice email template, by the name Communications lists it under. */
   decidedTemplateName: string;
+  /** The office that may approve its own request here; the server enforces it (`WorkflowSpec.self_excusing_slugs`). */
+  selfExcusingOffice: 'Chief' | 'President';
   /** The permission that saves the policy, names the alternate and is the routing's last step. */
   managePermission: string;
 }
@@ -80,6 +82,7 @@ export const TRAINING_WAIVER_WORKFLOW: AttendanceWaiverWorkflow = {
   memberListPath: '/training/my-training',
   fallbackDeciders: 'the Chief, and failing a Chief the training managers',
   decidedTemplateName: 'Training Waiver Decided',
+  selfExcusingOffice: 'Chief',
   managePermission: 'training.manage',
 };
 
@@ -100,10 +103,20 @@ export const MEETING_WAIVER_WORKFLOW: AttendanceWaiverWorkflow = {
   memberListPath: null,
   fallbackDeciders: 'the Secretary, and failing a Secretary the members who manage meetings',
   decidedTemplateName: 'Meeting Waiver Decided',
+  selfExcusingOffice: 'President',
   managePermission: 'meetings.manage',
 };
 
-/** The meeting workflow's policy screen, under the attendance dashboard. */
+/**
+ * The meeting workflow's policy screen: a page of Events settings, for an
+ * officer who manages events.
+ */
+export const EVENTS_MEETING_WAIVER_SETTINGS_PATH = '/events/admin?tab=settings&section=attendance&page=meeting_waivers';
+
+/**
+ * Where to link for the policy screen. It forwards to the Events settings page,
+ * or draws the screen itself for an officer who cannot open Events settings.
+ */
 export const MEETING_WAIVER_SETTINGS_PATH = '/minutes/attendance/waiver-settings';
 
 /** The meeting workflow's report, beside its settings (meetings.manage). */

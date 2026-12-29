@@ -27,6 +27,7 @@ vi.mock('@/services/api', () => ({
 }));
 vi.mock('react-hot-toast', () => ({ default: { error: vi.fn(), success: vi.fn() } }));
 
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import GrantApplicationFormPage from './GrantApplicationFormPage';
 
 const members = [
@@ -57,11 +58,13 @@ const stored = {
 function renderAt(path: string) {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/grants/applications/new" element={<GrantApplicationFormPage />} />
-        <Route path="/grants/applications/:id/edit" element={<GrantApplicationFormPage />} />
-        <Route path="/grants/applications/:id" element={<div>detail</div>} />
-      </Routes>
+      <ConfirmProvider>
+        <Routes>
+          <Route path="/grants/applications/new" element={<GrantApplicationFormPage />} />
+          <Route path="/grants/applications/:id/edit" element={<GrantApplicationFormPage />} />
+          <Route path="/grants/applications/:id" element={<div>detail</div>} />
+        </Routes>
+      </ConfirmProvider>
     </MemoryRouter>
   );
 }

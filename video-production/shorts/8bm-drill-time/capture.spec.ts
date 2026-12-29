@@ -131,7 +131,7 @@ test('capture 8bm-drill-time', async ({ page }) => {
       await tap(page, future);
       await page.waitForTimeout(700);
       await tap(page, seen(page.getByRole('button', { name: 'Save Changes' })));
-      await seen(page.getByText('Updated 7 event(s) in the series')).waitFor();
+      await seen(page.getByText('Updated 7 events in the series')).waitFor();
       if (update?.start_datetime !== '2027-03-18T00:30:00.000Z' && update?.start_datetime !== '2027-03-18T00:30:00Z')
         throw new Error(`update-future sent ${JSON.stringify(update)}`);
     });

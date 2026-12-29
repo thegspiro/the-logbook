@@ -133,4 +133,14 @@ describe('SessionWaiverSettingsPanel — the Chief and President alternate', () 
 
     expect(mockSavePolicy).toHaveBeenCalledWith(expect.objectContaining({ chief_alternate_user_id: 'u-ann' }));
   });
+
+  it('says the Chief may approve their own training request, and who a vacancy stops', async () => {
+    renderWithRouter(<SessionWaiverSettingsPanel />);
+    expect(
+      await screen.findByText(/The Chief can also approve their own request to be excused from a training session/)
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText(/the President cannot file a request while the office of Chief is vacant/)
+    ).toBeInTheDocument();
+  });
 });

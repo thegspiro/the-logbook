@@ -41,6 +41,7 @@ vi.mock('../services/api', () => ({
   },
 }));
 
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import DonationFormPage from './DonationFormPage';
 import DonationsPage from './DonationsPage';
 
@@ -55,10 +56,12 @@ const campaign = { id: 'camp-1', name: 'New Engine Fund' };
 const renderAt = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/grants/donations" element={<DonationsPage />} />
-        <Route path="/grants/donations/new" element={<DonationFormPage />} />
-      </Routes>
+      <ConfirmProvider>
+        <Routes>
+          <Route path="/grants/donations" element={<DonationsPage />} />
+          <Route path="/grants/donations/new" element={<DonationFormPage />} />
+        </Routes>
+      </ConfirmProvider>
     </MemoryRouter>
   );
 
@@ -256,7 +259,7 @@ describe('paying toward a pledge', () => {
     await user.selectOptions(screen.getByLabelText(/^donor \(optional\)/i), 'donor-1');
 
     const picker = await screen.findByLabelText(/pays toward a pledge/i);
-    expect(listPledges).toHaveBeenCalledWith({ donorId: 'donor-1', limit: 1000 });
+    expect(listPledges).toHaveBeenCalledWith({ donorId: 'donor-1' });
     const offered = Array.from((picker as HTMLSelectElement).options).map((o) => o.value);
     expect(offered).toEqual(['', 'p-open', 'p-late']);
 

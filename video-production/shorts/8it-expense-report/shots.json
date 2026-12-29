@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IT",
+  "title": "Creating an Expense Report",
+  "callout": "Finance → Expense Reports → New Expense Report",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Paid for something yourself on department business? In Expense Reports, tap New Expense Report.",
+      "caption": "Expense Reports → New Expense Report"
+    },
+    {
+      "id": "title",
+      "say": "Give it a title. The fiscal year is already set to the active one.",
+      "caption": "Title and fiscal year"
+    },
+    {
+      "id": "mileage",
+      "say": "Tap Add Item and pick Mileage. Add a trip with its date, the miles, where you drove, and why.",
+      "caption": "Mileage → Add a trip"
+    },
+    {
+      "id": "rate",
+      "say": "The amount is the miles at the department's rate, and a line with trips needs no receipt.",
+      "caption": "Priced at the department's rate"
+    },
+    {
+      "id": "meal",
+      "say": "Add lunch as a second item, with its amount, the date, and Meals as the type.",
+      "caption": "Meals: amount, date and type"
+    },
+    {
+      "id": "save",
+      "say": "Then tap the Save draft button. The report opens as a Draft, with its number.",
+      "caption": "Saved as a Draft"
+    },
+    {
+      "id": "receipt",
+      "say": "The lunch still needs its receipt. Tap Attach receipt and pick the photo.",
+      "caption": "Attach receipt"
+    },
+    {
+      "id": "submit",
+      "say": "Now tap the Submit for Approval button. The report waits on the Treasurer.",
+      "caption": "Submit for Approval → Pending Approval"
+    }
+  ]
+}

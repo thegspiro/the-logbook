@@ -5,7 +5,7 @@
 
 The Membership part of The Logbook holds your department's member list and
 each member's profile. It also covers applicants, member status, leave,
-waivers, membership tiers and ID cards — everything from the day someone
+waivers, membership tiers and ID cards, everything from the day someone
 applies to the day they retire.
 
 ## Lesson at a Glance
@@ -132,10 +132,17 @@ members together. Archived members are not in it.
 **Your filters stay put for the day.** The status, class, membership-status and
 Time in seat filters, the sort order and the page size are kept when you leave
 the Members page and come back, until midnight in your department's time zone.
-The next day the list opens on its usual filters again. The search box is not
-kept, because it can hold a member's name. The choices are kept in this
-browser, for you alone: on a shared station computer, the next member to sign
-in gets their own choices, not yours.
+The next day the list opens on its usual filters again.
+
+**So does your place in the list.** Open a member, make your change, and when you
+come back the list opens on the same page, scrolled to the same rows. Changing a
+filter or the sort order starts again at page 1, and midnight clears your place
+along with the filters. The page buttons and **Per page** are above the list as
+well as below it, and choosing a page shows it from its first row.
+
+The search box is not kept, because it can hold a member's name. Everything else
+is kept in this browser, for you alone: on a shared station computer, the next
+member to sign in gets their own choices and place, not yours.
 
 A link that opens the list on a status, such as the dashboard's Active members
 tile, opens on that status with no class, membership-status or Time in seat
@@ -250,7 +257,7 @@ details follow the department setting. Your home address and personal email
 stay hidden from other members. Officers who manage members can always see
 every field.
 
-![My Account → Privacy as an ordinary member: the five contact fields, each with its value and a switch — personal email and phone off, work email, mobile and mailing address on — and on work email and mobile, which the department's own setting has off for everyone, the note "Shared once the department allows it"](./images/01-41-profile-visibility.png)
+![My Account → Privacy as an ordinary member: the five contact fields, each with its value and a switch, with personal email and phone off, work email, mobile and mailing address on, and on work email and mobile, which the department's own setting has off for everyone, the note "Shared once the department allows it"](./images/01-41-profile-visibility.png)
 
 ### Scan Member ID
 
@@ -403,7 +410,7 @@ cards at once; before, a larger selection was refused. They are sent in groups
 of 200, and if one group fails, the cards already changed stay changed.
 
 When a member moves to a status whose taps are already refused (inactive,
-suspended, dropped or archived — not retired or on leave, whose cards keep
+suspended, dropped or archived; not retired or on leave, whose cards keep
 working), their active cards are suspended automatically and marked
 as suspended by the system. If the member returns, only those cards come back;
 a card an officer suspended or reported lost stays that way.
@@ -520,7 +527,7 @@ Training off saw an empty Training card on each one.
 | **Contact Information**  | Email, personal email, phone, mobile                                                                                                                                               | Depends on the department setting and the member's own choices (see below)                |
 | **Address**              | Home address                                                                                                                                                                       | Where visible                                                                             |
 | **Emergency Contacts**   | The member's emergency contacts                                                                                                                                                    | **Only the member and officers who can manage members.** No setting can show it to others |
-| **Membership**           | Rank, member class and membership status, station, platoon and "Member since"                                                                                                      | Everyone; officers also see the status here                                               |
+| **Membership**           | Rank, **Member type** (class and membership status on one line), station, platoon and "Member since"                                                                               | Everyone; officers also see the status here                                               |
 | **Service History**      | Credited and earlier length of service, stint by stint                                                                                                                             | The member, and officers who can manage members                                           |
 | **Reports To**           | Who the member reports to now, and who they reported to before                                                                                                                     | The member, and officers who can manage members                                           |
 | **Qualifications**       | What the member is certified to do (EMT, Paramedic, Driver / Operator, Firefighter I/II)                                                                                           | Officers who can manage members or training                                               |
@@ -553,9 +560,13 @@ sees their own; officers who can see scheduling reports (by default the
 chiefs, captains, lieutenants, the President and the Scheduling Officer) see
 anyone's. The member adds their own outside shifts on **My Hours**, not here.
 
-**Membership status and Member since** _(2026-11-04)_. The membership status
-reads in your department's own tier names ("Senior Member"), for every member
-who opens the profile. **Member since** is the date the member's
+**Member type and Member since** _(2026-11-04, one line since 2026-12-26)_. The
+Membership card gives a member's class and membership status on one line, such
+as "Operational · Life member". The status reads in your department's own tier
+names ("Senior Member"), for every member who opens the profile. When a tier or
+a position is named after the class ("Administrative Member"), the profile says
+it once and leaves the repeat out. A member with no rank, which every
+administrative member is, has no Rank line. **Member since** is the date the member's
 [credited service](#auto-advancement) runs from, not their hire date: the hire
 date for a member who never left, and later for one who returned after a
 break. The ID card's **Member Since** year uses the same date.
@@ -607,18 +618,18 @@ today, counting only current (Active or Probationary) members:
 
 - An opening sentence: "As of (date): _N_ members report to someone, in
   _M_ lines."
-- **Reporting lines** — each line starts at a member with nobody above them
+- **Reporting lines**: each line starts at a member with nobody above them
   and at least one report, with their direct reports beneath them ("_n_
   direct reports · _m_ in all"). The arrow beside a name folds its branch away.
   Each member shows their rank, station and the date they started reporting
   to that supervisor.
-- **Reporting to someone who is no longer a current member** — members whose
+- **Reporting to someone who is no longer a current member**: members whose
   **Reports To** still names someone who left, retired, is on leave or is
   suspended. They have no supervisor today, so they also appear below as the
   top of a line or outside every line. Choose a new supervisor on each profile.
-- **Supervision loop** — members who report to each other, recorded before
+- **Supervision loop**: members who report to each other, recorded before
   loops were refused. Change or end one of their assignments.
-- **Not in a reporting line** — current members with no supervisor and nobody
+- **Not in a reporting line**: current members with no supervisor and nobody
   reporting to them.
 
 Every name links to the member's profile. The page changes nothing: a line is
@@ -677,15 +688,15 @@ in either case.
 
 **The photo uploads as soon as you choose it.** There is no preview, no crop
 tool and no Save button. Crop the picture first if it needs cropping. The
-Logbook shrinks large photos to fit 512 × 512 pixels.
+Logbook shrinks large photos to fit 400 × 400 pixels, and a very detailed one
+a little further.
 
 To take a photo away, select the small **×** (**Remove photo**) on the corner
 of the picture.
 
-> **Check it yourself (ORU2-36, open).** "Anyone's" includes members more
-> senior than the officer: an officer who can manage members can replace or
-> remove the Chief's or an administrator's photo, though other edits to such a
-> member are refused.
+> **"Anyone's" has one limit** _(2026-12-22)_. As with other edits, an officer
+> cannot replace or remove the photo of a member whose permissions go beyond
+> their own, such as the Chief or an administrator.
 
 ### Member Self-Edit
 
@@ -730,6 +741,8 @@ editor on the page.
 - A contact can be saved without an email.
 - If a contact is missing a name, relationship or phone, The Logbook points
   this out before you save.
+- One contact is the primary one. Ticking the primary box on another contact clears
+  it from the first _(2026-12-23)_.
 
 ### Preferred Names
 
@@ -747,7 +760,7 @@ they would not recognise.
 - Every change is written to the audit log with the old and new value.
 
 **Where the preferred name shows.** It replaces the first name wherever The
-Logbook is simply referring to someone:
+Logbook is only referring to someone:
 
 - shifts and scheduling;
 - events and check-in;
@@ -847,6 +860,11 @@ has the access the matching position would give. The same names still appear
 under **Organization Settings > Role Management**, marked **Mirrors a rank**,
 because that is where the access a rank carries is edited.
 
+You can only give a rank or a position whose access you have yourself. The
+others are listed but greyed out, marked "grants access you do not have". The
+same goes for a member's **Rank** on their edit page, except for the rank they
+already hold. A CSV row naming such a rank is reported before the import.
+
 **Rank** is greyed out for an Administrative member, with the note
 "Administrative members do not hold an operational rank."
 
@@ -935,7 +953,7 @@ There are four formats:
 
 **To switch it on:** open **Settings → Organization → Department Email**.
 Switch on **Create department email addresses**, enter your domain
-(`firedept.org` — no `@`, no `https://`), pick a format, and select **Save**.
+(`firedept.org`: no `@`, no `https://`), pick a format, and select **Save**.
 The screen shows the address Jane Doe would get. It will not save the switch
 on without a domain. It is off by default. The setting applies to the next
 conversion; existing members' email addresses are not changed.
@@ -1028,7 +1046,7 @@ The number appears on the member's **Admin Edit** page, under Department
 Information, next to Rank and Station. It also shows on their profile, as
 `#021` under their name.
 
-![The Department Information block on the admin member edit page — the auto-generated Membership Number alongside Rank and Station, then Platoon, Hire Date, Member Class and Membership Status, all editable](./images/01-36-membership-number-field.png)
+![The Department Information block on the admin member edit page, the auto-generated Membership Number alongside Rank and Station, then Platoon, Hire Date, Member Class and Membership Status, all editable](./images/01-36-membership-number-field.png)
 
 The number is an ordinary box that officers can change. Two rules protect it:
 
@@ -1077,16 +1095,18 @@ file.
 
 1. Go to **Administration > Members > Members Administration** (the **Member
    Management** tab) and open the **Import Members** tab.
-2. Select **Download CSV Template** to see the columns.
-3. Fill in your member data. **Delete the example row** (see below).
+2. Select **Download CSV Template**. Its ten example rows show different kinds
+   of members, using your department's own ranks, roles, stations and tiers.
+   Open **What each column accepts** on the page for every value you can use.
+3. Fill in your member data. **Delete the example rows** (see below).
 4. Upload the finished file. Every row is checked straight away.
 5. Read the review: how many rows will import, which will not, and why.
 6. Decide whether to **send welcome emails**. This is off unless you turn it
    on.
 7. Start the import and watch the counter. You can select **Stop importing**
    part-way.
-8. If any rows were rejected, select **Download Error Report**, fix the rows
-   and upload the file again.
+8. If any rows were rejected, correct them on the page (see below), or select
+   **Download Error Report**, fix the rows and upload the file again.
 
 **One file at a time** _(2026-12-01)_. While a file is being checked or
 imported, the upload area does not take another file and **Remove file** is
@@ -1106,11 +1126,14 @@ on screen.
 | `middleName`                                                                     |                                                                                                                                                                    |
 | `membershipNumber`                                                               | Must be unique. Leave blank to have one given when automatic numbering is on. The page's instructions name the next number, or say numbering is off _(2026-11-13)_ |
 | `username`                                                                       | Sign-in name. If blank, it is the part of the email before `@`                                                                                                     |
-| `dateOfBirth`, `joinDate`                                                        | Write dates as `YYYY-MM-DD` or `MM/DD/YYYY`                                                                                                                        |
+| `dateOfBirth`, `joinDate`                                                        | Write dates as `YYYY-MM-DD` or `MM/DD/YYYY`. A two-digit year is never read as a future birth date: `65` is 1965                                                   |
 | `street`, `city`, `state`, `zipCode`                                             | Put double quotes around any value that has a comma in it                                                                                                          |
-| `primaryPhone`, `secondaryPhone`                                                 |                                                                                                                                                                    |
+| `primaryPhone`, `secondaryPhone`                                                 | 7 to 15 digits. Spaces, dashes, dots and parentheses are fine, and so is an extension: `555-222-0106 ext 4`                                                        |
 | `membershipType`                                                                 | `probationary`, `regular`, `life` or `administrative`. Blank imports as regular                                                                                    |
-| `rank`, `station`, `platoon`                                                     |                                                                                                                                                                    |
+| `memberClass`                                                                    | `operational`, `administrative` or `social`. Wins over `membershipType`                                                                                            |
+| `memberStatus`                                                                   | A membership status, such as `life` or `retired`, or one of your membership tiers by name. Wins over `membershipType`                                              |
+| `rank`                                                                           | Must be one of your department's ranks. Leave it blank for an administrative member                                                                                |
+| `station`, `platoon`                                                             | Imported as typed, without a check. Copy the station's name exactly                                                                                                |
 | `role`                                                                           | Must match a role name set up under **Roles**                                                                                                                      |
 | `emergencyName1`, `emergencyRelationship1`, `emergencyPhone1`                    | Fill in all three, or leave all three blank                                                                                                                        |
 | `emergencyEmail1`                                                                |                                                                                                                                                                    |
@@ -1137,42 +1160,69 @@ once**, and each reason names the column and the value that is wrong.
 
 What is checked before anything is created:
 
-| Check                                              | Example message                                                                                                                    |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Required fields present                            | `Missing required field: lastName`                                                                                                 |
-| Email looks like an email                          | `email "5715551212" is not an email address — that looks like a phone number, …`                                                   |
-| Date format                                        | `dateOfBirth "31/12/1990" is not a recognized date — use YYYY-MM-DD or MM/DD/YYYY`                                                 |
-| Field lengths                                      | `rank is 104 characters long; the limit is 100`                                                                                    |
-| Username at least 3 characters                     | Includes a username made from a short email, even if your file has no username column                                              |
-| Emergency contacts complete                        | Names both columns by number                                                                                                       |
-| `role` matches a role that is set up               | `role "Engine Operator" does not match any role configured under Roles — …`                                                        |
-| No rank on an administrative member _(2026-11-13)_ | `rank "Captain" is set on an administrative member, who holds no operational rank — clear the rank or make the member operational` |
-| Duplicates **inside the file**                     | `email "…" is already used on line 14 of this file`                                                                                |
-| Duplicates **against your current roster**         | `membershipNumber "214" already belongs to J. Alvarez in this organization — …`                                                    |
-| Row longer than the header                         | `Row has 21 values but the header has 19 columns, …`                                                                               |
+| Check                                                      | Example message                                                                                                                    |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Required fields present                                    | `Missing required field: lastName`                                                                                                 |
+| Email looks like an email                                  | `email "5715551212" is not an email address — that looks like a phone number, …`                                                   |
+| Date format                                                | `dateOfBirth "31/12/1990" is not a recognized date — use YYYY-MM-DD or MM/DD/YYYY`                                                 |
+| Field lengths                                              | `rank is 104 characters long; the limit is 100`                                                                                    |
+| Username at least 3 characters                             | Includes a username made from a short email, even if your file has no username column                                              |
+| Emergency contacts complete                                | Names the missing columns by number, even when the contact's name is the one missing                                               |
+| `role` matches a role that is set up                       | `role "Engine Operator" does not match any role configured under Roles — …`                                                        |
+| No rank on an administrative member _(2026-11-13)_         | `rank "Captain" is set on an administrative member, who holds no operational rank — clear the rank or make the member operational` |
+| `rank` is one of your ranks _(2026-12-28)_                 | `rank "Captian" is not one of this department's ranks — use one of: Chief, Captain, …`                                             |
+| `memberStatus` is a status or tier you have _(2026-12-28)_ | `memberStatus "veteran" is not a membership status or tier here — use one of: …`                                                   |
+| Phone numbers _(2026-12-28)_                               | `primaryPhone "call me maybe" is not a phone number — …`                                                                           |
+| Duplicates **inside the file**                             | `email "…" is already used on line 14 of this file`                                                                                |
+| Duplicates **against your current roster**                 | `membershipNumber "214" already belongs to J. Alvarez in this organization — …`                                                    |
+| Row longer than the header                                 | `Row has 21 values but the header has 19 columns, …`                                                                               |
 
 The review tells you the count before anything happens, for example
 **"2 of 6 rows are ready; 4 will be skipped"**. It previews the rows that will
 import. It lists the ones that will not **by their line number in your file**,
 each with its reason. The import button says how many members it will create.
 
-![The import review — the rows that will import, the rows that will not with their reasons, and the welcome-email choice](./images/01-33-import-review-rejected-rows.png)
+![The import review: the rows that will import, the rows that will not with their reasons, and the welcome-email choice](./images/01-33-import-review-rejected-rows.png)
 
 A second notice names any optional columns your file left out, for example
 "Importing without 15 optional columns". This is information, not a
 problem. Those members import with those fields empty.
 
+### Fix Rejected Rows on the Page
+
+_(2026-12-28)_ Each rejected row shows the columns that need a change, ready to
+edit. You do not have to go back to the spreadsheet.
+
+1. Correct the values. Rank, role, class and status are lists of what your
+   department accepts; the other columns are typed.
+2. If the same wrong value is on other rows, select **Do the same for … other
+   rows**. A roster that says `FF` can become `Firefighter` everywhere at once.
+3. Select **Check Corrections**. Rows that now pass join the ones ready to
+   import. Any that still have a problem stay, with the reason.
+4. Import when you are ready.
+
+If a comma in an address pushed a row's values along, and the row makes sense
+with the address put back together, you are offered it: **street “123 Main St,
+Apt 4”, city “Oakville”**. When the comma could belong to the street or the
+city, both are shown and you select the right one. If neither is right, fix the
+row in the file. Nothing changes until you select one.
+
+Your file on disk is not changed. Correct rows **before** you import: a row
+still wrong at that point is left out, and so is any correction you have typed
+but not checked. Rows refused during the import itself are in the error report
+only.
+
 ### The Rejected-Rows Report
 
-The error report is a CSV of the failed rows. Each one is **your original row,
-unchanged**, with the reasons in a new first column called `errorReason`.
+The error report is a CSV of the failed rows. Each one is **your row**, with
+any corrections you checked on the page, and the reasons in a new first column called `errorReason`.
 
 - The reasons go first, so they cannot clash with a row that has too many
   values.
 - The report holds **only** the failed rows. Fix them, upload the report, and
   you will not create duplicates of the members who already imported.
 - If you **stopped** an import part-way, the rows it never reached are listed
-  as stopped. The file is exactly the work that is left.
+  as stopped. The file is the work that is left.
 
 ### Welcome Emails Are Off by Default for Imports
 
@@ -1198,10 +1248,11 @@ afterwards."
 
 ### Edge Cases Worth Knowing
 
-- **Delete the template's example row.** The template comes with a filled-in
-  John Doe so the columns explain themselves. The Logbook recognises this
-  example and rejects that row. First name, last name **and** email must all
-  match, so a real John Doe on your roster is not affected.
+- **Delete the template's example rows.** The template comes with ten filled-in
+  members: an officer, a probationary member, a life member, an administrative
+  member and others _(2026-12-28; before, only John Doe)_. The Logbook
+  recognises them and rejects those rows. First name, last name **and** email
+  must all match, so a real John Doe on your roster is not affected.
 - **A shifted row is rejected, never guessed at.** A comma in an address
   without quotes pushes every later value one column along. A phone number
   can end up in the email column. The Logbook rejects any row with more
@@ -1242,38 +1293,69 @@ The page is titled **Edit Member:** _name_. To go back, use the trail above
 the title, "Administration > Members > Members Administration" _(2026-12-14;
 the **Back to Members Administration** link is gone)_.
 
-The Admin Edit page has these sections:
+The page shows one section of the record at a time _(2026-12-28; it used to be
+one long page)_. Choose a tab across the top:
 
-- **Personal Information:** name, preferred name, date of birth, personal
-  email.
-- **Department Information:** membership number, rank and station (both chosen
-  from your department's lists), platoon, hire date, **Member class**,
-  **Membership status**, and **Exempt from Compliance**.
-- **Contact Information:** phone and mobile. The department email is shown but
-  cannot be changed here.
-- **Address.**
-- **Emergency Contacts:** add, change or remove contacts.
+- **Personal:** photo, name, preferred name, date of birth and personal email.
+- **Contact:** organization email, phone, mobile and notification
+  preferences, the address, and emergency contacts. Changing the organization
+  email asks you to confirm it's you, because password resets go to that
+  address.
+- **Membership:** under **Department Information**, the membership number, rank
+  and station (both chosen from your department's lists), platoon, hire date,
+  **Member class**, **Membership status** and **Exempt from Compliance**. Below
+  it, **Service History** and **Reports To** (the supervisor).
+- **Staffing:** the member's **Qualifications.**
+- **Account:** **Account Status**, where you change the status or reactivate an
+  archived member. If your department uses them, also **ID cards** (for
+  officers who manage them) and the member's **Google** or **Microsoft
+  account**, if The Logbook created one.
+- **Voting:** voting eligibility. Shown only if you manage elections.
 
-You cannot change status here. Use the status button on the member's profile.
+**One Save covers the boxes you type in.** You can change things on Personal,
+Contact and Membership before saving. Each tab shows how many changes are
+waiting on it, and the bar at the bottom of the screen names those tabs, for
+example "Not saved yet: Personal, Contact." Select **Save Changes** to save
+them all, or **Discard** to go back to what was last saved. If you try to leave
+with changes waiting, The Logbook asks first. If something is refused, the page
+opens the tab it is on and flags the box.
+
+**These save on their own**, the same way as on the member's profile
+_(2026-12-26)_: the photo, service history, the supervisor, qualifications,
+account status, ID cards, the Google or Microsoft account and voting
+eligibility. Saving one of them keeps whatever you have typed and not saved
+yet.
+
+You can also select **Change** beside the status under the page title, and
+**View History** at the top of the page, whichever tab is open.
+
+The member's profile has an **Edit Member** button that opens this page.
+
+Who sees the member's contact details is the member's own choice, so an
+officer cannot change it on either page.
+
 Positions are given with **Manage Positions** on the member's row in Member
 Management. That list leaves out the positions named after a rank; a member
 who was given one before this version still sees it there, marked **Rank**,
 so it can be taken off.
 
-![The Edit Member page: Personal Information, Department Information with Member Class and Membership Status, Contact Information, Address and Emergency Contacts, with Save Changes at the foot](./images/01-07-admin-member-edit.png)
+![The Edit Member page: tabs for Personal, Contact, Membership, Staffing, Account and Voting, with Personal open and Save Changes below it](./images/01-07-admin-member-edit.png)
 
 > **Tip.** Rank and station are dropdowns filled from your department's own
 > lists, so every member record uses the same names.
 
 **What if a hire date change is refused?** A member's first stint in
-[Service History](#former-members-who-rejoin) can start on their
+[Service History](#former-members-who-rejoin) always starts on their
 hire date. Moving the hire date onto or past that stint's end date would wipe
 out that service. So would clearing the hire date. The Logbook refuses the
-save and tells you what to fix. Either give the stint its own start date in
-Service History, or correct the stint's end date if that is what is wrong.
+save and tells you what to fix. If the stint's end date is what is wrong,
+correct it in Service History.
 
 **Emergency contacts** can be saved without an email. A contact missing its
 name, relationship or phone number is pointed out on the page before you save.
+
+**Exempt from Compliance** leaves the member out of compliance everywhere,
+including admin hours: they have no hours requirement to meet _(2026-12-23)_.
 
 **Changing a rank asks you to confirm it's you.** Saving a rank change
 opens **Confirm it's you** (so does adding or removing a position with
@@ -1318,7 +1400,9 @@ dropped members."
 
 - **Reset Password** lists the password rules as you type. If the password
   breaks a rule, it says "Password does not meet every rule listed below". On
-  success it confirms, for example "Password reset for Casey Newhire".
+  success it confirms, for example "Password reset for Casey Newhire". The
+  member gets a notice in the bell and by email, and any reset link already
+  sent to them stops working _(2026-12-23)_.
 - **Manage Members** (a position's member list) saves one member at a time,
   then reloads. If one change is refused, the dialog stays open and names it,
   for example "1 of 2 changes saved. Not saved — Ian Two: …", with the reason.
@@ -1343,7 +1427,7 @@ dropped members."
 > access every member needs, so it can only be removed from an archived
 > member."
 
-![Reset Password for a member with a weak password typed (masked): the Password rules list ticks the length and character rules and leaves No runs like 123 or abc unmet](./images/01-48-reset-password-rules.png)
+![Reset Password for a member with a weak password typed (masked): the Password rules list ticks the length and character rules and leaves No runs like 123, abc or qwerty unmet](./images/01-48-reset-password-rules.png)
 
 ---
 
@@ -1352,7 +1436,7 @@ dropped members."
 **Who can do this:** officers who can manage members.
 
 Open the member's [Admin Edit](#member-admin-edit) page and select
-**View History** at the bottom. You see every recorded change to the member's
+**View History** at the top. You see every recorded change to the member's
 record, newest first. The trail above the **Audit History** title ends with
 the member's name, which takes you back to their edit page _(2026-12-14; it
 replaces the **Back to Edit Member** link)_.
@@ -1442,7 +1526,8 @@ There is no delete button on the profile or the Admin Edit page.
 - event attendance records;
 - shift assignments;
 - the files on their training submissions, training records and attendance
-  waiver documents _(2026-11-17)_;
+  waiver documents _(2026-11-17)_, and the evidence files on their knowledge
+  tests _(2026-12-23)_;
 - their applicant record, if they joined through the membership pipeline,
   with its documents, interviews, notes and form answers _(2026-11-21)_. The
   dialog lists it as **Applicant record, with its documents and form
@@ -1503,7 +1588,9 @@ audit event. Past and in-progress shifts are untouched.
 **To reactivate an archived member:** on **Members**, choose **Archived** in
 the status filter and select **Reactivate** on the row. Or open the member's
 profile and select their status. In Members Administration, archived and
-dropped members are on the **Former Members** page, not Member Management.
+dropped members are on the **Former Members** page, not Member Management. If
+their old access went beyond yours, they come back without it; see
+[A returning member's old access](#former-members-who-rejoin).
 
 > **What if a dropped member never becomes archived?** If they held
 > department property, a departure clearance is opened for them, and they stay
@@ -1560,7 +1647,7 @@ department keeps its record of what they did.
 | Date of birth, photo and emergency contacts                                    | Equipment custody and dues history        |
 | Sign-in credentials                                                            | Audit log and election records, unchanged |
 | Medical screening details, and the reasons given for leaves and waivers        | Store order items, amounts and payments   |
-| Their original application                                                     |                                           |
+| Their original application                                                     | Their donor record, if they gave money    |
 | Certificates uploaded with their training reports _(2026-11-17)_               |                                           |
 | Documents attached to their training records _(2026-11-20)_                    |                                           |
 | Their personal Member Files folder and its documents _(2026-11-23)_            |                                           |
@@ -1571,6 +1658,10 @@ department keeps its record of what they did.
 What is kept stays linked to a placeholder named "Former Member" followed by a
 short code, for example "Former Member-a3f9c210". The dialog now says so
 _(2026-12-13)_.
+
+**A member who gave money stays in the donor list** _(2026-12-27)_, with the
+name and address on their donor record. Erasing a member does not erase them as
+a donor.
 
 **The personal folder and separation letters** _(2026-11-23)_: the
 member's personal **Member Files** folder in Documents is deleted with
@@ -1615,11 +1706,9 @@ reactivates the member while you are anonymizing them, the anonymize waits
 for that change, sees the member is current again, and is refused. Before,
 both could go through, and a current member was erased for good.
 
-> **Check it yourself (ORU2-35, open).** Anonymizing does not reach the
-> member's [audit history](#member-audit-history). Its entries still show
-> their old username, email and changed addresses to officers who can manage
-> members. If a request to erase someone's details must cover that too, raise
-> it with your administrator.
+**The member's [audit history](#member-audit-history) hides their details too**
+_(2026-12-22)_. The entries stay, but the details each one recorded, such as an
+old username, email or address, are no longer shown.
 
 ![The Anonymize Member dialog for an archived former member: the warning, what is removed, what is kept under Former Member, and the typed confirmation with Anonymize still disabled](./images/01-49-anonymize-member.png)
 
@@ -1645,10 +1734,10 @@ full [Prospective Members Pipeline](./15-prospective-members.md) guide.
 
 Switch between two views at the top of the list:
 
-- **Kanban** — one column per stage, with a card for each applicant. Drag a
+- **Kanban**: one column per stage, with a card for each applicant. Drag a
   card to the next column to advance it, or to the previous column to move it
   back.
-- **Table** — a list you can sort and filter, page by page.
+- **Table**: a list you can sort and filter, page by page.
 
 ![Prospective members kanban board with pipeline stages as columns](./images/01-10-prospective-pipeline.png)
 
@@ -1738,7 +1827,7 @@ The **Documents** area is in the applicant's drawer, below Linked Events.
 - The bin icon removes a file filed by mistake. The Logbook asks you to confirm
   first.
 
-![An applicant's documents — each with its type, size and upload date, and a link that downloads it](./images/01-31-applicant-documents.png)
+![An applicant's documents, each with its type, size and upload date, and a link that downloads it](./images/01-31-applicant-documents.png)
 
 The drawer offers uploading and removing only for **active** applicants. For
 a withdrawn or rejected applicant, the papers stay readable, because they are
@@ -1759,7 +1848,7 @@ The buttons at the foot of the drawer are, from left to right:
 - **Withdraw**, **Skip** and **Reject** each ask you to confirm first. A
   skipped stage is recorded as skipped, not completed.
 
-![The applicant drawer's action bar — Interview, Back, Withdraw, Hold, Skip, Reject and Advance](./images/01-25-applicant-action-bar.png)
+![The applicant drawer's action bar: Interview, Back, Withdraw, Hold, Skip, Reject and Advance](./images/01-25-applicant-action-bar.png)
 
 ### Desired Membership Type
 
@@ -1788,7 +1877,7 @@ Each applicant has the membership type they want:
 
 - Either way, the new member's account starts as active.
 
-![Desired Membership Type — Regular Member selected, Administrative beside it as the alternative](./images/01-34-desired-membership-type.png)
+![Desired Membership Type: Regular Member selected, Administrative beside it as the alternative](./images/01-34-desired-membership-type.png)
 
 The selected card is outlined and cannot be selected. There is nothing to
 confirm and nothing to undo: selecting the other card is both the change and
@@ -1817,7 +1906,7 @@ this order:
 10. notes and the activity log;
 11. record details, then the action bar.
 
-![An applicant's drawer on the last stage of the pipeline — their details, the stage they are on, and Convert where Advance sits elsewhere](./images/01-35-applicant-drawer-final-stage.png)
+![An applicant's drawer on the last stage of the pipeline: their details, the stage they are on, and Convert where Advance sits elsewhere](./images/01-35-applicant-drawer-final-stage.png)
 
 **On a checklist stage**, the drawer lists the stage's items as checkboxes.
 
@@ -1963,16 +2052,16 @@ that email already. The stage waits for you to advance it.
 
 Set up the email in the stage's settings:
 
-- **Email Subject** — required, and set for each stage.
-- **Welcome Message** — an optional opening section.
-- **Membership FAQ Link** — a link to your department's questions page.
-- **Next Meeting Details** — the event type, plus your own text for date, time
+- **Email Subject**: required, and set for each stage.
+- **Welcome Message**: an optional opening section.
+- **Membership FAQ Link**: a link to your department's questions page.
+- **Next Meeting Details**: the event type, plus your own text for date, time
   and place.
-- **Application Tracker Link** — a link to the applicant's public status page.
+- **Application Tracker Link**: a link to the applicant's public status page.
   It is included only while that applicant's page is on. That means the
   pipeline setting is on, or they have passed an Enable Status Page stage that
   turns it on. The screen explains this under the box.
-- **Add custom section** — your own titled blocks, such as "What to Bring" or
+- **Add custom section**: your own titled blocks, such as "What to Bring" or
   "Parking Information".
 
 Every section except the subject has a checkbox. Tick it to include the
@@ -2096,7 +2185,7 @@ _(2026-11-04)_ Every member sees the department's tier names, in the member
 directory's membership-status filter (the one that starts at **All Membership
 Statuses**) and on profiles, not only officers who manage members.
 
-On the edit page, both controls sit in **Department Information**: **Member
+On the edit page, both controls are on the **Membership** tab: **Member
 class** beside the hire date, **Membership status** below it. Each has a line
 beneath it saying what it means.
 
@@ -2156,11 +2245,11 @@ Two things follow from this:
 > **What if a member has a custom membership tier, such as Senior?** A custom
 > tier matches none of the built-in voter groups until you say what it counts
 > as. Open **Members Admin → Settings → Membership Tiers** and set the tier's
-> **Counts as** to the built-in status it stands in for — Senior counts as
-> Regular, say — and its members get every ballot that status gets. Left
-> unset, the tier matches nothing, which is how it has always behaved; add the
-> member to the ballot another way, such as by position or an explicit voter
-> list.
+> **Counts as** to the built-in status it stands in for and its members get
+> every ballot that status gets. The Senior tier a new department starts with
+> already counts as Regular _(2026-12-26)_; a tier you add yourself starts
+> unset. Left unset, the tier matches nothing; add the member to the ballot
+> another way, such as by position or an explicit voter list.
 
 ### Honorary members are the "social" class
 
@@ -2201,14 +2290,14 @@ said.
 
 A **position** is one of two things _(2026-10-29)_:
 
-| Kind          | What it is                                                                                                                                                                   | Examples                                                               |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| **Office**    | A job with permissions. Holding it is what lets the member do that job in The Logbook.                                                                                       | Treasurer, Quartermaster, Training Officer, Public Information Officer |
-| **Committee** | A group a member serves on. It is recorded and shown, and grants nothing beyond what every member has — except the Community Outreach Team, which can record CRR activities. | History Committee, Membership Committee, Community Outreach Team       |
+| Kind          | What it is                                                                                                                                                                  | Examples                                                               |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| **Office**    | A job with permissions. Holding it is what lets the member do that job in The Logbook.                                                                                      | Treasurer, Quartermaster, Training Officer, Public Information Officer |
+| **Committee** | A group a member serves on. It is recorded and shown, and grants nothing beyond what every member has, except the Community Outreach Team, which can record CRR activities. | History Committee, Membership Committee, Community Outreach Team       |
 
 Every department starts with four committees: **Community Outreach Team**, **History Committee**, **Fundraising Committee** and
-**Membership Committee**. The matching offices — Community Outreach Manager, Historian,
-Fundraising Chair and Membership Coordinator — are the chairs, and carry the
+**Membership Committee**. The matching offices (Community Outreach Manager, Historian,
+Fundraising Chair and Membership Coordinator) are the chairs, and carry the
 permissions the chair's work needs. Add your own committees under **Settings →
 Roles** by choosing **Committee** when you create the position.
 
@@ -2265,8 +2354,8 @@ not automatically get an EMT qualification, because the rank does not say
 which card they hold or when it expires.
 
 **Officer in Charge is a qualification** _(2026-10-29)_. A member your
-department has cleared to lead a crew without holding an officer rank — an
-acting officer, or whatever your bylaws call it — gets the **Officer in
+department has cleared to lead a crew without holding an officer rank (an
+acting officer, or whatever your bylaws call it) gets the **Officer in
 Charge** qualification from their profile, with an expiry if your clearance
 has one. It clears the officer, captain and lieutenant seats on a shift, the
 same seats a Lieutenant's rank clears. Until it existed, the only way to clear
@@ -2324,7 +2413,7 @@ same qualification, the entry adds **Also supported by completed training
 until …** (or **…, with no expiry**). The member is qualified while either
 set of dates is current. Removing your entry then leaves a **From a training
 record** entry in its place, which follows the training from then on. See
-[02 — Training](./02-training.md#department-qualifications-2026-12-11) for
+[02: Training](./02-training.md#department-qualifications-2026-12-11) for
 how a course grants and takes back a qualification.
 
 ![The Qualifications card at phone width shows an entered EMT qualification supported by completed training and a Driver / Operator qualification from a training record, both in force](./images/01-96-qualifications-card.png)
@@ -2339,13 +2428,13 @@ back. **Restore** (the circular-arrow button) counts it again if completed
 training still supports it, and removes it otherwise; editing and saving it
 brings it back as your own entry. An entry you **Entered directly** is still
 removed outright. See
-[02 — Training](./02-training.md#department-qualifications-2026-12-11).
+[02: Training](./02-training.md#department-qualifications-2026-12-11).
 
 ![A withdrawn Driver / Operator qualification shows the date, officer, and reason for withdrawal, plus a Restore button](./images/01-97-qualification-withdrawn.png)
 
 **Your department's own qualifications** _(2026-12-11)_. A qualification your
 department defined (see
-[02 — Training](./02-training.md#department-qualifications-2026-12-11)) is
+[02: Training](./02-training.md#department-qualifications-2026-12-11)) is
 offered in the same list, after the built-in ones. Officers who can manage
 training can add, edit and remove these on a member, without being able to
 manage members. They see the built-in qualifications on the card but cannot
@@ -2368,7 +2457,7 @@ needs these columns:
    its line number with the reason.
 2. Select **Import N rows** to save the rows that passed.
 3. Fix the rejected rows in your file and import it again. Rows already
-   imported are simply updated.
+   imported are updated.
 
 A row is rejected when:
 
@@ -2401,14 +2490,14 @@ You change a member's account status from their profile page.
 ### Changing a Member's Status
 
 1. Open the member's profile.
-2. Select the **status chip** next to the member's name (it reads, for
-   example, "Status: Active · Change"), or the pencil next to **Status** in the
+2. Select **Change status** at the top of the page (the badge beside the
+   member's name shows the current status), or the pencil next to **Status** in the
    Membership panel. Both open the **Change Member Status** dialog. It is a
    true dialog: **Esc** closes it (not while it is saving), and keyboard focus
    stays inside it.
 3. Choose the new status under **New Status**: Active, Inactive, Suspended,
    Probationary, On Leave, Retired, Dropped (voluntary) or Dropped
-   (involuntary). The profile's status chip, its badge and the Membership panel
+   (involuntary). The badge beside the member's name and the Membership panel
    use the same names as the roster _(2026-12-13; before, the same status could
    read "Dropped Voluntary", "dropped voluntary" or "leave" on one profile)_.
 4. Optionally enter a **Reason**.
@@ -2425,6 +2514,11 @@ Suspended, Leave, Retired, Dropped and Archived are never touched. The status
 history records the move with the reason "Follows membership type". A status
 you set by hand in this dialog holds until the membership status is next
 changed.
+
+**Coming back while still on probation** _(2026-12-23)_. When you return a
+member to **Active** from leave, inactive, suspended, retired, dropped or
+archived, and their **Membership status** is still Probationary, they come back
+as **Probationary**. To end the probation, change their Membership status.
 
 **Archived is not in the list.** A dropped member is archived automatically
 once their property is returned and their departure clearance is completed.
@@ -2451,13 +2545,15 @@ picking a refused one shows an error that lists the statuses you can choose.
 **Dropping a member.** When you choose either Dropped status, the dialog
 says: _"Dropping a member creates a property return report and may send an
 email notification."_ Both happen automatically. The dialog has no other
-options for them.
+options for them. If the letter fails, the drop still stands and a red message
+says _"The status was changed, but the property return letter could not be
+created or emailed. Contact the member about their department property."_
 
 **Previewing what they would return.** Before dropping a member, select
 **Preview property return** under **Status** on their profile (members.manage
 only, shown while the member is still serving). It lists everything the drop's
-report would ask them to return — each item's name, serial number or asset tag,
-how it is held, quantity and value, with the total — and saves, sends and
+report would ask them to return (each item's name, serial number or asset tag,
+how it is held, quantity and value, with the total) and saves, sends and
 changes nothing.
 
 **Bringing a former member back.** When a dropped or retired member returns,
@@ -2479,7 +2575,7 @@ See [Former Members Who Rejoin](#former-members-who-rejoin).
 
 For 7 days after a member is dropped, their profile shows _"Dropped by
 mistake? You can undo this drop until …"_ under Status. The 7 days count from
-the drop's **Effective date** — the day the member left — not the day you
+the drop's **Effective date** (the day the member left) not the day you
 recorded it. A drop entered with an effective date more than 7 days back
 cannot be undone.
 
@@ -2488,8 +2584,13 @@ cannot be undone.
 3. Select **Undo drop**, then confirm. The Logbook asks for your password or
    authenticator code if you have not given it recently.
 
-You cannot undo the drop of, or reactivate, a member whose access goes beyond
-your own _(2026-12-22)_. Changing a member's status has the same rule.
+You cannot undo the drop of a member whose access goes beyond your own
+_(2026-12-22)_. Changing a current member's status has the same rule. Bringing
+back someone who really left is different: see
+[A returning member's old access](#former-members-who-rejoin).
+
+If you restore a member as Active and their Membership status is still
+Probationary, they come back as Probationary, and the message says so.
 
 The member goes back as if the drop never happened. Their length of service
 carries on with no gap. This works even on the day of the drop.
@@ -2632,15 +2733,15 @@ A member gets at most one reminder per check: the latest one they are due. A
 member first found at day 100 gets only the 90-day reminder, never a late
 30-day one. No reminder is ever sent to a member twice.
 
-The 30 and 90 days count from the drop's **Effective date** — the day the
-member left — not the day you recorded it. A drop entered with an effective
+The 30 and 90 days count from the drop's **Effective date** (the day the
+member left) not the day you recorded it. A drop entered with an effective
 date 35 days back gets its 30-day reminder at the next daily check.
 
 **Who still has property.** The **Former members still holding property**
 panel lists every dropped member with items still out. It shows when they
 were dropped (the effective date), how many items, their value, which reminders
 have gone and which came due but could not be emailed. You
-find it on the Inventory **Member Equipment** page and on **Members Admin →
+find it on **Quartermaster → Member Gear** and on **Members Admin →
 Member Management**. Select a name to open the member's profile.
 
 **Send due reminders** runs the same check as the daily one, after asking you
@@ -2653,6 +2754,9 @@ to confirm. It never repeats a reminder, so running it early does no harm.
 ---
 
 ## Leave of Absence
+
+<!-- video: 19-events-16-leave.mp4 -->
+<!-- /video -->
 
 > **Leave badges _(2026-10-31)_.** A leave on the member profile is badged by
 > its dates, not just "Active": **Future** before it starts, **Active** while
@@ -2729,7 +2833,7 @@ member is on leave for 3 whole months. They now need 9 hours (12 × 9 ÷ 12).
 - A month the leave covers only partly is decided by the department's
   **Months on leave** rule. The default, **Full month (default)**, excuses the
   whole month if the leave covers any day of it. See
-  [Months on leave — the department rule](./02-training.md#months-on-leave--the-department-rule-2026-11-02).
+  [Months on leave: the department rule](./02-training.md#months-on-leave-the-department-rule-2026-11-02).
   _(2026-11-02: before then, a month was excused only when the leave covered
   15 or more of its days.)_
 - Overlapping leaves and waivers are not counted twice. A recorded leave and
@@ -2770,7 +2874,7 @@ Email Templates → Training & Certifications**.
 > **Correcting a leave.** On the **Active Waivers** tab, a leave has **Edit**
 > next to **Deactivate**. You can change the start date, end date (or
 > **Permanent**) and reason. Select **Save leave**. The linked training
-> waiver's dates change to match. Check the dates carefully: a changed date
+> waiver's dates and reason change to match. Check the dates carefully: a changed date
 > changes the member's compliance from the next check. If the new dates cover
 > more days, the member is also taken off any shifts on those days, as when a
 > leave is created, and so is a member whose ended leave you switch back on
@@ -2782,7 +2886,7 @@ When you create a leave with **Training Requirements** ticked, The Logbook
 **also creates a matching training waiver** with the same dates. This means:
 
 - You do not need to create a separate training waiver.
-- If you change the leave's dates, the training waiver's dates change too.
+- If you change the leave's dates or reason, the training waiver changes too.
 - If you deactivate the leave, the training waiver is deactivated too.
 - The training waiver cannot be changed or deactivated on its own
   _(2026-11-30)_. Change or end the leave instead; the Waivers page lists the
@@ -3007,7 +3111,8 @@ dropped. See
 ![The Approver cover card on Leave Requests: Dana Ruiz stands in for Marcus Bell, in effect now, with End cover, above the form for Approver who is away, Stand-in, First day away and Last day away](./images/01-63-leave-approver-cover.png)
 
 The reason is shown to the member, their approvers and officers who can manage
-member profiles only. No email, from
+member profiles. Once a leave that excuses training is recorded, officers who
+manage training can read it too, on the matching training waiver. No email, from
 any of these, carries a leave's reason or its type. The wording of each is a
 template under **Communications → Email Templates → Training &
 Certifications**.
@@ -3136,7 +3241,7 @@ On this screen you can:
 
 - add a tier (type a name under **Add a tier**), rename one, move it up or
   down, or remove it;
-- set each tier's **Years of service** — this is where your department sets
+- set each tier's **Years of service**. This is where your department sets
   how many credited years make a **Life** member, or any other tier; the
   shipped twenty for Life is a common arrangement, not a rule;
 - set what a tier of your own **Counts as** (see below);
@@ -3171,12 +3276,14 @@ their class and so missed their tier.
 
 **Counts as** _(2026-10-29)_ sits on the row of any tier whose id is not one
 of the built-in statuses. A member's tier is their membership status, and some
-rules — the voter groups above, the probationary account status — are keyed on
+rules (the voter groups above, the probationary account status) are keyed on
 the built-in statuses. **Counts as** names the built-in status the tier stands
 in for: set Senior to count as Regular and its members get every ballot a
 regular member gets. Left unset, the tier counts as nothing, which is how a
-custom tier has always behaved; the shipped Senior tier is left unset when you
-upgrade, so no ballot widens without a decision. The Probationary, Active and
+tier you add yourself starts. The Senior tier a new department starts with
+counts as Regular _(2026-12-26)_; change it on the row if your bylaws treat
+senior members differently. A ladder saved before that date keeps what it had:
+Senior stays unset there until someone sets it. The Probationary, Active and
 Life rungs are the built-in statuses themselves and need nothing here.
 
 **Rules the screen enforces:**
@@ -3184,7 +3291,7 @@ Life rungs are the built-in statuses themselves and need nothing here.
 - **A tier that members hold cannot be removed.** Each row shows how many
   members hold that tier. The remove button stays greyed out while that number
   is above zero. Move those members to another tier first. The check is made
-  again when you save, against the roster at that moment — so if automatic
+  again when you save, against the roster at that moment, so if automatic
   advancement has just moved someone onto the tier you removed, the save is
   refused and names it. _(2026-10-11)_ While an advancement run is in progress,
   **Save tiers** waits for it to finish (normally under a second) rather than
@@ -3277,6 +3384,13 @@ The dialog asks how their **Earlier service** counts:
 | **Continue prior service** | Earlier stints plus the new one, minus the time away | Keep counting                                 |
 | **Restart at zero**        | The new stint only, from the return date             | Kept on record and shown as **prior service** |
 
+**Life status follows this choice** _(2026-12-26)_. With **Continue prior
+service**, a life member comes back as Life. With **Restart at zero** they come
+back as a Regular member, or on probation if you return them as Probationary. A
+tier of your own that **Counts as** Life is treated the same way. Any other
+status, such as Senior, stays as it was. If your bylaws keep the honor, set the
+**Membership status** back to Life on the member's edit page.
+
 Your department's default is set under **Members Admin → Settings → Membership
 Tiers → When a former member rejoins**. The dialog marks it
 **(department default)**. The officer can choose the other option for any one
@@ -3288,6 +3402,15 @@ The dialog also asks for:
 - for a member whose earlier service was never recorded, the **Last day of
   previous service**. This is estimated from their last status change. Correct
   it if you know the real date.
+
+**A returning member's old access** _(2026-12-23)_. You can bring back a former
+member whose rank and positions had more access than yours, such as a former
+chief. They come back as a regular member: their old rank and positions are
+removed, and only the **Member** position is kept. The dialog warns you: _"If
+their old rank or roles had more access than yours, they come back as a regular
+member without them."_ Afterwards a message says they were removed. Someone who
+holds that access can give the rank and positions back. If your own access
+already covers theirs, they return as they were.
 
 **The return date must be after the last day of previous service**
 _(2026-12-06)_. A member who left today cannot come back today: under
@@ -3306,6 +3429,18 @@ member left. Those officers can select **Edit** to:
 - add stints from before The Logbook tracked them;
 - correct dates; or
 - mark a stint as not counted.
+
+**The first stint always starts on the hire date** _(2026-12-26)_. They are
+one date, so changing either one changes the other:
+
+- Change the **Start** of the first stint, and the hire date on the member's
+  profile changes to match.
+- Change the hire date, and the first stint moves with it.
+- Add an earlier stint, or remove the first one, and the hire date becomes the
+  start of whichever stint is now first.
+
+The form says _"First stint: this is also the hire date"_ under that row's
+**Start**, and shows the old and new hire dates before you save a change to it.
 
 The whole list is saved at once, and it must make sense:
 
@@ -3326,12 +3461,12 @@ The whole list is saved at once, and it must make sense:
 
 ## Member Lifecycle Management
 
-There is no single "lifecycle" page. Each task in a member's life — leave,
-leaving, coming back, returning gear — has its own screen, in the place people
+There is no single "lifecycle" page. Each task in a member's life (leave,
+leaving, coming back, returning gear) has its own screen, in the place people
 already look. The table below shows where each one lives.
 
 **Members Administration** is laid out like Training, Events, Scheduling and
-Inventory Administration: three area cards, and under them a strip of the
+Inventory Administration: three area tabs, and under them a strip of the
 chosen area's pages with a line naming the open one.
 
 | Area             | Pages                                                         |
@@ -3345,29 +3480,28 @@ Import** holds only **Import Qualifications**.
 
 ![Members Administration: the Active, Probationary, Inactive and Needs attention tiles, the Roster, Add & Import and Settings area cards with Roster open and its Member Management page beneath, and the start of the roster with rank, membership (class and status) and positions in separate columns](./images/01-22-member-lifecycle.png)
 
-**What sits above the tabs.** Members Administration opens like the Training,
-Inventory and Events administration pages. It has a header, **four headline
-numbers**, a **Needs attention** list, then the area cards. Your department chooses
-three of the numbers on the hub's **Settings** tab. The fourth is always the
-count the **Needs attention** list is about. See
+**What sits above the tabs.** Members Administration opens like every other
+administration page: its name, then the **headline numbers** on one line, ending
+in a red **needs attention** button when something is waiting. Your department
+chooses the numbers on the hub's **Settings** tab. See
 [Choosing the metrics](./08-admin-reports.md#choosing-the-metrics).
 
 ### Where Each Lifecycle Task Lives
 
-| Task                                         | Where to do it                                                                                                                       |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Change a member's status**                 | Member profile → status control. Archiving happens automatically; it is not a choice                                                 |
-| **Create a leave of absence**                | [Waivers](#waivers)                                                                                                                  |
-| **See a leave of absence**                   | Member profile (read-only card), and on the Waivers page and Training Waivers                                                        |
-| **Change a leave's dates or reason**         | Waivers → Active Waivers → **Edit**                                                                                                  |
-| **End a leave of absence**                   | Waivers → Active Waivers → **Deactivate**                                                                                            |
-| **Ask for leave (a member)**                 | Own profile → **Ask for leave**, or `/members/leave-requests`, when the department takes requests                                    |
-| **Decide a leave request**                   | **Leave Requests** → **To decide** (see [Leave requests](#leave-reminders-the-open-ended-digest-and-leave-requests-2026-11-14))      |
-| **Set leave reminders and who decides**      | Members Admin → Settings → Leave of Absence                                                                                          |
-| **Find and reactivate an archived member**   | Members list → status filter **Archived** → **Reactivate**, or the member's profile                                                  |
-| **Chase property a former member still has** | Inventory → Member Equipment, or Members Administration → Member Management. Use **Send due reminders** to email everyone who is due |
-| **Set up membership tiers**                  | Members Admin → Settings → Membership Tiers (see [Membership Tiers](#membership-tiers))                                              |
-| **Set up the hours board for awards**        | Members Admin → Settings → Hours Board (see [Hours Board](#hours-board-2026-12-16))                                                  |
+| Task                                         | Where to do it                                                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Change a member's status**                 | Member profile → status control. Archiving happens automatically; it is not a choice                                                |
+| **Create a leave of absence**                | [Waivers](#waivers)                                                                                                                 |
+| **See a leave of absence**                   | Member profile (read-only card), and on the Waivers page and Training Waivers                                                       |
+| **Change a leave's dates or reason**         | Waivers → Active Waivers → **Edit**                                                                                                 |
+| **End a leave of absence**                   | Waivers → Active Waivers → **Deactivate**                                                                                           |
+| **Ask for leave (a member)**                 | Own profile → **Ask for leave**, or `/members/leave-requests`, when the department takes requests                                   |
+| **Decide a leave request**                   | **Leave Requests** → **To decide** (see [Leave requests](#leave-reminders-the-open-ended-digest-and-leave-requests-2026-11-14))     |
+| **Set leave reminders and who decides**      | Members Admin → Settings → Leave of Absence                                                                                         |
+| **Find and reactivate an archived member**   | Members list → status filter **Archived** → **Reactivate**, or the member's profile                                                 |
+| **Chase property a former member still has** | Quartermaster → Member Gear, or Members Administration → Member Management. Use **Send due reminders** to email everyone who is due |
+| **Set up membership tiers**                  | Members Admin → Settings → Membership Tiers (see [Membership Tiers](#membership-tiers))                                             |
+| **Set up the hours board for awards**        | Members Admin → Settings → Hours Board (see [Hours Board](#hours-board-2026-12-16))                                                 |
 
 > **Tip.** A leave of absence lives on the Waivers page, not on the member's
 > profile. The profile only shows it, and an approved leave request is
@@ -3390,7 +3524,7 @@ their profile. There is no EVOC field on the profile or the Admin Edit page.
 
 The operator form holds:
 
-- **EVOC Certification Level** — a list of your department's levels, plus
+- **EVOC Certification Level**: a list of your department's levels, plus
   "No EVOC level";
 - **Certified to operate**, with certification and expiration dates;
 - **License Type Required** (for example, CDL Class B) and **License
@@ -3452,7 +3586,7 @@ The message names the level the apparatus needs and the level the member holds
 (or says they have no EVOC certification).
 
 - A chief can approve a time-limited **driving exception** for one member, one
-  apparatus and a set of dates — for example, for a parade. Exceptions are
+  apparatus and a set of dates, for example, for a parade. Exceptions are
   requested and approved on the scheduling **Who Can Fill What** page. A chief
   other than the person who asked must approve. With an approved exception the
   assignment goes through, with a warning showing the exception and any
@@ -3481,10 +3615,10 @@ credentials** permission.
 Open the member's profile and find the **ID Cards** panel. Select **Issue
 card**. There are two ways to link a card to the member:
 
-| Option                           | Use it when                               | What the card carries              |
-| -------------------------------- | ----------------------------------------- | ---------------------------------- |
-| **Write a code to a blank card** | The tag can be written — a sticker, a fob | A new random code, written onto it |
-| **Read a printed card's serial** | The card is already made and locked       | The chip's own serial number       |
+| Option                           | Use it when                              | What the card carries              |
+| -------------------------------- | ---------------------------------------- | ---------------------------------- |
+| **Write a code to a blank card** | The tag can be written: a sticker, a fob | A new random code, written onto it |
+| **Read a printed card's serial** | The card is already made and locked      | The chip's own serial number       |
 
 Writing a code is the better choice:
 
@@ -3498,19 +3632,19 @@ against a USB reader with the cursor in the serial box, or type the serial
 printed on the card. Then select **Register card**.
 
 **Card numbers cannot be read back.** The Logbook keeps a scrambled form of
-the number, not the number itself. Nobody — officer, administrator, or someone
-who gets hold of a backup — can read a member's card number out of The Logbook.
+the number, not the number itself. Nobody (officer, administrator, or someone
+who gets hold of a backup) can read a member's card number out of The Logbook.
 Only the last four characters are kept, so you can tell two cards apart.
 
 ### Suspending, reporting lost, and removing a card
 
 Each active card has these buttons:
 
-| Button       | What it does                                                                                 | Can it be undone?                     |
-| ------------ | -------------------------------------------------------------------------------------------- | ------------------------------------- |
-| **Suspend**  | Stops the card working, for a card the member has mislaid and may still find                 | Yes — select **Reactivate**           |
-| **Lost**     | Stops the card working at once. The Logbook asks **Report this card lost?** first            | No — issue a new registration instead |
-| Remove (bin) | Deletes the card **and its history** from the member. Use Suspend or Lost to keep the record | No                                    |
+| Button       | What it does                                                                                 | Can it be undone?                    |
+| ------------ | -------------------------------------------------------------------------------------------- | ------------------------------------ |
+| **Suspend**  | Stops the card working, for a card the member has mislaid and may still find                 | Yes. Select **Reactivate**           |
+| **Lost**     | Stops the card working at once. The Logbook asks **Report this card lost?** first            | No. Issue a new registration instead |
+| Remove (bin) | Deletes the card **and its history** from the member. Use Suspend or Lost to keep the record | No                                   |
 
 A card marked lost (or revoked) never works again under that registration.
 
@@ -3549,7 +3683,7 @@ From then on, **nobody touches the screen between taps**.
 
 The station works with two kinds of reader:
 
-- **The phone or tablet's own NFC** — Chrome on Android.
+- **The phone or tablet's own NFC**: Chrome on Android.
 - **A USB desk reader** that types the serial and presses Enter. The station
   listens to the whole page, not one box, so a stray tap on the screen does not
   stop it reading.
@@ -3714,9 +3848,10 @@ Members**, open to every member.
 - Remove every list and the board shows one list of all members, open to
   everyone.
 
-If a rank or position a list uses is later deleted, it stays ticked on the
-list, marked "(no longer offered)" for a rank or "A position that was removed",
-so you can untick it. Renaming a rank's code carries the lists along with it.
+If a rank a list uses is later retired, or a position is deleted, it stays
+ticked on the list, marked "(no longer offered)" for a rank or "A position that
+was removed", so you can untick it. A rank cannot be deleted while a list uses
+it _(2026-12-23)_. Renaming a rank's code carries the lists along with it.
 
 ![Hours Board settings, Lists: All Members and Firefighters shown to every member, an Officers list set to Leadership only with the Captain and Lieutenant ranks ticked, and the Add list button](./images/01-111-hours-board-lists.png)
 
@@ -3755,16 +3890,16 @@ The figures are the same ones a member's own hours page and their
 [performance evaluations](./02-training.md#member-performance-evaluations)
 show for the same dates, so the board never disagrees with them.
 
-| Column                 | What it counts                                                                                        |
-| ---------------------- | ----------------------------------------------------------------------------------------------------- |
-| **Shift hours**        | Hours on shifts an officer has finalized                                                              |
-| **Training hours**     | Hours from completed training records                                                                 |
-| **Admin hours**        | Approved administrative hours entries                                                                 |
-| **Total hours**        | Shift, training and admin hours added together — only the ones of those three columns the board shows |
-| **Calls run**          | Calls on finalized shifts. A member who responds while on call is credited through the on-call shift  |
-| **Events attended**    | Department events the member attended                                                                 |
-| **Meetings attended**  | Meetings the member attended                                                                          |
-| **Other-agency hours** | Hours worked for other agencies. Shown on their own and **never added to the total**                  |
+| Column                 | What it counts                                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| **Shift hours**        | Hours on shifts an officer has finalized                                                             |
+| **Training hours**     | Hours from completed training records                                                                |
+| **Admin hours**        | Approved administrative hours entries                                                                |
+| **Total hours**        | Shift, training and admin hours added together, only the ones of those three columns the board shows |
+| **Calls run**          | Calls on finalized shifts. A member who responds while on call is credited through the on-call shift |
+| **Events attended**    | Department events the member attended                                                                |
+| **Meetings attended**  | Meetings the member attended                                                                         |
+| **Other-agency hours** | Hours worked for other agencies. Shown on their own and **never added to the total**                 |
 
 The cards above the table add every member's figure together, so one call with
 five members aboard adds five to **Calls run**. Events and meetings add up the
@@ -3802,9 +3937,9 @@ straight away.
 
 | Message                                                                                     | What it means                                                                                                  |
 | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **The hours board is off** — "Your department has not turned the hours board on."           | Nobody has turned on **Show the board**. An officer who can turn it on is told to do so under Members Settings |
-| **No lists to show** — "Your department keeps its lists to leadership."                     | Every list is **Leadership only** and you are not leadership                                                   |
-| **Nobody on this list yet** — "No current member matches it."                               | No member matches the list's filters. Check its **Member class**, **Rank** and **Position** choices            |
+| **The hours board is off**: "Your department has not turned the hours board on."            | Nobody has turned on **Show the board**. An officer who can turn it on is told to do so under Members Settings |
+| **No lists to show**: "Your department keeps its lists to leadership."                      | Every list is **Leadership only** and you are not leadership                                                   |
+| **Nobody on this list yet**: "No current member matches it."                                | No member matches the list's filters. Check its **Member class**, **Rank** and **Position** choices            |
 | "The hours board could not be loaded." with **Try again**                                   | The page could not reach the server. Try again; if it keeps happening, tell your administrator                 |
 | "These settings did not load. Retry to see what your department has chosen." with **Retry** | The settings section could not reach the server. Select **Retry**                                              |
 
@@ -3814,6 +3949,9 @@ straight away.
 > or Hours by Position.
 
 ## History _(2026-11-03)_
+
+<!-- video: 8gp-department-history-vertical.mp4 -->
+<!-- /video -->
 
 History is your department's archive. It keeps a record of the people who
 served before, honors those who died in the line of duty, and lets the
@@ -3829,6 +3967,9 @@ edits records. Officers named on the clearance list review records before
 they go public.
 
 ### Opening History
+
+<!-- video: 18-historian-01-job.mp4 -->
+<!-- /video -->
 
 History is an optional module, and it is off until an administrator turns it
 on in **Settings → Modules → Additional Modules**.
@@ -3856,10 +3997,12 @@ The **Department History** page shows:
 - **Drafts**, if you can edit records;
 - **Latest articles** _(2026-11-23)_, up to five published articles, when
   there are any; and
-- **From the archive**, the latest published records.
+- **From the archive**, up to eight records you can read, in order of last
+  name. Drafts are left out, so a historian with drafts near the top of the
+  alphabet sees fewer than eight.
 
-Three permissions control the rest. The seeded **Historian** position holds
-all three.
+Three permissions control the rest. The seeded **Historian**, **Chief** and
+**President** positions hold all three.
 
 | Permission        | What it lets you do                                                                                                                                             |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -3872,6 +4015,9 @@ the department's settings. They can edit the clearance list and **Public
 website** there, but not the titles.
 
 ### Past Members
+
+<!-- video: 18-historian-03-person.mp4 -->
+<!-- /video -->
 
 **Past Members** is the roster of everyone the archive records. Search by
 name, nickname or badge number. Narrow the list with **Decade served**,
@@ -3931,13 +4077,17 @@ person's page moves the record between three levels:
 
 Select **Publish to members** to share a draft with the department.
 **Members only** takes a public record back to members, and **Return to
-draft** takes a members' record back to draft. Only a draft can be deleted.
+draft** takes a published record, public ones included, back to draft. Only a
+draft can be deleted.
 
 **What members see.** A member reading a published record sees the name,
 service, titles, biography and family. They never see the **Historian only**
 fields. They also do not see the record's change history.
 
 ### The Honor Roll
+
+<!-- video: 18-historian-06-honor-roll.mp4 -->
+<!-- /video -->
 
 The **Honor Roll** lists members who died in the line of duty, in order of
 the date they died. Each entry shows the person's name, titles, years of
@@ -3960,6 +4110,9 @@ Members see an Honor Roll entry only once the record is published to members.
 A detail set to **Historian only** is left off the entry.
 
 ### Titles
+
+<!-- video: 18-historian-02-lists.mp4 -->
+<!-- /video -->
 
 A title is a rank or role a person held, such as Chief or Lieutenant. You
 pick titles for each period of service under **Titles held**.
@@ -3987,6 +4140,9 @@ Manage the list on **Titles and clearance**, under **Historical titles**
 A title cannot be deleted while records use it. Merge it into another instead.
 
 ### Clearance
+
+<!-- video: 18-historian-12-publish.mp4 -->
+<!-- /video -->
 
 Clearance is the department's review before a record goes public. It has
 nothing to do with departure clearance for a member leaving, or with security
@@ -4038,6 +4194,9 @@ list and submit the record again.
 <!-- video: 8fr-history-documents-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 18-historian-08-papers.mp4 -->
+<!-- /video -->
+
 **Documents** keeps the department's papers: letters, minutes, newspaper
 clippings, certificates, programmes and reports. Members read the published
 ones; adding and editing needs `history.manage`.
@@ -4074,7 +4233,7 @@ file is catalogued and cleaned.
 
 A document can be deleted only while it is a draft. Document types are
 managed in History settings; a department starts with Letter, Minutes,
-Newspaper clipping, Certificate, Programme, Report and Other.
+Newspaper clipping, Certificate, Program, Report and Other.
 
 **Also added on 2026-11-13** (not yet written up in this guide):
 **Photos and media**, with albums that hold photos and documents together;
@@ -4085,6 +4244,9 @@ See the [History wiki page](../../wiki/Module-History.md) and
 ### Events, Apparatus and the Timeline _(2026-11-21)_
 
 <!-- video: 8fs-history-apparatus-timeline-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 18-historian-09-big-days.mp4 -->
 <!-- /video -->
 
 **Apparatus** catalogues the department's engines and trucks, past and
@@ -4136,6 +4298,9 @@ also a record of its own; see [Stations](#stations-2026-12-07).
 <!-- video: 8fq-articles-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 18-historian-11-article.mp4 -->
+<!-- /video -->
+
 **Articles** holds the archive's written pieces: a station's history, a past
 chief's profile, the story of a fire. Every member reads the published ones;
 writing one needs `history.manage`.
@@ -4177,7 +4342,7 @@ events, apparatus and documents they could open themselves.
 public photos. While the article shows a photo that is not cleared for the
 public, its page lists it under **Photos not cleared for the public**, and it
 cannot be sent for public clearance: clear each photo for the public first,
-or take it out. A photo withdrawn from the public afterwards is simply left
+or take it out. A photo withdrawn from the public afterwards is left
 out of the public copy.
 
 **Downloading.** Anyone who can read an article can download it with the
@@ -4195,6 +4360,9 @@ Articles are not placed on the timeline or in **Today in history**.
 ### Stations _(2026-12-07)_
 
 <!-- video: 8ej-history-stations-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 18-historian-09-big-days.mp4 -->
 <!-- /video -->
 
 **Stations** keeps the department's firehouses, past and present. Until now a
@@ -4298,6 +4466,9 @@ station on that list now has an **Open record** button.
 <!-- video: 8fz-history-on-your-website-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 18-historian-13-share.mp4 -->
+<!-- /video -->
+
 Your department's own website can show what History has published to the
 public. Nothing is shown until you switch it on, and only a record's cleared
 public copy is ever sent: a draft, a member-only field, an edit waiting for
@@ -4372,8 +4543,8 @@ The Public Portal's **Configuration** tab points to this section.
 
 | What happened                                                  | What it means / what to do                                                                                                                                                                                                                                                                                                                       |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **"Email already exists"** when adding a member                | Each member needs a different email. The address belongs to an existing member. If that member is archived, the message names them — reactivate them instead of adding a duplicate. If it belongs to a deactivated record, use a different email.                                                                                                |
-| A new member cannot sign in                                    | Check the welcome email was sent. If not, set a password with **Reset Password** in Member Management. (When email is off, **Add Member** makes you set one.) Also check the member's status is Active or Probationary — other statuses cannot sign in.                                                                                          |
+| **"Email already exists"** when adding a member                | Each member needs a different email. The address belongs to an existing member. If that member is archived, the message names them; reactivate them instead of adding a duplicate. If it belongs to a deactivated record, use a different email.                                                                                                 |
+| A new member cannot sign in                                    | Check the welcome email was sent. If not, set a password with **Reset Password** in Member Management. (When email is off, **Add Member** makes you set one.) Also check the member's status is Active or Probationary. Other statuses cannot sign in.                                                                                           |
 | Some rows in a spreadsheet import fail                         | Every row is checked as soon as you choose the file, before anything is created. Each problem names the column and the value. Select **Download Error Report** to get the failed rows back, with the reason in a first column called `errorReason`. Fix the rows, delete that column, and upload that file.                                      |
 | A phone number was imported as someone's email                 | A comma inside a value without quotes shifts every later column. Rows with the wrong number of values are refused, and an email column holding a phone number is pointed out. Wrap any value containing a comma in double quotes.                                                                                                                |
 | A row that looks complete fails as missing required fields     | Same cause: a comma inside a value, often an address. Wrap it in double quotes.                                                                                                                                                                                                                                                                  |
@@ -4381,7 +4552,7 @@ The Public Portal's **Configuration** tab points to this section.
 | "Username already exists" but you gave no username             | A username defaults to the part of the email before the `@`. So `j.doe@a.com` and `j.doe@b.org` clash. Add a `username` column with different values.                                                                                                                                                                                            |
 | Importing sent welcome emails you did not want                 | **Send welcome emails now** is on the review step and is **off by default** for imports. Leave it off to load the roster quietly, then give people passwords later with **Reset Password**. Tick it to email everyone a temporary password as they are created; they must change it at first sign-in.                                            |
 | A row matches someone already on the roster                    | The current roster is checked when you choose the file. A row whose email, username or membership number is already taken is reported straight away, naming who has it. Useful when re-uploading a corrected file.                                                                                                                               |
-| The import created a member called John Doe                    | The template's example row was left in the file. The importer recognises it and refuses that row. Delete it from your file.                                                                                                                                                                                                                      |
+| Sample members such as John Doe were refused                   | They are the template's example rows, left in the file. The importer recognises them and refuses them. Delete them from your file.                                                                                                                                                                                                               |
 | A large import seems stuck, or you started it by mistake       | The review step shows progress, such as "Importing 23 of 47", and a **Stop importing** button. Members already created stay created. Rows not reached appear in the error report as "Not imported — the import was stopped before this row". Upload that report to finish.                                                                       |
 | "Missing required columns" when uploading                      | Download a fresh template and copy your data into it.                                                                                                                                                                                                                                                                                            |
 | Every row fails because the role does not match                | The `role` column must match a name under **Roles**, not a rank or an assignment ("Engine Operator" and "EMT" are usually assignments). Unmatched names are reported when you choose the file. Create the roles, or clear the column and use the `rank` column instead.                                                                          |
@@ -4454,7 +4625,7 @@ application, add a separate **Automated Email** stage where it should go out.
 > - **Create anyway** saves the applicant. This is right when the match is a
 >   different person with the same name.
 
-![The duplicate warning — the name and email match an existing member, with Create anyway and Go back](./images/01-32-duplicate-applicant-warning.png)
+![The duplicate warning: the name and email match an existing member, with Create anyway and Go back](./images/01-32-duplicate-applicant-warning.png)
 
 The question is asked once, while it is still easy to answer. Nothing appears
 on the applicant afterwards and there is nothing to dismiss later. The board
@@ -4474,11 +4645,11 @@ itself is pictured in
 
 **Three officers interview Alex:**
 
-| Interviewer   | Recommendation              | Notes                                                      |
-| ------------- | --------------------------- | ---------------------------------------------------------- |
-| Capt. Davis   | Recommend                   | "Strong mechanical aptitude, team-oriented"                |
-| Lt. Hernandez | Recommend                   | "Excellent communication skills"                           |
-| FF Brooks     | Recommend with reservations | "Limited weekday availability — works full-time until May" |
+| Interviewer   | Recommendation              | Notes                                                     |
+| ------------- | --------------------------- | --------------------------------------------------------- |
+| Capt. Davis   | Recommend                   | "Strong mechanical aptitude, team-oriented"               |
+| Lt. Hernandez | Recommend                   | "Excellent communication skills"                          |
+| FF Brooks     | Recommend with reservations | "Limited weekday availability; works full-time until May" |
 
 Each interviewer records their interview and recommendation on Alex's record.
 The stage needs the set number of interviews. If the stage asks for it, at
@@ -4529,7 +4700,7 @@ reaches the stage. The package holds:
 ![The applicant drawer's Election Package section, its status badge reading Elected](./images/01-37-elected-package-badge.png)
 
 The vote counts are not shown on the applicant's record. They are on the
-election's results screen — see the [Elections guide](./14-elections.md). The
+election's results screen. See the [Elections guide](./14-elections.md). The
 applicant's record shows the outcome: the package status.
 
 ---
@@ -4560,7 +4731,7 @@ applicant's record shows the outcome: the package status.
      first active program with "probationary" in its name.
 3. Because he chose **Email them a link to choose a password**, Alex gets a
    welcome email with a username and a link. It goes to Alex's new sign-in
-   email — the department address, if one was created. Alex opens the link and
+   email, the department address, if one was created. Alex opens the link and
    chooses a password. It works once, for 7 days; after that they use **Forgot
    password** on the sign-in page.
 
@@ -4589,7 +4760,7 @@ applicant's record shows the outcome: the package status.
    - Gloves: XL
    - Boots: 11 Wide
 9. Lt. Walsh runs the analysis again and sees the sizes. He selects **Issue
-   on-hand stock**. It asks him to confirm first — "one matching-size item to
+   on-hand stock**. It asks him to confirm first: "one matching-size item to
    each member who needs it and has stock available". Then it reports what it
    did, for example **"Issued to 6 members, 2 skipped"**, naming each person
    skipped and why.
@@ -4597,14 +4768,14 @@ applicant's record shows the outcome: the package status.
 > **What if something is out of stock?** The planner issues what it can and
 > skips the rest, **per member and per item**. Each skip shows a reason, such
 > as "no matching stock" or "no size on file". There is no "partial kit" or
-> "backordered" label. A member who could not get gloves simply has no gloves
+> "backordered" label. A member who could not get gloves has no gloves
 > assigned, and shows as needing them in the next analysis.
 
 To cover the shortfall, use the purchase list and the draft purchase orders
-made from the same results — see [Inventory](./05-inventory.md).
+made from the same results. See [Inventory](./05-inventory.md).
 
-The planner's screens — the "Needs item" rows, the sizes to buy and the
-shortfall — are pictured in
+The planner's screens (the "Needs item" rows, the sizes to buy and the
+shortfall) are pictured in
 [Inventory](./05-inventory.md#impact-planner).
 This part only shows what a new member's first kit looks like through them.
 
@@ -4619,10 +4790,10 @@ Capt. Alvarez opens **Medical Screening** and creates two screenings for Alex:
 | Annual Physical Exam       | Scheduled | March 25       |
 | Pre-Employment Drug Screen | Scheduled | March 22       |
 
-**March 22 — drug screen.** Alex takes the test at the chosen clinic. Capt.
+**March 22: drug screen.** Alex takes the test at the chosen clinic. Capt.
 Alvarez changes the status from **Scheduled** to **Passed**.
 
-**March 25 — physical.** Alex has the physical. Capt. Alvarez sets the status
+**March 25: physical.** Alex has the physical. Capt. Alvarez sets the status
 to **Passed** and the expiration to **March 25, 2027**.
 
 **Alex's compliance summary** now shows:
@@ -4686,7 +4857,7 @@ unless that phase is set to move on only by hand.
 > Phase 3 CPR/AED requirement is then credited automatically. When Phase 3
 > opens, Alex only needs the other two EMS requirements.
 
-![A recruit's program progress — every phase group with its requirements and statuses, the current phase marked, the overall bar above them](./images/01-38-program-phase-progress.png)
+![A recruit's program progress: every phase group with its requirements and statuses, the current phase marked, the overall bar above them](./images/01-38-program-phase-progress.png)
 
 The numbers in this story are examples. On screen, each phase lists its
 requirements with their own status and progress. A finished phase has a tick.
@@ -4715,12 +4886,12 @@ April 1.
 The shift officer sends the report for review. Once it is approved, Alex's
 training updates automatically:
 
-- **Phase 2 "Hose operations"** — 1 of 3 required observations done.
-- **Phase 4 "40 hours supervised"** — 24 of 40 hours logged.
+- **Phase 2 "Hose operations"**: 1 of 3 required observations done.
+- **Phase 4 "40 hours supervised"**: 24 of 40 hours logged.
 - The shift hours count toward Alex's monthly attendance in Scheduling.
 
 > **What if the reviewer wants more detail?** The reviewer sends the report
-> back with a note: "Please add more detail to the SCBA observation — what
+> back with a note: "Please add more detail to the SCBA observation: what
 > drills were performed?" The shift officer adds the details ("Donned SCBA in
 > 90 seconds during morning drill; used SCBA during fire alarm response at
 > 1420"). The reviewer checks again and approves.
@@ -4758,7 +4929,7 @@ One action in one place often fills in another:
 
 - **Convert** makes the member, gives a membership number and department email
   (where turned on), gives the "member" role, enrolls them in the probationary
-  program and sends the welcome email — all in one step.
+  program and sends the welcome email, all in one step.
 - **Reaching an Election/Vote stage** creates the election package.
 - **The Impact Planner** finds new members who need gear, using the sizes they
   enter themselves.
@@ -4805,7 +4976,7 @@ have moved, been renamed or work differently.
   [Where Each Lifecycle Task Lives](#where-each-lifecycle-task-lives).
 - **Membership tiers** have their own screen: **Members Admin → Settings →
   Membership Tiers**. Tiers advance automatically on the 1st of each month.
-- An **EVOC level** is set per apparatus, on its **Operators** tab — not on
+- An **EVOC level** is set per apparatus, on its **Operators** tab, not on
   the member's profile. The levels are your department's own.
 - The **Applies To** choices on a waiver are now two boxes: **Training
   Requirements** and **Meeting Attendance & Shift Requirements**.

@@ -40,6 +40,7 @@ the organization.
 | Platoons                  | `/scheduling/admin/platoons`                     | `scheduling.manage` |
 | Shift History Import      | `/scheduling/admin/history-import`               | `scheduling.manage` |
 | History Import review     | `/scheduling/admin/history-import/:importId`     | `scheduling.manage` |
+| Imported Sign-ups         | `/scheduling/admin/signup-reviews`               | `scheduling.manage` |
 | Who Can Fill What         | `/scheduling/admin/positions`                    | `scheduling.manage` |
 | Settings (redirect)       | `/scheduling/admin/settings` (`?tab=` forwarded) | `scheduling.manage` |
 | Settings (seven sections) | `/scheduling/admin/settings/<section>`           | `scheduling.manage` |
@@ -155,8 +156,16 @@ POST   /assignments/{id}/move-to-training # Move a seated member into a training
 
 **Training seats** _(2026-12-10, #5120, #5131)_. `shifts.training_positions`
 lists the seats; a trainee's assignment is `training:<seat>` with
-`is_training` set, so seat counts, required coverage, the shift-officer
-designation and the driver check never read a trainee as crew. Only an ACTIVE
+`is_training` set, so the shift-officer designation and the driver check
+never read a trainee as crew. _(2026-12-22)_ An entry's `in_place_of` names
+the crew seat the trainee uses; without it they use a spare seat, and
+`_fitted_training_seats` refuses the change when `seat_balance` finds none.
+`crew_slots_left` takes given-up seats out of what a crew member can claim.
+`trainee_crew_seats` is the one answer to whether a trainee fills that crew
+seat (they must be cleared for it), read by the shift list, open-shift filter,
+coverage report, dashboard widgets and printed roster.
+`remove_assignment_id` on the PUT names who comes off a seat that is held.
+`ShiftCreate.training_positions` takes the same entries. Only an ACTIVE
 enrollment in a program targeting the seat grants the token, and a seat
 override does not bypass it. Each entry of `ShiftResponse.training_positions`
 is a `TrainingSeat` carrying `trainer_needed`, `trainer_user_id`,
@@ -349,7 +358,7 @@ GET    /evoc-check/{apparatus_id}/{user_id}     # Would this member clear the un
 ```
 
 A request grants nothing until approved; the requester cannot approve it and
-the member it covers cannot approve their own. `valid_until` is required and
+the member it covers cannot approve their own. Either may deny it _(2026-12-28)_. `valid_until` is required and
 at most 366 days after `valid_from` (`MAX_VALIDITY_DAYS` in `driver_exception_service.py`). A
 NULL `apparatus_id` covers any unit; when both match, the unit-specific
 exception is preferred. `apparatus.approve_driver_exception` is granted by
@@ -613,7 +622,9 @@ list, and an unknown value is a `422` rather than an empty result.
 Preferences are stored per member and per widget, one entry for each of the
 six tiles (`today_staffing`, `future_coverage_gaps`, `open_slots`,
 `pending_staffing_changes`, `incomplete_closeouts`, `workload_balance`); an unknown widget key on save is a `422`, and a
-saved platoon that no longer exists is dropped on read.
+saved platoon that no longer exists is dropped on read. `incomplete_closeouts`
+reads `closeout_backlog_criteria`, so it ignores the window and is narrowed by
+`platoon` only _(2026-12-23)_.
 
 **The lists a tile opens** _(2026-12-22)_ take the tile's filters as
 `platoon` and `horizon_days` (1 to 93, from
@@ -669,8 +680,8 @@ sent the entry back for review nor stopped its new hours replacing the
 approved ones (Pitfall #27). `POST /` takes a `client_request_id`,
 unique per member, and answers a repeat with the entry already logged
 _(2026-12-22, SCH2-41)_.
-Approve/restore do not compare the reviewer with the entry's member (SCH2-40;
-decided 2026-12-15, not yet built: refused while approval is required).
+While approval is required, an officer cannot approve or restore their own
+entry _(2026-12-22, SCH2-40)_.
 
 **A saved entry survives a failed follow-up** _(2026-12-16, #5361, SCH2-94)_.
 `create` and `update_own` notify the scheduling officers after the commit, and
@@ -743,9 +754,9 @@ lock, because a department's first config read commits.
 A report on a member with no `ShiftAttendance` row creates one from their
 assignment only when that assignment is in `WORKING_ASSIGNMENT_STATUSES`
 _(2026-12-01, SCH2-29)_, matching what `GET /shift-crew/{shift_id}` offers; a
-declined, cancelled or no-show seat is refused. It still does so on a finalized
-shift (SCH2-39; owner decision 2026-12-15, not yet built: refused, with missed
-hours going through the close-out correction).
+declined, cancelled or no-show seat is refused. On a
+finalized shift the report is refused instead, and missed hours go through the
+close-out correction _(2026-12-22, SCH2-39)_.
 
 **Frontend fail-closed loads** _(2026-12-01)_. `loadShiftSettings({ failClosed:
 true })` rethrows instead of falling back to the localStorage mirror or
@@ -942,7 +953,7 @@ task loop.
   carried a second pattern form, and the two drifted)_.
 - **Administration header** _(2026-10-25)_ — the same area navigation Training
   and Inventory Administration draw. `SchedulingAdminLayout` wraps
-  `AdminHubFrame` with seven area cards and a page strip
+  `AdminHubFrame` with seven area tabs and a page strip
   (`SchedulingAdminNav`); `schedulingAdminAreas.ts` builds the areas from
   `schedulingHubCards.ts`, so each page keeps its route's gate. Every route in
   `SCHEDULING_ADMIN_SHELL_PATHS` wraps its page in the layout, inside its

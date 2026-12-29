@@ -1,0 +1,62 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/18-historian-guide.md — EPISODE 5",
+  "series": "The Historian's Guide",
+  "chapter": "Episode 5",
+  "title": "Families and Duplicates",
+  "callout": "Not sure? Don't merge. Write a note.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Families",
+      "say": "In a lot of departments, the job runs in families. A grandfather, his daughter, and her two kids, all on the same roster."
+    },
+    {
+      "id": "link",
+      "say": "On a person's page, go to Family links. Choose how they're related, find the other person, and choose Add family link."
+    },
+    {
+      "id": "both",
+      "say": "You only do it once. It shows on both of their pages. Both people need a record in the archive first."
+    },
+    {
+      "id": "see",
+      "say": "And members see the link only when they can read both records. So if you publish one, publish both."
+    },
+    {
+      "id": "twice",
+      "section": "The same person, twice",
+      "say": "Then there's the other thing that happens with names. You've got Ray Hollis from one list, and Raymond Hollis from another. Same badge. Same person."
+    },
+    {
+      "id": "find",
+      "say": "Open the record you want to keep, and choose Merge with. Find the other one."
+    },
+    {
+      "id": "sides",
+      "say": "Now look at the two side by side. If you've got them backwards, there's a link to swap them."
+    },
+    {
+      "id": "choose",
+      "say": "Where they disagree, you choose. Blanks fill in by themselves."
+    },
+    {
+      "id": "sure",
+      "section": "Be sure",
+      "say": "This one can't be undone. So before you merge, ask yourself how you know. A father and a son can share a name, and even a badge number. If you're not sure, leave them both, and write down why you're wondering in the research notes."
+    },
+    {
+      "id": "done",
+      "say": "When you are sure, merge them. The service, the family links, the photo tags and the change history all come along, and the old address leads to the record you kept."
+    }
+  ]
+}

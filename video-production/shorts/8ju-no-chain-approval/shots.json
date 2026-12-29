@@ -1,0 +1,43 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JU",
+  "title": "When No Approval Chain Applies",
+  "callout": "Finance → Approvals",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "When no approval chain matches a request, it still needs a decision. On the Approvals screen, it waits for a decision on its own page.",
+      "caption": "Needs: An approver (no chain applies)"
+    },
+    {
+      "id": "open",
+      "say": "Open it. It reads Pending Approval, with no approval steps. The panel says to approve or deny it here.",
+      "caption": "Pending Approval · no steps"
+    },
+    {
+      "id": "deny",
+      "say": "Deny needs a reason, and the requester sees that reason.",
+      "caption": "Deny: a Reason is required"
+    },
+    {
+      "id": "approve",
+      "say": "The Treasurer approves it instead. The note is optional, and is saved in the audit log.",
+      "caption": "Note (optional)"
+    },
+    {
+      "id": "approved",
+      "say": "Tap Approve. The request now reads Approved.",
+      "caption": "Approved"
+    },
+    {
+      "id": "budget",
+      "say": "On its budget line, the $640 is now committed, just as when a chain approves a request.",
+      "speak": "On its budget line, the six hundred forty dollars is now committed, just as when a chain approves a request.",
+      "caption": "Committed: $640"
+    }
+  ]
+}

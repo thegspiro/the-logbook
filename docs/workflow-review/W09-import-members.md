@@ -161,10 +161,11 @@ Re-driven.
 
 With numbering off, Add Member refuses to save without a number, but the import creates the member with none. `POST /users` accepts either, so the rule lives only in one form. Should it be required, and on the endpoint? And what happens to members already stored without one? Recorded in `docs/KNOWN_LIMITATIONS.md`.
 
-### W09-7 — LOW — A bad phone passes the pre-check — LEAD
+### W09-7 — LOW — A bad phone passes the pre-check — ✅ FIXED 2026-12-28
 
 **Saw:** "call me maybe" passed the pre-check. The server refused it with the W04-7 phone rule, and the row came back in the error report.
 **Why not fixed:** the rule is defined only on the server (`app/utils/phone_numbers.py`). Copying it into the pre-check would give it two definitions (CLAUDE.md pitfall 29). The outcome is correct, just late. A shared definition, or a server-side dry run of the file, would let the pre-check catch it.
+**Fix (2026-12-28):** `frontend/src/utils/memberPhone.ts` mirrors the rule, and its test reads `phone_numbers.py` and fails if the two differ. The pre-check also refuses an unknown rank and an unknown membership status or tier, naming the ones that exist.
 
 ### Checklist
 

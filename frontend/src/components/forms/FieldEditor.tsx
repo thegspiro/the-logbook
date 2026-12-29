@@ -582,9 +582,10 @@ const FieldEditor = ({
                           <p className="mt-1 text-xs text-red-700 dark:text-red-400">{errors.validation}</p>
                         )}
                         <p className="text-theme-text-muted mt-1 text-[10px]">
-                          A regular expression the whole answer must match; ^ and $ are not needed. It is checked when
-                          the answer is sent, and in the browser as well on Preview &amp; Submit, so keep to syntax both
-                          share: letters and digits, classes such as \d and [A-Z], and counts such as {'{5}'}.
+                          A regular expression the whole answer must match; ^ and $ are not needed. It is checked in the
+                          browser and again when the form is sent, so anyone with the form&apos;s link can find it. Keep
+                          to syntax the browser and the server share: letters and digits, classes such as \d and [A-Z],
+                          and counts such as {'{5}'}.
                         </p>
                       </div>
                     )}

@@ -1314,6 +1314,8 @@ describe('PipelineDetailPage — checklist sign-off and expiry', () => {
     const dialog = await openProgress();
 
     expect(within(dialog).getByText(/Deadline passed/)).toBeInTheDocument();
+    // The old deadline has passed, so the server refuses a reopen without one.
+    expect(within(dialog).getByRole('button', { name: /Reopen enrollment/i })).toBeDisabled();
     await userEvent.type(within(dialog).getByLabelText(/New deadline/i), '2027-01-31');
     await userEvent.click(within(dialog).getByRole('button', { name: /Reopen enrollment/i }));
 

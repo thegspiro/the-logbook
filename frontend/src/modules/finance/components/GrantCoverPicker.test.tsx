@@ -43,7 +43,7 @@ describe('GrantCoverPicker', () => {
     isShort.mockReset();
     coverLines.mockReset();
     onChange.mockReset();
-    coverLines.mockResolvedValue([{ id: 'b-1', name: 'Supplies', categoryName: 'Operations' }]);
+    coverLines.mockResolvedValue([{ id: 'b-1', name: 'Operations › Supplies', categoryName: 'Supplies' }]);
   });
 
   it('shows the copy and the cover lines when the grant line is short', async () => {
@@ -58,15 +58,28 @@ describe('GrantCoverPicker', () => {
     // a bare assertion) closes that race instead of relying on React having
     // already flushed it by this point.
     await waitFor(() => expect(coverLines).toHaveBeenCalledWith('fy-1'));
-    expect(await screen.findByRole('option', { name: 'Supplies (Operations)' })).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: 'Operations › Supplies' })).toBeInTheDocument();
   });
 
   it('reports the line the member picks', async () => {
     isShort.mockResolvedValue(true);
     renderPicker();
-    await screen.findByRole('option', { name: 'Supplies (Operations)' });
+    await screen.findByRole('option', { name: 'Operations › Supplies' });
     await userEvent.selectOptions(screen.getByLabelText('Cover the difference from'), 'b-1');
     expect(onChange).toHaveBeenCalledWith('b-1');
+  });
+
+  it('names each line as the server labels it, without repeating its category', async () => {
+    // The server's label already carries the category path and any station
+    // (list_budget_options), so appending the category again doubled it.
+    coverLines.mockResolvedValue([
+      { id: 'b-2', name: 'Apparatus (Station 2)', categoryName: 'Apparatus' },
+      { id: 'b-3', name: 'Operations › Radios', categoryName: 'Radios' },
+    ]);
+    isShort.mockResolvedValue(true);
+    renderPicker();
+    expect(await screen.findByRole('option', { name: 'Apparatus (Station 2)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Operations › Radios' })).toBeInTheDocument();
   });
 
   it('shows nothing and clears the value when the line covers the amount', async () => {

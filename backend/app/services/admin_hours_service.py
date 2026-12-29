@@ -14,7 +14,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
 from app.core.audit import log_audit_event
-from app.core.event_audience import PRIVATE_MEETING_TITLE, hidden_from_viewer
+from app.core.event_audience import (
+    INCLUDE_RESTRICTED,
+    PRIVATE_MEETING_TITLE,
+    hidden_from_viewer,
+    limited_viewer_id,
+)
 from app.models.admin_hours import (
     EVENT_TYPE_WITHOUT_ADMIN_HOURS_REASON,
     EVENT_TYPES_WITHOUT_ADMIN_HOURS,
@@ -29,13 +34,21 @@ from app.models.event import Event
 from app.models.user import Organization, User
 from app.services.event_audience_service import hidden_event_ids
 from app.services.import_provenance import admin_hours_imported, label_for
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.separation_of_duties import assert_different_person
 from app.services.training_compliance import admin_hours_profile
+from app.services.training_waiver_service import (
+    SOURCE_LEAVE,
+    adjust_required,
+    fetch_user_waivers,
+    fully_excused,
+)
 from app.utils.admin_hours_settings import (
     load_admin_hours_review_settings,
     resync_growth_needs_review,
 )
 from app.utils.csv_export import SafeCsvChunks, collect_csv
+from app.utils.held_positions import rank_position_ids
 from app.utils.hours import (
     hours_from_minutes,
     meets_required_hours,
@@ -43,6 +56,7 @@ from app.utils.hours import (
 )
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_timezone import (
     local_day_start_utc,
     resolve_scheduling_timezone,
@@ -851,7 +865,9 @@ class AdminHoursService:
                 Approver.last_name,
                 Approver.preferred_name,
                 Event.title,
-                hidden_from_viewer(AdminHoursEntry.source_event_id),
+                hidden_from_viewer(
+                    AdminHoursEntry.source_event_id, AdminHoursEntry.user_id
+                ),
             )
             .join(
                 AdminHoursCategory,
@@ -887,7 +903,12 @@ class AdminHoursService:
         )
         query = query.offset(skip).limit(limit)
 
-        result = await self.db.execute(query)
+        # The event's title is read past the audience rule: a row the reader
+        # may not see is masked below by its hidden flag, and a member's own
+        # row keeps the title of a meeting they have since left.
+        result = await self.db.execute(
+            query.execution_options(**{INCLUDE_RESTRICTED: True})
+        )
         rows = result.all()
 
         entries = []
@@ -899,8 +920,8 @@ class AdminHoursService:
                 entry, cat_name, cat_color, source_event_name=event_title
             )
             if row[7]:
-                # A member taken out of a private meeting's audience keeps the
-                # hours, as the list of everyone's does, but not its title.
+                # Hours from a restricted meeting the reader may not see, on
+                # someone else's record: the title, copied in, does not show.
                 d["description"] = _private_description(entry)
                 d["source_event_name"] = PRIVATE_MEETING_TITLE
             if approver_first and approver_last:
@@ -941,7 +962,9 @@ class AdminHoursService:
                 Approver.last_name,
                 Approver.preferred_name,
                 Event.title,
-                hidden_from_viewer(AdminHoursEntry.source_event_id),
+                hidden_from_viewer(
+                    AdminHoursEntry.source_event_id, AdminHoursEntry.user_id
+                ),
             )
             .join(
                 AdminHoursCategory,
@@ -981,7 +1004,12 @@ class AdminHoursService:
         )
         query = query.offset(skip).limit(limit)
 
-        result = await self.db.execute(query)
+        # The event's title is read past the audience rule: a row the reader
+        # may not see is masked below by its hidden flag, and a member's own
+        # row keeps the title of a meeting they have since left.
+        result = await self.db.execute(
+            query.execution_options(**{INCLUDE_RESTRICTED: True})
+        )
         rows = result.all()
 
         entries = []
@@ -1100,11 +1128,22 @@ class AdminHoursService:
                 raise ValueError("Category is no longer active")
             entry.category_id = category_id
 
+        times_before = (
+            _utc_or_none(entry.clock_in_at),
+            _utc_or_none(entry.clock_out_at),
+        )
         if clock_in_at is not None:
             entry.clock_in_at = _require_utc(clock_in_at, "clock_in_at")
 
         if clock_out_at is not None:
             entry.clock_out_at = _require_utc(clock_out_at, "clock_out_at")
+
+        if times_before != (
+            _utc_or_none(entry.clock_in_at),
+            _utc_or_none(entry.clock_out_at),
+        ):
+            # Somebody has now said when it was.
+            entry.times_assumed = False
 
         # None leaves the description alone; a blank string clears it.
         if description is not None:
@@ -1310,6 +1349,11 @@ class AdminHoursService:
         rejection_reason: Optional[str] = None,
     ) -> AdminHoursEntry:
         """Approve or reject a pending admin hours entry."""
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
+        # The member before the entry, as an edit locks them: matching the
+        # approved hours to an imported sign-up needs the member too.
+        if not await self._lock_owner_row(entry_id, organization_id):
+            raise ValueError("Pending entry not found")
         # Locking read (Pitfall #27): without it, this and a concurrent
         # `edit_pending_entry`/another approval on the same entry could both
         # read PENDING before either writes, and the two updates would
@@ -1369,6 +1413,11 @@ class AdminHoursService:
             raise ValueError("Action must be 'approve' or 'reject'")
 
         await self.db.flush()
+        if action == "approve":
+            # They count now, so they can answer an imported sign-up.
+            await ImportedSignupService(self.db).recheck_records(
+                organization_id, {str(entry.id): str(entry.user_id)}
+            )
         await self.db.refresh(entry, ["created_at", "updated_at"])
         logger.info("Entry {} reviewed ({}) by {}", entry_id, action, approver_id)
         return entry
@@ -1515,11 +1564,13 @@ class AdminHoursService:
         """
         now = datetime.now(timezone.utc)
         approved_count = 0
+        approved: Dict[str, str] = {}
         skipped_self = 0
         # Read only once a self-owned entry turns up, so a batch of other
         # members' entries costs no extra query.
         allow_self: Optional[bool] = None
 
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         # Lock the affected members' User rows *before* any entry row
         # (Pitfall #27), in sorted member-id order — the same "member rows
         # first, then entry rows, both in a stable order" protocol
@@ -1591,8 +1642,10 @@ class AdminHoursService:
             entry.approved_by = approver_id
             entry.approved_at = now
             approved_count += 1
+            approved[str(entry.id)] = str(entry.user_id)
 
         await self.db.flush()
+        await ImportedSignupService(self.db).recheck_records(organization_id, approved)
         logger.info(
             "Bulk approved {} entries by {} ({} self-owned entries skipped)",
             approved_count,
@@ -1667,7 +1720,9 @@ class AdminHoursService:
                 EntryUser.last_name,
                 Approver.first_name,
                 Approver.last_name,
-                hidden_from_viewer(AdminHoursEntry.source_event_id),
+                hidden_from_viewer(
+                    AdminHoursEntry.source_event_id, AdminHoursEntry.user_id
+                ),
             )
             .join(
                 AdminHoursCategory,
@@ -1959,6 +2014,9 @@ class AdminHoursService:
         may not see, so its description (the event's title) is shown to them
         as "Private meeting"."""
         if not entry.source_event_id:
+            return False
+        # A member's own entry is part of their own history.
+        if str(entry.user_id) == limited_viewer_id():
             return False
         return bool(await hidden_event_ids(self.db, [entry.source_event_id]))
 
@@ -2554,6 +2612,16 @@ class AdminHoursService:
                 ):
                     continue
                 new_minutes = share
+                # That rejection was of hours the attendance no longer earned.
+                # It earns some again, and those nobody has decided on.
+                if (
+                    _sent_back(existing_entry)
+                    and existing_entry.status == AdminHoursEntryStatus.REJECTED
+                ):
+                    existing_entry.status = AdminHoursEntryStatus.PENDING
+                    existing_entry.approved_by = None
+                    existing_entry.approved_at = None
+                    existing_entry.rejection_reason = None
                 # A correction keeps the officer's decision (that is why the
                 # entry is updated in place), unless it grew the session past
                 # the department's threshold into a length the category would
@@ -2778,7 +2846,12 @@ class AdminHoursService:
         # The profile that grades the member's training, or the next matching
         # one with admin hours when it sets none (owner decision 2026-11-23).
         # One resolver with grading: the same tie-break and "junior" chip.
-        best_profile = admin_hours_profile(user, config.profiles)
+        rank_positions = (
+            await rank_position_ids(self.db, organization_id)
+            if any(profile.role_ids for profile in config.profiles)
+            else {}
+        )
+        best_profile = admin_hours_profile(user, config.profiles, rank_positions)
         if best_profile is None:
             return []
         requirements = best_profile.admin_hours_requirements or []
@@ -2817,10 +2890,21 @@ class AdminHoursService:
         year_start = local_day_start_utc(date(year, 1, 1), org_tz)
         year_end = local_day_start_utc(date(year + 1, 1, 1), org_tz)
 
+        # Leave lowers an admin hours target the way it lowers a training one
+        # (owner decision 2026-12-24), through the same month rule and the
+        # same proration. Only a leave of absence does: a training waiver is
+        # an officer's decision about training, and one naming requirements
+        # names training requirements.
+        leave_periods = [
+            period
+            for period in await fetch_user_waivers(self.db, organization_id, user_id)
+            if period.source == SOURCE_LEAVE and not period.requirement_ids
+        ]
+
         results = []
         for req in requirements:
             cat_id = req.get("category_id", "")
-            required_hours = req.get("required_hours", 0)
+            base_required_hours = req.get("required_hours", 0)
             frequency = req.get("frequency", "annual")
 
             # Get category info
@@ -2832,16 +2916,31 @@ class AdminHoursService:
             if frequency == "quarterly":
                 # Guaranteed `year == today.year` by the upfront check above.
                 q_start_month = ((today.month - 1) // 3) * 3 + 1
-                period_start = local_day_start_utc(date(year, q_start_month, 1), org_tz)
+                first_day = date(year, q_start_month, 1)
+                period_start = local_day_start_utc(first_day, org_tz)
                 if q_start_month + 3 > 12:
+                    next_first_day = date(year + 1, 1, 1)
                     period_end = year_end
                 else:
-                    period_end = local_day_start_utc(
-                        date(year, q_start_month + 3, 1), org_tz
-                    )
+                    next_first_day = date(year, q_start_month + 3, 1)
+                    period_end = local_day_start_utc(next_first_day, org_tz)
             else:
+                first_day = date(year, 1, 1)
+                next_first_day = date(year + 1, 1, 1)
                 period_start = year_start
                 period_end = year_end
+            last_day = next_first_day - timedelta(days=1)
+
+            required_hours, waived_months, _ = adjust_required(
+                base_required_hours, first_day, last_day, leave_periods
+            )
+            if not waived_months:
+                # Without leave the target is the profile's figure as
+                # entered, not that figure rounded to two decimals.
+                required_hours = base_required_hours
+            excused = bool(waived_months) and fully_excused(
+                first_day, last_day, leave_periods
+            )
 
             # Sum approved hours for this user + category + period
             hours_result = await self.db.execute(
@@ -2873,7 +2972,9 @@ class AdminHoursService:
             logged_hours = hours_from_minutes(total_minutes)
 
             status = "compliant"
-            if not meets_required_hours(raw_hours, required_hours):
+            # A period on leave from end to end owes nothing and counts as
+            # met, as a training requirement does (owner decision 2026-11-30).
+            if not excused and not meets_required_hours(raw_hours, required_hours):
                 # Of the figure shown, like the bar itself: 7 h 22 m against
                 # 10 reads 7.25 on the card and is graded as 72.5%, not 73.7%.
                 pct = (logged_hours / required_hours * 100) if required_hours else 0
@@ -2902,6 +3003,9 @@ class AdminHoursService:
                     "category_name": cat.name,
                     "category_color": cat.color,
                     "required_hours": required_hours,
+                    "base_required_hours": base_required_hours,
+                    "waived_months": waived_months,
+                    "excused": excused,
                     "logged_hours": logged_hours,
                     "frequency": frequency,
                     "status": status,

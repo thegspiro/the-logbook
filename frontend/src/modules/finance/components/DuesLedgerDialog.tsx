@@ -3,8 +3,10 @@
  *
  * The dues row carries only the derived total and the latest payment's
  * detail; this is the underlying list (`GET /finance/dues/:id/payments`),
- * and the only place earlier payments can be read back. Read-only — a
- * payment cannot be edited or removed once recorded. Each payment names who
+ * and the only place earlier payments can be read back. A payment cannot be
+ * edited or removed once recorded; `onReverse` offers taking one back instead,
+ * for a returned check or a refund (owner decision 2026-12-26), and a reversed
+ * payment stays listed with who reversed it and why. Each payment names who
  * recorded it (owner decision 2026-11-01).
  */
 
@@ -16,6 +18,7 @@ import { formatDateTime } from '../../../utils/dateFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { duesService } from '../services/api';
 import { DUES_PAYMENT_METHODS } from '../utils/dues';
+import { DuesStatus } from '../types';
 import type { DuesPayment, MemberDues } from '../types';
 
 const METHOD_LABELS: Record<string, string> = Object.fromEntries(DUES_PAYMENT_METHODS.map((m) => [m.value, m.label]));
@@ -24,9 +27,11 @@ interface DuesLedgerDialogProps {
   dues: MemberDues;
   memberLabel: string;
   onClose: () => void;
+  /** Offered beside each payment that still counts; left out for a viewer who may not reverse one. */
+  onReverse?: ((payment: DuesPayment) => void) | undefined;
 }
 
-export const DuesLedgerDialog: React.FC<DuesLedgerDialogProps> = ({ dues, memberLabel, onClose }) => {
+export const DuesLedgerDialog: React.FC<DuesLedgerDialogProps> = ({ dues, memberLabel, onClose, onReverse }) => {
   const tz = useTimezone();
   const [payments, setPayments] = useState<DuesPayment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +68,11 @@ export const DuesLedgerDialog: React.FC<DuesLedgerDialogProps> = ({ dues, member
         <p className="text-theme-text-secondary text-sm">
           {memberLabel}: {formatCurrency(dues.amountPaid)} paid of {formatCurrency(dues.amountDue)}.
         </p>
-        {dues.waiveReason && <p className="alert-warning rounded-lg p-3 text-sm">Waived: {dues.waiveReason}</p>}
+        {dues.waiveReason && (
+          <p className="alert-warning rounded-lg p-3 text-sm">
+            {dues.status === DuesStatus.EXEMPT ? 'Exempt' : 'Waived'}: {dues.waiveReason}
+          </p>
+        )}
 
         {error ? (
           <p role="alert" className="alert-danger rounded-lg p-3 text-sm">
@@ -78,7 +87,16 @@ export const DuesLedgerDialog: React.FC<DuesLedgerDialogProps> = ({ dues, member
             {payments.map((payment) => (
               <li key={payment.id} className="split-row gap-1 p-3 text-sm">
                 <div className="split-row-main">
-                  <p className="text-theme-text-primary font-medium">{formatCurrency(payment.amount)}</p>
+                  <p className="text-theme-text-primary flex flex-wrap items-center gap-2 font-medium">
+                    <span className={payment.reversedAt ? 'line-through' : undefined}>
+                      {formatCurrency(payment.amount)}
+                    </span>
+                    {payment.reversedAt && (
+                      <span className="badge bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+                        Reversed
+                      </span>
+                    )}
+                  </p>
                   <p className="text-theme-text-secondary text-xs">
                     {[
                       payment.paymentMethod ? (METHOD_LABELS[payment.paymentMethod] ?? payment.paymentMethod) : null,
@@ -93,10 +111,26 @@ export const DuesLedgerDialog: React.FC<DuesLedgerDialogProps> = ({ dues, member
                       Recorded by {payment.recordedByName || 'a former member'}
                     </p>
                   )}
+                  {payment.reversedAt && (
+                    <p className="text-theme-text-secondary mt-1 text-xs">
+                      Reversed {formatDateTime(payment.reversedAt, tz)} by {payment.reversedByName || 'a former member'}
+                      : {payment.reversalReason}
+                    </p>
+                  )}
                 </div>
-                <p className="split-row-aside text-theme-text-secondary text-xs sm:text-right">
-                  {formatDateTime(payment.receivedAt, tz)}
-                </p>
+                <div className="split-row-aside space-y-2 sm:text-right">
+                  <p className="text-theme-text-secondary text-xs">Received {formatDateTime(payment.receivedAt, tz)}</p>
+                  {onReverse && !payment.reversedAt && (
+                    <button
+                      type="button"
+                      onClick={() => onReverse(payment)}
+                      aria-label={`Reverse payment of ${formatCurrency(payment.amount)}`}
+                      className="btn-secondary px-3 py-1 text-xs"
+                    >
+                      Reverse payment
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

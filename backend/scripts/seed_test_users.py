@@ -11,6 +11,7 @@ Email pattern: admin.thelogbook+{username}@gmail.com
 """
 
 import asyncio
+import json
 import os
 import sys
 from datetime import date
@@ -18,15 +19,12 @@ from datetime import date
 # Add backend to path so we can import app modules
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-# ---------------------------------------------------------------------------
-# Password hashing — we use argon2 directly to avoid pulling in the full
-# app.core.security module (which requires env vars for encryption keys).
-# ---------------------------------------------------------------------------
 from argon2 import PasswordHasher
-from sqlalchemy import text
+from sqlalchemy import URL, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
+from app.core.permissions import DEFAULT_POSITIONS
 from app.core.security import email_fingerprint, encrypt_data
 from app.core.utils import generate_uuid
 from app.models.member_position_term import sync_position_terms
@@ -202,57 +200,24 @@ async def get_or_create_positions(session: AsyncSession, org_id: str) -> dict[st
     )
     pos_map: dict[str, str] = {row[1]: row[0] for row in result.fetchall()}
 
-    # All positions from DEFAULT_POSITIONS in permissions.py
-    defaults = [
-        # Operational ranks
-        ("Chief", "fire_chief", 95),
-        ("Deputy Chief", "deputy_chief", 90),
-        ("Assistant Chief", "assistant_chief", 85),
-        ("Captain", "captain", 70),
-        ("Lieutenant", "lieutenant", 60),
-        ("EMT", "emt", 40),
-        ("Member", "member", 10),
-        # Administrative / elected positions
-        ("IT Manager", "it_manager", 92),
-        ("President", "president", 80),
-        ("Vice President", "vice_president", 75),
-        ("Treasurer", "treasurer", 65),
-        ("Secretary", "secretary", 55),
-        ("Assistant Secretary", "assistant_secretary", 50),
-        ("Board of Directors", "board_of_directors", 45),
-        # Appointed officer positions
-        ("Training Officer", "training_officer", 58),
-        ("Safety Officer", "safety_officer", 57),
-        ("Compliance Officer", "compliance_officer", 56),
-        ("Quartermaster", "quartermaster", 52),
-        ("Communications Officer / PIO", "communications_officer", 48),
-        ("Apparatus Officer", "apparatus_officer", 47),
-        ("Facilities Manager", "facilities_manager", 46),
-        ("Scheduling Officer", "scheduling_officer", 44),
-        ("Meeting Hall Coordinator", "meeting_hall_coordinator", 43),
-        # Committee chairs
-        ("Membership Coordinator", "membership_coordinator", 42),
-        ("Fundraising Chair", "fundraising_chair", 41),
-        # Community
-        ("Public Outreach", "public_outreach", 38),
-        ("Historian", "historian", 35),
-    ]
-
-    for name, slug, priority in defaults:
+    # The same positions, with the same permissions, that onboarding creates.
+    for slug, position in DEFAULT_POSITIONS.items():
+        name = position["name"]
         if slug not in pos_map:
             pid = generate_uuid()
             await session.execute(
                 text(
                     "INSERT INTO positions (id, organization_id, name, slug, "
                     "is_system, priority, permissions) "
-                    "VALUES (:id, :oid, :name, :slug, 1, :priority, '[]')"
+                    "VALUES (:id, :oid, :name, :slug, 1, :priority, :permissions)"
                 ),
                 {
                     "id": pid,
                     "oid": org_id,
                     "name": name,
                     "slug": slug,
-                    "priority": priority,
+                    "priority": position["priority"],
+                    "permissions": json.dumps(position["permissions"]),
                 },
             )
             pos_map[slug] = pid
@@ -369,7 +334,15 @@ async def main() -> None:
     db_port = os.getenv("DB_PORT", "3306")
     db_name = os.getenv("DB_NAME", "intranet_db")
 
-    url = f"mysql+aiomysql://{db_user}:{db_pass}@{db_host}:{db_port}/{db_name}"
+    # URL.create quotes a password holding "@", "/" or ":".
+    url = URL.create(
+        "mysql+aiomysql",
+        username=db_user,
+        password=db_pass,
+        host=db_host,
+        port=int(db_port),
+        database=db_name,
+    )
 
     engine = create_async_engine(url, echo=False)
     async_session = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)

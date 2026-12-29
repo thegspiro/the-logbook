@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JC",
+  "title": "Confirming a Budget Amendment",
+  "callout": "Finance → Budget amendments → Confirm",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Budget amendments wait for a second officer before they move any money. They're listed under Finance, Budget amendments.",
+      "caption": "Finance → Budget amendments"
+    },
+    {
+      "id": "own",
+      "say": "The Treasurer entered this one, so it offers only Withdraw, for taking back their own mistake.",
+      "caption": "Your own entry: Withdraw, no Confirm"
+    },
+    {
+      "id": "reviewer",
+      "say": "A budget reviewer who didn't enter it, like the President, gets Confirm and Reject.",
+      "caption": "A second officer: Confirm or Reject"
+    },
+    {
+      "id": "line",
+      "say": "Open the line. The amendment is marked Pending confirmation, and the budget hasn't moved yet.",
+      "caption": "Pending confirmation"
+    },
+    {
+      "id": "check",
+      "say": "Check the amount and the approval against the minutes, then tap Confirm.",
+      "caption": "Check it against the minutes"
+    },
+    {
+      "id": "note",
+      "say": "The note says how much it raises the line's budget. If that matches, tap Confirm amendment.",
+      "caption": "Confirm amendment"
+    },
+    {
+      "id": "confirmed",
+      "say": "The budget goes up at once, and the amendment reads Confirmed, with the date and the President's name.",
+      "caption": "Current budget: $18,000 → $19,200"
+    }
+  ]
+}

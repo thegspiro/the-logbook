@@ -1,0 +1,80 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/20-community-outreach-manager-guide.md — EPISODE 5",
+  "series": "The Community Outreach Manager's Guide",
+  "chapter": "Episode 5",
+  "title": "Put It on the Calendar",
+  "callout": "One event, two arrival times.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Schedule it",
+      "say": "You and the school have agreed on a date. One screen turns that phone call into an event everybody can see."
+    },
+    {
+      "id": "when",
+      "say": "On the request, tap Schedule event. Pick the start, and use one of the Quick Duration buttons for the end.",
+      "speak": "On the request, tap Sked-yool event. Pick the start, and use one of the Quick Duration buttons for the end."
+    },
+    {
+      "id": "setup",
+      "say": "Now, Volunteer Setup. This is how early your people need to arrive."
+    },
+    {
+      "id": "two",
+      "say": "Set it to thirty minutes, and the school is still told ten o'clock, while your volunteers are told nine thirty. Their hours start at nine thirty too."
+    },
+    {
+      "id": "where",
+      "section": "Choose where",
+      "say": "Choose where it's happening. If you pick one of your own rooms and it's already booked, The Logbook will tell you before the scouts and the budget meeting find out in person."
+    },
+    {
+      "id": "confirm",
+      "say": "Then tap Confirm and Create Calendar Event."
+    },
+    {
+      "id": "calendar",
+      "say": "It's on the department calendar, and the requester gets an email with the date."
+    },
+    {
+      "id": "public",
+      "say": "If you publish outreach on your website, strangers only see that there's a community event, and when. They don't see the school's name."
+    },
+    {
+      "id": "rain",
+      "section": "When it rains",
+      "say": "Then it rains. Under More, choose Postpone. If you already know the new date, put it in."
+    },
+    {
+      "id": "moved",
+      "say": "The event moves, and your volunteers keep their seats."
+    },
+    {
+      "id": "open",
+      "say": "If you don't know yet, leave the date open."
+    },
+    {
+      "id": "off",
+      "say": "The event comes off the calendar, and the people who signed up are told."
+    },
+    {
+      "id": "again",
+      "say": "When you've got a new date, schedule it again. If an engine crew was booked, those seats start empty, so ask them again.",
+      "speak": "When you've got a new date, sked-yool it again. If an engine crew was booked, those seats start empty, so ask them again."
+    },
+    {
+      "id": "next",
+      "say": "You've got a date. Now you need people."
+    }
+  ]
+}

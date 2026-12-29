@@ -1,0 +1,56 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/17-treasurer-guide.md — EPISODE 10: GRANTS AND RESTRICTED MONEY",
+  "series": "Treasurer Guide",
+  "chapter": "Chapter 10",
+  "title": "Grants and Restricted Money",
+  "callout": "Pick the grant on the request. Enter it once.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Somebody else's rules",
+      "say": "Some of the money in your account came with instructions. The grant is for air packs, and only air packs. The donation was for the memorial, and only the memorial. Your job is to be able to prove that's where it went."
+    },
+    {
+      "id": "charge",
+      "section": "Charge the grant",
+      "say": "When a purchase is covered by a grant, say so on the request. Choose the grant under Paid from grant, then the grant budget line it belongs to."
+    },
+    {
+      "id": "reserved",
+      "say": "When it's approved, the money shows as reserved on the grant."
+    },
+    {
+      "id": "spent",
+      "say": "When you pay it, it becomes grant spending. You don't have to enter it a second time, so the grant report and the ledger can't tell two different stories."
+    },
+    {
+      "id": "warn",
+      "section": "When it costs more than the grant",
+      "say": "Watch this one. If a request goes over what's left on the grant, The Logbook warns you, but it doesn't stop you. A department budget line is a hard limit. A grant line is a caution sign.",
+      "speak": "Watch this one. If a request goes over what's left on the grant, The [[lˈɒɡ bˌʊk]] warns you, but it doesn't stop you. A department budget line is a hard limit. A grant line is a caution sign."
+    },
+    {
+      "id": "cover",
+      "say": "If the department's going to make up the rest, choose a line under Cover the difference from. Whoever owns that line has to agree before the request moves on."
+    },
+    {
+      "id": "fund",
+      "section": "Restricted donations",
+      "say": "Donations work the same way. Mark a campaign as a restricted fund, and its money is tracked separately."
+    },
+    {
+      "id": "balance",
+      "say": "The restricted funds report shows what came in, what's been spent, and what's still available. When a donor asks what happened to their gift, you'll have an answer, with numbers."
+    }
+  ]
+}

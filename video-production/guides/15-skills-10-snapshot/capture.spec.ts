@@ -107,7 +107,7 @@ test('capture 15-skills-10-snapshot', async ({ page }) => {
     await shot('delete', async () => {
       await tap(page, main.getByRole('button', { name: 'Remove criterion' }).nth(2));
       await expect(main.getByRole('textbox', { name: 'Criterion Label' })).toHaveCount(4);
-      await tap(page, main.getByRole('button', { name: 'Save Changes' }));
+      await tap(page, main.locator('form').getByRole('button', { name: 'Save Changes' }));
       await page.getByText('Template updated').first().waitFor();
       const sections = state.puts[0]?.sections as { criteria: { label: string }[] }[] | undefined;
       const labels = (sections ?? []).flatMap((s) => s.criteria.map((c) => c.label));

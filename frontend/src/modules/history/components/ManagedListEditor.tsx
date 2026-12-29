@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { withArticle } from '../utils/historyFormat';
 
 export interface ManagedEntry {
   id: string;
@@ -107,7 +108,7 @@ export const ManagedListEditor: React.FC<ManagedListEditorProps> = ({
         }}
       >
         <label className="min-w-0 flex-1">
-          <span className="form-label">Add a {noun}</span>
+          <span className="form-label">Add {withArticle(noun)}</span>
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={150} className="form-input" />
         </label>
         <button type="submit" disabled={saving || !name.trim()} className="btn-primary rounded-md px-3 py-2 text-sm">
@@ -169,7 +170,7 @@ export const ManagedListEditor: React.FC<ManagedListEditorProps> = ({
               }}
               className="form-input"
             >
-              <option value="">Choose a {noun}</option>
+              <option value="">Choose {withArticle(noun)}</option>
               {entries.map((entry) => (
                 <option key={entry.id} value={entry.id}>
                   {entry.name}
@@ -180,7 +181,7 @@ export const ManagedListEditor: React.FC<ManagedListEditorProps> = ({
           <label>
             <span className="form-label">Into</span>
             <select value={mergeInto} onChange={(e) => setMergeInto(e.target.value)} className="form-input">
-              <option value="">Choose a {noun}</option>
+              <option value="">Choose {withArticle(noun)}</option>
               {entries
                 .filter((entry) => entry.id !== mergeFrom)
                 .map((entry) => (

@@ -82,6 +82,10 @@ backend_python() {
 # generated once and kept outside the repository, and reused on every later
 # run: data encrypted under one key is unreadable under the next, so a fresh
 # pair per run would break the database the previous run seeded.
+#
+# SECRET_KEY is supplied the same way and for the same reason. A development
+# backend starts without one, but it cannot sign a session, so onboarding fails
+# at the administrator step with the organization already made.
 KEY_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/logbook-screenshots"
 KEY_FILE="$KEY_DIR/demo-keys.env"
 
@@ -97,21 +101,31 @@ load_demo_keys() {
 print("ENCRYPTION_KEY=" + secrets.token_hex(32))
 print("ENCRYPTION_SALT=" + secrets.token_hex(16))' >"$KEY_FILE" || return 1
     chmod 600 -- "$KEY_FILE"
-    echo "generated demo encryption keys in $KEY_FILE" >&2
+    echo "generated demo keys in $KEY_FILE" >&2
   fi
   if [[ -L "$KEY_FILE" || "$(stat -c %u -- "$KEY_FILE")" != "$(id -u)" ]]; then
     echo "refusing unsafe key file: $KEY_FILE" >&2
     return 1
   fi
+  # A file written before this script supplied SECRET_KEY holds only the pair,
+  # which has to stay: the database it seeded is unreadable without it.
+  if ! grep -q '^SECRET_KEY=' "$KEY_FILE"; then
+    "$PYTHON" -c 'import secrets
+print("SECRET_KEY=" + secrets.token_hex(32))' >>"$KEY_FILE" || return 1
+  fi
   # Parsed, never sourced, and checked against the exact shape written above.
-  local key salt
+  local key salt secret
   key="$(sed -n 's/^ENCRYPTION_KEY=//p' "$KEY_FILE")"
   salt="$(sed -n 's/^ENCRYPTION_SALT=//p' "$KEY_FILE")"
-  if [[ ! "$key" =~ ^[0-9a-f]{64}$ || ! "$salt" =~ ^[0-9a-f]{32}$ ]]; then
+  secret="$(sed -n 's/^SECRET_KEY=//p' "$KEY_FILE")"
+  if [[ ! "$key" =~ ^[0-9a-f]{64}$ || ! "$salt" =~ ^[0-9a-f]{32}$ ||
+    ! "$secret" =~ ^[0-9a-f]{64}$ ]]; then
     echo "malformed key file: $KEY_FILE (delete it to regenerate)" >&2
     return 1
   fi
-  export ENCRYPTION_KEY="$key" ENCRYPTION_SALT="$salt"
+  # Only what is missing, so a key somebody configured is never replaced.
+  [[ "${HAS_KEYS:-0}" == "1" ]] || export ENCRYPTION_KEY="$key" ENCRYPTION_SALT="$salt"
+  [[ "${HAS_SECRET:-0}" == "1" ]] || export SECRET_KEY="$secret"
 }
 
 clamd_reachable() {
@@ -170,15 +184,15 @@ if ! backend_up; then
   fi
   # Read what the backend will actually see, .env included, rather than
   # guessing from this shell's environment.
-  if ! read -r HAS_KEYS SCAN_ON SCAN_HOST SCAN_PORT < <(
+  if ! read -r HAS_KEYS HAS_SECRET SCAN_ON SCAN_HOST SCAN_PORT < <(
     "$PYTHON" -c 'from app.core.config import settings as s
-print(int(bool(s.ENCRYPTION_KEY and s.ENCRYPTION_SALT)), int(s.CLAMAV_ENABLED), s.CLAMAV_HOST, s.CLAMAV_PORT)' \
+print(int(bool(s.ENCRYPTION_KEY and s.ENCRYPTION_SALT)), int(bool(s.SECRET_KEY)), int(s.CLAMAV_ENABLED), s.CLAMAV_HOST, s.CLAMAV_PORT)' \
       2>>"$LOG_DIR/backend-import.log"
   ); then
     echo "could not read the backend configuration; see $LOG_DIR/backend-import.log" >&2
     exit 1
   fi
-  if [[ "$HAS_KEYS" != "1" ]]; then
+  if [[ "$HAS_KEYS" != "1" || "$HAS_SECRET" != "1" ]]; then
     load_demo_keys || exit 1
   fi
   # Uploads fail closed without a reachable clamd, so on a host that does not

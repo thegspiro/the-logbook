@@ -59,6 +59,7 @@ async def department_apparatus_options(
                     source="apparatus",
                     positions=normalize_stored_positions(apparatus.crew_positions),
                     min_staffing=apparatus.min_staffing,
+                    seating_capacity=apparatus.seating_capacity,
                 )
             )
     except Exception as exc:

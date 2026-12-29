@@ -32,6 +32,7 @@ from app.schemas.member_service import (
 )
 from app.services.member_service_history_service import (
     MemberServiceHistoryService,
+    history_revision,
     summarize,
 )
 from app.utils.org_timezone import resolve_scheduling_timezone, today_in
@@ -76,6 +77,7 @@ async def _history_response(
             )
             for p in summary.periods
         ],
+        revision=history_revision(periods),
         credited_days=summary.credited_days,
         credited_years=summary.credited_years,
         prior_days=summary.prior_days,
@@ -144,6 +146,12 @@ async def replace_service_periods(
     empty list clears the recorded history, and service is again calculated
     from the hire date.
 
+    A member's first stint starts on their hire date, so saving a list whose
+    earliest start is different changes the hire date to match. ``revision`` and
+    ``hire_date`` are the ones the history was read with. A history changed
+    since is refused, and so is a save that would move a hire date changed
+    since.
+
     **Requires permission: members.manage**
     """
     # Locked, populate_existing (Pitfall #27): the stints are validated
@@ -155,6 +163,8 @@ async def replace_service_periods(
         db, user_id, current_user.organization_id, for_update=True
     )
     svc = MemberServiceHistoryService(db)
+
+    previous_hire_date = member.hire_date
 
     items: List[Dict[str, Any]] = [
         {
@@ -171,7 +181,13 @@ async def replace_service_periods(
     ]
 
     async with handle_service_errors("Failed to save service history"):
-        await svc.replace_periods(member, items, str(current_user.id))
+        await svc.replace_periods(
+            member,
+            items,
+            str(current_user.id),
+            revision=payload.revision,
+            hire_date_read=payload.hire_date,
+        )
         await db.commit()
 
     response = await _history_response(svc, member)
@@ -187,6 +203,24 @@ async def replace_service_periods(
             "period_count": len(items),
             "credited_days": response.credited_days,
             "prior_days": response.prior_days,
+            **(
+                {
+                    "hire_date_change": {
+                        "from": (
+                            previous_hire_date.isoformat()
+                            if previous_hire_date
+                            else None
+                        ),
+                        "to": (
+                            response.hire_date.isoformat()
+                            if response.hire_date
+                            else None
+                        ),
+                    }
+                }
+                if response.hire_date != previous_hire_date
+                else {}
+            ),
         },
         user_id=str(current_user.id),
         username=current_user.username,

@@ -10,13 +10,12 @@ settings in mypy.ini) and compares the error count with the number recorded in
 - at the baseline     -> pass
 - below the baseline  -> pass, and say to lower the baseline
 
-The backend still carries type errors from before mypy was enforced, so a gate
-of "zero errors" cannot be switched on yet. A ratchet holds the line instead:
-nothing new gets in, and each fix lowers the bar for everyone after it.
+The baseline reached 0, so in effect this is a "no errors" gate. The count is
+kept in a file so that a mypy upgrade that reports new kinds of error can be
+taken with a temporary baseline and worked back down.
 
-What it cannot see: it compares a count, not the errors themselves, so a change
-that fixes one error and introduces another nets to zero and passes. Lowering
-the baseline as errors are fixed keeps that slack small.
+What it cannot see above 0: it compares a count, not the errors themselves, so
+a change that fixes one error and introduces another nets to zero and passes.
 
 Usage:
     python scripts/mypy_ratchet.py            # CI: check against the baseline

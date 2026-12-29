@@ -233,7 +233,7 @@ test('capture 8cr-cancel-or-delete-window', async ({ page }) => {
 
     await shot('confirm', async () => {
       await expect(dialog).toContainText(
-        'Every order still open in this window is cancelled, and each member is emailed. The window cannot be reopened.'
+        'Every order still open in this window is cancelled, and each member is told, by email too if order updates are on. The window cannot be reopened.'
       );
       await page.waitForTimeout(600);
       await tap(page, dialog.getByRole('button', { name: 'Cancel window' }));

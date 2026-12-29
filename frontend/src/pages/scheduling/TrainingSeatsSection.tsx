@@ -1,12 +1,18 @@
 /**
  * The training seats on a shift, and the officer's controls for them.
  *
- * A training seat is an extra seat beside one of the crew's — any seat the
- * shift carries, the department's own included (owner decision, 2026-12-11) —
- * for a member still in the program that leads to it (owner decision,
- * 2026-12-10). The qualified member keeps the real seat, so these are drawn
- * apart from the crew board on purpose: a trainee listed among the crew reads
- * as the seat being covered, which it is not.
+ * A training seat is beside one of the crew's — any seat the shift carries,
+ * the department's own included (owner decision, 2026-12-11) — for a member
+ * still in the program that leads to it (owner decision, 2026-12-10). The
+ * qualified member keeps the real seat.
+ *
+ * Nobody rides without a seat (owner decision, 2026-12-22). A spare seat on
+ * the apparatus is used first; when there is none the officer picks which crew
+ * seat the trainee uses, and who comes off the shift if that seat is taken.
+ * How many are spare is the server's answer (`spareSeats`).
+ *
+ * Where the shift has a crew board the seats themselves are drawn there, in
+ * riding order, and only the controls and trainer notes are drawn here.
  *
  * Where the department has named a trainer card for the seat, the real seat
  * is for a designated trainer, who takes over if something goes wrong (owner
@@ -32,8 +38,9 @@
 
 import React, { useId, useState } from 'react';
 import { AlertTriangle, GraduationCap, Loader2, ShieldCheck, UserPlus } from 'lucide-react';
-import type { TrainingSeat } from '../../modules/scheduling/services/api';
+import type { TrainingSeat, TrainingSeatRequest } from '../../modules/scheduling/services/api';
 import { positionLabel, trainingSeatBase } from '../../modules/scheduling/utils/positionLabels';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import type { Assignment } from '../../types/scheduling';
 
 /**
@@ -54,6 +61,10 @@ interface TrainingSeatsSectionProps {
    * one is offered a training seat, after the driver's and the officer's.
    */
   shiftSeats: string[];
+  /** Seats on the apparatus nobody is using; null when it states no limit. */
+  spareSeats?: number | null;
+  /** The crew board already draws the training seats and who is in them. */
+  seatsOnBoard?: boolean;
   /** The viewer may add or remove training seats and move members into them. */
   canManageSeats: boolean;
   /** The viewer could take a seat themselves if one is theirs to take. */
@@ -63,7 +74,7 @@ interface TrainingSeatsSectionProps {
   onSignup: (seat: string) => void;
   /** Open the assign form on a training seat. Omitted when the viewer cannot assign. */
   onAssign?: ((seat: string) => void) | undefined;
-  onSetSeats: (positions: string[]) => Promise<void>;
+  onSetSeats: (positions: TrainingSeatRequest[], removeAssignmentId?: string) => Promise<void>;
   onMove: (assignmentId: string, position: string) => Promise<void>;
   /**
    * Make a member the evaluator on a trainee's shift report. Omitted when the
@@ -97,6 +108,8 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
   trainees,
   crew,
   shiftSeats,
+  spareSeats = null,
+  seatsOnBoard = false,
   canManageSeats,
   canSelfSignUp,
   canSignUpFor,
@@ -111,9 +124,18 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
   const headingId = useId();
   const memberId = useId();
   const seatId = useId();
+  const givenUpId = useId();
+  const leaverId = useId();
+  const { confirm } = useConfirm();
   const [saving, setSaving] = useState(false);
   const [moveMember, setMoveMember] = useState('');
   const [moveSeat, setMoveSeat] = useState<string>(ALWAYS_TRAINABLE_SEATS[0]);
+
+  // The training seat being added to a full apparatus, while the officer
+  // chooses where the trainee sits.
+  const [adding, setAdding] = useState<string | null>(null);
+  const [givenUp, setGivenUp] = useState('');
+  const [leaver, setLeaver] = useState('');
 
   if (trainingSeats.length === 0 && !canManageSeats) return null;
 
@@ -132,14 +154,65 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
   const occupiedFor = (position: string) =>
     rows.some(({ seat, occupant }) => occupant && sameSeat(seat.position, position));
 
-  const toggleSeat = async (position: string, wanted: boolean) => {
-    const kept = trainingSeats.map((seat) => seat.position).filter((name) => !sameSeat(name, position));
+  // The crew seats still the crew's: the shift's own, less those trainees use.
+  const crewSeats = [...shiftSeats];
+  for (const { in_place_of: used } of trainingSeats) {
+    const index = used ? crewSeats.findIndex((name) => sameSeat(name, used)) : -1;
+    if (index !== -1) crewSeats.splice(index, 1);
+  }
+  const seatsNamed = (name: string) => crewSeats.filter((seat) => sameSeat(seat, name)).length;
+  // The qualified member needs the seat being trained for, so its last one is
+  // never offered.
+  const givenUpChoices = adding
+    ? [...new Set(crewSeats)].filter((name) => !sameSeat(name, adding) || seatsNamed(name) > 1)
+    : [];
+  const holders = crew.filter((member) => sameSeat(member.position, givenUp));
+  const seatIsTaken = givenUp !== '' && holders.length >= seatsNamed(givenUp);
+
+  const saveSeats = async (positions: TrainingSeatRequest[], removeAssignmentId?: string) => {
     setSaving(true);
     try {
-      await onSetSeats(wanted ? [...kept, position] : kept);
+      if (removeAssignmentId) await onSetSeats(positions, removeAssignmentId);
+      else await onSetSeats(positions);
     } finally {
       setSaving(false);
     }
+  };
+
+  const asRequest = (seat: TrainingSeat): TrainingSeatRequest => ({
+    position: seat.position,
+    ...(seat.in_place_of ? { in_place_of: seat.in_place_of } : {}),
+  });
+
+  const toggleSeat = async (position: string, wanted: boolean) => {
+    const kept = trainingSeats.filter((seat) => !sameSeat(seat.position, position)).map(asRequest);
+    if (wanted && spareSeats === 0 && shiftSeats.length > 0) {
+      setAdding(position);
+      setGivenUp('');
+      setLeaver('');
+      return;
+    }
+    setAdding(null);
+    await saveSeats(wanted ? [...kept, { position }] : kept);
+  };
+
+  const submitGivenUp = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!adding || !givenUp || saving) return;
+    const leaving = seatIsTaken ? holders.find((member) => member.id === leaver) : undefined;
+    if (seatIsTaken && !leaving) return;
+    if (leaving) {
+      const name = leaving.user_name || 'this member';
+      const agreed = await confirm({
+        title: `Take ${name} off this shift?`,
+        message: `${name} gives up the ${positionLabel(givenUp)} seat so a trainee can ride in it. They come off the shift and are notified.`,
+        confirmLabel: 'Take them off',
+        cancelLabel: 'Keep them on',
+      });
+      if (!agreed) return;
+    }
+    await saveSeats([...trainingSeats.map(asRequest), { position: adding, in_place_of: givenUp }], leaving?.id);
+    setAdding(null);
   };
 
   const makeEvaluator = async (assignmentId: string, evaluatorId: string) => {
@@ -177,10 +250,10 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
         )}
       </div>
       <p className="text-theme-text-muted mb-3 text-xs">
-        An extra seat beside one of the crew&rsquo;s, for a member still in the training program for that seat. The
-        qualified member keeps the real seat, and a trainee is not counted toward the crew. Where the department has
-        named a trainer card for the seat, the real seat is for a designated trainer from the moment the training seat
-        is added.
+        For a member still in the training program for the seat, who rides beside the qualified member. The trainee uses
+        a spare seat, or one of the crew&rsquo;s when there is none, and counts toward the crew only if they are cleared
+        for that crew seat. Where the department has named a trainer card for the seat, the real seat is for a
+        designated trainer from the moment the training seat is added.
       </p>
 
       {canManageSeats && (
@@ -197,7 +270,7 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
                   <input
                     type="checkbox"
                     className="form-checkbox"
-                    checked={hasSeatFor(position)}
+                    checked={hasSeatFor(position) || adding === position}
                     disabled={occupied}
                     onChange={(e) => {
                       void toggleSeat(position, e.target.checked);
@@ -212,6 +285,77 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
         </fieldset>
       )}
 
+      {canManageSeats && adding && (
+        <form
+          className="card-secondary mb-3 space-y-3 p-3"
+          aria-label={`Seat for the ${positionLabel(adding)} trainee`}
+          onSubmit={(event) => {
+            void submitGivenUp(event);
+          }}
+        >
+          <p className="text-theme-text-secondary text-sm">
+            This apparatus has no spare seat. Choose which crew seat the trainee uses.
+          </p>
+          <div>
+            <label htmlFor={givenUpId} className="form-label-sm">
+              The trainee uses
+            </label>
+            <select
+              id={givenUpId}
+              className="form-input px-3 text-sm"
+              value={givenUp}
+              onChange={(e) => {
+                setGivenUp(e.target.value);
+                setLeaver('');
+              }}
+            >
+              <option value="">Choose a seat…</option>
+              {givenUpChoices.map((name) => (
+                <option key={name} value={name}>
+                  {positionLabel(name)}
+                </option>
+              ))}
+            </select>
+          </div>
+          {seatIsTaken && (
+            <div>
+              <label htmlFor={leaverId} className="form-label-sm">
+                That seat is taken. Who comes off the shift?
+              </label>
+              <select
+                id={leaverId}
+                className="form-input px-3 text-sm"
+                value={leaver}
+                onChange={(e) => setLeaver(e.target.value)}
+              >
+                <option value="">Choose a member…</option>
+                {holders.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.user_name || 'Unknown'}
+                  </option>
+                ))}
+              </select>
+              <p className="text-theme-text-muted mt-1 text-xs">
+                If the trainee is already on this shift, cancel and use the Move form below: they keep the seat they are
+                in.
+              </p>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              className="btn-primary btn-sm"
+              disabled={saving || !givenUp || (seatIsTaken && !leaver)}
+            >
+              Add the training seat
+            </button>
+            <button type="button" className="btn-secondary btn-sm" disabled={saving} onClick={() => setAdding(null)}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
       {rows.length > 0 && (
         <div className="space-y-2">
           {rows.map(({ seat, occupant }, index) => {
@@ -222,7 +366,7 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
             const showTrainer = Boolean(occupant) || firstForSeat;
             return (
               <div key={occupant ? occupant.id : `${seat.seat}-${index}`} className="space-y-1">
-                {occupant ? (
+                {seatsOnBoard ? null : occupant ? (
                   renderAssignmentRow(occupant)
                 ) : (
                   <div className="border-theme-surface-border bg-theme-surface-hover/10 flex items-center justify-between gap-2 rounded-lg border border-dashed p-2.5 sm:p-3">
@@ -367,8 +511,9 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
             Move
           </button>
           <p className="text-theme-text-muted basis-full text-xs">
-            The seat they hold now opens for someone else. If this shift has no free training seat for it, one is added.
-            The member must be enrolled in the program for that seat.
+            If this shift has no free training seat for it, one is added. On a full apparatus the member stays in the
+            seat they ride in now; otherwise that seat opens for someone else. The member must be enrolled in the
+            program for that seat.
           </p>
         </form>
       )}

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { TEST_USER } from '../../../frontend/src/e2e/helpers';
+import { CHIEF_AREAS, dashboardWork, workRow } from '../../lib/dashboardWork';
 import { ZONE, dayKey, zoneDay, zoned } from '../../lib/recorder';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
@@ -199,8 +200,8 @@ const MODULES = {
 
 // ── Department figures, kept consistent across every card ───────────────────
 
-export const ACTIVE_MEMBERS = 38;
-export const TOTAL_MEMBERS = 44;
+const ACTIVE_MEMBERS = 38;
+const TOTAL_MEMBERS = 44;
 export const COMPLIANCE_PCT = 86;
 
 // ── Personal tab: the chief's own shifts, events and updates ────────────────
@@ -311,16 +312,7 @@ const NOTIFICATIONS = [
 
 // ── My Department ───────────────────────────────────────────────────────────
 
-const PULSE_IDS = [
-  'dues',
-  'cash_flow',
-  'budget_threshold',
-  'grant_deadlines',
-  'application_stages',
-  'campaign_progress',
-  'community_engagement',
-  'public_requests',
-];
+const PULSE_IDS = ['dues', 'budget_threshold', 'grant_deadlines', 'campaign_progress', 'public_requests'];
 
 /**
  * get_main_dashboard_widgets for the chief: no finance.manage, so no finance
@@ -355,79 +347,14 @@ const OPERATIONS = {
   timezone: ZONE,
   sections: [
     {
-      key: 'operational_readiness',
-      title: 'Operational readiness',
-      items: [
-        {
-          key: 'today_shifts',
-          label: "Today's shifts",
-          severity: 'info',
-          count: 3,
-          oldest_age_days: null,
-          most_urgent: null,
-          href: '/scheduling',
-        },
-      ],
-    },
-    {
       key: 'critical_exceptions',
       title: 'Critical exceptions',
       items: [
         zero('unassigned_shift_officers', 'Shifts without an officer', '/scheduling'),
         zero('overdue_action_items', 'Overdue action items', '/action-items?source=meeting&status=overdue'),
         zero('minutes_action_items', 'Minutes action items', '/action-items?source=minutes&status=overdue'),
-        zero(
-          'equipment_checks',
-          'Failed equipment checks',
-          '/inventory/checklists/log?status=failed,partial,out_of_service&submitted=1'
-        ),
-        zero('notification_failures', 'Notification failures', '/notifications?status=failed'),
-      ],
-    },
-    {
-      key: 'membership_health',
-      title: 'Membership health',
-      items: [
-        {
-          key: 'active_members',
-          label: 'Active members',
-          severity: 'info',
-          count: ACTIVE_MEMBERS,
-          oldest_age_days: null,
-          most_urgent: null,
-          href: '/members?status=active',
-        },
-      ],
-    },
-    {
-      key: 'upcoming_command_dates',
-      title: 'Upcoming command dates',
-      items: [
-        {
-          key: 'command_dates',
-          label: 'Next 30 days',
-          severity: 'info',
-          count: EVENTS.length,
-          oldest_age_days: null,
-          // The first event's local date, as isoformat().
-          most_urgent: dayKey(zoneDay(2)),
-          href: '/events?range=next-30-days',
-        },
-      ],
-    },
-    {
-      key: 'period_trends',
-      title: 'Period-over-period trends',
-      items: [
-        {
-          key: 'training_records',
-          label: 'Training records (+4)',
-          severity: 'info',
-          count: 23,
-          oldest_age_days: null,
-          most_urgent: null,
-          href: '/training/admin?page=dashboard&tab=overview',
-        },
+        zero('equipment_checks', 'Failed equipment checks', '/inventory/checklists/log?unresolved=1'),
+        zero('notification_failures', 'Notification failures', '/notifications?status=failed&days=7'),
       ],
     },
   ],
@@ -474,14 +401,6 @@ const asset = (
 
 /** get_asset_widgets: inventory.manage, apparatus.manage and facilities.manage, all three modules on. */
 const ASSET_WIDGETS = [
-  asset(
-    'inventory-summary',
-    'inventory',
-    'Inventory',
-    412,
-    '/inventory',
-    'Add the first inventory item to begin tracking assets.'
-  ),
   asset(
     'inventory-low-stock',
     'inventory',
@@ -563,7 +482,7 @@ const ASSET_WIDGETS = [
   asset(
     'facilities-inspections',
     'facilities',
-    'Upcoming inspections',
+    'Inspections due',
     1,
     '/facilities/inspections?dueWithin=30',
     'No facility inspections are scheduled in the next 30 days.'
@@ -587,6 +506,121 @@ const ASSET_WIDGETS = [
     'warning'
   ),
 ];
+
+/**
+ * GET /dashboard/work for the Chief. Each row says what the cards below count
+ * (ASSET_WIDGETS, WIDGETS and the scheduling summary).
+ */
+const URGENT = { severity: 'critical' } as const;
+const WORK = dashboardWork(
+  ['Fire Chief'],
+  CHIEF_AREAS,
+  [
+    workRow(
+      'apparatus-service-status',
+      'apparatus',
+      1,
+      'apparatus out of service',
+      'View apparatus',
+      '/apparatus?serviceStatus=unavailable',
+      URGENT
+    ),
+    workRow(
+      'events:pending_event_requests',
+      'events',
+      1,
+      'public event request awaiting a reply',
+      'Open requests',
+      '/events/admin?tab=requests',
+      { ...URGENT, detail: 'oldest waiting 2 days' }
+    ),
+    workRow(
+      'inventory-overdue-returns',
+      'gear',
+      1,
+      'return overdue',
+      'Review returns',
+      '/inventory/checkouts?status=overdue',
+      URGENT
+    ),
+    workRow(
+      'apparatus-defects',
+      'apparatus',
+      1,
+      'apparatus with an unresolved defect',
+      'View defects',
+      '/apparatus?hasDeficiency=true',
+      URGENT
+    ),
+    workRow(
+      'scheduling:scheduling_pending_swaps',
+      'scheduling',
+      2,
+      'shift swap requests awaiting review',
+      'Review requests',
+      '/scheduling?tab=requests&requestView=swaps',
+      { detail: 'oldest waiting 1 day' }
+    ),
+    workRow(
+      'apparatus-maintenance',
+      'apparatus',
+      2,
+      'apparatus due for maintenance',
+      'View maintenance',
+      '/apparatus?maintenance=due'
+    ),
+    workRow('inventory-low-stock', 'gear', 3, 'categories low on stock', 'Review stock', '/inventory?stock=low'),
+    workRow(
+      'facilities-inspections',
+      'facilities',
+      1,
+      'facility inspection due',
+      'Open inspections',
+      '/facilities/inspections?dueWithin=30'
+    ),
+    workRow(
+      'grant-deadlines',
+      'grants',
+      2,
+      'grant deadlines within 30 days',
+      'Open grants',
+      '/grants?period=month#deadlines'
+    ),
+    workRow(
+      'inventory:pending_equipment_requests',
+      'gear',
+      2,
+      'equipment requests awaiting a decision',
+      'Open requests',
+      '/inventory/admin/requests',
+      { detail: 'oldest waiting 3 days' }
+    ),
+    workRow(
+      'facilities-maintenance-due',
+      'facilities',
+      1,
+      'maintenance job due within 30 days',
+      'Open maintenance',
+      '/facilities/maintenance?status=due'
+    ),
+  ],
+  [
+    {
+      key: 'shifts_needing_closeout',
+      area: 'scheduling',
+      label: 'To close out',
+      value: '1',
+      context: 'oldest waiting 1 day',
+    },
+    {
+      key: 'compliance_rate',
+      area: 'training',
+      label: 'Compliance',
+      value: `${String(COMPLIANCE_PCT)}%`,
+      context: '32 of 37 members current',
+    },
+  ]
+);
 
 // Registered after signIn's fixtures, so these answer first for their URLs.
 export async function mock(page: Page) {
@@ -699,6 +733,8 @@ export async function mock(page: Page) {
   );
 
   // ── My Department ──
+  // On every load: it is what puts the tab there, and the count on it.
+  await page.route('**/api/v1/dashboard/work', (route) => json(route, WORK));
   await page.route('**/api/v1/dashboard/pulse-layout', (route) =>
     json(route, {
       layout: { period: null, cards: PULSE_IDS.map((id) => ({ id, visible: true, title: null })) },

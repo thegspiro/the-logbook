@@ -727,7 +727,7 @@ const CheckEntries: React.FC<{ entries: CheckLogEntry[]; tz: string; scoped: boo
         <section key={group.date} aria-label={dayHeading(group.date, tz)} className="space-y-2">
           {/* Pinned below the fixed mobile header (top-0 from 768px) on an
               opaque layer, so a long day keeps saying which day it is. */}
-          <h2 className="bg-theme-bg text-theme-text-primary mobile-header-inset sticky z-10 py-1.5 text-sm font-semibold md:top-0">
+          <h2 className="bg-theme-bg text-theme-text-primary mobile-header-inset sticky z-10 py-1.5 text-sm font-semibold md:top-[env(safe-area-inset-top)]">
             {dayHeading(group.date, tz)}
           </h2>
           {group.entries.map((entry) => (

@@ -1,0 +1,48 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IM",
+  "title": "Recording a Donation",
+  "callout": "Donations → Record Donation",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A donor handed over a gift at Saturday's pancake breakfast. On Donations, tap Record Donation.",
+      "caption": "Donations → Record Donation"
+    },
+    {
+      "id": "amount",
+      "say": "Enter the amount, $250. Date received starts at today, so change it to Saturday.",
+      "speak": "Enter the amount, two hundred fifty dollars. Date received starts at today, so change it to Saturday.",
+      "caption": "Amount · Date received"
+    },
+    {
+      "id": "method",
+      "say": "Set the payment method to Cash. Leave the payment status at Completed. Only a completed gift counts toward the totals.",
+      "caption": "Payment method: Cash · Completed"
+    },
+    {
+      "id": "links",
+      "say": "Choose the campaign the gift is for, then the donor from the donor directory.",
+      "caption": "Campaign · Donor"
+    },
+    {
+      "id": "anonymous",
+      "say": "She asked not to be named, so tick Anonymous. Tax deductible is already ticked.",
+      "caption": "Anonymous · Tax deductible"
+    },
+    {
+      "id": "saved",
+      "say": "Tap the Record donation button. The new gift is listed first, as Anonymous, and the total received goes up.",
+      "caption": "Donation recorded"
+    },
+    {
+      "id": "raised",
+      "say": "On Campaigns, the gift has moved Station Roof Repair to ten percent of its goal.",
+      "caption": "$1,750 of $18,000 (10%)"
+    }
+  ]
+}
