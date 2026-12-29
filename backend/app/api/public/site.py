@@ -76,6 +76,7 @@ from app.services import branding_service
 from app.services import history_public_links as history_links
 from app.services import public_site_history as history_pages
 from app.services.campaign_public_names import names_version
+from app.services.forms_service import needs_sign_in
 from app.services.history_public_service import (
     TIMELINE_KINDS,
     TYPE_ARTICLES,
@@ -94,6 +95,13 @@ from app.services.minutes_publishing_service import (
 )
 from app.services.organization_service import OrganizationService
 from app.services.public_events import upcoming_public_events
+from app.services.public_site_elements import (
+    PlacedButton,
+    PlacedForm,
+    blocks,
+    paragraphs,
+    words_only,
+)
 from app.services.public_site_fundraising import (
     website_goal,
     website_goal_paths,
@@ -107,10 +115,11 @@ from app.services.public_site_service import (
     PublicSiteService,
     donation_links,
     members_address,
+    members_origin,
     minutes_posted_publicly,
-    paragraphs,
     public_contact,
     theme_of,
+    website_origin,
 )
 from app.services.public_site_station import (
     COLOR_FIELDS,
@@ -157,6 +166,12 @@ _PREVIEW_HEADERS = {
 
 _TEMPLATE_DIR = Path(__file__).resolve().parents[2] / "templates" / "public_site"
 
+#: Which address the page being answered may frame a form from. The public
+#: port's proxy rule reads it into that page's policy and does not pass it on;
+#: a page with no form in it sends none, and keeps a policy with no script and
+#: no frame in it at all.
+FRAMES_HEADER = "X-Public-Site-Frames"
+
 _env = Environment(
     loader=FileSystemLoader(str(_TEMPLATE_DIR)),
     # Unconditional: every template here is HTML, whatever its file is called.
@@ -177,6 +192,12 @@ _PREVIEW_STYLESHEET_PATH = "/assets/site-stylesheet"
 # The fire station look's own stylesheet and fonts. Their addresses carry no
 # extension for the same reason as the preview's stylesheet above, so one
 # address serves the website and a preview alike.
+# The one script on the website, sent only to a page with a form framed in it:
+# the frame is another address's page, so nothing else can learn its height.
+_FORM_FRAMES_SCRIPT = (_TEMPLATE_DIR / "form_frames.js").read_bytes()
+_FORM_FRAMES_VERSION = hashlib.sha256(_FORM_FRAMES_SCRIPT).hexdigest()[:12]
+_FORM_FRAMES_PATH = "/assets/form-frames.js"
+
 _STATION_THEME = PublicSiteTheme.STATION.value
 _STATION_LOOK_PATH = "/assets/station-look"
 _FONTS = {
@@ -309,6 +330,26 @@ class _PhotoView:
 
 
 @dataclass(frozen=True)
+class _Block:
+    """A paragraph of a page's text, or a form or button placed among them."""
+
+    #: "text", "frame" (a form, shown in the page), "drawing" (the same form
+    #: in a preview, which may frame nothing), "button", or "note" (what a
+    #: member previewing the page is told and a visitor is not).
+    kind: str
+    #: The paragraph, the form's name or the button's label.
+    text: str
+    href: Optional[str] = None
+    #: The address a form is framed from.
+    src: Optional[str] = None
+    #: How a drawing's first questions read, and how many more there are.
+    questions: tuple[str, ...] = ()
+    more: int = 0
+    #: The button leads off the website.
+    external: bool = False
+
+
+@dataclass(frozen=True)
 class _PostView:
     title: str
     path: str
@@ -317,7 +358,8 @@ class _PostView:
     #: "Dec 18", or the month and year once that would be ambiguous.
     published_brief: str
     excerpt: str
-    body: list[str]
+    #: Filled in for a post's own page; a list of posts shows only the excerpt.
+    body: tuple[_Block, ...] = ()
     photo: Optional[_PhotoView] = None
 
 
@@ -473,7 +515,7 @@ async def _events(db: AsyncSession, site: _Site) -> list[_EventView]:
 
 def _excerpt(text: str) -> str:
     """The opening of a post, cut at a word, for a list of posts."""
-    opening = " ".join((paragraphs(text) or [""])[0].split())
+    opening = " ".join((words_only(text) or [""])[0].split())
     if len(opening) <= _EXCERPT_LENGTH:
         return opening
     return opening[:_EXCERPT_LENGTH].rsplit(" ", 1)[0].rstrip(",;:.") + "…"
@@ -516,7 +558,6 @@ def _post_view(
         published_iso=published.date().isoformat(),
         published_brief=_brief_date(published),
         excerpt=_excerpt(post.body),
-        body=paragraphs(post.body),
         photo=photo,
     )
 
@@ -550,11 +591,12 @@ async def _one_post(
 ) -> _PostView:
     photos = await PublicSitePhotoService(db).post_photos(str(site.org.id), [post.id])
     photo = photos.get(str(post.id))
-    return _post_view(
+    view = _post_view(
         post,
         scheduling_timezone(site.org),
         _photo_view(photo, base) if photo is not None else None,
     )
+    return replace(view, body=await _blocks(db, site, base, post.body))
 
 
 def _feed_on(site: _Site) -> bool:
@@ -602,6 +644,81 @@ async def _form_url(
     if FORMS_MODULE not in site.modules:
         return None
     return await PublicSiteService(db).form_url(str(site.org.id), form_id)
+
+
+#: How many of a form's questions a preview's drawing of it shows.
+_DRAWN_QUESTIONS = 6
+
+
+async def _form_block(db: AsyncSession, site: _Site, form_id: str) -> Optional[_Block]:
+    """A form placed in a page's text, as this visitor can use it.
+
+    Decided on every request, like every link to a form. A form that cannot
+    be filled in inside the page is a button to its own page instead: one only
+    members may send in (signing in cannot happen in a frame), and any form
+    while either address is not one a frame can be allowed for.
+    """
+    address = members_address()
+    found = (
+        await PublicSiteService(db).placed_form(str(site.org.id), form_id)
+        if address and FORMS_MODULE in site.modules
+        else None
+    )
+    if found is None:
+        return (
+            _Block(
+                "note",
+                "The form placed here is no longer open to the public, so visitors "
+                "see nothing here.",
+            )
+            if site.preview
+            else None
+        )
+    form, questions = found
+    page = f"{address}/f/{form.public_slug}"
+    if not members_origin() or not website_origin(site.row) or needs_sign_in(form):
+        return _Block("button", form.name, href=page, external=True)
+    if site.preview:
+        return _Block(
+            "drawing",
+            form.name,
+            questions=tuple(questions[:_DRAWN_QUESTIONS]),
+            more=max(0, len(questions) - _DRAWN_QUESTIONS),
+        )
+    return _Block(
+        "frame", form.name, href=page, src=f"{address}/embed/f/{form.public_slug}"
+    )
+
+
+async def _blocks(
+    db: AsyncSession, site: _Site, base: str, text: Optional[str]
+) -> tuple[_Block, ...]:
+    """A page's text, with the forms and buttons placed in it. One that would
+    lead a visitor nowhere is left out."""
+    on = {page.key: f"{base}{page.path}" for page in _pages_on(site)}
+    drawn: list[_Block] = []
+    for block in blocks(text):
+        if isinstance(block, PlacedForm):
+            form = await _form_block(db, site, block.form_id)
+            if form is not None:
+                drawn.append(form)
+        elif isinstance(block, PlacedButton):
+            href = block.url or on.get(block.page or "")
+            if href:
+                drawn.append(
+                    _Block("button", block.label, href=href, external=bool(block.url))
+                )
+            elif site.preview:
+                drawn.append(
+                    _Block(
+                        "note",
+                        f"The button “{block.label}” opens a page that is not on the "
+                        "website, so visitors do not see it.",
+                    )
+                )
+        else:
+            drawn.append(_Block("text", block.text))
+    return tuple(drawn)
 
 
 def _site_base(request: Request, site: _Site) -> str:
@@ -707,9 +824,25 @@ async def _context(
     }
 
 
-def _html(template: str, context: dict[str, Any], status_code: int = 200) -> Response:
-    body = _env.get_template(template).render(**context)
+def _html(
+    template: str,
+    context: dict[str, Any],
+    status_code: int = 200,
+    words: tuple[_Block, ...] = (),
+) -> Response:
+    """The page. ``words`` is the text on it that may hold a form, which it is
+    given again because a form changes what the page is allowed to load."""
     headers = {**_NO_STORE, **(_PREVIEW_HEADERS if context.get("preview") else {})}
+    origin = members_origin()
+    if origin and any(block.kind == "frame" for block in words):
+        headers[FRAMES_HEADER] = origin
+        context = {
+            **context,
+            "form_frames_src": (
+                f"{context['base']}{_FORM_FRAMES_PATH}?v={_FORM_FRAMES_VERSION}"
+            ),
+        }
+    body = _env.get_template(template).render(**context)
     return HTMLResponse(body, status_code=status_code, headers=headers)
 
 
@@ -808,12 +941,13 @@ async def home(request: Request, db: AsyncSession = Depends(get_db)) -> Response
     context = await _context(request, db, site, "home")
     events = await _events(db, site) if site.row.show_events else []
     station = await _station_home(db, site) if context["station"] else {}
+    welcome = await _blocks(db, site, context["base"], site.row.welcome_text)
     return _html(
         "home_station.html" if context["station"] else "home.html",
         {
             **context,
             **station,
-            "welcome": paragraphs(site.row.welcome_text),
+            "welcome": welcome,
             "events": events[:_HOME_EVENTS],
             "posts": (
                 (await _posts(db, site, context["base"], limit=_HOME_POSTS))[0]
@@ -824,6 +958,7 @@ async def home(request: Request, db: AsyncSession = Depends(get_db)) -> Response
                 public_contact(site.org, site.row) if site.row.show_contact else None
             ),
         },
+        words=welcome,
     )
 
 
@@ -836,14 +971,16 @@ async def about(request: Request, db: AsyncSession = Depends(get_db)) -> Respons
     if not site.row.show_about:
         return await _not_found(request, db, site)
     context = await _context(request, db, site, "about")
+    words = await _blocks(db, site, context["base"], site.row.about_text)
     return _html(
         "about.html",
         {
             **context,
-            "about": paragraphs(site.row.about_text),
+            "about": words,
             "founded_year": site.org.founded_year,
             "county": site.org.county,
         },
+        words=words,
     )
 
 
@@ -856,9 +993,15 @@ async def contact(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
     if not site.row.show_contact:
         return await _not_found(request, db, site)
     context = await _context(request, db, site, "contact")
+    words = await _blocks(db, site, context["base"], site.row.contact_text)
     return _html(
         "contact.html",
-        {**context, "contact": public_contact(site.org, site.row)},
+        {
+            **context,
+            "contact": public_contact(site.org, site.row),
+            "contact_words": words,
+        },
+        words=words,
     )
 
 
@@ -984,7 +1127,7 @@ async def news_post(
         return await _not_found(request, db, site)
     view = await _one_post(db, site, post, _site_base(request, site))
     context = await _context(request, db, site, "news", path=view.path)
-    return _html("news_post.html", {**context, "post": view})
+    return _html("news_post.html", {**context, "post": view}, words=view.body)
 
 
 def _text_or_none(value: Any) -> Optional[str]:
@@ -1314,6 +1457,7 @@ async def support(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
     if not site.row.show_support:
         return await _not_found(request, db, site)
     context = await _context(request, db, site, "support")
+    words = await _blocks(db, site, context["base"], site.row.support_text)
     goals = (
         await website_goals(db, str(site.org.id), site.modules)
         if site.row.show_fundraising
@@ -1323,10 +1467,11 @@ async def support(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         "support.html",
         {
             **context,
-            "support": paragraphs(site.row.support_text),
+            "support": words,
             "donation_links": donation_links(site.row),
             "goals": goals,
         },
+        words=words,
     )
 
 
@@ -1365,13 +1510,15 @@ async def join(request: Request, db: AsyncSession = Depends(get_db)) -> Response
     if not site.row.show_join:
         return await _not_found(request, db, site)
     context = await _context(request, db, site, "join")
+    words = await _blocks(db, site, context["base"], site.row.join_text)
     return _html(
         "join.html",
         {
             **context,
-            "join": paragraphs(site.row.join_text),
+            "join": words,
             "join_form_url": await _form_url(db, site, site.row.join_form_id),
         },
+        words=words,
     )
 
 
@@ -1821,6 +1968,24 @@ async def photo_image(
         headers=(
             {"Cache-Control": "private, no-store"} if site.preview else _VERSIONED_ASSET
         ),
+    )
+
+
+@pages.api_route(
+    _FORM_FRAMES_PATH,
+    methods=["GET", "HEAD"],
+    response_class=Response,
+    include_in_schema=False,
+    dependencies=[Depends(_rate_limit_site)],
+)
+async def form_frames_script(db: AsyncSession = Depends(get_db)) -> Response:
+    """The script that fits a framed form to its height."""
+    if await _site(db) is None:
+        return _bare_not_found()
+    return Response(
+        _FORM_FRAMES_SCRIPT,
+        media_type="text/javascript; charset=utf-8",
+        headers=_VERSIONED_ASSET,
     )
 
 

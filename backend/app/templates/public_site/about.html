@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_photo.html" import picture %}
+{% from "_words.html" import words %}
 {% block title %}About | {{ name }}{% endblock %}
 {% block content %}
 <div class="wrap page">
@@ -21,9 +22,7 @@
   {% endif %}
   {% if about %}
   <div class="prose">
-    {% for paragraph in about %}
-    <p>{{ paragraph }}</p>
-    {% endfor %}
+    {{ words(about) }}
   </div>
   {% else %}
   <p class="muted">More about the department will be posted here soon.</p>

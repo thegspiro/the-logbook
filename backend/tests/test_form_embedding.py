@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import app.api.public.forms as public_forms
 from app.core.database import get_db
 from app.models.forms import Form, FormStatus
+from app.models.public_site import PublicSiteSettings
 from app.schemas.forms import FormUpdate
 from app.schemas.organization import FormsSettings
 from app.services.organization_service import OrganizationService
@@ -233,6 +234,27 @@ class TestEmbedPolicy:
         _, header, _ = await _policy(client, form.public_slug)
 
         assert header == "'none'"
+
+    async def test_the_departments_own_website_needs_neither(self, db_session, client):
+        """The website this installation publishes places forms in its pages."""
+        org = await _org(db_session, SITE)
+        db_session.add(
+            PublicSiteSettings(
+                organization_id=org, enabled=True, public_url="https://www.example.org"
+            )
+        )
+        closed = await _form(db_session, org, allow_embed=False)
+        private = await _form(db_session, org, is_public=False)
+
+        async with client as c:
+            headers = [
+                (
+                    await c.get(f"/public/v1/forms/{form.public_slug}/embed-policy")
+                ).headers["x-embed-frame-ancestors"]
+                for form in (closed, private)
+            ]
+
+        assert headers == ["https://www.example.org", "'none'"]
 
     async def test_unknown_or_malformed_slug_is_none_not_an_error(self, client):
         status, header, _ = await _policy(client, "0123456789ab")

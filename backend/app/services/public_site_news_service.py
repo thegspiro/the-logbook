@@ -22,6 +22,7 @@ from app.models.public_site import (
     PublicSitePostStatus,
 )
 from app.schemas.base import as_utc
+from app.services.public_site_service import PublicSiteService
 from app.utils.model_updates import apply_updates
 
 #: Room left at the end of a slug for the "-12" that keeps it unique.
@@ -121,6 +122,9 @@ class PublicSiteNewsService:
         self, organization_id: str, values: dict[str, Any], actor_id: str
     ) -> PublicSitePost:
         status = values.get("status", PublicSitePostStatus.DRAFT.value)
+        await PublicSiteService(self.db).check_elements(
+            organization_id, values["body"], stored=None
+        )
         post = PublicSitePost(
             organization_id=str(organization_id),
             title=values["title"],
@@ -156,6 +160,10 @@ class PublicSiteNewsService:
         post = await self.get_post(organization_id, post_id)
         if post is None:
             return None
+        if "body" in values:
+            await PublicSiteService(self.db).check_elements(
+                organization_id, values["body"], stored=post.body
+            )
         apply_updates(post, {k: v for k, v in values.items() if k in _EDITABLE})
         post.published_at = _publication(post.published_at, post.status, values)
         post.updated_by = actor_id

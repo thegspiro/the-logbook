@@ -2124,7 +2124,7 @@ does not have one.
 | **Pages**, **Minutes**            | **Show the Minutes page**. Shows only minutes the department already posts publicly. See [The Minutes page](#the-minutes-page-2026-12-02)                                                                                                                                                                                                 |
 | **Pages**, **Join**               | **Show the Join page**, its **Join text**, an optional **Membership interest form** and its photo                                                                                                                                                                                                                                         |
 | **Pages**, **Support**            | **Show the Support page**, **Support text**, three donation links, **List fundraising goals** and its photo. See [The Support page](#the-support-page-2026-12-02)                                                                                                                                                                         |
-| **Pages**, **Contact**            | **Show the Contact page**, and one box each for **Phone number**, **Email address** and **Address**                                                                                                                                                                                                                                       |
+| **Pages**, **Contact**            | **Show the Contact page**, **Contact text**, and one box each for **Phone number**, **Email address** and **Address**                                                                                                                                                                                                                     |
 | **Pages**, **Every page**         | **Emergency notice** (a band at the top of every page, such as "In an emergency, call 911.") and **Member sign-in link** (a footer link to the address members sign in at; leave it off to keep that address off the public website)                                                                                                      |
 
 **One save covers every screen.** Move between them as you like: what you
@@ -2140,6 +2140,31 @@ you stop typing. Select **Phone** or **Computer** to see it at either width. On
 a phone, select **See the page with your changes** instead. The public sees
 none of it until you save. A page that is off is previewed too, so you can
 write it before you switch it on.
+
+#### Forms and buttons on a page _(2026-12-28)_
+
+You can put a form in the text of a page, and visitors fill it in right there.
+You can also put in a button that opens another page or a web address. News
+posts take both too.
+
+1. Open the page under **Pages** and click in its text, where the form should go.
+2. Select **Insert a form or button** under the box.
+3. Choose **Form** and pick one of your public forms, or choose **Button**, type
+   its words and say where it goes.
+4. Select **Insert**. It appears as a card between two boxes of text. Use the
+   arrows to move it up or down, the pencil to change it and the bin to remove it.
+5. Check the **Preview**, then select **Save changes**.
+
+![The Contact page in the editor: a box of text, a card reading Form: Ask us to visit with move, change and remove buttons, a second box of text, and the preview beside them](./images/08-192-public-website-insert-form.png)
+
+Answers arrive in the Forms module like any others.
+
+**The website shows a button instead of the form.** Either the **Website
+address** on the Overview is empty or does not start with `https://`, or the
+form is one people must sign in to send. The card in the editor says which.
+
+**The form is missing from the page.** It has been unpublished or is no longer
+public. Publish it again, or remove its card.
 
 Turning **Publish the website** on
 asks **Publish the website?** first; turning it off asks **Take the website

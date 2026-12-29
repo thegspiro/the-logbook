@@ -23,6 +23,7 @@ import { useFieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDate, formatDateTime, formatForDateTimeInput, localToUTC } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { PageTextEditor } from '../components/PageTextEditor';
 import { PhotoControl } from '../components/PhotoControl';
 import { PreviewButton } from '../components/PreviewButton';
 import {
@@ -35,6 +36,8 @@ import {
   updatePublicSitePost,
 } from '../services/publicSiteApi';
 import { postPreviewUrl } from '../services/publicSitePreview';
+import { NO_ELEMENTS, type ElementSources } from '../pageText';
+import { elementSources } from '../websiteEditor';
 import type { PublicSitePost, PublicSitePostStatus, PublicSitePostValues } from '../types/publicSite';
 
 type PostField = 'title' | 'body' | 'publishAt';
@@ -81,6 +84,7 @@ const PublicWebsiteNewsPage: React.FC = () => {
   const [posts, setPosts] = useState<PublicSitePost[] | null>(null);
   const [total, setTotal] = useState(0);
   const [newsPageOn, setNewsPageOn] = useState<boolean | null>(null);
+  const [sources, setSources] = useState<ElementSources>(NO_ELEMENTS);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -114,6 +118,7 @@ const PublicWebsiteNewsPage: React.FC = () => {
     }
     show(rows, page.total);
     setNewsPageOn(settings.enabled && settings.show_news);
+    setSources(elementSources(settings));
   }, [show]);
 
   useEffect(() => {
@@ -450,26 +455,19 @@ const PublicWebsiteNewsPage: React.FC = () => {
               />
             )}
           </FormField>
-          <FormField
+          <PageTextEditor
             id={FIELDS.body.id}
             label={FIELDS.body.label}
             required
             hint="Plain text. Leave a blank line between paragraphs."
             error={errors.body}
             maxLength={MAX_LENGTH.body}
-            count={values.body.length}
-          >
-            {(field) => (
-              <textarea
-                {...field}
-                rows={10}
-                className="form-input"
-                value={values.body}
-                disabled={busy}
-                onChange={(event) => setText('body', event.target.value)}
-              />
-            )}
-          </FormField>
+            rows={10}
+            value={values.body}
+            disabled={busy}
+            sources={sources}
+            onChange={(value) => setText('body', value)}
+          />
           <FormField
             id="public-site-post-status"
             label="Status"

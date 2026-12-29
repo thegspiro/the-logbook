@@ -42,6 +42,7 @@ from app.schemas.forms import (
     PublicRecruitmentPause,
 )
 from app.services.forms_service import FormsService, needs_sign_in
+from app.services.public_site_service import PublicSiteService
 from app.services.recruitment_pause_service import (
     HELD_SUBMISSION_MESSAGE,
     RecruitmentPauseService,
@@ -181,14 +182,20 @@ async def get_embed_policy(
     and copied into that page's ``Content-Security-Policy: frame-ancestors``.
     The answer is the department's own websites only when the form is
     published, public and has ``allow_embed`` on, and the department has listed
-    at least one; anything else — including a slug that matches nothing — is
-    ``'none'``, still with a 200, so the page renders and simply cannot be
+    at least one. The website this installation publishes for the department may
+    show any of its published public forms without either, since its pages are
+    where such a form is placed on purpose. Anything else, a slug that matches
+    nothing included, is ``'none'``, still with a 200, so the page renders and simply cannot be
     framed rather than nginx turning a refusal into a 500.
     """
     origins: list[str] = []
-    if SLUG_PATTERN.match(slug):
-        form = await FormsService(db).get_form_by_slug(slug)
-        if form is not None and form.allow_embed:
+    form = (
+        await FormsService(db).get_form_by_slug(slug)
+        if SLUG_PATTERN.match(slug)
+        else None
+    )
+    if form is not None:
+        if form.allow_embed:
             org_settings = (
                 await db.execute(
                     select(Organization.settings).where(
@@ -205,6 +212,9 @@ async def get_embed_policy(
             # Re-checked on the way out: the stored list is free-form JSON,
             # and this value is written into a response header.
             origins = valid_embed_origins(stored if isinstance(stored, list) else [])
+        website = await PublicSiteService(db).framing_origin(str(form.organization_id))
+        if website and website not in origins:
+            origins.append(website)
 
     frame_ancestors = " ".join(origins) if origins else NO_EMBED
     response.headers[EMBED_ANCESTORS_HEADER] = frame_ancestors

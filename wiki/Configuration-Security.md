@@ -334,7 +334,9 @@ The application automatically sets these security headers in production:
 **One page is the exception to `DENY`** _(2026-10-25)_: `/embed/f/<slug>`, a
 public form a department shows inside its own website. Its `frame-ancestors`
 is the department's own list of websites (Organization Settings → Forms), and
-only for a form with **Allow embedding** on; otherwise `'none'`. nginx asks the
+only for a form with **Allow embedding** on; otherwise `'none'`. The
+department's own published [Public Website](Public-Website) may also frame any
+of its published, public forms _(2026-12-28)_. nginx asks the
 backend on every load (`auth_request` to
 `GET /api/public/v1/forms/<slug>/embed-policy`) and writes the answer in place
 of `DENY`. That needs nginx's `auth_request` module, which the official

@@ -55,6 +55,7 @@ from app.schemas.public_site import (
     PublicSiteSettingsView,
     PublicSiteThemeOption,
 )
+from app.services.forms_service import needs_sign_in
 from app.services.organization_service import OrganizationService
 from app.services.public_site_fundraising import website_goals
 from app.services.public_site_history import website_history_parts
@@ -73,6 +74,7 @@ from app.services.public_site_service import (
     PublicSiteService,
     contact_on_record,
     members_address,
+    members_origin,
     minutes_posted_publicly,
     theme_of,
 )
@@ -101,12 +103,15 @@ async def _view(
         **{name: bool(getattr(row, name)) for name in SWITCHES},
         **{name: getattr(row, name) for name in (*TEXT_FIELDS, *FORM_LINKS)},
         form_options=[
-            PublicSiteFormOption(id=str(form.id), name=form.name)
+            PublicSiteFormOption(
+                id=str(form.id), name=form.name, needs_sign_in=needs_sign_in(form)
+            )
             for form in await service.linkable_forms(organization_id)
         ],
         form_links_available=(
             FORMS_MODULE in enabled_modules and members_address() is not None
         ),
+        forms_can_be_framed=members_origin() is not None,
         minutes_posted_publicly=minutes_posted_publicly(org, enabled_modules),
         history_parts_public=bool(
             await website_history_parts(db, organization_id, enabled_modules)

@@ -13,12 +13,16 @@ from sqlalchemy import Select, func
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.config import settings as app_settings
-from app.models.forms import Form, FormStatus
+from app.models.forms import FieldType, Form, FormField, FormStatus
 from app.models.public_site import PublicSiteSettings, PublicSiteTheme
 from app.models.user import Organization
+from app.services.organization_service import OrganizationService
+from app.services.public_site_elements import placed_forms, refuse_broken
 from app.services.public_site_station import COLOR_FIELDS
+from app.utils.embed_origins import normalize_embed_origin
 from app.utils.minutes_settings import minutes_publishing_settings_in
 from app.utils.model_updates import apply_updates
 
@@ -64,11 +68,22 @@ TEXT_FIELDS = (
     "about_text",
     "emergency_notice",
     "join_text",
+    "contact_text",
     "public_url",
     "support_text",
     *DONATION_LINKS,
     *COLOR_FIELDS,
     "apparatus_lettering",
+)
+
+#: The columns holding a page's own text, in which forms and buttons may be
+#: placed (app/services/public_site_elements.py).
+PAGE_TEXTS = (
+    "welcome_text",
+    "about_text",
+    "join_text",
+    "support_text",
+    "contact_text",
 )
 
 #: The columns that point at a public form the website links to.
@@ -99,6 +114,10 @@ THEMES: tuple[dict[str, str], ...] = (
         ),
     },
 )
+
+#: What a form holds that a visitor is not asked: a heading, and the picker
+#: of members, which public forms leave out.
+_NOT_QUESTIONS = (FieldType.SECTION_HEADER, FieldType.MEMBER_LOOKUP)
 
 _THEME_VALUES = frozenset(theme["value"] for theme in THEMES)
 
@@ -196,6 +215,25 @@ def members_address() -> Optional[str]:
     return url
 
 
+def _origin(address: Optional[str]) -> Optional[str]:
+    """An address as the exact https origin a policy may name, or ``None``."""
+    try:
+        return normalize_embed_origin(address)
+    except ValueError:
+        return None
+
+
+def members_origin() -> Optional[str]:
+    """Where a placed form is framed from. A form cannot be framed from an
+    address that is not https, or that has anything after its domain name."""
+    return _origin(members_address())
+
+
+def website_origin(row: PublicSiteSettings) -> Optional[str]:
+    """The website's own address, for a form to name as its one frame."""
+    return _origin(row.public_url)
+
+
 def _linkable(organization_id: str) -> Select[Form]:
     """The department's forms a member of the public can open: published,
     public, and not a starter template."""
@@ -206,6 +244,8 @@ def _linkable(organization_id: str) -> Select[Form]:
         .where(Form.is_public.is_(True))
         .where(Form.is_template.is_not(True))
         .where(Form.public_slug.is_not(None))
+        # Read by needs_sign_in, for each form offered or placed.
+        .options(selectinload(Form.integrations))
     )
 
 
@@ -228,14 +268,6 @@ def donation_links(row: PublicSiteSettings) -> list[tuple[str, str]]:
         for column, name in DONATION_PROVIDERS
         if (address := _clean(getattr(row, column)))
     ]
-
-
-def paragraphs(text: Optional[str]) -> list[str]:
-    """Plain text as paragraphs, split on blank lines."""
-    if not text:
-        return []
-    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
-    return [block.strip() for block in normalized.split("\n\n") if block.strip()]
 
 
 def _cleaned(values: Mapping[str, Any]) -> dict[str, Any]:
@@ -278,6 +310,11 @@ class PublicSiteService:
             form_id = updates.get(name)
             if form_id and await self._linkable_form(organization_id, form_id) is None:
                 raise ValueError("Choose one of your published public forms")
+        for name in PAGE_TEXTS:
+            if name in updates:
+                await self.check_elements(
+                    organization_id, updates[name], stored=getattr(row, name)
+                )
         apply_updates(row, updates)
         row.updated_by = actor_id
         if row.id is None:
@@ -304,6 +341,21 @@ class PublicSiteService:
         apply_updates(draft, _cleaned(values))
         return draft
 
+    async def check_elements(
+        self, organization_id: str, text: Optional[str], stored: Optional[str]
+    ) -> None:
+        """Refuse a text whose elements are broken, or that places a form this
+        department has not published.
+
+        Only a form *stored* did not place already is looked up: one that has
+        since been unpublished shows visitors nothing, and must not stop the
+        rest of the page being saved.
+        """
+        refuse_broken(text)
+        for form_id in placed_forms(text) - placed_forms(stored):
+            if await self._linkable_form(organization_id, form_id) is None:
+                raise ValueError("Insert one of your published public forms")
+
     async def _linkable_form(
         self, organization_id: str, form_id: str
     ) -> Optional[Form]:
@@ -315,6 +367,40 @@ class PublicSiteService:
         """The forms the settings screen may offer, by name."""
         result = await self.db.execute(_linkable(organization_id).order_by(Form.name))
         return list(result.scalars().all())
+
+    async def placed_form(
+        self, organization_id: str, form_id: str
+    ) -> Optional[tuple[Form, list[str]]]:
+        """A form placed on a page, with its questions, while the public can
+        open it."""
+        form = await self._linkable_form(organization_id, form_id)
+        if form is None:
+            return None
+        questions = await self.db.scalars(
+            select(FormField.label)
+            .where(FormField.form_id == form.id)
+            .where(FormField.field_type.not_in(_NOT_QUESTIONS))
+            .order_by(FormField.sort_order)
+        )
+        return form, list(questions.all())
+
+    async def framing_origin(self, organization_id: str) -> Optional[str]:
+        """The department's website, as the address allowed to show its public
+        forms in a page, or ``None`` while it has none to show them on.
+
+        Any of its published public forms, not only one placed in a text: the
+        website's pages are the department's own, drawn by this installation,
+        so there is nobody else for the rule to guard against.
+        """
+        row = await self.settings(organization_id)
+        if not row.enabled:
+            return None
+        enabled = (
+            await OrganizationService(self.db).get_enabled_modules(organization_id)
+        ).enabled_modules
+        if PUBLIC_SITE_MODULE not in enabled:
+            return None
+        return website_origin(row)
 
     async def form_url(
         self, organization_id: str, form_id: Optional[str]
