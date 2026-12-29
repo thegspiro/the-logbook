@@ -219,6 +219,61 @@ class TestTheConfigIsValidatedByItsOwnModel:
         assert org.settings["membership_tiers"]["tiers"][0]["years_required"] == 0
 
     @pytest.mark.parametrize(
+        ("was_automatic", "was", "ladder"),
+        [
+            # Automatic advancement switched on.
+            (False, ["active", "life"], ["active", "life"]),
+            # No officer at the tier below, so nobody stops there first.
+            (
+                True,
+                ["active", "senior", "life"],
+                ["active", "senior:automatic", "life"],
+            ),
+            (True, ["active", "senior", "life"], ["active", "life"]),
+            # That tier moved above.
+            (True, ["active", "senior", "life"], ["active", "life", "senior"]),
+            # Switched on along with a tier that was not there before.
+            (False, ["active", "life"], ["member", "life"]),
+        ],
+    )
+    async def test_advancing_by_itself_onto_a_no_dues_tier_takes_it_too(
+        self, db_session: AsyncSession, was_automatic, was, ladder
+    ):
+        """The monthly run acts for nobody, so it would excuse the officer who
+        changed the ladder as readily as anyone else."""
+
+        def rung(name: str, order: int) -> dict:
+            tier_id, _, automatic = name.partition(":")
+            tier = _tier(
+                tier_id, tier_id.title(), 10, order, dues_exempt=tier_id == "life"
+            )
+            tier["requires_confirmation"] = tier_id == "senior" and not automatic
+            return tier
+
+        stored = [rung(n, i) for i, n in enumerate(was)]
+        org = await _org(db_session, stored)
+        org.settings = {
+            "membership_tiers": {"auto_advance": was_automatic, "tiers": stored}
+        }
+        coordinator = await _member(db_session, org, "active")
+        await db_session.refresh(coordinator, ["positions"])
+        changed = _config(*(rung(n, i) for i, n in enumerate(ladder)))
+
+        with pytest.raises(HTTPException) as refused:
+            await update_membership_tier_config(changed, db_session, coordinator)
+        assert refused.value.status_code == 403
+        assert "advance onto it automatically" in refused.value.detail
+        assert org.settings["membership_tiers"]["tiers"] == stored
+
+        # What moves nobody onto it is still the coordinator's: switching the
+        # run off, and a ladder left as it was.
+        for automatic in (was_automatic, False):
+            await update_membership_tier_config(
+                _config(*stored, auto_advance=automatic), db_session, coordinator
+            )
+            assert org.settings["membership_tiers"]["auto_advance"] is automatic
+
+    @pytest.mark.parametrize(
         ("tier_id", "name"),
         [("regular", "Regular"), ("administrative", "Administrative")],
     )

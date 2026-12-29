@@ -2153,6 +2153,57 @@ def _no_dues_entry_changes(settings: Any, tiers: list[dict]) -> list[str]:
     ]
 
 
+def _automatic_no_dues(section: Any, years: set[int]) -> dict[str, set[tuple]]:
+    """Per tier a member may stand on: the ``(years of service, tier id)`` at
+    which the monthly run moves them onto a tier that pays no dues."""
+    ladder = [
+        {
+            **t,
+            "id": str(t.get("id")),
+            "years_required": int(t.get("years_required") or 0),
+            "sort_order": int(t.get("sort_order") or 0),
+        }
+        for t in configured_tiers({"membership_tiers": section})
+    ]
+    reached: dict[str, set[tuple]] = {t["id"]: set() for t in ladder}
+    if not ladder or not section.get("auto_advance", True):
+        return reached
+    for start in ladder:
+        for served in years:
+            target = MembershipTierService.next_rungs(ladder, start, served)[0]
+            if target and tier_benefits(target).get("dues_exempt") is True:
+                reached[start["id"]].add((served, target["id"]))
+    return reached
+
+
+def _newly_automatic_no_dues(settings: Any, section: dict) -> str | None:
+    """The tier that pays no dues a save would start moving members onto.
+
+    Asks the advancement rule itself rather than listing settings: the
+    automatic switch, the order of the tiers and the confirmation on a tier
+    below all decide who gets there. A tier the save adds is compared with
+    every tier there was, since members can be moved onto it afterwards.
+    """
+    names = {
+        str(t["id"]): str(t["name"])
+        for t in section["tiers"]
+        if tier_benefits(t).get("dues_exempt") is True
+    }
+    if not names:
+        return None
+    stored = (settings or {}).get("membership_tiers") or {}
+    years = {
+        int(t.get("years_required") or 0)
+        for t in [*configured_tiers(settings), *section["tiers"]]
+    }
+    before = _automatic_no_dues(stored, years)
+    anywhere = set().union(*before.values())
+    for start, now in _automatic_no_dues(section, years).items():
+        for _, tier_id in sorted(now - before.get(start, anywhere)):
+            return names[tier_id]
+    return None
+
+
 @router.put("/membership-tiers/config")
 async def update_membership_tier_config(
     config: dict,
@@ -2310,6 +2361,21 @@ async def update_membership_tier_config(
                 "service or officer confirmation takes the Manage finances "
                 "permission. Ask your Treasurer to change it, or put it back as "
                 "it was and save the rest."
+            ),
+        )
+
+    newly_automatic = _newly_automatic_no_dues(
+        organization.settings, {"auto_advance": validated.auto_advance, "tiers": tiers}
+    )
+    if newly_automatic and not user_has_permission(current_user, "finance.manage"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                f"{newly_automatic} pays no dues, and this change would let members "
+                "advance onto it automatically who do not now. That takes the "
+                "Manage finances permission. Ask your Treasurer to make it, or put "
+                "back automatic advancement, the order of the tiers and the officer "
+                "confirmations, and save the rest."
             ),
         )
 
