@@ -20,7 +20,9 @@ import { stationSignInService } from '../services/api';
 import type { StationSession } from '../types';
 
 /** The station asks every two seconds whether it may open. */
-const SESSION_OPENS_WITHIN_MS = 4_000;
+const SESSION_CHECK_MS = 4_000;
+/** How long an approved station has to open, with one more check after it. */
+const SESSION_OPENS_WITHIN_MS = 60_000 + SESSION_CHECK_MS;
 
 const EXPIRED = 'That code has expired or was already used. Scan the code on the station again.';
 
@@ -89,9 +91,19 @@ const StationSignInPage: React.FC = () => {
     if (!userId) return undefined;
     void loadSessions();
     if (!openedName) return undefined;
-    // The station collects the sign-in a moment after it is approved here.
-    const timer = setTimeout(() => void loadSessions(), SESSION_OPENS_WITHIN_MS);
-    return () => clearTimeout(timer);
+    // The station collects the sign-in a moment after it is approved here, or
+    // later when its own connection dropped. A check that fails is only missed.
+    const check = () =>
+      void stationSignInService
+        .sessions()
+        .then(setSessions)
+        .catch(() => undefined);
+    const timer = setInterval(check, SESSION_CHECK_MS);
+    const end = setTimeout(() => clearInterval(timer), SESSION_OPENS_WITHIN_MS);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(end);
+    };
   }, [userId, openedName, loadSessions]);
 
   const signOutThere = async (session: StationSession) => {

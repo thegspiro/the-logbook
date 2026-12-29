@@ -21,7 +21,7 @@ from collections.abc import Iterable, Sequence
 from datetime import datetime, timedelta, timezone
 from typing import NamedTuple, Optional
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import ColumnElement, delete, select, update
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -231,6 +231,7 @@ class StationService:
         For a replaced Pi or a wiped browser. The old device stops working at
         once, before the new one has collected its secret.
         """
+        await self._lock_station(Station.id == station.id)
         code = await self._lock_setup_code(setup_code)
         station.device_secret_hash = None
         await self.end_sessions(station)
@@ -301,11 +302,12 @@ class StationService:
 
     async def finish_setup(self, holder: Optional[str]) -> Optional[ReadyStation]:
         """Give the screen its device secret, once, after its code was accepted."""
-        code = await self._setup_code_held_by(holder, lock=True)
-        if code is None or code.status != APPROVED or code.station_id is None:
+        waiting = await self._setup_code_held_by(holder)
+        if waiting is None:
             return None
-        station = await self.db.get(Station, code.station_id)
-        if station is None:
+        station = await self._lock_station(Station.id == waiting.station_id)
+        code = await self._setup_code_held_by(holder, lock=True)
+        if station is None or code is None or code.status != APPROVED:
             return None
         secret = secrets.token_urlsafe(32)
         station.device_secret_hash = hash_data_sha256(secret)
@@ -343,6 +345,15 @@ class StationService:
 
     async def new_sign_in_code(self, station: Station) -> str:
         """A new code for the screen. The one it replaces works until it expires."""
+        # The update first: inserting the code takes a shared lock on the
+        # station, which could not then be raised while another holds one.
+        await self.db.execute(
+            update(Station)
+            .where(Station.id == station.id)
+            # Kept, because leaving it out would let its onupdate stamp it.
+            .values(last_seen_at=_now(), updated_at=Station.updated_at)
+            .execution_options(synchronize_session=False)
+        )
         code = secrets.token_urlsafe(16)
         self.db.add(
             StationCode(
@@ -352,13 +363,6 @@ class StationService:
                 station_id=station.id,
                 expires_at=_now() + timedelta(seconds=SIGN_IN_CODE_SECONDS),
             )
-        )
-        await self.db.execute(
-            update(Station)
-            .where(Station.id == station.id)
-            # Kept, because leaving it out would let its onupdate stamp it.
-            .values(last_seen_at=_now(), updated_at=Station.updated_at)
-            .execution_options(synchronize_session=False)
         )
         await self.db.flush()
         return code
@@ -375,8 +379,17 @@ class StationService:
         """Open the session a member approved, once. Commits.
 
         The account is checked again here rather than trusted from the
-        approval: it is this moment that creates the session.
+        approval: it is this moment that creates the session. So is the
+        screen, which may have been replaced or switched off since it asked.
         """
+        device = station.device_secret_hash
+        current = await self._lock_station(Station.id == station.id)
+        if (
+            current is None
+            or not current.is_active
+            or current.device_secret_hash != device
+        ):
+            return None
         code = (
             await self.db.execute(
                 select(StationCode)
@@ -436,6 +449,13 @@ class StationService:
         The secret is ``None`` when this phone already holds the code, which is
         what reopening the link or reloading the page does.
         """
+        shown_at = await self.db.scalar(
+            select(StationCode.station_id).where(
+                StationCode.code_hash == hash_data_sha256(code),
+                StationCode.kind == KIND_SIGN_IN,
+            )
+        )
+        await self._lock_station(Station.id == shown_at)
         row = (
             await self.db.execute(
                 select(StationCode)
@@ -554,6 +574,22 @@ class StationService:
         code.status = APPROVED
         code.station_id = station.id
 
+    async def _lock_station(self, which: ColumnElement[bool]) -> Optional[Station]:
+        """Lock and re-read a station.
+
+        Always before any of its codes or sessions. The screen, a phone and an
+        IT Manager can act on one station together, and one order is what keeps
+        them waiting for each other rather than deadlocking. Pass the id of a
+        station already resolved, never one a client sent.
+        """
+        result = await self.db.execute(
+            select(Station)
+            .where(which)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return result.scalar_one_or_none()
+
     async def _lock_setup_code(self, typed: str) -> StationCode:
         code = (
             await self.db.execute(
@@ -601,7 +637,7 @@ class StationService:
             StationCode.expires_at > _now(),
         )
         if lock:
-            query = query.with_for_update()
+            query = query.with_for_update().execution_options(populate_existing=True)
         return (await self.db.execute(query)).scalar_one_or_none()
 
     async def _active_station(self, code: Optional[StationCode]) -> Optional[Station]:
@@ -626,22 +662,25 @@ class StationService:
         deadlock on each other's insert. Deleting known rows, in one order,
         leaves nothing to wait on.
         """
-        old = set(
-            await self.db.scalars(
-                select(StationCode.id).where(StationCode.expires_at <= _now())
-            )
+        expired = await self.db.scalars(
+            select(StationCode.id).where(StationCode.expires_at <= _now())
         )
-        old.update(
-            await self.db.scalars(
-                select(StationCode.id)
-                .where(StationCode.kind == KIND_SETUP, StationCode.status == SHOWN)
-                .order_by(StationCode.expires_at.desc())
-                .offset(MAX_PENDING_SETUPS)
-                .limit(MAX_PENDING_SETUPS)
-            )
+        await self._delete_codes(expired.all())
+        excess = await self.db.scalars(
+            select(StationCode.id)
+            .where(StationCode.kind == KIND_SETUP, StationCode.status == SHOWN)
+            .order_by(StationCode.expires_at.desc())
+            .offset(MAX_PENDING_SETUPS)
+            .limit(MAX_PENDING_SETUPS)
         )
-        if old:
+        # Still waiting, that is: one may have been accepted since it was picked.
+        await self._delete_codes(excess.all(), StationCode.status == SHOWN)
+
+    async def _delete_codes(
+        self, ids: Sequence[str], *conditions: ColumnElement[bool]
+    ) -> None:
+        if ids:
             await self.db.execute(
-                delete(StationCode).where(StationCode.id.in_(sorted(old)))
+                delete(StationCode).where(StationCode.id.in_(sorted(ids)), *conditions)
             )
             await self.db.commit()

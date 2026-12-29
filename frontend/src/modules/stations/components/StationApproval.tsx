@@ -36,14 +36,18 @@ export const StationApproval: React.FC<StationApprovalProps> = ({ stationName, o
   // only shows it from a direct tap).
   const [passkeyOptions, setPasskeyOptions] = useState<PasskeyRequestOptions | null>(null);
 
+  const [passkeyFailed, setPasskeyFailed] = useState(false);
+
   const offerPasskey = hasPasskey && passkeysSupported();
   const typed: 'code' | 'password' | null = mfaEnabled ? 'code' : hasPasskey ? null : 'password';
 
   const loadPasskeyOptions = useCallback(async () => {
+    setPasskeyFailed(false);
     try {
       setPasskeyOptions(await stationSignInService.passkeyOptions());
     } catch (err: unknown) {
       setPasskeyOptions(null);
+      setPasskeyFailed(true);
       setError(getErrorMessage(err, 'Could not start the passkey check.'));
     }
   }, []);
@@ -98,6 +102,11 @@ export const StationApproval: React.FC<StationApprovalProps> = ({ stationName, o
     }
   };
 
+  const retryPasskey = () => {
+    setError(null);
+    void loadPasskeyOptions();
+  };
+
   return (
     <form className="space-y-4" onSubmit={(e) => void withTyped(e)}>
       <h2 className="text-theme-text-primary text-xl font-bold break-words">Sign in to {stationName}?</h2>
@@ -108,12 +117,12 @@ export const StationApproval: React.FC<StationApprovalProps> = ({ stationName, o
       {offerPasskey && (
         <button
           type="button"
-          onClick={() => void withPasskey()}
-          disabled={busy || !passkeyOptions}
+          onClick={() => (passkeyFailed ? retryPasskey() : void withPasskey())}
+          disabled={busy || (!passkeyOptions && !passkeyFailed)}
           className="btn-primary inline-flex min-h-12 w-full items-center justify-center gap-2 font-semibold"
         >
           <Fingerprint className="h-5 w-5" aria-hidden="true" />
-          Use your passkey
+          {passkeyFailed ? 'Try again' : 'Use your passkey'}
         </button>
       )}
       {hasPasskey && !offerPasskey && typed === null && (

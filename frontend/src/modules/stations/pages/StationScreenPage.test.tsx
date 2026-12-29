@@ -12,7 +12,7 @@ const device = vi.hoisted(() => ({
   cancel: vi.fn(),
 }));
 const auth = vi.hoisted(() => ({
-  state: { user: null as object | null, loadUser: vi.fn(), openStation: vi.fn() },
+  state: { user: null as object | null, lastLogoutPurge: null, loadUser: vi.fn(), openStation: vi.fn() },
 }));
 
 vi.mock('../services/api', () => ({ stationDeviceService: device }));
@@ -96,6 +96,14 @@ describe('StationScreenPage', () => {
     await wait(12_000);
     expect(codeShown('Sign-in code')).toMatch(/#second$/);
     expect(device.newSignInCode).toHaveBeenCalledTimes(2);
+  });
+
+  it('says when signing out cleared work that was never sent', async () => {
+    sessionStorage.setItem('signed_out_notice', JSON.stringify({ unsyncedDiscarded: 2 }));
+    is('waiting');
+    await show();
+    expect(screen.getByText(/2 unsent items were cleared from this device/)).toBeInTheDocument();
+    expect(sessionStorage.getItem('signed_out_notice')).toBeNull();
   });
 
   it('waits for the phone, and goes back to a new code when cancelled', async () => {

@@ -31,7 +31,7 @@ the page you were on. Pressing **Done** clears that, so the next sign-in starts 
 the station's home page.
 
 Your phone stays signed in to The Logbook throughout, and the page you confirmed on can sign
-the station out for you.
+the station out for you. The station's screen clears within a few seconds.
 
 Actions that ask you to confirm it is you, such as changing security settings,
 are not available at a station. Use your own device for those.

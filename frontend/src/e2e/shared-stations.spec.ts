@@ -75,6 +75,30 @@ test('signing out returns to the code, not the sign-in form', async ({ page }) =
   await expect(page).toHaveURL(/\/station$/);
 });
 
+test('a sign-out from the phone clears the station with nobody touching it', async ({ page }) => {
+  await signInAtStation(page);
+  await page.route(
+    '**/api/v1/station-device/status',
+    (route) => void route.fulfill(json({ state: 'waiting', station_name: "Quartermaster's office" }))
+  );
+  await page.route(
+    '**/api/v1/station-device/sign-in-code',
+    (route) => void route.fulfill(json({ code: 'e2e-code', refresh_in: 30 }))
+  );
+  await page.goto('/station/home');
+  await page.evaluate(() => localStorage.setItem('station_device', '1'));
+  await expect(page.getByRole('heading', { name: 'Welcome, Alex' })).toBeVisible();
+  // Settled, so that what finds out is the screen's own check and not a
+  // request left over from opening the page.
+  await page.waitForLoadState('networkidle');
+
+  for (const url of ['**/api/v1/auth/session-settings', '**/api/v1/auth/refresh', '**/api/v1/auth/me']) {
+    await page.route(url, (route) => void route.fulfill({ ...json({ detail: 'Not signed in' }), status: 401 }));
+  }
+  await expect(page.getByRole('img', { name: 'Sign-in code' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Alex')).toHaveCount(0);
+});
+
 test('the Wi-Fi sign-in page opens over the station and closes when the connection returns', async ({
   page,
   context,

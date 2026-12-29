@@ -40,6 +40,11 @@ export function readSignedOutNotice(): SignedOutNotice {
   }
 }
 
+/** Tells a member that signing out deleted work this device had not sent. */
+export const unsyncedDiscardedMessage = (n: number): string =>
+  `${n} unsent ${n === 1 ? 'item was' : 'items were'} cleared from this device at sign-out to protect your privacy ` +
+  `on a shared computer. Re-enter ${n === 1 ? 'it' : 'them'} after signing back in.`;
+
 /** Forget the notice once shown, so a later refresh does not repeat it. */
 export function clearSignedOutNotice(): void {
   // The route guard can show the sign-in page for a moment before the page

@@ -131,6 +131,40 @@ describe('StationSignInPage', () => {
     expect(phone.approve).toHaveBeenCalledWith({ passkey_credential: { id: 'assertion' } });
   });
 
+  it('can start the passkey check again after losing its connection', async () => {
+    auth.state.user = { id: 'me', mfa_enabled: false, passkey_count: 1 };
+    phone.passkeyOptions.mockRejectedValueOnce(new Error('Network Error'));
+    show('#one-use');
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Use your passkey' })).toBeEnabled());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('lists the station it opened however long the station took', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      show('#one-use');
+      await user.type(await screen.findByLabelText('Authenticator code'), '123456');
+      await user.click(screen.getByRole('button', { name: 'Sign in there' }));
+      await screen.findByRole('heading', { name: 'Bay desk is opening' });
+      phone.sessions.mockRejectedValueOnce(new Error('Network Error'));
+      await act(() => vi.advanceTimersByTimeAsync(40_000));
+      expect(screen.queryByRole('alert')).toBeNull();
+      phone.sessions.mockResolvedValue([{ id: 's1', station_name: 'Bay desk', since: '2026-12-29T18:00:00Z' }]);
+      await act(() => vi.advanceTimersByTimeAsync(5_000));
+      expect(screen.getByRole('button', { name: 'Sign out there' })).toBeInTheDocument();
+
+      // The station had a minute; after that there is nothing to wait for.
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      phone.sessions.mockClear();
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(phone.sessions).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps the question open after a wrong code, and starts over when the station moved on', async () => {
     phone.approve.mockRejectedValueOnce(refusal(400, 'That code is not right.'));
     show('#one-use');

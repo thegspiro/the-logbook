@@ -11,6 +11,7 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { Loader2, MonitorOff, Smartphone, WifiOff } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuthStore } from '../../../stores/authStore';
+import { clearSignedOutNotice, readSignedOutNotice, unsyncedDiscardedMessage } from '../../../utils/signedOutReload';
 import { setStationDevice } from '../../../utils/stationDevice';
 import { ConnectToWifiButton } from '../components/ConnectToWifiButton';
 import { stationDeviceService } from '../services/api';
@@ -46,6 +47,11 @@ const StationScreenPage: React.FC = () => {
   const user = useAuthStore((s) => s.user);
   const loadUser = useAuthStore((s) => s.loadUser);
   const openStation = useAuthStore((s) => s.openStation);
+  // Stays up until the next sign-in: the member may have walked off when the
+  // station signed them out for being idle.
+  const [signedOutNotice] = useState(readSignedOutNotice);
+  const discarded = useAuthStore((s) => s.lastLogoutPurge)?.unsyncedDiscarded ?? signedOutNotice.unsyncedDiscarded ?? 0;
+  useEffect(clearSignedOutNotice, []);
   const [screen, setScreen] = useState<Screen>('starting');
   const [name, setName] = useState<string | null>(null);
   const [setupCode, setSetupCode] = useState<string | null>(null);
@@ -227,6 +233,11 @@ const StationScreenPage: React.FC = () => {
           Use your phone&apos;s camera. If this station signed you out for being idle, signing in within 30 minutes
           takes you back to the same page.
         </p>
+        {discarded > 0 && (
+          <p role="status" className="alert-warning text-theme-alert-warning-text max-w-xl text-base">
+            {unsyncedDiscardedMessage(discarded)}
+          </p>
+        )}
       </Frame>
     );
   }

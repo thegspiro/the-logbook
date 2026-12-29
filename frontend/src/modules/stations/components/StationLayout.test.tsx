@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const finishSignOut = vi.hoisted(() => vi.fn());
 const mayLogOut = vi.hoisted(() => vi.fn());
@@ -9,10 +9,12 @@ const auth = vi.hoisted(() => ({
   state: { user: {}, logout: vi.fn(), checkPermission: vi.fn() },
 }));
 const isModuleOn = vi.hoisted(() => vi.fn());
+const checkStationSession = vi.hoisted(() => vi.fn());
 
 vi.mock('../../../stores/authStore', () => ({
   useAuthStore: (pick: (s: typeof auth.state) => unknown) => pick(auth.state),
 }));
+vi.mock('../services/api', () => ({ checkStationSession }));
 vi.mock('../../../utils/signedOutReload', () => ({ finishSignOut }));
 vi.mock('../../../hooks/useSkillsLogoutGuard', () => ({ useSkillsLogoutGuard: () => mayLogOut }));
 vi.mock('../../../hooks/useIdleTimer', () => ({ useIdleTimer: vi.fn() }));
@@ -41,6 +43,7 @@ const show = (path: string) =>
 
 beforeEach(() => {
   finishSignOut.mockReset();
+  checkStationSession.mockReset().mockResolvedValue(undefined);
   mayLogOut.mockReset().mockResolvedValue(true);
   isModuleOn.mockReset().mockReturnValue(true);
   auth.state.user = { username: 'sam', first_name: 'Sam', display_name: 'Sam Ortiz', station };
@@ -80,6 +83,21 @@ describe('StationLayout', () => {
     show('/inventory/items');
     await userEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(auth.state.logout).not.toHaveBeenCalled();
+  });
+});
+
+describe('StationLayout session check', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('keeps asking whether the session was ended elsewhere, until it closes', async () => {
+    checkStationSession.mockRejectedValueOnce(new Error('Network Error'));
+    const { unmount } = show('/inventory/items');
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(checkStationSession).toHaveBeenCalledTimes(2);
+    unmount();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(checkStationSession).toHaveBeenCalledTimes(2);
   });
 });
 

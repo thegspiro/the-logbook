@@ -6,7 +6,7 @@
  * see at a glance that somebody is still signed in. No notification bell,
  * search or account menu: each opens something no station may.
  */
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { Home, LogOut, MonitorX } from 'lucide-react';
 import { PageTransition } from '../../../components/ux/PageTransition';
@@ -20,7 +20,11 @@ import { useSkillsLogoutGuard } from '../../../hooks/useSkillsLogoutGuard';
 import type { CurrentStation } from '../../../types/auth';
 import type { PurgeResult } from '../../../utils/purgeLocalMemberData';
 import { finishSignOut } from '../../../utils/signedOutReload';
+import { checkStationSession } from '../services/api';
 import { STATION_HOME_PATH, isStationPage } from '../stationPages';
+
+/** How long a page can stay up after the member signs out here from their phone. */
+const SESSION_CHECK_MS = 5_000;
 
 const NotAtThisStation: React.FC = () => (
   <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">
@@ -48,6 +52,13 @@ export const StationLayout: React.FC<{ station: CurrentStation }> = ({ station }
   const logout = useAuthStore((s) => s.logout);
   const mayLogOut = useSkillsLogoutGuard();
   const [leaving, setLeaving] = useState(false);
+
+  // The session can be ended from the member's phone or by an IT Manager, and
+  // nobody may be at the screen to make the request that would find out.
+  useEffect(() => {
+    const timer = setInterval(() => void checkStationSession().catch(() => undefined), SESSION_CHECK_MS);
+    return () => clearInterval(timer);
+  }, []);
 
   const done = async () => {
     if (!(await mayLogOut())) return;

@@ -120,3 +120,11 @@ export const stationSignInService = {
 export async function saveReturnPoint(path: string): Promise<void> {
   await api.put('/station-session/return-point', { path }, BACKGROUND_REQUEST_CONFIG);
 }
+
+/**
+ * Ask whether this session is still open. The API client signs the browser out
+ * on the answer that it is not. Sent on a timer, so never activity.
+ */
+export async function checkStationSession(): Promise<void> {
+  await api.get('/auth/session-settings', BACKGROUND_REQUEST_CONFIG);
+}
