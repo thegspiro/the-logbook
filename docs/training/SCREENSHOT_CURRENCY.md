@@ -1,5 +1,46 @@
 # Screenshot currency
 
+## Queued by the December 28 – 29 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-28--29-2026).
+Nothing was captured by this pass. Each Replace image was opened and compared
+with the code. The queues below are still open as well, including the four images
+in the next one.
+
+**Replace (9 images)**
+
+| Guide | Image | What is out of date |
+| --- | --- | --- |
+| 11 | `11-43-cover-approvals` | **Take this first.** The card shows $9,800.00; a budget-line owner no longer sees an amount. Remove the last sentence of its caption when you do |
+| 01 | `01-33-import-review-rejected-rows` | Rejected rows are plain text; each now has boxes to correct, and **Check Corrections** |
+| 01 | `01-06-import-members` | Names `membershipType` and one sample row; no **What each column accepts** |
+| 08 | `08-80-members-settings-tiers` | Old header and footer. Keep the tiers closed; the open Life tier is a new shot below |
+| 03 | `20-16-scheduling-admin-hub` | **Close-Out & History** does not mention imported sign-ups. Already queued for its header |
+| 03 | `20-06-scheduling-closeout-queue`, `03-120-history-import-list` | No **Imported Sign-ups** in the page strip, and the old header |
+| 04 | `04-91-card-checkins-tab` | The same, under **Check-ins** |
+| 04 | `04-112-crr-activity-dialog` | **GeoNames** under the ZIP code is now a link |
+
+**Create (6)**
+
+| Guide | Screen |
+| --- | --- |
+| 16 | **Imported Sign-ups** for shifts, several waiting under **Needs an answer**, two ticked |
+| 16 | The **What happened** window with **They were there** chosen and times filled in |
+| 16 | The staffing roster step, with **The events sheet lists who attended, not who signed up** and the count of past sign-ups to settle |
+| 01 | **No longer rides** ticked on an operational life member's **Membership** tab |
+| 01 | The Life tier with **Show rights** open: **Only members who don't ride** ticked |
+| 11 | A member who only raises requests, on a new purchase request: the **Restricted fund** picker with names alone and the warning with no amount |
+
+Use invented members and names.
+
+**Check (3):** `05-33-label-printing` and `05-69-label-print-page` (the text under
+the code is now solid black and in another typeface), and
+`04-113-crr-impact-map` (a GeoNames credit under the ZIP codes).
+
+**The footer.** The app's footer is now two short lines, with no encryption or
+GeoNames line. Pictures that reach the bottom of a page show the old one. Do not
+retake one for that alone.
+
 ## Queued by the tabbed Edit Member page _(2026-12-28)_
 
 **Replace** `01-07-admin-member-edit`: the page now shows one section at a time

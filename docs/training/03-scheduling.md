@@ -4896,7 +4896,7 @@ pages, and a line naming the page you are on and what it is for.
 | **Overview**             | Dashboard, Headline Metrics                                               |
 | **Planning**             | Shift Planning, Shift Templates, Shift Patterns                           |
 | **On the Shift**         | Equipment Checklists, Checklist Timing (both open Inventory's own pages)  |
-| **Close-Out & History**  | Shift Close-Out, Shift History Import                                     |
+| **Close-Out & History**  | Shift Close-Out, Shift History Import, Imported Sign-ups                  |
 | **People & Eligibility** | Who Can Fill What, Platoons, Eligibility Rules                            |
 | **Reports**              | Scheduling Reports, Shift Report Options                                  |
 | **Settings**             | General, Apparatus Defaults, Platoon Rosters (once platoons are on), Outside Apparatus, Notifications |
@@ -4906,6 +4906,11 @@ always there to move to another page. Selecting an area tab opens its first
 page. **On the Shift** is the exception: both its pages belong to Inventory,
 so the tab shows the strip and leaves you on the page you were on. Those two
 links carry an arrow to say they open a page of their own.
+
+**Imported Sign-ups** _(2026-12-28)_ lists past shift sign-ups brought in from an
+old system with no recorded time behind them. None count as attended until you
+answer. See
+[Sign-ups with no recorded time](./16-integrations.md#sign-ups-with-no-recorded-time).
 
 The red **Create Shift** button at the top right opens the Create Shift form
 on the Schedule page.

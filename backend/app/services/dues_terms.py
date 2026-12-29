@@ -40,7 +40,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable, Mapping, Optional
 from zoneinfo import ZoneInfo
 
 from loguru import logger
@@ -48,7 +48,15 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.finance import DuesSchedule, DuesStatus, FiscalYear, MemberDues
-from app.utils.membership import member_holds_tier
+from app.services.separation_of_duties import SeparationOfDutiesError
+from app.utils.membership import (
+    MemberStatus,
+    configured_tiers,
+    member_holds_tier,
+    tier_benefits,
+    tier_for_member,
+    tier_for_status,
+)
 from app.utils.org_timezone import (
     local_date,
     local_day_start_utc,
@@ -112,6 +120,42 @@ def bills_member(schedule: DuesSchedule, member: Any) -> bool:
     if not types:
         return True
     return member_holds_tier(member, types)
+
+
+def tier_exemption(tiers: Iterable[Mapping[str, Any]], member: Any) -> Optional[str]:
+    """Why ``member``'s tier owes no dues, or None when it owes them.
+
+    The "No dues" right on a membership tier (owner decision 2026-12-26). It is
+    the member's right rather than a schedule's term, so it holds for every
+    schedule, whether or not that schedule's own terms are in effect.
+    """
+    tier = tier_for_member([dict(t) for t in tiers], member)
+    if tier is None or tier_benefits(tier).get("dues_exempt") is not True:
+        return None
+    return f"No dues for the {tier.get('name') or tier['id']} tier"
+
+
+def refuse_excusing_own_dues(
+    settings: Any, member: Any, actor_id: Any, new_status: Optional[str]
+) -> None:
+    """Nobody moves themselves onto a tier that pays no dues.
+
+    The member record is an officer's to keep without any finance permission,
+    so without this the move would be a way round the rule that nobody excuses
+    their own dues (FIN-4). Another officer can still make it.
+    """
+    tiers = configured_tiers(settings)
+    # A cleared status is stored as Regular.
+    tier = tier_for_status(tiers, new_status or MemberStatus.REGULAR)
+    if (
+        str(member.id) == str(actor_id)
+        and tier_benefits(tier).get("dues_exempt") is True
+        and tier_exemption(tiers, member) is None
+    ):
+        raise SeparationOfDutiesError(
+            "You cannot move yourself to a tier that pays no dues. Ask another "
+            "officer to make this change."
+        )
 
 
 def overdue_cutoff(now: datetime, tz: ZoneInfo) -> datetime:
