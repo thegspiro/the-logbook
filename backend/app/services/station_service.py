@@ -676,10 +676,11 @@ class StationService:
         deadlock on each other's insert. Deleting known rows, in one order,
         leaves nothing to wait on.
         """
-        expired = await self.db.scalars(
-            select(StationCode.id).where(StationCode.expires_at <= _now())
-        )
-        await self._delete_codes(expired.all())
+        ran_out = StationCode.expires_at <= _now()
+        expired = await self.db.scalars(select(StationCode.id).where(ran_out))
+        # Checked again as it goes: a phone may have taken it in the meantime,
+        # which gives it longer.
+        await self._delete_codes(expired.all(), ran_out)
         excess = await self.db.scalars(
             select(StationCode.id)
             .where(StationCode.kind == KIND_SETUP, StationCode.status == SHOWN)

@@ -240,6 +240,39 @@ async def test_two_phones_scanning_one_screen_do_not_block_each_other(
     assert any(isinstance(o, StationError) for o in outcomes)
 
 
+async def test_clearing_out_codes_spares_one_given_longer(
+    engine, station_id, monkeypatch
+):
+    """A phone can take a code in the last moment before it runs out."""
+    async with AsyncSession(engine, expire_on_commit=False) as db:
+        station = await db.get_one(Station, station_id)
+        code = await StationService(db).new_sign_in_code(station)
+        assert code is not None
+        mine = StationCode.code_hash == hash_data_sha256(code)
+        past = datetime.now(timezone.utc) - timedelta(seconds=5)
+        await db.execute(update(StationCode).where(mine).values(expires_at=past))
+        await db.commit()
+
+    scalars = AsyncSession.scalars
+
+    async def claimed_after_it_was_picked(self, *args, **kwargs):
+        result = await scalars(self, *args, **kwargs)
+        async with AsyncSession(engine) as phone:
+            later = datetime.now(timezone.utc) + timedelta(minutes=5)
+            await phone.execute(
+                update(StationCode).where(mine).values(expires_at=later)
+            )
+            await phone.commit()
+        return result
+
+    async with AsyncSession(engine) as db:
+        with monkeypatch.context() as patched:
+            patched.setattr(AsyncSession, "scalars", claimed_after_it_was_picked)
+            await StationService(db).clear_old_codes()
+    async with AsyncSession(engine) as db:
+        assert await db.scalar(select(StationCode.id).where(mine)) is not None
+
+
 async def test_clearing_out_codes_spares_one_just_accepted(
     engine, station_id, monkeypatch
 ):

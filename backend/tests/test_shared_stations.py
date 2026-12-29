@@ -275,6 +275,11 @@ class TestSettingUp:
     ):
         screen = client()
         assert await _state(screen) == "unregistered"
+        # Read by the Pi's launcher: how long an outage a session can outlive.
+        status = (await screen.get("/station-device/status")).json()
+        assert (
+            status["idle_seconds"] == settings.SESSION_STATION_IDLE_TIMEOUT_MINUTES * 60
+        )
         code = (await screen.post("/station-device/setup")).json()["code"]
         waiting = await screen.post("/station-device/setup/check")
         assert waiting.json()["state"] == "waiting"

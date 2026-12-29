@@ -39,6 +39,7 @@ from app.api.v1.endpoints.auth import (
     use_secure_cookies,
 )
 from app.core.audit import log_audit_event
+from app.core.config import settings
 from app.core.constants import AUDIT_EVENT_LOGIN, AUDIT_EVENT_LOGOUT
 from app.core.database import get_db
 from app.core.security_middleware import (
@@ -495,14 +496,18 @@ async def get_device_status(
     """
     service = StationService(db)
     station = await service.for_device(secret)
+    idle_seconds = settings.SESSION_STATION_IDLE_TIMEOUT_MINUTES * 60
     if station is None:
-        return DeviceStatusResponse(state="unregistered")
+        return DeviceStatusResponse(state="unregistered", idle_seconds=idle_seconds)
     if not station.is_active:
-        return DeviceStatusResponse(state="off", station_name=station.name)
+        return DeviceStatusResponse(
+            state="off", station_name=station.name, idle_seconds=idle_seconds
+        )
     progress = await service.sign_in_status(station)
     return DeviceStatusResponse(
         state=progress if progress in (CLAIMED, APPROVED) else "waiting",
         station_name=station.name,
+        idle_seconds=idle_seconds,
     )
 
 

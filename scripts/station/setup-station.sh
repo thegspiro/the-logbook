@@ -190,9 +190,6 @@ DIR=$(dirname "$0")
 # shellcheck source=/dev/null
 . "${LOGBOOK_STATION_CONF:-/etc/logbook-station.conf}"
 CHECK_EVERY=${LOGBOOK_STATION_CHECK_EVERY:-3}
-# The Logbook has signed an idle member out by then, so a restart of the
-# browser this long into an outage takes nobody's work.
-LONG_OUTAGE=${LOGBOOK_STATION_LONG_OUTAGE:-360}
 BROWSER=''
 SHOWING=''
 
@@ -200,6 +197,13 @@ SHOWING=''
 # to be The Logbook's own.
 reachable() {
     curl -fsS --max-time 5 "$LOGBOOK_URL/health" 2>/dev/null | grep -q '"status"'
+}
+
+# How long The Logbook keeps an idle member signed in. Nothing reaches it during
+# an outage, so after one this long nobody's page is still open.
+idle_seconds() {
+    curl -fsS --max-time 5 "$LOGBOOK_URL/api/v1/station-device/status" 2>/dev/null |
+        sed -n 's/.*"idle_seconds": *\([0-9][0-9]*\).*/\1/p'
 }
 
 stop_browser() {
@@ -223,15 +227,23 @@ show() {
 trap 'stop_browser; exit 0' INT TERM
 
 down_since=''
+outage=''
 while :; do
     if reachable; then
+        [ -z "$down_since" ] || outage=$(($(date +%s) - down_since))
+        down_since=''
         if [ "$SHOWING" != station ]; then
             show station
-        elif [ -n "$down_since" ] && [ $(($(date +%s) - down_since)) -ge "$LONG_OUTAGE" ]; then
-            # Whatever page a Wi-Fi sign-in left on the screen.
-            show station
+            outage=''
+        elif [ -n "$outage" ]; then
+            limit=$(idle_seconds)
+            # No answer: ask again next time round.
+            if [ -n "$limit" ]; then
+                # Whatever page a Wi-Fi sign-in left on the screen.
+                [ "$outage" -lt "$limit" ] || show station
+                outage=''
+            fi
         fi
-        down_since=''
     else
         [ -n "$down_since" ] || down_since=$(date +%s)
         # Only when starting up. A page already open says it is offline itself,

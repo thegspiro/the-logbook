@@ -77,6 +77,9 @@ class DeviceStatusResponse(BaseModel):
     # "unregistered", "off", "waiting", "claimed" or "approved"
     state: str
     station_name: Optional[str] = None
+    # The idle limit of a session here. The Pi's launcher reads it to tell when
+    # a page left from before an outage can no longer be in use.
+    idle_seconds: int
 
 
 class SignInCodeResponse(BaseModel):

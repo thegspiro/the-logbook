@@ -41,7 +41,16 @@ class _PiCase(unittest.TestCase):
         self.stub("labwc", ":")
         self.stub("nmcli", ":")
         self.stub("raspi-config", f'echo "raspi-config $*" >>"{self.calls}"')
-        self.stub("curl", f'[ -f "{self.online}" ] && echo \'{{"status":"healthy"}}\'')
+        # Answers with the server's idle limit where the test has set one.
+        self.idle = self.root / "idle"
+        self.stub(
+            "curl",
+            f'[ -f "{self.online}" ] || exit 7; for url in "$@"; do :; done; '
+            'case "$url" in *station-device/status) '
+            f'echo "{{\\"idle_seconds\\":$(cat "{self.idle}")}}" ;; '
+            '*) echo \'{"status":"healthy"}\' ;; esac',
+        )
+        self.idle.write_text("300")
         self.stub(
             "chromium",
             f'for page in "$@"; do :; done; echo "$page" >>"{self.calls}"; '
@@ -207,12 +216,26 @@ class Launcher(_PiCase):
 
     def test_a_long_outage_ends_back_at_the_station(self):
         self.online.touch()
-        self.start(LOGBOOK_STATION_LONG_OUTAGE="1")
+        self.idle.write_text("1")
+        self.start()
         self.wait_for(["station"])
         self.online.unlink()
         time.sleep(2.2)
         assert self.pages() == ["station"]
         self.online.touch()
+        self.wait_for(["station", "station"])
+
+    def test_an_outage_is_judged_once_the_idle_limit_is_known(self):
+        self.online.touch()
+        self.idle.write_text("")
+        self.start()
+        self.wait_for(["station"])
+        self.online.unlink()
+        time.sleep(2.2)
+        self.online.touch()
+        time.sleep(0.6)
+        assert self.pages() == ["station"]
+        self.idle.write_text("1")
         self.wait_for(["station", "station"])
 
     def test_a_browser_that_closed_is_started_again(self):
