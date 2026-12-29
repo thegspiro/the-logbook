@@ -27645,7 +27645,7 @@ export const SHOTS = [
     line: 544,
     anchor:
       "A member's profile as an officer who manages elections, clipped to the Voting eligibility card",
-    alt: "The Voting eligibility card on a member's profile: Member type, Became this type and the outcome for each kind of meeting, then Override for this member with Count the wait from, Waive the waiting period, Reason and Save override",
+    alt: "The Voting eligibility card on a member's profile: the member type and when it started, a box for each kind of meeting with its label and the reason, then Override for this member with Count the wait from, Waive the waiting period, Reason and Save override",
     route: "/members",
     expect: "Count the wait from",
     // Opened and read only: nothing is typed, so no override is saved.

@@ -411,8 +411,11 @@ setting.
 - Members who existed before migration `c7e2a91f4d36` have a best-guess date:
   the last tier change, or else the hire date.
 
-**Per-member override.** It is set on the member's profile, in the **Voting
-eligibility** card (`elections.manage`), and every change is audit-logged as
+**Per-member override.** It is set in the **Voting eligibility** card, on the
+member's profile and on the **Voting** tab of Edit Member (`elections.manage`).
+The card gives each kind of meeting a box with a label (Cannot vote, Waiting,
+Wait over, Wait waived, No wait) and the server's reason. An override is kept
+with its reason, and every change is audit-logged as
 `member_voting_wait_override_changed`.
 
 - **Count the wait from** (`voting_wait_from`) replaces the recorded date

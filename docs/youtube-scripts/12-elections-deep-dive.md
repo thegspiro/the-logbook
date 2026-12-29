@@ -401,8 +401,8 @@ ballot. An election with offices only shows a dash in the Items column, not
 "0/0". Footage of a mixed election's roster taken before 2026-12-13 may show
 the old count; check the Items column before using it.]**
 
-**[SCREEN: A member's profile → Voting eligibility card: Member type, Became
-this type, the outcome for each kind of meeting; then Override for this member
+**[SCREEN: A member's profile → Voting eligibility card: the member type and
+when it started, a box for each kind of meeting; then Override for this member
 with Count the wait from and Waive the waiting period]**
 
 > "One member held back by a waiting period they've already served? On their
