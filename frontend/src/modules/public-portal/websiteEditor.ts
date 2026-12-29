@@ -10,6 +10,7 @@ import type { FieldSpecs } from '../../hooks/useFieldErrors';
 import { blankToNull } from '../../utils/formValues';
 import { LETTERING_MAX_LENGTH } from './components/ApparatusColors';
 import { WEBSITE_PREVIEW_URL } from './services/publicSitePreview';
+import type { ElementSources } from './pageText';
 import type {
   PublicSiteFormLinks,
   PublicSitePageName,
@@ -24,6 +25,8 @@ import type {
 export type TextField = keyof PublicSiteText;
 export type SwitchField = keyof PublicSiteSwitches;
 export type FormLinkField = keyof PublicSiteFormLinks;
+/** The text of a page, in which forms and buttons can be placed. */
+export type PageTextField = 'welcome_text' | 'about_text' | 'join_text' | 'support_text' | 'contact_text';
 
 /** Text boxes and pickers hold '' for nothing; the API holds null. */
 export type WebsiteForm = PublicSiteSwitches & Record<TextField | FormLinkField, string> & { theme: string };
@@ -35,6 +38,7 @@ export const MAX_LENGTH: Record<TextField, number> = {
   about_text: 20000,
   emergency_notice: 200,
   join_text: 5000,
+  contact_text: 5000,
   public_url: 255,
   support_text: 5000,
   paypal_url: 255,
@@ -58,6 +62,7 @@ export const FIELDS: FieldSpecs<TextField> = {
   welcome_text: { id: 'public-site-welcome-text', label: 'Welcome text' },
   about_text: { id: 'public-site-about-text', label: 'About text' },
   join_text: { id: 'public-site-join-text', label: 'Join text' },
+  contact_text: { id: 'public-site-contact-text', label: 'Contact text' },
   support_text: { id: 'public-site-support-text', label: 'Support text' },
   paypal_url: { id: 'public-site-paypal-url', label: 'PayPal link' },
   venmo_url: { id: 'public-site-venmo-url', label: 'Venmo link' },
@@ -145,6 +150,7 @@ const SCREEN_OF: Record<keyof WebsiteForm, ScreenKey> = {
   zeffy_url: 'support',
   show_fundraising: 'support',
   show_contact: 'contact',
+  contact_text: 'contact',
   show_phone: 'contact',
   show_email: 'contact',
   show_address: 'contact',
@@ -300,6 +306,21 @@ export const previewOf = (screen: ScreenKey, settings: PublicSiteSettings): { ur
   return { url: WEBSITE_PREVIEW_URL, label: 'Preview website' };
 };
 
+/** What can be placed in a page's text. `form` holds changes that are not saved yet. */
+export const elementSources = (
+  settings: PublicSiteSettings,
+  form: PublicSiteSwitches & { public_url: string | null } = settings
+): ElementSources => ({
+  forms: settings.form_links_available ? settings.form_options : [],
+  formsAvailable: settings.form_links_available,
+  formsOnThePage: settings.forms_can_be_framed && /^https:\/\//i.test(form.public_url?.trim() ?? ''),
+  pages: WEBSITE_PAGES.map((page) => ({
+    key: page.key,
+    label: page.label,
+    on: pageState(page, form, settings) === 'on',
+  })),
+});
+
 // ============================================================================
 // The form
 // ============================================================================
@@ -330,6 +351,7 @@ export function toForm(settings: PublicSiteSettings): WebsiteForm {
     about_text: settings.about_text ?? '',
     emergency_notice: settings.emergency_notice ?? '',
     join_text: settings.join_text ?? '',
+    contact_text: settings.contact_text ?? '',
     public_url: settings.public_url ?? '',
     support_text: settings.support_text ?? '',
     paypal_url: settings.paypal_url ?? '',
@@ -353,6 +375,7 @@ export const toUpdate = (form: WebsiteForm): PublicSiteSettingsUpdate => ({
   about_text: blankToNull(form.about_text),
   emergency_notice: blankToNull(form.emergency_notice),
   join_text: blankToNull(form.join_text),
+  contact_text: blankToNull(form.contact_text),
   public_url: blankToNull(form.public_url),
   support_text: blankToNull(form.support_text),
   paypal_url: blankToNull(form.paypal_url),

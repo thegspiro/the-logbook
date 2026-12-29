@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% import "_station_drawings.html" as draw %}
 {% from "_photo.html" import picture %}
+{% from "_words.html" import words %}
 {% block content %}
 {# The opening paragraph goes in the bay when it is short enough to be read
    there; everything else follows on its own ground below. #}
-{% set opener = welcome[0] if welcome and welcome[0] | length <= 200 else none %}
+{% set opener = welcome[0].text if welcome and welcome[0].kind == "text" and welcome[0].text | length <= 200 else none %}
 {% set rest = welcome[1:] if opener else welcome %}
 {% macro bay(title, text, link, label, photo) %}
 <section class="bay">
@@ -62,9 +63,7 @@
 {% if rest %}
 <div class="wrap yard">
   <div class="prose">
-    {% for paragraph in rest %}
-    <p>{{ paragraph }}</p>
-    {% endfor %}
+    {{ words(rest) }}
   </div>
 </div>
 {% endif %}

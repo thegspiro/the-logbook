@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**484 tables · 7375 columns · 1612 foreign keys**
+**484 tables · 7376 columns · 1612 foreign keys**
 
 ---
 
@@ -793,7 +793,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`public_site_photos`](#public_site_photos) | `PublicSitePhoto` | 15 | A photo a department put on its public website. |
 | [`public_site_posts`](#public_site_posts) | `PublicSitePost` | 11 | A news post a department writes for its public website. |
-| [`public_site_settings`](#public_site_settings) | `PublicSiteSettings` | 37 | What a department's public website shows, one row per department. |
+| [`public_site_settings`](#public_site_settings) | `PublicSiteSettings` | 38 | What a department's public website shows, one row per department. |
 
 ### Qualification
 
@@ -12008,7 +12008,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **PublicSiteSettings** · `app/models/public_site.py`
 
-> What a department's public website shows, one row per department. Everything starts off: the site answers 404 until ``enabled`` is set, and each page and each contact detail has its own switch. The contact details themselves are not stored here. They are the department's own record (``Organization.phone``, ``email`` and address), so the website cannot drift from what the rest of the application holds. All text is plain text. The templates escape it and split it into paragraphs; no markup an administrator types reaches a public page.
+> What a department's public website shows, one row per department. Everything starts off: the site answers 404 until ``enabled`` is set, and each page and each contact detail has its own switch. The contact details themselves are not stored here. They are the department's own record (``Organization.phone``, ``email`` and address), so the website cannot drift from what the rest of the application holds. All text is plain text. The templates escape it and split it into paragraphs; no markup an administrator types reaches a public page. A page's text may place forms and buttons among its paragraphs, in the exact shapes ``app/services/public_site_elements.py`` reads.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
@@ -12038,6 +12038,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `venmo_url` | VARCHAR(255) | yes |  |  |  |
 | `zeffy_url` | VARCHAR(255) | yes |  |  |  |
 | `join_text` | TEXT | yes |  |  |  |
+| `contact_text` | TEXT | yes |  |  |  |
 | `join_form_id` | VARCHAR(36) | yes | FK |  | → `forms.id` ON DELETE SET NULL |
 | `program_request_form_id` | VARCHAR(36) | yes | FK |  | → `forms.id` ON DELETE SET NULL |
 | `public_url` | VARCHAR(255) | yes |  |  |  |

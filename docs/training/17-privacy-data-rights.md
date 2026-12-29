@@ -188,7 +188,7 @@ who opens your profile from the member directory does not see:
 User administrators, roster managers and you yourself still see these on your
 own record.
 
-![A colleague's profile as an officer: compliance summary, training and certification history and emergency contacts all present](./images/17-03-profile-as-officer.png)
+![A colleague's profile as an officer, on its Overview tab: the row of tabs, the figures, what needs attention, the latest training and the emergency contacts](./images/17-03-profile-as-officer.png)
 
 ![The same profile as an ordinary member: Contact Information reads that no contact details are shared, beside Membership; there is no ID Card button, and the compliance summary, training history and emergency contacts are not rendered](./images/17-04-profile-as-member.png)
 
@@ -715,7 +715,7 @@ already gone.
 
 ---
 
-![The Membership card on a dropped member's profile, as an administrator: Rank, Member class, Membership status, Platoon and Member since, then Status reading Dropped Voluntary with the red Anonymize member link beneath it](./images/17-05-dropped-member-anonymize.png)
+![The Account status card on a dropped member's profile, as an administrator: Status reading Dropped Voluntary with the red Anonymize member link beneath it](./images/17-05-dropped-member-anonymize.png)
 
 ## Audit Records and Retention (Admin)
 

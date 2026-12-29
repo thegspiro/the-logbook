@@ -396,7 +396,7 @@ class TestTrainingStats:
         from app.services.training_service import TrainingService
 
         cert = SimpleNamespace(
-            id="record-1",
+            id="0b6f1a52-6f0e-4c57-9d5c-2f1d8f3f6a11",
             user_id="user-1",
             course_id=None,
             course_name="CPR",

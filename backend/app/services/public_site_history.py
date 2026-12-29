@@ -32,7 +32,7 @@ from app.services.history_public_service import (
     PublicRecords,
 )
 from app.services.history_timeline_service import station_fate_text
-from app.services.public_site_service import paragraphs
+from app.services.public_site_elements import paragraphs
 
 HISTORY_MODULE = "history"
 

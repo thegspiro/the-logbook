@@ -420,6 +420,47 @@ describe('MyHoursSummary on a member profile', () => {
     expect(screen.getByTitle('10 of 20 hours in the busiest month of 2026')).toBeInTheDocument();
   });
 
+  it('says so in a line on a profile with no shifts on record', async () => {
+    const zero = { shifts: 0, hours: 0, calls: 0, pending_shifts: 0, pending_hours: 0 };
+    mockGetMemberHoursHistory.mockResolvedValue(
+      history({ earliest_year: null, totals: zero, all_time: zero, years: [] })
+    );
+    render(<MyHoursSummary memberId="u-77" />);
+
+    expect(await screen.findByText('No shifts or calls recorded yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Year')).not.toBeInTheDocument();
+  });
+
+  it('still shows the page on a profile whose only shift is an outside one awaiting approval', async () => {
+    const zero = { shifts: 0, hours: 0, calls: 0, pending_shifts: 0, pending_hours: 0 };
+    mockGetMemberHoursHistory.mockResolvedValue(
+      history({
+        earliest_year: null,
+        totals: zero,
+        all_time: zero,
+        years: [{ year: 2026, totals: zero, months: [] }],
+      })
+    );
+    render(<MyHoursSummary memberId="u-77" />);
+
+    expect(await screen.findByRole('group', { name: 'All time' })).toBeInTheDocument();
+    expect(screen.queryByText('No shifts or calls recorded yet.')).not.toBeInTheDocument();
+  });
+
+  it('hands up the current year, and never a past one picked here', async () => {
+    const onCurrentYear = vi.fn();
+    mockGetMemberHoursHistory.mockImplementation((_id: string, year?: number) =>
+      Promise.resolve(history({ year: year ?? 2026 }))
+    );
+    render(<MyHoursSummary memberId="u-77" onCurrentYear={onCurrentYear} />);
+    await waitFor(() => expect(onCurrentYear).toHaveBeenCalledTimes(1));
+
+    await userEvent.setup().selectOptions(screen.getByLabelText('Year'), '2025');
+    await screen.findByText('2025 at a glance');
+    expect(onCurrentYear).toHaveBeenCalledTimes(1);
+  });
+
   it('asks for the chosen year of that member', async () => {
     const user = userEvent.setup();
     render(<MyHoursSummary memberId="u-77" />);

@@ -193,7 +193,7 @@ test('capture 8v-cant-delete', async ({ page }) => {
       await centre(page, message);
       await page.waitForTimeout(6000);
       await offCamera(async () => {
-        await page.goto(`/members/${CHRIS}`);
+        await page.goto(`/members/${CHRIS}?tab=membership`);
         await seen(page.getByRole('button', { name: 'Anonymize member' })).waitFor();
         await settle(page);
         await centre(page, seen(page.getByRole('button', { name: 'Anonymize member' })));

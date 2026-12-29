@@ -181,7 +181,7 @@ async def _meet(db, org: Organization, user: User, count: int, today: date) -> N
 
 
 async def _cert(
-    db, org: Organization, user: User, *, completed: date, expires: date
+    db, org: Organization, user: User, *, completed: date, expires: date | None
 ) -> None:
     db.add(
         TrainingRecord(
@@ -198,6 +198,15 @@ async def _cert(
         )
     )
     await db.flush()
+
+
+async def _expiry_dates(db, card) -> list[date]:
+    """Expiry of each record the card lists as expiring, in the card's order."""
+    records = [
+        await db.get(TrainingRecord, str(record_id))
+        for record_id in card.expiring_certificate_ids
+    ]
+    return [record.expiration_date for record in records]
 
 
 async def _config(
@@ -397,6 +406,70 @@ class TestCertificatesColourOnlyThroughTheirRequirement:
 
         card = await _assert_card_matches_matrix(db_session, org, member, "compliant")
         assert card.certs_expiring_soon == 1
+        assert await _expiry_dates(db_session, card) == [today + timedelta(days=30)]
+
+    @pytest.mark.parametrize(
+        ("renewal_days", "listed"),
+        [(None, []), (20, [20])],
+        ids=["renewed without an expiry", "renewed for a shorter time"],
+    )
+    async def test_a_renewed_certificate_is_not_listed_as_expiring(
+        self, db_session, renewal_days, listed
+    ):
+        org, today = await _org(db_session)
+        await _hours_reqs(db_session, org, 1)
+        member = await _member(db_session, org, "Lima")
+        await _meet(db_session, org, member, 1, today)
+        await _cert(
+            db_session,
+            org,
+            member,
+            completed=today - timedelta(days=700),
+            expires=today + timedelta(days=30),
+        )
+        await _cert(
+            db_session,
+            org,
+            member,
+            completed=today - timedelta(days=5),
+            expires=renewal_days and today + timedelta(days=renewal_days),
+        )
+
+        card = await _assert_card_matches_matrix(db_session, org, member, "compliant")
+
+        assert card.certs_expiring_soon == len(listed)
+        assert await _expiry_dates(db_session, card) == [
+            today + timedelta(days=days) for days in listed
+        ]
+
+    async def test_expiring_order_says_nothing_about_a_certificate_name(
+        self, db_session
+    ):
+        # Names run opposite to ids. A name can be a private meeting's, so an
+        # order that followed it would tell the reader where it sorts.
+        org, today = await _org(db_session)
+        member = await _member(db_session, org, "Lima")
+        first, second = sorted([_uid(), _uid()])
+        for record_id, name in ((first, "Zulu"), (second, "Alpha")):
+            db_session.add(
+                TrainingRecord(
+                    id=record_id,
+                    organization_id=org.id,
+                    user_id=member.id,
+                    course_name=name,
+                    training_type=TrainingType.CERTIFICATION,
+                    status=TrainingStatus.COMPLETED,
+                    completion_date=today - timedelta(days=700),
+                    expiration_date=today + timedelta(days=30),
+                    certification_number=f"{name}-1",
+                    hours_completed=0,
+                )
+            )
+        await db_session.flush()
+
+        card = await _card(db_session, await _load(db_session, member.id))
+
+        assert [str(i) for i in card.expiring_certificate_ids] == [first, second]
 
     async def test_superseded_expired_certificate_does_not_colour_the_card(
         self, db_session

@@ -14,7 +14,9 @@ import {
   APPARATUS_FIELDS,
   FIELDS,
   MAX_LENGTH,
+  elementSources,
   type FormLinkField,
+  type PageTextField,
   type ScreenKey,
   type SwitchField,
   type TextField,
@@ -22,6 +24,7 @@ import {
 } from '../websiteEditor';
 import { ApparatusColors } from './ApparatusColors';
 import { PageGallery } from './PageGallery';
+import { PageTextEditor } from './PageTextEditor';
 
 /** The one look that draws an engine; PublicSiteTheme.STATION on the backend. */
 const STATION_THEME = 'station';
@@ -83,13 +86,11 @@ const ScreenHeading: React.FC<ScreenHeadingProps> = ({ title, shown, screen }) =
 interface TextBoxProps {
   name: TextField;
   hint: string;
-  /** Rows of a box for paragraphs; left out, the box is one line. */
-  rows?: number;
   isUrl?: boolean;
   screen: ScreenProps;
 }
 
-const TextBox: React.FC<TextBoxProps> = ({ name, hint, rows, isUrl, screen }) => (
+const TextBox: React.FC<TextBoxProps> = ({ name, hint, isUrl, screen }) => (
   <FormField
     id={FIELDS[name].id}
     label={FIELDS[name].label}
@@ -105,10 +106,8 @@ const TextBox: React.FC<TextBoxProps> = ({ name, hint, rows, isUrl, screen }) =>
         className: 'form-input',
         value: screen.form[name],
         disabled: screen.disabled,
-        onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-          screen.change({ [name]: event.target.value }),
+        onChange: (event: React.ChangeEvent<HTMLInputElement>) => screen.change({ [name]: event.target.value }),
       };
-      if (rows) return <textarea {...control} rows={rows} />;
       return isUrl ? (
         <input {...control} type="url" inputMode="url" autoComplete="off" />
       ) : (
@@ -116,6 +115,30 @@ const TextBox: React.FC<TextBoxProps> = ({ name, hint, rows, isUrl, screen }) =>
       );
     }}
   </FormField>
+);
+
+interface PageTextProps {
+  name: PageTextField;
+  rows: number;
+  /** Said before how the text is written. */
+  hint?: string;
+  screen: ScreenProps;
+}
+
+/** A page's own text, with the forms and buttons placed in it. */
+const PageText: React.FC<PageTextProps> = ({ name, rows, hint, screen }) => (
+  <PageTextEditor
+    id={FIELDS[name].id}
+    label={FIELDS[name].label}
+    hint={hint ? `${PLAIN_TEXT} ${hint}` : PLAIN_TEXT}
+    error={screen.errors[name]}
+    maxLength={MAX_LENGTH[name]}
+    rows={rows}
+    value={screen.form[name]}
+    disabled={screen.disabled}
+    sources={elementSources(screen.settings, screen.form)}
+    onChange={(value) => screen.change({ [name]: value })}
+  />
 );
 
 interface FormPickerProps {
@@ -272,17 +295,17 @@ const HomeScreen: React.FC<ScreenProps> = (screen) => (
       hint="One line under the department's name on the home page, or the headline there in the Fire station look. Search engines show it too."
       screen={screen}
     />
-    <TextBox name="welcome_text" rows={8} hint={PLAIN_TEXT} screen={screen} />
+    <PageText name="welcome_text" rows={8} screen={screen} />
   </>
 );
 
 const AboutScreen: React.FC<ScreenProps> = (screen) => (
   <>
     <ScreenHeading title="About page" shown={{ name: 'show_about', label: 'Show the About page' }} screen={screen} />
-    <TextBox
+    <PageText
       name="about_text"
       rows={14}
-      hint={`${PLAIN_TEXT} The founding year and county on the department's record are shown above it.`}
+      hint="The founding year and county on the department's record are shown above it."
       screen={screen}
     />
   </>
@@ -366,7 +389,7 @@ const MinutesScreen: React.FC<ScreenProps> = (screen) => (
 const JoinScreen: React.FC<ScreenProps> = (screen) => (
   <>
     <ScreenHeading title="Join page" shown={{ name: 'show_join', label: 'Show the Join page' }} screen={screen} />
-    <TextBox name="join_text" rows={8} hint={PLAIN_TEXT} screen={screen} />
+    <PageText name="join_text" rows={8} screen={screen} />
     <FormPicker
       name="join_form_id"
       label="Membership interest form"
@@ -387,7 +410,7 @@ const SupportScreen: React.FC<ScreenProps> = (screen) => (
       Your own words, and a button for each donation page you link below. A button opens your department&rsquo;s page at
       that service; the website takes no payment itself.
     </Explanation>
-    <TextBox name="support_text" rows={6} hint={PLAIN_TEXT} screen={screen} />
+    <PageText name="support_text" rows={6} screen={screen} />
     {DONATION_FIELDS.map(({ name, example }) => (
       <TextBox
         key={name}
@@ -438,6 +461,7 @@ const ContactScreen: React.FC<ScreenProps> = (screen) => {
         shown={{ name: 'show_contact', label: 'Show the Contact page' }}
         screen={screen}
       />
+      <PageText name="contact_text" rows={6} hint="It is shown above the contact details." screen={screen} />
       <Explanation>
         The details come from the department&rsquo;s own record, so the website always matches it. Change them under{' '}
         <Link to="/settings?tab=general&page=contact" className="font-semibold underline">

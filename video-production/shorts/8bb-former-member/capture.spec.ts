@@ -224,7 +224,7 @@ test('capture 8bb-former-member', async ({ page }) => {
     await shot('history', async () => {
       const card = seen(page.getByRole('heading', { name: 'Service History' }));
       await offCamera(async () => {
-        await page.goto(`/members/${CHRIS}`);
+        await page.goto(`/members/${CHRIS}?tab=membership`);
         await card.waitFor();
         await settle(page);
       });

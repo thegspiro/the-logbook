@@ -32,6 +32,7 @@ WELCOME_TEXT_MAX_LENGTH = 2_000
 ABOUT_TEXT_MAX_LENGTH = 20_000
 JOIN_TEXT_MAX_LENGTH = 5_000
 SUPPORT_TEXT_MAX_LENGTH = 5_000
+CONTACT_TEXT_MAX_LENGTH = 5_000
 
 
 _LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
@@ -192,6 +193,9 @@ class PublicSiteFormOption(BaseModel):
 
     id: str
     name: str
+    #: Only a signed-in member may send it in, which cannot be done inside a
+    #: page of the website: placed there, it is a button to its own page.
+    needs_sign_in: bool
 
 
 class PublicSiteSettingsView(BaseModel):
@@ -219,6 +223,7 @@ class PublicSiteSettingsView(BaseModel):
     venmo_url: Optional[str] = None
     zeffy_url: Optional[str] = None
     join_text: Optional[str] = None
+    contact_text: Optional[str] = None
     join_form_id: Optional[str] = None
     program_request_form_id: Optional[str] = None
     public_url: Optional[str] = None
@@ -233,6 +238,9 @@ class PublicSiteSettingsView(BaseModel):
     #: False while the website cannot link to a form at all: the Forms module
     #: is off, or the members' address is not one the public can reach.
     form_links_available: bool
+    #: False while the members' address is not https, or has something after
+    #: its domain name. A form then cannot be shown inside a page.
+    forms_can_be_framed: bool
     #: Whether the department posts its minutes publicly at all (the Minutes
     #: module is on and its public posting setting is on). While this is
     #: false the website's Minutes page shows nothing, whatever its switch.
@@ -313,6 +321,7 @@ class PublicSiteSettingsUpdate(PublicSiteApparatus):
     venmo_url: Optional[str] = Field(None, max_length=DONATION_URL_MAX_LENGTH)
     zeffy_url: Optional[str] = Field(None, max_length=DONATION_URL_MAX_LENGTH)
     join_text: Optional[str] = Field(None, max_length=JOIN_TEXT_MAX_LENGTH)
+    contact_text: Optional[str] = Field(None, max_length=CONTACT_TEXT_MAX_LENGTH)
     join_form_id: Optional[str] = Field(None, max_length=36)
     program_request_form_id: Optional[str] = Field(None, max_length=36)
     public_url: Optional[str] = Field(None, max_length=PUBLIC_URL_MAX_LENGTH)

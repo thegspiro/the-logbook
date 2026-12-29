@@ -14,8 +14,8 @@
  * Module sections are conditionally rendered on the department's enabled modules.
  */
 
-import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate, useLocation, Link } from 'react-router';
+import React, { useEffect, useRef, useState } from 'react';
+import { useParams, useNavigate, useLocation, useSearchParams, Link } from 'react-router';
 import { rosterReturnPath } from './members/rosterReturn';
 import {
   userService,
@@ -39,7 +39,7 @@ import { useProfileVisibility } from '../hooks/useProfileVisibility';
 import { useConnectedIntegrations } from '../hooks/useConnectedIntegrations';
 import { NFC_ID_CARDS_INTEGRATION } from '../modules/membership/constants/idCards';
 import { formatCalendarDate, formatDate, getTodayLocalDate } from '../utils/dateFormatting';
-import { formatHours, sumHoursToQuarter } from '../utils/hoursFormatting';
+import { formatHours } from '../utils/hoursFormatting';
 import { groupPositionsByKind, isCommittee } from '../utils/positions';
 import {
   effectiveMemberClass,
@@ -62,7 +62,7 @@ import type {
 import type { TrainingRecord, ComplianceSummary } from '../types/training';
 import { useMemberRequirements } from '../hooks/useMemberRequirements';
 import { useEnabledModules } from '../hooks/useEnabledModules';
-import { ITEM_CONDITION_OPTIONS, MemberClass, UserStatus, userStatusLabel } from '../constants/enums';
+import { ITEM_CONDITION_OPTIONS, isCurrentMember, MemberClass, UserStatus, userStatusLabel } from '../constants/enums';
 import TrainingSection from '../components/member-profile/TrainingSection';
 import AdminHoursSection from '../components/member-profile/AdminHoursSection';
 import EventAttendanceRequirementsSection from '../components/member-profile/EventAttendanceRequirementsSection';
@@ -88,7 +88,23 @@ import { PastPositions } from '../components/member-profile/PastPositions';
 import { QualificationsSection } from '../components/member-profile/QualificationsSection';
 import { ElectionEligibilityCard } from '../components/member-profile/ElectionEligibilityCard';
 import { VotingEligibilitySection } from '../components/member-profile/VotingEligibilitySection';
-import { isCertificationExpired, isCertificationExpiringSoon } from '../utils/certificationExpiry';
+import { NeedsAttentionSection } from '../components/member-profile/NeedsAttentionSection';
+import { ProfileFigures, type ProfileFigure } from '../components/member-profile/ProfileFigures';
+import { MembershipFacts } from '../components/member-profile/MembershipFacts';
+import { LatestTraining } from '../components/member-profile/LatestTraining';
+import AdminPageTabs from '../components/admin/AdminPageTabs';
+import { adminTabPanelProps } from '../components/admin/adminTabPanel';
+import { memberProfileTabs, type MemberProfileTab, type MemberProfileTabsShown } from './memberProfileTabs';
+import {
+  contactAttention,
+  expiringAttention,
+  requirementAttention,
+  type AttentionItem,
+} from '../utils/memberAttention';
+import { countOf } from '../utils/countOf';
+import type { MemberHoursHistory } from '../modules/scheduling/services/api';
+import type { MemberVotingEligibility, MyElectionEligibility } from '../types/election';
+import type { MemberQualification, MemberSupervisor, ServiceHistory } from '../types/user';
 import { blankToNull } from '../utils/formValues';
 import { displayNameOf } from '../utils/memberName';
 import { getWaiverStatusBadge } from '../utils/waiverStatus';
@@ -104,6 +120,7 @@ interface InventoryItem {
   condition: string | null;
   held: string;
   quantity: number;
+  overdue: boolean;
   since: string;
 }
 
@@ -124,13 +141,8 @@ function keepServiceSince(updated: UserWithRoles, previous: UserWithRoles | null
   };
 }
 
-function isExpiringSoon(record: TrainingRecord, tz: string): boolean {
-  return isCertificationExpiringSoon(record.expiration_date, tz);
-}
-
-function isExpired(record: TrainingRecord, tz: string): boolean {
-  return isCertificationExpired(record.expiration_date, tz);
-}
+/** Prefix for the profile tabs' element ids. */
+const TABS_ID = 'member-profile';
 
 /**
  * Keyed by member: going from one profile to another (search, back/forward)
@@ -200,7 +212,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
   const [trainings, setTrainings] = useState<TrainingRecord[]>([]);
   const [trainingsLoading, setTrainingsLoading] = useState(false);
   const [complianceSummary, setComplianceSummary] = useState<ComplianceSummary | null>(null);
-  const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
+  const [inventoryItems, setInventoryItems] = useState<InventoryItem[] | null>(null);
   const [inventoryLoading, setInventoryLoading] = useState(false);
   // A failed read is kept apart from an empty one: "nothing on file" about a
   // member whose record could not be read is a false statement about them.
@@ -214,6 +226,19 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
   const [adminHoursSummary, setAdminHoursSummary] = useState<AdminHoursSummary | null>(null);
   const [adminHoursLoading, setAdminHoursLoading] = useState(false);
   const [adminHoursCompliance, setAdminHoursCompliance] = useState<AdminHoursComplianceItem[]>([]);
+
+  // Handed up by the sections that read them, for the overview.
+  const [hoursThisYear, setHoursThisYear] = useState<MemberHoursHistory | null>(null);
+  const [serviceHistory, setServiceHistory] = useState<ServiceHistory | null>(null);
+  const [supervisor, setSupervisor] = useState<MemberSupervisor | null>(null);
+  const [qualifications, setQualifications] = useState<MemberQualification[]>([]);
+  const [ownEligibility, setOwnEligibility] = useState<MyElectionEligibility | null>(null);
+  const [votingWait, setVotingWait] = useState<MemberVotingEligibility | null>(null);
+
+  const tabToFocus = useRef<MemberProfileTab | null>(null);
+  const contactRef = useRef<HTMLDivElement>(null);
+  const emergencyContactsRef = useRef<HTMLDivElement>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [statusDialog, setStatusDialog] = useState<MemberStatusDialog | null>(null);
 
@@ -244,6 +269,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
           condition: item.condition,
           held: 'Assigned',
           quantity: 1,
+          overdue: false,
           since: item.assigned_date,
         })),
         ...(response?.issued_items ?? []).map((item) => ({
@@ -254,6 +280,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
           condition: null,
           held: 'Issued',
           quantity: item.quantity_issued,
+          overdue: false,
           since: item.issued_at,
         })),
         ...(response?.active_checkouts ?? []).map((item) => ({
@@ -264,6 +291,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
           condition: null,
           held: item.is_overdue ? 'Checked out, overdue' : 'Checked out',
           quantity: 1,
+          overdue: item.is_overdue,
           since: item.checked_out_at,
         })),
       ];
@@ -739,26 +767,134 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
   );
   const showAddressCard = receivedFullRecord || hasAddressData;
 
-  // The left column is per-viewer: training, admin hours, ID cards and gear
-  // are all hidden from a plain colleague, and a `lg:col-span-2` ghost would
-  // still reserve two-thirds of the page for nothing.
   const showAdminHours = Boolean(adminHoursSummary && adminHoursSummary.totalEntries > 0) || adminHoursLoading;
   const showIdCards = Boolean(canManageIdCards && userId && idCardsEnabled);
   const showGoogleAccount = Boolean(googleAccount.account && userId);
   const showShiftHistory = Boolean(schedulingEnabled && canViewTargetShifts && userId);
   const showEventCounts = eventCounts.failed || eventCounts.progress.length > 0;
-  const hasLeftColumn =
-    (trainingEnabled && canViewTargetTraining) ||
-    showEventCounts ||
-    showAdminHours ||
-    showShiftHistory ||
-    showIdCards ||
-    showGoogleAccount ||
-    (inventoryModuleEnabled && canViewTargetInventory);
-  const hasQuickStats =
-    (trainingEnabled && canViewTargetTraining && !trainingsFailed) ||
-    (inventoryModuleEnabled && canViewTargetInventory && !inventoryFailed) ||
-    Boolean(adminHoursSummary && adminHoursSummary.totalEntries > 0);
+  const showTraining = trainingEnabled && canViewTargetTraining;
+  const showInventory = inventoryModuleEnabled && canViewTargetInventory;
+  const shownTabs: MemberProfileTabsShown = {
+    training: showTraining || canManageMembers || canManageTraining,
+    hours: showShiftHistory || showAdminHours || showEventCounts,
+    equipment: showInventory,
+    membership: isSelf || canManageMembers || showIdCards || showGoogleAccount,
+    voting: electionsEnabled && (isSelf || canManageElections),
+  };
+  const tabs = memberProfileTabs(shownTabs);
+  const showTabs = tabs.length > 1;
+  const requestedTab = searchParams.get('tab');
+  // A tab this viewer does not have, or one whose module is still loading,
+  // reads as the overview.
+  const activeTab = tabs.find((tab) => tab.id === requestedTab)?.id ?? 'overview';
+  // Runs once the new tab is drawn. Focusing before that starts a smooth scroll
+  // which WebKit drops when the page then gets shorter, leaving the tabs above
+  // the screen.
+  React.useLayoutEffect(() => {
+    if (tabToFocus.current !== activeTab) return;
+    tabToFocus.current = null;
+    const tab = document.getElementById(`${TABS_ID}-tab-${activeTab}`);
+    tab?.focus({ preventScroll: true });
+    tab?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [activeTab]);
+  const openTab = (next: MemberProfileTab) => {
+    // Replaced, not pushed: Back leaves the member rather than walking the
+    // tabs. The state is kept because "Back to Members" reads the roster's
+    // filters from it.
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        params.set('tab', next);
+        return params;
+      },
+      { replace: true, state: location.state as unknown }
+    );
+  };
+  /** The button pressed is hidden with the overview, so focus moves to the tab it opened. */
+  const openTabFromOverview = (next: MemberProfileTab) => {
+    tabToFocus.current = next;
+    openTab(next);
+  };
+
+  const heldItems = inventoryItems ?? [];
+  const overdueItems = heldItems.filter((item) => item.overdue);
+  const equipmentKnown = showInventory && inventoryItems !== null && !inventoryFailed;
+  const showLatestTraining = showTraining && !trainingsLoading && !trainingsFailed && trainings.length > 0;
+
+  const figures: ProfileFigure[] = [];
+  if (showTraining && complianceSummary) {
+    const graded = complianceSummary.requirements_total > 0;
+    figures.push(
+      {
+        label: 'Requirements met',
+        value: graded
+          ? `${complianceSummary.requirements_met} of ${complianceSummary.requirements_total}`
+          : complianceSummary.compliance_label,
+        note: graded ? complianceSummary.compliance_label : undefined,
+        warns: ['red', 'yellow'].includes(complianceSummary.compliance_status),
+        tab: 'training',
+      },
+      {
+        label: 'Training this year',
+        value: `${formatHours(complianceSummary.hours_this_year)} hrs`,
+        note: showLatestTraining ? `${countOf(trainings.length, 'record')} in all` : undefined,
+        tab: 'training',
+      }
+    );
+  }
+  if (showShiftHistory && hoursThisYear) {
+    const { totals } = hoursThisYear;
+    figures.push({
+      label: 'Shifts this year',
+      value: `${formatHours(totals.hours + (totals.external_hours ?? 0))} hrs`,
+      note: countOf(totals.shifts + (totals.external_shifts ?? 0), 'shift'),
+      tab: 'hours',
+    });
+  }
+  if (adminHoursSummary && adminHoursSummary.totalEntries > 0) {
+    figures.push({ label: 'Admin hours', value: `${formatHours(adminHoursSummary.totalHours)} hrs`, tab: 'hours' });
+  }
+  if (equipmentKnown) {
+    figures.push({
+      label: 'Equipment held',
+      value: String(heldItems.reduce((sum, item) => sum + item.quantity, 0)),
+      note: overdueItems.length > 0 ? `${overdueItems.length} overdue` : undefined,
+      warns: overdueItems.length > 0,
+      tab: 'equipment',
+    });
+  }
+
+  // Someone who has left has no certificate to renew and no contact to chase,
+  // but may still hold equipment.
+  const stillServing = isCurrentMember(user?.status);
+  const attention: AttentionItem[] = [
+    ...(showTraining ? requirementAttention(memberRequirements, complianceSummary) : []),
+    ...(showTraining && !trainingsFailed && stillServing ? expiringAttention(trainings, complianceSummary) : []),
+    ...(equipmentKnown
+      ? overdueItems.map((item): AttentionItem => ({
+          key: `overdue-${item.id}`,
+          title: item.name,
+          detail: 'Checked out, overdue',
+          target: 'equipment',
+        }))
+      : []),
+    ...(user && receivedFullRecord && stillServing ? contactAttention(user) : []),
+  ];
+  const attentionLabel = (item: AttentionItem) =>
+    canEdit && (item.target === 'contact' || item.target === 'emergency-contacts') ? 'Add' : 'View';
+  const openAttention = (item: AttentionItem) => {
+    if (item.target === 'training' || item.target === 'equipment') {
+      openTabFromOverview(item.target);
+      return;
+    }
+    const isContact = item.target === 'contact';
+    // Left alone when already open: opening it again would reset what is typed.
+    if (canEdit && isContact && !isEditing) handleEditClick();
+    if (canEdit && !isContact && !editingContacts) handleEditEmergencyContacts();
+    const section = (isContact ? contactRef : emergencyContactsRef).current;
+    section?.scrollIntoView({ block: 'start' });
+    section?.focus({ preventScroll: true });
+  };
 
   // An administrative member holds no rank; their class says so already.
   const isAdministrative = user ? isAdministrativeMember(user.member_class, user.membership_type) : false;
@@ -949,15 +1085,415 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
           </div>
         </div>
 
-        {/* Main Content Grid. With nothing to show on the left, the right
-            column's cards spread across two columns instead. */}
-        <div
-          className={`grid grid-cols-1 gap-6 ${hasLeftColumn ? 'lg:grid-cols-3' : 'md:grid-cols-2'}`}
-          data-testid={hasLeftColumn ? 'profile-grid-three' : 'profile-grid-two'}
-        >
-          {/* Left Column */}
-          {hasLeftColumn && (
-            <div className="space-y-6 lg:col-span-2">
+        {showTabs && (
+          <AdminPageTabs
+            tabs={tabs}
+            activeTab={activeTab}
+            onTabChange={openTab}
+            label="Member profile sections"
+            idPrefix={TABS_ID}
+            className="mb-6"
+          />
+        )}
+
+        {/* Every section stays mounted and the closed ones are hidden: a half-made
+ edit survives a look at another tab, and the overview draws its figures from
+ what those sections read. */}
+        <div {...(showTabs ? adminTabPanelProps(TABS_ID, activeTab) : {})}>
+          <div hidden={activeTab !== 'overview'} className="space-y-6">
+            <ProfileFigures figures={figures} onOpen={openTabFromOverview} />
+            <NeedsAttentionSection items={attention} actionLabel={attentionLabel} onOpen={openAttention} />
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+              <div className="space-y-6">
+                {/* Contact Information */}
+                <div ref={contactRef} tabIndex={-1} className="scroll-mt-20 focus:outline-hidden">
+                  <ContactInfoSection
+                    user={user}
+                    canEdit={canEdit}
+                    isEditing={isEditing}
+                    saving={saving}
+                    error={error}
+                    editForm={editForm}
+                    onEditClick={handleEditClick}
+                    onCancelEdit={handleCancelEdit}
+                    onSaveContact={handleSaveContact}
+                    onFormChange={handleFormChange}
+                    onNotificationToggle={handleNotificationToggle}
+                    smsConsentGranted={smsConsentGranted}
+                    visibilityMode={visibilityMode}
+                    visibility={visibility}
+                    visibilityReady={visibilityMode !== 'toggle' || privacy.ready}
+                    visibilityLoadError={visibilityMode === 'toggle' && privacy.loadError}
+                    visibilitySaving={privacy.savingField}
+                    visibilitySaveState={privacy.saveState}
+                    orgVisibility={orgContactVisibility}
+                    onVisibilityChange={(field, next) => void privacy.setField(field, next)}
+                    onVisibilityRetry={privacy.reload}
+                  />
+                </div>
+
+                {/* Address & Personal Email */}
+                {showAddressCard && (
+                  <div className="card p-6">
+                    <div className="mb-4 flex items-center justify-between gap-3">
+                      <h2 className="text-theme-text-primary text-lg font-semibold">Address</h2>
+                      {canEdit && !editingAddress && (
+                        <button
+                          onClick={handleEditAddress}
+                          className="touch:min-h-11 text-sm font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                          aria-label="Edit address"
+                        >
+                          Edit
+                        </button>
+                      )}
+                    </div>
+                    {!editingAddress ? (
+                      <div className="space-y-3">
+                        {/* Wraps for the reason ContactInfoSection's rows do: the
+                        marker never shrinks, and in this side column it left
+                        the address no width at all. */}
+                        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                          <div className="min-w-0 flex-[1_1_14rem]">
+                            <p className="text-theme-text-muted text-xs font-medium uppercase">Mailing Address</p>
+                            {hasAddressData ? (
+                              <p className="text-theme-text-primary mt-1 text-sm">
+                                {user.address_street && (
+                                  <>
+                                    {user.address_street}
+                                    <br />
+                                  </>
+                                )}
+                                {user.address_city}
+                                {user.address_state ? `, ${user.address_state}` : ''} {user.address_zip}
+                                {user.address_country && user.address_country !== 'USA' && (
+                                  <>
+                                    <br />
+                                    {user.address_country}
+                                  </>
+                                )}
+                              </p>
+                            ) : (
+                              <p className="text-theme-text-muted mt-1 text-sm">No address on file.</p>
+                            )}
+                          </div>
+                          {visibilityMode !== 'none' && visibility && (
+                            <VisibilityControl
+                              field="address"
+                              label="Mailing address"
+                              visible={visibility.address}
+                              mode={visibilityMode}
+                              disabled={
+                                visibilityMode === 'toggle' && (!privacy.ready || privacy.savingField === 'address')
+                              }
+                              onChange={(next) => void privacy.setField('address', next)}
+                            />
+                          )}
+                        </div>
+                        {isSelf && (
+                          <p className="text-theme-text-muted text-xs">
+                            Leadership can always see your address.{' '}
+                            <Link
+                              to="/account?tab=privacy"
+                              className="font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                            >
+                              Manage what other members see
+                            </Link>
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <div>
+                          <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">
+                            Personal Email
+                          </label>
+                          <input
+                            type="email"
+                            value={addressForm.personal_email}
+                            onChange={(e) =>
+                              setAddressForm((p) => ({
+                                ...p,
+                                personal_email: e.target.value,
+                              }))
+                            }
+                            className="form-input px-3 text-sm"
+                            placeholder="Home email, for contact after leaving the department"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">
+                            Street
+                          </label>
+                          <input
+                            type="text"
+                            value={addressForm.address_street}
+                            onChange={(e) =>
+                              setAddressForm((p) => ({
+                                ...p,
+                                address_street: e.target.value,
+                              }))
+                            }
+                            className="form-input px-3 text-sm"
+                          />
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <div>
+                            <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">
+                              City
+                            </label>
+                            <input
+                              type="text"
+                              value={addressForm.address_city}
+                              onChange={(e) =>
+                                setAddressForm((p) => ({
+                                  ...p,
+                                  address_city: e.target.value,
+                                }))
+                              }
+                              className="form-input px-3 text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">
+                              State
+                            </label>
+                            <input
+                              type="text"
+                              value={addressForm.address_state}
+                              onChange={(e) =>
+                                setAddressForm((p) => ({
+                                  ...p,
+                                  address_state: e.target.value,
+                                }))
+                              }
+                              className="form-input px-3 text-sm"
+                            />
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <div>
+                            <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">
+                              ZIP
+                            </label>
+                            <input
+                              type="text"
+                              value={addressForm.address_zip}
+                              onChange={(e) =>
+                                setAddressForm((p) => ({
+                                  ...p,
+                                  address_zip: e.target.value,
+                                }))
+                              }
+                              className="form-input px-3 text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">
+                              Country
+                            </label>
+                            <input
+                              type="text"
+                              value={addressForm.address_country}
+                              onChange={(e) =>
+                                setAddressForm((p) => ({
+                                  ...p,
+                                  address_country: e.target.value,
+                                }))
+                              }
+                              className="form-input px-3 text-sm"
+                            />
+                          </div>
+                        </div>
+                        {addressError && (
+                          <p className="text-sm text-red-700 dark:text-red-400" role="alert">
+                            {addressError}
+                          </p>
+                        )}
+                        <div className="flex gap-2 pt-2">
+                          <button
+                            onClick={() => {
+                              void handleSaveAddress();
+                            }}
+                            disabled={savingAddress}
+                            className="btn-info flex-1 rounded-md text-sm font-medium"
+                          >
+                            {savingAddress ? 'Saving...' : 'Save'}
+                          </button>
+                          <button
+                            onClick={() => setEditingAddress(false)}
+                            disabled={savingAddress}
+                            className="btn-secondary text-theme-text-secondary flex-1 text-sm font-medium"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Emergency Contacts — leadership and the member only */}
+                {canViewRestrictedPii && (
+                  <div ref={emergencyContactsRef} tabIndex={-1} className="scroll-mt-20 focus:outline-hidden">
+                    <EmergencyContactsSection
+                      user={user}
+                      canEdit={canEdit}
+                      editingContacts={editingContacts}
+                      savingContacts={savingContacts}
+                      error={contactsError}
+                      contactsForm={contactsForm}
+                      onEditEmergencyContacts={handleEditEmergencyContacts}
+                      onSaveEmergencyContacts={handleSaveEmergencyContacts}
+                      onCancelEditContacts={() => setEditingContacts(false)}
+                      onAddContact={handleAddContact}
+                      onRemoveContact={handleRemoveContact}
+                      onContactChange={handleContactChange}
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="space-y-6">
+                {/* Whether they may take a seat on a shift. For everyone, since the
+                endpoint keeps the reason from those who may not see it. */}
+                {userId && (
+                  <ClearanceSection userId={userId} memberName={displayNameOf(user)} isSelf={isSelf} tz={tz} />
+                )}
+
+                {/* Active Leaves of Absence, and on one's own profile the way to
+                ask for one when the department takes requests. */}
+                {(activeLeaves.length > 0 || leavesFailed || (isSelf && leaveRequestsEnabled)) && (
+                  <div className="card p-6">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="text-theme-text-primary text-lg font-semibold">Leave of Absence</h2>
+                      {isSelf && leaveRequestsEnabled && (
+                        <Link
+                          to="/members/leave-requests"
+                          className="mobile-touch-target text-sm font-medium text-blue-700 hover:underline dark:text-blue-300"
+                        >
+                          Ask for leave
+                        </Link>
+                      )}
+                    </div>
+                    {leavesFailed ? (
+                      <p role="alert" className="text-theme-text-secondary text-sm">
+                        Couldn&apos;t load {isSelf ? 'your' : "this member's"} leaves.
+                      </p>
+                    ) : (
+                      activeLeaves.length === 0 && (
+                        <p className="text-theme-text-muted text-sm">You are not on leave.</p>
+                      )
+                    )}
+                    <div className="space-y-3">
+                      {activeLeaves.map((leave) => {
+                        // "active" from the API means not cancelled; whether the
+                        // leave is in force today is a matter of its dates.
+                        const badge = getWaiverStatusBadge(leave, getTodayLocalDate(tz));
+                        return (
+                          <div key={leave.id} className="rounded-lg border border-yellow-500/20 bg-yellow-500/10 p-3">
+                            <div className="mb-1 flex items-center justify-between">
+                              <span className="text-sm font-medium text-yellow-700 capitalize dark:text-yellow-400">
+                                {(leave.leave_type ?? '').replace(/_/g, ' ')}
+                              </span>
+                              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge.color}`}>
+                                {badge.label}
+                              </span>
+                            </div>
+                            <p className="text-theme-text-secondary text-xs">
+                              {/* Calendar dates, not instants — run through a
+                            timezone these render a day early. */}
+                              {formatCalendarDate(leave.start_date, {
+                                year: 'numeric',
+                                month: '2-digit',
+                                day: '2-digit',
+                              })}{' '}
+                              &ndash;{' '}
+                              {leave.end_date
+                                ? formatCalendarDate(leave.end_date, {
+                                    year: 'numeric',
+                                    month: '2-digit',
+                                    day: '2-digit',
+                                  })
+                                : 'Permanent'}
+                            </p>
+                            {leave.reason && <p className="text-theme-text-muted mt-1 text-xs">{leave.reason}</p>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Membership — how the department describes a member: rank and
+                type, where they ride, and since when. The account lifecycle
+                status (active / leave / retired / dropped) is a different
+                axis, managed by leadership, and stays with them. */}
+                <div className="card p-6">
+                  <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Membership</h2>
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-3">
+                    {rankLabel && (
+                      <div>
+                        <p className="text-theme-text-muted text-xs font-medium uppercase">Rank</p>
+                        <p className="text-theme-text-primary mt-1 text-sm">{rankLabel}</p>
+                      </div>
+                    )}
+                    {(memberTypeLabel || user.member_status) && (
+                      <div>
+                        <p className="text-theme-text-muted text-xs font-medium uppercase">Member type</p>
+                        {memberTypeLabel && <p className="text-theme-text-primary mt-1 text-sm">{memberTypeLabel}</p>}
+                        {user.no_longer_rides && memberClass === MemberClass.OPERATIONAL && (
+                          <p className="text-theme-text-secondary mt-1 text-sm">No longer rides</p>
+                        )}
+                        {!classLabel && user.member_status && (
+                          <p className="text-theme-accent-red mt-1 text-sm">
+                            {canManageMembers ? 'Class not set — edit the member to choose one' : 'Class not set'}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                    {user.station && (
+                      <div>
+                        <p className="text-theme-text-muted text-xs font-medium uppercase">Station</p>
+                        <p className="text-theme-text-primary mt-1 text-sm">{user.station}</p>
+                      </div>
+                    )}
+                    {user.platoon && (
+                      <div>
+                        <p className="text-theme-text-muted text-xs font-medium uppercase">Platoon</p>
+                        <p className="text-theme-text-primary mt-1 text-sm">{user.platoon}</p>
+                      </div>
+                    )}
+                    {/* Credited service, not the hire date (owner decision
+                    2026-11-01): the server computes it from the member's
+                    service stints, so a break in service is not counted. */}
+                    {user.service_since && (
+                      <div>
+                        <p className="text-theme-text-muted text-xs font-medium uppercase">Member since</p>
+                        <p className="text-theme-text-primary mt-1 text-sm">{formatDate(user.service_since, tz)}</p>
+                      </div>
+                    )}
+                    {!rankLabel && !memberTypeLabel && !user.station && !user.platoon && !user.service_since && (
+                      <p className="text-theme-text-muted text-sm">No membership details on file.</p>
+                    )}
+                    <MembershipFacts
+                      serviceHistory={serviceHistory}
+                      supervisor={supervisor}
+                      qualifications={qualifications}
+                      ownEligibility={ownEligibility}
+                      votingWait={votingWait}
+                      today={getTodayLocalDate(tz)}
+                    />
+                  </div>
+                </div>
+
+                {showLatestTraining && (
+                  <LatestTraining records={trainings} historyPath={`/members/${userId}/training`} />
+                )}
+              </div>
+            </div>
+          </div>
+
+          {shownTabs.training && (
+            <div hidden={activeTab !== 'training'} className="space-y-6">
               {/* Training & Certifications — hidden when the viewer has no
                 target-scoped access; an empty card would wrongly imply the
                 member has no training. */}
@@ -973,13 +1509,31 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                 />
               )}
 
+              {/* What the member is certified to do, as shift eligibility reads
+                it. members.manage or training.manage, matching the endpoint;
+                the card decides which rows each may change. */}
+              {userId && (canManageMembers || canManageTraining) && (
+                <QualificationsSection
+                  userId={userId}
+                  memberName={displayNameOf(user)}
+                  tz={tz}
+                  canManageMembers={canManageMembers}
+                  canManageTraining={canManageTraining}
+                  onLoaded={setQualifications}
+                />
+              )}
+            </div>
+          )}
+
+          {shownTabs.hours && (
+            <div hidden={activeTab !== 'hours'} className="space-y-6">
               {/* Shift & call history: the same figures My Hours shows the
                 member, read for this member. Always the profile's view, even
                 on one's own profile, so the outside-shift editor that belongs
                 on My Hours is not repeated here. */}
               {showShiftHistory && userId && (
                 <div className="card p-6">
-                  <MyHoursSummary memberId={userId} />
+                  <MyHoursSummary memberId={userId} onCurrentYear={setHoursThisYear} />
                 </div>
               )}
 
@@ -1001,38 +1555,24 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                   <div className="text-theme-text-muted py-4 text-center">Loading admin hours...</div>
                 </div>
               )}
+            </div>
+          )}
 
-              {/* ID cards (NFC). Officers only — a member cannot register,
-                relabel or revoke a card, not even their own, and the panel
-                hides itself when the organization has cards turned off. */}
-              {showIdCards && userId && (
-                <MemberIdCardsPanel userId={userId} memberName={user ? displayNameOf(user) : undefined} />
-              )}
-
-              {/* Google Workspace account created at conversion. Officers
-                only, and only for a member The Logbook made one for. */}
-              {showGoogleAccount && userId && googleAccount.account && (
-                <GoogleAccountPanel
-                  userId={userId}
-                  account={googleAccount.account}
-                  onChange={googleAccount.setAccount}
-                  onReload={googleAccount.reload}
-                />
-              )}
-
+          {shownTabs.equipment && (
+            <div hidden={activeTab !== 'equipment'} className="space-y-6">
               {/* Assigned Inventory - the member's own kit, or a quartermaster's
                 view of it. Hidden from everyone else rather than rendered
                 empty, which would read as "nothing issued". */}
               {inventoryModuleEnabled && canViewTargetInventory && (
                 <div className="card p-6">
                   <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Assigned Inventory</h2>
-                  {inventoryLoading ? (
+                  {inventoryLoading || (inventoryItems === null && !inventoryFailed) ? (
                     <div className="text-theme-text-muted py-4 text-center">Loading inventory...</div>
                   ) : inventoryFailed ? (
                     <p role="alert" className="text-theme-text-secondary text-sm">
                       Couldn&apos;t load {isSelf ? 'your' : "this member's"} equipment.
                     </p>
-                  ) : inventoryItems.length === 0 ? (
+                  ) : heldItems.length === 0 ? (
                     <p className="text-theme-text-muted text-sm">No equipment is assigned to this member.</p>
                   ) : (
                     <div className="rwd-table-container overflow-x-auto">
@@ -1072,7 +1612,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                           </tr>
                         </thead>
                         <tbody className="divide-theme-surface-border divide-y">
-                          {inventoryItems.map((item) => (
+                          {heldItems.map((item) => (
                             <tr key={item.id} className="hover:bg-theme-surface-hover">
                               <td
                                 data-label="Item"
@@ -1120,298 +1660,12 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
             </div>
           )}
 
-          {/* Right Column - Contact & Additional Info. Without a left column
-              these cards are the page, so they flow into the two-column grid
-              rather than stacking in one narrow strip. */}
-          <div className={hasLeftColumn ? 'space-y-6' : 'contents'}>
-            {/* Contact Information */}
-            <ContactInfoSection
-              user={user}
-              canEdit={canEdit}
-              isEditing={isEditing}
-              saving={saving}
-              error={error}
-              editForm={editForm}
-              onEditClick={handleEditClick}
-              onCancelEdit={handleCancelEdit}
-              onSaveContact={handleSaveContact}
-              onFormChange={handleFormChange}
-              onNotificationToggle={handleNotificationToggle}
-              smsConsentGranted={smsConsentGranted}
-              visibilityMode={visibilityMode}
-              visibility={visibility}
-              visibilityReady={visibilityMode !== 'toggle' || privacy.ready}
-              visibilityLoadError={visibilityMode === 'toggle' && privacy.loadError}
-              visibilitySaving={privacy.savingField}
-              visibilitySaveState={privacy.saveState}
-              orgVisibility={orgContactVisibility}
-              onVisibilityChange={(field, next) => void privacy.setField(field, next)}
-              onVisibilityRetry={privacy.reload}
-            />
-
-            {/* Address & Personal Email */}
-            {showAddressCard && (
-              <div className="card p-6">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <h2 className="text-theme-text-primary text-lg font-semibold">Address</h2>
-                  {canEdit && !editingAddress && (
-                    <button
-                      onClick={handleEditAddress}
-                      className="touch:min-h-11 text-sm font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-                      aria-label="Edit address"
-                    >
-                      Edit
-                    </button>
-                  )}
-                </div>
-                {!editingAddress ? (
-                  <div className="space-y-3">
-                    {/* Wraps for the reason ContactInfoSection's rows do: the
-                        marker never shrinks, and in this side column it left
-                        the address no width at all. */}
-                    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                      <div className="min-w-0 flex-[1_1_14rem]">
-                        <p className="text-theme-text-muted text-xs font-medium uppercase">Mailing Address</p>
-                        {hasAddressData ? (
-                          <p className="text-theme-text-primary mt-1 text-sm">
-                            {user.address_street && (
-                              <>
-                                {user.address_street}
-                                <br />
-                              </>
-                            )}
-                            {user.address_city}
-                            {user.address_state ? `, ${user.address_state}` : ''} {user.address_zip}
-                            {user.address_country && user.address_country !== 'USA' && (
-                              <>
-                                <br />
-                                {user.address_country}
-                              </>
-                            )}
-                          </p>
-                        ) : (
-                          <p className="text-theme-text-muted mt-1 text-sm">No address on file.</p>
-                        )}
-                      </div>
-                      {visibilityMode !== 'none' && visibility && (
-                        <VisibilityControl
-                          field="address"
-                          label="Mailing address"
-                          visible={visibility.address}
-                          mode={visibilityMode}
-                          disabled={
-                            visibilityMode === 'toggle' && (!privacy.ready || privacy.savingField === 'address')
-                          }
-                          onChange={(next) => void privacy.setField('address', next)}
-                        />
-                      )}
-                    </div>
-                    {isSelf && (
-                      <p className="text-theme-text-muted text-xs">
-                        Leadership can always see your address.{' '}
-                        <Link
-                          to="/account?tab=privacy"
-                          className="font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-                        >
-                          Manage what other members see
-                        </Link>
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div>
-                      <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">
-                        Personal Email
-                      </label>
-                      <input
-                        type="email"
-                        value={addressForm.personal_email}
-                        onChange={(e) =>
-                          setAddressForm((p) => ({
-                            ...p,
-                            personal_email: e.target.value,
-                          }))
-                        }
-                        className="form-input px-3 text-sm"
-                        placeholder="Home email, for contact after leaving the department"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">Street</label>
-                      <input
-                        type="text"
-                        value={addressForm.address_street}
-                        onChange={(e) =>
-                          setAddressForm((p) => ({
-                            ...p,
-                            address_street: e.target.value,
-                          }))
-                        }
-                        className="form-input px-3 text-sm"
-                      />
-                    </div>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <div>
-                        <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">City</label>
-                        <input
-                          type="text"
-                          value={addressForm.address_city}
-                          onChange={(e) =>
-                            setAddressForm((p) => ({
-                              ...p,
-                              address_city: e.target.value,
-                            }))
-                          }
-                          className="form-input px-3 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">State</label>
-                        <input
-                          type="text"
-                          value={addressForm.address_state}
-                          onChange={(e) =>
-                            setAddressForm((p) => ({
-                              ...p,
-                              address_state: e.target.value,
-                            }))
-                          }
-                          className="form-input px-3 text-sm"
-                        />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <div>
-                        <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">ZIP</label>
-                        <input
-                          type="text"
-                          value={addressForm.address_zip}
-                          onChange={(e) =>
-                            setAddressForm((p) => ({
-                              ...p,
-                              address_zip: e.target.value,
-                            }))
-                          }
-                          className="form-input px-3 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">
-                          Country
-                        </label>
-                        <input
-                          type="text"
-                          value={addressForm.address_country}
-                          onChange={(e) =>
-                            setAddressForm((p) => ({
-                              ...p,
-                              address_country: e.target.value,
-                            }))
-                          }
-                          className="form-input px-3 text-sm"
-                        />
-                      </div>
-                    </div>
-                    {addressError && (
-                      <p className="text-sm text-red-700 dark:text-red-400" role="alert">
-                        {addressError}
-                      </p>
-                    )}
-                    <div className="flex gap-2 pt-2">
-                      <button
-                        onClick={() => {
-                          void handleSaveAddress();
-                        }}
-                        disabled={savingAddress}
-                        className="btn-info flex-1 rounded-md text-sm font-medium"
-                      >
-                        {savingAddress ? 'Saving...' : 'Save'}
-                      </button>
-                      <button
-                        onClick={() => setEditingAddress(false)}
-                        disabled={savingAddress}
-                        className="btn-secondary text-theme-text-secondary flex-1 text-sm font-medium"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Emergency Contacts — leadership and the member only */}
-            {canViewRestrictedPii && (
-              <EmergencyContactsSection
-                user={user}
-                canEdit={canEdit}
-                editingContacts={editingContacts}
-                savingContacts={savingContacts}
-                error={contactsError}
-                contactsForm={contactsForm}
-                onEditEmergencyContacts={handleEditEmergencyContacts}
-                onSaveEmergencyContacts={handleSaveEmergencyContacts}
-                onCancelEditContacts={() => setEditingContacts(false)}
-                onAddContact={handleAddContact}
-                onRemoveContact={handleRemoveContact}
-                onContactChange={handleContactChange}
-              />
-            )}
-
-            {/* Membership — how the department describes a member: rank and
-                type, where they ride, and since when. The account lifecycle
-                status (active / leave / retired / dropped) is a different
-                axis, managed by leadership, and stays with them. */}
-            <div className="card p-6">
-              <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Membership</h2>
-              <div className="space-y-3">
-                {rankLabel && (
-                  <div>
-                    <p className="text-theme-text-muted text-xs font-medium uppercase">Rank</p>
-                    <p className="text-theme-text-primary mt-1 text-sm">{rankLabel}</p>
-                  </div>
-                )}
-                {(memberTypeLabel || user.member_status) && (
-                  <div>
-                    <p className="text-theme-text-muted text-xs font-medium uppercase">Member type</p>
-                    {memberTypeLabel && <p className="text-theme-text-primary mt-1 text-sm">{memberTypeLabel}</p>}
-                    {user.no_longer_rides && memberClass === MemberClass.OPERATIONAL && (
-                      <p className="text-theme-text-secondary mt-1 text-sm">No longer rides</p>
-                    )}
-                    {!classLabel && user.member_status && (
-                      <p className="text-theme-accent-red mt-1 text-sm">
-                        {canManageMembers ? 'Class not set — edit the member to choose one' : 'Class not set'}
-                      </p>
-                    )}
-                  </div>
-                )}
-                {user.station && (
-                  <div>
-                    <p className="text-theme-text-muted text-xs font-medium uppercase">Station</p>
-                    <p className="text-theme-text-primary mt-1 text-sm">{user.station}</p>
-                  </div>
-                )}
-                {user.platoon && (
-                  <div>
-                    <p className="text-theme-text-muted text-xs font-medium uppercase">Platoon</p>
-                    <p className="text-theme-text-primary mt-1 text-sm">{user.platoon}</p>
-                  </div>
-                )}
-                {/* Credited service, not the hire date (owner decision
-                    2026-11-01): the server computes it from the member's
-                    service stints, so a break in service is not counted. */}
-                {user.service_since && (
-                  <div>
-                    <p className="text-theme-text-muted text-xs font-medium uppercase">Member since</p>
-                    <p className="text-theme-text-primary mt-1 text-sm">{formatDate(user.service_since, tz)}</p>
-                  </div>
-                )}
-                {!rankLabel && !memberTypeLabel && !user.station && !user.platoon && !user.service_since && (
-                  <p className="text-theme-text-muted text-sm">No membership details on file.</p>
-                )}
+          {shownTabs.membership && (
+            <div hidden={activeTab !== 'membership'} className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+              <div className="space-y-6">
                 {canManageMembers && (
-                  <div className="border-theme-surface-border border-t pt-3">
+                  <div className="card p-6">
+                    <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Account status</h2>
                     <MemberStatusControls
                       member={user}
                       isSelf={isSelf}
@@ -1421,188 +1675,90 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                     />
                   </div>
                 )}
+
+                {/* Length of service for the member and for leadership only: a
+                stint records how the member left, including an involuntary drop. */}
+                {userId && (isSelf || canManageMembers) && (
+                  <ServiceHistorySection
+                    userId={userId}
+                    canEdit={canManageMembers}
+                    tz={tz}
+                    onLoaded={setServiceHistory}
+                    refreshKey={user.status}
+                    onSaved={() => {
+                      setServiceHistorySaves((saves) => saves + 1);
+                      void refreshUser(userId);
+                    }}
+                  />
+                )}
+              </div>
+              <div className="space-y-6">
+                {/* Who the member reports to, for the member and leadership,
+                matching the endpoint; members.manage sets and ends it. */}
+                {userId && (isSelf || canManageMembers) && (
+                  <SupervisorSection
+                    userId={userId}
+                    memberName={displayNameOf(user)}
+                    canEdit={canManageMembers}
+                    tz={tz}
+                    onLoaded={setSupervisor}
+                  />
+                )}
+
+                {/* ID cards (NFC). Officers only — a member cannot register,
+                relabel or revoke a card, not even their own, and the panel
+                hides itself when the organization has cards turned off. */}
+                {showIdCards && userId && (
+                  <MemberIdCardsPanel userId={userId} memberName={user ? displayNameOf(user) : undefined} />
+                )}
+
+                {/* Google Workspace account created at conversion. Officers
+                only, and only for a member The Logbook made one for. */}
+                {showGoogleAccount && userId && googleAccount.account && (
+                  <GoogleAccountPanel
+                    userId={userId}
+                    account={googleAccount.account}
+                    onChange={googleAccount.setAccount}
+                    onReload={googleAccount.reload}
+                  />
+                )}
               </div>
             </div>
+          )}
 
-            {/* Whether they may take a seat on a shift. For everyone, since the
-                endpoint keeps the reason from those who may not see it. */}
-            {userId && <ClearanceSection userId={userId} memberName={displayNameOf(user)} isSelf={isSelf} tz={tz} />}
-
-            {/* Length of service for the member and for leadership only: a
-                stint records how the member left, including an involuntary drop. */}
-            {userId && (isSelf || canManageMembers) && (
-              <ServiceHistorySection
-                userId={userId}
-                canEdit={canManageMembers}
-                tz={tz}
-                refreshKey={user.status}
-                onSaved={() => {
-                  setServiceHistorySaves((saves) => saves + 1);
-                  void refreshUser(userId);
-                }}
-              />
-            )}
-
-            {/* Who the member reports to, for the member and leadership,
-                matching the endpoint; members.manage sets and ends it. */}
-            {userId && (isSelf || canManageMembers) && (
-              <SupervisorSection userId={userId} memberName={displayNameOf(user)} canEdit={canManageMembers} tz={tz} />
-            )}
-
-            {/* What the member is certified to do, as shift eligibility reads
-                it. members.manage or training.manage, matching the endpoint;
-                the card decides which rows each may change. */}
-            {userId && (canManageMembers || canManageTraining) && (
-              <QualificationsSection
-                userId={userId}
-                memberName={displayNameOf(user)}
-                tz={tz}
-                canManageMembers={canManageMembers}
-                canManageTraining={canManageTraining}
-              />
-            )}
-
-            {/* The member's own typical voting eligibility. Own profile
+          {shownTabs.voting && (
+            <div hidden={activeTab !== 'voting'} className="space-y-6">
+              {/* The member's own typical voting eligibility. Own profile
                 only: the endpoint answers for the signed-in member whoever's
                 profile is open, so anywhere else it would show the viewer's
                 standing under someone else's name. */}
-            {isSelf && electionsEnabled && (
-              <ElectionEligibilityCard refreshKey={eligibilityRefreshKey + serviceHistorySaves} />
-            )}
+              {isSelf && electionsEnabled && (
+                <ElectionEligibilityCard
+                  refreshKey={eligibilityRefreshKey + serviceHistorySaves}
+                  onLoaded={setOwnEligibility}
+                />
+              )}
 
-            {/* The member's voting waiting period and the secretary's
+              {/* The member's voting waiting period and the secretary's
                 override of it. elections.manage and the Elections module, matching
                 the endpoint. */}
-            {userId && canManageElections && electionsEnabled && (
-              <VotingEligibilitySection
-                userId={userId}
-                memberName={displayNameOf(user)}
-                refreshKey={[
-                  user.member_class,
-                  user.member_status,
-                  user.status,
-                  user.hire_date,
-                  serviceHistorySaves,
-                ].join(':')}
-                onSaved={() => setEligibilityRefreshKey((key) => key + 1)}
-              />
-            )}
-
-            {/* Quick Stats — only when the viewer can see at least one of the
-                numbers; an empty card reads as "nothing to report". */}
-            {hasQuickStats && (
-              <div className="card p-6">
-                <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Quick Stats</h2>
-                <div className="space-y-3">
-                  {trainingEnabled && canViewTargetTraining && !trainingsFailed && (
-                    <>
-                      <div className="flex items-center justify-between">
-                        <span className="text-theme-text-secondary text-sm">Active Training</span>
-                        <span className="text-theme-text-primary text-sm font-semibold">
-                          {trainings.filter((t) => t.status === 'completed' && !isExpired(t, tz)).length}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-theme-text-secondary text-sm">Expiring Soon</span>
-                        <span className="text-sm font-semibold text-yellow-700 dark:text-yellow-400">
-                          {trainings.filter((t) => isExpiringSoon(t, tz)).length}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-theme-text-secondary text-sm">Total Hours</span>
-                        <span className="text-theme-text-primary text-sm font-semibold">
-                          {formatHours(
-                            sumHoursToQuarter(
-                              trainings.filter((t) => t.status === 'completed').map((t) => t.hours_completed)
-                            )
-                          )}{' '}
-                          hrs
-                        </span>
-                      </div>
-                    </>
-                  )}
-                  {inventoryModuleEnabled && canViewTargetInventory && !inventoryFailed && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-theme-text-secondary text-sm">Assigned Equipment</span>
-                      <span className="text-theme-text-primary text-sm font-semibold">
-                        {inventoryItems.reduce((sum, item) => sum + item.quantity, 0)}
-                      </span>
-                    </div>
-                  )}
-                  {adminHoursSummary && adminHoursSummary.totalEntries > 0 && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-theme-text-secondary text-sm">Admin Hours</span>
-                      <span className="text-theme-text-primary text-sm font-semibold">
-                        {formatHours(adminHoursSummary.totalHours)} hrs
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Active Leaves of Absence, and on one's own profile the way to
-                ask for one when the department takes requests. */}
-            {(activeLeaves.length > 0 || leavesFailed || (isSelf && leaveRequestsEnabled)) && (
-              <div className="card p-6">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-theme-text-primary text-lg font-semibold">Leave of Absence</h2>
-                  {isSelf && leaveRequestsEnabled && (
-                    <Link
-                      to="/members/leave-requests"
-                      className="mobile-touch-target text-sm font-medium text-blue-700 hover:underline dark:text-blue-300"
-                    >
-                      Ask for leave
-                    </Link>
-                  )}
-                </div>
-                {leavesFailed ? (
-                  <p role="alert" className="text-theme-text-secondary text-sm">
-                    Couldn&apos;t load {isSelf ? 'your' : "this member's"} leaves.
-                  </p>
-                ) : (
-                  activeLeaves.length === 0 && <p className="text-theme-text-muted text-sm">You are not on leave.</p>
-                )}
-                <div className="space-y-3">
-                  {activeLeaves.map((leave) => {
-                    // "active" from the API means not cancelled; whether the
-                    // leave is in force today is a matter of its dates.
-                    const badge = getWaiverStatusBadge(leave, getTodayLocalDate(tz));
-                    return (
-                      <div key={leave.id} className="rounded-lg border border-yellow-500/20 bg-yellow-500/10 p-3">
-                        <div className="mb-1 flex items-center justify-between">
-                          <span className="text-sm font-medium text-yellow-700 capitalize dark:text-yellow-400">
-                            {(leave.leave_type ?? '').replace(/_/g, ' ')}
-                          </span>
-                          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge.color}`}>
-                            {badge.label}
-                          </span>
-                        </div>
-                        <p className="text-theme-text-secondary text-xs">
-                          {/* Calendar dates, not instants — run through a
-                            timezone these render a day early. */}
-                          {formatCalendarDate(leave.start_date, {
-                            year: 'numeric',
-                            month: '2-digit',
-                            day: '2-digit',
-                          })}{' '}
-                          &ndash;{' '}
-                          {leave.end_date
-                            ? formatCalendarDate(leave.end_date, {
-                                year: 'numeric',
-                                month: '2-digit',
-                                day: '2-digit',
-                              })
-                            : 'Permanent'}
-                        </p>
-                        {leave.reason && <p className="text-theme-text-muted mt-1 text-xs">{leave.reason}</p>}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
+              {userId && canManageElections && electionsEnabled && (
+                <VotingEligibilitySection
+                  userId={userId}
+                  memberName={displayNameOf(user)}
+                  refreshKey={[
+                    user.member_class,
+                    user.member_status,
+                    user.status,
+                    user.hire_date,
+                    serviceHistorySaves,
+                  ].join(':')}
+                  onLoaded={setVotingWait}
+                  onSaved={() => setEligibilityRefreshKey((key) => key + 1)}
+                />
+              )}
+            </div>
+          )}
         </div>
 
         {canManageMembers && (

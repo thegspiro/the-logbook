@@ -83,8 +83,10 @@ vi.mock('../hooks/useTimezone', () => ({
 
 const getUserInventory = vi.fn();
 const getEnabledModules = vi.fn();
-const getRecords = vi.fn((..._args: unknown[]) => Promise.resolve([]));
+const getRecords = vi.fn((..._args: unknown[]) => Promise.resolve([] as unknown[]));
 const getUserWithRoles = vi.fn();
+const getComplianceSummary = vi.fn(() => Promise.resolve(null as unknown));
+const getMemberRequirements = vi.fn(() => Promise.resolve({ requirements_detail: [] as unknown[] }));
 const setMyProfileVisibility = vi.fn();
 const checkContactInfoEnabled = vi.fn();
 const reactivateMember = vi.fn();
@@ -145,7 +147,11 @@ vi.mock('../services/api', () => ({
   },
   trainingService: {
     getRecords: (...args: unknown[]) => getRecords(...args) as unknown,
-    getComplianceSummary: () => Promise.resolve(null),
+    getComplianceSummary: () => getComplianceSummary() as unknown,
+  },
+  trainingModuleConfigService: {
+    getMemberRequirements: () => getMemberRequirements() as unknown,
+    getMyTraining: () => getMemberRequirements() as unknown,
   },
   inventoryService: {
     getUserInventory: (...args: unknown[]) => getUserInventory(...args) as unknown,
@@ -195,6 +201,10 @@ const targetUser: UserWithRoles = {
   roles: [],
 };
 
+/** Open the page on one of its tabs, as a link with `?tab=` does. */
+const openAt = (tab: string) => window.history.replaceState({}, '', `/?tab=${tab}`);
+beforeEach(() => window.history.replaceState({}, '', '/'));
+
 // Imported after the mocks so the page picks them up.
 const { MemberProfilePage } = await import('./MemberProfilePage');
 
@@ -227,8 +237,6 @@ describe('MemberProfilePage assigned inventory', () => {
   it('hides a colleague’s gear from a member without inventory.manage', async () => {
     renderWithRouter(<MemberProfilePage />);
 
-    // Quick Stats is hidden from a plain viewer (nothing in it is theirs to
-    // see), so the name heading is the render anchor.
     await screen.findByRole('heading', { name: 'Jane Doe' });
     await waitFor(() => expect(getEnabledModules).toHaveBeenCalled());
     // Let the module-enabled state settle; the inventory fetch would fire on
@@ -300,15 +308,14 @@ describe('MemberProfilePage assigned inventory', () => {
         },
       ],
     });
+    openAt('equipment');
     renderWithRouter(<MemberProfilePage />);
 
     expect(await screen.findByText('Turnout Gear')).toBeInTheDocument();
     expect(screen.getByText('Out of Service')).toBeInTheDocument();
-    expect(screen.getByText('Thermal Camera')).toBeInTheDocument();
-    expect(screen.getByText('Checked out, overdue')).toBeInTheDocument();
+    const camera = screen.getByRole('row', { name: /Thermal Camera/ });
+    expect(within(camera).getByText('Checked out, overdue')).toBeInTheDocument();
     expect(screen.getByText('Duty Shirt × 3')).toBeInTheDocument();
-    // One coat, three shirts and one camera, in Quick Stats.
-    expect(screen.getByText('5')).toBeInTheDocument();
   });
 
   it('says the gear could not be loaded rather than that there is none', async () => {
@@ -318,7 +325,7 @@ describe('MemberProfilePage assigned inventory', () => {
 
     expect(await screen.findByText("Couldn't load this member's equipment.")).toBeInTheDocument();
     expect(screen.queryByText('No equipment is assigned to this member.')).not.toBeInTheDocument();
-    expect(screen.queryByText('Assigned Equipment')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Equipment held/ })).not.toBeInTheDocument();
   });
 });
 
@@ -621,6 +628,7 @@ describe('MemberProfilePage membership and privacy', () => {
       status_changed_at: '2026-10-01T15:00:00Z',
       status_change_reason: 'Moved out of the district',
     });
+    openAt('membership');
     renderWithRouter(<MemberProfilePage />);
 
     expect(await screen.findByText('Moved out of the district')).toBeInTheDocument();
@@ -654,14 +662,15 @@ describe('MemberProfilePage membership and privacy', () => {
     expect(await screen.findByText('No longer rides')).toBeInTheDocument();
   });
 
-  it('hides a redacted address and an empty Quick Stats from a colleague, in a two-column layout', async () => {
+  it('gives a colleague the directory card alone: no redacted address, figures, list or tabs', async () => {
     renderWithRouter(<MemberProfilePage />);
 
     await screen.findByRole('heading', { name: 'Jane Doe' });
     expect(screen.queryByText('Address')).not.toBeInTheDocument();
     expect(screen.queryByText('No address on file.')).not.toBeInTheDocument();
-    expect(screen.queryByText('Quick Stats')).not.toBeInTheDocument();
-    expect(screen.getByTestId('profile-grid-two')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'At a glance' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Needs attention' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 
@@ -742,7 +751,6 @@ describe('MemberProfilePage membership and privacy', () => {
     const addressSwitch = await screen.findByRole('switch', { name: 'Mailing address visibility' });
     expect(addressSwitch).toHaveAttribute('aria-checked', 'false');
     expect(screen.getByRole('switch', { name: 'Email visibility' })).toBeInTheDocument();
-    expect(screen.getByTestId('profile-grid-three')).toBeInTheDocument();
 
     await userEvent.click(addressSwitch);
 
@@ -765,10 +773,12 @@ describe('MemberProfilePage membership and privacy', () => {
     renderWithRouter(<MemberProfilePage />);
 
     expect(await screen.findByTitle('Change member status')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Change status' })).toBeInTheDocument();
     expect(screen.getByText('Visible to members')).toBeInTheDocument();
     expect(screen.getByText('Only you and leadership')).toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Membership' }));
+    expect(screen.getByRole('button', { name: 'Change status' })).toBeInTheDocument();
   });
 
   // Members review B: the chip read a bare lowercase "active" with only a
@@ -870,6 +880,7 @@ describe('MemberProfilePage membership and privacy', () => {
       anonymizeMember.mockReset();
       anonymizeMember.mockResolvedValue({ user_id: TARGET_ID, anonymized_at: '2026-09-25T12:00:00Z' });
       mockNavigate.mockReset();
+      openAt('membership');
     });
 
     it('offers it for an archived member, then returns to the roster', async () => {
@@ -925,6 +936,7 @@ describe('MemberProfilePage membership and privacy', () => {
 
   it('shows a members-manager the service history, with prior service noted', async () => {
     grantedPermissions = ['members.manage'];
+    openAt('membership');
     renderWithRouter(<MemberProfilePage />);
 
     expect(await screen.findByRole('heading', { name: 'Service History' })).toBeInTheDocument();
@@ -937,10 +949,12 @@ describe('MemberProfilePage membership and privacy', () => {
 
   it('shows a members-manager who the member reports to', async () => {
     grantedPermissions = ['members.manage'];
+    openAt('membership');
     renderWithRouter(<MemberProfilePage />);
 
     expect(await screen.findByRole('heading', { name: 'Reports To' })).toBeInTheDocument();
-    expect(await screen.findByText('Pat Chief')).toBeInTheDocument();
+    // Once in the card, and once in the overview's facts.
+    await waitFor(() => expect(screen.getAllByText('Pat Chief')).toHaveLength(2));
     expect(getSupervisor).toHaveBeenCalledWith(TARGET_ID);
     expect(screen.getByRole('button', { name: 'Change supervisor' })).toBeInTheDocument();
   });
@@ -964,6 +978,7 @@ describe('MemberProfilePage membership and privacy', () => {
   it('lets a member read their own service history but not edit it', async () => {
     routeUserId = VIEWER_ID;
     getUserWithRoles.mockResolvedValue({ ...redactedColleague, id: VIEWER_ID });
+    openAt('membership');
     renderWithRouter(<MemberProfilePage />);
 
     expect(await screen.findByRole('heading', { name: 'Service History' })).toBeInTheDocument();
@@ -1166,17 +1181,18 @@ describe('MemberProfilePage membership and privacy', () => {
     expect(screen.getByText('Visible to members')).toBeInTheDocument();
   });
 
-  it('does not reserve a left column for an ID-card panel the integration hides', async () => {
+  it('adds a Membership tab for an ID-card panel only while the integration is on', async () => {
     grantedPermissions = ['members.manage_id_cards'];
     nfcIdCardsConnected = false;
-    renderWithRouter(<MemberProfilePage />);
+    const { unmount } = renderWithRouter(<MemberProfilePage />);
 
     await screen.findByRole('heading', { name: 'Jane Doe' });
-    expect(screen.getByTestId('profile-grid-two')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Membership' })).not.toBeInTheDocument();
+    unmount();
 
     nfcIdCardsConnected = true;
     renderWithRouter(<MemberProfilePage />);
-    expect(await screen.findByTestId('profile-grid-three')).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Membership' })).toBeInTheDocument();
   });
 });
 
@@ -1486,7 +1502,7 @@ describe('MemberProfilePage with Training switched off', () => {
 
     expect(await screen.findByText("Couldn't load the training records.")).toBeInTheDocument();
     expect(screen.queryByText('No training records found.')).not.toBeInTheDocument();
-    expect(screen.queryByText('Active Training')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Latest training' })).not.toBeInTheDocument();
   });
 
   it('still shows it when the department has it on', async () => {
@@ -1629,6 +1645,7 @@ describe('MemberProfilePage credited service and property return preview', () =>
 
   it('offers a members-manager the property return preview', async () => {
     grantedPermissions = ['members.manage'];
+    openAt('membership');
     renderWithRouter(<MemberProfilePage />);
 
     expect(await screen.findByRole('button', { name: 'Preview property return' })).toBeInTheDocument();
@@ -1644,6 +1661,7 @@ describe('MemberProfilePage credited service and property return preview', () =>
   it('does not offer the preview once the member has left', async () => {
     grantedPermissions = ['members.manage'];
     getUserWithRoles.mockResolvedValue({ ...returnedColleague, status: UserStatus.DROPPED_VOLUNTARY });
+    openAt('membership');
     renderWithRouter(<MemberProfilePage />);
 
     await screen.findByTitle('Change member status');
@@ -1876,6 +1894,7 @@ describe('MemberProfilePage qualifications card', () => {
   // has to show them the card it used to keep for member managers.
   it.each([['members.manage'], ['training.manage']])('shows it to a viewer with %s', async (permission) => {
     grantedPermissions = [permission];
+    openAt('training');
     renderPage();
 
     expect(await screen.findByRole('heading', { name: 'Qualifications' })).toBeInTheDocument();
@@ -1946,6 +1965,7 @@ describe('MemberProfilePage election eligibility card', () => {
   // saves on one has to reach the other without a reload.
   it("re-reads the member's card when the secretary saves an override on their own profile", async () => {
     grantedPermissions = ['elections.manage'];
+    openAt('voting');
     renderPage();
 
     const card = await screen.findByTestId('election-eligibility-card');
@@ -1964,6 +1984,7 @@ describe('MemberProfilePage election eligibility card', () => {
     getServiceHistory.mockResolvedValue(RETURNED_HISTORY);
     replaceServicePeriods.mockReset();
     replaceServicePeriods.mockResolvedValue(RETURNED_HISTORY);
+    openAt('membership');
     renderPage();
 
     const before = (await screen.findByTestId('election-eligibility-card')).getAttribute('data-refresh-key');
@@ -1989,7 +2010,7 @@ describe('MemberProfilePage event attendance requirements', () => {
     getMemberEventProgress.mockResolvedValue([]);
   });
 
-  it('shows a compliance officer the count when it is the only card in the column', async () => {
+  it('gives a compliance officer the count under its own tab when it is the only thing they see', async () => {
     grantedPermissions = ['compliance.view'];
     getMemberEventProgress.mockResolvedValue([
       {
@@ -2013,16 +2034,16 @@ describe('MemberProfilePage event attendance requirements', () => {
 
     expect(await screen.findByText('1 of 3 events')).toBeInTheDocument();
     expect(getMemberEventProgress).toHaveBeenCalledWith(TARGET_ID);
-    expect(screen.getByTestId('profile-grid-three')).toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Overview', 'Shifts and hours']);
   });
 
-  it('reserves no column when the member has no requirements', async () => {
+  it('adds no tab when the member has no requirements', async () => {
     grantedPermissions = ['compliance.view'];
     renderWithRouter(<MemberProfilePage />);
 
     await screen.findByRole('heading', { name: 'Jane Doe' });
     await waitFor(() => expect(getMemberEventProgress).toHaveBeenCalled());
-    expect(screen.getByTestId('profile-grid-two')).toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   });
 
   it('asks nothing for a colleague without a compliance permission', async () => {
@@ -2105,5 +2126,201 @@ describe('MemberProfilePage member type', () => {
     // Once the tier names have loaded, so the names do match.
     expect(await screen.findAllByText('Administrative · Honor Guard member')).not.toHaveLength(0);
     expect(screen.getByText('Honor Guard')).toBeInTheDocument();
+  });
+});
+
+// Owner decision, 2026-12-29: sections under tabs, with an overview
+// that names what is missing.
+describe('MemberProfilePage tabs and overview', () => {
+  const requirement = (over: Record<string, unknown>) => ({
+    id: 'r-1',
+    name: 'Annual hours',
+    requirement_type: 'hours',
+    is_met: false,
+    completed_hours: 8.5,
+    required_hours: 24,
+    ...over,
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    routeUserId = TARGET_ID;
+    grantedPermissions = ['members.manage', 'training.manage', 'inventory.manage'];
+    getUserWithRoles.mockReset();
+    getUserWithRoles.mockResolvedValue({
+      ...targetUser,
+      phone: '555-0100',
+      emergency_contacts: [],
+      profile_visibility: { email: true, personal_email: false, phone: true, mobile: true, address: false },
+    });
+    checkContactInfoEnabled.mockReset();
+    checkContactInfoEnabled.mockResolvedValue({ enabled: true, show_email: true, show_phone: true, show_mobile: true });
+    getEnabledModules.mockReset();
+    getEnabledModules.mockResolvedValue({ configured: true, enabled_modules: ['training', 'inventory'] });
+    getUserInventory.mockReset();
+    getUserInventory.mockResolvedValue({
+      permanent_assignments: [],
+      issued_items: [
+        { issuance_id: 's-1', item_id: 'i-3', item_name: 'Duty Shirt', quantity_issued: 3, issued_at: '2026-01-07' },
+      ],
+      active_checkouts: [
+        {
+          checkout_id: 'c-1',
+          item_id: 'i-2',
+          item_name: 'Thermal Camera',
+          checked_out_at: '2026-01-06T00:00:00Z',
+          is_overdue: true,
+        },
+      ],
+    });
+    getComplianceSummary.mockReset();
+    getComplianceSummary.mockResolvedValue({
+      requirements_met: 0,
+      requirements_total: 2,
+      compliance_status: 'red',
+      compliance_label: 'Non-Compliant',
+      hours_this_year: 8.5,
+      certs_expiring_soon: 0,
+      expiring_certificate_ids: [],
+      certs_expired: 0,
+      active_certifications: 0,
+    });
+    getMemberRequirements.mockReset();
+    getMemberRequirements.mockResolvedValue({
+      requirements_detail: [
+        requirement({}),
+        requirement({ id: 'r-2', name: 'CPR', requirement_type: 'certification' }),
+      ],
+    });
+    getRecords.mockReset();
+    getRecords.mockResolvedValue([]);
+    getServiceHistory.mockReset();
+    getServiceHistory.mockRejectedValue(new Error('not used here'));
+    getSupervisor.mockReset();
+    getSupervisor.mockRejectedValue(new Error('not used here'));
+  });
+
+  it('opens on the overview, with every other section behind its tab', async () => {
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByRole('tab', { name: 'Equipment' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('heading', { name: 'Contact Information' })).toBeVisible();
+    expect(screen.getByText('Assigned Inventory')).not.toBeVisible();
+    expect(screen.getByTestId('clearance-section')).toBeVisible();
+  });
+
+  it('opens the tab the address names, and the overview for one this viewer does not have', async () => {
+    openAt('equipment');
+    const { unmount } = renderWithRouter(<MemberProfilePage />);
+    expect(await screen.findByRole('heading', { name: 'Assigned Inventory' })).toBeVisible();
+    expect(screen.getByTestId('clearance-section')).not.toBeVisible();
+    unmount();
+
+    grantedPermissions = ['training.manage'];
+    renderWithRouter(<MemberProfilePage />);
+    expect(await screen.findByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('tab', { name: 'Equipment' })).not.toBeInTheDocument();
+  });
+
+  it('takes a figure to its section, moving focus with it', async () => {
+    renderWithRouter(<MemberProfilePage />);
+
+    const equipment = await screen.findByRole('button', { name: /^Equipment held/ });
+    // Three shirts and one camera.
+    expect(equipment).toHaveTextContent('4');
+    expect(equipment).toHaveTextContent('1 overdue');
+    const scrolledTo: string[] = [];
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+      // Scrolled only once the section is drawn, or WebKit drops the scroll.
+      expect(screen.getByText('Assigned Inventory')).toBeVisible();
+      scrolledTo.push(this.id);
+    });
+    await userEvent.click(equipment);
+    scroll.mockRestore();
+
+    expect(scrolledTo).toEqual(['member-profile-tab-equipment']);
+    expect(screen.getByRole('heading', { name: 'Assigned Inventory' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Equipment' })).toHaveFocus();
+    expect(window.location.search).toBe('?tab=equipment');
+  });
+
+  it('names what is missing', async () => {
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByRole('button', { name: /^Requirements met/ })).toHaveTextContent('0 of 2');
+    const list = await screen.findByRole('region', { name: 'Needs attention' });
+    await waitFor(() =>
+      expect(
+        within(list)
+          .getAllByRole('listitem')
+          .map((item) => item.textContent)
+      ).toEqual([
+        'Annual hours8.5 of 24 hrsView',
+        'CPRNot recordedView',
+        'Thermal CameraChecked out, overdueView',
+        'Emergency contactNone on fileAdd',
+      ])
+    );
+  });
+
+  it('links the latest training to the full history once there is more than it shows', async () => {
+    getRecords.mockResolvedValue(
+      ['CPR', 'Ladders', 'Pumps'].map((name) => ({
+        id: name,
+        course_name: name,
+        status: 'completed',
+        hours_completed: 1,
+      }))
+    );
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByRole('link', { name: 'All 3 records' })).toHaveAttribute(
+      'href',
+      `/members/${targetUser.id}/training`
+    );
+  });
+
+  it('opens the emergency contact editor from the list', async () => {
+    renderWithRouter(<MemberProfilePage />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Add: Emergency contact' }));
+
+    expect(screen.getByRole('button', { name: /Add contact/i })).toBeVisible();
+  });
+
+  it('keeps a half-made edit while another tab is looked at', async () => {
+    renderWithRouter(<MemberProfilePage />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit contact information' }));
+    const phone = screen.getByDisplayValue('555-0100');
+    await userEvent.clear(phone);
+    await userEvent.type(phone, '555-0177');
+    await userEvent.click(screen.getByRole('tab', { name: 'Training' }));
+    expect(phone).not.toBeVisible();
+    await userEvent.click(screen.getByRole('tab', { name: 'Overview' }));
+
+    expect(screen.getByDisplayValue('555-0177')).toBeVisible();
+  });
+
+  it('asks nothing of someone who has left except the equipment', async () => {
+    getUserWithRoles.mockResolvedValue({
+      ...targetUser,
+      status: UserStatus.DROPPED_VOLUNTARY,
+      emergency_contacts: [],
+      profile_visibility: { email: true, personal_email: false, phone: true, mobile: true, address: false },
+    });
+    getComplianceSummary.mockResolvedValue({
+      requirements_met: 0,
+      requirements_total: 2,
+      compliance_status: 'not_current_member',
+      compliance_label: 'Not a Current Member',
+      hours_this_year: 0,
+    });
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByRole('button', { name: 'View: Thermal Camera' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Requirements met/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Annual hours|Emergency contact$/ })).not.toBeInTheDocument();
   });
 });

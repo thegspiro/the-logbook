@@ -65,7 +65,7 @@ for (const viewport of [
         '**/api/v1/users/member-2/supervisor',
         (route) => void route.fulfill(json({ member_id: 'member-2', current: null, history: [] }))
       );
-      await page.goto('/members/member-2');
+      await page.goto('/members/member-2?tab=training');
 
       for (const label of ['Driver / Operator', 'Driver Trainer']) {
         const row = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: `Edit ${label}` }) });

@@ -60,4 +60,14 @@ describe('date input containment', () => {
       expect(rule?.[1] ?? '').toContain('appearance: none');
     }
   );
+
+  // A browser draws the calendar and clock icons itself, in black unless the
+  // control is told its surface is dark. High contrast sets `dark` too.
+  it.each(['date', 'time', 'datetime-local', 'month'])('draws the input[type=%s] icon light in dark mode', (type) => {
+    const rule = baseLayerBlocks(CSS)
+      .join('\n')
+      .match(/\.dark input:is\(([^)]*)\)\s*\{([^}]*)\}/);
+    expect(rule?.[1]).toContain(`[type='${type}']`);
+    expect(rule?.[2]).toContain('color-scheme: dark');
+  });
 });

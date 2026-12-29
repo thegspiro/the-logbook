@@ -3210,7 +3210,7 @@ async function openIdCardsProfile(page) {
     return target ? target.id : null;
   });
   if (!id) throw new Error("the demo member is not in the roster");
-  await page.goto(`${new URL(page.url()).origin}/members/${id}`, {
+  await page.goto(`${new URL(page.url()).origin}/members/${id}?tab=membership`, {
     waitUntil: "domcontentloaded",
   });
   await page
@@ -3604,7 +3604,7 @@ export async function openPublicForm(page, helpers) {
  * comparison to mean anything, so the member is chosen by username rather than
  * by position in the roster, which changes with the seed.
  */
-export async function openMemberProfile(page) {
+export async function openMemberProfile(page, tab = "overview") {
   const id = await page.evaluate(async () => {
     const response = await fetch("/api/v1/users?limit=200", {
       credentials: "include",
@@ -3617,7 +3617,7 @@ export async function openMemberProfile(page) {
   });
   if (!id)
     throw new Error("the TOTP-enrolled demo member is not in the roster");
-  await page.goto(`${new URL(page.url()).origin}/members/${id}`, {
+  await page.goto(`${new URL(page.url()).origin}/members/${id}?tab=${tab}`, {
     waitUntil: "domcontentloaded",
   });
 }
@@ -5434,7 +5434,7 @@ function qualificationShot(id, line, withdrawn) {
       }, driver] });
     }),
     prepare: async (page) => {
-      await openMemberProfile(page);
+      await openMemberProfile(page, "training");
       await page.locator(section).getByRole("button", { name: withdrawn ? "Restore Driver / Operator" : "Edit Driver / Operator" }).waitFor();
     },
   };
@@ -7360,7 +7360,7 @@ export const SHOTS = [
       }] });
     }),
     prepare: async (page) => {
-      await openFirstFromApi("/users", (id) => `/members/${id}`, "users",
+      await openFirstFromApi("/users", (id) => `/members/${id}?tab=hours`, "users",
         (user) => user.username === "snolan")(page);
       await page.getByText("Events that counted (2)").click({ timeout: 20_000 });
       await page.mouse.move(5, 5);
@@ -8131,7 +8131,7 @@ export const SHOTS = [
     expect: "their last day of service",
     prepare: async (page) => {
       const id = await guide02MakeGradedFormerMember(page);
-      await page.goto(new URL(`/members/${id}`, page.url()).toString(), {
+      await page.goto(new URL(`/members/${id}?tab=training`, page.url()).toString(), {
         waitUntil: "domcontentloaded",
       });
       await page.getByText("Not a Current Member", { exact: true }).waitFor({ timeout: 30_000 });
@@ -8331,7 +8331,7 @@ export const SHOTS = [
     prepare: async (page) => {
       const me = await apiFromPage(page, "GET", "/auth/me");
       if (!me.body?.id) throw new Error(`/auth/me returned ${me.status}`);
-      await page.goto(new URL(`/members/${me.body.id}`, page.url()).toString(), {
+      await page.goto(new URL(`/members/${me.body.id}?tab=voting`, page.url()).toString(), {
         waitUntil: "domcontentloaded",
       });
       const card = page.locator(
@@ -14526,7 +14526,7 @@ export const SHOTS = [
       }] }),
     ),
     prepare: async (page) => {
-      await openFirstFromApi("/users?limit=1", (id) => `/members/${id}`, "users")(page);
+      await openFirstFromApi("/users?limit=1", (id) => `/members/${id}?tab=training`, "users")(page);
       await page.getByRole("button", { name: "Withdraw Driver / Operator" }).click();
       await page.getByLabel("Reason (optional)").fill("Driver clearance suspended pending a skills review.");
     },
@@ -16023,7 +16023,7 @@ export const SHOTS = [
     line: 80,
     anchor:
       "Screenshot of a member profile page showing the two-column layout. Left side",
-    alt: "Member profile page with the photo, compliance summary, and detail panels",
+    alt: "A member's profile on its Overview tab: the photo and name, the row of tabs, the figures, what needs attention, and the contact and membership details",
     route: "/members",
     prepare: openFirstFromApi(
       "/users",
@@ -16634,7 +16634,7 @@ export const SHOTS = [
     prepare: async (page) => {
       await openFirstFromApi(
         "/users?limit=100",
-        (id) => `/members/${id}`,
+        (id) => `/members/${id}?tab=membership`,
         "users",
         // Archived members come back too, and they have no Change status.
         (user) => user.status === "active",
@@ -16924,7 +16924,7 @@ export const SHOTS = [
     expect: "Former Member",
     prepare: async (page) => {
       const id = await guide01MakeFormerMember(page, "archived");
-      await page.goto(new URL(`/members/${id}`, page.url()).toString(), {
+      await page.goto(new URL(`/members/${id}?tab=membership`, page.url()).toString(), {
         waitUntil: "domcontentloaded",
       });
       await page
@@ -16999,7 +16999,7 @@ export const SHOTS = [
     // pictures a member whose service is on record, and the field is absent.
     prepare: async (page) => {
       const id = await guide01MakeFormerMember(page, "dropped");
-      await page.goto(new URL(`/members/${id}`, page.url()).toString(), {
+      await page.goto(new URL(`/members/${id}?tab=membership`, page.url()).toString(), {
         waitUntil: "domcontentloaded",
       });
       const badge = page
@@ -17034,7 +17034,7 @@ export const SHOTS = [
     expect: "Prior service (not counted)",
     prepare: async (page) => {
       const id = await guide01MakeFormerMember(page, "rejoined");
-      await page.goto(new URL(`/members/${id}`, page.url()).toString(), {
+      await page.goto(new URL(`/members/${id}?tab=membership`, page.url()).toString(), {
         waitUntil: "domcontentloaded",
       });
       await page
@@ -27621,7 +27621,7 @@ export const SHOTS = [
         (user) => user.username === DEMO_MEMBER_CREDENTIALS.username,
       );
       if (!member) throw new Error("14-32: the demo member is not listed");
-      await page.goto(new URL(`/members/${member.id}`, page.url()).toString(), {
+      await page.goto(new URL(`/members/${member.id}?tab=voting`, page.url()).toString(), {
         waitUntil: "domcontentloaded",
       });
       await page
@@ -31134,7 +31134,7 @@ export const SHOTS = [
     doc: "17-privacy-data-rights.md",
     line: 137,
     anchor: "the same member profile viewed with `members.view`",
-    alt: "A colleague's profile as an officer: compliance summary, training and certification history and emergency contacts all present",
+    alt: "A colleague's profile as an officer, on its Overview tab: the row of tabs, the figures, what needs attention, the latest training and the emergency contacts",
     route: "/members",
     prepare: openMemberProfile,
     fullPage: true,
@@ -31159,7 +31159,7 @@ export const SHOTS = [
     doc: "17-privacy-data-rights.md",
     line: 451,
     anchor: "for a Dropped (Voluntary) demo member: the Membership card",
-    alt: "The Membership card on a dropped member's profile, as an administrator: Rank, Member class, Membership status, Platoon and Member since, then Status reading Dropped Voluntary with the red Anonymize member link beneath it",
+    alt: "The Account status card on a dropped member's profile, as an administrator: Status reading Dropped Voluntary with the red Anonymize member link beneath it",
     route: "/members",
     expect: "Anonymize member",
     // The demo department has no departed member, and dropping one for real
@@ -31186,7 +31186,7 @@ export const SHOTS = [
           json: { ...body, status: "dropped_voluntary" },
         });
       });
-      await page.goto(`${new URL(page.url()).origin}/members/${id}`, {
+      await page.goto(`${new URL(page.url()).origin}/members/${id}?tab=membership`, {
         waitUntil: "domcontentloaded",
       });
       await page.getByText("Anonymize member").waitFor({ timeout: 20_000 });
@@ -31194,7 +31194,7 @@ export const SHOTS = [
     cleanup: async (page) => {
       await page.unroute("**/api/v1/users/*/with-roles");
     },
-    selector: 'div.card:has(> h2:text-is("Membership"))',
+    selector: 'div.card:has(> h2:text-is("Account status"))',
   },
   {
     // The deepest seeded room, chosen so the whole containment chain is in the
@@ -31543,7 +31543,7 @@ export const SHOTS = [
     doc: "19-august-2026-release-changes.md",
     line: 308,
     anchor: "the same colleague profile side by side as seen with",
-    alt: "A colleague's profile with the officer's grant: the compliance summary, the training and certification history and the emergency contacts are all rendered",
+    alt: "A colleague's profile as an officer, on its Overview tab: the row of tabs, the figures, what needs attention, the latest training and the emergency contacts",
     route: "/members",
     prepare: openMemberProfile,
     fullPage: true,

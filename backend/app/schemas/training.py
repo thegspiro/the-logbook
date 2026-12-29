@@ -960,6 +960,9 @@ class UserTrainingStats(BaseModel):
     total_certifications: int
     active_certifications: int
     expiring_soon: int  # Within 90 days
+    # The records ``expiring_soon`` counts, soonest first. Ids only: a record's
+    # name can come from a private meeting, and the records list masks it.
+    expiring_certificate_ids: list[UUID]
     expired: int
     completed_courses: int
 
@@ -1017,6 +1020,9 @@ class ComplianceSummary(BaseModel):
     # Shown for information; they do not drive compliance_status. They count
     # every certificate record, including ones a renewal has superseded.
     certs_expiring_soon: int  # Within 90 days
+    # The records ``certs_expiring_soon`` counts, soonest first. Ids only, as in
+    # ``UserTrainingStats``.
+    expiring_certificate_ids: list[UUID]
     certs_expired: int
     # The member's compliance matrix standing in traffic-light form:
     # compliant "green", at_risk "yellow", non_compliant "red",
