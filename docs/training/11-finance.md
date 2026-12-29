@@ -1255,12 +1255,12 @@ who only raises requests sees just this section, and _"Nothing is waiting on
 you."_ when no cover is.
 
 You are emailed when a request names your line: _"Cover requested: (request
-title)"_, with the request's title, amount and requester, your budget line's
+title)"_, with the request's title and requester, your budget line's
 name and a **Review and decide** link to **Approvals**. The requester is never
 emailed this, even if they also hold the owner position.
 
 Each card shows the request's title (a link to the request), its type and
-number, **Requested by** and its amount, with **Approve** and **Deny**.
+number, **Requested by**, with **Approve** and **Deny**. It does not show the amount.
 
 - **Approve** sends the request on to its approval chain, as if it had just
   been submitted (_"Covered. The request goes on to approval."_). The same
@@ -1279,10 +1279,12 @@ number, **Requested by** and its amount, with **Approve** and **Deny**.
   every waiting cover. Approving or denying one for the owner opens **Approve
   as an approvals administrator** or **Deny the cover** and needs a **Reason**
   (_"You are deciding for the line’s owner. Your reason is recorded."_).
-- **You see the amount, not the split.** The card and the email show the
-  request's full amount, never how much the grant line will pay, because that
-  would tell you what the grant has left. You can open the request's page; its
-  grant figures stay hidden unless you hold a permission that shows them.
+- **You do not see the request's amount** _(2026-12-28; before, you did)_. Your
+  line shows its own share once the request is approved, so the full amount
+  would tell you what the grant had left. On the request's page the amounts read
+  **Not shown**, with a note saying why, and you cannot open its receipt. You do
+  see it if you also approve the request itself, or hold a permission that shows
+  grant figures.
 
 While a cover waits, the request is **Pending Approval** with no approval steps
 yet, and it is not listed under _Waiting for a decision on their own page_.
@@ -1290,7 +1292,7 @@ If an approver opens it, the panel reads _"This request is waiting for the
 owner of (line) to approve covering what its grant line cannot pay. It can be
 approved once they have."_ and offers only **Deny**.
 
-![Approvals as a budget-line owner who only raises requests: Cover approvals, what approving and denying do, and one card with the request's title, number, requester and full amount, and Approve and Deny](./images/11-43-cover-approvals.png)
+![Approvals as a budget-line owner who only raises requests: Cover approvals, what approving and denying do, and one card with the request's title, number and requester, and Approve and Deny. The amount in this picture is no longer shown](./images/11-43-cover-approvals.png)
 
 ### When No Approval Chain Applies
 
@@ -3300,9 +3302,17 @@ only while nothing is charged to the fund.
 
 **Charging a payment to a fund:** the **Restricted fund** picker on the
 purchase request, check request and expense report forms (on each expense
-line) lists the department's open restricted funds with what each has left.
+line) lists the department's open restricted funds.
 The requester picks it -- they know what the money is for. If the request is
 more than the fund has left, the form says so before it is saved.
+
+**Who sees a fund's figures** _(2026-12-28; before, every requester did)_. Only
+members who hold `fundraising.view`, `finance.view`, `finance.approve` or
+`finance.manage` see what a fund has left. Anyone else, including a member who
+only raises requests, sees the fund's name, and _"This is more than the fund has
+left."_ with no amount. They can check one fund ten times in 24 hours. After
+that the form shows _"Too many checks on this fund today. Save the request and
+Finance will review the amount."_; save it as usual.
 
 **What a fund has:**
 

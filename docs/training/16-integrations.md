@@ -1272,6 +1272,53 @@ not retry on its own.
 Running the same file twice is safe. Full detail is in the wiki page
 [Historical Data Import](../../wiki/Integration-Historical-Data-Import.md).
 
+### Sign-ups with no recorded time
+
+_(2026-12-28)_ Signing up for a shift or an event does not show that somebody was
+there. When you write the staffing roster, each past sign-up is compared with the
+member's recorded time: shifts, shifts with other departments, administrative
+hours and training. A sign-up that matches counts as attended. One that does not
+keeps its seat, does not count, and goes on a list called **Imported Sign-ups**
+for an officer to answer. Nobody is emailed about the list, so tell those
+officers once the roster is written.
+
+| Sign-ups for | Where the list is                                                       | Who can answer                    |
+| ------------ | ----------------------------------------------------------------------- | --------------------------------- |
+| Shifts       | **Scheduling Administration → Close-Out & History → Imported Sign-ups** | Officers who can manage schedules |
+| Events       | **Events Administration → Check-ins → Imported Sign-ups**               | Officers who can manage events    |
+
+**Before you write the roster.** If your events sheet already lists who came, not
+who signed up, tick **The events sheet lists who attended, not who signed up**.
+Everyone on it is checked in and event managers are not asked. The step shows how
+many past sign-ups would go on the list.
+
+**To answer a sign-up:**
+
+1. Open the list and select **Settle** beside the member.
+2. Under **What happened**, choose one:
+   - **They were there.** Enter when they started and finished. The time counts
+     toward their hours. Another officer has to record your own.
+   - **They did not attend.** The seat is marked as a no-show.
+   - **Somebody else covered it.** Choose who. The seat moves to that member. If
+     they have no matching time, they go on the list in turn.
+   - **Dismiss.** You are not asked again, and it still does not count as
+     attended.
+3. Add a note if it helps, and save.
+
+- **Several at once.** Tick them, then mark them **Did not attend** or dismiss
+  them together.
+- **Older sign-ups.** The list shows the last 18 months. Tick **Include older
+  than 18 months** for the rest.
+- **Changed your mind?** Under **Settled**, select **Take back**. Time that has
+  been corrected since is changed on the shift or event instead.
+- **Time added later counts too.** Hours or training recorded after the roster
+  answer the sign-ups they match, which move to **Matched to other time**. Time a
+  member entered for themselves counts only once somebody else approves it.
+- **A roster written before 2026-12-28** is compared only when you write it again.
+
+Business meetings are not on this list. They have their own check; see
+[Confirming past meetings](./14-elections.md#confirming-past-meetings-before-an-election-2026-12-28).
+
 ### Undoing a step
 
 _(2026-11-19)_ Each committed step of a historical import can be taken back,
@@ -1296,6 +1343,9 @@ created are removed too, unless something else still refers to them. Select
 **Undo this step** to go ahead, or **Keep it**.
 
 ![The Undo the training records? confirmation, once the drills were undone: how many records are removed, the one changed since the import that is kept, and that the former members it created go too, with Keep it and Undo this step](./images/16-34-import-undo-training-confirm.png)
+
+Undoing the staffing roster also removes its unanswered **Imported Sign-ups**.
+Seats an officer has answered are kept _(2026-12-28)_.
 
 _(2026-11-21)_ Undoing the staffing roster also puts back any member it moved
 to another seat. A roster written before 2026-11-21 did not record those moves,
