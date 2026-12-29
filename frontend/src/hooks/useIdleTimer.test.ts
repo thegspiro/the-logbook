@@ -28,7 +28,7 @@ vi.mock('../stores/authStore', () => ({
     }
   ),
 }));
-vi.mock('../modules/stations/services/api', () => ({
+vi.mock('../modules/stations/services/stationScreenApi', () => ({
   saveReturnPoint: (path: string) => mockSaveReturnPoint(path) as unknown,
 }));
 vi.mock('../utils/browserNavigation', () => ({ loadPage: (path: string) => mockLoadPage(path) as unknown }));

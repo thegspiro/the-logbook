@@ -16,9 +16,9 @@ const setState = vi.hoisted(() => vi.fn());
 vi.mock('../../../stores/authStore', () => ({
   useAuthStore: Object.assign((pick: (s: typeof auth.state) => unknown) => pick(auth.state), { setState }),
 }));
-vi.mock('../services/api', () => ({ checkStationSession }));
+vi.mock('../services/stationScreenApi', () => ({ checkStationSession }));
 vi.mock('../../../utils/signedOutReload', () => ({ finishSignOut }));
-vi.mock('../../../hooks/useSkillsLogoutGuard', () => ({ useSkillsLogoutGuard: () => mayLogOut }));
+vi.mock('../../../hooks/useSignOutGuard', () => ({ useSignOutGuard: () => mayLogOut }));
 vi.mock('../../../hooks/useIdleTimer', () => ({ useIdleTimer: () => () => idleLimit.ms }));
 vi.mock('../../../hooks/useOfflineSyncEngine', () => ({ useOfflineSyncEngine: vi.fn() }));
 vi.mock('../../../hooks/useSessionCheckRetry', () => ({ useSessionCheckRetry: vi.fn() }));
@@ -87,6 +87,7 @@ describe('StationLayout', () => {
     show('/inventory/items');
     await userEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(auth.state.logout).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Done' })).toBeEnabled();
   });
 });
 

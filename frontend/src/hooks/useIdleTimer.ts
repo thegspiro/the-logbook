@@ -26,7 +26,7 @@ import type { PurgeResult } from '../utils/purgeLocalMemberData';
 import { finishSignOut } from '../utils/signedOutReload';
 import { authService } from '../services/api';
 import type { SessionSettings } from '../types/auth';
-import { saveReturnPoint } from '../modules/stations/services/api';
+import { saveReturnPoint } from '../modules/stations/services/stationScreenApi';
 
 /**
  * `click` as well as `mousedown`: voice control and some screen readers press a

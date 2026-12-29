@@ -16,11 +16,11 @@ import { useKeyboardInset } from '../../../hooks/useKeyboardInset';
 import { useOfflineSyncEngine } from '../../../hooks/useOfflineSyncEngine';
 import { useScrollToTopOnNavigate } from '../../../hooks/useScrollToTopOnNavigate';
 import { useSessionCheckRetry } from '../../../hooks/useSessionCheckRetry';
-import { useSkillsLogoutGuard } from '../../../hooks/useSkillsLogoutGuard';
+import { useSignOutGuard } from '../../../hooks/useSignOutGuard';
 import type { CurrentStation } from '../../../types/auth';
 import type { PurgeResult } from '../../../utils/purgeLocalMemberData';
 import { finishSignOut } from '../../../utils/signedOutReload';
-import { checkStationSession } from '../services/api';
+import { checkStationSession } from '../services/stationScreenApi';
 import { ConnectToWifiButton } from './ConnectToWifiButton';
 import { STATION_HOME_PATH, isStationPage } from '../stationPages';
 
@@ -63,7 +63,7 @@ export const StationLayout: React.FC<{ station: CurrentStation }> = ({ station }
   const { pathname } = useLocation();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
-  const mayLogOut = useSkillsLogoutGuard();
+  const mayLogOut = useSignOutGuard();
   const [leaving, setLeaving] = useState(false);
   const [cutOff, setCutOff] = useState(false);
 
@@ -102,8 +102,11 @@ export const StationLayout: React.FC<{ station: CurrentStation }> = ({ station }
   }, [idleLimitMs]);
 
   const done = async () => {
-    if (!(await mayLogOut())) return;
     setLeaving(true);
+    if (!(await mayLogOut())) {
+      setLeaving(false);
+      return;
+    }
     let purge: PurgeResult | null = null;
     try {
       purge = await logout();

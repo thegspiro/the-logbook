@@ -22,7 +22,7 @@ const auth = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('../services/api', () => ({ stationDeviceService: device }));
+vi.mock('../services/stationScreenApi', () => ({ stationDeviceService: device }));
 vi.mock('../../../stores/authStore', () => ({
   useAuthStore: Object.assign((pick: (s: typeof auth.state) => unknown) => pick(auth.state), {
     getState: () => auth.state,

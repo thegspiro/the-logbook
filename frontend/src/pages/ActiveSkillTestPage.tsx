@@ -43,6 +43,7 @@ import { localScoringCoversServer, sameScoring, type SentScoring } from '../util
 import { useSkillsTestingStore } from '../stores/skillsTestingStore';
 import { skillsTestingService } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
+import { onSignOut } from '../utils/unsavedEntries';
 import { useAutoSave } from '../hooks/useAutoSave';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { SkillsOfflineBanner } from '../components/training/SkillsOfflineBanner';
@@ -1746,9 +1747,9 @@ export const ActiveSkillTestPage: React.FC = () => {
   }, [currentTest, activeTestTimer, conflict, discarding, submitting, mergeReviewNotes]);
 
   const saveOnExit = useCallback(
-    async (keepalive: boolean) => {
+    async (keepalive: boolean): Promise<boolean> => {
       const snapshot = exitSnapshotRef.current;
-      if (!snapshot) return;
+      if (!snapshot) return true;
       const { test, elapsed } = snapshot;
       const known = () => (versionRef.current?.testId === test.id ? versionRef.current.version : test.version);
       if (!keepalive) {
@@ -1761,7 +1762,7 @@ export const ActiveSkillTestPage: React.FC = () => {
         // sent once the one on its way has settled.
         const results = test.section_results ?? [];
         const newest = sentScoringRef.current;
-        if (newest && sameScoring(newest.section_results, results)) return;
+        if (newest && sameScoring(newest.section_results, results)) return true;
         const version = known();
         const inFlight = Promise.all([savingRef.current, transitionRef.current]);
         try {
@@ -1777,12 +1778,13 @@ export const ActiveSkillTestPage: React.FC = () => {
           );
         } catch (err: unknown) {
           toast.error(getErrorMessage(err, 'The last marks on this test were not saved'));
+          return false;
         }
-        return;
+        return true;
       }
       const json = scoringJson(test.section_results, elapsed);
       const held = savedScoringRef.current;
-      if (held?.testId === test.id && held.json === json) return;
+      if (held?.testId === test.id && held.json === json) return true;
       const reportingResume = pendingResumeTestIdRef.current === test.id;
       const version = known();
       const save = saveTestOnExit(
@@ -1804,14 +1806,20 @@ export const ActiveSkillTestPage: React.FC = () => {
         await save;
         savedScoringRef.current = { testId: test.id, json };
         if (reportingResume) pendingResumeTestIdRef.current = undefined;
+        return true;
       } catch (err: unknown) {
         toast.error(getErrorMessage(err, 'The last marks on this test were not saved'));
+        return false;
       } finally {
         if (savingRef.current === settled) savingRef.current = null;
       }
     },
     [saveTestOnExit, holdSaveBehind]
   );
+
+  // Signing out ends the session before this page closes, so the save on
+  // leaving would be refused. A concurrent edit has already stopped saving.
+  useEffect(() => onSignOut(async () => !conflict && (await saveOnExit(false))), [conflict, saveOnExit]);
 
   useEffect(() => {
     // Hiding the page is the last event a phone reliably delivers before the

@@ -13,7 +13,7 @@
 import { create } from 'zustand';
 import { toast } from 'react-hot-toast';
 import { authService } from '../services/api';
-import { stationDeviceService } from '../modules/stations/services/api';
+import { stationDeviceService } from '../modules/stations/services/stationScreenApi';
 import { markLoginComplete, clearTempAccessToken } from '../services/apiClient';
 import { setPasswordChangePending } from '../services/passwordChangeGate';
 import type { CurrentUser, LoginCredentials, RegisterData } from '../types/auth';

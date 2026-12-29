@@ -10,7 +10,7 @@ import { TopProgressBar, CommandPalette, PageTransition } from '../ux';
 import { useNavigationShortcuts } from '../../hooks/useKeyboardShortcuts';
 import { useNotificationPoller } from '../../hooks/useNotificationCount';
 import { useOfflineSyncEngine } from '../../hooks/useOfflineSyncEngine';
-import { useSkillsLogoutGuard } from '../../hooks/useSkillsLogoutGuard';
+import { useSignOutGuard } from '../../hooks/useSignOutGuard';
 import { useSessionCheckRetry } from '../../hooks/useSessionCheckRetry';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 import { useIsFocusedTask } from '../../hooks/useFocusedTask';
@@ -35,7 +35,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   useSessionCheckRetry();
   const navigate = useNavigate();
   const logout = useAuthStore((s) => s.logout);
-  const mayLogOut = useSkillsLogoutGuard();
+  const mayLogOut = useSignOutGuard();
   const [departmentName, setDepartmentName] = useState('Fire Department');
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   // Seeded from the last known value so the shell paints in the right shape

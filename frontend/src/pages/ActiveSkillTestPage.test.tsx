@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { saveBeforeSignOut } from '../utils/unsavedEntries';
 import { AUTO_SAVE_INTERVAL_MS } from '../constants/config';
 import { renderWithRouter } from '../test/utils';
 import type { SkillTest } from '../types/skillsTesting';
@@ -1282,6 +1283,24 @@ describe('ActiveSkillTestPage', () => {
       expect(mockSaveTestOnExit).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'test-1' }),
         expect.objectContaining({ section_results: scored, expected_version: 7 }),
+        false
+      );
+    });
+
+    it('saves the last marks before a sign-out, and says when it could not', async () => {
+      currentMockTest = live;
+      const { rerender } = renderWithRouter(<ActiveSkillTestPage />);
+      currentMockTest = { ...live, section_results: scored };
+      rerender(<ActiveSkillTestPage />);
+
+      mockSaveTestOnExit.mockRejectedValueOnce(new Error('refused'));
+      await expect(saveBeforeSignOut()).resolves.toBe(false);
+      await expect(saveBeforeSignOut()).resolves.toBe(true);
+
+      expect(mockSaveTestOnExit).toHaveBeenCalledTimes(2);
+      expect(mockSaveTestOnExit).toHaveBeenLastCalledWith(
+        expect.objectContaining({ id: 'test-1' }),
+        expect.objectContaining({ section_results: scored }),
         false
       );
     });
