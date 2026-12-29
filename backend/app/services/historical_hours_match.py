@@ -37,6 +37,9 @@ class SignUp:
     user_id: str
     start: datetime
     end: datetime
+    #: False when the roster gave only a date and the span is filler, which
+    #: must not be weighed against real times. Such a seat can still be pinned.
+    timed: bool = True
 
 
 @dataclass(frozen=True)
@@ -49,6 +52,18 @@ class HoursEntry:
     start: datetime
     end: datetime
     day: Optional[date] = None
+    #: See ``unplaced_time``.
+    unplaced: timedelta = timedelta(0)
+
+
+def unplaced_time(start: datetime, end: datetime, minutes: Optional[int]) -> timedelta:
+    """How much of a span its hours leave unworked. Hours entered at close-out
+    are given the whole shift's times, so two hours of a twelve-hour shift
+    could be any two; only what they must share with a sign-up is certain."""
+    if not minutes:
+        return timedelta(0)
+    spare = int((end - start).total_seconds() // 60) - int(minutes)
+    return timedelta(minutes=max(0, spare))
 
 
 @dataclass
@@ -63,7 +78,9 @@ class HoursMatch:
     pinned: Set[str] = field(default_factory=set)
 
 
-def overlap(a_start: datetime, a_end: datetime, b_start: datetime, b_end: datetime):
+def overlap(
+    a_start: datetime, a_end: datetime, b_start: datetime, b_end: datetime
+) -> timedelta:
     """How long two spans share, never negative."""
     return max(timedelta(0), min(a_end, b_end) - max(a_start, b_start))
 
@@ -110,10 +127,13 @@ def match(
 
     candidates: List[Tuple[timedelta, SignUp, HoursEntry]] = []
     for signup in signups:
-        if signup.key in matched:
+        if signup.key in matched or not signup.timed:
             continue
         for entry in by_user.get(signup.user_id, ()):
-            shared = overlap(signup.start, signup.end, entry.start, entry.end)
+            shared = (
+                overlap(signup.start, signup.end, entry.start, entry.end)
+                - entry.unplaced
+            )
             if shared >= MIN_OVERLAP:
                 candidates.append((shared, signup, entry))
     candidates.sort(

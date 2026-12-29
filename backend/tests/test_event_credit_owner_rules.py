@@ -182,6 +182,42 @@ class TestAdminHoursNoLongerEarned:
         assert description == "Event attendance: Officers' meeting"
         assert minutes == 60
 
+    @pytest.mark.parametrize("withdrawn", [True, False])
+    async def test_a_rejection_stands_only_for_the_hours_it_was_about(
+        self, db_session, credited, withdrawn
+    ):
+        """Hours earned again after a rejection of withdrawn ones are asked
+        about; hours the rejection was about are not asked about twice."""
+        await self._approve(db_session, credited)
+        if withdrawn:
+            await self._refinalize(db_session, credited, minutes=0)
+        await db_session.execute(
+            update(AdminHoursEntry)
+            .where(AdminHoursEntry.user_id == credited.member)
+            .values(
+                status=AdminHoursEntryStatus.REJECTED,
+                approved_by=credited.officer,
+                rejection_reason="Not there.",
+            )
+            .execution_options(synchronize_session=False)
+        )
+        db_session.expire_all()
+
+        await self._refinalize(db_session, credited, minutes=60)
+
+        ((status, by, _, minutes),) = await _entries(db_session, credited.member)
+        reason = await db_session.scalar(
+            select(AdminHoursEntry.rejection_reason).where(
+                AdminHoursEntry.user_id == credited.member
+            )
+        )
+        assert minutes == 60
+        assert (status, by, reason) == (
+            (AdminHoursEntryStatus.PENDING, None, None)
+            if withdrawn
+            else (AdminHoursEntryStatus.REJECTED, credited.officer, "Not there.")
+        )
+
 
 class TestCreditRunsFromTheActualStart:
     """A meeting scheduled for four hours, with its real start recorded."""

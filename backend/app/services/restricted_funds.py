@@ -37,7 +37,7 @@ estimate.
 
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Iterable, Optional
+from typing import Any, Iterable, Optional
 
 from sqlalchemy import and_, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -272,6 +272,27 @@ async def fund_balances(
         fund.committed = sum((t.get(fund_id, ZERO) for t in committed), ZERO)
         fund.awaiting_approval = sum((t.get(fund_id, ZERO) for t in awaiting), ZERO)
     return funds
+
+
+# Whoever holds one of these may read what a fund has left: the fundraising
+# and finance figures they already see (owner decision of 2026-12-28). A
+# member who only raises requests is told a charge is more than its fund has
+# left, never the balance or by how much: the shortfall is the balance read
+# backwards. The same set reads a grant's figures (GRANT_FIGURE_PERMISSIONS).
+FUND_FIGURE_PERMISSIONS = (
+    "fundraising.view",
+    "finance.view",
+    "finance.approve",
+    "finance.manage",
+)
+
+
+def viewer_sees_fund_figures(viewer: Any) -> bool:
+    # Imported here: the dependencies module imports services that import this
+    # one, so a top-level import would be circular.
+    from app.api.dependencies import user_has_permission
+
+    return any(user_has_permission(viewer, p) for p in FUND_FIGURE_PERMISSIONS)
 
 
 async def shortfalls(

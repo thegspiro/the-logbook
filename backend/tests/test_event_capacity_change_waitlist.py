@@ -18,6 +18,9 @@ from app.models.event import RSVPStatus
 from app.schemas.event import EventUpdate
 from app.services import event_service
 from app.services.event_service import EventService
+from tests.signup_lock_support import without_signup_lock
+
+_no_signup_lock = without_signup_lock("event_service")
 
 pytestmark = pytest.mark.unit
 

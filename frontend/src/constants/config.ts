@@ -87,6 +87,9 @@ export const MEMBER_SEARCH_DEBOUNCE_MS = 300;
 /** Long enough that typing an amount is one shortfall check, not one per digit. */
 export const GRANT_SHORTFALL_DEBOUNCE_MS = 400;
 
+/** The same, for the check that tells a requester a restricted fund is short. */
+export const FUND_SHORTFALL_DEBOUNCE_MS = 400;
+
 /** Mirrors MAX_BULK_ELIGIBILITY_SHIFTS in the scheduling endpoints; a longer
  *  list is refused outright, not truncated. */
 export const MAX_BULK_ELIGIBILITY_SHIFTS = 50;
