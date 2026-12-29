@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
+import { mockPastMeetings } from '../../lib/pastMeetings';
 import {
   SCALE,
   ZONE,
@@ -1330,6 +1331,7 @@ test('capture 12-elections-05-proxy-monitor', async ({ page }) => {
   // 7:25 PM on meeting night. Timers still run.
   await page.clock.setFixedTime(NOW);
   await mockElections(page);
+  await mockPastMeetings(page, { pending: [], members: [], confirmed: [] });
 
   // Off camera: draw the logo on the app origin and plant the session.
   await page.goto('/privacy');

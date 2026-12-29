@@ -102,6 +102,7 @@ from app.models.directory_account import DirectoryAccountProvision
 from app.models.election import Election
 from app.models.event import EventRSVP
 from app.models.forms import FormSubmission
+from app.models.historical_import import ImportedSignupReview
 from app.models.inventory import MemberSizePreferences
 from app.models.medical_screening import ScreeningRecord
 from app.models.meeting import MeetingAttendee
@@ -153,6 +154,7 @@ from app.services.pending_file_deletions import (
     enqueue as enqueue_pending_file_deletions,
 )
 from app.services.upload_relocation import areas_for
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.sql_results import rows_affected
 
 _DEPARTED_STATUSES = {
@@ -181,7 +183,11 @@ class MemberAnonymizationService:
         Locked and refreshed: the departed-status check runs on this read, and
         unlocked it could pass on a member reinstated a moment earlier, then
         erase a current member for good. The status paths lock the same row.
+
+        Sign-up matching comes first: it reads the member after the hours and
+        sign-ups the erasure goes on to scrub.
         """
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         result = await self.db.execute(
             select(User)
             .where(
@@ -420,6 +426,18 @@ class MemberAnonymizationService:
             self.db, user, queued=evidence_queued
         )
         counts["knowledge_test_evidence_files_queued"] = len(evidence_queued)
+
+        # What an officer wrote when settling an imported sign-up ("was in
+        # hospital"). The answer stays with the seat it settled.
+        result = await self.db.execute(
+            update(ImportedSignupReview)
+            .where(
+                ImportedSignupReview.user_id == user.id,
+                ImportedSignupReview.organization_id == user.organization_id,
+            )
+            .values(note=None)
+        )
+        counts["imported_signup_notes_scrubbed"] = rows_affected(result) or 0
 
         # --- RSVP quasi-health fields ----------------------------------
         result = await self.db.execute(

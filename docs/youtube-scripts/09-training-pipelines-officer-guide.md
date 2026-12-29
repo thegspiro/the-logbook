@@ -444,10 +444,10 @@ enrollment with the Reopen action.]**
 > anybody opens it, and in a daily sweep for the ones nobody opens. The member's
 > told, you're told, and you can finally filter for them."
 
-**[SCREEN: Clicking Reopen; the dialog with an optional new deadline.]**
+**[SCREEN: Clicking Reopen; the dialog with its **New deadline**.]**
 
-> "Expired isn't a dead end. **Reopen** puts them back to active, and you can set
-> a new deadline while you're there — the ordinary case of granting an extension.
+> "Expired isn't a dead end. **Reopen** puts them back to active with a new
+> deadline of today or later — the ordinary case of granting an extension.
 > Nothing they finished is lost, and their progress is recalculated on the way
 > back in, so a recruit who quietly finished the work while expired comes back
 > marked **complete** instead of waiting for you to notice."

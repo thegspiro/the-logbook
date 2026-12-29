@@ -25,6 +25,9 @@ import pytest
 from app.models.training import ApprovalStatus
 from app.schemas.training_session import AttendeeApprovalData
 from app.services.training_session_service import TrainingSessionService
+from tests.signup_lock_support import without_signup_lock
+
+_no_signup_lock = without_signup_lock("training_session_service")
 
 pytestmark = pytest.mark.unit
 

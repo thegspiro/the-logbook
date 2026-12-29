@@ -5808,7 +5808,7 @@ member are cleared automatically.
 
 **Status (Configuration):** Push is **off by default**. Set `PUSH_ENABLED=true` plus `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`, and install `pywebpush` — it is imported behind a guard so deployments that do not want push need not install it. Unconfigured, the service reports itself so and the UI hides the toggle.
 
-**Edge Case:** On iOS the push API exists only once the PWA is installed to the home screen (16.4+), so Safari browsing correctly shows no toggle. Subscriptions are per device, and rows are pruned only when the push service answers 404/410 — the sole signal that an app was uninstalled or its site data cleared.
+**Edge Case:** On iOS the push API exists only once the PWA is installed to the home screen (16.4+), so Safari browsing shows a note to install the app in place of the toggle _(2026-12-28)_; before 16.4 it shows nothing. Subscriptions are per device, and rows are pruned only when the push service answers 404/410 — the sole signal that an app was uninstalled or its site data cleared.
 
 ### Problem: Push is configured, subscriptions succeed, and nothing is ever delivered
 

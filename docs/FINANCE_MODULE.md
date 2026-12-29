@@ -1085,9 +1085,9 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   the active members holding the line's owner position who can open the cover
   queue (`finance.request` or `finance.approve`), never the requester
   (`finance_cover_requested`, kind `FINANCE_DUTIES`, email only, sent after the
-  commit and skipped if the cover was decided by then): the request's title,
-  amount and requester and the line's name, with a link to **Approvals**, never
-  the split (owner decision of 2026-12-21). A holder of the
+  commit and skipped if the cover was decided by then): the request's title
+  and requester and the line's name, with a link to **Approvals**, never an
+  amount (owner decisions of 2026-12-21 and 2026-12-28). A holder of the
   line's owner position (resolved at the moment they act, so an owner change
   while pending is honoured) approves or denies it from **Approvals**, never the
   requester, even one who has since come to hold that position. A user who may
@@ -1114,11 +1114,22 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   `GET /finance/approvals/unrouted`, and `ManualApprovalPanel` shows _"This
   request is waiting for the owner of (line) to approve covering what its
   grant line cannot pay. It can be approved once they have."_ with Deny only. Each
-  pending cover shows the request's title, number, requester and its own
-  amount (never the split, which would tell the owner what the grant has
-  left), and the owner counts as one of the document's approvers
-  (`reviews_entity`), so they can open its detail page with the grant figures
-  still withheld.
+  pending cover shows the request's title, number and requester, and the owner
+  counts as one of the document's approvers (`reviews_entity`), so they can
+  open its detail page.
+- **The cover owner sees no amount** _(owner decision, 2026-12-28)_. Once the
+  split is fixed, the cover line's own transactions and committed total show
+  the cover share, and the request's amount less that share is what the grant
+  line had left. So a reader who sees the request only as its cover line's
+  owner (`FinanceService.reads_only_as_cover_owner`: not its requester, not
+  one of its chain approvers, and holding none of `fundraising.view`,
+  `finance.view`, `finance.approve`, `finance.manage`) gets no amount
+  anywhere: the pending list's `entityAmount` is null, the email carries none,
+  and the detail response sets every amount and the receipt fields to null
+  with `amountsWithheld: true`, which the page explains in a note. The receipt
+  download is a 404 to them, since a receipt shows what was paid. An owner
+  whom a chain step also names, or who holds a grant-figure permission, needs
+  or already has the figures and keeps them.
 - **On the detail page.** Purchase and check request details carry
   `coverBudgetName` and `coverApproval` (status, and the reason on a denial),
   which are not figures and are not redacted, so the requester sees what the
@@ -1494,12 +1505,32 @@ as locking reads (Pitfall #27). An expense report's lines are summed per fund.
 
 - Detail responses carry `fundName` (per line on an expense report) and, until
   approval, `fundShortfall`: how far the payment would take its funds past what
-  they have left, excluding its own charge. `GET /finance/approvals/pending`
-  and `/approvals/unrouted` carry `fundShortfall` per row; the pending list
-  projects whether a row charges a fund in its one query, so payments charging
-  none cost nothing extra.
+  they have left, excluding its own charge, and `fundOverspent`, whether it
+  would at all. `GET /finance/approvals/pending` and `/approvals/unrouted`
+  (`finance.approve`) carry `fundShortfall` per row; the pending list projects
+  whether a row charges a fund in its one query, so payments charging none cost
+  nothing extra.
 - `GET /finance/funds` (`finance.request` and up) — the active restricted funds
   with `available`, for the request forms' picker.
+- **A fund's figures are for its readers** _(owner decision, 2026-12-28)_.
+  `available` and `fundShortfall` are sent only to a holder of
+  `fundraising.view`, `finance.view`, `finance.approve` or `finance.manage`
+  (`viewer_sees_fund_figures`, the same set that reads a grant's figures); for
+  anyone else both are null, since the shortfall is the balance read
+  backwards. Such a requester sees the picker as fund names alone, and the
+  detail page's notice reads _"This is more than its restricted fund has
+  left."_ with no amount (`fundOverspent`). The form's warning asks
+  `POST /finance/funds/{campaign_id}/shortfall-check` (`finance.request` or
+  `finance.manage`; an active restricted fund of the caller's department, else 404) and gets `{"short": bool}`, worded _"This is more than the fund has
+  left."_ and then the department rule's consequence. As for a grant line, a
+  member without the figures gets 10 checks per fund in any 24 hours
+  (`check_rate_limit`, scope `fund_shortfall_check`, keyed on the fund's stored
+  id), then 429 _"Too many checks on this fund today. Save the request and
+  Finance will review the amount."_, shown in one muted line; every answered
+  check writes `finance.fund_shortfall_checked` (fund id, amount, result).
+  Under `off` the form does not ask. The 409 that refuses an approval or a
+  payment under `block` still names the amount: it goes to whoever is deciding
+  the payment, not to the requester.
 - `GET /finance/reports/fund-balances?format` (`finance.view`) —
   **Finance › Reports › Restricted funds**: every restricted fund, closed ones
   included, with the five figures and totals. CSV via `SafeCsvWriter`.

@@ -116,10 +116,16 @@ its photo. The screens share one **Save changes**: edits are kept while moving
 between them, and a bar at the bottom names the screens with unsaved changes.
 A photo is saved as it is added.
 
+**See your changes as you make them.** Beside the boxes is the page as visitors
+will see it, with the changes you have not saved. It catches up when you stop
+typing. **Phone** and **Computer** switch between the two widths. On a phone,
+select **See the page with your changes**. The public sees none of it until you
+save.
+
 | Where                     | Setting                                                                                                                                   |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | **Overview**              | **Publish the website**: the master switch. Off, every page answers "Not found"                                                           |
-| **Overview**              | A switch and an **Edit** button for each page                                                                                             |
+| **Overview**              | A picture of each page as visitors will see it, with its switch and an **Edit** button                                                    |
 | **Overview**              | **Website address** (optional): the public address, used for canonical links and the sitemap                                              |
 | **Look**                  | **Classic**, **Modern**, **Heritage** or **Fire station**. Fire station also asks for **Your apparatus colors** and a **Name on the cab** |
 | **Pages**, **Home**       | **Tagline**, **Welcome text** and a photo                                                                                                 |
@@ -142,7 +148,7 @@ audited (which fields changed, not the text).
 - **Text is plain.** A blank line starts a new paragraph.
 - **One department only.** On an installation holding more than one
   department, the website is not served and the page says so.
-- **Preview website** at the top of the editor opens the website in its own tab,
+- **Preview website** at the top of the editor opens the whole website in its own tab,
   published or not, as it was last saved. On the screen of a page that is on
   the website it is **Preview this page**, and opens that page. A band across the top says it is a
   preview. A draft or scheduled news post has its own **Preview** button on

@@ -14,9 +14,17 @@ from uuid import uuid4
 import pytest
 
 from app.models.training import TrainingRecord
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.training_submission_service import TrainingSubmissionService
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.fixture(autouse=True)
+def _no_imported_signups(monkeypatch):
+    """What approval does to imported sign-ups is covered against a real
+    database in test_imported_signups.py."""
+    monkeypatch.setattr(ImportedSignupService, "recheck_records", AsyncMock())
 
 
 def _submission(credit_hours):

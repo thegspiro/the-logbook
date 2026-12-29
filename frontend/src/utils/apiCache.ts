@@ -39,6 +39,7 @@ const UNCACHEABLE_PREFIXES = [
   '/medical-screening/', // member medical screening records & compliance (PHI)
   '/finance/screening-', // screening invoices and visits: which named member had a screening and when (health-adjacent PII); a stale list would also show a visit as unbilled after it was matched
   '/message-history', // sent-message log: recipient emails, subjects (PII)
+  '/signup-reviews', // named members' missed shifts and events, with officers' notes; a stale list would also offer settled ones
   '/roles/my/', // current user's permissions (security-sensitive)
   '/notifications/my', // user-specific notification state (list too, not just sub-paths)
   '/notifications/logs', // delivery logs: recipient identities (PII)
@@ -366,7 +367,16 @@ const RELATED_PREFIXES: Readonly<Record<string, readonly string[]>> = {
   // its calendar event.
   '/event-requests': ['/events'],
   // A log entry credits or removes Admin Hours.
-  '/crr': ['/admin-hours'],
+  '/crr': ['/admin-hours', '/events'],
+  // Settling an imported sign-up checks the member in at the event or records
+  // their time on the shift, and reopening it takes that back.
+  '/signup-reviews': ['/events', '/scheduling'],
+  // Recorded time can answer an imported event sign-up, which checks the member
+  // in, and withdrawing it checks them out: approvals here, `/crr` above.
+  '/admin-hours': ['/events'],
+  '/training': ['/events'],
+  // An imported history writes all four, and so does its undo.
+  '/integrations': ['/events', '/scheduling', '/admin-hours', '/training'],
   // Claiming or leaving a seat marks the member going or not on the event, and
   // scheduling nights creates events, so the event page and the calendar
   // answered from cache for 90 seconds afterwards.

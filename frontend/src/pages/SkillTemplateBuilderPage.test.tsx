@@ -764,6 +764,17 @@ describe('SkillTemplateBuilderPage', () => {
   // A failed load used to draw the empty form under the error banner, and
   // Save Draft would then have written that blank form over the template.
   describe('a template that fails to load', () => {
+    it('never draws the empty form before the template has loaded', () => {
+      mockLoadTemplate.mockReset();
+      mockLoadTemplate.mockReturnValue(new Promise(() => {}));
+      mockRouteId = 'tpl-1';
+
+      renderWithRouter(<SkillTemplateBuilderPage />);
+
+      expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Save Draft' })).not.toBeInTheDocument();
+    });
+
     it('offers a retry instead of the form', async () => {
       mockRouteId = 'tpl-1';
       currentMockTemplate = null;

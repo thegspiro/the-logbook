@@ -19,6 +19,9 @@ import pytest
 
 from app.models.event import EventType
 from app.services.event_service import EventService
+from tests.signup_lock_support import without_signup_lock
+
+_no_signup_lock = without_signup_lock("event_service")
 
 
 @pytest.fixture(autouse=True)

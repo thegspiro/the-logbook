@@ -49,7 +49,7 @@
     },
     {
       "id": "reopen",
-      "say": "Expired isn't a dead end. Open the member, give them a new deadline if you're granting an extension, and reopen the enrollment."
+      "say": "Expired isn't a dead end. Open the member, give them a new deadline of today or later, and reopen the enrollment."
     },
     {
       "id": "kept",

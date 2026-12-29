@@ -286,7 +286,10 @@ from app.models.historical_import import (
     HistoricalStaffingFileKind,
     HistoricalStaffingRow,
     ImportedRecordKind,
+    ImportedSignupReview,
     ImportedSourceRecord,
+    SignupReviewKind,
+    SignupReviewStatus,
 )
 from app.models.history import (
     ApparatusDisposition,
@@ -998,7 +1001,10 @@ __all__ = [
     "HistoricalStaffingFileKind",
     "HistoricalStaffingRow",
     "ImportedRecordKind",
+    "ImportedSignupReview",
     "ImportedSourceRecord",
+    "SignupReviewKind",
+    "SignupReviewStatus",
     "ShiftHistoryImport",
     "ShiftHistoryImportMapping",
     "ShiftHistoryImportMappingKind",

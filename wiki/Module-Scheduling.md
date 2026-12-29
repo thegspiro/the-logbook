@@ -1402,6 +1402,10 @@ per shift) at `/scheduling/admin/history-import`; the full walkthrough is the
 
 - Uploads are drafts (`shift_history_imports`, `shift_history_import_rows`),
   reviewed at `/scheduling/admin/history-import/{importId}`.
+- **Imported Sign-ups** (`/scheduling/admin/signup-reviews`), beside it in the
+  hub, lists past shift sign-ups from a
+  [Historical Data Import](Integration-Historical-Data-Import#sign-ups-with-no-recorded-time)
+  that no recorded time backs _(2026-12-28)_.
 - Times are read in the department's IANA zone, the only one accepted
   (owner decision, 2026-12-20): an upload or settings change naming another is
   refused with a 400. A draft uploaded before the department's zone was changed

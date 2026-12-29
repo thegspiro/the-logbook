@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../services/apiClient';
+import { pushNeedsHomeScreenInstall } from './usePWAInstall';
 
 interface PushConfig {
   enabled: boolean;
@@ -9,6 +10,9 @@ interface PushConfig {
 export interface UsePushNotifications {
   /** The browser can do push AND the server is configured to send it. */
   supported: boolean;
+  /** The server sends push, but this iPhone or iPad browser can only receive it
+   *  once the app is on the Home Screen. Callers should say so. */
+  needsInstall: boolean;
   /** This device already has a live subscription. */
   subscribed: boolean;
   /** Notification.permission, or 'default' before any prompt. */
@@ -64,7 +68,7 @@ function browserSupportsPush(): boolean {
  * Push is only offered when the browser supports it *and* the server has VAPID
  * keys configured — otherwise the control is hidden rather than shown and
  * failing on tap. On iOS the whole API exists only once the PWA has been added
- * to the home screen, so an iPhone user in Safari correctly sees nothing here.
+ * to the home screen, which `needsInstall` reports so the member can be told.
  */
 export function usePushNotifications(enabled = true): UsePushNotifications {
   const [config, setConfig] = useState<PushConfig | null>(null);
@@ -76,7 +80,8 @@ export function usePushNotifications(enabled = true): UsePushNotifications {
   );
 
   useEffect(() => {
-    if (!enabled || !browserSupportsPush()) return;
+    const canPush = browserSupportsPush();
+    if (!enabled || (!canPush && !pushNeedsHomeScreenInstall())) return;
     let cancelled = false;
 
     void (async () => {
@@ -92,6 +97,7 @@ export function usePushNotifications(enabled = true): UsePushNotifications {
         if (!cancelled) setConfig({ enabled: false, publicKey: null });
         return;
       }
+      if (!canPush) return;
 
       try {
         const reg = await serviceWorkerReady();
@@ -172,6 +178,7 @@ export function usePushNotifications(enabled = true): UsePushNotifications {
 
   return {
     supported: enabled && browserSupportsPush() && config?.enabled === true,
+    needsInstall: enabled && !browserSupportsPush() && config?.enabled === true && pushNeedsHomeScreenInstall(),
     subscribed,
     permission,
     busy,

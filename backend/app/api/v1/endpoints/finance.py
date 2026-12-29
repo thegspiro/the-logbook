@@ -257,6 +257,7 @@ from app.services.restricted_funds import (
     fund_balances,
     fund_names,
     shortfalls,
+    viewer_sees_fund_figures,
 )
 from app.services.screening_cost_forecast import (
     chosen_category,
@@ -3043,22 +3044,102 @@ async def list_restricted_funds(
 
     **Requires permission: finance.request, finance.view, finance.approve or
     finance.manage**
+
+    What a fund has left is sent only to a holder of fundraising.view,
+    finance.view, finance.approve or finance.manage; for anyone else it is
+    null, and the form asks ``/funds/{campaign_id}/shortfall-check``.
     """
     org_id = str(current_user.organization_id)
     balances = await fund_balances(db, org_id)
+    figures = viewer_sees_fund_figures(current_user)
     return sorted(
         (
             FundOptionResponse(
                 campaign_id=f.campaign_id,
                 name=f.name,
                 purpose=f.purpose,
-                available=f.available,
+                available=f.available if figures else None,
             )
             for f in balances.values()
             if f.active
         ),
         key=lambda f: f.name.lower(),
     )
+
+
+@router.post(
+    "/funds/{campaign_id}/shortfall-check",
+    response_model=ShortfallCheckResponse,
+)
+async def check_fund_shortfall(
+    campaign_id: str,
+    data: ShortfallCheckRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.manage")
+    ),
+):
+    """Whether an amount is more than a restricted fund has left, so a request
+    form can warn before it is saved.
+
+    **Requires permission: finance.request or finance.manage**
+
+    Answers with a flag and no figures. Only an active restricted fund of the
+    caller's department is found. A member without a fund-figure permission
+    gets ten checks per fund in any 24 hours, then 429; every check is
+    audit-logged.
+    """
+    org_id = str(current_user.organization_id)
+    fund = next(iter((await fund_balances(db, org_id, [campaign_id])).values()), None)
+    if fund is None or not fund.active:
+        raise HTTPException(status_code=404, detail="Fund not found")
+    # SEC: keyed on the stored id, never the path's spelling of it; MySQL
+    # matches ids case-insensitively, so a variant spelling would otherwise
+    # bring a fresh allowance with it.
+    campaign_id = str(fund.campaign_id)
+    # SEC (owner decision of 2026-12-28, as for a grant line on 2026-12-21):
+    # asking amount after amount narrows down the fund's balance, so a member
+    # who may not read it gets ten checks a fund a day. The limit is taken only
+    # once the fund is found in the caller's department, so guessing ids
+    # spends no allowance.
+    if not viewer_sees_fund_figures(current_user):
+        try:
+            await check_rate_limit(
+                request,
+                max_requests=_SHORTFALL_CHECKS_PER_DAY,
+                window_seconds=86400,
+                lockout_seconds=0,
+                scope="fund_shortfall_check",
+                account=f"{org_id}:{current_user.id}:{campaign_id}",
+                across_addresses=True,
+            )
+        except HTTPException as exc:
+            if exc.status_code != 429:
+                raise
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    "Too many checks on this fund today. Save the request and "
+                    "Finance will review the amount."
+                ),
+                headers=exc.headers,
+            )
+    short = data.amount > fund.available
+    await log_audit_event(
+        db=db,
+        event_type="finance.fund_shortfall_checked",
+        event_category="finance",
+        severity="info",
+        event_data={
+            "fund_campaign_id": campaign_id,
+            "amount": f"{data.amount:.2f}",
+            "short": short,
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    return ShortfallCheckResponse(short=short)
 
 
 @router.get("/grant-lines", response_model=list[GrantChargeOptionResponse])
@@ -4086,9 +4167,11 @@ async def get_pending_cover_approvals(
     A cover approval asks the owner of a department budget line to let it
     cover what a grant line cannot pay for a request. The list holds those
     whose line resolves to a position the caller holds, and every pending one
-    for an approvals administrator, except those for the caller's own requests. Each says what it asks to fund: the
-    request's title, number, requester and amount, never the grant/cover
-    split.
+    for an approvals administrator, except those for the caller's own
+    requests. Each says what it asks to fund: the request's title, number and
+    requester, and its amount only to a caller with a grant-figure permission
+    (the amount less the cover share the owner's line later shows is what the
+    grant had left). Never the grant/cover split.
 
     **Authentication required**
     **Requires permission: finance.request or finance.approve**
@@ -4102,6 +4185,9 @@ async def get_pending_cover_approvals(
         row = CoverApprovalResponse.model_validate(approval)
         for field, value in subjects.get(str(approval.id), {}).items():
             setattr(row, field, value)
+        # SEC (owner decision of 2026-12-28): see reads_only_as_cover_owner.
+        if not viewer_sees_grant_figures(current_user):
+            row.entity_amount = None
         rows.append(row)
     return rows
 
@@ -4689,6 +4775,12 @@ async def _with_approval_steps(
             exclude=(kind, str(payload.id)),
         )
         payload.fund_shortfall = sum(over.values(), Decimal("0")) if over else None
+        payload.fund_overspent = bool(over)
+        # SEC (owner decision of 2026-12-28): the shortfall is the fund's
+        # balance read backwards, so only a viewer of the fund's figures gets
+        # the amount; anyone else is told only that it is over.
+        if not viewer_sees_fund_figures(viewer):
+            payload.fund_shortfall = None
     # Undecided, the approver's question; approved, the treasurer's before
     # paying it. The service decides which statuses ask (pitfall #29).
     payload.grant_warnings = await service.grant_warnings(
@@ -4747,6 +4839,36 @@ async def _readable_check_request(
     return cr
 
 
+# Every figure a purchase or check request response carries. Withheld whole
+# from a reader who sees the document only as its cover line's owner.
+_DOCUMENT_AMOUNT_FIELDS = (
+    "estimated_amount",
+    "actual_amount",
+    "reapproval_from_amount",
+    "paid_difference",
+    "amount",
+    "fund_shortfall",
+    "grant_portion",
+    "cover_portion",
+)
+
+
+def _withhold_document_amounts(payload):
+    """``payload`` with no dollar figure on it, for a cover-only reader
+    (``FinanceService.reads_only_as_cover_owner``). The receipt goes too: it
+    shows what was paid. A field added to these responses that carries money
+    belongs in ``_DOCUMENT_AMOUNT_FIELDS``."""
+    for field in _DOCUMENT_AMOUNT_FIELDS + (
+        "receipt_url",
+        "receipt_document_id",
+        "receipt_file_url",
+    ):
+        if field in type(payload).model_fields:
+            setattr(payload, field, None)
+    payload.amounts_withheld = True
+    return payload
+
+
 @router.get("/purchase-requests/{pr_id}", response_model=PurchaseRequestResponse)
 async def get_purchase_request(
     pr_id: str,
@@ -4768,7 +4890,9 @@ async def get_purchase_request(
     can read what they are asked to fund. ``finance.approve`` opens the route
     to an approver who raises no requests (an approvals administrator sent
     here from a cover approval); which request they may read is still
-    ``reviews_entity``'s answer.
+    ``reviews_entity``'s answer. A reader who sees it only as the cover
+    line's owner, without a grant-figure permission, gets no amounts and no
+    receipt (``amountsWithheld``).
     """
     service = FinanceService(db)
     org_id = str(current_user.organization_id)
@@ -4783,9 +4907,14 @@ async def get_purchase_request(
         str(current_user.organization_id),
         current_user,
     )
-    return await _with_reimbursement_links(
+    payload = await _with_reimbursement_links(
         service, payload, KIND_PURCHASE, pr, str(current_user.organization_id)
     )
+    if await service.reads_only_as_cover_owner(
+        current_user, ApprovalEntityType.PURCHASE_REQUEST, pr, org_id
+    ):
+        _withhold_document_amounts(payload)
+    return payload
 
 
 @router.put("/purchase-requests/{pr_id}", response_model=PurchaseRequestResponse)
@@ -5713,7 +5842,9 @@ async def get_check_request(
     can read what they are asked to fund. ``finance.approve`` opens the route
     to an approver who raises no requests (an approvals administrator sent
     here from a cover approval); which request they may read is still
-    ``reviews_entity``'s answer.
+    ``reviews_entity``'s answer. A reader who sees it only as the cover
+    line's owner, without a grant-figure permission, gets no amounts and no
+    receipt (``amountsWithheld``).
     """
     service = FinanceService(db)
     org_id = str(current_user.organization_id)
@@ -5728,9 +5859,14 @@ async def get_check_request(
         str(current_user.organization_id),
         current_user,
     )
-    return await _with_reimbursement_links(
+    payload = await _with_reimbursement_links(
         service, payload, KIND_CHECK, cr, str(current_user.organization_id)
     )
+    if await service.reads_only_as_cover_owner(
+        current_user, ApprovalEntityType.CHECK_REQUEST, cr, org_id
+    ):
+        _withhold_document_amounts(payload)
+    return payload
 
 
 @router.put("/check-requests/{cr_id}", response_model=CheckRequestResponse)
@@ -7202,13 +7338,19 @@ async def download_purchase_request_receipt(
 
     **Requires permission: finance.request, finance.view, finance.manage or finance.approve**
 
-    Readable by whoever may read the request itself.
+    Readable by whoever may read the request itself, except a reader who
+    sees it only as its cover line's owner: a receipt shows what was paid.
     """
     org_id = str(current_user.organization_id)
-    pr = await _readable_purchase_request(
-        FinanceService(db), current_user, pr_id, org_id
-    )
-    if not pr or not pr.receipt_document_id:
+    service = FinanceService(db)
+    pr = await _readable_purchase_request(service, current_user, pr_id, org_id)
+    if (
+        not pr
+        or not pr.receipt_document_id
+        or await service.reads_only_as_cover_owner(
+            current_user, ApprovalEntityType.PURCHASE_REQUEST, pr, org_id
+        )
+    ):
         raise HTTPException(status_code=404, detail="Receipt not found")
     tz = await resolve_scheduling_timezone(db, org_id)
     return await module_documents.serve_document(
@@ -7295,11 +7437,19 @@ async def download_check_request_receipt(
 
     **Requires permission: finance.request, finance.view, finance.manage or finance.approve**
 
-    Readable by whoever may read the request itself.
+    Readable by whoever may read the request itself, except a reader who
+    sees it only as its cover line's owner: a receipt shows what was paid.
     """
     org_id = str(current_user.organization_id)
-    cr = await _readable_check_request(FinanceService(db), current_user, cr_id, org_id)
-    if not cr or not cr.receipt_document_id:
+    service = FinanceService(db)
+    cr = await _readable_check_request(service, current_user, cr_id, org_id)
+    if (
+        not cr
+        or not cr.receipt_document_id
+        or await service.reads_only_as_cover_owner(
+            current_user, ApprovalEntityType.CHECK_REQUEST, cr, org_id
+        )
+    ):
         raise HTTPException(status_code=404, detail="Receipt not found")
     tz = await resolve_scheduling_timezone(db, org_id)
     return await module_documents.serve_document(

@@ -46,6 +46,8 @@ from app.services.external_course_mapping import (
     mapped_course_id,
     notify_new_course_matches,
 )
+from app.services.imported_signup_service import ImportedSignupService
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_timezone import resolve_scheduling_timezone
 from app.utils.ssrf_transport import SSRFSafeAsyncTransport, join_endpoint
 
@@ -654,6 +656,13 @@ class ExternalTrainingSyncService:
         Takes the provider lock only now, after any network fetch, so a slow
         provider never holds it.
         """
+        if provider.provider_type in AUTO_CREDIT_PROVIDERS:
+            # Before the provider row: crediting what is staged asks for
+            # matching, and an officer's import that holds matching needs the
+            # provider row for the record it adds.
+            await lock_organization_scope(
+                self.db, provider.organization_id, SIGNUP_MATCHING
+            )
         await self._lock_provider(provider)
         counts = {"imported": 0, "updated": 0, "skipped": 0}
         failed = 0
@@ -2220,6 +2229,9 @@ class ExternalTrainingSyncService:
                 expiration_date = parsed.date()
 
         # Create training record
+        await lock_organization_scope(
+            self.db, import_record.organization_id, SIGNUP_MATCHING
+        )
         training_record = TrainingRecord(
             user_id=target_user_id,
             organization_id=import_record.organization_id,
@@ -2273,6 +2285,12 @@ class ExternalTrainingSyncService:
         import_record.import_error = None
         import_record.imported_at = datetime.now(timezone.utc)
         import_record.course_hours_credited = course_hours_credited
+
+        # It may answer an imported sign-up still waiting on an officer.
+        await ImportedSignupService(self.db).recheck_records(
+            str(training_record.organization_id),
+            {str(training_record.id): str(training_record.user_id)},
+        )
 
         if target_course_id and training_record.status == TrainingStatus.COMPLETED:
             # The mapped course may certify a qualification, and this is a
@@ -2332,11 +2350,17 @@ class ExternalTrainingSyncService:
             sync_to_date=max(dates) if dates else None,
             initiated_by=user_id,
         )
+        # Before the log, whose insert holds the provider row (_stage_records).
+        await lock_organization_scope(
+            self.db, provider.organization_id, SIGNUP_MATCHING
+        )
         self.db.add(sync_log)
         await self.db.flush()
 
         await self._stage_records(provider, sync_log, records)
-        created, awaiting_member = await self.credit_matched_members(provider, sync_log)
+        created, awaiting_member = await self.credit_matched_members(
+            provider, sync_log, created_by=user_id
+        )
         sync_log.completed_at = datetime.now(timezone.utc)
         return sync_log, created, awaiting_member
 
@@ -2344,13 +2368,15 @@ class ExternalTrainingSyncService:
         self,
         provider: ExternalTrainingProvider,
         sync_log: ExternalTrainingSyncLog,
+        created_by: Optional[str] = None,
     ) -> Tuple[int, int]:
         """Turn this run's matched completions into training records.
 
         Runs after staging, for API sync and upload alike, so a completion is
         credited the moment its member is known however it arrived. Rows with
-        no member wait under Imports. Returns (records created, rows waiting
-        for a member).
+        no member wait under Imports. ``created_by`` is the officer who
+        uploaded the report; a sync has none. Returns (records created, rows
+        waiting for a member).
         """
         await self.db.flush()
         staged = (
@@ -2379,7 +2405,9 @@ class ExternalTrainingSyncService:
             if not import_record.user_id:
                 awaiting_member += 1
                 continue
-            training_record = await self._import_or_mark_failed(import_record)
+            training_record = await self._import_or_mark_failed(
+                import_record, created_by=created_by
+            )
             if training_record is not None:
                 created.append(training_record)
         await self.feed_imported_records_to_pipelines(created)
@@ -2419,6 +2447,9 @@ class ExternalTrainingSyncService:
         ``external_user_id`` narrows the pass to one provider user, which is
         what mapping a member does.
         """
+        # Before the first failure is written on a staged row, which a sync
+        # holding matching may be waiting to update.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         query = (
             select(ExternalTrainingImport)
             .join(User, User.id == ExternalTrainingImport.user_id)
