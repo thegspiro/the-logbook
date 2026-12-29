@@ -5231,6 +5231,11 @@ const routes = ({
       limit: 50,
     }),
   ],
+  // One page of it, drawn with whatever is in the editor's form.
+  [
+    '**/api/v1/public-site/draft-page',
+    () => '<!doctype html><title>Page</title><main style="height: 2000px"><h1>The page</h1></main>',
+  ],
   // Its photos: one place filled, so both kinds of row are drawn.
   [
     '**/api/v1/public-site/photos',

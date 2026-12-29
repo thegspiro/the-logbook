@@ -2105,6 +2105,11 @@ the website's pages down the side (across the top on a phone), each saying
 whether it is on. Before, every section was on one long page, with the photos
 at its end.
 
+**The Overview shows each page as a picture**, drawn the way visitors will see
+it. Under each one is whether it is on, its switch and **Edit**. A page that is
+off has no picture. **No photo yet** marks a page with room for a photo that
+does not have one.
+
 | Where                             | What it controls                                                                                                                                                                                                                                                                                                                          |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Overview**                      | **Publish the website**: the master switch. Until it is on, every page answers "Not found" and names nobody                                                                                                                                                                                                                               |
@@ -2128,6 +2133,13 @@ changes that are not saved. **Save changes** saves them all together, and
 **Discard** puts back what was last saved. A photo is the exception: it is
 saved as soon as you add it. See
 [Photos on the website](#photos-on-the-website-2026-12-26).
+
+**You can see a page change as you edit it.** Beside the boxes is a **Preview**
+of the page with the changes you have made, saved or not. It catches up when
+you stop typing. Select **Phone** or **Computer** to see it at either width. On
+a phone, select **See the page with your changes** instead. The public sees
+none of it until you save. A page that is off is previewed too, so you can
+write it before you switch it on.
 
 Turning **Publish the website** on
 asks **Publish the website?** first; turning it off asks **Take the website
@@ -2206,8 +2218,8 @@ screen of a page that is on the website it reads **Preview this page** and
 opens that page.
 
 - **It shows the settings as they were last saved.** Press **Save changes**
-  first: while there are unsaved changes, the bar at the bottom says "The
-  preview shows what was last saved."
+  first. To see changes you have not saved, use the **Preview** beside the
+  boxes.
 - A band across the top of every previewed page says it is a preview, and
   whether the public can see the website at all: "The website is switched
   off, so the public cannot see any of it." while **Publish the website** is
@@ -2225,7 +2237,7 @@ opens that page.
   validate credentials" when you follow a link. Close it and select
   **Preview website** again.
 
-![The About page being edited, with Preview this page at the top and the bar at the bottom naming About as not saved yet](./images/08-179-public-website-preview-button.png)
+![The About page being edited, with the new text in the preview beside it and the bar at the bottom naming About as not saved yet](./images/08-179-public-website-preview-button.png)
 
 ![The public website home preview with a banner explaining that the switched-off website is not visible to the public](./images/08-180-public-website-preview-band.png)
 
@@ -2517,11 +2529,11 @@ page is off, there is no feed and no link to one.
 
 ![The public News page shows its RSS feed link below the list of posts](./images/08-182-public-website-news-feed-link.png)
 
-![The Public Website Overview shows publishing off and the list of pages, each with an Edit button and a switch](./images/08-131-public-website-settings.png)
+![The Public Website Overview shows publishing off and a picture of each page, with an Edit button and a switch under it](./images/08-131-public-website-settings.png)
 
 ![The Classic public home page shows the emergency notice, tagline and welcome text](./images/08-132-public-website-home.png)
 
-![The Join page's screen shows its text, the selected Membership interest form and its photo](./images/08-133-public-website-events-join-settings.png)
+![The Join page's screen shows its text and the selected Membership interest form beside a preview of the page](./images/08-133-public-website-events-join-settings.png)
 
 ![The public Events page lists a fire safety class and a fundraiser and offers a link to request a program](./images/08-134-public-website-events.png)
 

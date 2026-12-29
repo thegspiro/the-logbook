@@ -46,7 +46,9 @@ bare `404 Not found` that names nobody.
 
 The editor has a screen for each page of the website (`?tab=pages&page=about`),
 one for its **Look** and an **Overview** with the Publish switch, the address
-and a switch for each page. The screens share one form and one **Save
+and a picture of each page with its switch. Beside the boxes on a page's screen
+is that page as it will look with the changes in them, saved or not; see
+[Previewing it](#previewing-it). The screens share one form and one **Save
 changes**; a page's photo is on that page's screen and is saved on its own.
 
 | Setting             | What it does                                                                                                                                     |
@@ -558,6 +560,19 @@ off it serves nothing either way.
 
 ## Previewing it
 
+The editor draws the page being edited beside its boxes, with the changes in
+them, and redraws it when typing pauses. **Phone** and **Computer** choose the
+width it is drawn at. On a narrow screen it opens from **See the page with your
+changes**. The pictures on the Overview are drawn the same way. A page that is
+switched off is still drawn on its own screen, so it can be written before it
+is shown. A page with nothing public to show (Minutes, History) is not.
+
+Nothing in it is saved: the browser sends the form to
+`POST /api/v1/public-site/draft-page`, which answers with that one page as
+HTML, and the editor shows it in a frame that runs no script and takes no
+clicks. Settings a save would refuse are refused there too, and the last
+picture stays with the reason above it.
+
 **Preview website** on the settings screen opens the website in a browser tab
 of its own, whether or not it is published. On the screen of a page that is
 saved as on, the button is **Preview this page** and opens that page. It shows the settings as they
@@ -569,7 +584,7 @@ not public is on no page of it.
 A draft or a scheduled post has a **Preview** button of its own on the News
 posts screen, which shows that one post as its page will look.
 
-Both need `settings.manage`, like the settings themselves. The preview is
+All of these need `settings.manage`, like the settings themselves. A preview is
 served by the members' application (`/api/v1/public-site/preview/…` and
 `/api/v1/public-site/post-preview/<post id>`), to a signed-in member, for that
 member's own department. It never changes what the public address answers.

@@ -35,12 +35,14 @@ against the archive's allowlist.
 
 import hashlib
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone, tzinfo
 from email.utils import format_datetime
+from functools import partial
 from html import escape as html_escape
 from pathlib import Path
-from typing import Any, AsyncIterator, Callable, Optional
+from typing import Annotated, Any, AsyncIterator, Awaitable, Callable, Optional
+from urllib.parse import urlencode
 from uuid import UUID
 from xml.sax.saxutils import escape as xml_escape
 from xml.sax.saxutils import quoteattr
@@ -57,6 +59,7 @@ from app.api.dependencies import require_permission
 from app.api.public.history import _article_pdf, _stored_file
 from app.core.database import get_db
 from app.core.security_middleware import get_client_ip, public_rate_limit
+from app.core.utils import safe_error_detail
 from app.models.event import EventType
 from app.models.history import HistoryArticle, HistoryDocument, HistoryMedia
 from app.models.minute import MinutesPublicCopy
@@ -68,6 +71,7 @@ from app.models.public_site import (
     PublicSiteTheme,
 )
 from app.models.user import Organization, User
+from app.schemas.public_site import PublicSiteApparatus, PublicSiteDraft
 from app.services import branding_service
 from app.services import history_public_links as history_links
 from app.services import public_site_history as history_pages
@@ -108,7 +112,11 @@ from app.services.public_site_service import (
     public_contact,
     theme_of,
 )
-from app.services.public_site_station import color_rule, gauge_drawing
+from app.services.public_site_station import (
+    COLOR_FIELDS,
+    color_rule,
+    gauge_drawing,
+)
 from app.utils.org_timezone import resolve_org_today, scheduling_timezone
 from app.utils.rich_text import FORMAT_HTML, normalize_format, sanitize_html
 
@@ -130,6 +138,7 @@ PREVIEW_PREFIX = "/public-site/preview"
 _PREVIEW_KEY = "public_site_preview"
 #: What every preview address holds, after the members' API's own prefix.
 _PREVIEW_MOUNT = "/public-site/"
+_DRAFT_PREFIX = f"{_PREVIEW_MOUNT}draft-"
 
 # The pages are otherwise kept off the members' address altogether (see the
 # module docstring), and a preview is the one place they are served on it,
@@ -221,6 +230,10 @@ class _Preview:
     organization_id: str
     #: The prefix the preview's links carry, so they stay inside it.
     base: str
+    #: The start of the addresses that draw settings nobody has saved.
+    draft_base: str
+    #: Settings that have not been saved, drawn in place of the stored ones.
+    draft: Optional[PublicSiteSettings] = None
 
 
 @dataclass(frozen=True)
@@ -363,7 +376,9 @@ async def _site(db: AsyncSession) -> Optional[_Site]:
     ).enabled_modules
     if PUBLIC_SITE_MODULE not in enabled:
         return None
-    row = await PublicSiteService(db).settings(str(org.id))
+    row = preview.draft if preview else None
+    if row is None:
+        row = await PublicSiteService(db).settings(str(org.id))
     # The one thing a preview sets aside: the website's own switch, so a
     # department can look before it publishes. Every page's switch still holds.
     if not row.enabled and preview is None:
@@ -621,8 +636,14 @@ def _station_context(site: _Site, base: str) -> Optional[dict[str, Any]]:
     """What the fire station look adds to every page; ``None`` in any other."""
     if theme_of(site.row) != _STATION_THEME:
         return None
+    if site.preview and site.preview.draft:
+        # The website's own address for it draws only the saved colors.
+        colors = {name: getattr(site.row, name) or "" for name in COLOR_FIELDS}
+        stylesheet_href = f"{site.preview.draft_base}look?{urlencode(colors)}"
+    else:
+        stylesheet_href = f"{base}{_STATION_LOOK_PATH}?v={_station_look(site)[1]}"
     return {
-        "stylesheet_href": f"{base}{_STATION_LOOK_PATH}?v={_station_look(site)[1]}",
+        "stylesheet_href": stylesheet_href,
         "lettering": site.row.apparatus_lettering,
         "founded_year": site.org.founded_year,
         "contact": (
@@ -660,7 +681,14 @@ async def _context(
             if row.public_url and current and site.preview is None
             else None
         ),
-        "preview": ({"published": bool(row.enabled)} if site.preview else None),
+        "preview": (
+            {
+                "published": bool(row.enabled),
+                "draft": site.preview.draft is not None,
+            }
+            if site.preview
+            else None
+        ),
         "name": site.org.name,
         "tagline": row.tagline,
         "emergency_notice": row.emergency_notice,
@@ -1735,11 +1763,11 @@ async def font(request: Request) -> Response:
 async def _photo_shown(db: AsyncSession, site: _Site, photo: PublicSitePhoto) -> bool:
     """Whether the website shows this photo now: the page its place is on, or
     the post it belongs to, is one a visitor could open."""
+    if site.preview is not None:
+        # A preview may be of a post, or of a page, that is not on the website
+        # yet, with its photo. The member manages these photos either way.
+        return True
     if photo.post_id is not None:
-        # A member may preview a post that is not on the website yet, with
-        # its photo.
-        if site.preview is not None:
-            return True
         return bool(site.row.show_news) and await PublicSiteNewsService(
             db
         ).is_published(str(site.org.id), str(photo.post_id))
@@ -1910,6 +1938,7 @@ async def _previewing(
     db.info[_PREVIEW_KEY] = _Preview(
         organization_id=str(current_user.organization_id),
         base=f"{members_api}{PREVIEW_PREFIX}",
+        draft_base=f"{members_api}{_DRAFT_PREFIX}",
     )
     try:
         yield
@@ -1957,6 +1986,75 @@ async def post_preview(
             "post": view,
             "preview": {**context["preview"], "post": state},
         },
+    )
+
+
+#: What draws each page a draft can be of. Every one that takes a page number
+#: is given it below: called as a function it gets no default from FastAPI.
+_DRAFT_PAGES: dict[str, Callable[..., Awaitable[Response]]] = {
+    "home": home,
+    "about": about,
+    "history": history,
+    "events": events,
+    "news": partial(news, page_text="1"),
+    "minutes": partial(minutes, page_text="1"),
+    "join": join,
+    "support": support,
+    "contact": contact,
+}
+
+_PAGE_SWITCHES = {page.key: page.switch for page in _PAGES}
+
+
+@preview_router.post(
+    f"{_DRAFT_PREFIX}page",
+    response_class=HTMLResponse,
+    dependencies=[Depends(_rate_limit_site)],
+)
+async def draft_page(
+    payload: PublicSiteDraft, request: Request, db: AsyncSession = Depends(get_db)
+) -> Response:
+    """One page as it would look with these settings, which are not saved.
+
+    The page itself is drawn whether or not its switch is on, so that it can
+    be written before it is shown; its own link is in the menu either way.
+    """
+    preview: _Preview = db.info[_PREVIEW_KEY]
+    values = payload.settings.model_dump(exclude_unset=True)
+    switch = _PAGE_SWITCHES[payload.page]
+    if switch is not None:
+        values[switch] = True
+    try:
+        draft = await PublicSiteService(db).draft(preview.organization_id, values)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    db.info[_PREVIEW_KEY] = replace(preview, draft=draft)
+    return await _DRAFT_PAGES[payload.page](request=request, db=db)
+
+
+# A draft is drawn again after every change to it. Doors that open on a visit
+# would open each time, so in a draft they are simply up.
+_DRAFT_STILL = "*, *::before, *::after { animation: none !important; }\n"
+
+
+@preview_router.get(
+    f"{_DRAFT_PREFIX}look",
+    response_class=Response,
+    dependencies=[Depends(_rate_limit_site)],
+)
+async def draft_look(
+    apparatus: Annotated[PublicSiteApparatus, Query()],
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """The fire station look's stylesheet in colors that are not saved."""
+    preview: _Preview = db.info[_PREVIEW_KEY]
+    # Its fonts are named relative to the website's own address for it.
+    rules = _STATION_RULES.replace('url("', f'url("{preview.base}/assets/')
+    colors = color_rule(PublicSiteSettings(**apparatus.model_dump()))
+    return Response(
+        colors + rules + _DRAFT_STILL,
+        media_type="text/css; charset=utf-8",
+        headers=_NO_STORE,
     )
 
 
