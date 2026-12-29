@@ -170,6 +170,12 @@ Things the page handles for you:
 - **A value too long for a small label** is refused with the reason rather than
   printed unscannable. A 58mm roll holds about 12 Code 128 characters and 80mm
   about 21 — use QR for longer values.
+- **PDF and preview match** _(2026-12-29)_ — the PDF prints the preview's layout:
+  the name on up to two lines, the code, its value, then the asset tag, serial
+  and extra lines. On the shared label pages the PDF also carries the number of
+  copies chosen.
+- **A USB printer** can only be chosen in the browser's print window. A web page
+  cannot print to it directly.
 - **Printer resolution** _(2026-11-03)_ — for a browser print of a Code 128
   label, choose **Auto**, **203**, **300** or **600 dpi** under the barcode
   style so the bars print evenly. It is remembered for that label size on that

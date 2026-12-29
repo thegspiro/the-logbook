@@ -9,9 +9,11 @@ place. Supports Avery sheet layout and thermal/roll-fed label sizes (Dymo,
 Rollo, generic), with auto-rotation for roll-fed printers.
 """
 
+import math
+import re
 from dataclasses import dataclass, field
 from io import BytesIO
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from app.utils.print_geometry import print_at_actual_size
 
@@ -106,7 +108,14 @@ def validate_symbology(symbology: str) -> str:
     return symbology
 
 
-def draw_qr(canvas_obj, value: str, x: float, y: float, size: float) -> None:
+def draw_qr(
+    canvas_obj,
+    value: str,
+    x: float,
+    y: float,
+    size: float,
+    quiet_modules: int = _QR_QUIET_MODULES,
+) -> None:
     """Draw a QR symbol with its lower-left corner at (x, y), *size* square.
 
     QrCodeWidget reports its own natural bounds, so the drawing is scaled to
@@ -116,7 +125,9 @@ def draw_qr(canvas_obj, value: str, x: float, y: float, size: float) -> None:
     from reportlab.graphics.barcode import qr
     from reportlab.graphics.shapes import Drawing
 
-    widget = qr.QrCodeWidget(value, barLevel=QR_ERROR_CORRECTION)
+    widget = qr.QrCodeWidget(
+        value, barLevel=QR_ERROR_CORRECTION, barBorder=quiet_modules
+    )
     bounds = widget.getBounds()
     natural_w = bounds[2] - bounds[0]
     natural_h = bounds[3] - bounds[1]
@@ -207,6 +218,59 @@ def fit_text(text: str, font: str, size: float, width: float) -> str:
     while cut and stringWidth(cut + "...", font, size) > width:
         cut = cut[:-1]
     return cut.rstrip() + "..."
+
+
+def wrap_name(text: str, font: str, size: float, width: float) -> List[str]:
+    """``text`` on at most two lines, the second ended with "..." if cut.
+
+    Breaks where the browser does: at spaces and after hyphens, and inside a
+    word only when the word alone is wider than the label.
+    """
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    text = " ".join(text.split())
+    if stringWidth(text, font, size) <= width:
+        return [text]
+    first = ""
+    for piece in re.findall(r"[^\s-]*-+|[^\s-]+|\s", text):
+        if stringWidth((first + piece).rstrip(), font, size) > width:
+            break
+        first += piece
+    if not first.strip():
+        first = text[:1]
+        while stringWidth(text[: len(first) + 1], font, size) <= width:
+            first = text[: len(first) + 1]
+    rest = text[len(first) :].strip()
+    return [first.strip(), fit_text(rest, font, size, width)]
+
+
+def _fit_label_code128(value: str, style: "LabelStyle", max_width: float) -> float:
+    """Module width in points for *value* on a label.
+
+    A module is a whole number of printer dots, as the browser print draws it
+    (barcodeGeometry.ts), so every bar keeps its exact width on a thermal head.
+    A value too long at the last whole-dot width that a scanner reads falls
+    back to the 5 mil minimum before being refused.
+    """
+    from reportlab.graphics.barcode import code128
+    from reportlab.lib.units import inch
+
+    def width_of(module: float) -> float:
+        bars = code128.Code128(
+            value, barWidth=module, quiet=1, lquiet=10 * module, rquiet=10 * module
+        )
+        return float(bars.width)
+
+    dot = inch / style.dpi
+    fewest = max(1, round(MIN_BAR_WIDTH_INCH * style.dpi))
+    wanted = max(fewest, math.floor(style.module_px / 96 * style.dpi + 0.5))
+    modules = [dots * dot for dots in range(wanted, fewest - 1, -1)]
+    if modules[-1] > MIN_BAR_WIDTH_INCH * inch:
+        modules.append(MIN_BAR_WIDTH_INCH * inch)
+    for module in modules:
+        if width_of(module) <= max_width:
+            return module
+    raise ValueError(f"Barcode value {value!r} is too long for the selected label size")
 
 
 def fit_qr_size(available_height: float, available_width: float) -> float:
@@ -347,6 +411,74 @@ class LabelSpec:
     show_name: bool = True
     record_id: Optional[str] = None
 
+    def identifier_line(self) -> Optional[str]:
+        """ "Asset: AT-7 | S/N: 123", omitting a value the code already shows."""
+        code = sanitize_barcode_value(self.barcode_value)
+        parts = []
+        if self.asset_tag and self.asset_tag != code:
+            parts.append(f"Asset: {self.asset_tag}")
+        if self.serial_number and self.serial_number != code:
+            parts.append(f"S/N: {self.serial_number}")
+        return " | ".join(parts) or None
+
+
+@dataclass(frozen=True)
+class LabelStyle:
+    """Text and bar sizes for one label size.
+
+    These are the on-screen preview's own numbers (LABEL_PRESETS in
+    frontend/src/components/labels/labelPresets.ts, and the inventory page's
+    copy), so the PDF prints what the preview shows. ``tests/
+    test_label_pdf_matches_preview.py`` fails if the two drift apart. ``*_px``
+    values are CSS pixels, 1/96 inch, as the preview states them.
+    """
+
+    name_pt: float
+    subtitle_pt: float
+    bar_height_px: float
+    module_px: float
+    caption_px: float
+    padding_y_in: float
+    padding_x_in: float
+    dpi: int = 203
+
+
+# Dymo LabelWriters and office printers (letter) are 300 dpi, the rest 203:
+# the same assumption the browser print makes (barcodeGeometry.ts).
+LABEL_STYLES: Dict[str, LabelStyle] = {
+    "letter": LabelStyle(8, 6.5, 35, 1.2, 8, 0.05, 0.1, dpi=300),
+    "dymo_30252": LabelStyle(9, 7, 40, 1.5, 10, 0.06, 0.1, dpi=300),
+    "dymo_30256": LabelStyle(11, 8, 50, 1.8, 14, 0.08, 0.12, dpi=300),
+    "dymo_30334": LabelStyle(8, 6.5, 35, 1.1, 9, 0.05, 0.08, dpi=300),
+    "dymo_30336": LabelStyle(7, 6, 30, 1, 8, 0.04, 0.08, dpi=300),
+    "rollo_4x6": LabelStyle(14, 10, 60, 2, 16, 0.12, 0.2),
+    "rollo_2x1": LabelStyle(7, 6, 32, 1, 8, 0.04, 0.08),
+    "zebra_2x1": LabelStyle(7, 6, 32, 1, 8, 0.04, 0.08),
+    "zebra_3x1": LabelStyle(8, 6.5, 34, 1.3, 9, 0.04, 0.1),
+    "zebra_4x2": LabelStyle(11, 8, 48, 1.8, 12, 0.08, 0.12),
+    "zebra_4x6": LabelStyle(14, 10, 60, 2, 16, 0.12, 0.2),
+    "thermal_1x1": LabelStyle(6, 5, 24, 0.8, 6, 0.03, 0.03),
+}
+
+
+def custom_label_style(width_in: float, height_in: float) -> LabelStyle:
+    """The style ``buildCustomPreset`` gives the preview for a typed-in size."""
+
+    def scaled(value: float, low: float, high: float) -> int:
+        # Half rounds up, as JavaScript's Math.round does; Python's round()
+        # would go to the even number and disagree with the preview.
+        return math.floor(max(low, min(high, value)) + 0.5)
+
+    return LabelStyle(
+        name_pt=scaled(height_in * 8, 6, 12),
+        subtitle_pt=scaled(height_in * 6, 5, 10),
+        bar_height_px=scaled(height_in * 36, 20, 70),
+        module_px=1.2,
+        caption_px=scaled(min(width_in, height_in) * 9, 6, 14),
+        padding_y_in=0.05,
+        padding_x_in=0.08,
+    )
+
 
 # Avery 5160: the only sheet format, and the one the print pages lay out.
 SHEET_COLUMNS = 3
@@ -403,7 +535,14 @@ def render_labels(
                 "0.5-11 inches high"
             )
         rotate = auto_rotate if auto_rotate is not None else True
-        return _render_thermal(specs, custom_width, custom_height, rotate, symbology)
+        return _render_thermal(
+            specs,
+            custom_width,
+            custom_height,
+            custom_label_style(custom_width, custom_height),
+            rotate,
+            symbology,
+        )
 
     fmt = LABEL_FORMATS.get(label_format)
     if not fmt:
@@ -415,7 +554,122 @@ def render_labels(
     if fmt["type"] == "sheet":
         return _render_sheet(specs, symbology, start_position - 1)
     rotate = auto_rotate if auto_rotate is not None else fmt.get("auto_rotate", False)
-    return _render_thermal(specs, fmt["width"], fmt["height"], rotate, symbology)
+    return _render_thermal(
+        specs,
+        fmt["width"],
+        fmt["height"],
+        LABEL_STYLES[label_format],
+        rotate,
+        symbology,
+    )
+
+
+# Bars shorter than this are hard to hit with a handheld scanner.
+_MIN_BAR_HEIGHT_IN = 0.2
+_CSS_PX = 0.75  # points per CSS pixel
+# Space between the name and the bars: NAME_GAP_CSS_PX in barcodeGeometry.ts.
+_NAME_GAP_PX = 4
+
+
+def _draw_label(
+    c: Any,
+    spec: LabelSpec,
+    box: Tuple[float, float, float, float],
+    style: LabelStyle,
+    symbology: str,
+) -> None:
+    """Draw one label in *box* (x, y, width, height), laid out as the preview.
+
+    Name on up to two lines, the code, its value, the asset/serial line, then
+    the extra line: one block, centred both ways. The preview clips a block
+    taller than the label; a printed label must not lose its value, so here
+    the bars give up height first and then the name its second line.
+    """
+    from reportlab.graphics.barcode import code128
+    from reportlab.lib.units import inch
+
+    x, y, width, height = box
+    usable_w = width - 2 * style.padding_x_in * inch
+    usable_h = height - 2 * style.padding_y_in * inch
+    centre = x + width / 2
+    value = sanitize_barcode_value(spec.barcode_value)
+    is_qr = symbology == SYMBOLOGY_QR
+
+    # (text, font, size, line height) below the code, top to bottom.
+    below: List[Tuple[str, str, float, float]] = []
+    caption = style.subtitle_pt if is_qr else style.caption_px * _CSS_PX
+    below.append((value, "Helvetica", caption, caption * 1.1))
+    identifiers = spec.identifier_line()
+    if identifiers:
+        size = style.subtitle_pt
+        below.append((identifiers, "Helvetica", size, size * 1.1 + _CSS_PX))
+    if spec.extra:
+        size = style.subtitle_pt - 1
+        below.append((spec.extra, "Helvetica", size, size * 1.1 + _CSS_PX))
+    below_h = sum(line[3] for line in below)
+
+    name_line_h = style.name_pt * 1.15
+    names = (
+        wrap_name(spec.name, "Helvetica-Bold", style.name_pt, usable_w)
+        if spec.show_name
+        else []
+    )
+    if is_qr:
+        floor = MIN_QR_SIZE_INCH * inch
+        wanted = max(floor, min(height * 0.5, width * 0.8, 1.5 * inch))
+    else:
+        floor = _MIN_BAR_HEIGHT_IN * inch
+        wanted = style.bar_height_px * _CSS_PX
+
+    room = usable_h - below_h - len(names) * name_line_h
+    if room < floor and len(names) > 1:
+        names = [fit_text(spec.name, "Helvetica-Bold", style.name_pt, usable_w)]
+        room = usable_h - below_h - name_line_h
+    gap = 0.0  # a QR carries its own quiet zone
+    if is_qr:
+        code_h = min(wanted, fit_qr_size(room, usable_w))
+    else:
+        if room <= 0:
+            raise ValueError(
+                "Label is too small for the selected content. Use a larger "
+                "label or print fewer lines."
+            )
+        code_h = min(wanted, room)
+        if names:
+            gap = min(_NAME_GAP_PX * _CSS_PX, room - code_h)
+
+    block_h = len(names) * name_line_h + gap + code_h + below_h
+    top = y + (height + block_h) / 2
+
+    def write(text: str, font: str, size: float, line_h: float) -> None:
+        nonlocal top
+        # Arial and Helvetica sit 0.905 above and 0.212 below the baseline;
+        # CSS splits what is left of the line height evenly around them.
+        baseline = top - (line_h - 1.117 * size) / 2 - 0.905 * size
+        c.setFont(font, size)
+        c.drawCentredString(centre, baseline, fit_text(text, font, size, usable_w))
+        top -= line_h
+
+    for line in names:
+        write(line, "Helvetica-Bold", style.name_pt, name_line_h)
+    top -= gap + code_h
+    if is_qr:
+        # Two quiet modules, as the preview draws it: the blank label around the
+        # symbol supplies the rest, and the modules print larger.
+        draw_qr(c, value, centre - code_h / 2, top, code_h, quiet_modules=2)
+    else:
+        module = _fit_label_code128(value, style, usable_w)
+        bars = code128.Code128(
+            value,
+            barWidth=module,
+            barHeight=code_h,
+            quiet=1,
+            lquiet=10 * module,
+            rquiet=10 * module,
+        )
+        bars.drawOn(c, centre - bars.width / 2, top)
+    for text, font, size, line_h in below:
+        write(text, font, size, line_h)
 
 
 def _render_sheet(
@@ -425,7 +679,6 @@ def _render_sheet(
 
     ``skip`` leaves that many positions blank at the top of the first sheet.
     """
-    from reportlab.graphics.barcode import code128
     from reportlab.lib.pagesizes import letter
     from reportlab.lib.units import inch
     from reportlab.pdfgen import canvas
@@ -435,69 +688,19 @@ def _render_sheet(
     print_at_actual_size(c)
     _, page_h = letter
 
-    cols = SHEET_COLUMNS
-    rows = SHEET_LABELS_PER_PAGE // SHEET_COLUMNS
     label_w = SHEET_LABEL_WIDTH_IN * inch
     label_h = SHEET_LABEL_HEIGHT_IN * inch
-    pitch_x = SHEET_COLUMN_PITCH_IN * inch
-    margin_x = SHEET_SIDE_MARGIN_IN * inch
-    margin_y = SHEET_TOP_MARGIN_IN * inch
-    labels_per_page = cols * rows
-    padding = 0.06 * inch
 
     for idx, spec in enumerate(specs, start=skip):
-        if idx > skip and idx % labels_per_page == 0:
+        if idx > skip and idx % SHEET_LABELS_PER_PAGE == 0:
             c.showPage()
 
-        pos = idx % labels_per_page
-        col = pos % cols
-        row = pos // cols
-
-        x = margin_x + col * pitch_x
-        y = page_h - margin_y - (row + 1) * label_h
-
-        barcode_value = sanitize_barcode_value(spec.barcode_value)
-        usable_w = label_w - 2 * padding
-        y_cursor = y + label_h - padding
-
-        if spec.show_name:
-            c.setFont("Helvetica-Bold", 7)
-            name = fit_text(spec.name, "Helvetica-Bold", 7, usable_w)
-            y_cursor -= 7
-            c.drawString(x + padding, y_cursor, name)
-
-        info_parts = []
-        if spec.asset_tag and spec.asset_tag != barcode_value:
-            info_parts.append(f"Asset: {spec.asset_tag}")
-        if spec.serial_number and spec.serial_number != barcode_value:
-            info_parts.append(f"S/N: {spec.serial_number}")
-        if info_parts:
-            c.setFont("Helvetica", 5.5)
-            y_cursor -= 5.5 + 2
-            info = fit_text("  |  ".join(info_parts), "Helvetica", 5.5, usable_w)
-            c.drawString(x + padding, y_cursor, info)
-
-        if spec.extra:
-            c.setFont("Helvetica", 5)
-            y_cursor -= 5 + 1
-            extra = fit_text(spec.extra, "Helvetica", 5, usable_w)
-            c.drawString(x + padding, y_cursor, extra)
-
-        symbol_bottom = y + padding + 8
-        if symbology == SYMBOLOGY_QR:
-            size = fit_qr_size(y_cursor - symbol_bottom - 2, usable_w)
-            draw_qr(c, barcode_value, x + (label_w - size) / 2, symbol_bottom, size)
-        else:
-            bar_height = 0.35 * inch
-            bar_width_unit = 0.008 * inch
-            barcode_obj = fit_code128(
-                code128, barcode_value, bar_width_unit, usable_w, bar_height
-            )
-            barcode_x = x + (label_w - barcode_obj.width) / 2
-            barcode_obj.drawOn(c, barcode_x, symbol_bottom)
-
-        c.setFont("Courier", 5.5)
-        c.drawCentredString(x + label_w / 2, y + padding + 1, barcode_value)
+        row, col = divmod(idx % SHEET_LABELS_PER_PAGE, SHEET_COLUMNS)
+        x = (SHEET_SIDE_MARGIN_IN + col * SHEET_COLUMN_PITCH_IN) * inch
+        y = page_h - SHEET_TOP_MARGIN_IN * inch - (row + 1) * label_h
+        _draw_label(
+            c, spec, (x, y, label_w, label_h), LABEL_STYLES["letter"], symbology
+        )
 
     c.save()
     buf.seek(0)
@@ -508,111 +711,33 @@ def _render_thermal(
     specs: list,
     width_in: float,
     height_in: float,
+    style: LabelStyle,
     auto_rotate: bool = False,
     symbology: str = SYMBOLOGY_CODE128,
 ) -> BytesIO:
     """One label per page at the exact size. When ``auto_rotate`` and the label
     is landscape, the page is built portrait and content rotated 90° so it reads
     correctly on roll-fed printers that feed narrow-edge first."""
-    from reportlab.graphics.barcode import code128
     from reportlab.lib.units import inch
     from reportlab.pdfgen import canvas
 
     content_w = width_in * inch
     content_h = height_in * inch
-
-    is_landscape = width_in > height_in
-    needs_rotation = auto_rotate and is_landscape
+    needs_rotation = auto_rotate and width_in > height_in
     page_size = (content_h, content_w) if needs_rotation else (content_w, content_h)
 
     buf = BytesIO()
     c = canvas.Canvas(buf, pagesize=page_size)
     print_at_actual_size(c)
-    padding = 0.08 * inch
 
     for idx, spec in enumerate(specs):
         if idx > 0:
             c.showPage()
-
-        barcode_value = sanitize_barcode_value(spec.barcode_value)
-
         if needs_rotation:
             c.saveState()
             c.translate(content_h, 0)
             c.rotate(90)
-
-        self_w = content_w - 2 * padding
-        self_h = content_h - 2 * padding
-
-        if is_landscape:
-            name_font_size = min(8, max(5, self_h / (0.2 * inch)))
-            info_font_size = max(4, name_font_size - 2)
-            barcode_text_size = max(4, info_font_size)
-            bar_height = min(0.4 * inch, self_h * 0.4)
-            bar_width_unit = 0.01 * inch
-        else:
-            name_font_size = min(10, max(6, self_w / (0.4 * inch)))
-            info_font_size = max(5, name_font_size - 2)
-            barcode_text_size = max(5, info_font_size)
-            bar_height = min(0.8 * inch, self_h * 0.3)
-            bar_width_unit = 0.012 * inch
-
-        # self_w already excludes the page padding, and the 10-module quiet
-        # zones live inside barcode.width, so the bars may span it fully.
-        # A QR is square and sized from the height left after the text, so it
-        # is built at draw time rather than here.
-        barcode_obj = (
-            None
-            if symbology == SYMBOLOGY_QR
-            else fit_code128(code128, barcode_value, bar_width_unit, self_w, bar_height)
-        )
-
-        y_cursor = content_h - padding
-
-        if spec.show_name:
-            c.setFont("Helvetica-Bold", name_font_size)
-            name = fit_text(spec.name, "Helvetica-Bold", name_font_size, self_w)
-            y_cursor -= name_font_size
-            if is_landscape:
-                c.drawString(padding, y_cursor, name)
-            else:
-                c.drawCentredString(content_w / 2, y_cursor, name)
-
-        info_parts = []
-        if spec.asset_tag and spec.asset_tag != barcode_value:
-            info_parts.append(f"Asset: {spec.asset_tag}")
-        if spec.serial_number and spec.serial_number != barcode_value:
-            info_parts.append(f"S/N: {spec.serial_number}")
-        if info_parts:
-            y_cursor -= info_font_size + 2
-            c.setFont("Helvetica", info_font_size)
-            info = fit_text(" | ".join(info_parts), "Helvetica", info_font_size, self_w)
-            if is_landscape:
-                c.drawString(padding, y_cursor, info)
-            else:
-                c.drawCentredString(content_w / 2, y_cursor, info)
-
-        if spec.extra:
-            extra_size = max(4, info_font_size - 1)
-            y_cursor -= extra_size + 1
-            c.setFont("Helvetica", extra_size)
-            extra = fit_text(spec.extra, "Helvetica", extra_size, self_w)
-            if is_landscape:
-                c.drawString(padding, y_cursor, extra)
-            else:
-                c.drawCentredString(content_w / 2, y_cursor, extra)
-
-        barcode_y = padding + barcode_text_size + 4
-        if barcode_obj is None:
-            size = fit_qr_size(y_cursor - barcode_y - 2, self_w)
-            draw_qr(c, barcode_value, padding + (self_w - size) / 2, barcode_y, size)
-        else:
-            barcode_x = padding + (self_w - barcode_obj.width) / 2
-            barcode_obj.drawOn(c, barcode_x, barcode_y)
-
-        c.setFont("Courier", barcode_text_size)
-        c.drawCentredString(content_w / 2, padding + 1, barcode_value)
-
+        _draw_label(c, spec, (0, 0, content_w, content_h), style, symbology)
         if needs_rotation:
             c.restoreState()
 
