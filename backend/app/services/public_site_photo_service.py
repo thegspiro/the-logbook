@@ -7,11 +7,12 @@ Every query is scoped to the department.
 
 import hashlib
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from typing import Iterable, Optional
 
 from PIL import Image
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
@@ -21,8 +22,11 @@ from app.models.public_site import (
     PublicSitePhotoFocus,
     PublicSitePhotoSlot,
     PublicSitePost,
+    PublicSiteSettings,
 )
+from app.services.public_site_elements import PHOTO_MARK, TEXT_SWITCHES, placed_photos
 from app.utils.image_processing import MAX_INPUT_PIXELS, optimize_image
+from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 SLOTS = tuple(slot.value for slot in PublicSitePhotoSlot)
 _FOCUS = frozenset(focus.value for focus in PublicSitePhotoFocus)
@@ -30,6 +34,10 @@ _FOCUS = frozenset(focus.value for focus in PublicSitePhotoFocus)
 _LARGE = (1920, 1440)
 _SMALL = (800, 800)
 _QUALITY = 78
+
+#: How long an uploaded photo is kept with no saved text naming it: somebody
+#: may still be writing the page it is for.
+_UNPLACED_KEPT = timedelta(days=1)
 
 
 @dataclass(frozen=True)
@@ -76,6 +84,15 @@ def prepare_photo(contents: bytes) -> PreparedPhoto:
     )
 
 
+def _fill(photo: PublicSitePhoto, picture: PreparedPhoto) -> None:
+    photo.data = picture.data
+    photo.small_data = picture.small_data
+    photo.width = picture.width
+    photo.height = picture.height
+    photo.small_width = picture.small_width
+    photo.digest = picture.digest
+
+
 class PublicSitePhotoService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -118,6 +135,94 @@ class PublicSitePhotoService:
             )
             .options(undefer(column))
         )
+
+    async def text_photos(
+        self, organization_id: str, photo_ids: Iterable[str]
+    ) -> dict[str, PublicSitePhoto]:
+        """Those of these photos that were uploaded for a text."""
+        ids = [str(photo_id) for photo_id in photo_ids]
+        if not ids:
+            return {}
+        result = await self.db.execute(
+            select(PublicSitePhoto).where(
+                PublicSitePhoto.organization_id == str(organization_id),
+                PublicSitePhoto.slot.is_(None),
+                PublicSitePhoto.post_id.is_(None),
+                PublicSitePhoto.id.in_(ids),
+            )
+        )
+        return {str(photo.id): photo for photo in result.scalars().all()}
+
+    async def posts_naming(
+        self, organization_id: str, photo_id: str
+    ) -> list[PublicSitePost]:
+        """The news posts with this photo in their text, drafts included."""
+        mark = PHOTO_MARK.format(photo_id=photo_id)
+        result = await self.db.execute(
+            select(PublicSitePost).where(
+                PublicSitePost.organization_id == str(organization_id),
+                PublicSitePost.body.like(like_pattern(mark), escape=LIKE_ESCAPE_CHAR),
+            )
+        )
+        return [
+            post
+            for post in result.scalars().all()
+            if str(photo_id) in placed_photos(post.body)
+        ]
+
+    async def add_to_text(
+        self, organization_id: str, actor_id: str, picture: PreparedPhoto
+    ) -> PublicSitePhoto:
+        """Keep a photo for a text to name. The website shows it once a saved
+        text does."""
+        await self._discard_unplaced(organization_id)
+        photo = PublicSitePhoto(
+            organization_id=str(organization_id),
+            alt_text="",
+            updated_by=actor_id,
+        )
+        _fill(photo, picture)
+        self.db.add(photo)
+        await self.db.flush()
+        return photo
+
+    async def _discard_unplaced(self, organization_id: str) -> None:
+        """Delete the photos no text names any more, or never came to."""
+        old = await self.db.scalars(
+            select(PublicSitePhoto.id).where(
+                PublicSitePhoto.organization_id == str(organization_id),
+                PublicSitePhoto.slot.is_(None),
+                PublicSitePhoto.post_id.is_(None),
+                PublicSitePhoto.created_at
+                < datetime.now(timezone.utc) - _UNPLACED_KEPT,
+            )
+        )
+        candidates = {str(photo_id) for photo_id in old.all()}
+        if not candidates:
+            return
+        row = await self.db.scalar(
+            select(PublicSiteSettings).where(
+                PublicSiteSettings.organization_id == str(organization_id)
+            )
+        )
+        texts = [getattr(row, name) for name in TEXT_SWITCHES] if row else []
+        bodies = await self.db.scalars(
+            select(PublicSitePost.body).where(
+                PublicSitePost.organization_id == str(organization_id),
+                PublicSitePost.body.like(
+                    like_pattern("[[photo "), escape=LIKE_ESCAPE_CHAR
+                ),
+            )
+        )
+        for text in [*texts, *bodies.all()]:
+            candidates -= placed_photos(text)
+        if candidates:
+            await self.db.execute(
+                delete(PublicSitePhoto).where(
+                    PublicSitePhoto.organization_id == str(organization_id),
+                    PublicSitePhoto.id.in_(candidates),
+                )
+            )
 
     async def _in_place(
         self, organization_id: str, slot: Optional[str], post_id: Optional[str]
@@ -171,12 +276,7 @@ class PublicSitePhotoService:
         photo.focus = focus
         photo.updated_by = actor_id
         if picture is not None:
-            photo.data = picture.data
-            photo.small_data = picture.small_data
-            photo.width = picture.width
-            photo.height = picture.height
-            photo.small_width = picture.small_width
-            photo.digest = picture.digest
+            _fill(photo, picture)
         try:
             # A savepoint, so losing the race for a place costs only this
             # photo and not whatever else the request has done.

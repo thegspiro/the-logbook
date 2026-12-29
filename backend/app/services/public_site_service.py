@@ -30,8 +30,11 @@ from app.services.public_site_elements import (
     FORM_MARK,
     TEXT_SWITCHES,
     placed_forms,
+    placed_photos,
     refuse_broken,
+    refuse_too_many,
 )
+from app.services.public_site_photo_service import PublicSitePhotoService
 from app.services.public_site_station import COLOR_FIELDS
 from app.utils.embed_origins import normalize_embed_origin
 from app.utils.minutes_settings import minutes_publishing_settings_in
@@ -364,16 +367,24 @@ class PublicSiteService:
         self, organization_id: str, text: Optional[str], stored: Optional[str]
     ) -> None:
         """Refuse a text whose elements are broken, or that places a form this
-        department has not published.
+        department has not published or a photo it does not have.
 
-        Only a form *stored* did not place already is looked up: one that has
+        Only what *stored* did not place already is looked up: a form that has
         since been unpublished shows visitors nothing, and must not stop the
         rest of the page being saved.
         """
         refuse_broken(text)
+        refuse_too_many(text)
         for form_id in placed_forms(text) - placed_forms(stored):
             if await self._linkable_form(organization_id, form_id) is None:
                 raise ValueError("Insert one of your published public forms")
+        photos = placed_photos(text) - placed_photos(stored)
+        if photos - set(
+            await PublicSitePhotoService(self.db).text_photos(organization_id, photos)
+        ):
+            raise ValueError(
+                "A photo in the text is no longer kept. Remove it and insert it again"
+            )
 
     async def _linkable_form(
         self, organization_id: str, form_id: str

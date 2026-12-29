@@ -160,8 +160,11 @@ audited (which fields changed, not the text).
   later unpublished or made private. A form with the **Membership Interest**
   integration turns each submission into an applicant in
   [Prospective Members](Module-Prospective-Members).
-- **Forms and buttons in the text** _(2026-12-28)_. **Insert a form or button**,
-  under each text box and under a news post, places one where the cursor is. A
+- **Forms, photos and buttons in the text** _(2026-12-28)_. **Insert a form, photo or button**,
+  under each text box and under a news post, places one where the cursor is, up to
+  20 in one text. A
+  photo is shown whole and needs a description. It goes on the website when the
+  text is saved. A
   form is filled in on the website itself. It needs a **Website address** that
   starts with `https://`; without one, or when the form needs a sign-in, the
   page has a button that opens the form. The form does not need **Allow

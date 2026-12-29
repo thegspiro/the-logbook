@@ -1,17 +1,25 @@
 /**
- * The text of a page on the public website, and the forms and buttons placed
- * among its paragraphs.
+ * The text of a page on the public website, and the forms, photos and
+ * buttons placed among its paragraphs.
  *
  * The text is stored as one string. An element is a paragraph of its own in
  * one of the exact shapes `backend/app/services/public_site_elements.py` reads,
  * and a paragraph that is not one of them is text, here as there.
  */
 
+import { PHOTO_ALT_MAX_LENGTH } from './photoFile';
 import type { PublicSiteFormOption, PublicSitePageName } from './types/publicSite';
 
 export interface PlacedForm {
   kind: 'form';
   formId: string;
+}
+
+export interface PlacedPhoto {
+  kind: 'photo';
+  photoId: string;
+  /** What it shows, for somebody who cannot see it. */
+  alt: string;
 }
 
 export interface PlacedButton {
@@ -21,7 +29,7 @@ export interface PlacedButton {
   target: string;
 }
 
-export type PageElement = PlacedForm | PlacedButton;
+export type PageElement = PlacedForm | PlacedPhoto | PlacedButton;
 
 /** What the editor shows: a box of text, or an element as a card. */
 export type PagePart = { id: string; kind: 'text'; text: string } | ({ id: string } & PageElement);
@@ -41,6 +49,8 @@ export const NO_ELEMENTS: ElementSources = { forms: [], formsAvailable: false, f
 // Mirrors the limits in public_site_elements.py.
 export const BUTTON_LABEL_MAX_LENGTH = 60;
 export const BUTTON_URL_MAX_LENGTH = 500;
+/** The most forms, photos and buttons one text may hold. */
+export const MAX_ELEMENTS = 20;
 
 const PAGES: readonly string[] = [
   'home',
@@ -54,7 +64,9 @@ const PAGES: readonly string[] = [
   'contact',
 ] satisfies PublicSitePageName[];
 
-const FORM = /^\[\[form ([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\]\]$/;
+const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+const FORM = new RegExp(`^\\[\\[form (${UUID})\\]\\]$`);
+const PHOTO = new RegExp(`^\\[\\[photo (${UUID}) ([^\\r\\n[\\]]{1,${PHOTO_ALT_MAX_LENGTH}})\\]\\]$`);
 const BUTTON = /^\[\[button (\S{1,500}) ([^\r\n[\]]{1,60})\]\]$/;
 
 export const isPage = (target: string): boolean => PAGES.includes(target);
@@ -73,14 +85,28 @@ export const isWebAddress = (address: string): boolean => {
 const elementIn = (paragraph: string): PageElement | null => {
   const formId = FORM.exec(paragraph)?.[1];
   if (formId) return { kind: 'form', formId };
+  const photo = PHOTO.exec(paragraph);
+  const alt = photo?.[2]?.trim();
+  if (photo?.[1] && alt) return { kind: 'photo', photoId: photo[1], alt };
   const button = BUTTON.exec(paragraph);
   const target = button?.[1] ?? '';
   const label = button?.[2]?.trim();
   return label && (isPage(target) || isWebAddress(target)) ? { kind: 'button', label, target } : null;
 };
 
-const written = (part: PageElement): string =>
-  part.kind === 'form' ? `[[form ${part.formId}]]` : `[[button ${part.target} ${part.label}]]`;
+const written = (part: PageElement): string => {
+  switch (part.kind) {
+    case 'form':
+      return `[[form ${part.formId}]]`;
+    case 'photo':
+      return `[[photo ${part.photoId} ${part.alt}]]`;
+    case 'button':
+      return `[[button ${part.target} ${part.label}]]`;
+  }
+};
+
+/** Words that go inside an element, whose brackets mark it out from the text around it. */
+export const plainWords = (typed: string): string => typed.replace(/[[\]\s]+/g, ' ').trim();
 
 const paragraphsOf = (text: string): string[] => text.replace(/\r\n?/g, '\n').split('\n\n');
 

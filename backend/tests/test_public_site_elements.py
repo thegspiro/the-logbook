@@ -1,8 +1,8 @@
-"""Forms and buttons placed in the text of a public website page.
+"""Forms, photos and buttons placed in the text of a public website page.
 
 Pinned:
 
-* only the two exact shapes are elements; every other text is printed as text;
+* only the exact shapes are elements; every other text is printed as text;
 * a visitor gets the form framed in the page, on a page whose policy allows
   that one frame and that one script, and every other page allows neither;
 * a form that cannot be filled in there is a button to its own page, and one
@@ -22,11 +22,14 @@ from app.models.public_site import PublicSitePost
 from app.models.user import Organization
 from app.services.public_site_elements import (
     BUTTON_PAGES,
+    MAX_ELEMENTS,
     PlacedButton,
     PlacedForm,
+    PlacedPhoto,
     Words,
     blocks,
     refuse_broken,
+    refuse_too_many,
     words_only,
 )
 from app.services.public_site_news_service import PublicSiteNewsService
@@ -56,12 +59,14 @@ class TestReadingAText:
     def test_elements_are_found_among_the_paragraphs_in_order(self):
         text = (
             f"Hello.\n\n[[form {FORM_ID}]]\r\n\r\n[[button join How to join]]\n\n"
+            f"[[photo {FORM_ID} Engine 2 in the bay]]\n\n"
             "Bye.\n\n[[button https://example.org/a?b=1#c Buy tickets]]"
         )
         assert blocks(text) == [
             Words("Hello."),
             PlacedForm(FORM_ID),
             PlacedButton("How to join", page="join", url=None),
+            PlacedPhoto(FORM_ID, "Engine 2 in the bay"),
             Words("Bye."),
             PlacedButton("Buy tickets", page=None, url="https://example.org/a?b=1#c"),
         ]
@@ -84,19 +89,31 @@ class TestReadingAText:
             "[[button https:///nohost Go]]",
             f"[[button join {'x' * 61}]]",
             "[[photo 1]]",
+            f"[[photo {FORM_ID}]]",
+            f"[[photo {FORM_ID} {'x' * 201}]]",
+            "[[video 1]]",
             "[1] A footnote",
         ],
     )
     def test_anything_else_is_text(self, text):
         assert blocks(text) == [Words(text)]
 
-    @pytest.mark.parametrize("text", ["[[form 12]]", "[[button nowhere Go]]"])
+    @pytest.mark.parametrize(
+        "text", ["[[form 12]]", "[[photo 12]]", "[[button nowhere Go]]"]
+    )
     def test_a_broken_element_is_refused_when_saved(self, text):
         with pytest.raises(ValueError, match="insert it again"):
             refuse_broken(f"Hello.\n\n{text}")
 
+    def test_a_text_holds_only_so_many(self):
+        """Each is looked up, and most are fetched, on every visit."""
+        button = "[[button home Home]]\n\n"
+        refuse_too_many(button * MAX_ELEMENTS + "Words.\n\n" * 50)
+        with pytest.raises(ValueError, match="up to 20 forms, photos and buttons"):
+            refuse_too_many(button * (MAX_ELEMENTS + 1))
+
     def test_other_brackets_are_not(self):
-        refuse_broken("[1] A footnote\n\n[[photo 1]]\n\nSee [[form]] above")
+        refuse_broken("[1] A footnote\n\n[[video 1]]\n\nSee [[form]] above")
 
     def test_a_button_can_open_every_page_of_the_website(self):
         assert BUTTON_PAGES == tuple(page.key for page in site._PAGES)
@@ -314,6 +331,16 @@ class TestSaving:
         with pytest.raises(ValueError, match="your published public forms"):
             await PublicSiteNewsService(db_session).create_post(
                 str(org.id), {"title": "T", "body": _placed(theirs)}, None
+            )
+
+    async def test_a_page_and_a_post_with_too_many_are_refused(self, db_session):
+        org = await _website(db_session)
+        text = "[[button home Home]]\n\n" * (MAX_ELEMENTS + 1)
+        with pytest.raises(ValueError, match="up to 20"):
+            await _write(db_session, org, about_text=text)
+        with pytest.raises(ValueError, match="up to 20"):
+            await PublicSiteNewsService(db_session).create_post(
+                str(org.id), {"title": "T", "body": text}, None
             )
 
     async def test_a_form_unpublished_since_does_not_stop_a_save(self, db_session):
