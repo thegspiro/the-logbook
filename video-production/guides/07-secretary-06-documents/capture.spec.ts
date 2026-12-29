@@ -848,20 +848,20 @@ test('capture 07-secretary-06-documents', async ({ page }) => {
       },
       async () => {
         await page.goto('/members/admin/waivers');
-        await page.getByRole('navigation', { name: 'Waiver tabs' }).waitFor({ timeout: 15_000 });
+        await page.getByRole('tablist', { name: 'Waiver sections' }).waitFor({ timeout: 15_000 });
         await main.getByRole('link', { name: 'Sam Okafor' }).waitFor({ timeout: 15_000 });
         await settle(page);
       }
     );
 
     // ── Waivers ──
-    const tabs = page.getByRole('navigation', { name: 'Waiver tabs' });
+    const tabs = page.getByRole('tablist', { name: 'Waiver sections' });
     const memberSelect = main.locator('#waiver-member');
     const submit = main.locator('form').getByRole('button', { name: 'Create Waiver', exact: true });
     const hint = (text: string) => main.getByText(text, { exact: true });
     await shot('waivers', async () => {
       await expect(main.getByRole('heading', { name: 'Waivers', level: 1 })).toBeVisible();
-      await tap(page, tabs.getByRole('button', { name: 'Create Waiver' }));
+      await tap(page, tabs.getByRole('tab', { name: 'Create Waiver' }));
       await memberSelect.waitFor();
       await expect(memberSelect.locator('option', { hasText: 'Morgan Lee (Firefighter)' })).toHaveCount(1);
       await choose(page, memberSelect, ME);
@@ -918,7 +918,7 @@ test('capture 07-secretary-06-documents', async ({ page }) => {
     await shot(
       'active',
       async () => {
-        await tap(page, tabs.getByRole('button', { name: /^Active Waivers/ }));
+        await tap(page, tabs.getByRole('tab', { name: /^Active Waivers/ }));
         const table = main.getByRole('table');
         await table.waitFor();
         const row = (name: string) => table.getByRole('row').filter({ has: page.getByRole('link', { name }) });
@@ -935,7 +935,7 @@ test('capture 07-secretary-06-documents', async ({ page }) => {
         await tap(page, ask.getByRole('button', { name: 'Keep it' }));
         await ask.waitFor({ state: 'detached' });
         expect(state.deletes).toEqual([]);
-        await tap(page, tabs.getByRole('button', { name: 'All Waivers' }));
+        await tap(page, tabs.getByRole('tab', { name: 'All Waivers' }));
         const history = main.getByRole('table');
         await expect(history.getByRole('row').filter({ hasText: 'Chris Patel' })).toContainText('Expired');
         await expect(history.getByRole('row').filter({ hasText: 'Dana Smith' })).toContainText('Inactive');

@@ -122,6 +122,11 @@ test('capture 04-chief-01-dashboard', async ({ page }) => {
       await centre(page, navButton('Minutes'));
     });
 
+    await shot('aides', async () => {
+      await openGroup('Organization-Settings');
+      await centre(page, navButton('Role Management'));
+    });
+
     await shot('personal', async () => {
       await centre(page, nextThirty);
       await expect(nextThirty.getByText('Shift · Command 1').first()).toBeVisible();
