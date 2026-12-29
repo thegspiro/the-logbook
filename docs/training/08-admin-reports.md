@@ -3780,9 +3780,10 @@ What it counts:
 - **The weekly security report and the admin-only folder digest** are counted
   _(2026-12-13)_. They are now sent with your department's own mail settings
   and appear in History; before, they were missing from both.
-- **Evaluation, medical screening, leave and waiver messages** are counted in
-  the totals but show no names, positions or subjects: "Recipients are not
-  shown for evaluation, medical screening, leave and waiver messages."
+- **Evaluation, medical screening, leave, waiver and staffing clearance
+  messages** are counted in the totals but show no names, positions or
+  subjects: "Recipients are not shown for evaluation, medical screening,
+  leave, waiver and staffing clearance messages."
 - **A position** is credited only with what was sent while each member held
   it, including messages sent to them as an ordinary member. The report
   shows who received a message, not why.

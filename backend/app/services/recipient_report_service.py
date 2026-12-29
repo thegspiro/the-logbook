@@ -14,8 +14,9 @@ Owner decisions of 2026-12-11 this module implements:
 
 - **View only.** Nothing here changes who receives a message.
 - **Sensitive messages are counted, not attributed.** Performance evaluation,
-  medical screening, leave and waiver messages appear in the by-message list with
-  their totals, but name no member and are left out of the by-position view.
+  medical screening, leave, waiver and staffing clearance messages appear in the
+  by-message list with their totals, but name no member and are left out of the
+  by-position view.
 - **Outside addresses are one count.** An address that belongs to no member
   (an applicant, a vendor, a static CC) is counted and never listed.
 - **A position is credited by term history.** An email counts under a position
@@ -74,6 +75,12 @@ _SENSITIVE_WORDS: frozenset[str] = frozenset(
     {"evaluation", "screening", "medical", "leave", "waiver"}
 )
 
+# Matched whole, because no one word of theirs is telling: "history_clearance"
+# is about a record. Being sent a clearance message says the member was not
+# cleared to staff, and roughly when, which this report's viewer may not be
+# allowed to see.
+_SENSITIVE_KEYS: frozenset[str] = frozenset({"staffing_clearance"})
+
 # A template test goes to the admin who pressed the button, not to the
 # message's recipients, and its history row carries the live template type.
 # No column marks a test, so it is recognised by all three things
@@ -93,7 +100,7 @@ def is_sensitive_message(key: str) -> bool:
     """Whether a message's recipients must not be named."""
     # By word, not by prefix: "open_ended_leave_digest" and
     # "shift_evaluation_preceptor_link" do not start with theirs.
-    return not _SENSITIVE_WORDS.isdisjoint(key.split("_"))
+    return key in _SENSITIVE_KEYS or not _SENSITIVE_WORDS.isdisjoint(key.split("_"))
 
 
 # In-app categories whose subject is fixed wording, a count, a date, or the
@@ -138,8 +145,6 @@ SUBJECT_SAFE_CATEGORIES: frozenset[str] = frozenset(
         "shift_swap",
         "shift_swap_cancelled",
         "shift_validation",
-        # Three fixed lines, none of which says why.
-        "staffing_clearance",
         "storefront_admin",
         "weather_alert",
     }
