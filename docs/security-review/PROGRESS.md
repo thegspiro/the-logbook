@@ -1514,6 +1514,44 @@ Actions capacity, and auto-merge being denied by this environment's own
 permission classifier) was already reported to the owner and has not
 changed. Re-checking next firing.
 
+**Watchdog tend (2026-12-29, ~16:48 UTC):** head is still `0b4cd597`
+(the ~14:48 tend's own commit) — unchanged, ~2 hours old at check-in.
+`commits/0b4cd597.../check-runs` shows 15 `success`, 3 correctly `skipped`
+(the frontend E2E legs and `Frontend Lint, Typecheck & Build`, since this
+PR touches no `frontend/**` path), and 6 still `queued` (`Backend
+Integration Tests (MySQL 8.0 1/3, 2/3, 3/3)`, `Docker Image Build &
+Container Tests`, `Backend Type Check`, `Backend Security Scan`) — zero
+failures among the 18 completed, so still draining, not stalled. The
+run's own job list (id `52545418004`, created `14:50:14Z`) shows 11 jobs
+completed since the last tend, most recently `Frontend Tests (2/2)` at
+`16:21:24Z`, and the same 6 queued since `16:04:25Z` (~44 minutes at
+check-in) — progress continues, just slower than any one job. `gh api
+repos/thegspiro/the-logbook/pulls/5837` reports `mergeable: true`,
+`mergeable_state: blocked` — still CI-not-finished, not a conflict.
+`ccr/review_threads` returns `[]`; `issues/5837/comments` still returns
+4 — same as every tend since the ~02:49 one, nothing new; the 30th
+review is `copilot-pull-request-reviewer[bot]` reporting it is "unable to
+review" for insufficient quota, not a finding. Repo-wide `actions/
+runs?status=queued` returns 14 (down from 28 at the ~14:48 tend),
+`status=in_progress` returns 0 (down from 6) — within the same
+oscillating range this PR's history has shown throughout, not a new
+stall signal on its own since this PR's own run is still advancing.
+`ListAgents` again reported no reachable agents — the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by
+the "Security Session Running" 30-minute routine. `gh api .../pulls?
+state=open&per_page=100` found exactly one open PR with a
+`claude/security-review-` head — this one. Nothing in this PR's diff to
+fix, no merge conflict, no review thread to resolve, and no push here
+can shorten a GitHub Actions capacity queue. `auto_merge` on the PR is
+still `None`; not re-arming it — CI has not finished and the prior
+denial/root-cause was already reported. No new feature started, per
+Step 0. Not re-notifying the owner: unchanged in substance from every
+tend back to the ~06:43 tend on the 27th — still the same
+fully-reviewed, zero-finding PR, now ~69 hours old, waiting on CI to
+finish and then a maintainer's direct merge; that root cause was already
+reported and has not changed. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
