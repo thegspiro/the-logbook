@@ -1329,7 +1329,9 @@ never sent.
 - The email's wording is the **Inventory Request Submitted** template, under
   **Communications → Email Templates → Inventory & Property**.
 
-The request also waits under **Waiting for action**, as before.
+The request also waits on the **Desk** of the
+[Quartermaster](#quartermaster) page, under **Asking for gear** _(2026-12-27; it
+used to be on Inventory Administration)_.
 
 ### Equipment Request Fulfillment
 
@@ -1604,8 +1606,9 @@ category's own **Low Stock Threshold**, with what is on hand and that threshold
 (shown as "par"). It does not read an item's reorder point, so one size can run
 out while its category still looks well stocked: set the reorder point on the
 item to hear about that. The **Reorder Requests** card shows how many there
-are. The same list also flags maintenance that is due or overdue, overdue loans
-and overdue deliveries.
+are. The same list also flags maintenance that is due or overdue, and overdue
+deliveries. Overdue loans are on the [Quartermaster](#quartermaster) page
+_(2026-12-27)_.
 
 **On Pool Items.** The **Low Stock Alerts** card counts the pool items at or
 below their own reorder point, and **Low stock only** lists just those

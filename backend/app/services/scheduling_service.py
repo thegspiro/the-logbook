@@ -3171,6 +3171,11 @@ class SchedulingService:
             for slot in crew_slots_left(slots, training)
         )
         if not has_officer_position:
+            # No seat to put them in, but they still lead the shift.
+            if await self._non_riding_officer(shift, organization_id):
+                raise ValueError(
+                    "The member cannot be named shift officer: they no longer ride."
+                )
             return
 
         # Check if the officer already holds a live seat on this shift. A
@@ -3498,6 +3503,26 @@ class SchedulingService:
             )
         return None
 
+    async def _non_riding_officer(
+        self, shift: Shift, organization_id: UUID | str
+    ) -> Optional[User]:
+        """The shift's named officer, if it is still on and they no longer ride.
+
+        A shift that is over records who led it, which a member who has since
+        stopped riding may have. Read with a shared lock, because naming them
+        on the shift already holds one.
+        """
+        if not shift.shift_officer_id or await self._shift_is_over(
+            shift, organization_id, locked=True
+        ):
+            return None
+        officer = await self._read_seating_candidate(
+            organization_id, shift.shift_officer_id, shared=True
+        )
+        if officer is None or not self._is_off_the_crew(officer):
+            return None
+        return officer
+
     async def _refuse_reopening_with_non_riders(
         self, shift: Shift, organization_id: UUID | str
     ) -> Optional[str]:
@@ -3531,15 +3556,25 @@ class SchedulingService:
             .with_for_update()
             .execution_options(populate_existing=True)
         )
-        blocked = sorted(
-            {m.full_name for m in result.scalars().all() if self._is_off_the_crew(m)}
-        )
+        blocked = {
+            str(m.id): m.full_name
+            for m in result.scalars().all()
+            if self._is_off_the_crew(m)
+        }
+        # The officer is named on the shift itself, and may hold no crew seat.
+        officer = await self._non_riding_officer(shift, organization_id)
+        if officer:
+            blocked[str(officer.id)] = officer.full_name
         if not blocked:
             return None
         return list_within_detail_limit(
             "This shift is over, and these members on it no longer ride: ",
-            blocked,
-            ". Remove them first, then change the time.",
+            sorted(set(blocked.values())),
+            (
+                ". Remove them first, including as shift officer, then change the time."
+                if officer
+                else ". Remove them first, then change the time."
+            ),
         )
 
     async def _reclear_crew_for_date_change(

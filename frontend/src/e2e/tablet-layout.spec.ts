@@ -98,6 +98,8 @@ test.describe('Pages do not scroll sideways on a tablet', () => {
 // Run with a coarse pointer, as an iPad reports, so the touch sizes apply.
 const FORM_ROUTES = [
   '/members/admin/edit/1',
+  '/members/admin/edit/1?tab=contact',
+  '/members/admin/edit/1?tab=membership',
   '/account',
   '/settings',
   '/training/admin?page=setup&tab=pipelines',

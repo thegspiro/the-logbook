@@ -116,6 +116,8 @@ Theo Marsh takes the ladder test, Renee Castillo grades the one answer that need
 
 > "Theo goes to Training, and opens Knowledge Tests. The card says what's coming. Five questions, twenty minutes, pass at eighty percent. Press Start, read the rules, and tick the box to say you'll finish in one sitting. Start the test, and the clock is running."
 
+**[PRODUCTION NOTE — 2026-12-28. The narration and capture follow the **Before you start** window (#5832, #5893). Three times is the default; the officer sets it per test.]**
+
 **[SCREEN: Answer the first questions. Point at Saved.]**
 
 > "These five were picked for Theo when the test started. Answer them in any order. Each answer saves by itself, so if the tablet dies, the answers don't. But stay on the page. Leaving it is recorded, and the third time hands the test in."
