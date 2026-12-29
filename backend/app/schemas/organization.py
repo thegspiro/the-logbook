@@ -853,6 +853,13 @@ class MembershipTierBenefits(BaseModel):
         default=True,
         description="Whether members at this tier are eligible to hold elected office",
     )
+    dues_exempt: bool = Field(
+        default=False,
+        description=(
+            "Members at this tier pay no dues: every schedule records theirs as "
+            "Exempt when dues are generated"
+        ),
+    )
 
 
 class MembershipTier(BaseModel):

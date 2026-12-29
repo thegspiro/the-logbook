@@ -38,6 +38,11 @@ interface MembershipTiersSectionProps {
    * the same defaults, so offering Discard names a way out that does not exist.
    */
   nothingStored?: boolean | undefined;
+  /**
+   * False when the viewer may not decide who pays dues: the server refuses a
+   * changed "No dues" without finance.manage.
+   */
+  canExcuseDues?: boolean | undefined;
   onSave: () => void;
   onReset: () => void;
 }
@@ -73,6 +78,7 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
   onMoveTier,
   onPendingTierChange,
   nothingStored,
+  canExcuseDues = true,
   onSave,
   onReset,
 }) => {
@@ -189,6 +195,14 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
             {tiers.map((tier, index) => {
               const held = memberCount(tier.id);
               const isOpen = expanded === tier.id;
+              // The server refuses these too: they decide who pays no dues.
+              const entryLocked = !canExcuseDues && tier.benefits.dues_exempt === true;
+              const removalBlock =
+                held > 0
+                  ? 'Members hold this tier. Move them to another tier first.'
+                  : entryLocked
+                    ? 'This tier pays no dues. Removing it takes the Manage finances permission.'
+                    : undefined;
               return (
                 <div key={tier.id} className="border-theme-surface-border rounded-lg border">
                   <div className="flex flex-wrap items-center gap-3 p-3">
@@ -245,12 +259,15 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                         type="number"
                         min={0}
                         className="form-input"
+                        disabled={entryLocked}
                         aria-describedby={`years-help-${tier.id}`}
                         value={tier.years_required}
                         onChange={(e) => onUpdateTier(tier.id, { years_required: Number(e.target.value) || 0 })}
                       />
                       <p id={`years-help-${tier.id}`} className="text-theme-text-muted mt-1 text-[11px]">
-                        Credited years to reach this tier; set it to match your bylaws.
+                        {entryLocked
+                          ? 'This tier pays no dues, so changing its years takes the Manage finances permission.'
+                          : 'Credited years to reach this tier; set it to match your bylaws.'}
                       </p>
                     </div>
 
@@ -307,9 +324,9 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                       <button
                         type="button"
                         onClick={() => onRemoveTier(tier.id)}
-                        disabled={held > 0}
+                        disabled={removalBlock !== undefined}
                         aria-label={`Remove ${tier.name}`}
-                        title={held > 0 ? 'Members hold this tier. Move them to another tier first.' : undefined}
+                        title={removalBlock}
                         className="text-theme-accent-red touch-target-phone p-1 hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-30"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -338,6 +355,7 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                         <input
                           type="checkbox"
                           className="form-checkbox mt-0.5"
+                          disabled={entryLocked}
                           checked={tier.requires_confirmation === true}
                           onChange={(e) => onUpdateTier(tier.id, { requires_confirmation: e.target.checked })}
                         />
@@ -346,6 +364,7 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                           <span className="text-theme-text-muted block text-xs">
                             Members with the years are listed under Members Administration, Tier Confirmations, until an
                             officer confirms them. When cleared, the monthly job moves them up.
+                            {entryLocked && ' Changing this takes the Manage finances permission.'}
                           </span>
                         </span>
                       </label>
@@ -362,6 +381,24 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                           <span className="text-theme-text-muted block text-xs">
                             When cleared, members at this tier cannot be nominated, accept a nomination or be added as a
                             candidate.
+                          </span>
+                        </span>
+                      </label>
+
+                      <label className="flex items-start gap-2">
+                        <input
+                          type="checkbox"
+                          className="form-checkbox mt-0.5"
+                          disabled={!canExcuseDues}
+                          checked={tier.benefits.dues_exempt === true}
+                          onChange={(e) => onUpdateBenefits(tier.id, { dues_exempt: e.target.checked })}
+                        />
+                        <span className="text-theme-text-secondary text-sm">
+                          No dues
+                          <span className="text-theme-text-muted block text-xs">
+                            When dues are generated, on any schedule, these members&apos; dues read Exempt. Dues already
+                            generated do not change.
+                            {!canExcuseDues && ' Changing this takes the Manage finances permission.'}
                           </span>
                         </span>
                       </label>

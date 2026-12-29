@@ -27,7 +27,7 @@ const onSetRejoinServiceCredit = vi.fn();
 const onUpdateBenefits = vi.fn();
 const onUpdateTier = vi.fn();
 
-const renderSection = (tiers: MembershipTier[]) =>
+const renderSection = (tiers: MembershipTier[], extra: { canExcuseDues?: boolean } = {}) =>
   renderWithRouter(
     <MembershipTiersSection
       tiers={tiers}
@@ -46,6 +46,7 @@ const renderSection = (tiers: MembershipTier[]) =>
       onMoveTier={vi.fn()}
       onSave={vi.fn()}
       onReset={vi.fn()}
+      {...extra}
     />
   );
 
@@ -139,6 +140,61 @@ describe('how a tier is reached', () => {
     expect(box).not.toBeChecked();
     await user.click(box);
     expect(onUpdateTier).toHaveBeenCalledWith('active', { requires_confirmation: true });
+  });
+});
+
+describe('excusing a tier from dues', () => {
+  it('reports the choice', async () => {
+    onUpdateBenefits.mockReset();
+    const user = userEvent.setup();
+    renderSection([tier()]);
+    await openRights(user);
+
+    const box = screen.getByRole('checkbox', { name: /^no dues/i });
+    expect(box).not.toBeChecked();
+    await user.click(box);
+    expect(onUpdateBenefits).toHaveBeenCalledWith('active', { dues_exempt: true });
+  });
+});
+
+describe('excusing a tier from dues without managing finances', () => {
+  it('shows the setting, locked, with who can change it', async () => {
+    const user = userEvent.setup();
+    renderSection([tier({ benefits: { dues_exempt: true } })], { canExcuseDues: false });
+    await openRights(user);
+
+    const box = screen.getByRole('checkbox', { name: /^no dues.*takes the manage finances permission/i });
+    expect(box).toBeChecked();
+    expect(box).toBeDisabled();
+  });
+
+  it('locks who reaches a tier that pays no dues, and no other', async () => {
+    const user = userEvent.setup();
+    renderSection(
+      [tier({ name: 'Life', benefits: { dues_exempt: true } }), tier({ id: 'senior', name: 'Senior', benefits: {} })],
+      { canExcuseDues: false }
+    );
+
+    const [life, senior] = screen.getAllByRole('spinbutton', { name: 'Years of service' });
+    expect(life).toBeDisabled();
+    expect(life).toHaveAccessibleDescription(/takes the manage finances permission/i);
+    expect(senior).toBeEnabled();
+
+    const [showLife] = screen.getAllByRole('button', { name: 'Show rights' });
+    await user.click(showLife as HTMLElement);
+    expect(screen.getByRole('checkbox', { name: /^an officer confirms each member/i })).toBeDisabled();
+  });
+
+  it('keeps a tier that pays no dues, and lets any other empty tier go', () => {
+    renderSection(
+      [tier({ name: 'Life', benefits: { dues_exempt: true } }), tier({ id: 'senior', name: 'Senior', benefits: {} })],
+      { canExcuseDues: false }
+    );
+
+    const remove = screen.getByRole('button', { name: 'Remove Life' });
+    expect(remove).toBeDisabled();
+    expect(remove).toHaveAttribute('title', expect.stringContaining('Manage finances'));
+    expect(screen.getByRole('button', { name: 'Remove Senior' })).toBeEnabled();
   });
 });
 

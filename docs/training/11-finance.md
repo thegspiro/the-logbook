@@ -2698,7 +2698,7 @@ for the next period.
   offered. For the next year, make a new schedule, or edit this one's
   due date and fiscal year together.
 - A member who was **Exempt** in the period before starts the new one Exempt,
-  with the same reason. Select **Remove exemption** if they now owe dues. A
+  with the same reason, when an officer marked them. Select **Remove exemption** if they now owe dues. A
   waiver covers its own period only.
 - To charge a different amount, edit the schedule before you bill the period.
   Dues already billed keep their amount.
@@ -2917,6 +2917,17 @@ yourself.
 
 To undo it, select **Remove exemption** and give a reason. The dues return to
 Pending, Partial or Overdue, and the original reason is erased.
+
+**A whole tier that pays no dues** _(2026-12-26)_. Tick **No dues** on the tier
+under [Membership Tiers](./01-membership.md#configuring-tiers), for example
+Life. Every schedule then records those members as **Exempt** when you generate
+dues, with the reason "No dues for the Life Member tier". The box takes the
+Manage finances permission, and so do the years of service and the officer
+confirmation of a tier that has it ticked, and any change that would let more
+members advance onto it automatically. It lasts as long as
+they hold the tier: once they leave it, or the box is cleared, the next period
+bills them. Dues generated before you ticked the box do not change, so mark
+those exempt yourself.
 
 > **Hint:** To leave a whole membership type out of a schedule, use **Applies
 > to** on the schedule instead. Those members are then never billed.

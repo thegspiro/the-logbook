@@ -19,7 +19,12 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.dependencies import get_current_user, require_permission, require_stepup
+from app.api.dependencies import (
+    get_current_user,
+    require_permission,
+    require_stepup,
+    user_has_permission,
+)
 from app.api.v1.endpoints.users import _enforce_account_reset_ceiling
 from app.core.audit import log_audit_event
 from app.core.constants import ADMIN_NOTIFY_ROLE_SLUGS
@@ -50,6 +55,7 @@ from app.services.admin_continuity_service import (
     assert_rank_change_retains_administrator,
     lock_administrator_continuity,
 )
+from app.services.dues_terms import refuse_excusing_own_dues
 from app.services.event_service import EventService
 from app.services.history_member_sync import HistoryMemberSync
 from app.services.ip_security_service import ip_security_service
@@ -65,6 +71,7 @@ from app.services.member_shift_release_service import (
 from app.services.membership_tier_service import MembershipTierService
 from app.services.nfc_card_status_sync import sync_cards_with_member_status
 from app.services.rejoin_access_service import RemovedAccess, return_within_ceiling
+from app.services.separation_of_duties import SeparationOfDutiesError
 from app.services.suspension_policy import load_suspension_policy
 from app.utils.held_positions import holds_any_position
 from app.utils.membership import (
@@ -73,6 +80,7 @@ from app.utils.membership import (
     configured_tiers,
     is_administrative,
     split_membership_type,
+    tier_benefits,
 )
 from app.utils.org_timezone import (
     resolve_org_today,
@@ -1623,6 +1631,14 @@ async def change_membership_type(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="The member is already at that membership tier.",
         )
+    try:
+        refuse_excusing_own_dues(
+            organization.settings, member, current_user.id, request.membership_type
+        )
+    except SeparationOfDutiesError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
+        ) from e
 
     now = datetime.now(timezone.utc)
     member.membership_type = request.membership_type
@@ -2097,6 +2113,103 @@ async def _tier_member_counts(db: AsyncSession, organization_id: str) -> dict[st
     return counts
 
 
+def _dues_right_changes(settings: Any, tiers: list[dict]) -> dict[str, dict[str, bool]]:
+    """The tiers whose "No dues" right a save turns on or off, by tier id."""
+
+    def excused(ladder: list[dict]) -> dict[str, bool]:
+        return {
+            str(t.get("id")): tier_benefits(t).get("dues_exempt") is True
+            for t in ladder
+        }
+
+    was, now = excused(configured_tiers(settings)), excused(tiers)
+    return {
+        tier_id: {"from": was.get(tier_id, False), "to": now.get(tier_id, False)}
+        for tier_id in sorted(was.keys() | now.keys())
+        if was.get(tier_id, False) != now.get(tier_id, False)
+    }
+
+
+def _no_dues_entry_changes(settings: Any, tiers: list[dict]) -> list[str]:
+    """The tiers that pay no dues, before and after a save, whose years or
+    officer confirmation it changes: who is excused, by another setting."""
+
+    def entry(ladder: list[dict]) -> dict[str, tuple[int, bool]]:
+        return {
+            str(t.get("id")): (
+                int(t.get("years_required") or 0),
+                bool(t.get("requires_confirmation")),
+            )
+            for t in ladder
+            if tier_benefits(t).get("dues_exempt") is True
+        }
+
+    was, now = entry(configured_tiers(settings)), entry(tiers)
+    names = {str(t.get("id")): str(t.get("name") or t.get("id")) for t in tiers}
+    return [
+        names[tier_id]
+        for tier_id in now
+        if tier_id in was and was[tier_id] != now[tier_id]
+    ]
+
+
+def _automatic_no_dues(section: Any, years: set[int]) -> dict[str, set[tuple]]:
+    """Per membership status a member may hold: the ``(years of service, tier id)`` at
+    which the monthly run moves them onto a tier that pays no dues."""
+    ladder = [
+        {
+            **t,
+            "id": str(t.get("id")),
+            "years_required": int(t.get("years_required") or 0),
+            "sort_order": int(t.get("sort_order") or 0),
+        }
+        for t in configured_tiers({"membership_tiers": section})
+    ]
+    standing = {t["id"]: canonical_member_status(t["id"]) or t["id"] for t in ladder}
+    reached: dict[str, set[tuple]] = {held: set() for held in standing.values()}
+    if not ladder or not section.get("auto_advance", True):
+        return reached
+    for start in ladder:
+        for served in years:
+            target = MembershipTierService.next_rungs(ladder, start, served)[0]
+            if target and tier_benefits(target).get("dues_exempt") is True:
+                reached[standing[start["id"]]].add((served, target["id"]))
+    return reached
+
+
+def _newly_automatic_no_dues(
+    settings: Any, section: dict, counts: dict[str, int]
+) -> str | None:
+    """The tier that pays no dues a save would start moving members onto.
+
+    Asks the advancement rule itself rather than listing settings: the
+    automatic switch, the order of the tiers and the confirmation on a tier
+    below all decide who gets there. Members holding a status that was not on
+    the ladder (``counts``) could not advance at all until the save adds it. A
+    tier added for a status nobody holds is compared with every tier there was,
+    since members can only be moved onto it from one of those.
+    """
+    names = {
+        str(t["id"]): str(t["name"])
+        for t in section["tiers"]
+        if tier_benefits(t).get("dues_exempt") is True
+    }
+    if not names:
+        return None
+    stored = (settings or {}).get("membership_tiers") or {}
+    years = {
+        int(t.get("years_required") or 0)
+        for t in [*configured_tiers(settings), *section["tiers"]]
+    }
+    before = _automatic_no_dues(stored, years)
+    anywhere = set().union(*before.values())
+    for held, now in _automatic_no_dues(section, years).items():
+        was = before.get(held, set() if counts.get(held) else anywhere)
+        for _, tier_id in sorted(now - was):
+            return names[tier_id]
+    return None
+
+
 @router.put("/membership-tiers/config")
 async def update_membership_tier_config(
     config: dict,
@@ -2232,6 +2345,49 @@ async def update_membership_tier_config(
                 ),
             )
 
+    # Excusing one member from dues takes finance.manage, so excusing a whole
+    # tier does too.
+    dues_changes = _dues_right_changes(organization.settings, tiers)
+    if dues_changes and not user_has_permission(current_user, "finance.manage"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "Changing which tiers pay no dues takes the Manage finances "
+                "permission. Ask your Treasurer to change it, or put No dues "
+                "back as it was and save the rest."
+            ),
+        )
+
+    entry_changes = _no_dues_entry_changes(organization.settings, tiers)
+    if entry_changes and not user_has_permission(current_user, "finance.manage"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                f"{entry_changes[0]} pays no dues, so changing its years of "
+                "service or officer confirmation takes the Manage finances "
+                "permission. Ask your Treasurer to change it, or put it back as "
+                "it was and save the rest."
+            ),
+        )
+
+    counts = await _tier_member_counts(db, str(current_user.organization_id))
+    newly_automatic = _newly_automatic_no_dues(
+        organization.settings,
+        {"auto_advance": validated.auto_advance, "tiers": tiers},
+        counts,
+    )
+    if newly_automatic and not user_has_permission(current_user, "finance.manage"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                f"{newly_automatic} pays no dues, and this change would let members "
+                "advance onto it automatically who do not now. That takes the "
+                "Manage finances permission. Ask your Treasurer to make it, or put "
+                "back automatic advancement, the tiers, their order and the officer "
+                "confirmations, and save the rest."
+            ),
+        )
+
     # A tier id is what `User.membership_type` stores, and nothing cascades a
     # rename or backfills a removal. Dropping a rung members are standing on
     # does not move them down it — `split_membership_type` refuses to guess a
@@ -2245,7 +2401,6 @@ async def update_membership_tier_config(
         .get("tiers", [])
         if tier.get("id")
     }
-    counts = await _tier_member_counts(db, str(current_user.organization_id))
     submitted_ids = {t["id"] for t in tiers}
     occupied_and_gone = sorted(
         tier_id
@@ -2284,6 +2439,7 @@ async def update_membership_tier_config(
         event_data={
             "tier_count": len(tiers),
             "tier_ids": [t["id"] for t in tiers],
+            "dues_exempt_changes": dues_changes,
         },
         user_id=str(current_user.id),
         username=current_user.username,
