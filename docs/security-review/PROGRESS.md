@@ -1215,6 +1215,46 @@ still the same fully-reviewed, zero-finding, zero-conflict PR waiting on
 CI to finish and then a maintainer's direct merge. Re-checking next
 firing.
 
+**Watchdog tend (2026-12-29, ~02:49 UTC):** head is still `d9fd2921`
+(the ~00:42 tend's own commit) — unchanged. Between that tend and this
+one, a GitHub PR comment (posted ~02:20 UTC, signed as a watchdog note)
+diagnosed `Backend Unit Tests` failing on this head's own CI run (id
+`52420002879`): the only failing test is
+`tests/test_minutes_names.py::test_many_short_entries_are_read_quickly`,
+a wall-clock timing assertion (`< 2s`, actual ~4.27s) on a CPU-bound
+name-matching pass, run under `pytest-xdist` load; this PR's diff touches
+only `backend/tests/test_reports_service.py` and the two
+`docs/security-review/` files, nowhere near that test or the code it
+exercises, and 28,544 other tests in the same run passed — Pitfall #38's
+documented pattern for a timing assertion going red under full-suite CI
+load, not a defect in this PR. That comment did not land a matching
+PROGRESS.md entry at the time; recorded here instead so the file and the
+PR's own comment thread agree. Re-checked fresh just now:
+`commits/d9fd2921.../check-runs` shows 9 `success`, 3 correctly
+`skipped`, 1 `failure` (the same `Backend Unit Tests` job, unchanged), 1
+`in_progress` (`Frontend Tests (1/2)`), 10 still `queued` (all three
+`Backend Integration Tests` shards, `Backend Security Scan`, `Backend
+Type Check`, `Docker Image Build & Container Tests`, `Build and publish
+image`, `AWS CDK App`, `Frontend Tests (2/2)`, `Docs Link Check`) — the
+run has not finished, so per the stated policy the failed job is not
+being re-run yet. `gh api repos/thegspiro/the-logbook/pulls/5837` reports
+`mergeable: true`, `mergeable_state: blocked` — still CI-not-finished,
+not a conflict. `ccr/review_threads` returns `[]`; `issues/5837/comments`
+now returns 4 (the ~02:20 note above, nothing newer). Repo-wide
+`actions/runs?status=queued` returns 43, `status=in_progress` returns 1
+— lower than the 78/2 at the ~00:42 tend, consistent with the backlog
+continuing to drain rather than growing. `ListAgents` again reported no
+reachable agents — the dedicated loop session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this machine at
+check-in time. The other two `claude/security-review-*` branches ahead of
+`main` remain their already-explained dead ends — PRs #5551 and #5719,
+`state: closed`, `merged: false`. Nothing in this PR's diff to fix, no
+merge conflict, no review thread to resolve. Not re-notifying the owner:
+unchanged in substance from every tend back to the ~06:43 tend on the
+27th — still the same fully-reviewed, zero-finding PR waiting on CI to
+finish (one flaky, unrelated job aside) and then a maintainer's direct
+merge. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
