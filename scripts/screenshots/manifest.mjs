@@ -9368,13 +9368,13 @@ export const SHOTS = [
   adminScreenshot("08-131-public-website-settings", 1812, {
     route: "/admin/public-website", viewport: { width: 1440, height: 1210 },
     expect: "The website is set to not published",
-    alt: "The Public Website Overview shows publishing off and the list of pages, each with an Edit button and a switch",
+    alt: "The Public Website Overview shows publishing off and a picture of each page, with an Edit button and a switch under it",
     beforeNavigate: demoWebsiteSettings({ enabled: false, servable: true, show_minutes: false, show_history: false }),
   }),
   adminScreenshot("08-133-public-website-events-join-settings", 1821, {
     route: "/admin/public-website?tab=pages&page=join", viewport: { width: 1440, height: 1000 },
     expect: { selector: '#public-site-join_form_id' },
-    alt: "The Join page's screen shows its text, the selected Membership interest form and its photo",
+    alt: "The Join page's screen shows its text and the selected Membership interest form beside a preview of the page",
     beforeNavigate: demoWebsiteSettings({
       show_events: true, show_join: true, form_links_available: true, join_form_id: "demo-membership-interest",
       form_options: [{ id: "demo-membership-interest", name: "Membership interest" }],
@@ -9383,7 +9383,7 @@ export const SHOTS = [
   adminScreenshot("08-179-public-website-preview-button", 1909, {
     route: "/admin/public-website?tab=pages&page=about", viewport: { width: 1440, height: 1000 },
     expect: "Not saved yet: About.",
-    alt: "The About page being edited, with Preview this page at the top and the bar at the bottom naming About as not saved yet",
+    alt: "The About page being edited, with the new text in the preview beside it and the bar at the bottom naming About as not saved yet",
     beforeNavigate: demoWebsiteSettings({ enabled: false, servable: true, show_about: true }),
     prepare: (page) => page.getByLabel(/^About text/).fill(
       "Founded in 1926 by eleven farmers with a single hand-me-down pumper.\n\nToday sixty volunteers answer every call from two stations.",

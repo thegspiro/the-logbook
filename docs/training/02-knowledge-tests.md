@@ -40,7 +40,7 @@ Choosing a photo or file for an upload question does not count, as long as it ta
 
 Members cannot copy the questions, or paste into an answer, while a test is open.
 
-> **What this cannot do.** A web page can notice that a member left, but no website can lock a phone or computer, see a second device, or stop someone taking a photo of the screen. For a test that must be closed-book, have an officer in the room.
+> **What this cannot do.** A web page can notice that a member left, but no website can lock a phone or computer, see a second device, or stop someone taking a photo of the screen. For a test that must be closed-book, have an officer in the room. [Preventing Cheating on Knowledge Tests](./02-knowledge-test-cheating.md) lists what someone could try and what helps.
 
 ![The question editor open on a single choice question, with its options, the correct one marked, and its points](./images/02-259-knowledge-question-editor.png)
 

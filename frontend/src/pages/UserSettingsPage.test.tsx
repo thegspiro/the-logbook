@@ -41,7 +41,7 @@ vi.mock('../services/api', () => ({
 }));
 
 vi.mock('../hooks/usePushNotifications', () => ({
-  usePushNotifications: vi.fn(() => ({ supported: false })),
+  usePushNotifications: vi.fn(() => ({ supported: false, needsInstall: false })),
 }));
 
 const defaultProfile = {
@@ -206,6 +206,30 @@ describe('UserSettingsPage', () => {
       sms_notifications: true,
       email_kinds: { event_reminders: true, shift_notices: true },
     });
+  });
+
+  it('tells an iPhone browser that lock-screen alerts need the installed app', async () => {
+    vi.mocked(usePushNotifications).mockReturnValue({
+      supported: false,
+      needsInstall: true,
+      subscribed: false,
+      permission: 'default',
+      busy: false,
+      error: null,
+      subscribe: vi.fn(),
+      unsubscribe: vi.fn(),
+    });
+    window.history.replaceState({}, '', '/account?tab=notifications');
+    try {
+      renderWithRouter(<UserSettingsPage />);
+
+      expect(await screen.findByText(/lock-screen alerts only work in the installed app/)).toHaveTextContent(
+        'Add to Home Screen'
+      );
+      expect(screen.queryByRole('switch', { name: 'Push notifications on this device' })).not.toBeInTheDocument();
+    } finally {
+      vi.mocked(usePushNotifications).mockReset();
+    }
   });
 
   it('enables push requests once Notifications is known to be on', async () => {

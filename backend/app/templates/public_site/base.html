@@ -30,7 +30,7 @@
 </head>
 <body class="theme-{{ theme }}">
   <a class="skip-link" href="#main">Skip to main content</a>
-  {% if preview %}
+  {% if preview and not preview.draft %}
   <p class="preview-band" role="note">
     {% if preview.post == "draft" %}
     Preview of a draft. This post is not on the website.

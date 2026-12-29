@@ -39,6 +39,74 @@ for (const { name, width, height } of VIEWPORTS) {
       expect(overflow).toBeLessThanOrEqual(0);
     });
 
+    test('shows the page with changes that are not saved', async ({ page }) => {
+      const sent: string[] = [];
+      await open(page, '?tab=pages&page=about', 'About page');
+      await page.route('**/api/v1/public-site/draft-page', async (route) => {
+        const body = route.request().postDataJSON() as { settings: { about_text: string } };
+        sent.push(body.settings.about_text);
+        await route.fulfill({
+          contentType: 'text/html',
+          body: `<!doctype html><style>
+              .menu { display: none }
+              @media (max-width: 600px) { .menu { display: block } .links { display: none } }
+            </style>
+            <nav class="links"><a href="#events">Events</a></nav>
+            <details class="menu"><summary>Menu</summary><a href="#events">Events</a></details>
+            <main style="height: 2000px"><h1>About us</h1><p>${body.settings.about_text}</p></main>`,
+        });
+      });
+      await page.getByLabel(/^About text/).fill('Founded in 1931.');
+
+      const button = page.getByRole('button', { name: 'See the page with your changes' });
+      const inDialog = width < 1100;
+      await expect(button).toBeVisible({ visible: inDialog });
+      if (inDialog) await button.click();
+
+      const picture = page.getByRole('region', { name: 'Picture of the About page' });
+      // While it is redrawn there are two frames, the next one out of sight until it has loaded.
+      await expect(picture.frameLocator('iframe:not(.invisible)').getByText('Founded in 1931.')).toBeVisible();
+      // The picture is hidden from a screen reader, which reads its words beside it.
+      await expect(picture.getByRole('heading', { name: 'About us', level: 3 })).toBeAttached();
+      await expect(picture.getByRole('paragraph').filter({ hasText: 'Founded in 1931.' })).toBeAttached();
+      // Of a menu that is in the page once for each width, only the one on show.
+      await picture.page().getByRole('button', { name: 'Phone', exact: true }).click();
+      await expect(picture.getByText('Menu', { exact: true })).toBeAttached();
+      await expect(picture.getByText('Events', { exact: true })).toHaveCount(0);
+      await picture.page().getByRole('button', { name: 'Computer', exact: true }).click();
+      await expect(picture.getByText('Events', { exact: true })).toHaveCount(1);
+      await expect(picture.getByText('Menu', { exact: true })).toHaveCount(0);
+      // The whole page can be reached, not only its first screen.
+      await expect
+        .poll(() =>
+          picture.locator('iframe:not(.invisible)').evaluate((frame) => (frame as HTMLIFrameElement).offsetHeight)
+        )
+        .toBeGreaterThanOrEqual(2000);
+      const fits = await picture.evaluate((box) => box.scrollWidth <= box.clientWidth);
+      expect(fits).toBe(true);
+      expect(sent).toContain('Founded in 1931.');
+    });
+
+    test('pictures the pages, each under a switch and a way in that can be pressed', async ({ page }) => {
+      await open(page, '', 'The website is set to published');
+      const about = page.getByRole('listitem').filter({ hasText: 'About' });
+      await about.scrollIntoViewIfNeeded();
+      await expect(
+        about.frameLocator('iframe:not(.invisible)').getByRole('heading', { name: 'The page' })
+      ).toBeVisible();
+
+      const toggle = about.getByRole('switch', { name: 'Show the About page' });
+      await toggle.click();
+      await expect(toggle).not.toBeChecked();
+      await expect(about.getByText('Not on the website')).toBeVisible();
+      await expect(page).not.toHaveURL(/page=about/);
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+
     test('goes from the list of pages to one of them and back', async ({ page }) => {
       await open(page, '', 'The website is set to published');
       await page.getByRole('button', { name: 'Edit the About page' }).click();

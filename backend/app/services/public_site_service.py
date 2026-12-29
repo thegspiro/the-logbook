@@ -7,9 +7,11 @@ published page cannot disagree about what the record holds.
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable, Mapping, Optional
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func
+from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings as app_settings
@@ -236,6 +238,14 @@ def paragraphs(text: Optional[str]) -> list[str]:
     return [block.strip() for block in normalized.split("\n\n") if block.strip()]
 
 
+def _cleaned(values: Mapping[str, Any]) -> dict[str, Any]:
+    """The values sent, with each blank text field and form link as null."""
+    return {
+        name: _clean(value) if name in TEXT_FIELDS or name in FORM_LINKS else value
+        for name, value in values.items()
+    }
+
+
 class PublicSiteService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -261,10 +271,7 @@ class PublicSiteService:
         """Write the fields sent. A text field sent as null or blank is
         cleared; a null for a switch or the theme is refused."""
         row = await self.settings(organization_id)
-        updates = dict(values)
-        for name in (*TEXT_FIELDS, *FORM_LINKS):
-            if name in updates:
-                updates[name] = _clean(updates[name])
+        updates = _cleaned(values)
         for name in FORM_LINKS:
             # A form's id arrives from the client: it is stored only when it
             # names one of this department's own linkable forms.
@@ -277,6 +284,25 @@ class PublicSiteService:
             self.db.add(row)
         await self.db.flush()
         return row
+
+    async def draft(
+        self, organization_id: str, values: Mapping[str, Any]
+    ) -> PublicSiteSettings:
+        """The department's settings with *values* over them, saved nowhere.
+
+        A row of its own that is never added to the session: changing the
+        stored one, even to change it back, could be written by whatever
+        flushes the session next.
+        """
+        stored = await self.settings(organization_id)
+        draft = PublicSiteSettings(
+            **{
+                column.key: getattr(stored, column.key)
+                for column in sa_inspect(PublicSiteSettings).mapper.column_attrs
+            }
+        )
+        apply_updates(draft, _cleaned(values))
+        return draft
 
     async def _linkable_form(
         self, organization_id: str, form_id: str
