@@ -181,32 +181,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
       className="no-print bg-theme-input-bg/80 border-theme-surface-border mt-auto border-t backdrop-blur-sm"
       role="contentinfo"
     >
-      <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-        <p className="text-theme-text-secondary text-center text-sm">
+      <div className="text-theme-text-muted px-4 py-2.5 text-center text-xs">
+        <p>
           &copy; {new Date().getFullYear()} {departmentName}. All rights reserved.
         </p>
-        <p className="text-theme-text-muted mt-1.5 hidden text-center text-xs tracking-wide sm:block">
-          Powered by The Logbook
-          {/* GeoNames' ZIP code data (CC BY 4.0) asks for credit with a link;
-              the owner chose the footer for it. Hidden on a phone with the rest
-              of this line, where a footer link on every page would be a tap
-              target too small to meet the 44px rule. */}
-          <span aria-hidden="true"> &middot; </span>
-          ZIP code data &copy;{' '}
-          <a
-            href="https://www.geonames.org"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="focus-visible:ring-theme-focus-ring touch:min-h-11 inline-flex items-center underline focus-visible:ring-2 focus-visible:outline-none"
-          >
-            GeoNames
-          </a>
-        </p>
-        <p className="text-theme-text-muted mt-2 hidden text-center text-[11px] sm:block">
-          {/* TLS in transit and AES on sensitive columns; the server decrypts
-              what it stores, so this is not end-to-end encryption. */}
-          Encrypted in transit &middot; Sensitive fields encrypted at rest &middot; Self-hosted &middot; HIPAA-aware
-        </p>
+        <p className="mt-0.5 hidden sm:block">Powered by The Logbook</p>
       </div>
     </footer>
   );

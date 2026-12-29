@@ -138,9 +138,19 @@ class TestBundledData:
         assert "Creative Commons Attribution 4.0" in text
         assert "www.geonames.org" in text
 
-    def test_the_footer_credits_geonames(self):
-        # CC BY 4.0 asks for credit with a link (owner: in the footer).
-        layout = (
-            REPO / "frontend" / "src" / "components" / "layout" / "AppLayout.tsx"
-        ).read_text(encoding="utf-8")
-        assert "https://www.geonames.org" in layout
+    def test_every_screen_showing_the_data_credits_geonames(self):
+        # CC BY 4.0 asks for credit with a link (owner, 2026-12-29: on the
+        # screens that use the data, not in the footer of every page).
+        src = REPO / "frontend" / "src"
+        credit = (src / "components" / "GeoNamesCredit.tsx").read_text(encoding="utf-8")
+        assert "https://www.geonames.org" in credit
+        for screen in (
+            "crr/CrrActivityDialog.tsx",
+            "crr/CrrActivityEditDialog.tsx",
+            "community-engagement/CrrImpactSection.tsx",
+        ):
+            text = (src / "pages" / screen).read_text(encoding="utf-8")
+            assert "<GeoNamesCredit />" in text, screen
+        printed = src / "pages" / "community-engagement"
+        printed /= "CommunityEngagementPrintPage.tsx"
+        assert "www.geonames.org" in printed.read_text(encoding="utf-8")
