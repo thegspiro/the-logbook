@@ -99,7 +99,7 @@ _DEPARTMENT_SETTINGS = re.compile(
     r"|events/settings"
     r"|scheduling/((shift-|eligibility/)?settings|external-hours/(agencies|apparatus))"
     r"|training/(external|certifications/alert-settings|module-config/config"
-    r"|shift-evaluation-templates/settings|submissions/config"
+    r"|shift-evaluation-templates|submissions/config"
     r"|waivers/requests/policy))(/.*)?"
 )
 

@@ -43,6 +43,8 @@ interface StationPages {
   prefix: string;
   /** Settings and pages of other areas that live under the prefix. */
   closed: RegExp[];
+  /** Pages under another prefix that work entirely within this area. */
+  also?: RegExp[];
   tiles: StationTile[];
 }
 
@@ -175,6 +177,8 @@ export const STATION_PAGES: Record<string, StationPages> = {
     module: 'training',
     prefix: '/training',
     closed: [/^\/training\/compliance-config$/, /^\/training\/integrations$/],
+    // Opened from Training Administration's list; it loads and saves under /training.
+    also: [/^\/scheduling\/outside-shifts\/[^/]+\/evaluations\/[^/]+$/],
     tiles: [
       {
         label: 'My training',
@@ -204,6 +208,7 @@ export function isStationPage(areas: readonly string[], pathname: string): boole
   return areas.some((key) => {
     const area = STATION_PAGES[key];
     if (!area) return false;
+    if (area.also?.some((page) => page.test(pathname))) return true;
     if (pathname !== area.prefix && !pathname.startsWith(`${area.prefix}/`)) return false;
     return !area.closed.some((page) => page.test(pathname));
   });

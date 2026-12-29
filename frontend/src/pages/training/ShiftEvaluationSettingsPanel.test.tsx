@@ -99,14 +99,14 @@ describe('ShiftEvaluationSettingsPanel — templates', () => {
     mockListOutstanding.mockResolvedValue([]);
   });
 
-  it('keeps everything but the department settings at a shared station', async () => {
+  it('offers only the outside-shift list at a shared station', async () => {
     const before = useAuthStore.getState().user;
     useAuthStore.setState({
       user: { station: { id: 's1', name: 'Bay desk', areas: ['training'] } } as unknown as typeof before,
     });
     renderWithRouter(<ShiftEvaluationSettingsPanel />);
-    expect(await screen.findByRole('heading', { name: 'Evaluation templates' })).toBeInTheDocument();
-    expect(mockListOutstanding).toHaveBeenCalled();
+    expect(await screen.findByText(/Nothing waiting/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Evaluation templates' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save settings' })).not.toBeInTheDocument();
     useAuthStore.setState({ user: before });
   });
