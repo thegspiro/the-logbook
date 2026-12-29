@@ -1609,7 +1609,7 @@ The full walkthrough is in
 ### Issuing a card
 
 Officers who can issue ID cards see **Issue card** in the **ID Cards** section
-of a member's profile. There are two ways to link a card. The first is better:
+on the **Membership** tab of a member's profile. There are two ways to link a card. The first is better:
 
 | Option                           | Use it when                              | What is kept                            |
 | -------------------------------- | ---------------------------------------- | --------------------------------------- |

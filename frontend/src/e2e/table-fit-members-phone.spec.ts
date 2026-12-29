@@ -65,14 +65,13 @@ test.describe('Assigned inventory on the member profile fits its card', () => {
         (route) =>
           void route.fulfill(json({ permanent_assignments: assignedItems, active_checkouts: [], issued_items: [] }))
       );
-      await page.goto('/members/member-2');
+      await page.goto('/members/member-2?tab=equipment');
 
       const table = tableWithHeader(page, 'Item #');
       await table.waitFor();
       await expect(table.locator('tbody tr').first()).toBeVisible();
       // Measured as the scroll wrapper's overflow rather than with
-      // expectTableFitsItsCard: this card is two thirds of a three-column grid,
-      // so its width is fractional (529.33px on a 1280px laptop), and a table
+      // expectTableFitsItsCard: the card's width can be fractional, and a table
       // filling it exactly rounds up to one pixel past the card's rounded
       // clientWidth. scrollWidth and clientWidth are snapped alike, so this
       // still fails on a single real pixel of sideways scroll.

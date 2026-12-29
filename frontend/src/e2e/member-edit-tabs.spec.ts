@@ -81,12 +81,13 @@ for (const { name, width, height } of VIEWPORTS) {
   });
 }
 
-// The same card is wide here and narrow in the profile's sidebar, so it lays
-// itself out by its own width. A phone and the sidebar stack it in one column.
+// The same card is on the member's profile, and it lays itself out by its own
+// width: beside the meetings with room for it, stacked on a phone.
 const VOTING_LAYOUTS = [
   { name: 'laptop, Edit Member', width: 1366, height: 768, path: '/members/admin/edit/1?tab=voting', side: true },
   { name: 'phone, Edit Member', width: 390, height: 844, path: '/members/admin/edit/1?tab=voting', side: false },
-  { name: 'laptop, member profile', width: 1366, height: 768, path: '/members/member-2', side: false },
+  { name: 'laptop, member profile', width: 1366, height: 768, path: '/members/member-2?tab=voting', side: true },
+  { name: 'phone, member profile', width: 390, height: 844, path: '/members/member-2?tab=voting', side: false },
 ];
 
 for (const { name, width, height, path, side } of VOTING_LAYOUTS) {

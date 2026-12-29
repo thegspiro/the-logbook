@@ -9,6 +9,7 @@ import type {
   EligibilityDefaults,
   ElectionEligibilityRules,
   ElectionSettings,
+  MemberWaitOutcome,
   TypeRule,
   VoterRow,
 } from '../../types/election';
@@ -243,6 +244,19 @@ export const MEETING_KIND_LABELS: Record<MeetingKind, string> = {
   [MeetingKind.ANNUAL]: 'Annual meeting',
   [MeetingKind.BYLAWS]: 'Bylaws amendment',
   [MeetingKind.SPECIAL]: 'Special meeting',
+};
+
+/**
+ * Where a member's waiting period stands. The labels speak of the wait, never
+ * "Can vote": attendance is judged at each election, so a finished wait does
+ * not promise a ballot.
+ */
+export const WAIT_STATE_LABELS: Record<MemberWaitOutcome['state'], string> = {
+  never: 'Cannot vote',
+  waiting: 'Waiting',
+  waived: 'Wait waived',
+  eligible: 'Wait over',
+  no_rule: 'No wait',
 };
 
 /** The kinds in the order the screens list them. */

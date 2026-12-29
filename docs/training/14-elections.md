@@ -932,7 +932,8 @@ Administrative and Social.
 
 #### Correcting one member's waiting period
 
-Open the member's profile, or the **Voting** tab when you edit the member.
+Open the **Voting** tab on the member's profile, or the same tab when you edit
+the member.
 Roles that can manage elections see a **Voting eligibility** card. It shows the
 member type and the date it started. Below that, each kind of meeting has its
 own box with a label and the reason:
@@ -966,7 +967,7 @@ in the audit log.
 <!-- video: 8cv-elections-on-your-profile-vertical.mp4 -->
 <!-- /video -->
 
-Every member sees an **Election eligibility** card on their own profile while
+Every member sees an **Election eligibility** card on the **Voting** tab of their own profile while
 the Elections module is on. Nobody sees it on someone else's profile. It
 answers "could I usually vote?" from the rules under
 [Election Settings → Voter Eligibility](#voter-eligibility-2026-10-29), judged

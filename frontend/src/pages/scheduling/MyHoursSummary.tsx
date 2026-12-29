@@ -162,9 +162,11 @@ const StatCard: React.FC<StatCardProps> = ({
 interface MyHoursSummaryProps {
   /** Show this member's history (their profile) instead of the caller's own. */
   memberId?: string | undefined;
+  /** Called with the current year's history when it is read, never with a past year picked here. */
+  onCurrentYear?: ((history: MemberHoursHistory) => void) | undefined;
 }
 
-export const MyHoursSummary: React.FC<MyHoursSummaryProps> = ({ memberId }) => {
+export const MyHoursSummary: React.FC<MyHoursSummaryProps> = ({ memberId, onCurrentYear }) => {
   const own = memberId === undefined;
   const idPrefix = own ? 'my-hours' : 'member-hours';
   // 'off' hides the calls column outright: a department that does not record
@@ -215,6 +217,10 @@ export const MyHoursSummary: React.FC<MyHoursSummaryProps> = ({ memberId }) => {
   useEffect(() => {
     void load(null);
   }, [load]);
+
+  useEffect(() => {
+    if (history && history.year === history.current_month.year) onCurrentYear?.(history);
+  }, [history, onCurrentYear]);
 
   const years = useMemo(() => {
     const newest = latestYear ?? history?.year ?? selectedYear;
@@ -278,6 +284,19 @@ export const MyHoursSummary: React.FC<MyHoursSummaryProps> = ({ memberId }) => {
 
   const { current_month: current, totals, all_time: allTime } = history;
   const pendingHours = totals.pending_hours;
+
+  // On a profile, three zeros and an empty chart take a screen to say nothing.
+  // My Hours keeps them: that screen is also where a first shift is explained.
+  const nothingRecorded =
+    history.earliest_year === null && pendingHours === 0 && allTime.hours === 0 && (allTime.external_hours ?? 0) === 0;
+  if (!own && nothingRecorded) {
+    return (
+      <div>
+        <h3 className="text-theme-text-primary text-lg font-semibold">Shift &amp; Call History</h3>
+        <p className="text-theme-text-muted mt-1 text-sm">No shifts or calls recorded yet.</p>
+      </div>
+    );
+  }
 
   // The picker can sit on a past year, and "This year" would then be a lie
   // about the figure beside it. Read off the payload rather than the browser

@@ -1,5 +1,18 @@
 # Script currency
 
+## 2026-12-29 tabbed member profile
+
+A member's profile now opens on an overview, with Training, Shifts and hours,
+Equipment, Membership and Voting under tabs. Footage was not watched, and
+nothing was recorded.
+
+- **`04-chief-04-members`**: the profile chapter scrolls one long page. It needs
+  new staging, tab by tab, before it can be filmed again; its capture script
+  has not been changed.
+- **03-admin-09, 12-elections-03, 16-compliance-06 and shorts 8V, 8BB, 8CV and
+  8FN**: the footage shows the old page around the same card. Their capture
+  scripts now open the right tab, but have not been run.
+
 ## 2026-12-28 documentation pass
 
 Covers #5856 to #5894. The recorded narration was searched for what changed.

@@ -129,9 +129,11 @@ interface ElectionEligibilityCardProps {
   /** Change it to read the eligibility again: a secretary on their own
    *  profile can save a waiver in the card beside this one. */
   refreshKey?: number | undefined;
+  /** Called with what is shown whenever it is read or changed, so a summary elsewhere on the page needs no request of its own. */
+  onLoaded?: ((eligibility: MyElectionEligibility) => void) | undefined;
 }
 
-export const ElectionEligibilityCard: React.FC<ElectionEligibilityCardProps> = ({ refreshKey }) => {
+export const ElectionEligibilityCard: React.FC<ElectionEligibilityCardProps> = ({ refreshKey, onLoaded }) => {
   const [data, setData] = useState<MyElectionEligibility | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -159,6 +161,10 @@ export const ElectionEligibilityCard: React.FC<ElectionEligibilityCardProps> = (
       cancelled = true;
     };
   }, [refreshKey]);
+
+  useEffect(() => {
+    if (data) onLoaded?.(data);
+  }, [data, onLoaded]);
 
   if (loadError) {
     return (

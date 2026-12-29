@@ -30,10 +30,10 @@ export const useMemberRequirements = (
     let cancelled = false;
     const load = async () => {
       try {
-        const details = self
-          ? ((await trainingModuleConfigService.getMyTraining()).requirements_detail ?? [])
-          : (await trainingModuleConfigService.getMemberRequirements(userId)).requirements_detail;
-        if (!cancelled) setRequirements(details);
+        const answer = self
+          ? await trainingModuleConfigService.getMyTraining()
+          : await trainingModuleConfigService.getMemberRequirements(userId);
+        if (!cancelled) setRequirements(answer.requirements_detail ?? []);
       } catch {
         if (!cancelled) setRequirements([]);
       }
