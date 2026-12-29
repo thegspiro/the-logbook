@@ -1532,9 +1532,9 @@ class EvaluationDataService:
         ``[start, end)``, so a seat given up mid-period is listed and one taken
         after it ended is not. A position held twice in the period is listed
         once. The position's current name is shown, or the name it had when it
-        was held if it has since been deleted. History starts when the terms
-        table was created: a position given up before then is not known
-        (docs/KNOWN_LIMITATIONS.md).
+        was held if it has since been deleted. A position given up before the
+        terms table was created is known only once somebody has entered it
+        under Earlier positions.
         """
         start_utc, end_utc = local_range_utc(coverage.start, coverage.end, tz)
         name = func.coalesce(Position.name, MemberPositionTerm.position_name)

@@ -390,11 +390,16 @@ describe('MemberProfilePage position badges', () => {
       roles: [],
       past_positions: [
         {
+          id: 'term-1',
           position_id: 'role-treasurer',
           name: 'Treasurer',
           kind: 'office',
-          started_at: '2023-03-04T12:00:00Z',
-          ended_at: '2025-01-02T12:00:00Z',
+          started_on: '2023-03-04',
+          started_precision: 'day',
+          started_circa: false,
+          ended_on: '2025-01-02',
+          ended_precision: 'day',
+          ended_circa: false,
         },
       ],
     });
@@ -403,6 +408,29 @@ describe('MemberProfilePage position badges', () => {
     await screen.findByRole('heading', { name: 'Jane Doe' });
     expect(screen.getByText('Earlier positions (1)')).toBeInTheDocument();
     expect(screen.getByText('Treasurer')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /earlier position/ })).not.toBeInTheDocument();
+  });
+
+  it('lets the historian add one, without managing members', async () => {
+    grantedPermissions = ['history.manage'];
+    getEnabledModules.mockResolvedValue({ enabled_modules: ['history'] });
+    getUserWithRoles.mockResolvedValue({ ...targetUser, roles: [], past_positions: [] });
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByRole('button', { name: 'Add earlier position' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Change status/ })).not.toBeInTheDocument();
+  });
+
+  it('offers the historian nothing while the History module is off', async () => {
+    grantedPermissions = ['history.manage', 'inventory.manage'];
+    getEnabledModules.mockResolvedValue({ enabled_modules: ['inventory'] });
+    getUserWithRoles.mockResolvedValue({ ...targetUser, roles: [], past_positions: [] });
+    getUserInventory.mockResolvedValue({ permanent_assignments: [], active_checkouts: [], issued_items: [] });
+    renderWithRouter(<MemberProfilePage />);
+
+    // This heading shows once the modules are known.
+    expect(await screen.findByText('Assigned Inventory')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add earlier position' })).not.toBeInTheDocument();
   });
 });
 

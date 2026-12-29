@@ -3984,6 +3984,9 @@ _AUDIT_EVENT_DESCRIPTIONS = {
     "admin_passkey_removed": "Passkey removed by administrator",
     "member_supervisor_set": "Supervisor assigned",
     "member_supervisor_ended": "Supervisor assignment ended",
+    "member_past_position_added": "Earlier position added",
+    "member_past_position_updated": "Earlier position corrected",
+    "member_past_position_removed": "Earlier position removed",
     "member_service_history_updated": "Service history updated",
 }
 
@@ -4154,6 +4157,11 @@ async def get_member_audit_history(
         elif log.event_type == "user_role_removed":
             if data.get("role_name"):
                 description = f"Role removed: {data['role_name']}"
+        elif log.event_type.startswith("member_past_position_"):
+            # A correction holds the entry before and after it.
+            position = (data.get("to") or data).get("position")
+            if position:
+                description += f": {position}"
         elif log.event_type == "member_drop_undone":
             undone = data.get("undone_status")
             restored = data.get("restored_status")

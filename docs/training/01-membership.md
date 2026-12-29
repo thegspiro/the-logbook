@@ -671,6 +671,30 @@ follows the same rule.
 
 ![Member profile page with the photo, compliance summary, and detail panels](./images/01-02-member-profile.png)
 
+### Earlier Positions _(2026-12-26)_
+
+The offices and committees a member used to hold sit under **Earlier
+positions** at the top of their profile. The Logbook adds one by itself when
+a member gives up a position. Anything from before it was in use has to be
+entered by hand.
+
+Officers who can manage members, and the historian while the History module is
+on, can add, correct and remove them, on the profile or on the **Membership**
+tab of the **Edit Member** page:
+
+1. Select **Add earlier position**.
+2. Choose the position. If the department no longer has it, choose **Another
+   title, not on the list** and type it, then say whether it was an office or
+   a committee.
+3. Enter when it started and finished. A year is enough. Tick **Approximate**
+   when the date is a best guess; it then shows as "c. 1987".
+4. Select **Save**.
+
+The pencil corrects an entry and the bin removes it. Both work on the entries
+The Logbook added itself, for example when somebody was taken off an office a
+month late. A position the member holds now is not listed here: change it
+under **Positions**. Every change is written to the audit log.
+
 ### Profile Photo Upload
 
 You can change your own photo. Officers who can manage members can change
@@ -1311,8 +1335,8 @@ one long page)_. Choose a tab across the top:
 - **Membership:** under **Department Information**, the membership number, rank
   and station (both chosen from your department's lists), platoon, hire date,
   **Member class**, **Membership status**, **No longer rides** and **Exempt
-  from Compliance**. Below it, **Service History** and **Reports To** (the
-  supervisor).
+  from Compliance**. Below it, **Service History**, **Earlier Positions**
+  and **Reports To** (the supervisor).
 - **Staffing:** the member's **Qualifications.**
 - **Account:** **Account Status**, where you change the status or reactivate an
   archived member. If your department uses them, also **ID cards** (for
@@ -1329,10 +1353,10 @@ with changes waiting, The Logbook asks first. If something is refused, the page
 opens the tab it is on and flags the box.
 
 **These save on their own**, the same way as on the member's profile
-_(2026-12-26)_: the photo, service history, the supervisor, qualifications,
-account status, ID cards, the Google or Microsoft account and voting
-eligibility. Saving one of them keeps whatever you have typed and not saved
-yet.
+_(2026-12-26)_: the photo, service history, earlier positions, the supervisor,
+qualifications, account status, ID cards, the Google or Microsoft account and
+voting eligibility. Saving one of them keeps whatever you have typed and not
+saved yet.
 
 You can also select **Change** beside the status under the page title, and
 **View History** at the top of the page, whichever tab is open.
