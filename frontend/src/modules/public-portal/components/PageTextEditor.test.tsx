@@ -25,7 +25,11 @@ const SOURCES: ElementSources = {
 const onChange = vi.fn();
 const onSubmit = vi.fn();
 
-const Harness: React.FC<{ initial: string; sources: ElementSources }> = ({ initial, sources }) => {
+const Harness: React.FC<{ initial: string; sources: ElementSources; maxLength: number }> = ({
+  initial,
+  sources,
+  maxLength,
+}) => {
   const [value, setValue] = useState(initial);
   return (
     <form
@@ -38,7 +42,7 @@ const Harness: React.FC<{ initial: string; sources: ElementSources }> = ({ initi
         id="text"
         label="About text"
         hint="Plain text."
-        maxLength={20000}
+        maxLength={maxLength}
         rows={8}
         value={value}
         disabled={false}
@@ -55,7 +59,8 @@ const Harness: React.FC<{ initial: string; sources: ElementSources }> = ({ initi
   );
 };
 
-const show = (initial = '', sources = SOURCES) => renderWithRouter(<Harness initial={initial} sources={sources} />);
+const show = (initial = '', sources = SOURCES, maxLength = 20000) =>
+  renderWithRouter(<Harness initial={initial} sources={sources} maxLength={maxLength} />);
 
 const lastValue = () => onChange.mock.lastCall?.[0] as unknown;
 
@@ -149,6 +154,25 @@ describe('PageTextEditor', () => {
     expect(screen.queryByRole('group', { name: /^Form/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Reset' }));
     expect(screen.getByRole('group', { name: 'Form: Volunteer interest' })).toBeInTheDocument();
+  });
+
+  it('refuses what would make the text too long to save, and says so', async () => {
+    const user = userEvent.setup();
+    const button = '[[button join Go]]';
+    show(`Hello.\n\n${button}`, SOURCES, 40);
+    // Two of the characters left go on the blank line before a new paragraph.
+    await user.type(screen.getByLabelText('About text, after Button: Go'), 'x'.repeat(30));
+    expect(lastValue()).toBe(`Hello.\n\n${button}\n\n${'x'.repeat(12)}`);
+    onChange.mockReset();
+
+    await user.click(screen.getByRole('button', { name: 'Change: Button: Go' }));
+    const words = screen.getByLabelText('What it says');
+    await user.type(words, ' now{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent('too long by 4 characters');
+    expect(onChange).not.toHaveBeenCalled();
+    await user.clear(words);
+    await user.type(words, 'Go!{Backspace}{Enter}');
+    expect(lastValue()).toBe(`Hello.\n\n${button}\n\n${'x'.repeat(12)}`);
   });
 
   it('says where to make a form when there is none', async () => {

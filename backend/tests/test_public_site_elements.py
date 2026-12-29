@@ -337,20 +337,50 @@ class TestSaving:
 
 
 @pytest.mark.integration
+@pytest.mark.usefixtures("_addresses")
 class TestWhoMayFrameAForm:
+    async def _site_with_a_form(self, db):
+        org = await _website(db)
+        form = await _open_form(db, org)
+        await _write(db, org, about_text=_placed(form))
+
+        async def origin():
+            return await PublicSiteService(db).framing_origin(str(org.id), form.id)
+
+        return org, form, origin
+
     async def test_the_departments_website_while_it_is_published(self, db_session):
-        org = await _website(db_session)
-        service = PublicSiteService(db_session)
-        assert await service.framing_origin(str(org.id)) == WEBSITE
+        org, _, origin = await self._site_with_a_form(db_session)
+        assert await origin() == WEBSITE
         await _write(db_session, org, public_url="http://www.fcvfd.example")
-        assert await service.framing_origin(str(org.id)) is None
+        assert await origin() is None
         await _write(db_session, org, public_url=WEBSITE, enabled=False)
-        assert await service.framing_origin(str(org.id)) is None
+        assert await origin() is None
+
+    async def test_only_a_form_placed_in_one_of_its_texts(self, db_session):
+        org, form, origin = await self._site_with_a_form(db_session)
+        other = await _open_form(db_session, org)
+        service = PublicSiteService(db_session)
+        assert await service.framing_origin(str(org.id), other.id) is None
+
+        await _write(db_session, org, about_text="No form.")
+        assert await origin() is None
+        db_session.add(
+            PublicSitePost(
+                organization_id=str(org.id),
+                title="T",
+                slug="t",
+                body=f"Sign up.\n\n{_placed(form)}",
+                status="published",
+            )
+        )
+        await db_session.flush()
+        assert await origin() == WEBSITE
 
     async def test_and_not_while_its_module_is_off(self, db_session):
-        org = await _website(db_session)
+        org, _, origin = await self._site_with_a_form(db_session)
         org.settings = {
             "modules": {PUBLIC_SITE_MODULE: False, "_user_configured": True}
         }
         await db_session.flush()
-        assert await PublicSiteService(db_session).framing_origin(str(org.id)) is None
+        assert await origin() is None

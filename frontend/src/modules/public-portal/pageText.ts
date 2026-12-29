@@ -132,6 +132,12 @@ export const textOf = (parts: readonly PagePart[]): string => {
     .join('\n\n');
 };
 
+/** How long a box of text may be for the whole to stay within the limit, the blank line before or after it included. */
+export const roomFor = (parts: readonly PagePart[], boxId: string, maxLength: number): number => {
+  const rest = textOf(parts.map((part) => (part.id === boxId && part.kind === 'text' ? { ...part, text: '' } : part)));
+  return maxLength - (rest ? rest.length + 2 : 0);
+};
+
 /** Puts an element into a box of text, after the paragraph the cursor is in. */
 export const insertInto = (parts: PagePart[], boxId: string, cursor: number, element: PagePart): PagePart[] =>
   settled(

@@ -238,23 +238,28 @@ class TestEmbedPolicy:
     async def test_the_departments_own_website_needs_neither(self, db_session, client):
         """The website this installation publishes places forms in its pages."""
         org = await _org(db_session, SITE)
-        db_session.add(
-            PublicSiteSettings(
-                organization_id=org, enabled=True, public_url="https://www.example.org"
-            )
-        )
         closed = await _form(db_session, org, allow_embed=False)
         private = await _form(db_session, org, is_public=False)
+        not_placed = await _form(db_session, org, allow_embed=False)
+        db_session.add(
+            PublicSiteSettings(
+                organization_id=org,
+                enabled=True,
+                public_url="https://www.example.org",
+                about_text=f"[[form {closed.id}]]\n\n[[form {private.id}]]",
+            )
+        )
+        await db_session.flush()
 
         async with client as c:
             headers = [
                 (
                     await c.get(f"/public/v1/forms/{form.public_slug}/embed-policy")
                 ).headers["x-embed-frame-ancestors"]
-                for form in (closed, private)
+                for form in (closed, private, not_placed)
             ]
 
-        assert headers == ["https://www.example.org", "'none'"]
+        assert headers == ["https://www.example.org", "'none'", "'none'"]
 
     async def test_unknown_or_malformed_slug_is_none_not_an_error(self, client):
         status, header, _ = await _policy(client, "0123456789ab")

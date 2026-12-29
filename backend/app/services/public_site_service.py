@@ -17,14 +17,19 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import settings as app_settings
 from app.models.forms import FieldType, Form, FormField, FormStatus
-from app.models.public_site import PublicSiteSettings, PublicSiteTheme
+from app.models.public_site import (
+    PublicSitePost,
+    PublicSiteSettings,
+    PublicSiteTheme,
+)
 from app.models.user import Organization
 from app.services.organization_service import OrganizationService
-from app.services.public_site_elements import placed_forms, refuse_broken
+from app.services.public_site_elements import FORM_MARK, placed_forms, refuse_broken
 from app.services.public_site_station import COLOR_FIELDS
 from app.utils.embed_origins import normalize_embed_origin
 from app.utils.minutes_settings import minutes_publishing_settings_in
 from app.utils.model_updates import apply_updates
+from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 #: The module a department must have on for its website to answer.
 PUBLIC_SITE_MODULE = "public_info"
@@ -384,13 +389,13 @@ class PublicSiteService:
         )
         return form, list(questions.all())
 
-    async def framing_origin(self, organization_id: str) -> Optional[str]:
-        """The department's website, as the address allowed to show its public
-        forms in a page, or ``None`` while it has none to show them on.
+    async def framing_origin(self, organization_id: str, form_id: str) -> Optional[str]:
+        """The department's website, as the address allowed to show this form
+        in a page, or ``None`` while the form is not placed on it.
 
-        Any of its published public forms, not only one placed in a text: the
-        website's pages are the department's own, drawn by this installation,
-        so there is nobody else for the rule to guard against.
+        The address is one somebody typed, and nothing proves the website
+        answers there. So it is given only what placing a form asks for, and
+        not every public form the department has.
         """
         row = await self.settings(organization_id)
         if not row.enabled:
@@ -400,7 +405,24 @@ class PublicSiteService:
         ).enabled_modules
         if PUBLIC_SITE_MODULE not in enabled:
             return None
+        if not await self._form_is_placed(row, form_id):
+            return None
         return website_origin(row)
+
+    async def _form_is_placed(self, row: PublicSiteSettings, form_id: str) -> bool:
+        if any(form_id in placed_forms(getattr(row, name)) for name in PAGE_TEXTS):
+            return True
+        bodies = await self.db.scalars(
+            select(PublicSitePost.body)
+            .where(PublicSitePost.organization_id == str(row.organization_id))
+            .where(
+                PublicSitePost.body.like(
+                    like_pattern(FORM_MARK.format(form_id=form_id)),
+                    escape=LIKE_ESCAPE_CHAR,
+                )
+            )
+        )
+        return any(form_id in placed_forms(body) for body in bodies.all())
 
     async def form_url(
         self, organization_id: str, form_id: Optional[str]

@@ -182,10 +182,10 @@ async def get_embed_policy(
     and copied into that page's ``Content-Security-Policy: frame-ancestors``.
     The answer is the department's own websites only when the form is
     published, public and has ``allow_embed`` on, and the department has listed
-    at least one. The website this installation publishes for the department may
-    show any of its published public forms without either, since its pages are
-    where such a form is placed on purpose. Anything else, a slug that matches
-    nothing included, is ``'none'``, still with a 200, so the page renders and simply cannot be
+    at least one. The website this installation publishes for the department
+    needs neither for a form placed in one of its texts, since placing it is
+    the permission. Anything else, a slug that matches nothing included, is
+    ``'none'``, still with a 200, so the page renders and simply cannot be
     framed rather than nginx turning a refusal into a 500.
     """
     origins: list[str] = []
@@ -212,7 +212,9 @@ async def get_embed_policy(
             # Re-checked on the way out: the stored list is free-form JSON,
             # and this value is written into a response header.
             origins = valid_embed_origins(stored if isinstance(stored, list) else [])
-        website = await PublicSiteService(db).framing_origin(str(form.organization_id))
+        website = await PublicSiteService(db).framing_origin(
+            str(form.organization_id), str(form.id)
+        )
         if website and website not in origins:
             origins.append(website)
 

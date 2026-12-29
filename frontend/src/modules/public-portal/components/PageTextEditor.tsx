@@ -22,6 +22,7 @@ import {
   partsOf,
   removeElement,
   replaceElement,
+  roomFor,
   textOf,
   withId,
   type ElementSources,
@@ -62,7 +63,8 @@ interface ElementPanelProps {
   /** The element being changed; left out, a new one is made. */
   element?: PageElement;
   sources: ElementSources;
-  onDone: (element: PageElement) => void;
+  /** Answers with what is wrong when the element cannot be placed. */
+  onDone: (element: PageElement) => string | null;
   onCancel: () => void;
 }
 
@@ -80,12 +82,15 @@ const ElementPanel: React.FC<ElementPanelProps> = ({ element, sources, onDone, o
   const [address, setAddress] = useState(isPage(placed) ? '' : placed);
   const [errors, setErrors] = useState<Partial<Record<'form' | 'label' | 'opens' | 'address', string>>>({});
 
+  const [refusal, setRefusal] = useState<string | null>(null);
+
   useEffect(() => heading.current?.focus(), []);
 
   const done = () => {
+    setRefusal(null);
     if (kind === 'form') {
       if (!formId) return setErrors({ form: 'Choose a form.' });
-      return onDone({ kind, formId });
+      return setRefusal(onDone({ kind, formId }));
     }
     // The brackets are what mark an element out from the text around it.
     const words = label.replace(/[[\]\s]+/g, ' ').trim();
@@ -98,7 +103,8 @@ const ElementPanel: React.FC<ElementPanelProps> = ({ element, sources, onDone, o
         : {}),
     };
     if (Object.keys(missing).length > 0) return setErrors(missing);
-    return onDone({ kind, label: words, target });
+    setErrors({});
+    return setRefusal(onDone({ kind, label: words, target }));
   };
 
   // Enter would otherwise send in the form this panel is part of.
@@ -254,6 +260,11 @@ const ElementPanel: React.FC<ElementPanelProps> = ({ element, sources, onDone, o
           )}
         </>
       )}
+      {refusal && (
+        <p role="alert" className="alert-danger text-sm">
+          {refusal}
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         {(kind === 'button' || sources.forms.length > 0) && (
           <button type="button" className="btn-primary" onClick={done}>
@@ -335,15 +346,27 @@ export const PageTextEditor: React.FC<PageTextEditorProps> = ({
     focusNext.current = focus;
   };
 
-  const insert = (boxId: string, element: PageElement) => {
+  // A text already over the limit may still be changed to a shorter one.
+  const tooLong = (next: PagePart[]): string | null => {
+    const { length } = textOf(next);
+    if (length <= maxLength || length <= value.length) return null;
+    const over = length - maxLength;
+    return `This would make the text too long by ${over} character${over === 1 ? '' : 's'}. Shorten the text first.`;
+  };
+
+  const insert = (boxId: string, element: PageElement): string | null => {
     const placed = withId(element);
     const box = parts.find((part) => part.id === boxId);
     const end = box?.kind === 'text' ? box.text.length : 0;
-    change(insertInto(parts, boxId, cursors.current.get(boxId) ?? end, placed));
+    const next = insertInto(parts, boxId, cursors.current.get(boxId) ?? end, placed);
+    const refused = tooLong(next);
+    if (refused) return refused;
+    change(next);
     // The offsets are of boxes that have just been cut in two.
     cursors.current.clear();
     setSaid(`${describe(element, sources).title} inserted`);
     close(domId(placed.id, 'edit'));
+    return null;
   };
 
   const move = (part: ElementPart, by: -1 | 1) => {
@@ -376,7 +399,7 @@ export const PageTextEditor: React.FC<PageTextEditorProps> = ({
       onSelect: (event: React.SyntheticEvent<HTMLTextAreaElement>) =>
         cursors.current.set(part.id, event.currentTarget.selectionStart),
     };
-    const room = Math.max(part.text.length, maxLength - (total - part.text.length));
+    const room = Math.max(part.text.length, roomFor(parts, part.id, maxLength));
     return (
       <div key={part.id} className="space-y-2">
         {index === 0 ? (
@@ -436,8 +459,12 @@ export const PageTextEditor: React.FC<PageTextEditorProps> = ({
           element={part}
           sources={sources}
           onDone={(element) => {
-            change(replaceElement(parts, part.id, element));
+            const next = replaceElement(parts, part.id, element);
+            const refused = tooLong(next);
+            if (refused) return refused;
+            change(next);
             close(domId(part.id, 'edit'));
+            return null;
           }}
           onCancel={() => close(domId(part.id, 'edit'))}
         />

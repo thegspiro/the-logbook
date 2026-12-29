@@ -37,6 +37,9 @@ BUTTON_PAGES = (
 BUTTON_LABEL_MAX_LENGTH = 60
 BUTTON_URL_MAX_LENGTH = 500
 
+#: How a placed form is written, to look for one in the stored texts.
+FORM_MARK = "[[form {form_id}]]"
+
 _FORM = re.compile(r"\[\[form ([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\]\]")
 _BUTTON = re.compile(
     r"\[\[button (\S{1,%d}) ([^\r\n\[\]]{1,%d})\]\]"
