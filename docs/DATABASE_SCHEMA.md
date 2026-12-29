@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**482 tables · 7348 columns · 1605 foreign keys**
+**483 tables · 7355 columns · 1608 foreign keys**
 
 ---
 
@@ -1017,6 +1017,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`member_leaves_of_absence`](#member_leaves_of_absence) | `MemberLeaveOfAbsence` | 14 | Records periods where a member is on leave from the department. |
 | [`member_service_periods`](#member_service_periods) | `MemberServicePeriod` | 11 | One continuous stint of membership, for calculating length of service. |
+| [`membership_tier_deferrals`](#membership_tier_deferrals) | `MembershipTierDeferral` | 7 | A member an officer said "Not now" to for one membership tier. |
 | [`organizations`](#organizations) | `Organization` | 39 | Organization/Department model |
 | [`password_history`](#password_history) | `PasswordHistory` | 4 | Password history for HIPAA compliance (§164.312(d)) |
 | [`positions`](#positions) | `Position` | 12 | Corporate Position model for permission-based access control. |
@@ -15715,6 +15716,30 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `ix_member_service_periods_org_user` (`organization_id`, `user_id`)
 - `ix_member_service_periods_user_id` (`user_id`)
 
+### `membership_tier_deferrals`
+
+**MembershipTierDeferral** · `app/models/user.py`
+
+> A member an officer said "Not now" to for one membership tier. They have the years for a tier that needs confirming, and stay off its waiting list until an officer puts them back. Removed when the tier is confirmed. A row whose tier has since left the ladder is read by nothing.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `user_id` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE CASCADE |
+| `tier_id` | VARCHAR(50) | no |  |  |  |
+| `note` | TEXT | yes |  |  |  |
+| `deferred_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `deferred_at` | DATETIME | no |  |  |  |
+
+**Indexes**
+
+- `ix_membership_tier_deferrals_organization_id` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_membership_tier_deferral_member_tier` (`user_id`, `tier_id`)
+
 ### `organizations`
 
 **Organization** · `app/models/user.py`
@@ -16138,7 +16163,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (563 references)
+### → `users` (565 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16497,6 +16522,8 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `member_supervisor_assignments` | `supervisor_id` | SET NULL | yes |
 | `membership_pipelines` | `created_by` | RESTRICT | yes |
 | `membership_pipelines` | `recruitment_paused_by` | SET NULL | yes |
+| `membership_tier_deferrals` | `deferred_by` | SET NULL | yes |
+| `membership_tier_deferrals` | `user_id` | CASCADE | no |
 | `message_history` | `sent_by` | SET NULL | yes |
 | `minutes_action_items` | `assignee_id` | RESTRICT | yes |
 | `minutes_action_items` | `assignment_emailed_to` | SET NULL | yes |
@@ -16706,7 +16733,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 | `zeffy_payments` | `handled_by` | SET NULL | yes |
 
-### → `organizations` (389 references)
+### → `organizations` (390 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16952,6 +16979,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `member_size_preferences` | `organization_id` | CASCADE | no |
 | `member_supervisor_assignments` | `organization_id` | CASCADE | no |
 | `membership_pipelines` | `organization_id` | CASCADE | no |
+| `membership_tier_deferrals` | `organization_id` | CASCADE | no |
 | `message_history` | `organization_id` | CASCADE | yes |
 | `minutes_attachments` | `organization_id` | CASCADE | no |
 | `minutes_closed_sessions` | `organization_id` | CASCADE | no |

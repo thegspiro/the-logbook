@@ -87,6 +87,7 @@ from app.models.training import (
 from app.models.user import (
     MemberLeaveOfAbsence,
     MemberServicePeriod,
+    MembershipTierDeferral,
     User,
     user_positions,
 )
@@ -150,6 +151,7 @@ _EXPORT_SECTIONS: list[tuple[str, type[Any], str]] = [
     ("departure_clearances", DepartureClearance, "user_id"),
     ("consents", UserConsent, "user_id"),
     ("service_periods", MemberServicePeriod, "user_id"),
+    ("membership_tier_deferrals", MembershipTierDeferral, "user_id"),
     ("position_terms", MemberPositionTerm, "user_id"),
     ("offices_held", OrganizationOfficer, "user_id"),
     ("supervisors", MemberSupervisorAssignment, "member_id"),
@@ -202,6 +204,8 @@ _SECTION_EXCLUDED: dict[type, frozenset[str]] = {
     # An officer's remark, shown only to those who settle sign-ups.
     ImportedSignupReview: frozenset({"note"}),
     KnowledgeTestEvidence: frozenset({"file_path"}),
+    # Only the officers' waiting list shows why a member was set aside.
+    MembershipTierDeferral: frozenset({"note"}),
     StoreOrder: frozenset({"admin_notes"}),
     Suggestion: frozenset({"internal_note", "follow_up_key_hash"}),
     # What a supervisor observed, not the member's own answers.

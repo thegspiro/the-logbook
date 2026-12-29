@@ -20,6 +20,7 @@
  *   /members/admin/history/:userId - Member audit history
  *   /members/admin/id-cards - Every NFC ID card, coverage, tap log (members.manage_id_cards)
  *   /members/admin/reporting-lines - Org chart drawn from each member's Reports To
+ *   /members/admin/advancements - Members waiting for an officer to confirm a tier
  *
  * Legacy redirects:
  *   /admin/members → /members/admin
@@ -112,6 +113,7 @@ const MemberLabelPrintPage = lazyWithRetry(() => import('../../pages/MemberLabel
 const MemberIdCardPrintPage = lazyWithRetry(() => import('../../pages/MemberIdCardPrintPage'));
 const MyCrewPage = lazyWithRetry(() => import('../../pages/MyCrewPage'));
 const ReportingLinesPage = lazyWithRetry(() => import('./pages/ReportingLinesPage'));
+const TierAdvancementsPage = lazyWithRetry(() => import('./pages/TierAdvancementsPage'));
 const HoursBoardPage = lazyWithRetry(() => import('../../pages/members/HoursBoardPage'));
 
 export const getMembershipRoutes = () => {
@@ -413,6 +415,18 @@ export const getMembershipRoutes = () => {
           <ProtectedRoute requiredPermission="members.manage">
             <Suspense fallback={null}>
               <ReportingLinesPage />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Members with the years for a tier an officer confirms. */}
+      <Route
+        path="/members/admin/advancements"
+        element={
+          <ProtectedRoute requiredPermission="members.manage">
+            <Suspense fallback={null}>
+              <TierAdvancementsPage />
             </Suspense>
           </ProtectedRoute>
         }

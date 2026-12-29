@@ -6475,6 +6475,31 @@ const routes = ({
       member_counts: { active: 2 },
     }),
   ],
+  // One member waiting for a tier and one set aside, so the page's three
+  // buttons are measured.
+  [
+    '**/api/v1/users/membership-tiers/advancements**',
+    () => ({
+      as_of: '2026-12-26',
+      has_confirmed_tier: true,
+      members: empty
+        ? []
+        : ['Bartholomew Featherstonehaugh', 'Sam Roe'].map((name, index) => ({
+            user_id: `tier-${index}`,
+            name,
+            membership_number: `10${index}`,
+            current_tier: 'Senior Member',
+            tier_id: 'life',
+            tier_name: 'Life Member',
+            years_required: 20,
+            credited_years: 24,
+            hire_date: '2002-05-01',
+            deferral: index
+              ? { note: 'Waiting on the annual meeting', by_name: 'Dana Ruiz', deferred_at: '2026-12-01T15:00:00Z' }
+              : null,
+          })),
+    }),
+  ],
   // Who is copied on the property return email. Without this the catch-all's
   // `{}` reaches the Leaving Members section, which reads both lists.
   [
