@@ -7622,14 +7622,26 @@ const memberRecordRoutes = (): [string, () => unknown][] => [
     '**/api/v1/elections/members/*/voting-eligibility',
     () => ({
       user_id: TEST_USER.id,
-      member_type: 'operational',
-      member_type_label: 'Operational',
-      type_since: '2018-01-10',
-      wait_starts: '2018-01-10',
+      member_type: 'administrative',
+      member_type_label: 'Administrative',
+      type_since: '2026-06-01',
+      wait_starts: '2026-06-01',
       voting_wait_from: null,
       voting_wait_waived: false,
       voting_wait_override_reason: null,
-      outcomes: [],
+      // One of each standing, at the longest wording the server sends.
+      outcomes: [
+        {
+          meeting_kind: 'regular',
+          state: 'waiting',
+          months: 12,
+          eligible_from: '2027-06-01',
+          reason: 'Administrative members may vote 12 months after becoming administrative; eligible from Jun 1, 2027',
+        },
+        { meeting_kind: 'annual', state: 'never', reason: 'Administrative members may not vote' },
+        { meeting_kind: 'bylaws', state: 'eligible', months: 3, eligible_from: '2026-09-01', reason: null },
+        { meeting_kind: 'special', state: 'no_rule', reason: null },
+      ],
     }),
   ],
   [

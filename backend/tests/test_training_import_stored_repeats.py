@@ -8,7 +8,6 @@ scan of the same records in load order.
 """
 
 import random
-import time
 from datetime import date
 from typing import Optional
 
@@ -19,6 +18,7 @@ from app.services.training_import_rows import (
     _Prior,
     format_hours,
 )
+from tests.cpu_time_support import cpu_time
 
 pytestmark = pytest.mark.unit
 
@@ -83,8 +83,8 @@ def test_many_stored_records_for_one_day_are_not_scanned_per_row():
     count = 6000
     priors = [_Prior(f"course-{i}", f"course {i}", 1.0) for i in range(count)]
     repeats = RepeatCheck({KEY: priors})
-    started = time.perf_counter()
-    for i in range(count):
-        repeats.check(i + 1, "user-1", DAY, f"other-{i}", f"other {i}", 2.0)
+    with cpu_time() as taken:
+        for i in range(count):
+            repeats.check(i + 1, "user-1", DAY, f"other-{i}", f"other {i}", 2.0)
     # A scan is count squared comparisons, which took over ten seconds here.
-    assert time.perf_counter() - started < 2
+    assert taken.seconds < 2

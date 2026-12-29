@@ -15734,7 +15734,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `user_id` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE CASCADE |
 | `tier_id` | VARCHAR(50) | no |  |  |  |
-| `note` | VARCHAR(500) | yes |  |  |  |
+| `note` | TEXT | yes |  |  |  |
 | `deferred_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `deferred_at` | DATETIME | no |  |  |  |
 

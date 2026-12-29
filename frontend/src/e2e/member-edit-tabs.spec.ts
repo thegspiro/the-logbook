@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { signIn, TEST_USER } from './helpers';
+import { json, signIn, TEST_USER } from './helpers';
 
 /**
  * Edit Member shows one section of the record at a time. Its Save bar covers
@@ -78,5 +78,52 @@ for (const { name, width, height } of VIEWPORTS) {
       await page.goBack();
       await expect(page).not.toHaveURL(/members\/admin\/edit/);
     });
+  });
+}
+
+// The same card is wide here and narrow in the profile's sidebar, so it lays
+// itself out by its own width. A phone and the sidebar stack it in one column.
+const VOTING_LAYOUTS = [
+  { name: 'laptop, Edit Member', width: 1366, height: 768, path: '/members/admin/edit/1?tab=voting', side: true },
+  { name: 'phone, Edit Member', width: 390, height: 844, path: '/members/admin/edit/1?tab=voting', side: false },
+  { name: 'laptop, member profile', width: 1366, height: 768, path: '/members/member-2', side: false },
+];
+
+for (const { name, width, height, path, side } of VOTING_LAYOUTS) {
+  test.describe(`voting eligibility on a ${name}`, () => {
+    test.use({ viewport: { width, height } });
+
+    test(
+      side ? 'puts the override beside the meetings' : 'stacks the override under the meetings',
+      async ({ page }) => {
+        await signIn(page, {
+          memberRecord: true,
+          // Only what opens these two pages and the card, so the profile's other
+          // officer-only sections stay out of the way.
+          permissions: ['members.view', 'members.manage', 'elections.manage'],
+        });
+        // The profile shows the card only when the department has Elections on.
+        await page.route(
+          '**/api/v1/organization/modules',
+          (route) => void route.fulfill(json({ enabled_modules: ['elections'], module_settings: {} }))
+        );
+        await page.goto(path);
+        const card = page.locator('section[aria-labelledby="voting-eligibility-heading"]');
+        const regular = card.getByTestId('wait-outcome-regular');
+        const annual = card.getByTestId('wait-outcome-annual');
+        const override = card.getByRole('group', { name: 'Override for this member' });
+        await expect(regular).toBeVisible();
+
+        const boxes = await Promise.all([regular, annual, override, card].map((part) => part.boundingBox()));
+        const [first, second, form, whole] = boxes;
+        if (!first || !second || !form || !whole) throw new Error('part of the voting card has no box');
+        expect(form.x >= second.x + second.width).toBe(side);
+        expect(second.x >= first.x + first.width).toBe(side);
+        expect(form.x + form.width).toBeLessThanOrEqual(whole.x + whole.width);
+
+        const clipped = await card.evaluate((node) => node.scrollWidth - node.clientWidth);
+        expect(clipped).toBeLessThanOrEqual(0);
+      }
+    );
   });
 }

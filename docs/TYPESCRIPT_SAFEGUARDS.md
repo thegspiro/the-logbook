@@ -102,7 +102,7 @@ rules: {
 `npm run lint` runs ESLint with `--max-warnings 10`, so warnings are not free: more
 than ten across the tree fails the run.
 
-Type-aware linting runs on the plain `typescript` dependency (5.9.3), because
+Type-aware linting runs on the plain `typescript` dependency (6.0.3), because
 typescript-eslint cannot load TypeScript 7. See "Two TypeScript installs" in
 [CLAUDE.md](../CLAUDE.md#two-typescript-installs--do-not-tidy-this-away).
 
@@ -536,7 +536,7 @@ chmod +x .husky/pre-commit
    ```bash
    # From the repo root
    node node_modules/typescript-native/bin/tsc --version  # compiler: 7.0.2
-   node node_modules/typescript/bin/tsc --version         # linter: 5.9.3
+   node node_modules/typescript/bin/tsc --version         # linter: 6.0.3
    ```
 
    The editor should use the 7.0.2 compiler. See "Two TypeScript installs" in

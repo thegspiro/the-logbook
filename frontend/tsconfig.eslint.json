@@ -1,5 +1,12 @@
 {
+  // TypeScript 6 stopped auto-including every `@types` package. This program
+  // also covers the tests, which read sources through `node:fs`; without
+  // Node's types every such value lints as unresolved. The app build keeps
+  // none, so a stray Node global there still fails `npm run typecheck`.
   "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
   "include": ["src"],
   "exclude": []
 }
