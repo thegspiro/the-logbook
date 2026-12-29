@@ -723,6 +723,8 @@ class ShiftEligibilityService:
         self,
         organization_id: str,
         position: str,
+        *,
+        include_not_cleared: bool = False,
     ) -> Dict[str, Any]:
         """List every active member eligible for ``position``, and why.
 
@@ -743,6 +745,10 @@ class ShiftEligibilityService:
         per-shift narrowing is deliberately not applied for the same reason.
         Each one carries its expiry, because resolving as of today would
         otherwise show a card that lapses next week as an unqualified grant.
+
+        ``include_not_cleared`` keeps members a hold takes off a crew, for a
+        caller that then asks about one shift: they may still take an outreach
+        seat, or a training one.
         """
         org = await self._get_org(organization_id)
         if not org:
@@ -768,16 +774,18 @@ class ShiftEligibilityService:
             .order_by(User.last_name, User.first_name)
         )
         users = list(users_result.scalars().all())
-        # As of today, like the qualifications below. A member on leave stays
-        # listed: the callers that ask about a date check leave on that date.
-        clearances = await StaffingClearanceService(self.db).for_members(
-            organization_id, users, org_today(org)
-        )
-        users = [
-            user
-            for user in users
-            if not set(clearances[str(user.id)].reasons) - {ClearanceReason.ON_LEAVE}
-        ]
+        if not include_not_cleared:
+            # As of today, like the qualifications below. A member on leave stays
+            # listed: the callers that ask about a date check leave on that date.
+            clearances = await StaffingClearanceService(self.db).for_members(
+                organization_id, users, org_today(org)
+            )
+            users = [
+                user
+                for user in users
+                if not set(clearances[str(user.id)].reasons)
+                - {ClearanceReason.ON_LEAVE}
+            ]
 
         rank_map = await self._get_rank_map(organization_id)
         slug_map = await self._get_slug_eligibility_map(organization_id)

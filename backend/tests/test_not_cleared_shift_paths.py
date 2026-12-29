@@ -575,6 +575,18 @@ class TestWhatIsOffered:
         assert alice.id not in listed
         assert {chief.id, bob.id} <= listed
 
+    @pytest.mark.parametrize("outreach", [True, False])
+    async def test_a_trade_offers_them_only_a_seat_they_may_take(
+        self, db_session, dept, outreach
+    ):
+        org_id, chief, alice, bob = dept
+        shift = await _shift(db_session, org_id, outreach=outreach)
+        await _hold(db_session, org_id, alice, chief)
+        offered = await SchedulingService(db_session).get_trade_candidates(
+            org_id, uuid.UUID(shift.id), bob.id, "firefighter"
+        )
+        assert (alice.id in {row["user_id"] for row in offered}) is outreach
+
 
 class TestTheAssignPicker:
     async def _left_out(self, db, org_id, shift):

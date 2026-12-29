@@ -13249,8 +13249,10 @@ class SchedulingService:
 
         from app.services.shift_eligibility_service import ShiftEligibilityService
 
+        # Members who are not cleared too: the per-shift filter below keeps them
+        # off a crew, and offers the outreach or training seats they may take.
         roster = await ShiftEligibilityService(self.db).get_position_roster(
-            str(organization_id), position
+            str(organization_id), position, include_not_cleared=True
         )
         members = {str(m["user_id"]): m for m in roster.get("members", [])}
         # An open-to-all shift is open to members the roster has no reason to
