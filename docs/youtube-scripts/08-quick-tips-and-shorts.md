@@ -785,6 +785,13 @@ column]**
 > themselves. Delete it. If you don't, the import catches it and rejects that row
 > — but it used to create him, with a live password link."
 
+**[PRODUCTION NOTE — 2026-12-29. Two lines are out of date. Rejected rows can now
+be corrected on the page: replace the "Download the rejects" line with "Fix them
+right here on the page, and select Check Corrections. The same mistake on other
+rows? Fix them all at once." The template now ships ten example members, so the
+last line becomes "Delete the template's example rows. Left in, they're
+rejected." Change the callout to "Delete the example rows".]**
+
 ---
 
 ## SHORT 8U: Don't Email Sixty People a Password Link by Accident
@@ -11948,6 +11955,12 @@ emptying the box first leaves a 0 the controlled input keeps, showing "020"
 stays empty when cleared. All names are invented. Narration runs about
 50 seconds; the short runs 55 with the end card.]**
 
+**[PRODUCTION NOTE — 2026-12-29. Do not upload this short as it is. Life members
+who have stopped riding no longer need a position and a profile: an officer ticks
+**No longer rides** on Edit Member, and the Life tier excuses them from training.
+A profile does not bring back a member the tier excuses. The screens and the
+matching rule are unchanged, so re-record it with a different pair of groups.]**
+
 ---
 
 ## SHORT 8GE: Every NFC Tag in One List
@@ -20628,6 +20641,12 @@ this for: A thermal imaging camera for Engine 2" appears under it.]**
 > "A member's purchase request can now charge it. The Restricted fund picker
 > shows what each fund has left."
 
+**[PRODUCTION NOTE — 2026-12-29. No longer true for this member, who only raises
+requests: the picker shows the funds' names, and the warnings say "This is more
+than the fund has left" with no amount. Re-record this line as "The Restricted
+fund picker lists the funds you can charge", and "how far over it goes" below as
+"that it's over". The Treasurer's screens are unchanged.]**
+
 **[0:19 — SCREEN: **Estimated Amount** 6850; under the picker, "This is
 $650.00 more than the fund has left. It can still be approved, and the
 approvers will see the shortfall."; "Draft saved at 10:00 AM".]**
@@ -21102,6 +21121,10 @@ request · PR-…", "Requested by Sam Delgado", and the full amount, with
 
 > "As that line's owner, open Approvals in Finance. Under Cover approvals, the
 > request waits, with its full amount."
+
+**[PRODUCTION NOTE — 2026-12-29. The owner is no longer shown the amount, on the
+card, in the email or on the request's page. Re-record as "Under Cover approvals,
+the request waits, with its title and who asked." The rest is unchanged.]**
 
 **[0:39 — SCREEN: **Approve**; "Covered. The request goes on to approval." The
 section reads "Nothing is waiting on you."]**

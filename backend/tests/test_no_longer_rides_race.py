@@ -393,3 +393,72 @@ async def test_two_shifts_naming_the_same_officer_both_save(ended_shift):
             Shift.__table__.delete().where(Shift.organization_id == org_id)
         )
         await first.commit()
+
+
+async def test_two_shifts_with_each_others_officer_both_reopen(ended_shift):
+    """Each shift's officer is on the other's crew, so a check that held its
+    crew exclusively would leave the two waiting on each other."""
+    first, second, (org_id, member_id, shift_id) = ended_shift
+    member = await first.get(User, member_id)
+    member.no_longer_rides = False
+    tag = uuid.uuid4().hex[:10]
+    other = User(
+        organization_id=org_id,
+        username=f"ext-{tag}",
+        email=f"{tag}@example.test",
+        first_name="Sam",
+        last_name="Roe",
+        status=UserStatus.ACTIVE,
+    )
+    shift = await first.get(Shift, shift_id)
+    crossed = Shift(
+        organization_id=org_id,
+        shift_date=shift.shift_date,
+        start_time=shift.start_time,
+        end_time=shift.end_time,
+        open_to_all_members=True,
+        shift_officer_id=member_id,
+    )
+    first.add(other)
+    await first.flush()
+    shift.shift_officer_id = other.id
+    first.add(crossed)
+    await first.flush()
+    for on, crew in ((shift, member), (crossed, other)):
+        first.add(
+            ShiftAssignment(
+                organization_id=org_id,
+                shift_id=on.id,
+                user_id=crew.id,
+                position="firefighter",
+            )
+        )
+    other_id, crossed_id = other.id, crossed.id
+    await first.commit()
+    later = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(hours=2)
+    both_read_their_crew = asyncio.Barrier(2)
+
+    async def extend(session, which):
+        service = SchedulingService(session)
+        read_officer = service._non_riding_officer
+
+        async def after_both_crews(*args, **kwargs):
+            await both_read_their_crew.wait()
+            return await read_officer(*args, **kwargs)
+
+        service._non_riding_officer = after_both_crews
+        return await service.update_shift(which, org_id, {"end_time": later})
+
+    try:
+        results = await asyncio.wait_for(
+            asyncio.gather(extend(first, shift_id), extend(second, crossed_id)), 10
+        )
+        assert [error for _, error in results] == [None, None]
+    finally:
+        await first.rollback()
+        await second.rollback()
+        await first.execute(
+            Shift.__table__.delete().where(Shift.organization_id == org_id)
+        )
+        await first.execute(User.__table__.delete().where(User.id == other_id))
+        await first.commit()

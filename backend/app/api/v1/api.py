@@ -77,6 +77,7 @@ from app.api.v1.endpoints import (
     member_badges,
     member_id_cards,
     member_leaves,
+    member_past_positions,
     member_qualifications,
     member_service_history,
     member_status,
@@ -419,6 +420,9 @@ api_router.include_router(
 )
 api_router.include_router(
     member_service_history.router, prefix="/users", tags=["member-status"]
+)
+api_router.include_router(
+    member_past_positions.router, prefix="/users", tags=["member-positions"]
 )
 api_router.include_router(
     member_supervisors.router, prefix="/users", tags=["member-supervisors"]

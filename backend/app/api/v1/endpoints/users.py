@@ -113,6 +113,7 @@ from app.services.directory_account_service import (
     provider_info,
 )
 from app.services.documents_service import member_folder_name
+from app.services.dues_terms import refuse_excusing_own_dues
 from app.services.email_policy import (
     EMAIL_POLICIES,
     EmailAudience,
@@ -147,6 +148,7 @@ from app.services.pending_file_deletions import (
 )
 from app.services.rank_permissions import rank_permissions_for
 from app.services.security_monitoring import report_privilege_escalation_attempt
+from app.services.separation_of_duties import SeparationOfDutiesError
 from app.services.upload_scanning import reject_if_malicious
 from app.services.user_deletion_service import (
     count_records_removed_with_member,
@@ -2428,6 +2430,19 @@ async def update_user_profile(
             status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
         )
 
+    if is_self and "member_status" in profile_update.model_fields_set:
+        settings = await db.scalar(
+            select(Organization.settings).where(
+                Organization.id == str(current_user.organization_id)
+            )
+        )
+        try:
+            refuse_excusing_own_dues(
+                settings, user, current_user.id, profile_update.member_status
+            )
+        except SeparationOfDutiesError as e:
+            raise _refused_field("member_status", e) from e
+
     # Update only provided fields
     update_data = profile_update.model_dump(exclude_unset=True)
 
@@ -3969,6 +3984,9 @@ _AUDIT_EVENT_DESCRIPTIONS = {
     "admin_passkey_removed": "Passkey removed by administrator",
     "member_supervisor_set": "Supervisor assigned",
     "member_supervisor_ended": "Supervisor assignment ended",
+    "member_past_position_added": "Earlier position added",
+    "member_past_position_updated": "Earlier position corrected",
+    "member_past_position_removed": "Earlier position removed",
     "member_service_history_updated": "Service history updated",
 }
 
@@ -4139,6 +4157,11 @@ async def get_member_audit_history(
         elif log.event_type == "user_role_removed":
             if data.get("role_name"):
                 description = f"Role removed: {data['role_name']}"
+        elif log.event_type.startswith("member_past_position_"):
+            # A correction holds the entry before and after it.
+            position = (data.get("to") or data).get("position")
+            if position:
+                description += f": {position}"
         elif log.event_type == "member_drop_undone":
             undone = data.get("undone_status")
             restored = data.get("restored_status")

@@ -231,8 +231,13 @@ export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> =
       </h2>
       <p className="text-theme-text-secondary mt-1 text-sm">
         {data.member_type_label ? `Member type: ${data.member_type_label}` : 'Not a voting member type'}
-        {data.member_type_label &&
-          (data.type_since ? `, since ${formatCalendarDate(data.type_since)}` : ' (start date not recorded)')}
+        {/* A tier the department added can have no built-in type and still a
+            wait of its own, counted from this date. */}
+        {data.type_since
+          ? data.member_type_label
+            ? `, since ${formatCalendarDate(data.type_since)}`
+            : ` (membership status recorded since ${formatCalendarDate(data.type_since)})`
+          : data.member_type_label && ' (start date not recorded)'}
       </p>
       {/* Laid out by the card's own width, never the viewport's: this card is
           wide on Edit Member and sits in a narrow sidebar on the profile. */}
@@ -249,11 +254,15 @@ export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> =
           </ul>
           <p className="text-theme-text-muted mt-3 text-xs">
             Under the voter rules in{' '}
+            {/* A new tab, so checking the rules does not discard an override
+                typed below and not saved yet. */}
             <Link
               to="/elections/settings?tab=eligibility"
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-theme-text-primary underline hover:no-underline"
             >
-              Election Settings
+              Election Settings (opens in a new tab)
             </Link>
             . Meeting attendance is judged separately, at each election.
           </p>

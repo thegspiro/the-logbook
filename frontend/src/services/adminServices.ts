@@ -921,6 +921,34 @@ export const memberQualificationService = {
   },
 };
 
+type PastPosition = import('../types/role').PastPosition;
+type PastPositionWrite = import('../types/role').PastPositionWrite;
+
+/** Each write answers with the member's whole list of earlier positions. */
+export const memberPastPositionService = {
+  async options(userId: string): Promise<import('../types/role').PastPositionOption[]> {
+    const response = await api.get<import('../types/role').PastPositionOption[]>(
+      `/users/${userId}/past-positions/options`
+    );
+    return asArray(response.data);
+  },
+
+  async add(userId: string, data: PastPositionWrite): Promise<PastPosition[]> {
+    const response = await api.post<PastPosition[]>(`/users/${userId}/past-positions`, data);
+    return asArray(response.data);
+  },
+
+  async update(userId: string, id: string, data: PastPositionWrite): Promise<PastPosition[]> {
+    const response = await api.put<PastPosition[]>(`/users/${userId}/past-positions/${id}`, data);
+    return asArray(response.data);
+  },
+
+  async remove(userId: string, id: string): Promise<PastPosition[]> {
+    const response = await api.delete<PastPosition[]>(`/users/${userId}/past-positions/${id}`);
+    return asArray(response.data);
+  },
+};
+
 export const memberStatusService = {
   async changeStatus(
     userId: string,

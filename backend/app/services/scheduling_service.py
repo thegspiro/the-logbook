@@ -3789,6 +3789,8 @@ class SchedulingService:
         # an entry made meanwhile is committed before the crew is read. The
         # read is a locking one because a plain read would answer from this
         # transaction's older snapshot.
+        # The lock is shared, like the officer's: held exclusively, two shifts
+        # whose officers are on each other's crew would deadlock.
         await self.db.flush()
         if await self._shift_is_over(shift, organization_id, locked=True):
             return None
@@ -3803,7 +3805,7 @@ class SchedulingService:
                 ),
             )
             .order_by(User.id)
-            .with_for_update()
+            .with_for_update(read=True)
             .execution_options(populate_existing=True)
         )
         blocked = {

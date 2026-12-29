@@ -241,6 +241,7 @@ from app.utils.finance_settings import (
 from app.utils.grant_spending import viewer_sees_grant_figures
 from app.utils.link_tokens import link_token_hash
 from app.utils.member_names import format_display_name, format_legal_name
+from app.utils.membership import configured_tiers
 from app.utils.model_updates import apply_updates
 from app.utils.org_locks import (
     FISCAL_YEAR_DATES,
@@ -10464,10 +10465,11 @@ class FinanceService:
         period. With no ``period`` named it runs the last one billed again, or
         the first: a repeated call never moves on to the next by itself.
 
-        A member exempt in the period before starts this one exempt too, for
-        the same reason, until a treasurer removes it.
+        A member an officer made exempt in the period before starts this one
+        exempt too, for the same reason, until a treasurer removes it. So does
+        a member whose tier pays no dues, for as long as they hold it.
         """
-        from app.services.dues_terms import bills_member
+        from app.services.dues_terms import bills_member, tier_exemption
 
         # Two runs at once each found nobody billed and both inserted, billing
         # every member twice (app-review FIN6-2), and a schedule retired while
@@ -10566,6 +10568,11 @@ class FinanceService:
         # Oldest first, so the period before this one is the one that is kept.
         before = {row.user_id: row for row in stored if _as_utc(row.due_date) < due}
 
+        settings = await self.db.scalar(
+            select(Organization.settings).where(Organization.id == org_id)
+        )
+        tiers = configured_tiers(settings)
+
         count = 0
         self.dues_generated_exempt = 0
         for user in users:
@@ -10584,11 +10591,24 @@ class FinanceService:
                 status=initial_status,
             )
             previous = before.get(user.id)
-            if previous is not None and previous.status == DuesStatus.EXEMPT:
+            tier_reason = tier_exemption(tiers, user)
+            if (
+                previous is not None
+                and previous.status == DuesStatus.EXEMPT
+                and previous.waived_at is not None
+            ):
+                # First, so an officer's exemption is still there to carry on
+                # once the member leaves a tier that also excuses them.
                 dues.status = DuesStatus.EXEMPT
                 dues.waived_by = previous.waived_by
                 dues.waived_at = previous.waived_at
                 dues.waive_reason = previous.waive_reason
+                self.dues_generated_exempt += 1
+            elif tier_reason is not None:
+                # No officer and no time: the tier excused them, and that is
+                # what tells the branch above not to carry it past the tier.
+                dues.status = DuesStatus.EXEMPT
+                dues.waive_reason = tier_reason
                 self.dues_generated_exempt += 1
             self.db.add(dues)
             count += 1
