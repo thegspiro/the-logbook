@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -98,6 +98,29 @@ describe('StationLayout session check', () => {
     unmount();
     await vi.advanceTimersByTimeAsync(10_000);
     expect(checkStationSession).toHaveBeenCalledTimes(2);
+  });
+
+  it('closes the page after five minutes without an answer, however much it is touched', async () => {
+    checkStationSession.mockRejectedValue(new Error('Network Error'));
+    show('/inventory/items');
+    await act(() => vi.advanceTimersByTimeAsync(4 * 60_000));
+    expect(screen.getByText('items page')).toBeInTheDocument();
+    fireEvent.click(document.body);
+    await act(() => vi.advanceTimersByTimeAsync(70_000));
+    expect(screen.queryByText('items page')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Not connected' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
+  });
+
+  it('keeps the page open through short gaps in the connection', async () => {
+    show('/inventory/items');
+    for (let gap = 0; gap < 3; gap += 1) {
+      checkStationSession.mockRejectedValue(new Error('Network Error'));
+      await act(() => vi.advanceTimersByTimeAsync(4 * 60_000));
+      checkStationSession.mockResolvedValue(undefined);
+      await act(() => vi.advanceTimersByTimeAsync(5_000));
+    }
+    expect(screen.getByText('items page')).toBeInTheDocument();
   });
 });
 

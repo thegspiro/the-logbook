@@ -8,7 +8,7 @@
  */
 import React, { Suspense, useEffect, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
-import { Home, LogOut, MonitorX } from 'lucide-react';
+import { Home, LogOut, MonitorX, WifiOff } from 'lucide-react';
 import { PageTransition } from '../../../components/ux/PageTransition';
 import { useAuthStore } from '../../../stores/authStore';
 import { useIdleTimer } from '../../../hooks/useIdleTimer';
@@ -21,10 +21,17 @@ import type { CurrentStation } from '../../../types/auth';
 import type { PurgeResult } from '../../../utils/purgeLocalMemberData';
 import { finishSignOut } from '../../../utils/signedOutReload';
 import { checkStationSession } from '../services/api';
+import { ConnectToWifiButton } from './ConnectToWifiButton';
 import { STATION_HOME_PATH, isStationPage } from '../stationPages';
 
 /** How long a page can stay up after the member signs out here from their phone. */
 const SESSION_CHECK_MS = 5_000;
+/**
+ * How long a page stays up with no answer from the server. The station idle
+ * limit: with nothing reaching it for that long, the server has ended the
+ * session, and touching the screen must not keep the page readable.
+ */
+const UNANSWERED_LIMIT_MS = 5 * 60_000;
 
 const NotAtThisStation: React.FC = () => (
   <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">
@@ -36,6 +43,18 @@ const NotAtThisStation: React.FC = () => (
     <Link to={STATION_HOME_PATH} className="btn-primary inline-flex min-h-14 items-center px-6 text-lg font-semibold">
       Station home
     </Link>
+  </div>
+);
+
+const NotConnected: React.FC = () => (
+  <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">
+    <WifiOff className="text-theme-text-secondary h-14 w-14" aria-hidden="true" />
+    <h1 className="text-theme-text-primary text-2xl font-bold">Not connected</h1>
+    <p role="status" className="text-theme-text-secondary text-lg">
+      This station has not reached The Logbook for five minutes, so your page is closed. Sign in again when the
+      connection returns.
+    </p>
+    <ConnectToWifiButton />
   </div>
 );
 
@@ -52,11 +71,22 @@ export const StationLayout: React.FC<{ station: CurrentStation }> = ({ station }
   const logout = useAuthStore((s) => s.logout);
   const mayLogOut = useSkillsLogoutGuard();
   const [leaving, setLeaving] = useState(false);
+  const [cutOff, setCutOff] = useState(false);
 
   // The session can be ended from the member's phone or by an IT Manager, and
   // nobody may be at the screen to make the request that would find out.
   useEffect(() => {
-    const timer = setInterval(() => void checkStationSession().catch(() => undefined), SESSION_CHECK_MS);
+    let answeredAt = performance.now();
+    const check = async () => {
+      try {
+        await checkStationSession();
+        answeredAt = performance.now();
+      } catch {
+        // An ended session has already been signed out by the API client.
+      }
+      setCutOff(performance.now() - answeredAt >= UNANSWERED_LIMIT_MS);
+    };
+    const timer = setInterval(() => void check(), SESSION_CHECK_MS);
     return () => clearInterval(timer);
   }, []);
 
@@ -103,7 +133,9 @@ export const StationLayout: React.FC<{ station: CurrentStation }> = ({ station }
       </header>
       <main id="main-content" tabIndex={-1} className="flex-1">
         <PageTransition>
-          {isStationPage(station.areas, pathname) ? (
+          {cutOff ? (
+            <NotConnected />
+          ) : isStationPage(station.areas, pathname) ? (
             <Suspense fallback={null}>
               <Outlet />
             </Suspense>
