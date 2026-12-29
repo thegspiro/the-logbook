@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**483 tables · 7359 columns · 1608 foreign keys**
+**486 tables · 7387 columns · 1616 foreign keys**
 
 ---
 
@@ -880,6 +880,16 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`skill_test_viewers`](#skill_test_viewers) | `SkillTestViewer` | 5 | A person granted sight of one specific test's result. |
 | [`skill_tests`](#skill_tests) | `SkillTest` | 34 | Skill Test model |
 
+### Station
+
+<sub>`app/models/station.py`</sub>
+
+| Table | Model | Columns | Purpose |
+|---|---|---|---|
+| [`station_codes`](#station_codes) | `StationCode` | 10 | A code on a station's screen, from being shown to being used once. |
+| [`station_return_points`](#station_return_points) | `StationReturnPoint` | 5 | The page a member was on when a station signed them out for being idle. |
+| [`stations`](#stations) | `Station` | 12 |  |
+
 ### Stored_File_Scan
 
 <sub>`app/models/stored_file_scan.py`</sub>
@@ -1022,7 +1032,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`password_history`](#password_history) | `PasswordHistory` | 4 | Password history for HIPAA compliance (§164.312(d)) |
 | [`positions`](#positions) | `Position` | 12 | Corporate Position model for permission-based access control. |
 | [`prospects`](#prospects) | `Prospect` | 17 | Prospective member – someone who has expressed interest in joining |
-| [`sessions`](#sessions) | `Session` | 12 | User session model for tracking active sessions |
+| [`sessions`](#sessions) | `Session` | 13 | User session model for tracking active sessions |
 | [`user_positions`](#user_positions) | _(association table)_ | 4 |  |
 | [`users`](#users) | `User` | 75 | User model with comprehensive authentication and profile support. |
 
@@ -12782,6 +12792,89 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `ix_skill_tests_candidate_id` (`candidate_id`)
 - `ix_skill_tests_requirement_id` (`requirement_id`)
 
+## Station
+
+### `station_codes`
+
+**StationCode** · `app/models/station.py`
+
+> A code on a station's screen, from being shown to being used once. In the database rather than Redis for the reason ``WebAuthnChallenge`` is: a code must be single-use across every worker.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `kind` | VARCHAR(20) | no |  |  |  |
+| `code_hash` | VARCHAR(64) | no | UQ |  |  |
+| `status` | VARCHAR(20) | no |  |  |  |
+| `station_id` | VARCHAR(36) | yes | FK, IDX |  | → `stations.id` ON DELETE CASCADE |
+| `holder_hash` | VARCHAR(64) | yes |  |  |  |
+| `user_id` | VARCHAR(36) | yes | FK, IDX |  | → `users.id` ON DELETE CASCADE |
+| `proof_method` | VARCHAR(20) | yes |  |  |  |
+| `expires_at` | DATETIME | no | IDX |  |  |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_station_codes_expires_at` (`expires_at`)
+- `ix_station_codes_station_id` (`station_id`)
+- `ix_station_codes_user_id` (`user_id`)
+
+**Constraints**
+
+- UNIQUE `uq_station_codes_code_hash` (`code_hash`)
+
+### `station_return_points`
+
+**StationReturnPoint** · `app/models/station.py`
+
+> The page a member was on when a station signed them out for being idle.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `station_id` | VARCHAR(36) | no | FK |  | → `stations.id` ON DELETE CASCADE |
+| `user_id` | VARCHAR(36) | no | FK, IDX |  | → `users.id` ON DELETE CASCADE |
+| `path` | VARCHAR(500) | no |  |  |  |
+| `expires_at` | DATETIME | no |  |  |  |
+
+**Indexes**
+
+- `ix_station_return_points_user_id` (`user_id`)
+
+**Constraints**
+
+- UNIQUE `uq_station_return_point_station_user` (`station_id`, `user_id`)
+
+### `stations`
+
+**Station** · `app/models/station.py`
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `name` | VARCHAR(100) | no |  |  |  |
+| `areas` | JSON | no |  |  |  |
+| `location_id` | VARCHAR(36) | yes | FK, IDX |  | → `locations.id` ON DELETE SET NULL |
+| `device_secret_hash` | VARCHAR(64) | yes | UQ |  |  |
+| `is_active` | BOOL | no |  | `1` |  |
+| `created_by` | VARCHAR(36) | yes | FK, IDX |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+| `updated_at` | DATETIME | no |  | `now()` |  |
+| `last_seen_at` | DATETIME | yes |  |  |  |
+| `last_used_at` | DATETIME | yes |  |  |  |
+
+**Indexes**
+
+- `ix_stations_created_by` (`created_by`)
+- `ix_stations_location_id` (`location_id`)
+- `ix_stations_organization_id` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_stations_device_secret_hash` (`device_secret_hash`)
+- UNIQUE `uq_stations_org_name` (`organization_id`, `name`)
+
 ## Stored_File_Scan
 
 ### `stored_file_scans`
@@ -15893,11 +15986,13 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `last_activity` | DATETIME | yes |  | `now()` |  |
 | `is_kiosk` | BOOL | no |  | `0` |  |
 | `stepup_verified_at` | DATETIME | yes |  |  |  |
+| `station_id` | VARCHAR(36) | yes | FK, IDX |  | → `stations.id` ON DELETE CASCADE |
 
 **Indexes**
 
 - `ix_sessions_expires_at` (`expires_at`)
 - `ix_sessions_refresh_token` (`refresh_token`)
+- `ix_sessions_station_id` (`station_id`)
 - UNIQUE `ix_sessions_token` (`token`)
 - `ix_sessions_user_id` (`user_id`)
 
@@ -16167,7 +16262,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (565 references)
+### → `users` (568 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16670,6 +16765,9 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `skill_tests` | `validated_by` | SET NULL | yes |
 | `skill_tests` | `voided_by` | SET NULL | yes |
 | `standing_shift_claims` | `user_id` | CASCADE | no |
+| `station_codes` | `user_id` | CASCADE | yes |
+| `station_return_points` | `user_id` | CASCADE | no |
+| `stations` | `created_by` | SET NULL | yes |
 | `storage_areas` | `created_by` | RESTRICT | yes |
 | `store_order_events` | `created_by` | SET NULL | yes |
 | `store_order_windows` | `closed_by` | SET NULL | yes |
@@ -16737,7 +16835,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 | `zeffy_payments` | `handled_by` | SET NULL | yes |
 
-### → `organizations` (390 references)
+### → `organizations` (391 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -17081,6 +17179,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `skill_templates` | `organization_id` | CASCADE | no |
 | `skill_tests` | `organization_id` | CASCADE | no |
 | `standing_shift_claims` | `organization_id` | CASCADE | no |
+| `stations` | `organization_id` | CASCADE | no |
 | `storage_areas` | `organization_id` | CASCADE | no |
 | `store_order_events` | `organization_id` | CASCADE | no |
 | `store_order_items` | `organization_id` | CASCADE | no |
@@ -17263,7 +17362,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `shift_waitlist_entries` | `shift_id` | CASCADE | no |
 | `training_submissions` | `shift_id` | SET NULL | yes |
 
-### → `locations` (14 references)
+### → `locations` (15 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -17279,6 +17378,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `inventory_items` | `location_id` | SET NULL | yes |
 | `meetings` | `location_id` | RESTRICT | yes |
 | `nfc_card_taps` | `location_id` | SET NULL | yes |
+| `stations` | `location_id` | SET NULL | yes |
 | `storage_areas` | `location_id` | SET NULL | yes |
 | `training_records` | `location_id` | RESTRICT | yes |
 
@@ -18008,6 +18108,14 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `instructor_qualifications` | `skill_evaluation_id` | CASCADE | yes |
 | `member_competencies` | `skill_evaluation_id` | CASCADE | no |
 | `skill_checkoffs` | `skill_evaluation_id` | CASCADE | no |
+
+### → `stations` (3 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `sessions` | `station_id` | CASCADE | yes |
+| `station_codes` | `station_id` | CASCADE | yes |
+| `station_return_points` | `station_id` | CASCADE | no |
 
 ### → `store_orders` (3 references)
 
@@ -18776,12 +18884,14 @@ These tables are not directly tenant-scoped. Each must reach its organization th
 | `requirement_progress` | `program_enrollments`, `training_requirements`, `users` |
 | `requirement_progress_credits` | `requirement_progress`, `users` |
 | `rsvp_history` | `event_rsvps`, `events`, `users` |
-| `sessions` | `users` |
+| `sessions` | `stations`, `users` |
 | `shift_attendance` | `shifts`, `users` |
 | `shift_equipment_check_items` | `shift_equipment_checks` |
 | `shift_equipment_check_seals` | `shift_equipment_checks` |
 | `shift_history_import_rows` | `shift_history_imports` |
 | `skill_test_viewers` | `skill_tests`, `users` |
+| `station_codes` | `stations`, `users` |
+| `station_return_points` | `stations`, `users` |
 | `training_course_link_records` | `training_course_links`, `training_records` |
 | `user_positions` | `positions`, `users` |
 | `votes` | `candidates`, `elections`, `users` |
