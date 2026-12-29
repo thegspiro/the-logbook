@@ -34,6 +34,7 @@ from app.models.event import Event
 from app.models.user import Organization, User
 from app.services.event_audience_service import hidden_event_ids
 from app.services.import_provenance import admin_hours_imported, label_for
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.separation_of_duties import assert_different_person
 from app.services.training_compliance import admin_hours_profile
 from app.services.training_waiver_service import (
@@ -55,6 +56,7 @@ from app.utils.hours import (
 )
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_timezone import (
     local_day_start_utc,
     resolve_scheduling_timezone,
@@ -1126,11 +1128,22 @@ class AdminHoursService:
                 raise ValueError("Category is no longer active")
             entry.category_id = category_id
 
+        times_before = (
+            _utc_or_none(entry.clock_in_at),
+            _utc_or_none(entry.clock_out_at),
+        )
         if clock_in_at is not None:
             entry.clock_in_at = _require_utc(clock_in_at, "clock_in_at")
 
         if clock_out_at is not None:
             entry.clock_out_at = _require_utc(clock_out_at, "clock_out_at")
+
+        if times_before != (
+            _utc_or_none(entry.clock_in_at),
+            _utc_or_none(entry.clock_out_at),
+        ):
+            # Somebody has now said when it was.
+            entry.times_assumed = False
 
         # None leaves the description alone; a blank string clears it.
         if description is not None:
@@ -1336,6 +1349,11 @@ class AdminHoursService:
         rejection_reason: Optional[str] = None,
     ) -> AdminHoursEntry:
         """Approve or reject a pending admin hours entry."""
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
+        # The member before the entry, as an edit locks them: matching the
+        # approved hours to an imported sign-up needs the member too.
+        if not await self._lock_owner_row(entry_id, organization_id):
+            raise ValueError("Pending entry not found")
         # Locking read (Pitfall #27): without it, this and a concurrent
         # `edit_pending_entry`/another approval on the same entry could both
         # read PENDING before either writes, and the two updates would
@@ -1395,6 +1413,11 @@ class AdminHoursService:
             raise ValueError("Action must be 'approve' or 'reject'")
 
         await self.db.flush()
+        if action == "approve":
+            # They count now, so they can answer an imported sign-up.
+            await ImportedSignupService(self.db).recheck_records(
+                organization_id, {str(entry.id): str(entry.user_id)}
+            )
         await self.db.refresh(entry, ["created_at", "updated_at"])
         logger.info("Entry {} reviewed ({}) by {}", entry_id, action, approver_id)
         return entry
@@ -1541,11 +1564,13 @@ class AdminHoursService:
         """
         now = datetime.now(timezone.utc)
         approved_count = 0
+        approved: Dict[str, str] = {}
         skipped_self = 0
         # Read only once a self-owned entry turns up, so a batch of other
         # members' entries costs no extra query.
         allow_self: Optional[bool] = None
 
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         # Lock the affected members' User rows *before* any entry row
         # (Pitfall #27), in sorted member-id order — the same "member rows
         # first, then entry rows, both in a stable order" protocol
@@ -1617,8 +1642,10 @@ class AdminHoursService:
             entry.approved_by = approver_id
             entry.approved_at = now
             approved_count += 1
+            approved[str(entry.id)] = str(entry.user_id)
 
         await self.db.flush()
+        await ImportedSignupService(self.db).recheck_records(organization_id, approved)
         logger.info(
             "Bulk approved {} entries by {} ({} self-owned entries skipped)",
             approved_count,
@@ -2585,6 +2612,16 @@ class AdminHoursService:
                 ):
                     continue
                 new_minutes = share
+                # That rejection was of hours the attendance no longer earned.
+                # It earns some again, and those nobody has decided on.
+                if (
+                    _sent_back(existing_entry)
+                    and existing_entry.status == AdminHoursEntryStatus.REJECTED
+                ):
+                    existing_entry.status = AdminHoursEntryStatus.PENDING
+                    existing_entry.approved_by = None
+                    existing_entry.approved_at = None
+                    existing_entry.rejection_reason = None
                 # A correction keeps the officer's decision (that is why the
                 # entry is updated in place), unless it grew the session past
                 # the department's threshold into a length the category would

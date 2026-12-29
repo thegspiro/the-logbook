@@ -167,6 +167,7 @@ from app.utils.membership import (
     is_administrative,
     split_membership_type,
 )
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.phone_numbers import validate_contact_phone, validate_member_phone
 from app.utils.security_notifications import notify_security_event
 
@@ -2835,6 +2836,12 @@ async def delete_user(
             detail="You cannot delete your own account",
         )
 
+    if hard:
+        # Before the member, whose imported sign-ups and hours go with them:
+        # matching reads those first and the member after.
+        await lock_organization_scope(
+            db, str(current_user.organization_id), SIGNUP_MATCHING
+        )
     # For hard delete, include soft-deleted users too
     query = (
         select(User)

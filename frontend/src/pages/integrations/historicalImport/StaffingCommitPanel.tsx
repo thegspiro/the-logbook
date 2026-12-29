@@ -5,17 +5,20 @@
  * the members still to decide (shared with the import's other steps); the
  * unfilled seats, each skipped unless a member is assigned; and whether events
  * with no seats become calendar events. Writing fills the hours import's
- * shifts where they exist, checks members in at calendar events and seats them
- * on outreach sheets. It credits no hours and is safe to run again.
+ * shifts where they exist, adds members to calendar events and seats them on
+ * outreach sheets. It credits no hours and is safe to run again.
  *
  * The roster and the hours share no id, so each seat is paired with the hours
  * entry of the same member whose time overlaps it most; the seat is written
  * onto that shift. The preview shows how many pair, and the first of each side
- * that pairs with nothing, so a reviewer can check before writing.
+ * that pairs with nothing, so a reviewer can check before writing. A past seat
+ * no recorded time of any kind backs is listed for officers to settle, and does
+ * not count as attended until they do (owner decisions, 2026-12-28).
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import { Link } from 'react-router';
 import { Collapsible, Pagination } from '../../../components/ux';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
@@ -60,6 +63,9 @@ const RESULT_LABELS: Record<string, CountLabel> = {
   seats_updated: ['member re-seated', 'members re-seated'],
   events_created: ['calendar event created', 'calendar events created'],
   check_ins: ['check-in', 'check-ins'],
+  unconfirmed_signups: ['sign-up not confirmed as attended', 'sign-ups not confirmed as attended'],
+  signups_backed_by_other_time: ['seat backed by other recorded time', 'seats backed by other recorded time'],
+  signups_to_review: ['sign-up for an officer to settle', 'sign-ups for an officer to settle'],
   sheets_created: ['outreach sheet created', 'outreach sheets created'],
   outreach_seats: ['outreach role', 'outreach roles'],
   members_created: ['former member created', 'former members created'],
@@ -176,9 +182,9 @@ const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId, dec
       setPreview(await historicalImportService.updateStaffingMembers(importId, members));
     }, 'Could not save those members');
 
-  const toggleUnstaffed = (include: boolean) =>
+  const setOptions = (options: Parameters<typeof historicalImportService.setStaffingOptions>[1]) =>
     void run(async () => {
-      setPreview(await historicalImportService.setStaffingIncludeUnstaffed(importId, include));
+      setPreview(await historicalImportService.setStaffingOptions(importId, options));
     }, 'Could not save that change');
 
   const commit = async () => {
@@ -186,7 +192,7 @@ const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId, dec
     const c = preview.counts;
     const ok = await confirm({
       title: 'Write the roster?',
-      message: `This writes ${countOf(c.shift_seats ?? 0, 'crew seat')} on ${countOf(c.shifts ?? 0, 'shift')} (filling the hours import's shifts where they exist), ${countOf(c.events ?? 0, 'calendar event')} with ${countOf(c.check_ins ?? 0, 'check-in')} and ${countOf(c.outreach_seats ?? 0, 'outreach role')}. ${countOf(preview.hours_match.matched, 'seat is', 'seats are')} paired with the hours their members already recorded and written onto those shifts. No hours are credited. Running it again writes nothing twice, and you can undo it afterwards.`,
+      message: `This writes ${countOf(c.shift_seats ?? 0, 'crew seat')} on ${countOf(c.shifts ?? 0, 'shift')} (filling the hours import's shifts where they exist), ${countOf(c.events ?? 0, 'calendar event')} with ${countOf(c.check_ins ?? 0, 'check-in')} and ${countOf(c.outreach_seats ?? 0, 'outreach role')}. ${countOf(preview.hours_match.matched, 'seat is', 'seats are')} paired with the hours their members already recorded and written onto those shifts. ${countOf(preview.hours_match.to_review ?? 0, 'past sign-up has', 'past sign-ups have')} no recorded time and will be listed for officers to settle. No hours are credited. Running it again writes nothing twice, and you can undo it afterwards.`,
       confirmLabel: 'Write the roster',
       cancelLabel: 'Not yet',
       variant: 'info',
@@ -236,6 +242,9 @@ const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId, dec
         <li>
           {countOf(counts.events ?? 0, 'calendar event')} ({formatNumber(counts.upcoming_events ?? 0)} upcoming),{' '}
           {countOf(counts.check_ins ?? 0, 'check-in')}
+          {(counts.unconfirmed_signups ?? 0) > 0
+            ? `, ${countOf(counts.unconfirmed_signups ?? 0, 'sign-up not confirmed as attended', 'sign-ups not confirmed as attended')}`
+            : ''}
           {(counts.rsvps ?? 0) > 0
             ? `, ${countOf(counts.rsvps ?? 0, 'sign-up for an upcoming event', 'sign-ups for upcoming events')}`
             : ''}{' '}
@@ -279,9 +288,25 @@ const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId, dec
           className="form-checkbox"
           checked={preview.include_unstaffed}
           disabled={busy}
-          onChange={(e) => toggleUnstaffed(e.target.checked)}
+          onChange={(e) => setOptions({ include_unstaffed: e.target.checked })}
         />
         Add events with no seats to the calendar too
+      </label>
+
+      <label className="text-theme-text-primary flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="form-checkbox mt-0.5"
+          checked={preview.signups_are_attendance ?? false}
+          disabled={busy}
+          onChange={(e) => setOptions({ signups_are_attendance: e.target.checked })}
+        />
+        <span>
+          The events sheet lists who attended, not who signed up
+          <span className="text-theme-text-secondary block text-xs">
+            Check everyone on it in, and do not ask event managers about them.
+          </span>
+        </span>
       </label>
 
       <MembersToDecide
@@ -375,15 +400,35 @@ const HoursMatchSummary: React.FC<HoursMatchSummaryProps> = ({ match, tz }) => (
         {(match.paired_by_reviewer ?? 0) > 0 ? `, ${formatNumber(match.paired_by_reviewer ?? 0)} of them by you` : ''}.
       </li>
       <li>
-        {countOf(match.signups_without_hours, 'seat')} with no hours entry: written as scheduled seats
+        {countOf(match.signups_without_hours, 'seat')} with no recorded time: written as scheduled seats
         {(match.signups_reviewed ?? 0) > 0 ? ` (${formatNumber(match.signups_reviewed ?? 0)} reviewed)` : ''}.
       </li>
+      {(match.backed_by_other_time ?? 0) > 0 && (
+        <li>
+          {countOf(match.backed_by_other_time ?? 0, 'seat')} backed by other recorded time, such as a class,
+          administrative hours or an outside agency shift.
+        </li>
+      )}
       <li>
         {countOf(match.hours_without_signup, 'hours entry', 'hours entries')} on the roster&apos;s days with no seat,
         keeping their hours and calls, with no position from the roster
         {(match.hours_reviewed ?? 0) > 0 ? ` (${formatNumber(match.hours_reviewed ?? 0)} reviewed)` : ''}.
       </li>
     </ul>
+    {(match.to_review ?? 0) > 0 && (
+      <p className="text-theme-text-secondary text-sm">
+        {countOf(match.to_review ?? 0, 'past sign-up')} will not count as attended until an officer settles{' '}
+        {match.to_review === 1 ? 'it' : 'them'}. Once the roster is written, shifts are listed under{' '}
+        <Link to="/scheduling/admin/signup-reviews" className="text-theme-text-primary underline">
+          Scheduling Administration
+        </Link>{' '}
+        and events under{' '}
+        <Link to="/events/admin?tab=signup_reviews" className="text-theme-text-primary underline">
+          Events Administration
+        </Link>
+        . Mark a seat reviewed below to leave it out.
+      </p>
+    )}
     {match.signups_without_hours_examples.length > 0 && (
       <Collapsible title={`Seats with no hours (first ${formatNumber(match.signups_without_hours_examples.length)})`}>
         <ul className="divide-theme-surface-border divide-y text-sm">

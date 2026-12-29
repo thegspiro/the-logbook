@@ -522,6 +522,10 @@ export interface StaffingHoursMatch {
   matched: number;
   signups_without_hours: number;
   hours_without_signup: number;
+  /** Seats with no shift hours that a class, office work or outside shift backs. */
+  backed_by_other_time?: number;
+  /** Seats nothing backs, which writing the roster lists for officers. */
+  to_review?: number;
   /** Of `matched`: paired by the reviewer. Absent from older responses. */
   paired_by_reviewer?: number;
   /** Of each unpaired count: the ones accepted as unpaired. */
@@ -533,13 +537,15 @@ export interface StaffingHoursMatch {
 }
 
 export interface StaffingCommitPreview {
-  /** shifts, shift_seats, events, upcoming_events, check_ins, rsvps, outreach_seats, assigned_unfilled */
+  /** shifts, shift_seats, events, upcoming_events, check_ins, rsvps, outreach_seats, assigned_unfilled, unconfirmed_signups */
   counts: Record<string, number>;
   hours_match: StaffingHoursMatch;
   /** Seats left out, by reason. */
   skipped: Record<string, number>;
   unfilled_seats: number;
   include_unstaffed: boolean;
+  /** The events sheet is itself the attendance record, so everyone on it is checked in. */
+  signups_are_attendance?: boolean;
   members: AdminMember[];
   member_options: StaffingMemberOption[];
   can_commit: boolean;

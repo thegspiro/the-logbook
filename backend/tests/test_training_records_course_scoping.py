@@ -30,6 +30,9 @@ from app.schemas.training import (
     HistoricalImportParsedRow,
     TrainingRecordCreate,
 )
+from tests.signup_lock_support import without_signup_lock
+
+_no_signup_lock = without_signup_lock("app.api.v1.endpoints.training")
 
 
 def _one(obj):

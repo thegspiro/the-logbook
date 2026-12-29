@@ -636,6 +636,10 @@ class StaffingHoursMatch(BaseModel):
     matched: int
     signups_without_hours: int
     hours_without_signup: int
+    # Seats with no shift hours that a class, office work or an outside
+    # agency's shift backs, and seats nothing backs that officers must settle.
+    backed_by_other_time: int = 0
+    to_review: int = 0
     # Of matched: paired by the reviewer rather than by overlapping time.
     paired_by_reviewer: int = 0
     # Of each unpaired count: the ones the reviewer accepted as unpaired.
@@ -650,7 +654,7 @@ class StaffingCommitPreview(BaseModel):
     """What writing the roster would do, and what it leaves out."""
 
     # shifts, shift_seats, events, upcoming_events, check_ins, rsvps, outreach_seats,
-    # assigned_unfilled
+    # assigned_unfilled, unconfirmed_signups (attendance seats nothing backs)
     counts: Dict[str, int]
     hours_match: StaffingHoursMatch
     # Seats left out, by reason (no_event, undated, outside_usual_range,
@@ -659,6 +663,9 @@ class StaffingCommitPreview(BaseModel):
     skipped: Dict[str, int]
     unfilled_seats: int
     include_unstaffed: bool
+    # The events sheet is itself the attendance record, so everyone on it is
+    # checked in and none of its sign-ups is listed for an officer.
+    signups_are_attendance: bool = False
     members: List[AdminMember]
     member_options: List[AdminMemberOption]
     can_commit: bool
@@ -666,7 +673,10 @@ class StaffingCommitPreview(BaseModel):
 
 
 class StaffingOptionsUpdate(BaseModel):
-    include_unstaffed: bool
+    """An option left out keeps its setting."""
+
+    include_unstaffed: Optional[bool] = None
+    signups_are_attendance: Optional[bool] = None
 
 
 class StaffingUnfilledSeat(BaseModel):

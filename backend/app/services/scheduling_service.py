@@ -90,6 +90,7 @@ from app.services.equipment_occasion_service import (
 )
 from app.services.evaluation_credit_retry import record_resync_failure
 from app.services.external_shift_hours_service import ExternalShiftHoursService
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.member_leave_service import MemberLeaveService
 from app.services.member_supervisor_service import MemberSupervisorService
 from app.services.notifications_service import NotificationsService
@@ -142,6 +143,7 @@ from app.utils.link_tokens import link_token_hash
 from app.utils.member_names import format_display_name
 from app.utils.membership import is_administrative
 from app.utils.model_updates import apply_updates, reject_null_for_required
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_scoping import assert_all_in_org, assert_in_org
 from app.utils.org_timezone import (
     org_today,
@@ -4453,6 +4455,9 @@ class SchedulingService:
         attendance is also the order ``finalize_shift`` takes the two locks in.
         """
         try:
+            # Before the shift: settling an imported sign-up takes them this way
+            # round, and changing time here weighs those sign-ups again.
+            await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
             shift = await self.get_shift_by_id(
                 shift_id, organization_id, for_update=True
             )
@@ -4501,6 +4506,8 @@ class SchedulingService:
                 attendance.duration_minutes = int(delta.total_seconds() / 60)
 
             self.db.add(attendance)
+            await self.db.flush()
+            await self._weigh_signups_again(organization_id, [attendance])
             await self.db.commit()
             await self._sync_outreach_credit(shift_id, organization_id)
             await self.db.refresh(attendance)
@@ -4508,6 +4515,17 @@ class SchedulingService:
         except Exception as e:
             await self.db.rollback()
             return None, str(e)
+
+    async def _weigh_signups_again(
+        self, organization_id: UUID | str, rows: Iterable[ShiftAttendance]
+    ) -> None:
+        """Compare imported sign-ups again with attendance an officer has
+        entered or changed. The caller commits."""
+        signups = ImportedSignupService(self.db)
+        for row in rows:
+            await signups.record_changed(
+                str(organization_id), str(row.id), str(row.user_id)
+            )
 
     @staticmethod
     def _attendance_locked_error(shift: Optional[Shift]) -> Optional[str]:
@@ -4566,6 +4584,9 @@ class SchedulingService:
         write into them afterwards.
         """
         try:
+            # Before the shift: settling an imported sign-up takes them this way
+            # round, and changing time here weighs those sign-ups again.
+            await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
             shift_id = (
                 await self.db.execute(
                     select(ShiftAttendance.shift_id)
@@ -4637,6 +4658,7 @@ class SchedulingService:
                 # clear is the officer's figure.
                 attendance.duration_minutes = None
 
+            await self._weigh_signups_again(organization_id, [attendance])
             await self.db.commit()
             await self._sync_outreach_credit(attendance.shift_id, organization_id)
             await self.db.refresh(attendance)
@@ -5033,6 +5055,9 @@ class SchedulingService:
     ) -> Tuple[bool, Optional[str]]:
         """Remove an attendance record"""
         try:
+            # Before the shift: settling an imported sign-up takes them this way
+            # round, and changing time here weighs those sign-ups again.
+            await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
             result = await self.db.execute(
                 select(ShiftAttendance)
                 .join(Shift, ShiftAttendance.shift_id == Shift.id)
@@ -5054,6 +5079,9 @@ class SchedulingService:
 
             shift_id = attendance.shift_id
             await self.db.delete(attendance)
+            await ImportedSignupService(self.db).reopen_unbacked(
+                str(organization_id), str(attendance_id)
+            )
             await self.db.commit()
             await self._sync_outreach_credit(shift_id, organization_id)
             return True, None
@@ -8762,6 +8790,8 @@ class SchedulingService:
             if not assignment:
                 return False, "Shift assignment not found"
 
+            signups = ImportedSignupService(self.db)
+            matched = await signups.hold_role(str(organization_id), str(assignment_id))
             shift = await self.get_shift_by_id(
                 assignment.shift_id, organization_id, for_update=True
             )
@@ -8775,6 +8805,9 @@ class SchedulingService:
             user_id = assignment.user_id
             position = str(assignment.position or "")
 
+            # Imported time that checked them in for this role no longer does.
+            for row in matched:
+                await signups.unback(row)
             await self.db.delete(assignment)
             await self.db.commit()
             await self._after_seat_removed(
@@ -15291,6 +15324,9 @@ class SchedulingService:
         self.last_finalize_waived_checks = False
         self.last_finalize_waived_reports = False
         try:
+            # Before the shift: settling an imported sign-up takes them this way
+            # round, and changing time here weighs those sign-ups again.
+            await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
             # for_update=True for lock-ordering consistency with
             # member_check_in, not because finalization itself has a
             # capacity race: that method now locks the shift row before
@@ -15428,6 +15464,7 @@ class SchedulingService:
             # concurrent check-in's attendance row committed after that point
             # but before this locking wait resolved would otherwise be
             # invisible here, same as Pitfall #27's second half.
+            entered: List[ShiftAttendance] = []
             if manual_hours:
                 existing = await self.db.execute(
                     select(ShiftAttendance.user_id)
@@ -15454,6 +15491,7 @@ class SchedulingService:
                         checked_out_at=shift.end_time,
                     )
                     self.db.add(att)
+                    entered.append(att)
                 await self.db.flush()
 
             # Auto-close open attendance (checked in, never checked out).
@@ -15475,7 +15513,9 @@ class SchedulingService:
                 if open_att.checked_in_at:
                     delta = open_att.checked_out_at - open_att.checked_in_at
                     open_att.duration_minutes = max(int(delta.total_seconds() / 60), 0)
+                entered.append(open_att)
             await self.db.flush()
+            await self._weigh_signups_again(organization_id, entered)
 
             # A row left with no times and no hours records nobody working:
             # its times were cleared at close-out. Kept, it would count as a
@@ -15859,6 +15899,9 @@ class SchedulingService:
         minute, the precision the wizard's time fields carry, so a check-in
         stamped at 07:02:34 and returned as 07:02 is not a change.
         """
+        # Before the shift: settling an imported sign-up takes them this way
+        # round, and changing time here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         shift = await self.get_shift_by_id(shift_id, organization_id, for_update=True)
         if not shift:
             return None, "Shift not found"
@@ -15889,6 +15932,7 @@ class SchedulingService:
             )
         }
 
+        changed: List[ShiftAttendance] = []
         for entry in entries:
             uid = str(entry["user_id"])
             att = existing.get(uid)
@@ -15952,6 +15996,7 @@ class SchedulingService:
                 return None, (
                     "A member cannot be recorded as leaving before they arrived"
                 )
+            before = (att.checked_in_at, att.checked_out_at, att.duration_minutes)
             att.checked_in_at = checked_in
             att.checked_out_at = checked_out
             if checked_in and checked_out:
@@ -15961,8 +16006,12 @@ class SchedulingService:
                 att.duration_minutes = max(minutes, 0)
             else:
                 att.duration_minutes = None
+            if before != (checked_in, checked_out, att.duration_minutes):
+                changed.append(att)
 
         shift.closeout_step = max(int(shift.closeout_step or 0), 1)
+        await self.db.flush()
+        await self._weigh_signups_again(organization_id, changed)
         await self.db.commit()
         await self._sync_outreach_credit(shift_id, organization_id)
         return await self.get_closeout_state(shift_id, organization_id)

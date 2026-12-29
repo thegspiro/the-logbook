@@ -151,6 +151,7 @@ _PLAIN_COLUMNS = [
     ("staffing_holds", "id", ["note", "end_note"]),
     ("member_service_periods", "id", ["notes"]),
     ("meeting_attendees", "id", ["waiver_reason"]),
+    ("imported_signup_reviews", "id", ["note"]),
     ("prospect_election_packages", "id", ["coordinator_notes"]),
     ("prospect_interviews", "id", ["notes", "recommendation_notes"]),
     ("evaluations", "id", ["data_snapshot"]),
