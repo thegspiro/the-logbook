@@ -26,7 +26,7 @@ from typing import Any, Iterable, Optional
 
 from sqlalchemy import and_, case, delete, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.api.dependencies import user_has_permission
@@ -567,15 +567,13 @@ class HistoryService:
     ) -> Optional[HistoricalMember]:
         """``for_update`` locks the record and reads it as it stands now.
 
-        The periods and titles then have to come from the same locking
-        statement: a second SELECT for them would answer from the
-        transaction's snapshot, which may predate an edit the lock waited for
-        (pitfall #27).
+        The periods and titles then have to come from locking reads too: a
+        plain SELECT for them would answer from the transaction's snapshot,
+        which may predate an edit the lock waited for (pitfall #27).
 
-        The department's title list is left out of that statement. Every record
-        shares its rows, so two edits of unrelated records would block, and
-        could deadlock on, each other's titles. They are read under a shared
-        lock instead, which edits can hold together.
+        They are read one table at a time, by the ids already found. Joined
+        into one statement, MySQL may scan a small table of offices from end to
+        end, which locks every record's offices and not only this one's.
         """
         query = select(HistoricalMember).where(
             HistoricalMember.id == str(person_id),
@@ -583,21 +581,50 @@ class HistoryService:
         )
         if for_update:
             query = query.options(
-                joinedload(HistoricalMember.service_periods)
-                .joinedload(HistoricalMemberServicePeriod.titles)
-                .raiseload(HistoricalMemberPeriodTitle.title),
                 selectinload(HistoricalMember.user),
             ).with_for_update()
         else:
             query = query.options(*self._person_options())
         result = await self.db.execute(query.execution_options(populate_existing=True))
-        person = result.unique().scalar_one_or_none()
+        person = result.scalar_one_or_none()
         if for_update and person is not None:
+            await self._lock_periods(person)
             await self._attach_titles(person)
         return person
 
+    async def _lock_periods(self, person: HistoricalMember) -> None:
+        """Lock a locked record's periods and offices, as they stand now."""
+        periods = (
+            await self.db.scalars(
+                select(HistoricalMemberServicePeriod)
+                .where(HistoricalMemberServicePeriod.member_id == person.id)
+                .order_by(HistoricalMemberServicePeriod.sort_order)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).all()
+        offices: dict[str, list[HistoricalMemberPeriodTitle]] = {
+            period.id: [] for period in periods
+        }
+        if offices:
+            for office in await self.db.scalars(
+                select(HistoricalMemberPeriodTitle)
+                .where(HistoricalMemberPeriodTitle.period_id.in_(list(offices)))
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            ):
+                offices[office.period_id].append(office)
+        for period in periods:
+            set_committed_value(period, "titles", offices[period.id])
+        set_committed_value(person, "service_periods", list(periods))
+
     async def _attach_titles(self, person: HistoricalMember) -> None:
-        """Fill in the name behind each title on a record read with a lock."""
+        """Fill in the name behind each title on a record read with a lock.
+
+        Every record shares the department's title list, so two edits of
+        unrelated records would block, and could deadlock on, each other's
+        titles. A shared lock is one that edits can hold together.
+        """
         links = [link for period in person.service_periods for link in period.titles]
         if not links:
             return
