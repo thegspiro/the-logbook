@@ -483,6 +483,8 @@ export interface MembershipTierBenefits {
   voting_min_attendance_pct?: number;
   voting_attendance_period_months?: number;
   can_hold_office?: boolean;
+  /** Members at this tier pay no dues, on every schedule. */
+  dues_exempt?: boolean;
   training_exempt?: boolean;
   /** Limits `training_exempt` and `training_exempt_types` to members who don't ride. */
   training_exempt_non_riding_only?: boolean;

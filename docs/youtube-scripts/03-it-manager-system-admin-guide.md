@@ -223,10 +223,10 @@ application briefly to show the columns.]**
 
 > "**Empty optional fields are fine** — just leave them blank, don't put 'N/A.'"
 
-> "**Delete the example row.** The template ships a filled-in John Doe so the
-> columns explain themselves. Leaving it in used to create a real member with a
-> working temporary password; the import now catches its own example and rejects
-> that row — but delete it anyway."
+> "**Delete the example rows.** The template ships ten filled-in members, using
+> your own ranks, roles and stations, so the columns explain themselves. The
+> import catches its own examples and rejects those rows — but delete them
+> anyway."
 
 **[SCREEN: Show uploading the completed CSV file]**
 
@@ -256,6 +256,14 @@ your roster · row width"]**
 > so a phone number lands in the email field. A shifted row is rejected, never
 > guessed at."
 
+**[SCREEN: A rejected row's columns open for editing; pick the right rank;
+"Do the same for 6 other rows"; Check Corrections]**
+
+> "You don't have to go back to the spreadsheet. Fix the value right here. If
+> the same mistake is on other rows, fix them all at once. Then select Check
+> Corrections, and the rows that pass join the ones ready to import. Do it
+> before you import: a correction you haven't checked is left out."
+
 **[SCREEN: The "Send welcome emails now" checkbox, unchecked, in the review step]**
 
 > "Look at this checkbox before you confirm. Creating a member queues a
@@ -275,8 +283,8 @@ your roster · row width"]**
 **[SCREEN: Click Download error report; open the CSV showing the leading
 errorReason column]**
 
-> "The error report is your original rows, unchanged, with the reasons in the
-> first column. It holds **only** the failures, so the corrected file can't
+> "The error report is your rows, with any corrections you checked, and the
+> reasons in the first column. It holds **only** the failures, so the corrected file can't
 > collide with the members that already imported."
 
 **[SCREEN: Show the completion summary — successful and failed counts]**
@@ -297,9 +305,10 @@ errorReason column]**
 
 > "Click on any member to see their full profile — personal info, position
 > assignments, training records, attendance history, equipment assignments. On
-> the edit page, **Member class** and **Membership status** are two controls in
-> Department Information. That's how you record a probationary treasurer, or a
-> life member who still rides."
+> the edit page, open the **Membership** tab: **Member class** and **Membership
+> status** are two controls in Department Information. That's how you record a probationary treasurer, or a
+> life member who still rides. If they've stopped riding, tick **No longer
+> rides** there too: they keep their ballots, and come off shift signup."
 
 **[SCREEN: Click into a member profile. Show the detail tabs.]**
 

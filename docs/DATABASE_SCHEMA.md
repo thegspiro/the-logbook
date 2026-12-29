@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**483 tables · 7356 columns · 1608 foreign keys**
+**483 tables · 7360 columns · 1608 foreign keys**
 
 ---
 
@@ -662,7 +662,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`member_position_terms`](#member_position_terms) | `MemberPositionTerm` | 11 | One stretch of time during which ``user_id`` held ``position_id``. |
+| [`member_position_terms`](#member_position_terms) | `MemberPositionTerm` | 15 | One stretch of time during which ``user_id`` held ``position_id``. |
 
 ### Membership Pipeline
 
@@ -10878,6 +10878,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `position_kind` | VARCHAR(20) | yes |  |  |  |
 | `started_at` | DATETIME | no |  |  |  |
 | `ended_at` | DATETIME | yes |  |  |  |
+| `started_precision` | ENUM(`day`, `month`, `year`) | no |  | `day` |  |
+| `started_circa` | BOOL | no |  | `0` |  |
+| `ended_precision` | ENUM(`day`, `month`, `year`) | no |  | `day` |  |
+| `ended_circa` | BOOL | no |  | `0` |  |
 | `open_marker` | INTEGER | yes |  | server default |  |
 | `assigned_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `ended_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |

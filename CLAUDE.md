@@ -200,7 +200,7 @@ Remove it then, in the same change that first treats existing data as real.
 - **State management:** Zustand 5.1
 - **Forms:** react-hook-form 7.93 + Zod 4.6 validation
 - **Styling:** Tailwind CSS 4.3 (dark mode via `class` strategy)
-- **HTTP client:** Axios 1.22
+- **HTTP client:** Axios 1.23
 - **Auth (client):** httpOnly cookies (managed by backend); no client-side JWT handling
 - **Icons:** lucide-react
 - **PWA:** vite-plugin-pwa

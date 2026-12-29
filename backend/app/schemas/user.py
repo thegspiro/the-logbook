@@ -18,6 +18,7 @@ from pydantic import (
     field_validator,
 )
 
+from app.models.history import DatePrecision
 from app.schemas.base import RefusesNull, UTCResponseBase
 from app.utils.membership import MemberClass, MemberStatus, canonical_member_status
 from app.utils.phone_numbers import validate_contact_phone, validate_member_phone
@@ -851,18 +852,25 @@ class UserProfileResponse(_UserResponseFields):
     model_config = _response_config
 
 
-class PastPositionResponse(UTCResponseBase):
+class PastPositionResponse(BaseModel):
     """An office or committee seat the member held and has since given up.
 
     ``name`` is the position's current name, or the name it had when held if
     the position has since been deleted (then ``position_id`` is null).
     """
 
+    id: str
     position_id: Optional[str] = None
     name: str
     kind: Optional[str] = None
-    started_at: datetime
-    ended_at: datetime
+    # The department's calendar days. With a month or year precision, only
+    # that much of the date is known.
+    started_on: date
+    started_precision: DatePrecision
+    started_circa: bool
+    ended_on: date
+    ended_precision: DatePrecision
+    ended_circa: bool
 
 
 class MemberProfileResponse(UserProfileResponse):

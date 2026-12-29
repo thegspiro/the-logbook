@@ -5,6 +5,48 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 28 – 29, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-28--29-2026).
+Before upgrading, read
+[`docs/UPGRADING.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md):
+life members who still ride are now graded on training.
+
+- **Mark life members who have stopped riding.** Open the member, choose the
+  **Membership** tab and tick **No longer rides**. They keep their ballots, are
+  excused from training and come off shift signup. Life members who still ride
+  are graded like everyone else, so compliance figures can drop until this is
+  done.
+- **Signing up is not attending.** When you import an old staffing roster, past
+  sign-ups with no recorded time go on a list called **Imported Sign-ups**. An
+  officer says who was there. See
+  [Historical Data Import](Integration-Historical-Data-Import#sign-ups-with-no-recorded-time).
+- **Fix import rows on the page.** A rejected row in a member import can be
+  corrected and checked again without going back to the spreadsheet. The template
+  now has ten example members; delete them before you upload.
+- **Edit Member has tabs.** One **Save** covers the boxes you type in, and the bar
+  at the bottom names the tabs with unsaved changes.
+- **Finance.** Members who only raise requests no longer see what a restricted
+  fund has left, only whether their request is more than that. The owner of a
+  budget line asked to cover a grant overrun no longer sees the request's amount.
+  See [Finance](Module-Finance).
+- **Two new positions:** an administrative aide to the Chief and one to the
+  President. Nobody holds them until you assign them. See
+  [Role System](Role-System).
+- **Public website.** The editor shows a picture of each page, and previews your
+  changes before you save them. See [Public Website](Public-Website).
+- **Voting eligibility** shows a box for each kind of meeting, with the reason.
+- **Labels.** On a computer, **Print Labels** always opens the print window, and
+  the PDF matches the preview.
+- **Phones.** On an iPhone, the notification settings now say to install the app
+  first. A dismissed install banner comes back after 30 days.
+- **Knowledge tests.** A new guide covers
+  [how people cheat and how to prevent it](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-knowledge-test-cheating.md).
+
+**Screenshots:** 9 need replacing, 6 are needed and 3 need checking; see
+[`docs/training/SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
 ## Recent changes: December 27 – 28, 2026
 
 The engineering audit is

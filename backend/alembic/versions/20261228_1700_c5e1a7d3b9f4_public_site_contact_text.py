@@ -10,7 +10,7 @@ database ``create_all`` builds later gets it from the model (pitfall #26).
 Downgrade drops the column, and with it any text written there.
 
 Revision ID: c5e1a7d3b9f4
-Revises: b6e1a94d7c30
+Revises: c4a7d10e8b52
 Create Date: 2026-12-28 17:00:00.000000
 
 """
@@ -21,7 +21,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "c5e1a7d3b9f4"
-down_revision: Union[str, None] = "b6e1a94d7c30"
+down_revision: Union[str, None] = "c4a7d10e8b52"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -433,6 +433,12 @@ now says it "decides who may hold office and who is graded for training", and
 Membership Tiers' box is headed "Check this ladder against your bylaws". The
 box can be filmed again.]**
 
+**[PRODUCTION NOTE — 2026-12-29. Under **Exempt from training requirements** is a
+new box, **Only members who don't ride**, ticked on the Life stage. The recorded
+guide `02-setup-03-positions` says "Life Members aren't graded for training".
+Re-record it as: "Life Members who no longer ride aren't graded for
+training."]**
+
 > "This is the one to check against your bylaws, and I'd stop the video and go
 > and get them. Departments that leave the shipped arrangement alone usually
 > find that out the hard way, and when you get to Election Settings, check the

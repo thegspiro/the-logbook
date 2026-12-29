@@ -110,6 +110,11 @@ ALLOWED = {
     ),
     ("evaluations.py", "POST", "/templates/preview", "evaluations.view_all"),
     ("evaluations.py", "POST", "/templates/preview-pdf", "evaluations.view_all"),
+    # `finance.manage` is required *in addition to* the members gate to turn
+    # "No dues" on for a tier, or to change what puts members on such a tier
+    # (owner decision, 2026-12-27). It narrows what a members.manage holder may
+    # save; a finance officer without that grant does not edit tiers at all.
+    ("member_status.py", "PUT", "/membership-tiers/config", "finance.manage"),
     # `*` narrows which templates a settings.manage holder may rewrite: the
     # ones carrying a temporary password, a reset or ballot token or an
     # applicant's private link need a full administrator (ADV-3). It cannot
