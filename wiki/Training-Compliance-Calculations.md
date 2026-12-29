@@ -50,7 +50,7 @@ server's UTC date. Every compliance view uses the same day.
 | No requirement applies to them    | Shown as **Not applicable (N/A)** and left out of every percentage     |
 
 The exemption is set on the member's admin edit page
-(`/members/admin/edit/:userId`, **Exempt from Compliance**), which needs
+(`/members/admin/edit/:userId`, **Membership** tab, **Exempt from Compliance**), which needs
 `members.manage`.
 
 ## Step 2 — Which requirements grade a member

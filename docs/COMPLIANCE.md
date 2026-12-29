@@ -99,7 +99,7 @@ sites were enumerated from the AST, not grepped (app-review A9 pass 3,
 | Training          | crew-recorded entries: `review_submission`, `approve_crew_batch`                                                | reviewer vs. the officer who recorded it     |
 | Skills testing    | examine, validate, void, return                                                                                 | examiner vs. candidate                       |
 | Meeting minutes   | approve                                                                                                         | approver vs. submitter                       |
-| Driver exceptions | approve (checked twice: against the requester **and** the exception's subject)                                  | reviewer vs. requester / subject             |
+| Driver exceptions | approve, not deny (checked twice: against the requester **and** the exception's subject)                        | reviewer vs. requester / subject             |
 | Course cohorts    | `credit_missed_class`                                                                                           | crediting officer vs. the credited member    |
 | Inventory         | `review_write_off`, approving only (denying your own request withdraws it)                                      | reviewer vs. whoever requested the write-off |
 | IP security       | `approve_exception` (checked twice: against the exception's member **and** whoever filed it)                    | approver vs. member / requester              |

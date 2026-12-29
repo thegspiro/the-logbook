@@ -1075,6 +1075,9 @@ Scheduling's numbers count what officers expect:
 
 ### Inventory Administration
 
+Handing gear out and taking it back are on the separate **Quartermaster** page
+_(2026-12-27)_; see [Quartermaster](./05-inventory.md#quartermaster).
+
 The Inventory Administration hub links to the equipment-check console and the department
 store. It opens for officers who manage inventory, who create and edit
 equipment check templates (**inventory.check_manage**), or who manage the store.
@@ -1126,7 +1129,7 @@ pages, Storage Areas, Training Cohorts, training credit approval, the skills
 test and evaluation template builders, and the Finance dashboard, budgets,
 approvals, reports and dues. Each now shows the same trail starting **⌂ >
 Administration** and the title. Pages in an area
-with a row of sections keep that row, between the trail and the label. Pages
+with a row of sections keep that row, between the trail and the title. Pages
 that members also use keep their area's own header: attendance requests, CRR
 activities, purchase, expense and check requests, equipment checklists, and
 a member's own evaluations.
@@ -2102,28 +2105,29 @@ the website's pages down the side (across the top on a phone), each saying
 whether it is on. Before, every section was on one long page, with the photos
 at its end.
 
-| Where                             | What it controls                                                                                                                                                                                                                                                          |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Overview**                      | **Publish the website**: the master switch. Until it is on, every page answers "Not found" and names nobody                                                                                                                                                               |
-| **Overview**, **Pages**           | A switch for each page, and **Edit** to open it. **On, with nothing to show** means the page is switched on and still left off the website, because the Minutes settings or History have made nothing public                                                              |
-| **Overview**, **Website address** | Optional. The address the public reaches the website at, such as `https://www.yourdepartment.org`, with nothing after the domain name. See below                                                                                                                          |
-| **Look**                          | **Classic** (white pages under a deep red header), **Modern** (cool greys under a navy header), **Heritage** (cream pages, serif headings, a dark green header) or **Fire station** (the front of your station, with **Your apparatus colors** and a **Name on the cab**) |
-| **Pages**, **Home**               | **Tagline** (one line under the name), **Welcome text** and the large photo at the top                                                                                                                                                                                    |
-| **Pages**, **About**              | **Show the About page**, its text and its photo. The founding year and county from the department's record are shown above the text                                                                                                                                       |
-| **Pages**, **History**            | **Show the History pages**. Shows only what History has made public. See [The History pages](#the-history-pages-2026-12-02)                                                                                                                                               |
-| **Pages**, **Events**             | **Show the Events page**, an optional **Program request form** and the photo beside the visit request                                                                                                                                                                     |
-| **Pages**, **News**               | **Show the News page**, and **Write and manage posts**                                                                                                                                                                                                                    |
-| **Pages**, **Minutes**            | **Show the Minutes page**. Shows only minutes the department already posts publicly. See [The Minutes page](#the-minutes-page-2026-12-02)                                                                                                                                 |
-| **Pages**, **Join**               | **Show the Join page**, its **Join text**, an optional **Membership interest form** and its photo                                                                                                                                                                         |
-| **Pages**, **Support**            | **Show the Support page**, **Support text**, three donation links, **List fundraising goals** and its photo. See [The Support page](#the-support-page-2026-12-02)                                                                                                         |
-| **Pages**, **Contact**            | **Show the Contact page**, and one box each for **Phone number**, **Email address** and **Address**                                                                                                                                                                       |
-| **Pages**, **Every page**         | **Emergency notice** (a band at the top of every page, such as "In an emergency, call 911.") and **Member sign-in link** (a footer link to the address members sign in at; leave it off to keep that address off the public website)                                      |
+| Where                             | What it controls                                                                                                                                                                                                                                                                                                                          |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**                      | **Publish the website**: the master switch. Until it is on, every page answers "Not found" and names nobody                                                                                                                                                                                                                               |
+| **Overview**, **Pages**           | A switch for each page, and **Edit** to open it. **On, with nothing to show** means the page is switched on and still left off the website, because the Minutes settings or History have made nothing public                                                                                                                              |
+| **Overview**, **Website address** | Optional. The address the public reaches the website at, such as `https://www.yourdepartment.org`, with nothing after the domain name. See below                                                                                                                                                                                          |
+| **Look**                          | **Classic** (white pages under a deep red header), **Modern** (cool greys under a navy header), **Heritage** (cream pages, serif headings, a dark green header) or **Fire station** (the front of your station, with **Your apparatus colors** and a **Name on the cab**). See [The Fire station look](#the-fire-station-look-2026-12-26) |
+| **Pages**, **Home**               | **Tagline** (one line under the name), **Welcome text** and the large photo at the top                                                                                                                                                                                                                                                    |
+| **Pages**, **About**              | **Show the About page**, its text and its photo. The founding year and county from the department's record are shown above the text                                                                                                                                                                                                       |
+| **Pages**, **History**            | **Show the History pages**. Shows only what History has made public. See [The History pages](#the-history-pages-2026-12-02)                                                                                                                                                                                                               |
+| **Pages**, **Events**             | **Show the Events page**, an optional **Program request form** and the photo beside the visit request                                                                                                                                                                                                                                     |
+| **Pages**, **News**               | **Show the News page**, and **Write and manage posts**                                                                                                                                                                                                                                                                                    |
+| **Pages**, **Minutes**            | **Show the Minutes page**. Shows only minutes the department already posts publicly. See [The Minutes page](#the-minutes-page-2026-12-02)                                                                                                                                                                                                 |
+| **Pages**, **Join**               | **Show the Join page**, its **Join text**, an optional **Membership interest form** and its photo                                                                                                                                                                                                                                         |
+| **Pages**, **Support**            | **Show the Support page**, **Support text**, three donation links, **List fundraising goals** and its photo. See [The Support page](#the-support-page-2026-12-02)                                                                                                                                                                         |
+| **Pages**, **Contact**            | **Show the Contact page**, and one box each for **Phone number**, **Email address** and **Address**                                                                                                                                                                                                                                       |
+| **Pages**, **Every page**         | **Emergency notice** (a band at the top of every page, such as "In an emergency, call 911.") and **Member sign-in link** (a footer link to the address members sign in at; leave it off to keep that address off the public website)                                                                                                      |
 
 **One save covers every screen.** Move between them as you like: what you
 changed is kept, and a bar at the bottom of the window names the screens with
 changes that are not saved. **Save changes** saves them all together, and
 **Discard** puts back what was last saved. A photo is the exception: it is
-saved as soon as you add it.
+saved as soon as you add it. See
+[Photos on the website](#photos-on-the-website-2026-12-26).
 
 Turning **Publish the website** on
 asks **Publish the website?** first; turning it off asks **Take the website
@@ -2145,6 +2149,50 @@ the website is switched off, use **Preview website** (below). The steps for
 the server are in [`docs/PUBLIC_WEBSITE.md`](../PUBLIC_WEBSITE.md).
 _(Corrected 2026-12-10: this used to say there is no preview inside The
 Logbook.)_
+
+#### The Fire station look _(2026-12-26)_
+
+The home page is drawn as the front of a fire station: an open bay door with an
+engine in it, then one bay each for joining, asking for a visit and supporting
+the department. Where you have no photo there is a drawing, so the page never
+looks unfinished.
+
+Choose **Fire station** under **Look**, and more choices appear:
+
+1. Pick one of the eight starting color sets, or set **Engine body**, **Engine
+   cab**, **Stripe** and **Bay door** yourself. The drawing of the engine changes
+   as you choose.
+2. Fill in **Name on the cab** if you want one: up to 16 characters, such as your
+   town or company.
+3. Press **Save changes**, then **Preview website**.
+
+Any color is safe to choose. The website darkens the door color where it is used
+for words, and picks lettering that can be read on the cab. A website that
+keeps its current look does not change.
+
+#### Photos on the website _(2026-12-26)_
+
+Every look can show your own photos. There is one place for a photo on each of
+five screens under **Pages**: **Home**, **About**, **Events** (beside the visit
+request), **Join** and **Support**. With **Fire station**, the Events, Join and
+Support photos are also on the home page.
+
+1. Under **Pages**, open the page, and select **Add photo** under **Photo**.
+2. Choose a JPEG, PNG or WebP file, up to 15 MB.
+3. Fill in **Describe the photo**. It is required, and is read aloud to people
+   who cannot see the picture. For example: "Two members in air packs at a
+   training door."
+4. Set **Part to keep in view** if the picture gets trimmed in the wrong place.
+5. Save. The photo is on the website at once if the website and its page are on.
+
+- **Get permission first.** Use a photo your department may publish, with the
+  agreement of anyone who can be recognized.
+- **Where it was taken is removed.** The file is checked for viruses and redrawn,
+  which drops what the camera wrote into it. Your original is not kept, so keep
+  your own copy.
+- **Remove photo** takes it off the website at once and cannot be undone.
+- A page that is switched off, and a post that is still a draft, do not show
+  their photos to the public.
 
 #### Previewing the website _(2026-12-10)_
 
@@ -2437,8 +2485,10 @@ has no **Preview** button; see it on the website, or in **Preview website**.
   News** says no post is on the website.
 - The News page lists posts newest first, ten to a page, each on a page of its
   own. The home page shows the latest three.
-- Posts have no pictures and no formatting. _(Corrected 2026-12-09: a post can
-  now be given a time to appear; see above.)_
+- **A post can have one photo** _(2026-12-26)_. Save the post first, then select
+  **Add photo** on it in the list. The rules are those in
+  [Photos on the website](#photos-on-the-website-2026-12-26). Posts have no
+  formatting.
 - **Website News lists the 50 most recently written posts first.** Select **Load
   more** for the older ones _(2026-12-22)_.
 
@@ -3727,8 +3777,11 @@ What it counts:
 - **In-app subject lines** are listed only for notifications whose subject is
   fixed wording, a count or a date, such as shift and stock reminders, and for
   those that carry an event's or a department message's title. The title of a
-  restricted event, or of a message sent only to chosen members, is left out
-  and counted in a note. Where a
+  restricted event, of an event that is now a draft, or of a message sent only
+  to chosen members, is left out and counted in a note. _(2026-12-27)_ Requests
+  for attendance credit are listed too: the notice to the organizer names the
+  member who asked, and the answer says whether it was approved. So anyone who
+  can open this tab can read those. Where a
   subject can name a member or quote a record (an archived member, an action
   item, a training submission), the notification still shows its count,
   recipients and positions, and reads "Subject lines are not shown for this

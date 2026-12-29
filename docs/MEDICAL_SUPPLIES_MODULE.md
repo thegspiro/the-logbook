@@ -178,7 +178,8 @@ links to the **Medical Supply Categories** page it names.
 ### Naming
 
 The gear side is **Inventory** in navigation, with **Inventory Administration** as its
-administration hub; the screens under it keep the gear vocabulary a
+administration hub and, since 2026-12-27, **Quartermaster** for handing gear out and
+taking it back; these screens keep the gear vocabulary a
 quartermaster uses — **My Issued Gear**, **Gear Requests**, **Gear Kits**.
 
 The module was briefly called "Gear & Uniforms" outright, when gear and
