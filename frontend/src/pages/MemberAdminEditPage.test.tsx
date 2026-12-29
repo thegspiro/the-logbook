@@ -97,10 +97,14 @@ const rankSelect = () => screen.getByRole('combobox', { name: /^rank$/i });
 const classSelect = () => screen.getByRole('combobox', { name: /member class/i });
 const statusSelect = () => screen.getByRole('combobox', { name: /membership status/i });
 
-const renderPage = async () => {
+const openTab = (name: string) => userEvent.click(screen.getByRole('tab', { name }));
+/** Opens the page on its first tab, whatever the previous test left in the address bar. */
+const renderPage = async (tab?: string) => {
+  window.history.replaceState({}, '', '/');
   renderWithRouter(<MemberAdminEditPage />);
   await waitFor(() => expect(mockGetUserWithRoles).toHaveBeenCalled());
   await screen.findByDisplayValue('Dana');
+  if (tab) await openTab(tab);
 };
 
 describe('MemberAdminEditPage rank field', () => {
@@ -115,7 +119,7 @@ describe('MemberAdminEditPage rank field', () => {
   });
 
   it('lets an operational member hold a rank', async () => {
-    await renderPage();
+    await renderPage('Membership');
 
     expect(rankSelect()).toBeEnabled();
     expect(screen.queryByText(/do not hold an operational rank/i)).not.toBeInTheDocument();
@@ -126,10 +130,11 @@ describe('MemberAdminEditPage rank field', () => {
   it('shows a retired rank the member still holds, and leaves it alone on save', async () => {
     const user = userEvent.setup();
     mockGetUserWithRoles.mockResolvedValue(member({ rank: 'commodore' }));
-    await renderPage();
+    await renderPage('Membership');
 
     expect(rankSelect()).toHaveValue('commodore');
 
+    await openTab('Personal');
     await user.type(screen.getByDisplayValue('Dana'), 'e');
     await user.click(screen.getByRole('button', { name: /save/i }));
     await waitFor(() => expect(mockUpdateUserProfile).toHaveBeenCalled());
@@ -138,7 +143,7 @@ describe('MemberAdminEditPage rank field', () => {
 
   it('greys out a rank the officer cannot give', async () => {
     mockGetUserWithRoles.mockResolvedValue(member({ rank: 'captain' }));
-    await renderPage();
+    await renderPage('Membership');
     expect(
       within(rankSelect()).getByRole('option', { name: 'Fire Chief (grants access you do not have)' })
     ).toBeDisabled();
@@ -146,7 +151,7 @@ describe('MemberAdminEditPage rank field', () => {
 
   it('still offers a rank the officer cannot give to the member who holds it', async () => {
     mockGetUserWithRoles.mockResolvedValue(member({ rank: 'fire_chief' }));
-    await renderPage();
+    await renderPage('Membership');
     expect(rankSelect()).toHaveValue('fire_chief');
     expect(within(rankSelect()).getByRole('option', { name: 'Fire Chief' })).toBeEnabled();
   });
@@ -155,7 +160,7 @@ describe('MemberAdminEditPage rank field', () => {
     mockGetUserWithRoles.mockResolvedValue(
       member({ membership_type: 'administrative', member_class: 'administrative', rank: '' })
     );
-    await renderPage();
+    await renderPage('Membership');
 
     expect(rankSelect()).toBeDisabled();
     expect(screen.getByText(/do not hold an operational rank/i)).toBeInTheDocument();
@@ -165,7 +170,7 @@ describe('MemberAdminEditPage rank field', () => {
     // A department tier (`senior`) is a standing, not a class. An operational
     // member on one keeps their rank; the status control shows the tier.
     mockGetUserWithRoles.mockResolvedValue(member({ membership_type: 'senior', member_status: 'senior' }));
-    await renderPage();
+    await renderPage('Membership');
 
     expect(rankSelect()).toBeEnabled();
     expect(statusSelect()).toHaveValue('senior');
@@ -175,7 +180,7 @@ describe('MemberAdminEditPage rank field', () => {
     mockGetUserWithRoles.mockResolvedValue(
       member({ membership_type: 'life', member_class: null, member_status: null })
     );
-    await renderPage();
+    await renderPage('Membership');
 
     expect(classSelect()).toHaveValue('operational');
     expect(statusSelect()).toHaveValue('life');
@@ -187,7 +192,7 @@ describe('MemberAdminEditPage rank field', () => {
     mockGetUserWithRoles.mockResolvedValue(
       member({ member_class: null, member_status: 'golden', membership_type: 'golden' })
     );
-    await renderPage();
+    await renderPage('Membership');
 
     expect(classSelect()).toHaveDisplayValue('Not recorded');
     expect(statusSelect()).toBeDisabled();
@@ -203,7 +208,7 @@ describe('MemberAdminEditPage rank field', () => {
 
   it('can state an administrative life member, which one dropdown could not', async () => {
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage('Membership');
 
     await user.selectOptions(classSelect(), 'administrative');
     await user.selectOptions(statusSelect(), 'life');
@@ -218,7 +223,7 @@ describe('MemberAdminEditPage rank field', () => {
 
   it('disables the rank field when the member is switched to administrative', async () => {
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage('Membership');
 
     await user.selectOptions(classSelect(), 'administrative');
 
@@ -231,7 +236,7 @@ describe('MemberAdminEditPage rank field', () => {
     // a refused pair (an unknown tier) leaves the rank exactly as it was, and
     // the server never sees a rank on an administrative member.
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage('Membership');
 
     await user.selectOptions(classSelect(), 'administrative');
     await user.click(screen.getByRole('button', { name: /save/i }));
@@ -246,20 +251,20 @@ describe('MemberAdminEditPage rank field', () => {
 
   it('puts the rank back when Administrative was chosen by mistake', async () => {
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage('Membership');
 
     await user.selectOptions(classSelect(), 'administrative');
     expect(rankSelect()).toHaveValue('');
     await user.selectOptions(classSelect(), 'operational');
 
     expect(rankSelect()).toHaveValue('captain');
-    await user.click(screen.getByRole('button', { name: /save/i }));
-    expect(await screen.findByText('No changes to save.')).toBeInTheDocument();
+    expect(screen.getByText('No unsaved changes.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /save/i })).toBeDisabled();
   });
 
   it('shows a stored rank and station that the lists no longer offer', async () => {
     mockGetUserWithRoles.mockResolvedValue(member({ rank: 'fire_marshal', station: 'Old Station 3' }));
-    await renderPage();
+    await renderPage('Membership');
 
     expect(rankSelect()).toHaveValue('fire_marshal');
     expect(screen.getByRole('combobox', { name: /station/i })).toHaveValue('Old Station 3');
@@ -267,7 +272,7 @@ describe('MemberAdminEditPage rank field', () => {
 
   it('names the account status in words', async () => {
     mockGetUserWithRoles.mockResolvedValue(member({ status: 'dropped_voluntary' }));
-    await renderPage();
+    await renderPage('Membership');
 
     expect(screen.queryByText(/dropped_voluntary/)).not.toBeInTheDocument();
     expect(screen.getByText(/Status: Dropped/)).toBeInTheDocument();
@@ -279,9 +284,11 @@ describe('MemberAdminEditPage rank field', () => {
     mockSetComplianceExemption.mockRejectedValue({
       response: { status: 500, data: { detail: 'The database is busy' } },
     });
-    await renderPage();
+    await renderPage('Membership');
 
+    await openTab('Personal');
     await user.type(screen.getByRole('textbox', { name: /middle name/i }), 'Jo');
+    await openTab('Membership');
     await user.click(screen.getByRole('checkbox', { name: /exempt from compliance/i }));
     await user.click(screen.getByRole('button', { name: /save/i }));
 
@@ -295,7 +302,7 @@ describe('MemberAdminEditPage rank field', () => {
     mockUpdateUserProfile.mockRejectedValue({
       response: { status: 400, data: { detail: "Unknown member_status 'cadet'" } },
     });
-    await renderPage();
+    await renderPage('Membership');
 
     await user.selectOptions(classSelect(), 'administrative');
     await user.click(screen.getByRole('button', { name: /save/i }));
@@ -453,6 +460,7 @@ describe('MemberAdminEditPage — clearing a text field', () => {
       if (field === 'station') continue;
       await user.clear(screen.getByDisplayValue(value));
     }
+    await openTab('Membership');
     await user.selectOptions(screen.getByRole('combobox', { name: /^station$/i }), '');
     await user.click(screen.getByRole('button', { name: /save/i }));
 
@@ -498,7 +506,7 @@ describe('MemberAdminEditPage — emergency contacts', () => {
     // `EmergencyContact.email` is `EmailStr | None`, so '' was a 422 and the
     // new contact was lost.
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage('Contact');
 
     await user.click(screen.getByRole('button', { name: /add contact/i }));
     await user.type(screen.getAllByRole('textbox', { name: /^name$/i })[1] ?? document.body, ' Sam Reyes ');
@@ -518,7 +526,7 @@ describe('MemberAdminEditPage — emergency contacts', () => {
 
   it('keeps one primary contact', async () => {
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage('Contact');
 
     await user.click(screen.getByRole('button', { name: /add contact/i }));
     const primary = () => screen.getAllByRole('checkbox', { name: /primary/i });
@@ -530,7 +538,7 @@ describe('MemberAdminEditPage — emergency contacts', () => {
 
   it('names the incomplete contact and sends nothing', async () => {
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage('Contact');
 
     await user.click(screen.getByRole('button', { name: /add contact/i }));
     await user.type(screen.getAllByRole('textbox', { name: /^name$/i })[1] ?? document.body, 'Sam Reyes');
@@ -544,7 +552,7 @@ describe('MemberAdminEditPage — emergency contacts', () => {
 
   it('refuses a contact with no phone number, as the member’s own editor does', async () => {
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage('Contact');
 
     await user.click(screen.getByRole('button', { name: /add contact/i }));
     await user.type(screen.getAllByRole('textbox', { name: /^name$/i })[1] ?? document.body, 'Sam Reyes');
@@ -558,8 +566,10 @@ describe('MemberAdminEditPage — emergency contacts', () => {
   it('labels every field on the page', async () => {
     await renderPage();
     expect(screen.getByRole('textbox', { name: /first name/i })).toHaveValue('Dana');
+    await openTab('Membership');
     expect(screen.getByRole('textbox', { name: /membership number/i })).toHaveValue('FF-001');
     expect(screen.getByRole('combobox', { name: /station/i })).toBeInTheDocument();
+    await openTab('Contact');
     expect(screen.getByRole('textbox', { name: /street address/i })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: /^relationship$/i })).toHaveValue('Spouse');
   });

@@ -26062,11 +26062,11 @@ export const SHOTS = [
     route: "/members",
     prepare: openFirstFromApi(
       "/users?limit=1",
-      (id) => `/members/admin/edit/${id}`,
+      (id) => `/members/admin/edit/${id}?tab=membership`,
       "users",
     ),
-    // Cropped to the block rather than the whole form: 01-07 already shows the
-    // full page, and the point here is the one field.
+    // Cropped to the block rather than the whole page: 01-07 already shows the
+    // page and its tabs, and the point here is the one field.
     selector: "div:has(> h2:text-is('Department Information'))",
   },
   {
@@ -26216,7 +26216,7 @@ export const SHOTS = [
     line: 195,
     anchor:
       "Screenshot of the Admin Member Edit page showing the form sections: personal",
-    alt: "The Edit Member page: Personal Information, Department Information with Member Class and Membership Status, Contact Information, Address and Emergency Contacts, with Save Changes at the foot",
+    alt: "The Edit Member page: tabs for Personal, Contact, Membership, Staffing, Account and Voting, with Personal open and Save Changes below it",
     route: "/members",
     prepare: openFirstFromApi(
       "/users",
@@ -38667,7 +38667,7 @@ export const SHOTS = [
     prepare: async (page) => {
       await openFirstFromApi(
         "/users?limit=100",
-        (id) => `/members/admin/edit/${id}`,
+        (id) => `/members/admin/edit/${id}?tab=membership`,
         "users",
         (user) => user.username === "jwhitfield",
       )(page);
