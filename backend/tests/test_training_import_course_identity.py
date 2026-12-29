@@ -7,7 +7,6 @@ only when one side has no id (a free-text record, or a row whose course the
 catalog did not match).
 """
 
-import time
 from datetime import date
 
 import pytest
@@ -18,6 +17,7 @@ from app.services.training_import_rows import (
     hours_between,
     parse_hours_text,
 )
+from tests.cpu_time_support import cpu_time
 
 pytestmark = pytest.mark.unit
 
@@ -79,22 +79,22 @@ def test_many_rows_for_one_member_and_day_are_checked_in_linear_time():
     (8,000 rows of one course with distinct hours took about 29 seconds).
     The earlier rows are indexed, so each check is constant work."""
     repeats = RepeatCheck({})
-    started = time.perf_counter()
-    for row in range(20_000):
-        repeats.check(row + 2, "user-1", DAY, None, "Pump Ops", 1 + row / 100)
-        repeats.add(row + 2, "user-1", DAY, None, "Pump Ops", 1 + row / 100)
-    assert time.perf_counter() - started < 2.0
+    with cpu_time() as taken:
+        for row in range(20_000):
+            repeats.check(row + 2, "user-1", DAY, None, "Pump Ops", 1 + row / 100)
+            repeats.add(row + 2, "user-1", DAY, None, "Pump Ops", 1 + row / 100)
+    assert taken.seconds < 2.0
 
 
 def test_unreadable_times_are_refused_without_trying_every_format():
     """Security review: an unreadable start or end time was tried against six
     clock formats and thirty date-and-time formats in turn, so a small file
     of them held the worker for seconds. Each is now read in one pass."""
-    started = time.perf_counter()
-    for row in range(20_000):
-        with pytest.raises(ValueError, match="Unreadable start time"):
-            hours_between(f"2024-01-01 99:{row % 60:02d} XM", "10:00")
-    assert time.perf_counter() - started < 1.0
+    with cpu_time() as taken:
+        for row in range(20_000):
+            with pytest.raises(ValueError, match="Unreadable start time"):
+                hours_between(f"2024-01-01 99:{row % 60:02d} XM", "10:00")
+    assert taken.seconds < 1.0
 
 
 @pytest.mark.parametrize(
@@ -117,11 +117,11 @@ def test_an_overlong_hours_cell_is_refused_before_it_is_read():
     whole cell back to the preview. A cell longer than any duration is now
     refused on its length, and the message names the length, not the text."""
     cell = "9" * 131_000 + "x"
-    started = time.perf_counter()
-    for _ in range(200):
-        with pytest.raises(ValueError, match="^Hours too long to read") as raised:
-            parse_hours_text(cell)
-    assert time.perf_counter() - started < 0.5
+    with cpu_time() as taken:
+        for _ in range(200):
+            with pytest.raises(ValueError, match="^Hours too long to read") as raised:
+                parse_hours_text(cell)
+    assert taken.seconds < 0.5
     assert len(str(raised.value)) < 100
 
 
