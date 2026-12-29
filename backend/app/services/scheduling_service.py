@@ -3711,7 +3711,10 @@ class SchedulingService:
         if not seats:
             return None
         crew_ids = [user_id for _, user_id in seats]
-        await self._lock_members_for_seating(organization_id, crew_ids)
+        # Shared, because the reopening check already shares them: asking for
+        # more, two shifts with each other's officer on the crew would deadlock.
+        # It still makes a member's clearance change wait.
+        await self._lock_members_for_seating(organization_id, crew_ids, shared=True)
         clearance = StaffingClearanceService(self.db)
         held_day = await self._holds_day(shift, organization_id) if reopened else day
         stopped = {
@@ -7666,7 +7669,7 @@ class SchedulingService:
         so two exchanges between the same pair cannot deadlock.
 
         ``shared`` is for naming a shift officer, whose shift already holds a
-        shared lock on them: see ``_read_seating_candidate``. It still makes a
+        shared lock on them, and for checking a crew already seated: see ``_read_seating_candidate``. It still makes a
         clearance change wait, since that takes the member's exclusive lock.
         """
         ids = sorted({str(value) for value in user_ids if value})
