@@ -3419,7 +3419,7 @@ class SchedulingService:
     ) -> Optional[str]:
         """Why this member may not be named officer of a shift that has no
         officer seat: a leave, or not cleared to staff on its date."""
-        await self._lock_members_for_seating(organization_id, [user_id])
+        await self._lock_members_for_seating(organization_id, [user_id], shared=True)
         if shift.shift_date and await StaffingClearanceService(self.db).on_leave(
             str(organization_id), shift.shift_date, [str(user_id)], lock=True
         ):
@@ -3443,7 +3443,7 @@ class SchedulingService:
             )
             if unavailable:
                 return unavailable[0].lower() + unavailable[1:]
-        await self._lock_members_for_seating(organization_id, [user_id])
+        await self._lock_members_for_seating(organization_id, [user_id], shared=True)
         if await self._clearance_refusal(organization_id, shift, user_id):
             return "they are not cleared to staff on this date"
         from app.services.shift_eligibility_service import ShiftEligibilityService
@@ -7636,7 +7636,11 @@ class SchedulingService:
         return self.SEATING_COLLISION if is_deadlock_error(exc) else str(exc)
 
     async def _lock_members_for_seating(
-        self, organization_id: UUID | str, user_ids: Iterable[Any]
+        self,
+        organization_id: UUID | str,
+        user_ids: Iterable[Any],
+        *,
+        shared: bool = False,
     ) -> None:
         """Hold each member's row until this transaction ends.
 
@@ -7647,6 +7651,10 @@ class SchedulingService:
         a share lock on that member, so every path holding a shift already
         takes the two in that order. Several members are locked in id order,
         so two exchanges between the same pair cannot deadlock.
+
+        ``shared`` is for naming a shift officer, whose shift already holds a
+        shared lock on them: see ``_read_seating_candidate``. It still makes a
+        clearance change wait, since that takes the member's exclusive lock.
         """
         ids = sorted({str(value) for value in user_ids if value})
         if not ids:
@@ -7655,7 +7663,7 @@ class SchedulingService:
             select(User.id)
             .where(User.id.in_(ids), User.organization_id == str(organization_id))
             .order_by(User.id)
-            .with_for_update()
+            .with_for_update(read=shared)
         )
 
     async def _clear_inactive_assignment(
