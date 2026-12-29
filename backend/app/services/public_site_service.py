@@ -379,8 +379,8 @@ class PublicSiteService:
             if await self._linkable_form(organization_id, form_id) is None:
                 raise ValueError("Insert one of your published public forms")
         photos = placed_photos(text) - placed_photos(stored)
-        if photos - set(
-            await PublicSitePhotoService(self.db).text_photos(organization_id, photos)
+        if photos - await PublicSitePhotoService(self.db).hold_for_text(
+            organization_id, photos
         ):
             raise ValueError(
                 "A photo in the text is no longer kept. Remove it and insert it again"

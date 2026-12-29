@@ -153,6 +153,33 @@ class PublicSitePhotoService:
         )
         return {str(photo.id): photo for photo in result.scalars().all()}
 
+    async def hold_for_text(
+        self, organization_id: str, photo_ids: Iterable[str]
+    ) -> set[str]:
+        """Those of these photos a text may name, locked until the save that
+        names them commits.
+
+        ``_discard_unplaced`` passes over a locked photo. A locking read also
+        sees one it has just discarded as gone, which a plain read, answering
+        from the start of the transaction, would not.
+        """
+        # In one order, so two saves naming the same photos cannot deadlock.
+        ids = sorted(str(photo_id) for photo_id in photo_ids)
+        if not ids:
+            return set()
+        result = await self.db.scalars(
+            select(PublicSitePhoto.id)
+            .where(
+                PublicSitePhoto.organization_id == str(organization_id),
+                PublicSitePhoto.slot.is_(None),
+                PublicSitePhoto.post_id.is_(None),
+                PublicSitePhoto.id.in_(ids),
+            )
+            .order_by(PublicSitePhoto.id)
+            .with_for_update()
+        )
+        return {str(photo_id) for photo_id in result.all()}
+
     async def posts_naming(
         self, organization_id: str, photo_id: str
     ) -> list[PublicSitePost]:
@@ -197,22 +224,38 @@ class PublicSitePhotoService:
                 < datetime.now(timezone.utc) - _UNPLACED_KEPT,
             )
         )
-        candidates = {str(photo_id) for photo_id in old.all()}
+        old_ids = old.all()
+        if not old_ids:
+            return
+        # A photo locked now is one a save is placing (hold_for_text). The
+        # texts are read after these locks are held, and by locking reads, so
+        # that they include a save that has just committed.
+        free = await self.db.scalars(
+            select(PublicSitePhoto.id)
+            .where(
+                PublicSitePhoto.organization_id == str(organization_id),
+                PublicSitePhoto.id.in_(old_ids),
+            )
+            .with_for_update(skip_locked=True)
+        )
+        candidates = {str(photo_id) for photo_id in free.all()}
         if not candidates:
             return
-        row = await self.db.scalar(
-            select(PublicSiteSettings).where(
-                PublicSiteSettings.organization_id == str(organization_id)
-            )
+        pages = await self.db.execute(
+            select(*(getattr(PublicSiteSettings, name) for name in TEXT_SWITCHES))
+            .where(PublicSiteSettings.organization_id == str(organization_id))
+            .with_for_update(read=True)
         )
-        texts = [getattr(row, name) for name in TEXT_SWITCHES] if row else []
+        texts = [text for row in pages.all() for text in row]
         bodies = await self.db.scalars(
-            select(PublicSitePost.body).where(
+            select(PublicSitePost.body)
+            .where(
                 PublicSitePost.organization_id == str(organization_id),
                 PublicSitePost.body.like(
                     like_pattern("[[photo "), escape=LIKE_ESCAPE_CHAR
                 ),
             )
+            .with_for_update(read=True)
         )
         for text in [*texts, *bodies.all()]:
             candidates -= placed_photos(text)
