@@ -11,6 +11,7 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { Loader2, MonitorOff, Smartphone, WifiOff } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuthStore } from '../../../stores/authStore';
+import { useSessionCheckRetry } from '../../../hooks/useSessionCheckRetry';
 import { clearSignedOutNotice, readSignedOutNotice, unsyncedDiscardedMessage } from '../../../utils/signedOutNotice';
 import { setStationDevice } from '../../../utils/stationDevice';
 import { ConnectToWifiButton } from '../components/ConnectToWifiButton';
@@ -67,7 +68,10 @@ const StationScreenPage: React.FC = () => {
   const nextCodeAt = useRef(0);
   const holdsSetupCode = useRef(false);
 
-  // A restart mid-visit: the member's session outlived the browser.
+  // A restart mid-visit: the member's session outlived the browser. While
+  // whether it did cannot be told, nobody is asked to sign in again.
+  const visitUnknown = useAuthStore((s) => s.sessionCheckBlocked !== null);
+  useSessionCheckRetry();
   useEffect(() => {
     if (!user && localStorage.getItem('has_session')) void loadUser();
   }, [user, loadUser]);
@@ -224,7 +228,7 @@ const StationScreenPage: React.FC = () => {
     );
   }
 
-  if (screen === 'waiting' && signInCode) {
+  if (screen === 'waiting' && signInCode && !visitUnknown) {
     return (
       <Frame name={name}>
         <h1 className="text-theme-text-primary text-3xl font-bold">Scan with your phone to sign in</h1>

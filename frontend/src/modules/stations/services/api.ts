@@ -9,6 +9,7 @@
 import api from '../../../services/apiClient';
 import { asArray } from '../../../utils/asArray';
 import { BACKGROUND_REQUEST_CONFIG } from '../../../utils/backgroundRequest';
+import type { SessionSettings } from '../../../types/auth';
 import type { PasskeyAssertion, PasskeyRequestOptions } from '../../../utils/passkeys';
 import type {
   ClaimedStation,
@@ -131,6 +132,6 @@ export async function saveReturnPoint(path: string): Promise<void> {
  * Ask whether this session is still open. The API client signs the browser out
  * on the answer that it is not. Sent on a timer, so never activity.
  */
-export async function checkStationSession(): Promise<void> {
-  await api.get('/auth/session-settings', BACKGROUND_REQUEST_CONFIG);
+export async function checkStationSession(): Promise<SessionSettings> {
+  return (await api.get<SessionSettings>('/auth/session-settings', BACKGROUND_REQUEST_CONFIG)).data;
 }

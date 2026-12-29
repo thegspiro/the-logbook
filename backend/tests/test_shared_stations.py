@@ -695,6 +695,20 @@ class TestAtTheStation:
         assert (await screen.get("/auth/me")).status_code == 401
         assert (await screen.post("/auth/refresh")).status_code == 401
 
+    async def test_an_edit_reaches_the_screen_while_somebody_is_signed_in(
+        self, client, db_session, manager, member
+    ):
+        screen, made, office = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, member)
+        edited = await office.patch(
+            f"/stations/{made['id']}",
+            json={"name": "Hall", "areas": ["inventory", "events"]},
+        )
+        assert edited.status_code == 200
+        told = (await screen.get("/auth/session-settings")).json()["station"]
+        assert told["name"] == "Hall"
+        assert set(told["areas"]) == {"inventory", "events"}
+
     async def test_renewing_keeps_it_a_station_session(
         self, client, db_session, manager, member
     ):

@@ -201,6 +201,12 @@ def _clear_auth_cookies(response: JSONResponse) -> None:
     response.delete_cookie(key="csrf_token", path="/")
 
 
+def _current_station(station: SignInStation | None) -> CurrentStation | None:
+    if station is None:
+        return None
+    return CurrentStation(id=station.id, name=station.name, areas=list(station.areas))
+
+
 async def _build_current_user_dict(
     user: User, db: AsyncSession, station: SignInStation | None = None
 ) -> dict:
@@ -276,11 +282,7 @@ async def _build_current_user_dict(
         password_expired=password_expired,
         must_change_password=bool(user.must_change_password),
         bottom_nav_slots=normalize_bottom_nav_slots(user.bottom_nav_slots),
-        station=(
-            CurrentStation(id=station.id, name=station.name, areas=list(station.areas))
-            if station
-            else None
-        ),
+        station=_current_station(station),
     ).model_dump(mode="json")
     return current_user_dict
 
@@ -2478,12 +2480,16 @@ async def get_session_settings(
     ends_at = session_ends_at(session, is_kiosk) if session is not None else None
     at_station = session is not None and session.station_id is not None
     idle_minutes, _ = session_limits(is_kiosk, at_station)
+    sign_in = getattr(request.state, "sign_in", None)
+    station = _current_station(sign_in.station if sign_in else None)
     return {
         "session_timeout_minutes": idle_minutes,
         "password_max_age_days": settings.HIPAA_MAXIMUM_PASSWORD_AGE_DAYS,
         "session_ends_at": ends_at.isoformat() if ends_at else None,
         "is_kiosk": is_kiosk,
         "kiosk_available": user_has_permission(current_user, "security.kiosk_session"),
+        # Asked every few seconds at a station, so an edit reaches its screen.
+        "station": station.model_dump() if station else None,
     }
 
 

@@ -6,7 +6,7 @@
  * see at a glance that somebody is still signed in. No notification bell,
  * search or account menu: each opens something no station may.
  */
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { Home, LogOut, MonitorX, WifiOff } from 'lucide-react';
 import { PageTransition } from '../../../components/ux/PageTransition';
@@ -67,14 +67,23 @@ export const StationLayout: React.FC<{ station: CurrentStation }> = ({ station }
   const [leaving, setLeaving] = useState(false);
   const [cutOff, setCutOff] = useState(false);
 
+  const stationRef = useRef(station);
+  useEffect(() => {
+    stationRef.current = station;
+  }, [station]);
+
   // The session can be ended from the member's phone or by an IT Manager, and
   // nobody may be at the screen to make the request that would find out.
   useEffect(() => {
     let answeredAt = performance.now();
     const check = async () => {
       try {
-        await checkStationSession();
+        const { station: now } = await checkStationSession();
         answeredAt = performance.now();
+        // An IT Manager can change its name and areas while it is in use.
+        if (now && JSON.stringify(now) !== JSON.stringify(stationRef.current)) {
+          useAuthStore.setState((s) => (s.user ? { user: { ...s.user, station: now } } : {}));
+        }
       } catch {
         // An ended session has already been signed out by the API client.
       }

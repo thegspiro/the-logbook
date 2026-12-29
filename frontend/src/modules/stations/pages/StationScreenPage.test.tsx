@@ -12,7 +12,13 @@ const device = vi.hoisted(() => ({
   cancel: vi.fn(),
 }));
 const auth = vi.hoisted(() => ({
-  state: { user: null as object | null, lastLogoutPurge: null, loadUser: vi.fn(), openStation: vi.fn() },
+  state: {
+    user: null as object | null,
+    lastLogoutPurge: null,
+    sessionCheckBlocked: null as string | null,
+    loadUser: vi.fn(),
+    openStation: vi.fn(),
+  },
 }));
 
 vi.mock('../services/api', () => ({ stationDeviceService: device }));
@@ -24,6 +30,9 @@ vi.mock('../../../stores/authStore', () => ({
 vi.mock('qrcode.react', () => ({
   QRCodeSVG: ({ value, title }: { value: string; title: string }) => <img alt={title} data-value={value} />,
 }));
+
+const retrySessionCheck = vi.hoisted(() => vi.fn());
+vi.mock('../../../hooks/useSessionCheckRetry', () => ({ useSessionCheckRetry: retrySessionCheck }));
 
 import StationScreenPage from './StationScreenPage';
 
@@ -53,6 +62,8 @@ beforeEach(() => {
   auth.state.loadUser.mockReset();
   auth.state.openStation.mockReset();
   auth.state.user = null;
+  auth.state.sessionCheckBlocked = null;
+  retrySessionCheck.mockReset();
   device.startSetup.mockResolvedValue({ code: 'ABCD-2345', expires_in: 600 });
   device.checkSetup.mockResolvedValue({ state: 'waiting', station_name: null });
   device.newSignInCode.mockResolvedValue({ code: 'first', refresh_in: 30 });
@@ -63,6 +74,15 @@ afterEach(() => {
 });
 
 describe('StationScreenPage', () => {
+  it('waits for a visit it could not check, instead of asking for another sign-in', async () => {
+    auth.state.sessionCheckBlocked = 'offline';
+    is('waiting');
+    await show();
+    expect(retrySessionCheck).toHaveBeenCalled();
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('Starting this station');
+  });
+
   it('offers its setup code until somebody accepts it, then shows the sign-in code', async () => {
     is('unregistered', null);
     await show();

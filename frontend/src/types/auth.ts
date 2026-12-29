@@ -115,6 +115,8 @@ export interface SessionSettings {
   is_kiosk?: boolean | undefined;
   /** Whether the member holds `security.kiosk_session`. */
   kiosk_available?: boolean | undefined;
+  /** The shared station this session is at. */
+  station?: CurrentStation | null | undefined;
 }
 
 export interface KioskSessionResult {

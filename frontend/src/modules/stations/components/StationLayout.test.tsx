@@ -12,8 +12,9 @@ const isModuleOn = vi.hoisted(() => vi.fn());
 const checkStationSession = vi.hoisted(() => vi.fn());
 const idleLimit = vi.hoisted(() => ({ ms: 0 }));
 
+const setState = vi.hoisted(() => vi.fn());
 vi.mock('../../../stores/authStore', () => ({
-  useAuthStore: (pick: (s: typeof auth.state) => unknown) => pick(auth.state),
+  useAuthStore: Object.assign((pick: (s: typeof auth.state) => unknown) => pick(auth.state), { setState }),
 }));
 vi.mock('../services/api', () => ({ checkStationSession }));
 vi.mock('../../../utils/signedOutReload', () => ({ finishSignOut }));
@@ -45,7 +46,8 @@ const show = (path: string) =>
 beforeEach(() => {
   finishSignOut.mockReset();
   idleLimit.ms = 5 * 60_000;
-  checkStationSession.mockReset().mockResolvedValue(undefined);
+  checkStationSession.mockReset().mockResolvedValue({ station });
+  setState.mockReset();
   mayLogOut.mockReset().mockResolvedValue(true);
   isModuleOn.mockReset().mockReturnValue(true);
   auth.state.user = { username: 'sam', first_name: 'Sam', display_name: 'Sam Ortiz', station };
@@ -102,6 +104,17 @@ describe('StationLayout session check', () => {
     expect(checkStationSession).toHaveBeenCalledTimes(2);
   });
 
+  it('takes up a change to the station while somebody is signed in', async () => {
+    show('/inventory/items');
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(setState).not.toHaveBeenCalled();
+    const edited = { ...station, areas: ['inventory', 'finance'] };
+    checkStationSession.mockResolvedValue({ station: edited });
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    const [update] = setState.mock.calls[0] as [(s: typeof auth.state) => unknown];
+    expect(update(auth.state)).toEqual({ user: { ...auth.state.user, station: edited } });
+  });
+
   it('closes the page after the idle limit without an answer, however much it is touched', async () => {
     checkStationSession.mockRejectedValue(new Error('Network Error'));
     show('/inventory/items');
@@ -129,7 +142,7 @@ describe('StationLayout session check', () => {
     for (let gap = 0; gap < 3; gap += 1) {
       checkStationSession.mockRejectedValue(new Error('Network Error'));
       await act(() => vi.advanceTimersByTimeAsync(4 * 60_000));
-      checkStationSession.mockResolvedValue(undefined);
+      checkStationSession.mockResolvedValue({ station });
       await act(() => vi.advanceTimersByTimeAsync(5_000));
     }
     expect(screen.getByText('items page')).toBeInTheDocument();
