@@ -820,6 +820,10 @@ class TestReleasingWhatThePolicyForbids:
         ]
 
 
+# The last query of a release: shifts naming the member officer with no seat.
+_NO_OFFICER_POSTS = MagicMock(all=MagicMock(return_value=[]))
+
+
 class TestReleasingOneMemberUnderAChangingPolicy:
     """Each release commits and so ends the sweep's locks: the reason is
     asked again before every commitment (PR #5328 review)."""
@@ -845,7 +849,7 @@ class TestReleasingOneMemberUnderAChangingPolicy:
             )
         ]
         db = AsyncMock()
-        db.execute.side_effect = [claims, seats]
+        db.execute.side_effect = [claims, seats, _NO_OFFICER_POSTS]
         end_claim = AsyncMock()
         delete = AsyncMock(return_value=(True, None))
         lock_shift = AsyncMock()
@@ -894,7 +898,7 @@ class TestTheReleaseLockOrder:
         claims.scalars.return_value.all.return_value = [SimpleNamespace(id="c1")]
         seats = MagicMock()
         seats.all.return_value = []
-        results = iter([claims, seats])
+        results = iter([claims, seats, _NO_OFFICER_POSTS])
         db = AsyncMock()
 
         async def execute(statement):
@@ -966,7 +970,7 @@ class TestEndingSeveralClaimsUnderOneAnswer:
         seats = MagicMock()
         seats.all.return_value = []
         db = AsyncMock()
-        db.execute.side_effect = [claims, seats]
+        db.execute.side_effect = [claims, seats, _NO_OFFICER_POSTS]
         db.commit.side_effect = lambda: order.append("commit")
 
         async def end_claim(self, claim, **kwargs):

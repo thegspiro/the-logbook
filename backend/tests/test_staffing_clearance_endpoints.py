@@ -420,6 +420,60 @@ class TestTheirShifts:
         assert future not in left
         assert {under_way, outreach, someone_elses} <= left
 
+    async def _officer_with_no_seat(self, bench, **kw):
+        # A crew list with no officer seat names its officer without one.
+        shift, _ = await bench.shift(member="bob", **kw)
+        shift.shift_officer_id = bench.ids["alice"]
+        await bench.db.flush()
+        return shift
+
+    async def test_they_stop_being_officer_of_shifts_that_never_seated_them(
+        self, bench
+    ):
+        future = await self._officer_with_no_seat(bench)
+        under_way = await self._officer_with_no_seat(bench, hours=-1)
+        outreach = await self._officer_with_no_seat(bench, outreach=True)
+        day = future.shift_date
+        answer = await bench.place()
+        assert answer.json()["shifts_released"] == 1
+        for shift in (future, under_way, outreach):
+            await bench.db.refresh(shift)
+        assert future.shift_officer_id is None
+        assert under_way.shift_officer_id == bench.ids["alice"]
+        assert outreach.shift_officer_id == bench.ids["alice"]
+        [mail] = _to_member(bench)
+        assert day.strftime("%B %d, %Y") in mail["html"]
+
+    async def test_a_recruit_keeps_the_training_seat_but_not_the_command(self, bench):
+        shift, training = await bench.shift(training=True)
+        shift.shift_officer_id = bench.ids["alice"]
+        await bench.db.flush()
+        answer = await bench.place(reason="in_training")
+        await bench.db.refresh(shift)
+        assert shift.shift_officer_id is None
+        assert training in await bench.seats()
+        assert answer.json()["shifts_released"] == 0
+
+    async def test_they_stay_officer_once_another_officer_has_cleared_them(
+        self, bench, monkeypatch
+    ):
+        shift = await self._officer_with_no_seat(bench)
+        read_shift = SchedulingService.get_shift_by_id
+
+        async def cleared_meanwhile(self, *args, **kwargs):
+            await bench.db.execute(
+                update(StaffingHold)
+                .where(StaffingHold.user_id == bench.ids["alice"])
+                .values(state=HoldState.ENDED, open_key=None)
+            )
+            return await read_shift(self, *args, **kwargs)
+
+        monkeypatch.setattr(SchedulingService, "get_shift_by_id", cleared_meanwhile)
+        answer = await bench.place()
+        assert answer.json()["shifts_released"] == 0
+        await bench.db.refresh(shift)
+        assert shift.shift_officer_id == bench.ids["alice"]
+
     async def test_a_recruit_keeps_the_seats_they_train_in(self, bench):
         _, crew = await bench.shift()
         _, training = await bench.shift(training=True)

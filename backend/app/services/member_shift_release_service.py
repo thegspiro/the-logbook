@@ -14,7 +14,8 @@ One function, called from all three paths, so they cannot drift:
 * each assignment on a shift whose start is still ahead goes through
   ``SchedulingService.delete_assignment`` — the same path the roster's
   "remove" uses — so swaps offering the seat are withdrawn and the officers
-  are told the seat is open, exactly as when an officer removes someone.
+  are told the seat is open, exactly as when an officer removes someone;
+* a shift that names them as its officer without a seat stops naming them.
 
 Shifts already started or finished are untouched: they are history, and an
 in-progress shift is being worked. "Started" is the shift's own ``start_time``
@@ -34,7 +35,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
-from app.models.training import Shift, ShiftAssignment, StandingShiftClaim
+from app.models.training import (
+    Shift,
+    ShiftAssignment,
+    ShiftStatus,
+    StandingShiftClaim,
+)
 from app.models.user import Organization, User, UserStatus
 from app.services.scheduling_service import SchedulingService
 from app.services.standing_shift_service import StandingShiftService
@@ -86,10 +92,11 @@ async def release_future_shift_commitments(
 
     ``still_forbidden``, given whether the commitment is an outreach seat,
     is asked again before each seat is released, with that seat's shift
-    locked, and once before the standing claims, which are ended together without a commit between. Each release commits, which
-    ends any lock the caller took, so a caller whose reason can lapse
-    meanwhile (a settings save, a reinstatement) re-checks it here and the
-    commitment is kept when it answers False.
+    locked, and once before the standing claims, which are ended together
+    without a commit between. Each release commits, which ends any lock the
+    caller took, so a caller whose reason can lapse meanwhile (a settings
+    save, a reinstatement) re-checks it here and the commitment is kept when
+    it answers False.
     """
     organization_id = str(organization_id)
     user_id = str(user_id)
@@ -161,6 +168,7 @@ async def release_future_shift_commitments(
         )
     ).all()
     # Read before the first release, whose commit expires the shifts.
+    seated = [str(shift.id) for _, _, shift in rows]
     seats = [
         (assignment_id, str(shift.id), bool(shift.is_outreach), shift.shift_date)
         for assignment_id, position, shift in rows
@@ -189,6 +197,42 @@ async def release_future_shift_commitments(
                 f"Could not release assignment {assignment_id} for member "
                 f"{user_id}: {error}"
             )
+
+    # Removing a seat takes the officer's name off its shift, but a shift with
+    # no officer seat has its officer named with no seat to remove, and being
+    # named is what lets them run the crew, attendance and closeout.
+    named = (
+        await db.execute(
+            select(Shift.id, Shift.is_outreach, Shift.shift_date)
+            .where(
+                Shift.organization_id == organization_id,
+                Shift.shift_officer_id == user_id,
+                Shift.start_time > cutoff,
+                Shift.status != ShiftStatus.CANCELLED,
+                *((Shift.is_outreach.is_(True),) if outreach_only else ()),
+                *((Shift.is_outreach.is_(False),) if crew_only else ()),
+            )
+            .order_by(Shift.shift_date, Shift.start_time)
+        )
+    ).all()
+    released_seats = {shift_id for _, shift_id, _, _ in seats}
+    still_seated = set(seated) - released_seats
+    for shift_id, is_outreach, shift_date in named:
+        shift = await scheduling.get_shift_by_id(
+            shift_id, organization_id, for_update=True
+        )
+        if (
+            shift is not None
+            and str(shift.shift_officer_id or "") == user_id
+            and (still_forbidden is None or await still_forbidden(bool(is_outreach)))
+        ):
+            shift.shift_officer_id = None
+            # A recruit who keeps a training seat there is still on the shift.
+            if str(shift_id) not in still_seated:
+                summary.assignments_released += 1
+                summary.released_days.append(shift_date)
+        await db.commit()
+    summary.released_days.sort()
 
     if summary.assignments_released or summary.standing_claims_ended:
         await log_audit_event(

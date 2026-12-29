@@ -178,6 +178,116 @@ class TestTakingASeat:
         assert refused.value.detail == NOT_CLEARED_SELF
 
 
+class TestAnOfficerNamedWithNoSeat:
+    """A crew list with no officer seat names its officer without seating
+    them, and being named is what lets them run the shift."""
+
+    async def _shift(self, db, org_id, **kw):
+        shift = await _shift(db, org_id, **kw)
+        shift.positions = [{"position": "firefighter", "required": True}]
+        await db.flush()
+        return shift
+
+    async def _name(self, db, org_id, shift, member):
+        return await SchedulingService(db).update_shift(
+            uuid.UUID(shift.id), uuid.UUID(org_id), {"shift_officer_id": member.id}
+        )
+
+    async def _leave(self, db, org_id, member, day):
+        db.add(
+            MemberLeaveOfAbsence(
+                organization_id=org_id,
+                user_id=member.id,
+                start_date=day,
+                end_date=day,
+            )
+        )
+        await db.commit()
+
+    async def test_a_held_member_cannot_be_named(self, db_session, dept):
+        org_id, chief, alice, _ = dept
+        shift = await self._shift(db_session, org_id)
+        await _hold(db_session, org_id, alice, chief)
+        await db_session.commit()
+        _, error = await self._name(db_session, org_id, shift, alice)
+        assert "not cleared to staff" in (error or "")
+
+    async def test_nor_named_on_a_new_shift(self, db_session, dept):
+        org_id, chief, alice, _ = dept
+        await _hold(db_session, org_id, alice, chief)
+        await db_session.commit()
+        start = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(days=3)
+        made, error = await SchedulingService(db_session).create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": start.date(),
+                "start_time": start,
+                "end_time": start + timedelta(hours=8),
+                "positions": [{"position": "firefighter", "required": True}],
+                "shift_officer_id": alice.id,
+            },
+            uuid.UUID(chief.id),
+        )
+        assert made is None
+        assert "not cleared to staff" in (error or "")
+
+    async def test_a_member_on_leave_cannot_be_named(self, db_session, dept):
+        org_id, _, alice, _ = dept
+        shift = await self._shift(db_session, org_id)
+        await self._leave(db_session, org_id, alice, shift.shift_date)
+        _, error = await self._name(db_session, org_id, shift, alice)
+        assert "on leave" in (error or "")
+
+    async def test_a_cleared_member_can_be_named(self, db_session, dept):
+        org_id, _, alice, _ = dept
+        shift = await self._shift(db_session, org_id)
+        named, error = await self._name(db_session, org_id, shift, alice)
+        assert error is None
+        assert named.shift_officer_id == alice.id
+
+    async def test_a_leave_takes_their_name_off_only_the_days_it_covers(
+        self, db_session, dept
+    ):
+        org_id, _, alice, _ = dept
+        inside = await self._shift(db_session, org_id)
+        beside = await self._shift(db_session, org_id, days=4)
+        for shift in (inside, beside):
+            shift.shift_officer_id = alice.id
+        await db_session.flush()
+        day = inside.shift_date
+        released = await SchedulingService(db_session).release_seats_for_leave(
+            org_id, alice.id, [(day, day)]
+        )
+        assert released == 1
+        await db_session.refresh(inside)
+        await db_session.refresh(beside)
+        assert inside.shift_officer_id is None
+        assert beside.shift_officer_id == alice.id
+
+    async def test_a_shift_under_way_cannot_carry_them_to_another_day(
+        self, db_session, dept
+    ):
+        org_id, chief, alice, _ = dept
+        shift = await self._shift(db_session, org_id, days=0)
+        shift.start_time -= timedelta(minutes=5)
+        shift.shift_officer_id = alice.id
+        await _hold(db_session, org_id, alice, chief)
+        await db_session.commit()
+        name = alice.full_name
+        start = shift.start_time + timedelta(days=4)
+        moved, error = await SchedulingService(db_session).update_shift(
+            uuid.UUID(shift.id),
+            uuid.UUID(org_id),
+            {
+                "shift_date": start.date(),
+                "start_time": start,
+                "end_time": start + timedelta(hours=8),
+            },
+        )
+        assert moved is None
+        assert name in error
+
+
 class TestACrewStillOutPastMidnight:
     """A shift dated yesterday whose crew is still out takes a new seat today,
     so a hold placed today stops it. One that is over is a record, and a hold

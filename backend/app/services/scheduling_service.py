@@ -3215,6 +3215,14 @@ class SchedulingService:
             for slot in crew_slots_left(slots, training)
         )
         if not has_officer_position:
+            # Named with no seat, they still run the shift.
+            unavailable = await self._unseated_officer_refusal(
+                organization_id, shift, officer_id
+            )
+            if unavailable:
+                raise ValueError(
+                    f"The member cannot be named shift officer: {unavailable}."
+                )
             return
 
         # Check if the officer already holds a live seat on this shift. A
@@ -3386,6 +3394,20 @@ class SchedulingService:
                 "to a firefighter seat, and this training shift has none free. "
                 "Move or remove them first."
             )
+
+    async def _unseated_officer_refusal(
+        self, organization_id: UUID | str, shift: Shift, user_id: Any
+    ) -> Optional[str]:
+        """Why this member may not be named officer of a shift that has no
+        officer seat: a leave, or not cleared to staff on its date."""
+        await self._lock_members_for_seating(organization_id, [user_id])
+        if shift.shift_date and await StaffingClearanceService(self.db).on_leave(
+            str(organization_id), shift.shift_date, [str(user_id)], lock=True
+        ):
+            return "they are on leave of absence for this date"
+        if await self._clearance_refusal(organization_id, shift, user_id):
+            return "they are not cleared to staff on this date"
+        return None
 
     async def _officer_move_refusal(
         self,
@@ -3647,9 +3669,16 @@ class SchedulingService:
                 .with_for_update(read=True)
             )
         ).all()
-        if not crew:
+        # A shift with no officer seat names its officer without one.
+        seats: List[Tuple[Optional[str], str]] = [
+            (position, str(user_id)) for position, user_id in crew
+        ]
+        officer = str(shift.shift_officer_id or "")
+        if officer and officer not in {user_id for _, user_id in seats}:
+            seats.append((None, officer))
+        if not seats:
             return None
-        crew_ids = [str(user_id) for _, user_id in crew]
+        crew_ids = [user_id for _, user_id in seats]
         await self._lock_members_for_seating(organization_id, crew_ids)
         clearance = StaffingClearanceService(self.db)
         stopped = {
@@ -3663,9 +3692,9 @@ class SchedulingService:
             for training in (False, True)
         }
         blocked_ids = {
-            str(user_id)
-            for position, user_id in crew
-            if str(user_id)
+            user_id
+            for position, user_id in seats
+            if user_id
             in stopped[self.training_seat_on_shift(shift, position) is not None]
         }
         if ahead:
@@ -12897,6 +12926,44 @@ class SchedulingService:
             # As in review_time_off: a seat a leave cancels on a signup sheet
             # is freed for whoever is waiting (2026-12-12).
             await self._sync_outreach_after_swap(organization_id, vacated_seats)
+        return days + await self._unname_officer(
+            organization_id, user_id, effective_start, end_date
+        )
+
+    async def _unname_officer(
+        self,
+        organization_id: UUID | str,
+        user_id: str,
+        start_date: date,
+        end_date: Optional[date],
+    ) -> List[date]:
+        """Stop naming a member as officer of shifts ahead in these dates.
+
+        Cancelling a seat takes the officer's name off its shift, so this
+        finds only shifts that name an officer without seating them. Returns
+        the dates of those shifts, and commits when there are any.
+        """
+        query = (
+            select(Shift)
+            .where(
+                Shift.organization_id == str(organization_id),
+                Shift.shift_officer_id == str(user_id),
+                Shift.shift_date >= start_date,
+                Shift.start_time > datetime.now(timezone.utc),
+                Shift.status != ShiftStatus.CANCELLED,
+            )
+            .order_by(Shift.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if end_date is not None:
+            query = query.where(Shift.shift_date <= end_date)
+        shifts = list((await self.db.scalars(query)).all())
+        days = [shift.shift_date for shift in shifts]
+        for shift in shifts:
+            shift.shift_officer_id = None
+        if shifts:
+            await self.db.commit()
         return days
 
     async def get_availability_summary(
