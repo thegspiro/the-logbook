@@ -4,6 +4,9 @@ Started once by capture.spec.ts, which writes one JSON request per line and
 reads one JSON answer per line (one process, because importing the backend
 takes seconds and the preview tab waits on the answer):
 
+    ["draft", <page>, <the editor's form>, <settings>, ...]
+        -> {"status": 200, "html": "<the page>", "css": "<site.css>"}
+           or {"status": 422, "detail": [...]}
     ["page", <address under /api/v1/public-site/preview>, <settings>]
         -> {"status": 200, "headers": {...}, "body": "<the page>"}
 
@@ -26,6 +29,7 @@ from typing import Any
 
 # Run with -I, so the backend is put on the path here rather than by PYTHONPATH.
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "backend"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 MEMBERS_API = "/api/v1"
 ORG_ID = "org-1"
@@ -58,13 +62,38 @@ class _Db:
         return self._org if key == ORG_ID else None
 
 
-async def _page(path: str, settings: dict[str, Any]) -> Any:
-    import app.api.public.site as site
+def _row(settings: dict[str, Any]) -> Any:
     from app.models.public_site import PublicSiteSettings
-    from app.services.public_site_service import PUBLIC_SITE_MODULE
 
     columns = {c.key for c in PublicSiteSettings.__table__.columns}
-    row = PublicSiteSettings(**{k: v for k, v in settings.items() if k in columns})
+    return PublicSiteSettings(**{k: v for k, v in settings.items() if k in columns})
+
+
+def _plain(site: Any) -> None:
+    """A department with no logo and no photos on its website."""
+
+    class NoPhotos:
+        def __init__(self, _db: Any) -> None:
+            pass
+
+        async def slot_photos(self, _org: str) -> dict[str, Any]:
+            return {}
+
+        async def post_photos(self, _org: str, _ids: Any) -> dict[str, Any]:
+            return {}
+
+    async def no_logo(_db: Any) -> None:
+        return None
+
+    site._logo_version = no_logo
+    site.PublicSitePhotoService = NoPhotos
+
+
+async def _page(path: str, settings: dict[str, Any]) -> Any:
+    import app.api.public.site as site
+    from app.services.public_site_service import PUBLIC_SITE_MODULE
+
+    row = _row(settings)
 
     class Modules:
         def __init__(self, _db: Any) -> None:
@@ -80,23 +109,9 @@ async def _page(path: str, settings: dict[str, Any]) -> Any:
         async def settings(self, _org_id: str) -> Any:
             return row
 
-    class NoPhotos:
-        def __init__(self, _db: Any) -> None:
-            pass
-
-        async def slot_photos(self, _org: str) -> dict[str, Any]:
-            return {}
-
-        async def post_photos(self, _org: str, _ids: Any) -> dict[str, Any]:
-            return {}
-
-    async def no_logo(_db: Any) -> None:
-        return None
-
     site.OrganizationService = Modules
     site.PublicSiteService = Settings
-    site._logo_version = no_logo
-    site.PublicSitePhotoService = NoPhotos
+    _plain(site)
 
     db = _Db(_org(settings))
     full = f"{MEMBERS_API}{site.PREVIEW_PREFIX}{path}"
@@ -124,6 +139,38 @@ def page(path: str, settings: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def draft(which: str, form: dict[str, Any], settings: dict[str, Any]) -> dict[str, Any]:
+    """The editor's picture of one page, with its form's values unsaved."""
+    import website_draft
+
+    import app.api.public.site as site
+    from app.services.public_site_service import PUBLIC_SITE_MODULE
+
+    try:
+        merged = website_draft.form_over(settings, form, which)
+    except website_draft.Refused as refused:
+        return website_draft.refusal(refused)
+    the_site = site._Site(
+        org=_org(settings),
+        row=_row(merged),
+        modules=frozenset({PUBLIC_SITE_MODULE}),
+        history=frozenset(),
+    )
+
+    async def found_site(_db: Any) -> Any:
+        return the_site
+
+    _plain(site)
+    kept = site._site
+    site._site = found_site
+    try:
+        return website_draft.draw(site, which, website_draft.empty_db())
+    finally:
+        site._site = kept
+
+
+COMMANDS = {"page": page, "draft": draft}
+
 if __name__ == "__main__":
     # Loaded before the first request, so no answer waits on the import.
     importlib.import_module("app.api.public.site")
@@ -133,4 +180,4 @@ if __name__ == "__main__":
         if not line.strip():
             continue
         command, *args = json.loads(line)
-        print(json.dumps(page(*args)), flush=True)
+        print(json.dumps(COMMANDS[command](*args)), flush=True)
