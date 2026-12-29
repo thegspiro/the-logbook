@@ -224,6 +224,20 @@ describe('destinations needing more than training.manage', () => {
   });
 });
 
+describe('at a shared station', () => {
+  // The server refuses department settings there, whoever is signed in.
+  it('leaves Settings & Data out, and sends its links to the dashboard', () => {
+    const areas = trainingAdminAreasFor(null, grantsAll, true);
+    expect(areas.map((area) => area.id)).toEqual(
+      TRAINING_ADMIN_AREAS.map((area) => area.id).filter((id) => id !== 'settings')
+    );
+    expect(resolveTrainingAdminLocation('settings', 'shift-evaluations', areas)).toEqual({
+      area: 'dashboard',
+      tab: 'overview',
+    });
+  });
+});
+
 describe('the Requirements link under Settings & Data', () => {
   // Officers look for setup under Settings & Data; the requirements are
   // managed under Curriculum, so that is where the link must land.

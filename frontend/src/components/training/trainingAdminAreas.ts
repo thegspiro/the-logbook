@@ -330,12 +330,17 @@ export const isPermittedDestination = (
   checkPermission: (permission: string) => boolean
 ): boolean => !destination.anyPermission || destination.anyPermission.some(checkPermission);
 
-/** The hub as this department and this viewer see it. */
+/**
+ * The hub as this department and this viewer see it. A shared station leaves
+ * Settings & Data out: the server refuses to change department settings there
+ * (backend/app/core/station_areas.py).
+ */
 export const trainingAdminAreasFor = (
   method: PracticalSkillsMethod | null,
-  checkPermission: (permission: string) => boolean
+  checkPermission: (permission: string) => boolean,
+  atStation = false
 ): TrainingAdminArea[] =>
-  TRAINING_ADMIN_AREAS.map((area) => ({
+  TRAINING_ADMIN_AREAS.filter((area) => !(atStation && area.id === 'settings')).map((area) => ({
     ...area,
     description: area.id === 'evaluations' && method !== null ? EVALUATIONS_DESCRIPTION[method] : area.description,
     destinations: area.destinations.filter(

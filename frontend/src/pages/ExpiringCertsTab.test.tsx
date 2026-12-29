@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 const mockExpiring = vi.fn();
 let manager = true;
+let station: object | null = null;
 
 vi.mock('../services/api', () => ({
   trainingService: {
@@ -14,8 +15,8 @@ vi.mock('../services/api', () => ({
 vi.mock('../hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
 
 vi.mock('../stores/authStore', () => ({
-  useAuthStore: (select: (state: { checkPermission: (p: string) => boolean }) => unknown) =>
-    select({ checkPermission: (p: string) => manager && p === 'training.manage' }),
+  useAuthStore: (select: (state: { user: object; checkPermission: (p: string) => boolean }) => unknown) =>
+    select({ user: { station }, checkPermission: (p: string) => manager && p === 'training.manage' }),
 }));
 
 vi.mock('../components/training/CertAlertSettingsPanel', () => ({
@@ -29,12 +30,21 @@ describe('ExpiringCertsTab alert settings', () => {
     mockExpiring.mockReset();
     mockExpiring.mockResolvedValue([]);
     manager = true;
+    station = null;
   });
 
   it('offers the alert settings to someone who manages training', async () => {
     render(<ExpiringCertsTab />);
 
     expect(await screen.findByText('alert settings panel')).toBeInTheDocument();
+  });
+
+  it('leaves them out at a shared station, which cannot save them', async () => {
+    station = { id: 's1', name: 'Bay desk', areas: ['training'] };
+    render(<ExpiringCertsTab />);
+
+    await screen.findByText(/No certifications have expired or expire within/);
+    expect(screen.queryByText('alert settings panel')).not.toBeInTheDocument();
   });
 
   it('does not show them to anyone else', async () => {

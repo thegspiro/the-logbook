@@ -75,3 +75,11 @@ describe('Events Administration header', () => {
     expect(EVENTS_ADMIN_TITLE).toBe(BREADCRUMB_ROUTES[EVENTS_ADMIN_PATH]?.label);
   });
 });
+
+describe('at a shared station', () => {
+  it('leaves Settings out, and opens Create Event for a link to it', () => {
+    const areas = eventsAdminAreasFor(() => true, true);
+    expect(areas.map((area) => area.id)).toEqual(['events', 'outreach', 'check_ins']);
+    expect(resolveEventsAdminLocation('settings', areas).tab).toBe('create');
+  });
+});

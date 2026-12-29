@@ -69,7 +69,8 @@ setup script and its protections are for the Raspberry Pi only.
    **Administration → Shared Stations → Add a station** and type it in.
 5. Give the station a name members will recognize, choose its room, and tick the
    areas it opens. The screen changes to the sign-in code by itself, and anybody who
-   was signed in to that browser is signed out.
+   was signed in to that browser is signed out. The screen warns them first, because
+   work they have not sent is cleared.
 
 Run the script again to change the address. `sudo sh setup-station.sh --remove`
 takes the station off the Pi.
@@ -91,7 +92,7 @@ The server enforces this for every request, so a hidden page cannot be reached
 by typing its address. An area never gives a member more than their own positions
 do. A module switched off for the department does not open at a station either.
 Department settings, such as scheduling rules and compliance thresholds, can only
-be changed from your own phone or computer.
+be changed from your own phone or computer, so a station leaves those pages out.
 
 ## Wi-Fi with a sign-in page
 

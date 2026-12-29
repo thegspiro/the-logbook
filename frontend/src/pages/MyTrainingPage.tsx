@@ -614,7 +614,9 @@ const MyTrainingPage: React.FC = () => {
   // and a Save button that could only 403. Ask the permission instead.
   const canManageTraining = useAuthStore((state) => state.checkPermission('training.manage'));
   const canConfigureDisclosure = useAuthStore((state) => state.checkPermission('training.configure'));
-  const canConfigure = canConfigureDisclosure || canManageTraining;
+  // A shared station cannot change department settings, whoever is signed in.
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
+  const canConfigure = (canConfigureDisclosure || canManageTraining) && !atStation;
   const [evaluationsFailed, setEvaluationsFailed] = useState(false);
   const loadShiftEvaluations = useCallback(async () => {
     try {

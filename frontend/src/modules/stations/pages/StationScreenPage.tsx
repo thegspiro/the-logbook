@@ -68,6 +68,10 @@ const StationScreenPage: React.FC = () => {
   // a Pi's clock can jump by years when it first reaches the network).
   const nextCodeAt = useRef(0);
   const holdsSetupCode = useRef(false);
+  // Setup signs out whoever is using this browser and clears their unfinished
+  // work, so they agree to that before there is a code to accept.
+  const [askFirst, setAskFirst] = useState(false);
+  const agreed = useRef(false);
 
   // A restart mid-visit: the member's session outlived the browser. While
   // whether it did cannot be told, nobody is asked to sign in again.
@@ -91,6 +95,10 @@ const StationScreenPage: React.FC = () => {
         if (localStorage.getItem('has_session')) await endSessionLocally();
         return;
       }
+    }
+    if (!agreed.current && localStorage.getItem('has_session')) {
+      setAskFirst(true);
+      return;
     }
     const { code } = await stationDeviceService.startSetup();
     holdsSetupCode.current = true;
@@ -214,6 +222,31 @@ const StationScreenPage: React.FC = () => {
         >
           Cancel
         </button>
+      </Frame>
+    );
+  }
+
+  if (screen === 'unregistered' && askFirst) {
+    return (
+      <Frame>
+        <h1 className="text-theme-text-primary text-3xl font-bold">Somebody is signed in here</h1>
+        <p className="text-theme-text-secondary max-w-xl text-lg">
+          Setting this screen up as a station signs them out and clears any work they have not sent, such as a half-done
+          equipment check. Finish or send it first.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            agreed.current = true;
+            setAskFirst(false);
+          }}
+          className="btn-primary min-h-14 px-8 text-lg font-semibold"
+        >
+          Sign out and set up
+        </button>
+        <Link to="/" className="text-theme-text-secondary mobile-touch-target inline-flex items-center underline">
+          Back to The Logbook
+        </Link>
       </Frame>
     );
   }

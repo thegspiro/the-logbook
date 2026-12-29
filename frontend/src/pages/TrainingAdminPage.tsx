@@ -196,7 +196,7 @@ export const TrainingAdminPage: React.FC = () => {
   const checkPermission = useAuthStore((s) => s.checkPermission);
   const canManageEvents = user ? checkPermission('events.manage') : false;
   const areas = useMemo(
-    () => trainingAdminAreasFor(practicalSkillsMethod, user ? checkPermission : () => false),
+    () => trainingAdminAreasFor(practicalSkillsMethod, user ? checkPermission : () => false, Boolean(user?.station)),
     [practicalSkillsMethod, checkPermission, user]
   );
 

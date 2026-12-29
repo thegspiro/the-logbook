@@ -60,7 +60,7 @@ vi.mock('../utils/dateFormatting', async (importOriginal) => ({
 // Mock auth store. `permissions` is mutable so a test can put the caller in a
 // role that may configure the panel — the settings tab is gated on the grant,
 // not on whether GET /config happened to return 200.
-const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
+const auth = vi.hoisted(() => ({ permissions: [] as string[], station: null as object | null }));
 
 vi.mock('../stores/authStore', () => ({
   useAuthStore: vi.fn((selector) => {
@@ -72,6 +72,7 @@ vi.mock('../stores/authStore', () => ({
         email: 'test@example.com',
         role: { slug: 'member' },
         permissions: auth.permissions,
+        station: auth.station,
       },
       checkPermission: (permission: string) => auth.permissions.includes(permission),
     };
@@ -151,6 +152,7 @@ describe('MyTrainingPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     auth.permissions = [];
+    auth.station = null;
     skills.method = null;
     mockGetTests.mockReset();
     mockGetTests.mockResolvedValue({ items: [], total: 0 });
@@ -163,6 +165,16 @@ describe('MyTrainingPage', () => {
     mockGetVisibility.mockResolvedValue(mockTrainingData.visibility);
     mockExportMyTraining.mockResolvedValue(new Blob(['csv'], { type: 'text/csv' }));
     mockGetMyTrainingRecords.mockResolvedValue({ items: [], total: 0, page: 1, page_size: 25, years: [] });
+  });
+
+  it('leaves the visibility settings out at a shared station, which cannot save them', async () => {
+    auth.permissions = ['training.manage', 'training.configure'];
+    auth.station = { id: 's1', name: 'Bay desk', areas: ['training'] };
+    renderWithRouter(<MyTrainingPage />);
+    await screen.findByRole('heading', { level: 1 });
+    await waitFor(() => expect(mockGetMyTraining).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: /Member Visibility/ })).not.toBeInTheDocument();
+    expect(mockGetConfig).not.toHaveBeenCalled();
   });
 
   it('renders the page heading', async () => {

@@ -18,6 +18,8 @@ const ExpiringCertsTab: React.FC = () => {
   const tz = useTimezone();
   const checkPermission = useAuthStore((s) => s.checkPermission);
   const canManage = checkPermission('training.manage');
+  // A shared station cannot change department settings.
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const [certs, setCerts] = useState<ExpiringCertification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -91,7 +93,7 @@ const ExpiringCertsTab: React.FC = () => {
         </select>
       </div>
 
-      {canManage && <CertAlertSettingsPanel />}
+      {canManage && !atStation && <CertAlertSettingsPanel />}
 
       {/* Summary Cards */}
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">

@@ -81,10 +81,27 @@ describe('StationScreenPage', () => {
     auth.state.user = { username: 'chief' };
     is('unregistered', null);
     await show();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out and set up' }));
+    await wait(2_000);
     expect(auth.state.endSessionLocally).not.toHaveBeenCalled();
     device.checkSetup.mockResolvedValue({ state: 'ready', station_name: 'Bay desk' });
     await wait(2_000);
     expect(auth.state.endSessionLocally).toHaveBeenCalledTimes(1);
+  });
+
+  it('warns whoever is signed in before it hands out a setup code', async () => {
+    localStorage.setItem('has_session', '1');
+    is('unregistered', null);
+    await show();
+    await wait(4_000);
+    expect(device.startSetup).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'Somebody is signed in here' })).toBeInTheDocument();
+    expect(screen.getByText(/clears any work they have not sent/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to The Logbook' })).toHaveAttribute('href', '/');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out and set up' }));
+    await wait(2_000);
+    expect(codeShown('Station setup code')).toMatch(/ABCD-2345$/);
   });
 
   it('waits for a visit it could not check, instead of asking for another sign-in', async () => {

@@ -196,8 +196,12 @@ export const EVENTS_ADMIN_TAB_PERMISSIONS: Readonly<Partial<Record<EventsAdminTa
 };
 
 /** The areas this viewer sees: each one's pages, less those it may not open. */
-export const eventsAdminAreasFor = (checkPermission: (permission: string) => boolean): EventsAdminArea[] =>
-  EVENTS_ADMIN_AREAS.map((area) => ({
+export const eventsAdminAreasFor = (
+  checkPermission: (permission: string) => boolean,
+  // A shared station cannot change department settings, so it offers none.
+  atStation = false
+): EventsAdminArea[] =>
+  EVENTS_ADMIN_AREAS.filter((area) => !(atStation && area.id === 'settings')).map((area) => ({
     ...area,
     destinations: area.destinations.filter((destination) => {
       const needed = EVENTS_ADMIN_TAB_PERMISSIONS[destination.id];

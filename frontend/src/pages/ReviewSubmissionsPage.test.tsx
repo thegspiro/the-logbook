@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 
@@ -37,6 +37,7 @@ vi.mock('../hooks/useTimezone', () => ({ useTimezone: () => 'America/Chicago' })
 
 import ReviewSubmissionsPage from './ReviewSubmissionsPage';
 import TrainingAdminPage from './TrainingAdminPage';
+import { useAuthStore } from '../stores/authStore';
 import { adminHubService } from '../services/adminHubService';
 import { attendanceWaiverService } from '../services/attendanceWaiverService';
 import type { AdminHubSummary } from '../types/adminHub';
@@ -68,6 +69,19 @@ describe('ReviewSubmissionsPage', () => {
         updated_at: '2026-09-29T03:50:00Z',
       },
     ]);
+  });
+
+  it('leaves its settings out at a shared station, which cannot save them', async () => {
+    const before = useAuthStore.getState().user;
+    renderWithRouter(<ReviewSubmissionsPage />);
+    expect(await screen.findByRole('button', { name: 'Settings' })).toBeInTheDocument();
+    act(() =>
+      useAuthStore.setState({
+        user: { station: { id: 's1', name: 'Bay desk', areas: ['training'] } } as unknown as typeof before,
+      })
+    );
+    expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
+    act(() => useAuthStore.setState({ user: before }));
   });
 
   it('uses the shared wording for the unfiltered status option', async () => {
