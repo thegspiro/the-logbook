@@ -13,6 +13,7 @@
  */
 
 import React, { useRef, useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { electionService } from '../../services/api';
@@ -33,14 +34,41 @@ interface VotingEligibilitySectionProps {
   onSaved?: (() => void) | undefined;
 }
 
-const outcomeText = (outcome: MemberVotingEligibility['outcomes'][number]): string => {
+type WaitOutcome = MemberVotingEligibility['outcomes'][number];
+
+const BADGE_TONE = {
+  success: 'bg-theme-alert-success-bg text-theme-alert-success-text border-theme-alert-success-border',
+  warning: 'bg-theme-alert-warning-bg text-theme-alert-warning-text border-theme-alert-warning-border',
+  danger: 'bg-theme-alert-danger-bg text-theme-alert-danger-text border-theme-alert-danger-border',
+} as const;
+
+// The labels speak of the wait, never "Can vote": attendance is judged at each
+// election, so a finished wait does not promise a ballot.
+const outcomeBadge = (outcome: WaitOutcome): { label: string; tone: keyof typeof BADGE_TONE } => {
+  switch (outcome.state) {
+    case 'never':
+      return { label: 'Cannot vote', tone: 'danger' };
+    case 'waiting':
+      return { label: 'Waiting', tone: 'warning' };
+    case 'waived':
+      return { label: 'Wait waived', tone: 'success' };
+    case 'eligible':
+      return { label: 'Wait over', tone: 'success' };
+    default:
+      return { label: 'No wait', tone: 'success' };
+  }
+};
+
+/** Why, in the server's own words where it gives them: the ballot check says the same. */
+const outcomeDetail = (outcome: WaitOutcome): string => {
+  if (outcome.reason) return outcome.reason;
   switch (outcome.state) {
     case 'never':
       return 'Not eligible to vote';
     case 'waived':
       return 'Waiting period waived';
     case 'waiting':
-      return `Waiting — may vote from ${formatCalendarDate(outcome.eligible_from)}`;
+      return `May vote from ${formatCalendarDate(outcome.eligible_from)}`;
     case 'eligible':
       return outcome.eligible_from
         ? `Waiting period over since ${formatCalendarDate(outcome.eligible_from)}`
@@ -48,6 +76,21 @@ const outcomeText = (outcome: MemberVotingEligibility['outcomes'][number]): stri
     default:
       return 'No waiting period';
   }
+};
+
+const MeetingBox: React.FC<{ outcome: WaitOutcome }> = ({ outcome }) => {
+  const badge = outcomeBadge(outcome);
+  return (
+    <li className="card-secondary p-4" data-testid={`wait-outcome-${outcome.meeting_kind}`}>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="text-theme-text-primary min-w-0 text-sm font-semibold">
+          {MEETING_KIND_LABELS[outcome.meeting_kind]}
+        </h3>
+        <span className={`badge shrink-0 border whitespace-nowrap ${BADGE_TONE[badge.tone]}`}>{badge.label}</span>
+      </div>
+      <p className="text-theme-text-secondary mt-2 text-sm">{outcomeDetail(outcome)}</p>
+    </li>
+  );
 };
 
 export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> = ({
@@ -182,104 +225,110 @@ export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> =
   };
 
   return (
-    <section className="card p-6" aria-labelledby="voting-eligibility-heading">
+    <section className="card @container p-6" aria-labelledby="voting-eligibility-heading">
       <h2 id="voting-eligibility-heading" className="text-theme-text-primary text-lg font-semibold">
         Voting eligibility
       </h2>
-      {/* One column at every width: the card renders only in the profile's
-          narrow sidebar, and a viewport breakpoint cannot see that — `sm:`
-          split it into two ~120px columns on every desktop. */}
-      <dl data-testid="voting-eligibility-fields" className="mt-3 space-y-2 text-sm">
-        <div>
-          <dt className="text-theme-text-muted">Member type</dt>
-          <dd className="text-theme-text-primary">{data.member_type_label ?? 'Not a voting member type'}</dd>
-        </div>
-        <div>
-          <dt className="text-theme-text-muted">Became this type</dt>
-          <dd className="text-theme-text-primary">
-            {data.type_since ? formatCalendarDate(data.type_since) : 'Not recorded'}
-          </dd>
-        </div>
-        {data.outcomes.map((outcome) => (
-          <div key={outcome.meeting_kind}>
-            <dt className="text-theme-text-muted">{MEETING_KIND_LABELS[outcome.meeting_kind]}</dt>
-            <dd className="text-theme-text-primary" data-testid={`wait-outcome-${outcome.meeting_kind}`}>
-              {outcomeText(outcome)}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <p className="text-theme-text-muted mt-2 text-xs">
-        Under the waiting periods in Election Settings. Meeting attendance is judged separately, at each election.
+      <p className="text-theme-text-secondary mt-1 text-sm">
+        {data.member_type_label ? `Member type: ${data.member_type_label}` : 'Not a voting member type'}
+        {data.member_type_label &&
+          (data.type_since ? `, since ${formatCalendarDate(data.type_since)}` : ' (start date not recorded)')}
       </p>
-
-      <fieldset className="mt-5 space-y-3" disabled={saving}>
-        <legend className="text-theme-text-primary text-sm font-medium">Override for this member</legend>
-        <div className="max-w-xs">
-          <label htmlFor="voting-wait-from" className="form-label">
-            Count the wait from
-          </label>
-          <input
-            id="voting-wait-from"
-            type="date"
-            className="form-input"
-            value={startDate}
-            max={today}
-            onChange={(e) => setStartDate(e.target.value)}
-            aria-describedby="voting-wait-from-help"
-          />
-          <p id="voting-wait-from-help" className="text-theme-text-muted mt-1 text-xs">
-            Use when the member became their type earlier than the app recorded. Leave empty to use the recorded date.
-          </p>
-        </div>
-        <label className="text-theme-text-primary flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="form-checkbox"
-            checked={waived}
-            onChange={(e) => setWaived(e.target.checked)}
-          />
-          Waive the waiting period
-        </label>
-        <p className="text-theme-text-muted text-xs">
-          A waiver does not make a type that may never vote eligible, and does not lift an attendance requirement.
-        </p>
-        <div>
-          <label htmlFor="voting-wait-reason" className="form-label">
-            Reason
-          </label>
-          <input
-            id="voting-wait-reason"
-            type="text"
-            className="form-input"
-            maxLength={500}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="e.g., Made regular at the March 2019 meeting"
-          />
-        </div>
-        {formError && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {formError}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            className="btn-primary flex items-center gap-2"
-            disabled={!dirty || saving}
-            onClick={handleSave}
+      {/* Laid out by the card's own width, never the viewport's: this card is
+          wide on Edit Member and sits in a narrow sidebar on the profile. */}
+      <div className="mt-4 grid gap-5 @[52rem]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          <ul
+            aria-label="Voting by kind of meeting"
+            data-testid="voting-eligibility-fields"
+            className="grid gap-3 @[34rem]:grid-cols-2"
           >
-            {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            Save override
-          </button>
-          {overridden && (
-            <button type="button" className="btn-secondary" disabled={saving} onClick={() => void handleClear()}>
-              Remove override
-            </button>
-          )}
+            {data.outcomes.map((outcome) => (
+              <MeetingBox key={outcome.meeting_kind} outcome={outcome} />
+            ))}
+          </ul>
+          <p className="text-theme-text-muted mt-3 text-xs">
+            Under the voter rules in{' '}
+            <Link
+              to="/elections/settings?tab=eligibility"
+              className="text-theme-text-primary underline hover:no-underline"
+            >
+              Election Settings
+            </Link>
+            . Meeting attendance is judged separately, at each election.
+          </p>
         </div>
-      </fieldset>
+
+        <fieldset className="card-secondary min-w-0 space-y-3 self-start p-4" disabled={saving}>
+          <legend className="legend-inside text-theme-text-primary text-sm font-semibold">
+            Override for this member
+          </legend>
+          <div>
+            <label htmlFor="voting-wait-from" className="form-label">
+              Count the wait from
+            </label>
+            <input
+              id="voting-wait-from"
+              type="date"
+              className="form-input"
+              value={startDate}
+              max={today}
+              onChange={(e) => setStartDate(e.target.value)}
+              aria-describedby="voting-wait-from-help"
+            />
+            <p id="voting-wait-from-help" className="text-theme-text-muted mt-1 text-xs">
+              Use when the member became their type earlier than the app recorded. Leave empty to use the recorded date.
+            </p>
+          </div>
+          <label className="text-theme-text-primary flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="form-checkbox"
+              checked={waived}
+              onChange={(e) => setWaived(e.target.checked)}
+            />
+            Waive the waiting period
+          </label>
+          <p className="text-theme-text-muted text-xs">
+            A waiver does not make a type that may never vote eligible, and does not lift an attendance requirement.
+          </p>
+          <div>
+            <label htmlFor="voting-wait-reason" className="form-label">
+              Reason
+            </label>
+            <input
+              id="voting-wait-reason"
+              type="text"
+              className="form-input"
+              maxLength={500}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="e.g., Made regular in March 2019"
+            />
+          </div>
+          {formError && (
+            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+              {formError}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              className="btn-primary flex items-center gap-2"
+              disabled={!dirty || saving}
+              onClick={handleSave}
+            >
+              {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              Save override
+            </button>
+            {overridden && (
+              <button type="button" className="btn-secondary" disabled={saving} onClick={() => void handleClear()}>
+                Remove override
+              </button>
+            )}
+          </div>
+        </fieldset>
+      </div>
     </section>
   );
 };
