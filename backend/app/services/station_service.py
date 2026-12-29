@@ -315,6 +315,18 @@ class StationService:
         await self.db.flush()
         return ReadyStation(station.name, secret)
 
+    async def end_browser_session(self, access_token: Optional[str]) -> Optional[User]:
+        """End the ordinary session of the browser that became a station."""
+        if not access_token:
+            return None
+        session = await AuthService(self.db).get_session_for_token(access_token)
+        if session is None:
+            return None
+        user = await self.db.get(User, session.user_id)
+        await self.db.delete(session)
+        await self.db.flush()
+        return user
+
     # -- A registered screen -----------------------------------------------
 
     async def for_device(self, secret: Optional[str]) -> Optional[Station]:

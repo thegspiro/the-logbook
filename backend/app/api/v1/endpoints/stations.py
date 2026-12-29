@@ -33,6 +33,7 @@ from app.api.dependencies import (
 from app.api.v1.endpoints.auth import (
     _audit_sign_in,
     _build_current_user_dict,
+    _clear_auth_cookies,
     _session_account,
     _set_auth_cookies,
     prove_member,
@@ -434,15 +435,18 @@ async def start_device_setup(response: Response, db: AsyncSession = Depends(get_
     dependencies=[Depends(_limit_devices)],
 )
 async def check_device_setup(
+    request: Request,
     response: Response,
     holder: str | None = Cookie(None, alias=SETUP_COOKIE),
+    access_token: str | None = Cookie(None),
     db: AsyncSession = Depends(get_db),
 ):
     """
     Whether this screen's setup code has been accepted.
 
     Public: answers only for the setup cookie it is sent with. The first answer
-    of "ready" sets the device cookie.
+    of "ready" sets the device cookie, and signs out whoever was using this
+    browser: their session would have opened everything, not the station's areas.
     """
     service = StationService(db)
     state = await service.setup_status(holder)
@@ -451,9 +455,23 @@ async def check_device_setup(
     if state != APPROVED:
         return SetupStatusResponse(state="waiting")
     ready = await service.finish_setup(holder)
-    await db.commit()
     if ready is None:
+        await db.commit()
         return SetupStatusResponse(state="expired")
+    user = await service.end_browser_session(access_token)
+    if user is not None:
+        await _audit_sign_in(
+            db,
+            request,
+            AUDIT_EVENT_LOGOUT,
+            "info",
+            {"station_name": ready.name, "from": "station_setup"},
+            user_id=str(user.id),
+            organization_id=str(user.organization_id),
+            username=user.username,
+        )
+    await db.commit()
+    _clear_auth_cookies(response)
     _set_secret(
         response,
         DEVICE_COOKIE,

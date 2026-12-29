@@ -88,6 +88,18 @@ _ASK_TO_BE_EXCUSED = tuple(
     )
 )
 
+# How the department is set up. Pages read some of it, but nobody changes it
+# from a screen in a shared room, whichever area it falls under.
+_DEPARTMENT_SETTINGS = re.compile(
+    r"/(compliance/config"
+    r"|crr/settings"
+    r"|events/settings"
+    r"|scheduling/((shift-|eligibility/)?settings|external-hours/(agencies|apparatus))"
+    r"|training/(external|certifications/alert-settings|module-config/config"
+    r"|shift-evaluation-templates/settings|submissions/config"
+    r"|waivers/requests/policy))(/.*)?"
+)
+
 STATION_AREAS: dict[str, StationArea] = {
     area.key: area
     for area in (
@@ -255,6 +267,8 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
     if not path.startswith(_API + "/"):
         return False
     rest = path[len(_API) :]
+    if method not in _READ and _DEPARTMENT_SETTINGS.fullmatch(rest):
+        return False
     rules = [*ALWAYS]
     for key in areas:
         area = STATION_AREAS.get(key)

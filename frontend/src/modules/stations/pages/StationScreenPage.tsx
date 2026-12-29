@@ -48,6 +48,7 @@ const StationScreenPage: React.FC = () => {
   const user = useAuthStore((s) => s.user);
   const loadUser = useAuthStore((s) => s.loadUser);
   const openStation = useAuthStore((s) => s.openStation);
+  const endSessionLocally = useAuthStore((s) => s.endSessionLocally);
   // Stays up until the next sign-in: the member may have walked off when the
   // station signed them out for being idle.
   const [signedOutNotice] = useState(readSignedOutNotice);
@@ -84,12 +85,17 @@ const StationScreenPage: React.FC = () => {
       if (state === 'waiting') return;
       holdsSetupCode.current = false;
       setSetupCode(null);
-      if (state === 'ready') return;
+      if (state === 'ready') {
+        // The server signed out whoever was using this browser; clear what
+        // they left on it.
+        if (localStorage.getItem('has_session')) await endSessionLocally();
+        return;
+      }
     }
     const { code } = await stationDeviceService.startSetup();
     holdsSetupCode.current = true;
     setSetupCode(code);
-  }, []);
+  }, [endSessionLocally]);
 
   const check = useCallback(async () => {
     const status = await stationDeviceService.status();

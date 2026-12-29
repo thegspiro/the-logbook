@@ -188,7 +188,7 @@ def _set_auth_cookies(
     )
 
 
-def _clear_auth_cookies(response: JSONResponse) -> None:
+def _clear_auth_cookies(response: Response) -> None:
     """Remove auth cookies from *response*.
 
     Deletes the refresh_token at both the current path and the

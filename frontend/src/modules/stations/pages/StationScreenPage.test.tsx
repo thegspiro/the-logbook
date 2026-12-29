@@ -18,6 +18,7 @@ const auth = vi.hoisted(() => ({
     sessionCheckBlocked: null as string | null,
     loadUser: vi.fn(),
     openStation: vi.fn(),
+    endSessionLocally: vi.fn(),
   },
 }));
 
@@ -61,6 +62,7 @@ beforeEach(() => {
   Object.values(device).forEach((call) => call.mockReset());
   auth.state.loadUser.mockReset();
   auth.state.openStation.mockReset();
+  auth.state.endSessionLocally.mockReset().mockResolvedValue(null);
   auth.state.user = null;
   auth.state.sessionCheckBlocked = null;
   retrySessionCheck.mockReset();
@@ -74,6 +76,17 @@ afterEach(() => {
 });
 
 describe('StationScreenPage', () => {
+  it('clears whoever was signed in to the browser once it is a station', async () => {
+    localStorage.setItem('has_session', '1');
+    auth.state.user = { username: 'chief' };
+    is('unregistered', null);
+    await show();
+    expect(auth.state.endSessionLocally).not.toHaveBeenCalled();
+    device.checkSetup.mockResolvedValue({ state: 'ready', station_name: 'Bay desk' });
+    await wait(2_000);
+    expect(auth.state.endSessionLocally).toHaveBeenCalledTimes(1);
+  });
+
   it('waits for a visit it could not check, instead of asking for another sign-in', async () => {
     auth.state.sessionCheckBlocked = 'offline';
     is('waiting');

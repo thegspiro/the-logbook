@@ -95,6 +95,36 @@ class TestAreas:
         assert not station_allows(list(STATION_AREAS), "GET", V1 + path)
         assert not station_allows(list(STATION_AREAS), "POST", V1 + path)
 
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "/compliance/config",
+            "/compliance/config/profiles/p-1",
+            "/crr/settings",
+            "/events/settings",
+            "/scheduling/eligibility/settings",
+            "/scheduling/external-hours/agencies/a-1",
+            "/scheduling/settings",
+            "/scheduling/shift-settings",
+            "/training/certifications/alert-settings",
+            "/training/external/providers/p-1",
+            "/training/module-config/config",
+            "/training/shift-evaluation-templates/settings",
+            "/training/submissions/config",
+            "/training/waivers/requests/policy",
+        ],
+    )
+    def test_department_settings_can_be_read_but_not_changed(self, path):
+        areas = list(STATION_AREAS)
+        assert station_allows(areas, "GET", V1 + path)
+        for method in ("POST", "PUT", "PATCH", "DELETE"):
+            assert not station_allows(areas, method, V1 + path)
+
+    def test_members_own_outside_hours_stay_open(self):
+        for path in ("", "/entry-1/restore"):
+            path = f"{V1}/scheduling/external-hours{path}"
+            assert station_allows(["scheduling"], "POST", path)
+
     def test_paths_outside_the_api_are_closed(self):
         assert not station_allows(["inventory"], "GET", "/inventory/items")
 
@@ -306,6 +336,30 @@ class TestSettingUp:
         ready = await screen.post("/station-device/setup/check")
         assert ready.json()["state"] == "ready"
         assert await _state(screen) == "waiting"
+
+    async def test_setting_it_up_signs_out_whoever_was_using_the_browser(
+        self, client, db_session, manager, member
+    ):
+        screen = client()
+        await _sign_in(db_session, screen, member)
+        token = screen.cookies["access_token"]
+        headers = {"X-CSRF-Token": screen.cookies["csrf_token"]}
+        code = (await screen.post("/station-device/setup", headers=headers)).json()
+        office = client()
+        await _sign_in(db_session, office, manager)
+        made = await office.post(
+            "/stations",
+            json={"setup_code": code["code"], "name": "Hall", "areas": ["inventory"]},
+        )
+        assert made.status_code == 201, made.text
+        ready = await screen.post("/station-device/setup/check", headers=headers)
+        assert ready.json()["state"] == "ready"
+        cleared = " ".join(ready.headers.get_list("set-cookie"))
+        for cookie in ("access_token", "refresh_token", "csrf_token"):
+            assert f'{cookie}=""' in cleared
+        assert await AuthService(db_session).get_session_for_token(token) is None
+        # The IT Manager's own computer is not the station.
+        assert (await office.get("/auth/me")).status_code == 200
 
     async def test_the_device_secret_is_stored_only_as_a_hash_and_hidden_from_scripts(
         self, client, db_session, manager
