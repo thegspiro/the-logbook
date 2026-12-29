@@ -129,7 +129,7 @@ run_check() {
 if [ -n "$TS_FILES" ]; then
   if [ -d "$REPO/frontend/node_modules" ] && command -v npm >/dev/null 2>&1; then
     # npm run typecheck, not a bare tsc: the wrapper resolves the aliased
-    # TypeScript 7 the project builds with, while `tsc` on PATH is the 5.9.3
+    # TypeScript 7 the project builds with, while `tsc` on PATH is the 6.0.3
     # typescript-eslint pins. See CLAUDE.md § "Two TypeScript installs".
     run_check "frontend typecheck (npm run typecheck)" \
       npm --prefix "$REPO/frontend" run --silent typecheck

@@ -6,14 +6,12 @@
  * (it throws "typescript-eslint does not support TS 7.0" from a hard version
  * guard, and every published version caps its peer range at <6.1.0 — see
  * typescript-eslint#10940 for TS >=7.1 support). A workspace can only declare
- * one package named `typescript`, so `typescript` is the 5.9.3 the linter can
+ * one package named `typescript`, so `typescript` is the 6.0.3 the linter can
  * actually run against, and the compiler the project builds and typechecks
  * with is the same package installed a second time under another name.
  *
  * Why this wrapper rather than calling the binary by path: both installs ship a
- * `tsc` bin, and which one a bare `tsc` resolves to depends on the current
- * directory — 5.9.3 from the repo root, but 7.0.2 from frontend/, because
- * frontend/node_modules/.bin/tsc shadows the root's. The path to the alias
+ * `tsc` bin, and a bare `tsc` is the linter's. The path to the alias
  * also moves depending on whether npm hoists it to the repo root or nests it
  * under frontend/, so it is resolved here instead of hardcoded.
  */

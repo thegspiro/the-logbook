@@ -328,7 +328,7 @@ if [[ "$QUICK" == "true" ]]; then
     echo "  Skipped (--quick mode)"
 elif [[ -f "frontend/package.json" ]] && [[ -f "frontend/tsconfig.json" ]]; then
     # Via the package script, not `npx tsc`: `tsc` on PATH is the
-    # TypeScript 5.9.3 that typescript-eslint needs, while the project
+    # TypeScript 6.0.3 that typescript-eslint needs, while the project
     # compiles with the 7.0.2 installed under the `typescript-native`
     # alias. See "Two TypeScript installs" in CLAUDE.md.
     echo "  Running npm run typecheck..."
