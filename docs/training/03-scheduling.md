@@ -5467,6 +5467,10 @@ see [Seats that need medical clearance](#seats-that-need-medical-clearance-2026-
 > officer assignments too, so an excluded member is refused unless the shift
 > is open to all members.
 
+A member marked **No longer rides** on their record is left out of shifts the
+same way, including shifts open to all members _(2026-12-26)_. See
+[Members who no longer ride](./01-membership.md#members-who-no-longer-ride).
+
 ![Scheduling settings Eligibility tab, excluding membership types from self-signup and listing open positions](./images/03-40-settings-position-eligibility.png)
 
 ### How it affects shift signup

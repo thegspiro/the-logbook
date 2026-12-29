@@ -87,6 +87,7 @@ export interface UserWithRoles {
   /** The pair `membership_type` fuses: operational/administrative/social, and the ladder standing. */
   member_class?: string | null | undefined;
   member_status?: string | null | undefined;
+  no_longer_rides?: boolean | undefined;
   hire_date?: string | undefined;
   /**
    * "Member since": the date credited service runs from — the hire date for a

@@ -44,6 +44,8 @@ export interface User {
   member_class?: string | null | undefined;
   member_status?: string | null | undefined;
   compliance_exempt?: boolean | undefined;
+  /** An operational member who has stopped riding: no shift signup. */
+  no_longer_rides?: boolean | undefined;
   date_of_birth?: string | undefined;
   hire_date?: string | undefined;
   address_street?: string | undefined;
@@ -411,6 +413,7 @@ export interface UserProfileUpdate {
    */
   member_class?: MemberClass | undefined;
   member_status?: string | undefined;
+  no_longer_rides?: boolean | undefined;
   address_street?: string | null | undefined;
   address_city?: string | null | undefined;
   address_state?: string | null | undefined;
@@ -481,6 +484,8 @@ export interface MembershipTierBenefits {
   voting_attendance_period_months?: number;
   can_hold_office?: boolean;
   training_exempt?: boolean;
+  /** Limits `training_exempt` and `training_exempt_types` to members who don't ride. */
+  training_exempt_non_riding_only?: boolean;
   training_exempt_types?: string[];
 }
 

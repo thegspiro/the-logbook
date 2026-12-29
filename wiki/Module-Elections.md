@@ -181,14 +181,16 @@ they can vote on.
 | ---------------- | ----------------------------------------------- |
 | `operational`    | operational class **and** regular status        |
 | `regular`        | operational class **and** (regular **or** life) |
-| `life`           | operational class **and** life status           |
+| `life`           | life status, any class                          |
 | `probationary`   | operational class **and** probationary status   |
 | `administrative` | administrative class                            |
 | `social`         | social class                                    |
 
-Every status category requires the operational class, so an administrative
-member with regular standing does not receive ballots restricted to
-active/life members. A life member satisfies both `regular` and `life`.
+`regular` and `probationary` also require the operational class, so an
+administrative member with regular standing does not receive ballots
+restricted to active members. `life` does not _(owner decision 2026-12-26)_: an
+administrative or social life member satisfies `life`, and an operational one
+satisfies both `regular` and `life`.
 
 When `member_class` / `member_status` are unset, `ElectionService` derives
 them from `membership_type` via `split_membership_type`. When
@@ -215,7 +217,7 @@ vote on it:
 | `administrative` | Administrative class             | Administrative-specific votes                        |
 | `social`         | Social class                     | Social-member votes                                  |
 | `regular`        | Active + Life                    | Bylaw amendments, membership approvals               |
-| `life`           | Life                             | Life-member-only votes                               |
+| `life`           | Life, any class                  | Life-member-only votes                               |
 | `probationary`   | Probationary                     | Probationary-specific votes                          |
 | _(role slug)_    | _(any member holding that role)_ | Fine-grained restrictions by specific position       |
 
@@ -534,7 +536,7 @@ and unchanged.
 | Member on an org-configured tier (e.g. the shipped `senior`)     | Matches **no** class and no status; eligible for `all` (and any role-slug rule) only                                                                                                  |
 | Life member, on an `operational` ballot item                     | **Not** eligible: `operational` requires regular status. They are eligible for `regular` and `life` items                                                                             |
 | Life member, on a `regular` ballot item                          | **Eligible**                                                                                                                                                                          |
-| Administrative member with regular standing, on a `regular` item | **Not** eligible: status categories also require the operational class                                                                                                                |
+| Administrative member with regular standing, on a `regular` item | **Not** eligible: `regular` also requires the operational class                                                                                                                       |
 | Secretary override on an ineligible member                       | Blue roster row with override badge; eligible for all items                                                                                                                           |
 | Eligibility roster with 0 members                                | Empty state with message                                                                                                                                                              |
 

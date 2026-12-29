@@ -25,7 +25,8 @@ import { countOf } from '../../utils/countOf';
 
 // `administrative` and `social` are the member's **class** alone — what kind
 // of member they are — answered for every standing. `regular`, `life` and
-// `probationary` are the member's **status** alone. `operational` is neither:
+// `probationary` are the member's **status**, the first and last for
+// operational members only; a life member counts whatever their class. `operational` is neither:
 // it is a legacy category preserved for its pre-split meaning
 // (membership_type == "active"), so it requires class == operational AND
 // status == regular — it does NOT include probationary, life or retired

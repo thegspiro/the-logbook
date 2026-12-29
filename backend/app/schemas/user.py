@@ -505,11 +505,21 @@ class UserUpdate(MembershipClassificationFields, RefusesNull):
     # Emergency contacts
     emergency_contacts: Optional[List[EmergencyContact]] = None
 
+    no_longer_rides: Optional[bool] = Field(
+        None,
+        description=(
+            "An operational member who has stopped riding: left out of shift "
+            "signup, and covered by a training exemption for non-riding members"
+        ),
+    )
+
     # The profile handler skips a null on emergency_contacts (an empty list is
     # how contacts are removed), so a null would answer 200 and change nothing.
     # A null name would clear the member's legal name, which AdminUserCreate
     # never allows to be absent.
-    null_refused = frozenset({"emergency_contacts", "first_name", "last_name"})
+    null_refused = frozenset(
+        {"emergency_contacts", "first_name", "last_name", "no_longer_rides"}
+    )
 
     @field_validator("preferred_name")
     @classmethod
@@ -555,6 +565,7 @@ class _UserResponseFields(_UserBaseFields, UTCResponseBase):
     member_class: Optional[str] = None
     member_status: Optional[str] = None
     compliance_exempt: bool = False
+    no_longer_rides: bool = False
     # Optional so profile redaction can withhold them from directory-only
     # callers (see `_clear_directory_only_profile_metadata` in the users
     # endpoint). None means "not disclosed to this caller" — a neutral False
@@ -636,6 +647,7 @@ class UserListResponse(BaseModel):
     member_class: Optional[str] = None
     member_status: Optional[str] = None
     compliance_exempt: bool = False
+    no_longer_rides: bool = False
     hire_date: Optional[date] = None
 
     # Department info

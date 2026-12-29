@@ -62,7 +62,7 @@ import type {
 import type { TrainingRecord, ComplianceSummary } from '../types/training';
 import { useMemberRequirements } from '../hooks/useMemberRequirements';
 import { useEnabledModules } from '../hooks/useEnabledModules';
-import { ITEM_CONDITION_OPTIONS, UserStatus, userStatusLabel } from '../constants/enums';
+import { ITEM_CONDITION_OPTIONS, MemberClass, UserStatus, userStatusLabel } from '../constants/enums';
 import TrainingSection from '../components/member-profile/TrainingSection';
 import AdminHoursSection from '../components/member-profile/AdminHoursSection';
 import EventAttendanceRequirementsSection from '../components/member-profile/EventAttendanceRequirementsSection';
@@ -756,7 +756,8 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
   // An administrative member holds no rank; their class says so already.
   const isAdministrative = user ? isAdministrativeMember(user.member_class, user.membership_type) : false;
   const rankLabel = user && !isAdministrative ? formatRank(user.rank) : '';
-  const classLabel = user ? memberClassLabel(effectiveMemberClass(user.member_class, user.membership_type)) : '';
+  const memberClass = user ? effectiveMemberClass(user.member_class, user.membership_type) : null;
+  const classLabel = memberClassLabel(memberClass);
   const memberTypeLabel = user ? membershipSummary(user, tierNames) : '';
   // Beside a rank the standing alone is enough: the rank implies the class.
   const standingLabel = user?.member_status
@@ -1360,6 +1361,9 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                   <div>
                     <p className="text-theme-text-muted text-xs font-medium uppercase">Member type</p>
                     {memberTypeLabel && <p className="text-theme-text-primary mt-1 text-sm">{memberTypeLabel}</p>}
+                    {user.no_longer_rides && memberClass === MemberClass.OPERATIONAL && (
+                      <p className="text-theme-text-secondary mt-1 text-sm">No longer rides</p>
+                    )}
                     {!classLabel && user.member_status && (
                       <p className="text-theme-accent-red mt-1 text-sm">
                         {canManageMembers ? 'Class not set — edit the member to choose one' : 'Class not set'}

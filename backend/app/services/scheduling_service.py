@@ -1799,7 +1799,11 @@ class SchedulingService:
             # Auto-assign shift officer to apparatus "officer" position
             if shift.shift_officer_id:
                 await self._sync_officer_assignment(
-                    shift, shift.shift_officer_id, organization_id, created_by
+                    shift,
+                    shift.shift_officer_id,
+                    organization_id,
+                    created_by,
+                    new_shift=True,
                 )
 
             await self.db.commit()
@@ -3186,6 +3190,8 @@ class SchedulingService:
         officer_id: str,
         organization_id: UUID | str,
         assigned_by: UUID | str | None = None,
+        *,
+        new_shift: bool = False,
     ) -> None:
         """Ensure the shift officer is assigned to the 'officer'
         position on the shift's crew board.
@@ -3194,6 +3200,7 @@ class SchedulingService:
         position, this creates or updates assignments so the officer fills that
         seat on the board. ``assigned_by`` is whoever named the officer, and
         is what the new seat records; the officer did not assign themselves.
+        ``new_shift`` is for a shift created in this transaction.
         """
         # The crew board draws the shift's own seats, or the apparatus's when
         # the shift names none. An officer's seat in either list seats them: a
@@ -3224,6 +3231,11 @@ class SchedulingService:
             if unavailable:
                 raise ValueError(
                     f"The member cannot be named shift officer: {unavailable}."
+                )
+            # No seat to put them in, but they still lead the shift.
+            if await self._non_riding_officer(shift, organization_id):
+                raise ValueError(
+                    "The member cannot be named shift officer: they no longer ride."
                 )
             return
 
@@ -3329,7 +3341,12 @@ class SchedulingService:
             if existing_assignment.position != ShiftPosition.OFFICER:
                 existing_assignment.position = ShiftPosition.OFFICER
         else:
-            await self._clear_inactive_assignment(shift.id, officer_id, organization_id)
+            # A new shift has no old row to clear, and a DELETE that finds none
+            # locks the gap: two shifts naming one officer would deadlock on it.
+            if not new_shift:
+                await self._clear_inactive_assignment(
+                    shift.id, officer_id, organization_id
+                )
             # Create a new assignment for the officer
             new_assignment = ShiftAssignment(
                 organization_id=str(organization_id),
@@ -3431,21 +3448,24 @@ class SchedulingService:
             return "they are not cleared to staff on this date"
         from app.services.shift_eligibility_service import ShiftEligibilityService
 
-        member = await self.db.scalar(
-            select(User).where(
-                User.id == str(user_id),
-                User.organization_id == str(organization_id),
-            )
+        member = await self._read_seating_candidate(
+            organization_id, user_id, shared=True
         )
         eligibility = ShiftEligibilityService(self.db)
         # The seat may be on the apparatus and not on the shift itself (see
         # _sync_officer_assignment), which the shift-level answer leaves out.
-        # Both are asked of the shift's own day.
+        # Both are asked of the shift's own day. A shift that is over records
+        # who worked it, which a member who has since stopped riding may have.
         if member is not None:
+            past_record = await self._shift_is_over(shift, organization_id, locked=True)
             for shift_id in (str(shift.id), None):
                 if self._seat_in(
                     await eligibility.get_eligible_positions(
-                        member, str(organization_id), shift_id, as_of=shift.shift_date
+                        member,
+                        str(organization_id),
+                        shift_id,
+                        as_of=shift.shift_date,
+                        past_record=past_record,
                     ),
                     position,
                 ):
@@ -3722,6 +3742,80 @@ class SchedulingService:
             ". Remove them first, then move the shift.",
         )
 
+    async def _non_riding_officer(
+        self, shift: Shift, organization_id: UUID | str
+    ) -> Optional[User]:
+        """The shift's named officer, if it is still on and they no longer ride.
+
+        A shift that is over records who led it, which a member who has since
+        stopped riding may have. Read with a shared lock, because naming them
+        on the shift already holds one.
+        """
+        if not shift.shift_officer_id or await self._shift_is_over(
+            shift, organization_id, locked=True
+        ):
+            return None
+        officer = await self._read_seating_candidate(
+            organization_id, shift.shift_officer_id, shared=True
+        )
+        if officer is None or not self._is_off_the_crew(officer):
+            return None
+        return officer
+
+    async def _refuse_reopening_with_non_riders(
+        self, shift: Shift, organization_id: UUID | str
+    ) -> Optional[str]:
+        """Refuse putting an ended shift back on while it lists a non-rider.
+
+        An officer may record a member who no longer rides on a shift that is
+        over. Moving that shift's end into the future would leave the member
+        on a live crew, which every other path refuses.
+
+        Called with the edit applied and not yet committed; the caller rolls
+        back on a refusal.
+        """
+        # The UPDATE takes the shift's row, which an assignment also locks, so
+        # an entry made meanwhile is committed before the crew is read. The
+        # read is a locking one because a plain read would answer from this
+        # transaction's older snapshot.
+        await self.db.flush()
+        if await self._shift_is_over(shift, organization_id, locked=True):
+            return None
+        result = await self.db.execute(
+            select(User)
+            .join(ShiftAssignment, ShiftAssignment.user_id == User.id)
+            .where(
+                ShiftAssignment.shift_id == str(shift.id),
+                ShiftAssignment.organization_id == str(organization_id),
+                ShiftAssignment.assignment_status.notin_(
+                    self.INACTIVE_ASSIGNMENT_STATUSES
+                ),
+            )
+            .order_by(User.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        blocked = {
+            str(m.id): m.full_name
+            for m in result.scalars().all()
+            if self._is_off_the_crew(m)
+        }
+        # The officer is named on the shift itself, and may hold no crew seat.
+        officer = await self._non_riding_officer(shift, organization_id)
+        if officer:
+            blocked[str(officer.id)] = officer.full_name
+        if not blocked:
+            return None
+        return list_within_detail_limit(
+            "This shift is over, and these members on it no longer ride: ",
+            sorted(set(blocked.values())),
+            (
+                ". Remove them first, including as shift officer, then change the time."
+                if officer
+                else ". Remove them first, then change the time."
+            ),
+        )
+
     async def _reclear_crew_for_date_change(
         self,
         shift: Shift,
@@ -3806,7 +3900,12 @@ class SchedulingService:
         seated a newly named shift officer on the crew board.
         """
         try:
-            shift = await self.get_shift_by_id(shift_id, organization_id)
+            # The shift's row is locked before any of its crew's, on every
+            # edit. Seating a member locks in that order too, so two requests
+            # on one shift wait for each other instead of deadlocking.
+            shift = await self.get_shift_by_id(
+                shift_id, organization_id, for_update=True
+            )
             if not shift:
                 return None, "Shift not found"
 
@@ -3882,6 +3981,11 @@ class SchedulingService:
             old_officer_id = shift.shift_officer_id
             old_when = (shift.shift_date, shift.start_time, shift.end_time)
             training_positions = getattr(shift, "training_positions", None)
+            # Locked, so a shift another request has just ended counts as over
+            # even when this transaction's snapshot still shows it running.
+            was_over = not {"shift_date", "start_time", "end_time"}.isdisjoint(
+                update_data
+            ) and await self._shift_is_over(shift, organization_id, locked=True)
             crew_aboard = (
                 await self._crew_aboard(shift, organization_id)
                 if training_positions
@@ -3931,6 +4035,14 @@ class SchedulingService:
                         "Take a crew seat off the shift, or change its training "
                         "seats first."
                     )
+
+            if was_over:
+                reopen_error = await self._refuse_reopening_with_non_riders(
+                    shift, organization_id
+                )
+                if reopen_error:
+                    await self.db.rollback()
+                    return None, reopen_error
 
             # Auto-assign new shift officer to apparatus "officer" position
             new_officer_id = shift.shift_officer_id
@@ -6682,6 +6794,46 @@ class SchedulingService:
             )
         return outcome
 
+    async def _read_seating_candidate(
+        self, organization_id: UUID | str, user_id: Any, *, shared: bool = False
+    ) -> Optional[User]:
+        """The member as committed now, for deciding whether to seat them.
+
+        A locking read: a plain one answers from the snapshot taken before
+        this waited for the member's lock, and would miss "No longer rides"
+        saved in between. Reading the row again also drops the positions loaded
+        with it, and the member may be the caller, whose permissions are asked
+        for later in the same request, so they are loaded here.
+
+        ``shared`` is for a caller whose own write already names the member. Its
+        foreign key holds a shared lock on them, and two such callers asking
+        for the exclusive one deadlock.
+        """
+        result = await self.db.execute(
+            select(User)
+            .where(
+                User.id == str(user_id),
+                User.organization_id == str(organization_id),
+            )
+            .options(selectinload(User.positions))
+            .with_for_update(read=shared)
+            .execution_options(populate_existing=True)
+        )
+        member: Optional[User] = result.scalar_one_or_none()
+        return member
+
+    NO_LONGER_RIDES = "This member no longer rides, so they cannot be put on a shift"
+
+    @staticmethod
+    def _is_off_the_crew(member: User) -> bool:
+        """Whether their record says "No longer rides".
+
+        An administrative member keeps the seats their class gives them.
+        """
+        return getattr(
+            member, "no_longer_rides", False
+        ) is True and not is_administrative(member.member_class, member.membership_type)
+
     async def _validate_assignment_candidate(
         self,
         organization_id: UUID | str,
@@ -6704,8 +6856,13 @@ class SchedulingService:
         clearance_override: Optional[bool] = None,
         self_service: bool = False,
         clearance_withheld_from: Optional[str] = None,
+        roster_record: bool = False,
     ) -> Optional[str]:
         """Validate the live state needed to place a member in a shift seat.
+
+        ``roster_record`` is an officer writing on a roster by hand. Once the
+        shift is over they are recording who worked it, so "No longer rides",
+        which says who rides now, is not asked.
 
         ``clearance_withheld_from`` is the id of a caller who may not learn
         another member's medical clearance; see ``_medical_clearance_refusal``.
@@ -6979,14 +7136,20 @@ class SchedulingService:
                         f"officer can assign you if no trainer is available"
                     )
         candidate: Optional[User] = None
+        past_record = False
         if enforce_position_eligibility:
-            user_result = await self.db.execute(
-                select(User).where(
-                    User.id == str(user_id),
-                    User.organization_id == str(organization_id),
-                )
+            candidate = await self._read_seating_candidate(organization_id, user_id)
+            past_record = roster_record and await self._shift_is_over(
+                shift, organization_id, locked=True
             )
-            candidate = user_result.scalar_one_or_none()
+            # Before the custom-seat override below, which covers what a member
+            # is qualified for; this member is not on the crew at all.
+            if (
+                candidate is not None
+                and not past_record
+                and self._is_off_the_crew(candidate)
+            ):
+                return self.NO_LONGER_RIDES
 
         # Headcount cap for a shift with no named seats. Without this a member
         # can keep claiming a shift the calendar already shows as full: the UI
@@ -7160,7 +7323,10 @@ class SchedulingService:
                 return "Participating member is no longer active in this organization"
             eligibility = ShiftEligibilityService(self.db)
             eligible = await eligibility.get_eligible_positions(
-                candidate, str(organization_id), str(shift.id)
+                candidate,
+                str(organization_id),
+                str(shift.id),
+                past_record=past_record,
             )
             # Checked on a shift with no named seats too. There, any built-in
             # seat resolves and the eligibility answer is the member's whole
@@ -7365,6 +7531,7 @@ class SchedulingService:
                 # allowed to make, and the one they make on a busy night.
                 enforce_position_eligibility=True,
                 enforce_capacity=self_signup,
+                roster_record=effective_actor == SignupActor.MANAGER,
                 seat_override=None if self_signup else seat_override,
                 # An officer may seat a non-trainer beside a trainee; a member
                 # may not seat themselves there.
@@ -7884,6 +8051,7 @@ class SchedulingService:
             # The records path can still correct a cancelled roster.
             require_mutable=actor != SignupActor.MANAGER,
             enforce_position_eligibility=True,
+            roster_record=actor == SignupActor.MANAGER,
             seat_override=seat_override,
             # An edit from the roster is the officer's, as an assignment is.
             trainer_waived=True,
@@ -9963,8 +10131,15 @@ class SchedulingService:
     # Shift Swap Request Management
     # ============================================
 
-    async def _shift_is_over(self, shift: Shift, organization_id: UUID | str) -> bool:
-        """Whether a shift has ended, as the open-shift list judges it."""
+    async def _shift_is_over(
+        self, shift: Shift, organization_id: UUID | str, *, locked: bool = False
+    ) -> bool:
+        """Whether a shift has ended, as the open-shift list judges it.
+
+        ``locked`` is for a caller that holds the shift's row: a plain read
+        answers from the transaction's snapshot, which predates the lock, and
+        would miss an extension committed while this request waited for it.
+        """
         settings = (
             await self.db.execute(
                 select(Organization.settings).where(
@@ -9972,12 +10147,13 @@ class SchedulingService:
                 )
             )
         ).scalar_one_or_none()
-        still_on = await self.db.execute(
-            select(Shift.id).where(
-                Shift.id == str(shift.id),
-                shift_not_over_criteria(settings or {}, datetime.now(timezone.utc)),
-            )
+        query = select(Shift.id).where(
+            Shift.id == str(shift.id),
+            shift_not_over_criteria(settings or {}, datetime.now(timezone.utc)),
         )
+        if locked:
+            query = query.with_for_update()
+        still_on = await self.db.execute(query)
         return still_on.first() is None
 
     async def create_swap_request(
@@ -10761,6 +10937,15 @@ class SchedulingService:
                         )
                     )
                 for candidate_shift, user_id, position, context in candidates:
+                    if waive_eligibility:
+                        # Waiving qualifications skips the check that would
+                        # refuse this, and it does not put someone back on
+                        # the crew.
+                        member = await self._read_seating_candidate(
+                            organization_id, user_id
+                        )
+                        if member is not None and self._is_off_the_crew(member):
+                            return await reject(self.NO_LONGER_RIDES)
                     error = await self._validate_assignment_candidate(
                         organization_id=organization_id,
                         shift=candidate_shift,

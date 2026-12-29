@@ -15,6 +15,7 @@ const DEFAULT_BENEFITS: MembershipTierBenefits = {
   voting_min_attendance_pct: 0,
   voting_attendance_period_months: 12,
   training_exempt: false,
+  training_exempt_non_riding_only: false,
 };
 
 /**

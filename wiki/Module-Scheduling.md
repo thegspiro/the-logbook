@@ -221,7 +221,9 @@ single shift (`POST /scheduling/shifts/{id}/late-signup`).
 1. A member whose account is not active is eligible for nothing.
 2. A shift marked **open to all members** offers all of its seats (bypassing
    membership type and rank, but not account status).
-3. An excluded membership type gets nothing.
+3. An excluded membership type gets nothing, and neither does a member marked
+   **No longer rides** (`users.no_longer_rides`, 2026-12-26). The marked member
+   gets nothing on an open-to-all shift either.
 4. Otherwise the union of: the rank's `eligible_positions`, positions the
    member is qualified for as of the shift date (`QUALIFICATIONS` in
    `app/services/qualification_service.py`; `officer_in_charge` clears the
