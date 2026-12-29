@@ -17,7 +17,7 @@ from sqlalchemy import select, text
 from app.api.v1.endpoints.scheduling import _sign_up_for_shift
 from app.models.staffing_hold import HoldReason
 from app.models.training import Shift, ShiftAssignment
-from app.models.user import MemberLeaveOfAbsence, User
+from app.models.user import MemberLeaveOfAbsence, User, UserStatus
 from app.schemas.scheduling import ShiftSignupRequest
 from app.services.scheduling_service import SchedulingService, SignupActor
 from app.services.shift_eligibility_service import ShiftEligibilityService
@@ -681,6 +681,27 @@ class TestTheAssignPicker:
         assert await self._left_out(db_session, org_id, shift) == set()
         await _hold(db_session, org_id, alice, chief)
         assert await self._left_out(db_session, org_id, shift) == {str(alice.id)}
+
+    @pytest.mark.parametrize("gone", ["dropped", "deleted"])
+    async def test_it_does_not_name_former_members(self, db_session, dept, gone):
+        """Whoever fills shifts need not be someone who may read a former
+        member's clearance, and the picker never offers one."""
+        org_id, chief, alice, bob = dept
+        shift = await _shift(db_session, org_id)
+        training = await _shift(
+            db_session, org_id, days=4, training=[{"position": "firefighter"}]
+        )
+        await _hold(db_session, org_id, alice, chief, HoldReason.IN_TRAINING)
+        await _hold(db_session, org_id, bob, chief, HoldReason.IN_TRAINING)
+        if gone == "dropped":
+            alice.status = UserStatus.DROPPED_VOLUNTARY
+        else:
+            alice.deleted_at = datetime.now(timezone.utc)
+        await db_session.flush()
+        assert await self._left_out(db_session, org_id, shift) == {str(bob.id)}
+        assert await SchedulingService(db_session).get_training_seat_only_user_ids(
+            org_id, uuid.UUID(training.id)
+        ) == [str(bob.id)]
 
     async def test_it_keeps_them_for_an_outreach_sheet(self, db_session, dept):
         org_id, chief, alice, _ = dept

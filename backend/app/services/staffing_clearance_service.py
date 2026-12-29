@@ -176,7 +176,9 @@ class StaffingClearanceService:
         ``training_seats`` asks about a training seat, which a member still in
         training may take, rather than a crew seat. Leave is not read here:
         the callers handle it themselves. ``user_ids`` limits the answer to
-        those members, and ``lock`` is as in ``on_day``.
+        those members, and ``lock`` is as in ``on_day``. Without ``user_ids``
+        only current members are named: whoever fills shifts reads that list,
+        and may not be someone who may see a former member's clearance.
         """
         query = (
             select(StaffingHold)
@@ -189,6 +191,10 @@ class StaffingClearanceService:
         )
         if user_ids is not None:
             query = query.where(StaffingHold.user_id.in_(sorted(user_ids)))
+        else:
+            query = query.where(
+                User.status.in_(CURRENT_MEMBER_STATUSES), User.deleted_at.is_(None)
+            )
         if lock:
             query = query.with_for_update(read=True)
         holds: Dict[str, List[StaffingHold]] = {}
