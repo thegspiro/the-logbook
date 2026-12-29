@@ -44,7 +44,8 @@ def drawn(monkeypatch):
 )
 def test_no_line_is_wider_than_its_label(drawn, label_format, label_width_in):
     render_labels([LONG], label_format)
-    assert len(drawn) == 4
+    # Two name lines, the code's value, the identifiers and the extra line.
+    assert len(drawn) == 5
     for text, width in drawn:
         assert width <= label_width_in * 72, text
 
@@ -52,7 +53,7 @@ def test_no_line_is_wider_than_its_label(drawn, label_format, label_width_in):
 def test_a_name_that_fits_is_not_cut(drawn):
     name = "Fill-in little illicit filter kit, 1 1/2 in"
     render_labels([LabelSpec(name=name, barcode_value="INV-1")], "letter")
-    assert drawn[0][0] == name
+    assert " ".join(line[0] for line in drawn[:-1]) == name
 
 
 def test_a_place_with_no_known_name_is_left_off_rather_than_printed_as_an_id():

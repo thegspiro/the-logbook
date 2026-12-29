@@ -200,6 +200,9 @@ test('capture 03-admin-20-microsoft-365', async ({ page }) => {
 
     await shot('granted', async () => {
       sim.sendAsGranted = true;
+      // The refusal stays until it is closed, and would sit beside the success.
+      const refusal = page.getByRole('button', { name: 'Close this notice' });
+      if (await refusal.isVisible()) await tap(page, refusal);
       await centre(page, testButton);
       await tap(page, testButton);
       await expect.poll(() => sim.tests.length).toBe(2);

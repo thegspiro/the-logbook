@@ -32,3 +32,20 @@ export function labelNameStyle(fontSize: string): React.CSSProperties {
     flexShrink: 0,
   };
 }
+
+/** A line under the code (asset tag, serial, location): one line, cut with an
+ *  ellipsis, in solid black because a thermal head prints grey as speckle. */
+export function labelDetailStyle(fontSize: string): React.CSSProperties {
+  return {
+    fontSize,
+    color: '#000',
+    textAlign: 'center',
+    lineHeight: 1.1,
+    marginTop: '1px',
+    maxWidth: '100%',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    flexShrink: 0,
+  };
+}

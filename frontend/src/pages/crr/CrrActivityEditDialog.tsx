@@ -16,6 +16,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import GeoNamesCredit from '../../components/GeoNamesCredit';
 import { Modal } from '../../components/Modal';
 import { crrService } from '../../services/crrServices';
 import type { CrrActivity, CrrFormOptions, CrrRepeatVisits } from '../../types/crr';
@@ -303,6 +304,7 @@ const CrrActivityEditDialog: React.FC<CrrActivityEditDialogProps> = ({
                 inputMode="numeric"
                 autoComplete="off"
                 maxLength={10}
+                aria-describedby={options.zip_lookup_enabled ? 'crr-edit-zip-credit' : undefined}
                 value={values.zipCode}
                 onChange={(e) => set('zipCode', e.target.value)}
                 onBlur={() => {
@@ -336,6 +338,11 @@ const CrrActivityEditDialog: React.FC<CrrActivityEditDialogProps> = ({
               />
             </div>
           </div>
+          {options.zip_lookup_enabled && (
+            <p id="crr-edit-zip-credit" className="text-theme-text-muted mt-1 text-xs">
+              City and state fill in from the ZIP code, using <GeoNamesCredit /> ZIP code data.
+            </p>
+          )}
         </fieldset>
 
         {!canEditDetails ? (

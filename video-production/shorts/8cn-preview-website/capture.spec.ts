@@ -6,13 +6,14 @@ import { expect, test, type Locator, type Page, type Route } from '@playwright/t
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, SCREEN, VIDEO_ROOT, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { mockWebsiteDrafts, type Drawn } from '../../lib/websiteDraft';
 
 /**
  * Short 8CN — "Preview Your Website Before It Goes Live", on a phone, in
  * Administration › Public Website.
  *
  * The website is not published. A new tagline is typed, and the hint beside
- * Preview website changes to say the preview shows the settings as last
+ * Preview website changes to say Preview website opens the settings as last
  * saved; Save changes is pressed ("Saved. The website is not published.").
  * Preview website is tapped: the app makes one ordinary request (GET
  * /public-site/settings) and then points the tab at
@@ -160,6 +161,9 @@ async function mock(page: Page, backend: Backend) {
   );
   await page.route('**/api/v1/hours-board/status', (route) => json(route, { enabled: false }));
   await page.route('**/api/v1/public-site/photos', (route) => json(route, { photos: {} }));
+  await mockWebsiteDrafts(page, (which, form) =>
+    backend.ask<Drawn>('draft', which, form, { ...state.settings, record: RECORD })
+  );
   await page.route('**/api/v1/public-site/settings', (route) => {
     const req = route.request();
     if (req.method() === 'GET') {
@@ -256,7 +260,7 @@ test('capture 8cn-preview-website', async ({ page }) => {
     const preview = main.getByRole('button', { name: /^Preview website/ });
     const tagline = main.locator('#public-site-tagline');
     const save = main.getByRole('button', { name: 'Save changes' });
-    const unsaved = main.getByText('Not saved yet: Home. The preview shows what was last saved.');
+    const unsaved = main.getByText('Not saved yet: Home. “Preview website” opens what was last saved.');
     await preview.waitFor();
     await settle(page);
     await expect(publish).toHaveAttribute('aria-checked', 'false');
