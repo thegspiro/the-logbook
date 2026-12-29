@@ -24,7 +24,7 @@ from app.models.audit import AuditLog
 from app.models.notification import NotificationLog
 from app.models.staffing_hold import HoldState, StaffingHold
 from app.models.training import AssignmentStatus, Shift, ShiftAssignment, ShiftStatus
-from app.models.user import MemberLeaveOfAbsence, Position, User
+from app.models.user import MemberLeaveOfAbsence, Position, User, UserStatus
 from app.services.email_policy import EMAIL_POLICIES, EmailKind
 from app.services.email_service import EmailService
 from app.services.scheduling_service import SchedulingService
@@ -307,6 +307,22 @@ class TestWhoMayReadIt:
             {"target_user_id": bench.ids["alice"], "record_count": 1}
         ]
 
+    @pytest.mark.parametrize("status", [UserStatus.RETIRED, UserStatus.ARCHIVED])
+    async def test_a_former_members_is_for_those_who_manage_the_membership(
+        self, bench, status
+    ):
+        """As their profile is: anyone else gets the answer for no such
+        member, which does not confirm they were ever here."""
+        bench.users["alice"].status = status
+        await bench.db.flush()
+        nobody = await bench.as_("bob").client.get(f"/users/{uuid.uuid4()}/clearance")
+        for name in ("bob", "chief"):
+            answer = await bench.as_(name).client.get(bench.url())
+            assert (answer.status_code, answer.json()) == (404, nobody.json())
+        for name in ("secretary", "alice"):
+            answer = await bench.as_(name).client.get(bench.url())
+            assert answer.status_code == 200
+
 
 class TestTheMemberIsTold:
     async def test_the_email_says_who_why_and_which_shifts(self, bench):
@@ -502,6 +518,35 @@ class TestTheirShifts:
             assert later.strftime("%B %d, %Y") in mail["html"]
         else:
             assert shift.shift_officer_id == bench.ids["alice"]
+            assert answer.json()["shifts_released"] == 0
+
+    @pytest.mark.parametrize("meanwhile", ["moved", "started"])
+    async def test_a_seats_shift_is_judged_as_it_is_once_locked(
+        self, bench, monkeypatch, meanwhile
+    ):
+        shift, seat = await bench.shift()
+        shift_id, start = shift.id, shift.start_time
+        later = shift.shift_date + timedelta(days=2)
+        change = {
+            "moved": {"shift_date": later},
+            "started": {"start_time": start - timedelta(hours=73)},
+        }[meanwhile]
+        read_shift = SchedulingService.get_shift_by_id
+
+        async def changed_meanwhile(self, *args, **kwargs):
+            await bench.db.execute(
+                update(Shift).where(Shift.id == shift_id).values(**change)
+            )
+            return await read_shift(self, *args, **kwargs)
+
+        monkeypatch.setattr(SchedulingService, "get_shift_by_id", changed_meanwhile)
+        answer = await bench.place()
+        [mail] = _to_member(bench)
+        if meanwhile == "moved":
+            assert seat not in await bench.seats()
+            assert later.strftime("%B %d, %Y") in mail["html"]
+        else:
+            assert seat in await bench.seats()
             assert answer.json()["shifts_released"] == 0
 
     async def test_a_recruit_keeps_the_seats_they_train_in(self, bench):

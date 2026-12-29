@@ -171,21 +171,31 @@ async def release_future_shift_commitments(
     # Read before the first release, whose commit expires the shifts.
     seated = [str(shift.id) for _, _, shift in rows]
     seats = [
-        (assignment_id, str(shift.id), bool(shift.is_outreach), shift.shift_date)
+        (assignment_id, str(shift.id))
         for assignment_id, position, shift in rows
         if not (
             keep_training_seats
             and SchedulingService.training_seat_on_shift(shift, position) is not None
         )
     ]
-    for assignment_id, shift_id, is_outreach, shift_date in seats:
-        if still_forbidden is not None:
-            # The shift first, then the member the check locks: the order
-            # seating a member takes the two in, so they cannot deadlock.
-            await scheduling.get_shift_by_id(shift_id, organization_id, for_update=True)
-            if not await still_forbidden(is_outreach):
-                await db.commit()
-                continue
+    for assignment_id, shift_id in seats:
+        # The shift first, then the member the check locks: the order seating a
+        # member takes the two in, so they cannot deadlock. One that started
+        # while this waited for the lock keeps its crew.
+        shift = await scheduling.get_shift_by_id(
+            shift_id, organization_id, for_update=True
+        )
+        if (
+            shift is None
+            or as_utc(shift.start_time) <= as_utc(cutoff)
+            or (
+                still_forbidden is not None
+                and not await still_forbidden(bool(shift.is_outreach))
+            )
+        ):
+            await db.commit()
+            continue
+        shift_date = shift.shift_date
         ok, error = await scheduling.delete_assignment(
             UUID(str(assignment_id)), organization_id
         )
@@ -216,7 +226,7 @@ async def release_future_shift_commitments(
             .order_by(Shift.shift_date, Shift.start_time)
         )
     ).all()
-    released_seats = {shift_id for _, shift_id, _, _ in seats}
+    released_seats = {shift_id for _, shift_id in seats}
     still_seated = set(seated) - released_seats
     for (shift_id,) in named:
         shift = await scheduling.get_shift_by_id(

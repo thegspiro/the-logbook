@@ -22,7 +22,7 @@ from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.permissions import MEMBERS_CONFIRM_CLEARANCE
 from app.core.utils import safe_error_detail
-from app.models.user import User
+from app.models.user import CURRENT_MEMBER_STATUSES, User
 from app.schemas.staffing_clearance import (
     ClearanceChangeResponse,
     ClearanceHoldCreate,
@@ -67,6 +67,10 @@ class _Viewer:
         )
 
 
+def _no_such_member() -> HTTPException:
+    return HTTPException(status_code=404, detail="Member not found")
+
+
 async def _member(db: AsyncSession, organization_id: str, user_id: UUID) -> User:
     member = await db.scalar(
         select(User).where(
@@ -76,7 +80,7 @@ async def _member(db: AsyncSession, organization_id: str, user_id: UUID) -> User
         )
     )
     if member is None:
-        raise HTTPException(status_code=404, detail="Member not found")
+        raise _no_such_member()
     return member
 
 
@@ -161,7 +165,9 @@ async def get_member_clearance(
 
     A member reads their own. Reading another member's requires `users.view`,
     `members.view`, `members.manage` or `members.confirm_clearance`; only the
-    last two also receive the reasons, the notes and the history.
+    last two also receive the reasons, the notes and the history. A former
+    member's (dropped, retired, archived) requires `members.manage`; anyone
+    else gets a 404.
 
     **Authentication required**
     """
@@ -174,6 +180,14 @@ async def get_member_clearance(
             status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions"
         )
     member = await _member(db, str(current_user.organization_id), user_id)
+    # As a former member's profile is (owner decision, 2026-12-20): only those
+    # who manage the membership and the member themselves learn they were here.
+    if (
+        not is_self
+        and member.status not in CURRENT_MEMBER_STATUSES
+        and not user_has_permission(current_user, "members.manage")
+    ):
+        raise _no_such_member()
     response = await _response(db, member, _Viewer.of(current_user))
     records = len(response.holds) + (response.leave_start is not None)
     if records and not is_self:

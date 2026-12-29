@@ -6,7 +6,7 @@ scheduled for shifts. A suspended member who may sign in holds only
 ``SUSPENDED_MEMBER_PERMISSIONS``, never their positions' or rank's grants.
 """
 
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
@@ -852,7 +852,16 @@ class TestReleasingOneMemberUnderAChangingPolicy:
         db.execute.side_effect = [claims, seats, _NO_OFFICER_POSTS]
         end_claim = AsyncMock()
         delete = AsyncMock(return_value=(True, None))
-        lock_shift = AsyncMock()
+        ahead = datetime.now(timezone.utc) + timedelta(days=1)
+
+        async def locked(shift_id, *_, **__):
+            return SimpleNamespace(
+                start_time=ahead,
+                shift_date=ahead.date(),
+                is_outreach=shift_id == f"s-{outreach}",
+            )
+
+        lock_shift = AsyncMock(side_effect=locked)
         monkeypatch.setattr(service.StandingShiftService, "end_claim", end_claim)
         monkeypatch.setattr(service.SchedulingService, "get_shift_by_id", lock_shift)
         monkeypatch.setattr(service.SchedulingService, "delete_assignment", delete)
