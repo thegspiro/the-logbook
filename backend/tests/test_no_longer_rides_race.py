@@ -277,6 +277,81 @@ async def test_a_member_who_stopped_riding_meanwhile_is_not_named_officer(
     assert "cannot be named shift officer" in error
 
 
+async def _name_seatless_officer(session, org_id, member_id, shift_id, **changes):
+    """Name them on a shift with no officer seat, which gives them no seat."""
+    return await SchedulingService(session).update_shift(
+        shift_id,
+        org_id,
+        {
+            "positions": [{"position": "firefighter", "required": True}],
+            "shift_officer_id": member_id,
+            **changes,
+        },
+    )
+
+
+async def test_an_ended_shift_cannot_reopen_under_an_officer_with_no_seat(
+    ended_shift,
+):
+    editor, other, (org_id, member_id, shift_id) = ended_shift
+    _, error = await _name_seatless_officer(editor, org_id, member_id, shift_id)
+    assert error is None
+    assert (
+        await other.scalar(
+            select(ShiftAssignment.id).where(ShiftAssignment.shift_id == shift_id)
+        )
+        is None
+    )
+    before = await _stored_end(other, shift_id)
+    later = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(hours=2)
+
+    shift, error = await SchedulingService(editor).update_shift(
+        shift_id, org_id, {"end_time": later}
+    )
+    assert shift is None
+    assert error == (
+        "This shift is over, and these members on it no longer ride: Pat Doe. "
+        "Remove them first, including as shift officer, then change the time."
+    )
+    assert await _stored_end(other, shift_id) == before
+
+    # Clearing the officer in the same edit lets it through.
+    shift, error = await SchedulingService(editor).update_shift(
+        shift_id, org_id, {"end_time": later, "shift_officer_id": None}
+    )
+    assert error is None
+    assert shift.shift_officer_id is None
+
+
+async def test_a_shift_still_on_cannot_name_a_non_rider_with_no_seat(ended_shift):
+    editor, _, (org_id, member_id, shift_id) = ended_shift
+    shift = await editor.get(Shift, shift_id)
+    shift.end_time = datetime.now(timezone.utc) + timedelta(hours=2)
+    await editor.commit()
+
+    shift, error = await _name_seatless_officer(editor, org_id, member_id, shift_id)
+    assert shift is None
+    assert error == "The member cannot be named shift officer: they no longer ride."
+
+
+async def test_a_new_shift_cannot_name_a_non_rider_with_no_seat(ended_shift):
+    editor, _, (org_id, member_id, _) = ended_shift
+    now = datetime.now(timezone.utc)
+    shift, error = await SchedulingService(editor).create_shift(
+        org_id,
+        {
+            "shift_date": now.date(),
+            "start_time": now + timedelta(hours=1),
+            "end_time": now + timedelta(hours=9),
+            "positions": [{"position": "firefighter", "required": True}],
+            "shift_officer_id": member_id,
+        },
+        member_id,
+    )
+    assert shift is None
+    assert error == "The member cannot be named shift officer: they no longer ride."
+
+
 async def test_two_shifts_naming_the_same_officer_both_save(ended_shift):
     """Each shift's own row already holds a shared lock on its officer, so
     asking for the exclusive one would leave the two waiting on each other."""

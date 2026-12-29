@@ -457,7 +457,9 @@ period cannot be evaluated for it.
 The figures are taken when the evaluation is drafted. The evaluator or a
 manager can update them with **Update figures** until the evaluator locks
 their part. _(2026-11-24)_ It saves the evaluator's unsaved answers first;
-before then it discarded them and saved nothing.
+before then it discarded them and saved nothing. _(2026-12-28)_ An amended
+evaluation keeps the figures it was first written on, so **Update figures** is
+not offered on one.
 
 ---
 

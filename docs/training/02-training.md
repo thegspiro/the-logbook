@@ -1649,7 +1649,10 @@ Training officers build and publish written tests under **Training Administratio
 Evaluations → Knowledge Tests**. Members take published tests from **Training →
 Knowledge Tests**. See the [Online Knowledge Tests guide](./02-knowledge-tests.md)
 for all 19 question types, banks and draw quotas, linked requirements, and how
-to submit, review or retake a test.
+to submit, review or retake a test. _(2026-12-27)_ A member who leaves an open
+test is warned, and the third time submits it, unless you change
+[Leaving the test](./02-knowledge-tests.md#keep-members-in-the-test). Tests you
+already had were given the same limit of 3.
 
 ### Phases & Advancing
 
@@ -2964,7 +2967,7 @@ type is **Training**. **Edit** on the event page changes it later.
   and record**.
 
   _(2026-12-14)_ The approval page opens under the Administration header (trail
-  **⌂ › Administration**, the ADMINISTRATION label). Its title is the event's
+  **⌂ › Administration**). Its title is the event's
   name, and the line beneath it reads **Approve training credit · Open the
   event**, linking back to the event. **Course Cohorts** and **Manual Shift
   Report Entry** use the same header.

@@ -118,7 +118,9 @@ const member = {
   },
 };
 
+const openTab = (name: string) => userEvent.click(screen.getByRole('tab', { name }));
 const renderPage = async () => {
+  window.history.replaceState({}, '', '/');
   renderWithRouter(<MemberAdminEditPage />);
   await screen.findByDisplayValue('Dana');
 };
@@ -181,6 +183,7 @@ describe('MemberAdminEditPage › what the profile can also edit', () => {
 
   it('shows a hire date moved by the service history, beside an unsaved edit', async () => {
     await renderPage();
+    await openTab('Membership');
     await userEvent.type(screen.getByLabelText(/^Platoon/), 'B');
     mockGetUserWithRoles.mockResolvedValue({ ...member, hire_date: '2012-06-15' });
 
@@ -234,6 +237,7 @@ describe('MemberAdminEditPage › what the profile can also edit', () => {
   // page loaded.
   it('sends only the notification choice that changed', async () => {
     await renderPage();
+    await openTab('Contact');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Email notifications' }));
     await save();
 
@@ -244,7 +248,9 @@ describe('MemberAdminEditPage › what the profile can also edit', () => {
   it('still saves the notification choices when the compliance exemption is refused', async () => {
     mockSetExemption.mockRejectedValue({ response: { status: 400, data: { detail: 'Already exempt' } } });
     await renderPage();
+    await openTab('Membership');
     await userEvent.click(screen.getByRole('checkbox', { name: /exempt from compliance/i }));
+    await openTab('Contact');
     await userEvent.click(screen.getByRole('checkbox', { name: /email notifications/i }));
     await save();
 
@@ -255,6 +261,7 @@ describe('MemberAdminEditPage › what the profile can also edit', () => {
   it('reads voting eligibility again after the service history is saved', async () => {
     permissions = ['members.manage', 'elections.manage'];
     await renderPage();
+    await openTab('Membership');
     const before = screen.getByTestId('voting-key').dataset['key'];
     await userEvent.click(screen.getByRole('button', { name: 'Save service history' }));
     await waitFor(() => expect(screen.getByTestId('voting-key').dataset['key']).not.toBe(before));
@@ -263,6 +270,7 @@ describe('MemberAdminEditPage › what the profile can also edit', () => {
   it('reports failed notification choices beside a refused field, and claims nothing was saved', async () => {
     mockUpdateNotifications.mockRejectedValueOnce(new Error('Service unavailable'));
     await renderPage();
+    await openTab('Contact');
     await userEvent.clear(emailBox());
     await userEvent.click(screen.getByRole('checkbox', { name: 'Email notifications' }));
     await save();
@@ -287,6 +295,7 @@ describe('MemberAdminEditPage › what the profile can also edit', () => {
     mockGetUserConsents.mockResolvedValue([]);
     await renderPage();
 
+    await openTab('Contact');
     expect(await screen.findByText(/No text-message consent on record/)).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: /Urgent text messages/ })).toBeDisabled();
   });
@@ -299,6 +308,44 @@ describe('MemberAdminEditPage › what the profile can also edit', () => {
 
     expect(await screen.findByRole('button', { name: 'Change photo' })).toBeInTheDocument();
     expect(mockUploadPhoto).toHaveBeenCalledWith('u1', file);
+  });
+
+  it('names the tabs with unsaved changes, and saves them all together', async () => {
+    await renderPage();
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+    await userEvent.type(screen.getByLabelText(/^Middle Name/), 'Jo');
+    await openTab('Contact');
+    await userEvent.type(screen.getByLabelText(/^Phone/), '703-555-0199');
+
+    expect(screen.getByText('Not saved yet: Personal, Contact.')).toBeInTheDocument();
+    await save();
+    await waitFor(() =>
+      expect(mockUpdateUserProfile).toHaveBeenCalledWith('u1', { middle_name: 'Jo', phone: '703-555-0199' })
+    );
+  });
+
+  it('opens the tab the address names, and the first one for a tab this officer is not shown', async () => {
+    window.history.replaceState({}, '', '/?tab=account');
+    const { unmount } = renderWithRouter(<MemberAdminEditPage />);
+    expect(await screen.findByRole('tab', { name: 'Account' })).toHaveAttribute('aria-selected', 'true');
+    unmount();
+
+    window.history.replaceState({}, '', '/?tab=voting');
+    renderWithRouter(<MemberAdminEditPage />);
+    expect(await screen.findByRole('tab', { name: 'Personal' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('tab', { name: 'Voting' })).not.toBeInTheDocument();
+  });
+
+  it('shows the shared Save on a tab that saves on its own only for changes waiting elsewhere', async () => {
+    await renderPage();
+    await openTab('Staffing');
+    expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
+
+    await openTab('Personal');
+    await userEvent.type(screen.getByLabelText(/^Middle Name/), 'Jo');
+    await openTab('Staffing');
+    expect(screen.getByText('Not saved yet: Personal.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
   });
 
   it('offers the sections each permission allows', async () => {
