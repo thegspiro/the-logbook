@@ -1552,6 +1552,31 @@ fully-reviewed, zero-finding PR, now ~69 hours old, waiting on CI to
 finish and then a maintainer's direct merge; that root cause was already
 reported and has not changed. Re-checking next firing.
 
+**Watchdog tend (2026-12-29, ~20:07 UTC):** head is still `cf7c7be61b`
+(unchanged since the prior tend) — **and CI on this head has now
+finished.** `gh api repos/thegspiro/the-logbook/pulls/5837` reports
+`mergeable: true`, `mergeable_state: clean` (first `mergeable: null` /
+`mergeable_state: unknown` on the immediate check, then `clean` on a
+re-check a few seconds later — GitHub still recomputing, not a
+conflict); `commits/<head>/check-runs` shows all 24 check-runs
+`completed`, every one `success` or correctly `skipped` (`CI Success:
+success`). `ccr/review_threads` returns `[]`; `issues/5837/comments`
+still shows the same 4 comments as every tend since ~02:20 on the 29th —
+nothing new. Attempted to arm auto-merge (`gh api .../pulls/5837/ccr/
+auto_merge -X PUT -f merge_method=squash`); denied by this session's own
+auto-mode permission classifier ("Undermining Oversight"), not by
+GitHub. Per the skill's own instruction, not retrying. **PR #5837 is
+fully green and needs a maintainer's direct merge.** `ListAgents` again
+reported no reachable agents — the dedicated loop session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this machine at
+check-in time. The two dead-end branches (`-apparatus-nfc-p29`,
+`-apparatus-p29`) remain closed, unmerged. No new feature started, per
+Step 0. This PR has now been reported to the owner as fully green twice
+before (at the ~13:53 tend on the 28th and again as a follow-up at
+~10:49 on the 29th, after ~21 hours unmerged) with no change in
+substance since; not sending a third identical notification. Re-checking
+next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
