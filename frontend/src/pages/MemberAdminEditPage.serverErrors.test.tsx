@@ -142,7 +142,10 @@ describe('MemberAdminEditPage › refusals on their fields', () => {
       expect(screen.getByLabelText('Membership status')).toHaveAccessibleDescription(/tier that pays no dues/)
     );
     expect(screen.getByLabelText('Membership status')).toHaveValue('life');
-    expect(screen.getByRole('tab', { name: /^Membership/ })).toHaveAttribute('aria-selected', 'true');
+    // The tab opens through the router, which can land after the message shows.
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { name: /^Membership/ })).toHaveAttribute('aria-selected', 'true')
+    );
     await waitFor(() => expect(screen.getByLabelText('Membership status')).toHaveFocus());
     expect(screen.getByRole('alert')).toHaveTextContent('Membership status was not saved.');
     expect(screen.getByText('The rest of the member information was saved.')).toBeInTheDocument();
