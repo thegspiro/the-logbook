@@ -83,6 +83,7 @@ class TestSchemas:
             preferred_name="Terry",
             status=UserStatus.ACTIVE,
             compliance_exempt=False,
+            no_longer_rides=False,
         )
         payload = UserListResponse.model_validate(user)
         assert payload.full_name == "John Heather"

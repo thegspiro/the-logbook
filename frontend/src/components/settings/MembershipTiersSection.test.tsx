@@ -24,6 +24,7 @@ const tier = (overrides: Partial<MembershipTier> = {}): MembershipTier => ({
 });
 
 const onSetRejoinServiceCredit = vi.fn();
+const onUpdateBenefits = vi.fn();
 
 const renderSection = (tiers: MembershipTier[]) =>
   renderWithRouter(
@@ -38,7 +39,7 @@ const renderSection = (tiers: MembershipTier[]) =>
       onSetAutoAdvance={vi.fn()}
       onSetRejoinServiceCredit={onSetRejoinServiceCredit}
       onUpdateTier={vi.fn()}
-      onUpdateBenefits={vi.fn()}
+      onUpdateBenefits={onUpdateBenefits}
       onAddTier={vi.fn()}
       onRemoveTier={vi.fn()}
       onMoveTier={vi.fn()}
@@ -123,6 +124,42 @@ describe('selective training exemptions', () => {
     await openRights(user);
 
     expect(screen.queryByText(/still counted as met for this tier/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('limiting the training exemption to members who do not ride', () => {
+  const limit = () => screen.queryByRole('checkbox', { name: /only members who don't ride/i });
+
+  it('reports the choice for a tier that excuses training', async () => {
+    onUpdateBenefits.mockReset();
+    const user = userEvent.setup();
+    const exempt = tier({ benefits: { training_exempt: true } });
+    renderSection([exempt]);
+    await openRights(user);
+
+    expect(limit()).not.toBeChecked();
+    await user.click(limit() as HTMLElement);
+    expect(onUpdateBenefits).toHaveBeenCalledWith(exempt.id, { training_exempt_non_riding_only: true });
+  });
+
+  it('is offered for a partial exemption, which it also narrows', async () => {
+    const user = userEvent.setup();
+    renderSection([
+      tier({
+        benefits: { training_exempt_types: ['continuing_education'], training_exempt_non_riding_only: true },
+      }),
+    ]);
+    await openRights(user);
+
+    expect(limit()).toBeChecked();
+  });
+
+  it('is not offered for a tier with no exemption to limit', async () => {
+    const user = userEvent.setup();
+    renderSection([tier({ benefits: { training_exempt: false } })]);
+    await openRights(user);
+
+    expect(limit()).not.toBeInTheDocument();
   });
 });
 

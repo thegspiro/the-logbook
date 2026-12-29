@@ -364,6 +364,29 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                         </span>
                       </label>
 
+                      {/* Also narrows `training_exempt_types`, so it is offered
+                        while either exemption is in effect. */}
+                      {(tier.benefits.training_exempt === true ||
+                        (tier.benefits.training_exempt_types?.length ?? 0) > 0) && (
+                        <label className="ml-6 flex items-start gap-2">
+                          <input
+                            type="checkbox"
+                            className="form-checkbox mt-0.5"
+                            checked={tier.benefits.training_exempt_non_riding_only === true}
+                            onChange={(e) =>
+                              onUpdateBenefits(tier.id, { training_exempt_non_riding_only: e.target.checked })
+                            }
+                          />
+                          <span className="text-theme-text-secondary text-sm">
+                            Only members who don&apos;t ride
+                            <span className="text-theme-text-muted block text-xs">
+                              Administrative and social members, and anyone marked No longer rides. Members at this tier
+                              who still ride are graded.
+                            </span>
+                          </span>
+                        </label>
+                      )}
+
                       {/* `training_exempt_types` is a separate, narrower list that
                         `TrainingService.get_training_report` honours on its own:
                         a tier with `training_exempt: false` and a non-empty list

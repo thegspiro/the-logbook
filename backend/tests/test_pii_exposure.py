@@ -64,6 +64,7 @@ def _member(profile_visibility: dict | None = None) -> User:
         # Columns whose defaults only materialize on flush; this model is
         # never persisted because the redaction under test is pure.
         compliance_exempt=False,
+        no_longer_rides=False,
         email_verified=True,
         mfa_enabled=True,
         last_login_at=datetime(2026, 8, 1, 6, 30, tzinfo=timezone.utc),

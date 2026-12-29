@@ -614,6 +614,13 @@ describe('MemberProfilePage membership and privacy', () => {
     expect(screen.queryByText('Status')).not.toBeInTheDocument();
   });
 
+  it('says so when an operational member no longer rides', async () => {
+    getUserWithRoles.mockResolvedValue({ ...redactedColleague, member_class: 'operational', no_longer_rides: true });
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByText('No longer rides')).toBeInTheDocument();
+  });
+
   it('hides a redacted address and an empty Quick Stats from a colleague, in a two-column layout', async () => {
     renderWithRouter(<MemberProfilePage />);
 

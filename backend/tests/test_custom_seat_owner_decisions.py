@@ -23,14 +23,14 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy import select, text
+from sqlalchemy import event, select, text
 from sqlalchemy.orm import selectinload
 
 from app.api.v1.endpoints import scheduling as scheduling_endpoint
 from app.core.error_codes import ErrorCode
 from app.models.operational_rank import OperationalRank
 from app.models.qualification import MemberQualification
-from app.models.training import ShiftAssignment
+from app.models.training import Shift, ShiftAssignment
 from app.schemas.scheduling import (
     ShiftAssignmentCreate,
     ShiftAssignmentUpdate,
@@ -271,8 +271,10 @@ async def department(db_session, _department_today):
     return org_id, members
 
 
-async def _shift(svc, org_id, creator_id, seats=(GRANTED, UNGRANTED, MAPPED)):
-    day = date.today() + timedelta(days=3)
+async def _shift(
+    svc, org_id, creator_id, seats=(GRANTED, UNGRANTED, MAPPED), *, days_ahead=3
+):
+    day = date.today() + timedelta(days=days_ahead)
     shift, err = await svc.create_shift(
         uuid.UUID(org_id),
         {
@@ -396,6 +398,98 @@ class TestOfficerOverride:
         assert event["event_data"]["reason"] == "Only rope tech on tonight"
         assert event["event_data"]["position"] == UNGRANTED
         assert event["event_data"]["member_id"] == m["firefighter"]
+
+    @pytest.mark.usefixtures("_as_manager")
+    async def test_no_override_seats_a_member_who_no_longer_rides(
+        self, db_session, department, audit, monkeypatch
+    ):
+        org_id, m = department
+        await db_session.execute(
+            text("UPDATE users SET no_longer_rides = 1 WHERE id = :id"),
+            {"id": m["firefighter"]},
+        )
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, org_id, m["manager"])
+
+        with pytest.raises(HTTPException) as exc:
+            await _officer_assigns(
+                db_session,
+                monkeypatch,
+                org_id,
+                shift.id,
+                ShiftAssignmentCreate(
+                    user_id=uuid.UUID(m["firefighter"]),
+                    position=UNGRANTED,
+                    override_seat_eligibility=True,
+                    override_reason="Only rope tech on tonight",
+                ),
+                m["manager"],
+            )
+        assert "no longer rides" in str(exc.value.detail)
+        assert await _assignment(db_session, shift.id, m["firefighter"]) is None
+        audit.assert_not_awaited()
+
+    @pytest.mark.usefixtures("_as_manager")
+    async def test_a_past_roster_takes_a_member_who_no_longer_rides(
+        self, db_session, department, audit, monkeypatch
+    ):
+        """They may have ridden that shift; the box says only who rides now."""
+        org_id, m = department
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, org_id, m["manager"], days_ahead=-3)
+        await db_session.execute(
+            text("UPDATE users SET no_longer_rides = 1 WHERE id = :id"),
+            {"id": m["rescue"]},
+        )
+
+        response = await _officer_assigns(
+            db_session,
+            monkeypatch,
+            org_id,
+            shift.id,
+            ShiftAssignmentCreate(user_id=uuid.UUID(m["rescue"]), position=GRANTED),
+            m["manager"],
+        )
+
+        assert response["position"] == GRANTED
+        row = await _assignment(db_session, shift.id, m["rescue"])
+        assert row.position == GRANTED
+
+    async def test_the_box_is_read_from_the_locked_member(self, db_session, department):
+        """Two connections are needed to race it, so assert the mechanism: a
+        member already loaded is read again, and by a locking read."""
+        org_id, m = department
+        svc = SchedulingService(db_session)
+        created = await _shift(svc, org_id, m["manager"])
+        shift = await db_session.get(Shift, created.id)
+        loaded = await _user(db_session, m["firefighter"])
+        assert loaded.no_longer_rides is False
+        await db_session.execute(
+            text("UPDATE users SET no_longer_rides = 1 WHERE id = :id"),
+            {"id": m["firefighter"]},
+        )
+        statements: list[str] = []
+
+        def record(_conn, _cursor, statement, *_):
+            statements.append(" ".join(statement.split()))
+
+        engine = db_session.bind.sync_engine
+        event.listen(engine, "before_cursor_execute", record)
+        try:
+            refusal = await svc._validate_assignment_candidate(
+                organization_id=org_id,
+                shift=shift,
+                user_id=m["firefighter"],
+                position=GRANTED,
+            )
+        finally:
+            event.remove(engine, "before_cursor_execute", record)
+
+        assert refusal == SchedulingService.NO_LONGER_RIDES
+        [read] = [
+            s for s in statements if "FROM users" in s and "users.no_longer_rides" in s
+        ]
+        assert read.endswith("FOR UPDATE")
 
     @pytest.mark.usefixtures("_as_manager")
     async def test_a_granted_seat_is_never_overridable(
