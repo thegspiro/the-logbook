@@ -7,6 +7,10 @@ under six tabs. `01-36-membership-number-field`, `01-58-member-class-status` and
 `08-200-admin-page-header` show the same fields and header in a wider, three
 column layout. The manifest already opens the right tab for each.
 
+**Replace** `14-32-voting-eligibility-card` too _(2026-12-29)_: each kind of
+meeting has its own box with a label and the reason, and the override form is a
+panel of its own.
+
 ## Queued by the December 27 – 28 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-27--28-2026).

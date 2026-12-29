@@ -932,11 +932,19 @@ Administrative and Social.
 
 #### Correcting one member's waiting period
 
-Open the member's profile. Roles that can manage elections see a **Voting
-eligibility** card. It shows the **Member type**, when they **Became this
-type**, and whether the wait holds them back, for each kind of meeting.
+Open the member's profile, or the **Voting** tab when you edit the member.
+Roles that can manage elections see a **Voting eligibility** card. It shows the
+member type and the date it started. Below that, each kind of meeting has its
+own box with a label and the reason:
 
-![The Voting eligibility card on a member's profile: Member type, Became this type and the outcome for each kind of meeting, then Override for this member with Count the wait from, Waive the waiting period, Reason and Save override](./images/14-32-voting-eligibility-card.png)
+- **Cannot vote:** the voter rules give this member type no vote there.
+- **Waiting:** the member may vote from the date shown.
+- **Wait over**, **Wait waived** or **No wait:** no waiting period holds them
+  back. Meeting attendance is still judged at each election.
+
+Select **Election Settings** on the card to see the rules themselves.
+
+![The Voting eligibility card on a member's profile: the member type and when it started, a box for each kind of meeting with its label and the reason, then Override for this member with Count the wait from, Waive the waiting period, Reason and Save override](./images/14-32-voting-eligibility-card.png)
 
 1. Set **Count the wait from** to the date they really became that type. Or
    tick **Waive the waiting period**.

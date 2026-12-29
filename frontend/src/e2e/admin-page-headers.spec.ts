@@ -63,6 +63,7 @@ const PAGES: [string, string][] = [
   ['/members/scan', 'Scan Member ID'],
   ['/members/admin/waivers', 'Waivers'],
   ['/members/admin/reporting-lines', 'Reporting Lines'],
+  ['/members/admin/advancements', 'Tier Confirmations'],
   ['/medical-screening', 'Medical Screening'],
   ['/medical-screening/first-annuals', 'First Annual Approvals'],
   ['/events/admin', 'Events Administration'],

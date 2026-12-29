@@ -587,6 +587,9 @@ class TestColumnConstraints:
             # inventory_stock_movements: the row is the movement, stamped when
             # the count changed and never updated.
             "moved_at",
+            # membership_tier_deferrals: the row is the officer's "Not now",
+            # server-stamped each time it is said.
+            "deferred_at",
         }
         missing_timestamp = []
         for table_name, table in _tables.items():
