@@ -25,7 +25,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.staffing_hold import HoldReason, HoldState, StaffingHold
-from app.models.user import MemberLeaveOfAbsence, User
+from app.models.user import CURRENT_MEMBER_STATUSES, MemberLeaveOfAbsence, User
 from app.utils.membership import effective_member_class, is_operational
 from app.utils.org_timezone import local_date, resolve_scheduling_timezone, today_in
 
@@ -334,11 +334,13 @@ class StaffingClearanceService:
         officer: User,
         *,
         cause: str = "",
+        may_manage: bool = False,
     ) -> StaffingHold:
         """Mark the member not cleared, in effect from now. Does not commit.
 
         Raises ``ValueError`` when the officer is the member, the member has
         no clearance to lose, or the same reason already holds them.
+        ``may_manage`` as in ``_member_to_change``.
         """
         if str(officer.id) == str(user_id):
             raise ValueError(
@@ -347,7 +349,7 @@ class StaffingClearanceService:
             )
         if not note.strip():
             raise ValueError("Say why, so the member can be told.")
-        member = await self._locked_member(organization_id, user_id)
+        member = await self._member_to_change(organization_id, user_id, may_manage)
         if not self._applies(member):
             raise ValueError(
                 "Only operational members staff apparatus, so this member has "
@@ -384,6 +386,8 @@ class StaffingClearanceService:
         hold_id: str,
         note: Optional[str],
         officer: User,
+        *,
+        may_manage: bool = False,
     ) -> StaffingHold:
         """End one reason. Does not commit.
 
@@ -395,7 +399,7 @@ class StaffingClearanceService:
                 "You cannot change your own clearance. Ask another officer who "
                 "can confirm clearance."
             )
-        await self._locked_member(organization_id, user_id)
+        await self._member_to_change(organization_id, user_id, may_manage)
         hold = await self.db.scalar(
             select(StaffingHold)
             .where(
@@ -438,6 +442,21 @@ class StaffingClearanceService:
                 getattr(user, "membership_type", None),
             )
         )
+
+    async def _member_to_change(
+        self, organization_id: str, user_id: str, may_manage: bool
+    ) -> User:
+        """The member, locked, or nobody if they have left the department.
+
+        Whoever may not manage the membership is not told a former member was
+        here, and the answer to a change carries the member's history. Asked
+        once the row is held, because a retirement may be what the lock
+        waited for. ``may_manage`` says the officer holds `members.manage`.
+        """
+        member = await self._locked_member(organization_id, user_id)
+        if member.status not in CURRENT_MEMBER_STATUSES and not may_manage:
+            raise LookupError("Member not found")
+        return member
 
     async def _locked_member(self, organization_id: str, user_id: str) -> User:
         member = await self.db.scalar(

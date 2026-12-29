@@ -28,6 +28,7 @@ from app.models.user import MemberLeaveOfAbsence, Position, User, UserStatus
 from app.services.email_policy import EMAIL_POLICIES, EmailKind
 from app.services.email_service import EmailService
 from app.services.scheduling_service import SchedulingService
+from app.services.staffing_clearance_service import StaffingClearanceService
 
 pytestmark = pytest.mark.integration
 
@@ -345,7 +346,11 @@ class TestWhoMayReadIt:
         )
         assert list(states) == [HoldState.IN_EFFECT]
 
-        bench.users["chief"].positions[0].permissions = [
+        # The refusals rolled back, which expired the rows.
+        chief = bench.users["chief"]
+        await bench.db.refresh(chief)
+        await bench.db.refresh(chief, ["positions"])
+        chief.positions[0].permissions = [
             "members.confirm_clearance",
             "members.manage",
         ]
@@ -354,6 +359,40 @@ class TestWhoMayReadIt:
             f"{bench.url()}/holds/{held}/end", json={"note": None}
         )
         assert ended.status_code == 200
+
+    @pytest.mark.parametrize("change", ["place", "end"])
+    async def test_a_member_who_leaves_while_the_change_waits_is_refused_too(
+        self, bench, monkeypatch, change
+    ):
+        """The change waits for the member's row, so who they are is asked
+        again once it is held: the retirement may be what it waited for."""
+        held = (await bench.place()).json()["clearance"]["holds"][0]["id"]
+        lock = StaffingClearanceService._locked_member
+
+        async def retired_meanwhile(service, organization_id, user_id):
+            await service.db.execute(
+                update(User)
+                .where(User.id == user_id)
+                .values(status=UserStatus.RETIRED)
+                .execution_options(synchronize_session=False)
+            )
+            return await lock(service, organization_id, user_id)
+
+        monkeypatch.setattr(
+            StaffingClearanceService, "_locked_member", retired_meanwhile
+        )
+        bench.sent.clear()
+        if change == "place":
+            answer = await bench.place(reason="officer_decision")
+        else:
+            answer = await bench.client.post(
+                f"{bench.url()}/holds/{held}/end", json={"note": None}
+            )
+        assert (answer.status_code, answer.json()) == (
+            404,
+            {"detail": "Member not found"},
+        )
+        assert bench.sent == []
 
 
 class TestTheMemberIsTold:
