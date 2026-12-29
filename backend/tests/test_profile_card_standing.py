@@ -442,6 +442,35 @@ class TestCertificatesColourOnlyThroughTheirRequirement:
             today + timedelta(days=days) for days in listed
         ]
 
+    async def test_expiring_order_says_nothing_about_a_certificate_name(
+        self, db_session
+    ):
+        # Names run opposite to ids. A name can be a private meeting's, so an
+        # order that followed it would tell the reader where it sorts.
+        org, today = await _org(db_session)
+        member = await _member(db_session, org, "Lima")
+        first, second = sorted([_uid(), _uid()])
+        for record_id, name in ((first, "Zulu"), (second, "Alpha")):
+            db_session.add(
+                TrainingRecord(
+                    id=record_id,
+                    organization_id=org.id,
+                    user_id=member.id,
+                    course_name=name,
+                    training_type=TrainingType.CERTIFICATION,
+                    status=TrainingStatus.COMPLETED,
+                    completion_date=today - timedelta(days=700),
+                    expiration_date=today + timedelta(days=30),
+                    certification_number=f"{name}-1",
+                    hours_completed=0,
+                )
+            )
+        await db_session.flush()
+
+        card = await _card(db_session, await _load(db_session, member.id))
+
+        assert [str(i) for i in card.expiring_certificate_ids] == [first, second]
+
     async def test_superseded_expired_certificate_does_not_colour_the_card(
         self, db_session
     ):
