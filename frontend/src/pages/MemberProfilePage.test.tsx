@@ -2195,8 +2195,16 @@ describe('MemberProfilePage tabs and overview', () => {
     // Three shirts and one camera.
     expect(equipment).toHaveTextContent('4');
     expect(equipment).toHaveTextContent('1 overdue');
+    const scrolledTo: string[] = [];
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+      // Scrolled only once the section is drawn, or WebKit drops the scroll.
+      expect(screen.getByText('Assigned Inventory')).toBeVisible();
+      scrolledTo.push(this.id);
+    });
     await userEvent.click(equipment);
+    scroll.mockRestore();
 
+    expect(scrolledTo).toEqual(['member-profile-tab-equipment']);
     expect(screen.getByRole('heading', { name: 'Assigned Inventory' })).toBeVisible();
     expect(screen.getByRole('tab', { name: 'Equipment' })).toHaveFocus();
     expect(window.location.search).toBe('?tab=equipment');

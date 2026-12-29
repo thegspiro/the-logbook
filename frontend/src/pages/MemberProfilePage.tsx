@@ -233,6 +233,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
   const [ownEligibility, setOwnEligibility] = useState<MyElectionEligibility | null>(null);
   const [votingWait, setVotingWait] = useState<MemberVotingEligibility | null>(null);
 
+  const tabToFocus = useRef<MemberProfileTab | null>(null);
   const contactRef = useRef<HTMLDivElement>(null);
   const emergencyContactsRef = useRef<HTMLDivElement>(null);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -778,6 +779,16 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
   // A tab this viewer does not have, or one whose module is still loading,
   // reads as the overview.
   const activeTab = tabs.find((tab) => tab.id === requestedTab)?.id ?? 'overview';
+  // Runs once the new tab is drawn. Focusing before that starts a smooth scroll
+  // which WebKit drops when the page then gets shorter, leaving the tabs above
+  // the screen.
+  React.useLayoutEffect(() => {
+    if (tabToFocus.current !== activeTab) return;
+    tabToFocus.current = null;
+    const tab = document.getElementById(`${TABS_ID}-tab-${activeTab}`);
+    tab?.focus({ preventScroll: true });
+    tab?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [activeTab]);
   const openTab = (next: MemberProfileTab) => {
     // Replaced, not pushed: Back leaves the member rather than walking the
     // tabs. The state is kept because "Back to Members" reads the roster's
@@ -793,8 +804,8 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
   };
   /** The button pressed is hidden with the overview, so focus moves to the tab it opened. */
   const openTabFromOverview = (next: MemberProfileTab) => {
+    tabToFocus.current = next;
     openTab(next);
-    document.getElementById(`${TABS_ID}-tab-${next}`)?.focus();
   };
 
   const heldItems = inventoryItems ?? [];

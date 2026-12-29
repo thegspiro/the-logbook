@@ -122,7 +122,10 @@ for (const { name, width, height } of [
       await expect(list.getByText('8.5 of 24 hrs')).toBeVisible();
       await expect(list.getByText('Not recorded')).toBeVisible();
 
-      await list.getByRole('button', { name: 'View: CPR/BLS Provider Certification' }).click();
+      // Well down the page, so the tabs are off screen when the overview goes.
+      const view = list.getByRole('button', { name: 'View: CPR/BLS Provider Certification' });
+      await view.evaluate((button) => button.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await view.click();
       await expect(page).toHaveURL(/tab=training/);
       await expect(page.getByRole('heading', { name: 'Training & Certifications' })).toBeVisible();
       await expect(page.getByRole('tab', { name: 'Training' })).toBeFocused();
