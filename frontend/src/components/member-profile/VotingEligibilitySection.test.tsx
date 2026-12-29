@@ -23,6 +23,10 @@ vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() 
 
 import { VotingEligibilitySection } from './VotingEligibilitySection';
 
+// As `row_wait_reason` words it on the server.
+const WAITING_REASON =
+  'Administrative members may vote 12 months after becoming administrative; eligible from Jun 1, 2027';
+
 const waiting: MemberVotingEligibility = {
   user_id: 'u1',
   member_type: 'administrative',
@@ -33,8 +37,8 @@ const waiting: MemberVotingEligibility = {
   voting_wait_waived: false,
   voting_wait_override_reason: null,
   outcomes: [
-    { meeting_kind: 'regular', state: 'waiting', months: 12, eligible_from: '2027-06-01' },
-    { meeting_kind: 'annual', state: 'never' },
+    { meeting_kind: 'regular', state: 'waiting', months: 12, eligible_from: '2027-06-01', reason: WAITING_REASON },
+    { meeting_kind: 'annual', state: 'never', reason: 'Administrative members may not vote' },
   ],
 };
 
@@ -45,24 +49,51 @@ describe('VotingEligibilitySection', () => {
     getMemberVotingEligibility.mockResolvedValue(structuredClone(waiting));
   });
 
-  it('shows the member type, when they became it, and where they stand', async () => {
+  it('shows the member type, when they became it, and where they stand with the reason', async () => {
     renderWithRouter(<VotingEligibilitySection userId="u1" memberName="Sam Admin" />);
 
-    expect(await screen.findByText('Administrative')).toBeInTheDocument();
-    expect(screen.getByText('Jun 1, 2026')).toBeInTheDocument();
-    expect(screen.getByTestId('wait-outcome-regular')).toHaveTextContent('Waiting — may vote from Jun 1, 2027');
-    expect(screen.getByTestId('wait-outcome-annual')).toHaveTextContent('Not eligible to vote');
+    expect(await screen.findByText('Member type: Administrative, since Jun 1, 2026')).toBeInTheDocument();
+    const regular = screen.getByTestId('wait-outcome-regular');
+    expect(within(regular).getByText('Waiting')).toBeInTheDocument();
+    expect(within(regular).getByText(WAITING_REASON)).toBeInTheDocument();
+    const annual = screen.getByTestId('wait-outcome-annual');
+    expect(within(annual).getByText('Cannot vote')).toBeInTheDocument();
+    expect(within(annual).getByText('Administrative members may not vote')).toBeInTheDocument();
   });
 
-  // The card lives only in the profile's narrow sidebar, where a viewport
-  // breakpoint split it into two ~120px columns on every desktop. jsdom cannot
-  // measure layout, so this pins the class; the Playwright capture is the
-  // visual check.
-  it('stacks its fields in one column at every width', async () => {
+  it('labels a finished wait and no wait without promising a vote', async () => {
+    getMemberVotingEligibility.mockResolvedValue({
+      ...waiting,
+      outcomes: [
+        { meeting_kind: 'regular', state: 'eligible', months: 12, eligible_from: '2025-06-01' },
+        { meeting_kind: 'annual', state: 'no_rule' },
+      ],
+    });
     renderWithRouter(<VotingEligibilitySection userId="u1" memberName="Sam Admin" />);
 
-    const fields = await screen.findByTestId('voting-eligibility-fields');
-    expect(fields.className).not.toMatch(/grid-cols/);
+    const regular = await screen.findByTestId('wait-outcome-regular');
+    expect(within(regular).getByText('Wait over')).toBeInTheDocument();
+    expect(within(regular).getByText('Waiting period over since Jun 1, 2025')).toBeInTheDocument();
+    expect(within(screen.getByTestId('wait-outcome-annual')).getByText('No wait')).toBeInTheDocument();
+  });
+
+  it('says when the type is unknown or its start date was never recorded', async () => {
+    getMemberVotingEligibility.mockResolvedValue({ ...waiting, type_since: null });
+    const { unmount } = renderWithRouter(<VotingEligibilitySection userId="u1" memberName="Sam Admin" />);
+    expect(await screen.findByText('Member type: Administrative (start date not recorded)')).toBeInTheDocument();
+    unmount();
+
+    getMemberVotingEligibility.mockResolvedValue({ ...waiting, member_type: null, member_type_label: null });
+    renderWithRouter(<VotingEligibilitySection userId="u1" memberName="Sam Admin" />);
+    expect(await screen.findByText('Not a voting member type')).toBeInTheDocument();
+  });
+
+  it('links to the voter rules it reports', async () => {
+    renderWithRouter(<VotingEligibilitySection userId="u1" memberName="Sam Admin" />);
+    expect(await screen.findByRole('link', { name: 'Election Settings' })).toHaveAttribute(
+      'href',
+      '/elections/settings?tab=eligibility'
+    );
   });
 
   it('drops the old date when a new standing has cleared it', async () => {
@@ -87,7 +118,7 @@ describe('VotingEligibilitySection', () => {
 
     getMemberVotingEligibility.mockResolvedValue({ ...waiting, type_since: '2024-02-03' });
     rerender(<VotingEligibilitySection userId="u1" memberName="Sam Admin" refreshKey="2011" />);
-    expect(await screen.findByText('Feb 3, 2024')).toBeInTheDocument();
+    expect(await screen.findByText(/since Feb 3, 2024$/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^Reason/)).toHaveValue('Board vote');
   });
 
