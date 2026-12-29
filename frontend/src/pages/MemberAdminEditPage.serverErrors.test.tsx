@@ -68,9 +68,13 @@ const member = {
   emergency_contacts: [{ name: 'Pat Reyes', relationship: 'Spouse', phone: '555-0100', email: '', is_primary: true }],
 };
 
-const renderPage = async () => {
+const openTab = (name: string) => userEvent.click(screen.getByRole('tab', { name }));
+/** Opens the page on its first tab, whatever the previous test left in the address bar. */
+const renderPage = async (tab?: string) => {
+  window.history.replaceState({}, '', '/');
   renderWithRouter(<MemberAdminEditPage />);
   await screen.findByDisplayValue('Dana');
+  if (tab) await openTab(tab);
 };
 
 describe('MemberAdminEditPage › refusals on their fields', () => {
@@ -128,7 +132,9 @@ describe('MemberAdminEditPage › refusals on their fields', () => {
     await renderPage();
 
     await user.type(screen.getByLabelText(/^Middle Name/), 'x');
+    await openTab('Membership');
     await user.selectOptions(screen.getByLabelText('Membership status'), 'life');
+    await openTab('Contact');
     await user.click(screen.getByRole('button', { name: /save/i }));
 
     await waitFor(() => expect(mockUpdateUserProfile).toHaveBeenLastCalledWith('u1', { middle_name: 'Leex' }));
@@ -136,6 +142,7 @@ describe('MemberAdminEditPage › refusals on their fields', () => {
       expect(screen.getByLabelText('Membership status')).toHaveAccessibleDescription(/tier that pays no dues/)
     );
     expect(screen.getByLabelText('Membership status')).toHaveValue('life');
+    expect(screen.getByRole('tab', { name: /^Membership/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByLabelText('Membership status')).toHaveFocus();
     expect(screen.getByRole('alert')).toHaveTextContent('Membership status was not saved.');
     expect(screen.getByText('The rest of the member information was saved.')).toBeInTheDocument();
@@ -153,7 +160,7 @@ describe('MemberAdminEditPage › refusals on their fields', () => {
       },
     });
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage('Membership');
 
     await user.selectOptions(screen.getByLabelText('Member class'), 'social');
     await user.selectOptions(screen.getByLabelText('Membership status'), 'life');
@@ -210,14 +217,54 @@ describe('MemberAdminEditPage › refusals on their fields', () => {
     expect(screen.getByLabelText(/^Email$/)).toHaveAccessibleDescription('value is not a valid email address');
   });
 
-  it('asks before Cancel leaves a changed page', async () => {
+  // A field on a closed tab cannot take focus, so the tab it is on opens first.
+  it('opens the tab of a refused field and puts focus on it', async () => {
+    mockUpdateUserProfile.mockRejectedValueOnce({
+      response: { status: 422, data: { detail: [{ field: 'phone', message: 'Enter a 10-digit phone number.' }] } },
+    });
+    const user = userEvent.setup();
+    await renderPage('Contact');
+
+    await user.type(screen.getByLabelText(/^Phone/, { selector: '#member-phone' }), '9');
+    await openTab('Personal');
+    await user.type(screen.getByLabelText(/^Middle Name/), 'x');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Contact' })).toHaveAttribute('aria-selected', 'true'));
+    await waitFor(() => expect(screen.getByLabelText(/^Phone/, { selector: '#member-phone' })).toHaveFocus());
+  });
+
+  it('lets a clean page be left with Cancel', async () => {
     const user = userEvent.setup();
     await renderPage();
 
-    await user.type(screen.getByLabelText(/^Middle Name/), 'x');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/members/admin');
+  });
 
+  it('asks before discarding, and puts back what was last saved', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await user.type(screen.getByLabelText(/^Middle Name/), 'x');
+
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
     await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText(/^Middle Name/)).toHaveValue('Leex');
+
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    await waitFor(() => expect(screen.getByLabelText(/^Middle Name/)).toHaveValue('Lee'));
+    expect(screen.getByText('No unsaved changes.')).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('asks before View History leaves a changed page', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await user.type(screen.getByLabelText(/^Middle Name/), 'x');
+
+    await user.click(screen.getByRole('link', { name: 'View History' }));
+    await user.click(await screen.findByRole('button', { name: 'Stay here' }));
     expect(mockNavigate).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/^Middle Name/)).toHaveValue('Leex');
   });

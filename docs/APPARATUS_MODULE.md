@@ -401,6 +401,8 @@ Request (scheduling.assign / scheduling.manage / apparatus.manage)
   → Approver list is readable by any member — a blocked member needs to know
     who to ask
   → Review (apparatus.approve_driver_exception) → approved | denied
+      · approving needs somebody other than the requester and the driver
+      · either of them may deny, which withdraws the request (2026-12-28)
   → Revoke (apparatus.approve_driver_exception) → revoked, before the end date
 ```
 

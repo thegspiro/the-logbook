@@ -759,6 +759,7 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
       await main.getByRole('heading', { name: 'Edit Member: Taylor Brooks' }).waitFor();
       await settle(page);
       await expect(main.getByText(/Status: Probationary/)).toBeVisible();
+      await tap(page, main.getByRole('tab', { name: 'Membership', exact: true }));
       await centre(page, main.getByRole('heading', { name: 'Department Information' }));
       await expect(main.locator('#edit-member-class')).toHaveValue('operational');
       await expect(status).toHaveValue('probationary');
