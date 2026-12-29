@@ -29,11 +29,12 @@ events module. What the module does and how departments use it is on
 | `/events/youth-firesetter`          | Youth firesetter cases                                                                                                          | `youth_firesetter.manage`            |
 
 The Events Admin Hub (`EVENTS_ADMIN_TABS` / `EVENTS_ADMIN_AREAS` in
-`pages/eventsAdminTabs.ts`) groups ten pages under four areas: **Events**
+`pages/eventsAdminTabs.ts`) groups eleven pages under four areas: **Events**
 (**Create Event**, **Past Events**), **Community Outreach** (**Overview**,
 **Outreach Requests**, **CRR Activities**, **Outreach Impact**, **Apparatus
 Events**),
-**Check-ins** (**QR Code Analytics**, **Card Check-ins**) and **Settings**.
+**Check-ins** (**QR Code Analytics**, **Card Check-ins**, **Imported
+Sign-ups**) and **Settings**.
 The tab ids did not change with the 2026-11-21 renames (`?tab=requests`,
 `?tab=community`). An area tab opens on its first destination, so
 **Community Outreach** lands on `?tab=overview` _(2026-11-21)_.

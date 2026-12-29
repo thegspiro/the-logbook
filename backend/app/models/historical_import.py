@@ -26,6 +26,7 @@ from typing import Any, Optional
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -38,6 +39,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.core.encrypted_types import EncryptedText
 from app.core.utils import generate_uuid
 
 
@@ -339,4 +341,150 @@ class HistoricalStaffingRow(Base):
 
     __table_args__ = (
         Index("ix_historical_staffing_rows_file_line", "file_id", "line_number"),
+    )
+
+
+class SignupReviewKind(str, Enum):
+    """Which officers a flagged sign-up is for."""
+
+    # A crew seat on a duty shift: scheduling managers.
+    SHIFT = "shift"
+    # Attendance or an outreach role at a calendar event: event managers.
+    EVENT = "event"
+
+
+class SignupReviewStatus(str, Enum):
+    # No recorded time backs the sign-up, and nobody has settled it.
+    OPEN = "open"
+    # Time of another kind (training, administrative, outside agency) backs it.
+    # Kept rather than dropped, so undoing the import of that time reopens it.
+    MATCHED = "matched"
+    # An officer's answers.
+    RECORDED = "recorded"
+    ABSENT = "absent"
+    COVERED = "covered"
+    DISMISSED = "dismissed"
+
+
+class ImportedSignupReview(Base):
+    """An imported sign-up that no recorded shift time backs.
+
+    Written with the staffing roster, one row per roster seat, so officers who
+    cannot open the import can settle what it could not (owner decisions,
+    2026-12-28): a sign-up alone is not attendance, and credits no hours until
+    an officer says what happened. Rows outlive the import they came from.
+    """
+
+    __tablename__ = "imported_signup_reviews"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    historical_import_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("historical_imports.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    source_system: Mapped[str] = mapped_column(String(100), nullable=False)
+    # The seat's ledger key, or "cover:<review id>" for the member an officer
+    # said covered another's sign-up. Unique, so a second commit of the roster
+    # flags nothing twice (pitfall #36).
+    seat_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default=SignupReviewStatus.OPEN.value,
+        server_default=SignupReviewStatus.OPEN.value,
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    # The seat, event and answer the roster wrote. A record deleted since takes
+    # its question with it.
+    shift_assignment_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("shift_assignments.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+    event_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("events.id", ondelete="CASCADE"), nullable=True
+    )
+    event_rsvp_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("event_rsvps.id", ondelete="CASCADE"), nullable=True
+    )
+    activity: Mapped[str] = mapped_column(String(200), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # False when the roster gave only a date, so the times above are fillers.
+    has_times: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="1"
+    )
+
+    # What backs a matched sign-up: an ImportedRecordKind and that row's id.
+    # No foreign key: it points into whichever table the kind names.
+    matched_kind: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    matched_record_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+
+    covered_by_user_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    # What settling this wrote, so reopening it can take exactly that back. On
+    # a matched role, ``created_seat_id`` is the event answer matching wrote. On
+    # any matched sign-up at an event, ``created_time_id`` is the answer matching
+    # checked in; without it somebody else did, and the check-in is not its to clear.
+    # Ids without foreign keys: the records can be deleted on their own.
+    created_seat_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    created_time_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    # What the answer recorded. Different values on the record now mean somebody
+    # has corrected it since, and taking the answer back must not erase that.
+    recorded_start_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    recorded_end_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    previous_status: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    # The officer's own words, encrypted because they can be medical.
+    note: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
+    resolved_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    resolved_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id",
+            "source_system",
+            "seat_key",
+            name="uq_imported_signup_reviews_seat",
+        ),
+        Index(
+            "ix_imported_signup_reviews_list",
+            "organization_id",
+            "kind",
+            "status",
+            "starts_at",
+        ),
+        CheckConstraint(
+            "kind IN ('shift', 'event')", name="ck_imported_signup_reviews_kind"
+        ),
+        CheckConstraint(
+            "status IN ('open', 'matched', 'recorded', 'absent', 'covered', "
+            "'dismissed')",
+            name="ck_imported_signup_reviews_status",
+        ),
     )

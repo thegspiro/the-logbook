@@ -4,8 +4,8 @@ their line (owner decision of 2026-12-21).
 The notice follows the finance approval notices (``finance_approval_notifications``):
 email only, ``FINANCE_DUTIES``, queued while the request is submitted and sent
 after the commit. It goes to the members holding the cover line's owner
-position, never to the requester, and carries the request's own amount, never
-the grant/cover split.
+position, never to the requester, and carries no amount (owner decision of
+2026-12-28): neither the request's own nor the grant/cover split.
 """
 
 import pytest
@@ -19,6 +19,7 @@ from app.models.finance import (
 from app.models.user import user_positions
 from app.services.finance_approval_notifications import (
     COVER_REQUESTED,
+    notice_facts,
     send_approval_notices,
 )
 from app.services.finance_service import FinanceService
@@ -89,9 +90,12 @@ class TestTheOwnerIsToldTheirLineIsAsked:
             assert label in body
             assert row.title in body
             assert "/finance/approvals" in body
-            # Only the request's own amount: what the grant pays is not shown.
             assert "Grant" not in body
-        assert f"{row.estimated_amount:,.2f}" in send["text"]
+            # No amount at all (owner decision of 2026-12-28): their line
+            # later shows the cover share, and the amount less it is what
+            # the grant had left.
+            assert f"{row.estimated_amount:,.2f}" not in body
+            assert "Amount" not in body
 
     async def test_a_decided_cover_sends_nothing(self, db_session, env, people, mailer):
         await _chain(db_session, env, PR)
@@ -139,3 +143,16 @@ class TestTheOwnerIsToldTheirLineIsAsked:
 
         assert outsider.email not in mailer.to(TEMPLATE)
         assert mailer.to(TEMPLATE) == [people["owner"].email]
+
+
+@pytest.mark.unit
+class TestTheFactsWithoutAnAmount:
+    """The cover email leaves the amount out, so a requester whose name is
+    not found (a soft-deleted member) leaves the second row empty, and the
+    renderer refuses an empty row."""
+
+    def test_no_amount_and_no_requester_still_renders(self):
+        html_out = notice_facts({"title": "Hose couplings"}, with_amount=False)
+        assert "Hose couplings" in html_out
+        assert "Amount" not in html_out
+        assert "Requested by" not in html_out

@@ -76,6 +76,7 @@ from app.utils.counted import counted
 from app.utils.email_providers import REDACTED_SECRET
 from app.utils.member_names import format_legal_name
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_scoping import is_in_org
 from app.utils.upload_limits import read_upload_limited
 from app.utils.url_validator import validate_integration_url
@@ -901,6 +902,11 @@ async def update_course_mapping(
     **Requires permission: training.manage**
     """
     provider = await _org_provider(db, provider_id, current_user.organization_id)
+    if "internal_course_id" in mapping_update.model_fields_set:
+        # Before the mapping row, which a sync that holds matching updates.
+        await lock_organization_scope(
+            db, str(current_user.organization_id), SIGNUP_MATCHING
+        )
     mapping = (
         await db.execute(
             select(ExternalCourseMapping)
@@ -1445,6 +1451,11 @@ async def update_user_mapping(
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND, detail="Member not found"
                 )
+        # Before the mapping and its staged rows, which a sync that holds
+        # matching updates.
+        await lock_organization_scope(
+            db, str(current_user.organization_id), SIGNUP_MATCHING
+        )
         await _apply_user_mapping(db, mapping, internal_user_id, current_user.id)
         if internal_user_id:
             # Attaching the member is not enough: the member's training page
@@ -1759,6 +1770,11 @@ async def bulk_import_records(
 
     service = ExternalTrainingSyncService(db)
     created_records: list = []
+    # Before a failure is written on a staged row, which a sync that holds
+    # matching may be waiting to update.
+    await lock_organization_scope(
+        db, str(current_user.organization_id), SIGNUP_MATCHING
+    )
     for import_id in bulk_request.external_import_ids:
         result = await db.execute(
             select(ExternalTrainingImport)

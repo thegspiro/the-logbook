@@ -6,7 +6,7 @@ column per kind of hour, military times written past 2400, a date column
 carrying a midnight timestamp — because those are what the rules exist for.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -330,6 +330,17 @@ class TestAdminHours:
         start, end = engine.entry_span(item, ZoneInfo("America/New_York"))
         assert start.isoformat() == "2015-11-09T02:00:00+00:00"
         assert end.isoformat() == "2015-11-09T05:45:00+00:00"
+
+    def test_an_end_past_2400_is_the_next_day_even_when_it_reads_later(self):
+        """2445 is 00:45 the next day, although 00:45 follows a 00:00 start."""
+        from zoneinfo import ZoneInfo
+
+        _, item = self._item(Admin="24", Start="0000", End="2445")
+        start, end = engine.entry_span(item, ZoneInfo("UTC"))
+        assert end - start == timedelta(hours=24, minutes=45)
+        notes = dict(item.notes)
+        assert notes["next_day"] == "Ends the next day."
+        assert "(24.75 h)" in notes["hours_differ"]
 
     def test_an_entry_without_times_runs_its_hours_from_midnight(self):
         from zoneinfo import ZoneInfo

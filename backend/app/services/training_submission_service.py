@@ -35,6 +35,7 @@ from app.models.training import (
 )
 from app.models.user import Role, User, user_roles
 from app.services.file_storage_service import StorageArea
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.member_files import attachment_paths_by_area
 from app.services.notifications_service import NotificationsService
 from app.services.pending_file_deletions import (
@@ -45,7 +46,11 @@ from app.services.separation_of_duties import assert_different_person
 from app.utils.counted import counted
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
-from app.utils.org_locks import FIRST_USE_DEFAULTS, lock_organization_scope
+from app.utils.org_locks import (
+    FIRST_USE_DEFAULTS,
+    SIGNUP_MATCHING,
+    lock_organization_scope,
+)
 from app.utils.org_scoping import assert_in_org
 from app.utils.training_attachments import with_entry_ids
 
@@ -215,6 +220,8 @@ class TrainingSubmissionService:
             client_request_id=client_request_id or None,
             **{k: v for k, v in kwargs.items() if v is not None},
         )
+        if status == SubmissionStatus.APPROVED:
+            await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         self.db.add(submission)
 
         # One transaction for the submission and any record it spawns, so a
@@ -291,6 +298,7 @@ class TrainingSubmissionService:
         # Before the locks: get_config commits when it creates the default
         # row, and a commit would release them.
         config = await self.get_config(organization_id)
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         await self._lock_submitter(submission_id, organization_id)
         submission = await self.get_submission(
             submission_id, organization_id, for_update=True
@@ -1005,6 +1013,7 @@ class TrainingSubmissionService:
         so a member's removal, upload or delete waits for it and then sees
         the decision (pitfall #27).
         """
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         await self._lock_submitter(submission_id, organization_id)
         submission = await self.get_submission(
             submission_id, organization_id, for_update=True
@@ -1186,6 +1195,7 @@ class TrainingSubmissionService:
         """
         from app.services.training_program_service import TrainingProgramService
 
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         submission = await self.get_submission(
             submission_id, organization_id, for_update=True
         )
@@ -1205,6 +1215,9 @@ class TrainingSubmissionService:
         record_id = submission.training_record_id
         voided_record = None
 
+        # Each credit taken back commits, which lets go of every lock above.
+        # Taking one back twice does nothing, so a reversal cut off after this
+        # can be run again.
         # Un-apply pipeline credit keyed on the submission itself (officer-apply)
         # and on the spawned record (any feed), across every requirement it hit.
         await program_service.reverse_credits_for_source(
@@ -1218,6 +1231,23 @@ class TrainingSubmissionService:
                 source_id=str(record_id),
                 verified_by=UUID(str(reviewer_id)),
             )
+
+        # Taken again in the same order before the record is touched: an
+        # officer correcting the record holds matching and waits for the row.
+        await self.db.commit()
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
+        submission = await self.get_submission(
+            submission_id, organization_id, for_update=True
+        )
+        if (
+            submission is None
+            or submission.status != SubmissionStatus.APPROVED
+            or submission.training_record_id != record_id
+        ):
+            raise ValueError(
+                "This submission was changed by someone else. Reload and try again."
+            )
+        if record_id:
             # Void the spawned record (kept for audit, no longer counts).
             record_result = await self.db.execute(
                 select(TrainingRecord).where(
@@ -1248,6 +1278,11 @@ class TrainingSubmissionService:
         if reason:
             note += f": {reason}"
         submission.reviewer_notes = note
+        if voided_record is not None:
+            # An imported sign-up this class answered needs an answer again.
+            await ImportedSignupService(self.db).reopen_unbacked(
+                str(organization_id), str(voided_record.id)
+            )
 
         await self.db.commit()
         if voided_record is not None:
@@ -1658,6 +1693,12 @@ class TrainingSubmissionService:
         # Link the record back to the submission
         submission.training_record_id = record.id
 
+        # Approving it is what makes it recorded time, so it may answer an
+        # imported sign-up nothing backed.
+        await ImportedSignupService(self.db).recheck_records(
+            str(submission.organization_id),
+            {str(record.id): str(submission.submitted_by)},
+        )
         await self.db.commit()
         logger.info(
             f"TrainingRecord {record.id} created from submission {submission.id}"

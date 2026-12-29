@@ -21,8 +21,11 @@ from app.schemas.training import (
     HistoricalImportConfirmRequest,
     HistoricalImportParsedRow,
 )
+from tests.signup_lock_support import without_signup_lock
 from tests.test_training_import_enum_rows import _rows, _Session, _user
 from tests.test_training_import_undated_rows import _member, _officer, _parse
+
+_no_signup_lock = without_signup_lock("app.api.v1.endpoints.training")
 
 
 @pytest.mark.integration

@@ -27,6 +27,9 @@ from app.schemas.training_submission import (
 from app.services import file_storage_service, member_files, pending_file_deletions
 from app.services.file_storage_service import StorageArea
 from app.services.training_submission_service import TrainingSubmissionService
+from tests.signup_lock_support import without_signup_lock
+
+_no_signup_lock = without_signup_lock("training_submission_service")
 
 
 @pytest.fixture(autouse=True)

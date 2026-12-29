@@ -19,6 +19,9 @@ import pytest
 from app.services import scheduled_tasks
 from app.services.event_service import ATTENDANCE_LOCKED_PREFIX, EventService
 from app.services.scheduling_service import SchedulingService
+from tests.signup_lock_support import without_signup_lock
+
+_no_signup_lock = without_signup_lock("event_service", "scheduling_service")
 
 
 @pytest.fixture(autouse=True)

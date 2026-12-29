@@ -77,6 +77,10 @@ from app.models.training import (
 )
 from app.models.user import User, UserStatus
 from app.services.file_storage_service import StorageArea
+from app.services.imported_signup_service import (
+    ImportedSignupService,
+    answer_untouched,
+)
 from app.services.member_files import attachment_paths_by_area
 from app.services.pending_file_deletions import (
     enqueue as enqueue_pending_file_deletions,
@@ -166,6 +170,8 @@ class StepUndoPlan:
     _restore_positions: Dict[str, Optional[str]] = field(
         default_factory=dict, repr=False
     )
+    # The staffing records that stay, so their sign-up questions do too.
+    _kept_ids: set[str] = field(default_factory=set, repr=False)
     #: How many of them an undo puts back.
     positions_restored: int = 0
 
@@ -582,8 +588,8 @@ class HistoricalImportUndoService:
         before 2026-11-21 recorded nothing, so its re-seated members keep the
         roster's seat.
 
-        Kept as an officer's work: a record changed since, a shift or event
-        someone else has since been added to.
+        Kept as an officer's work: a record changed since, a sign-up they have
+        answered for, a shift or event someone else has since been added to.
         """
         tz = ZoneInfo(record.timezone)
         org_id = record.organization_id
@@ -610,6 +616,9 @@ class HistoricalImportUndoService:
         }
         remove: Dict[ImportedRecordKind, set[str]] = {k: set() for k in entries}
         keep: set[str] = set()
+        # An officer has said what happened with these; that is their work.
+        signups = ImportedSignupService(self.db)
+        answered = await signups.settled_record_ids(record)
 
         def made_and_untouched(
             kind: ImportedRecordKind, row: Any, at: datetime
@@ -641,7 +650,7 @@ class HistoricalImportUndoService:
                 verdict = made_and_untouched(kind, row, at)
                 if verdict is None:
                     plan.reused += 1
-                elif verdict:
+                elif verdict and record_id not in answered:
                     remove[kind].add(record_id)
                 else:
                     keep.add(record_id)
@@ -682,6 +691,18 @@ class HistoricalImportUndoService:
             if attended is not None:
                 remove[ImportedRecordKind.SHIFT_ASSIGNMENT].discard(seat_id)
                 plan.reused += 1
+
+        # Matching a role with recorded time wrote its member's answer at the
+        # event, outside the ledger. It goes with the role unless changed since.
+        written = await signups.written_answers(record)
+        for rsvp_id, rsvp in (
+            await self._load(EventRSVP, org_id, sorted(written))
+        ).items():
+            seat_id = written[rsvp_id]
+            if seat_id in remove[
+                ImportedRecordKind.SHIFT_ASSIGNMENT
+            ] and answer_untouched(rsvp):
+                remove[ImportedRecordKind.EVENT_RSVP].add(rsvp_id)
 
         # A shift or event the roster made is kept when anything it did not
         # write, or keeps, is still on it.
@@ -731,6 +752,7 @@ class HistoricalImportUndoService:
         plan._remove_by_kind = {k.value: sorted(v) for k, v in remove.items()}
         plan.removable = sum(len(v) for v in remove.values())
         plan.kept_total = len(keep)
+        plan._kept_ids = keep
         plan._ledger_ids = [
             e.id
             for kind_entries in entries.values()
@@ -769,10 +791,11 @@ class HistoricalImportUndoService:
                 )
 
     async def _delete_staffing(
-        self, org_id: str, plan: StepUndoPlan, undone_by: str
+        self, record: HistoricalImport, plan: StepUndoPlan, undone_by: str
     ) -> int:
         """Re-seated members back where they were, then check-ins and seats,
         then the events and shifts they were on."""
+        org_id = record.organization_id
         removed = 0
         by_kind = plan._remove_by_kind
         leaving = set(by_kind.get(ImportedRecordKind.SHIFT_ASSIGNMENT.value, []))
@@ -790,6 +813,9 @@ class HistoricalImportUndoService:
         removed += await self._delete_ids(
             EventRSVP, org_id, by_kind.get(ImportedRecordKind.EVENT_RSVP.value, [])
         )
+        # Before the seats: deleting one takes its question with it, and that
+        # is what says which check-in on a surviving answer matching gave.
+        await ImportedSignupService(self.db).forget(record, plan._kept_ids)
         # The bulk delete below bypasses the hook that clears a shift's
         # officer when their seat goes (SCH2-84), so it is done here first.
         await clear_officers_of_seats_about_to_go(
@@ -1103,7 +1129,7 @@ class HistoricalImportUndoService:
                 record, plan._remove_ids, undone_by
             )
         elif step == STEP_STAFFING:
-            counts["removed"] = await self._delete_staffing(org_id, plan, undone_by)
+            counts["removed"] = await self._delete_staffing(record, plan, undone_by)
             counts["positions_restored"] = plan.positions_restored
         elif step == STEP_MEETINGS:
             counts["removed"] = await self._delete_meetings(
@@ -1118,6 +1144,9 @@ class HistoricalImportUndoService:
                     ImportedSourceRecord.id.in_(chunk),
                 )
             )
+        if step != STEP_STAFFING:
+            # Hours that answered a sign-up may have just gone.
+            await ImportedSignupService(self.db).reopen_unbacked(org_id)
         counts["members_removed"], counts["members_kept"] = (
             await self._remove_unused_members(record)
         )

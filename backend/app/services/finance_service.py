@@ -238,6 +238,7 @@ from app.utils.finance_settings import (
     load_finance_settings,
     screening_cost_category_in,
 )
+from app.utils.grant_spending import viewer_sees_grant_figures
 from app.utils.link_tokens import link_token_hash
 from app.utils.member_names import format_display_name, format_legal_name
 from app.utils.membership import configured_tiers
@@ -5957,6 +5958,38 @@ class FinanceService:
         )
         return found.first() is not None
 
+    async def reads_only_as_cover_owner(
+        self,
+        user: User,
+        entity_type: ApprovalEntityType,
+        entity,
+        org_id: str,
+    ) -> bool:
+        """Whether ``user`` reads this document only as the owner of its cover
+        line, without a grant-figure permission.
+
+        SEC (owner decision of 2026-12-28): such a reader sees none of the
+        document's amounts. Their own line shows the cover share once the
+        split is fixed, and the document's amount less that share is what the
+        grant line had left. Anyone who reads the document for another
+        reason (its requester, an org-wide reader, one of its approvers)
+        needs its amounts and keeps them.
+        """
+        if viewer_sees_grant_figures(user):
+            return False
+        if str(entity.requested_by) == str(user.id):
+            return False
+        if not await self._owns_cover_of(user, entity_type, entity.id, org_id):
+            return False
+        return not await self.reviews_entity(
+            user,
+            entity_type,
+            entity.id,
+            org_id,
+            submitted=entity.submitted_at is not None,
+            as_cover_owner=False,
+        )
+
     async def cover_approval_subjects(
         self, org_id: str, approvals: Iterable[GrantCoverApproval]
     ) -> dict[str, dict]:
@@ -8437,6 +8470,7 @@ class FinanceService:
         org_id: str,
         *,
         submitted: bool,
+        as_cover_owner: bool = True,
     ) -> bool:
         """Whether ``user`` is one of this document's approvers.
 
@@ -8451,6 +8485,9 @@ class FinanceService:
         one too, from submit on: they decide before any step exists. A draft
         has no approvers.
 
+        ``as_cover_owner=False`` leaves the cover owner out, for
+        ``reads_only_as_cover_owner``.
+
         A suspended member is no one's approver. Having acted on a step is
         not a grant that outlives the suspension: a department that lets
         suspended members sign in reopens their own records only, and the
@@ -8464,7 +8501,9 @@ class FinanceService:
         # approval grant; they read what they are asked to fund, before and
         # after their decision. Checked before the no-records shortcut: a
         # document held for the cover has no step records yet.
-        if await self._owns_cover_of(user, entity_type, entity_id, org_id):
+        if as_cover_owner and await self._owns_cover_of(
+            user, entity_type, entity_id, org_id
+        ):
             return True
         records = await self.get_approval_records(entity_type, entity_id, org_id)
         if not records:

@@ -528,7 +528,7 @@ const ExpenseReportDetailPage: React.FC = () => {
           </div>
         )}
 
-        <FundShortfallNotice shortfall={er.fundShortfall} />
+        <FundShortfallNotice shortfall={er.fundShortfall} overspent={er.fundOverspent} />
         {(er.grantWarnings ?? []).length > 0 && (
           <div className="mt-4">
             <GrantWarningsNotice warnings={er.grantWarnings} />
