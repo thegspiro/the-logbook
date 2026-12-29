@@ -22,7 +22,7 @@ Complete technology reference for The Logbook.
 | Technology          | Version | Purpose                                                                                          |
 | ------------------- | ------- | ------------------------------------------------------------------------------------------------ |
 | **React**           | 19.3    | UI framework                                                                                     |
-| **TypeScript**      | 7.0     | Type-safe JavaScript (7.0 compiler via `tsc-native`; 5.9 for type-aware lint)                    |
+| **TypeScript**      | 7.0     | Type-safe JavaScript (7.0 compiler via `tsc-native`; 6.0 for type-aware lint)                    |
 | **Vite**            | 8.4     | Build tool and dev server                                                                        |
 | **Tailwind CSS**    | 4.3     | Utility-first CSS framework                                                                      |
 | **React Router**    | 8.5     | Client-side routing (core `react-router` package; `react-router-dom` was retired upstream at v7) |

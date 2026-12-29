@@ -195,7 +195,7 @@ Remove it then, in the same change that first treats existing data as real.
 
 - **Bundler:** Vite 8.4
 - **Framework:** React 19.3 (SPA, not Next.js or React Native)
-- **Language:** TypeScript 5.9 (strict mode — see below)
+- **Language:** TypeScript 7.0, with 6.0 for type-aware lint (strict mode — see below)
 - **Routing:** react-router 8.5 (core package; react-router-dom was retired with v7)
 - **State management:** Zustand 5.1
 - **Forms:** react-hook-form 7.93 + Zod 4.6 validation
@@ -250,49 +250,27 @@ neither depends on npm choosing to auto-install anything.
 
 | Declared as                                     | Version | Used by                                            |
 | ----------------------------------------------- | ------- | -------------------------------------------------- |
-| `typescript`                                    | 5.9.3   | typescript-eslint — i.e. type-aware `npm run lint` |
+| `typescript`                                    | 6.0.3   | typescript-eslint — i.e. type-aware `npm run lint` |
 | `typescript-native` (npm alias of `typescript`) | 7.0.2   | `npm run typecheck`, `npm run build`, the editor   |
 
 **What resolves in `package-lock.json`:**
 
 | Lock path                        | Version | Why it is there                         |
 | -------------------------------- | ------- | --------------------------------------- |
-| `node_modules/typescript`        | 5.9.3   | The frontend's own declaration, hoisted |
+| `node_modules/typescript`        | 6.0.3   | The frontend's own declaration, hoisted |
 | `node_modules/typescript-native` | 7.0.2   | The aliased compiler, hoisted           |
 
-**Correction (2026-09-10), re-confirmed against the actual committed
-lockfile:** the claim that nothing nests under `frontend/node_modules/`
-does not hold. `frontend/node_modules/typescript` resolves to `7.0.2`
-while the hoisted root `node_modules/typescript` is `5.9.3`, so `npm ls
-typescript` reports the nested one `invalid` (`ELSPROBLEMS`), and a bare
-`tsc` run from inside `frontend/` resolves `7.0.2`, not `5.9.3` — verified
-via a fresh `npm ci` (exactly what CI and the Docker build run) directly
-against `origin/main`, with no local edits. (An intermediate version of
-this note briefly claimed the opposite — "verified clean" — based on
-testing against a lockfile that had been hand-merged with an unrelated
-branch's changes via `git merge`, which is not a reliable way to test a
-generated lockfile; that claim was wrong and has been reverted. The
-finding below is the one confirmed twice, independently, against a clean
-`npm ci`.)
-
-This appears to be an inherent consequence of `typescript-native:
-npm:typescript@7.0.2` sharing its real package name with the direct
-`typescript` dependency, not a stale artifact fixable by regenerating —
-`npm ci`, `eslint`, and `tsc-native.mjs --noEmit` are all still verified
-clean under it (CI's own "Frontend Lint, Typecheck & Build" job has been
-green across every PR touching this tree), so nothing in the actual
-build/test path is failing, but `npm ls typescript`'s own `ELSPROBLEMS` is
-a real, standing dependency-check failure. Closing it needs a restructure
-of how `typescript-native` is aliased, which is beyond a manifest-text fix
-and hasn't been done — **this is escalated, not resolved:** see
-`docs/KNOWN_LIMITATIONS.md`'s "Frontend — `typescript`'s declared version
-has drifted..." entry for the open item awaiting that decision.
+One copy of each is installed and nothing nests under `frontend/node_modules/`,
+so `npm ls typescript` is clean and a bare `tsc` is the linter's 6.0.3 from any
+directory. That was not so from 2026-09-10 to 2026-12-29, while the plain
+version was 5.9.3; see `docs/KNOWN_LIMITATIONS.md`'s "Frontend — `typescript`'s
+declared version has drifted..." entry.
 
 **Separately: this lockfile is not safely regenerable from scratch either.**
 `rm package-lock.json && npm install` — a full, lockfile-free
 re-resolution — is unreliable for this tree: across repeated attempts it
 has produced a spurious invalid `typescript` entry, silently shifted the
-_root_ `typescript` to an unrelated, undeclared `6.0.3` (which broke
+_root_ `typescript` to a then undeclared `6.0.3` (which broke
 type-aware lint locally), and crashed npm outright with an internal error
 (`Cannot read properties of null (reading 'edgesOut')`, npm 10.9.7) — three
 different failure modes from the same starting state on different
@@ -333,14 +311,8 @@ Consequences worth knowing:
 - `npm run typecheck` / `npm run build` go through `frontend/scripts/tsc-native.mjs`,
   which resolves the aliased compiler explicitly. Keep it that way — the
   wrapper is what makes "which compiler ran" a fact rather than a hoisting
-  outcome. **Bare `tsc` resolves differently depending on the current
-  directory, against the committed lockfile:** `5.9.3` from the repo root,
-  but `7.0.2` from `frontend/` — the nested `frontend/node_modules/.bin/tsc`
-  the "Correction" above documents shadows the root's own bin. Verified via
-  `npx --no-install tsc --version` in both directories, after a fresh
-  `npm ci`. Never trust a bare `tsc` invocation's version from either
-  directory; use `tsc-native.mjs` (or, to deliberately run the `5.9.3` the
-  linter uses, `node_modules/typescript/bin/tsc` from the repo root).
+  outcome. **A bare `tsc` is the linter's 6.0.3**, not the compiler the build
+  uses, so never typecheck with it.
 - **The editor runs the aliased compiler, and the setting is committed.**
   `.vscode/` is gitignored, but `.vscode/settings.json` and
   `.vscode/extensions.json` are tracked, so a fresh clone already carries:
@@ -358,11 +330,15 @@ Consequences worth knowing:
   editor does not pick the workspace version up on its own, run
   **TypeScript: Select TypeScript Version → Use Workspace Version** once.
 
-- Type-aware lint runs against 5.9.3 while the build uses 7.0.2. That gap is
+- Type-aware lint runs against 6.0.3 while the build uses 7.0.2. That gap is
   forced by upstream, not chosen. **When typescript-eslint ships TS 7 support,
   collapse this to a single `typescript` dependency** and delete the alias, the
   wrapper script, and this section.
-- **A Dependabot bump of `typescript` will reopen this.** Raising the plain
+- **`tsconfig.eslint.json` names `"types": ["node"]`.** TypeScript 6 no longer
+  auto-includes `@types` packages. Without that line every value a test reads
+  through `node:fs` lints as unresolved: about 3,000 false `no-unsafe-*`
+  warnings.
+- **A Dependabot bump of `typescript` past the cap will reopen this.** Raising the plain
   `typescript` past typescript-eslint's `<6.1.0` cap is what broke the
   arrangement on 2026-08-17: it left the linter running on a 5.9.3 that no
   manifest asked for, surviving only as an npm-auto-installed peer, and made
