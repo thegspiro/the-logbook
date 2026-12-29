@@ -104,7 +104,7 @@ export const PrintSetupChecklist: React.FC<PrintSetupChecklistProps> = ({
       </ol>
       {offerNetworkPrinter && (
         <p className="text-theme-text-muted mt-4 text-xs">
-          Is this printer on the network (for example a Rollo Wireless or a Zebra)? An administrator can register it
+          Is this printer on the network and does it accept ZPL (a Zebra, for example)? An administrator can register it
           under{' '}
           <Link to="/settings?tab=labelPrinters" className="text-theme-text-primary underline">
             Settings &rarr; Label Printers

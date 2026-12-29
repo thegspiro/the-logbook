@@ -57,7 +57,7 @@ import {
 import type { DashboardWork as DashboardWorkData } from '../services/communicationsServices';
 import type { AdminSummary, OperationsDashboard, InboxMessage, MyComplianceSummary } from '../services/api';
 import { schedulingService } from '../modules/scheduling/services/api';
-import { MAX_BULK_ELIGIBILITY_SHIFTS } from '../constants/config';
+import { INSTALL_BANNER_SNOOZE_DAYS, MAX_BULK_ELIGIBILITY_SHIFTS } from '../constants/config';
 import { memberSignupClosedReason } from '../modules/scheduling/utils/shiftBoard';
 import { useSignupWindow } from '../modules/scheduling/hooks/useSignupWindow';
 import { adminHoursEntryService } from '../modules/admin-hours/services/api';
@@ -151,6 +151,14 @@ const SchedulingWidgets = lazyOptional(
  */
 
 const INSTALL_BANNER_DISMISSED_KEY = 'installBannerDismissed';
+
+/** A dismissal hides the banner for a month, not for good: the dashboard is the
+ *  only screen that offers to install the app. */
+function installBannerRecentlyDismissed(): boolean {
+  const elapsed = Date.now() - Number(localStorage.getItem(INSTALL_BANNER_DISMISSED_KEY));
+  // A time in the future means the device's clock was wrong when it was saved.
+  return elapsed >= 0 && elapsed < INSTALL_BANNER_SNOOZE_DAYS * 24 * 60 * 60 * 1000;
+}
 
 /** Days the "Next 30 Days" list covers, counting today as day one. */
 const TIMELINE_DAYS = 30;
@@ -309,11 +317,9 @@ const Dashboard: React.FC = () => {
   const { canInstall, needsManualInstall, install } = usePWAInstall();
   // Persisted so the banner doesn't reappear on every dashboard visit — it is
   // purely informational, and on iOS there is no "installed" event to hide it.
-  const [dismissedInstall, setDismissedInstall] = useState(
-    () => localStorage.getItem(INSTALL_BANNER_DISMISSED_KEY) === '1'
-  );
+  const [dismissedInstall, setDismissedInstall] = useState(installBannerRecentlyDismissed);
   const dismissInstallBanner = () => {
-    localStorage.setItem(INSTALL_BANNER_DISMISSED_KEY, '1');
+    localStorage.setItem(INSTALL_BANNER_DISMISSED_KEY, String(Date.now()));
     setDismissedInstall(true);
   };
 

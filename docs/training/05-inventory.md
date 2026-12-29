@@ -2588,6 +2588,15 @@ altogether.
 The checklist is not shown for **PDF**, **Print to _printer name_**, or on a
 phone or tablet, where printing always downloads the PDF.
 
+_(2026-12-29)_ On a computer, **Print Labels** always opens the print window,
+touchscreen laptops included. If an item in the batch has no barcode yet, it is
+given one first and the print carries on; before, the page downloaded a PDF
+instead.
+
+**A printer plugged into your computer by USB** can only be chosen in the print
+window: a web page cannot see it or print to it directly. Print a label to it
+once and the browser usually offers it first next time.
+
 The same checklist runs on the shared label page used for apparatus, facility,
 member and storage-area labels. _(2026-10-28)_
 

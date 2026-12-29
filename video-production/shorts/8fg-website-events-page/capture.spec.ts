@@ -21,6 +21,7 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { mockWebsiteDrafts, type Drawn } from '../../lib/websiteDraft';
 
 /**
  * Short 8FG — "Your Events on the Public Website", on a phone, in
@@ -255,6 +256,7 @@ async function mock(page: Page, backend: Backend) {
     json(route, { decides: false, pending: 0 })
   );
   await page.route('**/api/v1/public-site/photos', (route) => json(route, { photos: {} }));
+  await mockWebsiteDrafts(page, (which, form) => backend.ask<Drawn>('draft', which, form, rendered(), EVENTS, [FORM]));
   await page.route('**/api/v1/public-site/settings', async (route) => {
     const req = route.request();
     if (req.method() === 'GET') return json(route, state.settings);

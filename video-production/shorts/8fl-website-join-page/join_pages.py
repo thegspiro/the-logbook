@@ -4,6 +4,9 @@ Started once by capture.spec.ts, which writes one JSON request per line and
 reads one JSON answer per line (one process, because importing the backend
 takes seconds and a save in the footage waits on the answer):
 
+    ["draft", <page>, <the editor's form>, <settings>, ...]
+        -> {"status": 200, "html": "<the page>", "css": "<site.css>"}
+           or {"status": 422, "detail": [...]}
     ["forms", <forms>]
         -> {"ok": true}
     ["unpublish", <form id>]
@@ -35,6 +38,7 @@ from typing import Any
 
 # Run with -I, so the backend is put on the path here rather than by PYTHONPATH.
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "backend"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 #: Where the members' application appears to live on camera; a linked form
 #: opens there. `.invalid` can never resolve.
@@ -71,14 +75,10 @@ def _db() -> _Db:
         from sqlalchemy import create_engine
         from sqlalchemy.orm import Session
 
-        from app.core.database import Base
-        from app.models.forms import Form
-        from app.models.public_site import PublicSiteSettings
+        import website_draft
 
         engine = create_engine("sqlite://")
-        Base.metadata.create_all(
-            engine, tables=[Form.__table__, PublicSiteSettings.__table__]
-        )
+        website_draft.tables(engine)
         _STATE["db"] = _Db(Session(engine, expire_on_commit=False))
     return _STATE["db"]
 
@@ -211,7 +211,23 @@ def page(settings: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def draft(
+    which: str,
+    form: dict[str, Any],
+    settings: dict[str, Any],
+) -> dict[str, Any]:
+    """The editor's picture of one page, with its form's values unsaved."""
+    import website_draft
+
+    try:
+        merged = website_draft.form_over(settings, form, which)
+    except website_draft.Refused as refused:
+        return website_draft.refusal(refused)
+    return website_draft.draw(_patch(merged), which, _db())
+
+
 COMMANDS = {
+    "draft": draft,
     "forms": forms,
     "unpublish": unpublish,
     "site": site_update,

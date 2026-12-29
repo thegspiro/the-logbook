@@ -226,8 +226,9 @@ vi.mock('../hooks/useTimezone', () => ({
 }));
 
 // Mock PWA install hook
+const installOffer = vi.hoisted(() => ({ available: false }));
 vi.mock('../hooks/usePWAInstall', () => ({
-  usePWAInstall: () => ({ canInstall: false, install: vi.fn() }),
+  usePWAInstall: () => ({ canInstall: installOffer.available, install: vi.fn() }),
 }));
 
 // Mock relative time hook
@@ -3369,6 +3370,53 @@ describe('Dashboard', () => {
       expect(await screen.findByText('Next 30 Days')).toBeInTheDocument();
       expect(screen.queryByRole('tab', { name: 'My Department' })).not.toBeInTheDocument();
       expect(screen.queryByRole('region', { name: 'Department pulse' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('install banner', () => {
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const KEY = 'installBannerDismissed';
+    const banner = () => screen.queryByText('Install The Logbook');
+
+    beforeEach(() => {
+      installOffer.available = true;
+      localStorage.removeItem(KEY);
+    });
+
+    afterEach(() => {
+      installOffer.available = false;
+      localStorage.removeItem(KEY);
+    });
+
+    it('stays away on the next visit once dismissed', async () => {
+      const user = userEvent.setup();
+      const { unmount } = renderWithRouter(<Dashboard />);
+      expect(await screen.findByText('Install The Logbook')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+      expect(banner()).not.toBeInTheDocument();
+      unmount();
+
+      renderWithRouter(<Dashboard />);
+      expect(await screen.findByText('Next 30 Days')).toBeInTheDocument();
+      expect(banner()).not.toBeInTheDocument();
+    });
+
+    it('is still hidden 29 days after it was dismissed', async () => {
+      localStorage.setItem(KEY, String(Date.now() - 29 * DAY_MS));
+      renderWithRouter(<Dashboard />);
+      expect(await screen.findByText('Next 30 Days')).toBeInTheDocument();
+      expect(banner()).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['30 days after it was dismissed', () => String(Date.now() - 30 * DAY_MS)],
+      ['when it was dismissed for good by an earlier version', () => '1'],
+      ['when the dismissal is dated in the future', () => String(Date.now() + 5 * DAY_MS)],
+    ])('comes back %s', async (_when, stored) => {
+      localStorage.setItem(KEY, stored());
+      renderWithRouter(<Dashboard />);
+      expect(await screen.findByText('Install The Logbook')).toBeInTheDocument();
     });
   });
 });

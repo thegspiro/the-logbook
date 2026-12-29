@@ -4,6 +4,9 @@ Started once by capture.spec.ts, which writes one JSON request per line and
 reads one JSON answer per line (one process, because importing the backend
 takes seconds and a save in the footage waits on the answer):
 
+    ["draft", <page>, <the editor's form>, <settings>, ...]
+        -> {"status": 200, "html": "<the page>", "css": "<site.css>"}
+           or {"status": 422, "detail": [...]}
     ["validate", <settings PUT body>]
         -> {"ok": true} or {"ok": false, "status": 422, "body": {...}}
     ["render", <settings>, <campaigns>]
@@ -28,6 +31,7 @@ from typing import Any
 
 # Run with -I, so the backend is put on the path here rather than by PYTHONPATH.
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "backend"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 _PREFIX = "Value error, "
 
@@ -54,7 +58,7 @@ def validate(body: dict[str, Any]) -> dict[str, Any]:
     return {"ok": True}
 
 
-def render(settings: dict[str, Any], campaigns: list[dict[str, Any]]) -> dict[str, Any]:
+def _patch(settings: dict[str, Any], campaigns: list[dict[str, Any]]) -> Any:
     import app.api.public.site as site
     from app.models.grant import FundraisingCampaign
     from app.models.public_site import PublicSiteSettings
@@ -105,6 +109,11 @@ def render(settings: dict[str, Any], campaigns: list[dict[str, Any]]) -> dict[st
     site._logo_version = no_logo
     site.PublicSitePhotoService = NoPhotos
     site.website_goals = goals
+    return site
+
+
+def render(settings: dict[str, Any], campaigns: list[dict[str, Any]]) -> dict[str, Any]:
+    site = _patch(settings, campaigns)
     # No mapped header: the page is reached at the backend's own prefix
     # (/public-site/support), so its links and stylesheet carry that prefix.
     request = SimpleNamespace(headers={})
@@ -116,6 +125,26 @@ def render(settings: dict[str, Any], campaigns: list[dict[str, Any]]) -> dict[st
     }
 
 
+def draft(
+    which: str,
+    form: dict[str, Any],
+    settings: dict[str, Any],
+    campaigns: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """The editor's picture of one page, with its form's values unsaved."""
+    import website_draft
+
+    try:
+        merged = website_draft.form_over(settings, form, which)
+    except website_draft.Refused as refused:
+        return website_draft.refusal(refused)
+    return website_draft.draw(
+        _patch(merged, campaigns), which, website_draft.empty_db()
+    )
+
+
+COMMANDS = {"validate": validate, "render": render, "draft": draft}
+
 if __name__ == "__main__":
     # Loaded before the first request, so no answer waits on the import.
     importlib.import_module("app.api.public.site")
@@ -123,5 +152,4 @@ if __name__ == "__main__":
     print(json.dumps({"ready": True}), flush=True)
     for line in sys.stdin:
         command, *args = json.loads(line)
-        answer = validate(*args) if command == "validate" else render(*args)
-        print(json.dumps(answer), flush=True)
+        print(json.dumps(COMMANDS[command](*args)), flush=True)

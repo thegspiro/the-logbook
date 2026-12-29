@@ -313,8 +313,8 @@ The Logbook includes security features designed with HIPAA requirements in mind 
 - ✅ **Integrity Controls**: Hash verification for transmitted data
 - **No end-to-end encryption.** The server decrypts what it stores, so data
   is protected in transit (TLS) and its sensitive fields at rest (AES-256), not
-  end to end. The app footer said "End-to-end encrypted" until 2026-12-13; it
-  now reads "Encrypted in transit · Sensitive fields encrypted at rest"
+  end to end. The app footer said "End-to-end encrypted" until 2026-12-13, and
+  has made no encryption claim since 2026-12-29
 
 ### HIPAA Security Rule - Administrative Safeguards
 

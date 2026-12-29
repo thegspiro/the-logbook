@@ -3921,7 +3921,7 @@ preview, the band still across its top.]**
 > left out, just as they would be on the live site."
 
 **Production:** new footage. Needs **settings.manage** and the Public
-Information module. The preview shows the settings as last saved; only the
+Information module. Preview website shows the settings as last saved; only the
 website's own Publish switch is set aside. Every name is invented.
 
 **[PRODUCTION NOTE — 2026-12-19, as filmed (`8cn-preview-website`). Runs 50
