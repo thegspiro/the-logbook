@@ -50,6 +50,21 @@ Chief's requirement override. The decision covered one meeting or one training
 session, so the 2026-11-21 to 2026-11-23 decisions still stand for these three:
 nobody records their own, a lone Chief included.
 
+## Knowledge Tests — Leaving a Test Is Reported by the Member's Own Browser (Owner Decision, 2026-12-28)
+
+Leaving an open knowledge test is counted, and the test is submitted when the
+count reaches its leave limit (#5832). The member's browser makes that report,
+so a member with the skill to alter the page can avoid being counted.
+
+✅ **Owner decision 2026-12-28: accepted.** Counting deters and records; it is
+not a proctor. For a test that must be closed-book, have an officer in the room.
+[Preventing Cheating on Knowledge Tests](training/02-knowledge-test-cheating.md)
+lists this and the other ways to cheat, with what a department can do.
+
+Logging signs of tampering on the server, such as an open test that stops
+checking in, was considered and not built. It takes real effort to alter the
+page, and most gaps would come from a weak connection or a sleeping laptop.
+
 ## Mobile — Time Offline Can Delete Unsent Work (Found 2026-12-27)
 
 Found by the December 26 – 27 documentation pass by reading the code; not run.
@@ -234,6 +249,14 @@ Described in [FINANCE_MODULE.md](./FINANCE_MODULE.md#covering-a-grant-overrun-20
   approvals administrator, as before.
 - **Before the cover decision, the grant warning previews the full amount** against
   the grant line, because the split is fixed only at final approval.
+- **A cover owner who also approves the request can work out the grant's
+  balance** (owner decision of 2026-12-28). The cover owner is sent no amount
+  for the request (email, Approvals list, detail page, receipt), because their
+  line shows the cover share and the difference is what the grant line had
+  left. An owner whom a chain step also names is asked to approve the request
+  itself and keeps its amount, so they can still subtract. The same holds for
+  a requester who later comes to hold the cover line's owner position, and for
+  free text (a description, notes or memo) that states an amount.
 
 ## Owner Decisions of 2026-12-16 — Grant Spending Goes Through Finance
 
@@ -6399,6 +6422,16 @@ on purpose:
   the donations as they stand, so a refunded gift lowers it even when payments
   were already approved against it; the report marks the fund Overspent rather
   than undoing anything.
+- **A requester learns whether a charge fits, not by how much** _(owner
+  decision, 2026-12-28)_. A member without `fundraising.view`, `finance.view`,
+  `finance.approve` or `finance.manage` is sent no fund balance and no
+  shortfall amount: the picker names the funds, and the form and detail page
+  say only that a charge is more than its fund has left. The form's yes/no
+  check is limited to 10 per member per fund a day and audit-logged, the same
+  terms as a grant line's, and likewise slows a probe rather than preventing
+  one. A draft's detail page also answers yes or no each time its amount is
+  edited, with no limit: the same gap a grant line's figure-free warning has,
+  left as it is because an edit is a saved, attributable record.
 - **Requests created before this change cannot be charged retroactively except
   by editing them,** which a purchase request allows while it is a draft or
   submitted; a check request has no edit screen, and an expense line none

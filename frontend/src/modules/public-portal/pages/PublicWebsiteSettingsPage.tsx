@@ -24,12 +24,16 @@ import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { PreviewButton } from '../components/PreviewButton';
 import { WebsitePhoto } from '../components/WebsitePhoto';
+import { WebsitePreviewButton, WebsitePreviewPane } from '../components/WebsitePreview';
 import { WebsiteScreen } from '../components/WebsiteScreens';
 import { getPublicSiteSettings, listPublicSitePhotos, updatePublicSiteSettings } from '../services/publicSiteApi';
-import type { PublicSitePhotos, PublicSitePhotoSlot, PublicSiteSettings } from '../types/publicSite';
+import type { PublicSitePhotos, PublicSiteSettings } from '../types/publicSite';
 import {
   FIELDS,
+  PHOTO_ON,
   changedScreens,
+  draftOf,
+  photoKey,
   previewOf,
   screenFromUrl,
   screenLabel,
@@ -51,14 +55,6 @@ const DESCRIPTION = 'The website this installation publishes for your community'
 
 const FORM_ID = 'public-site-form';
 const SCREEN_HEADING_ID = 'public-site-screen';
-
-const PHOTO_ON: Partial<Record<ScreenKey, PublicSitePhotoSlot>> = {
-  home: 'main',
-  about: 'about',
-  events: 'visit',
-  join: 'join',
-  support: 'support',
-};
 
 const isTextField = (name: string): name is TextField => name in FIELDS;
 
@@ -213,11 +209,14 @@ const PublicWebsiteSettingsPage: React.FC = () => {
   const section = sectionOf(screen);
   const photoSlot = PHOTO_ON[screen];
   const preview = previewOf(screen, settings);
+  const draft = draftOf(screen, form, settings);
+  const drawn = draft && { ...draft, settings: toUpdate(form), redraw: photoKey(photos) };
 
   return (
     <div onClickCapture={guardLinks}>
       <SettingsLayout<SectionKey, PageKey>
         adminHeader
+        width="wide"
         showBreadcrumbs
         title={TITLE}
         subtitle={DESCRIPTION}
@@ -243,44 +242,53 @@ const PublicWebsiteSettingsPage: React.FC = () => {
               visitor carries no department, and the website answers only where there is exactly one.
             </p>
           )}
-          <form
-            id={FORM_ID}
-            aria-labelledby={SCREEN_HEADING_ID}
-            className="space-y-5"
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-              // Enter in a box submits even while the Save button has nothing to save.
-              if (dirty && !saving) void save();
-            }}
-          >
-            <WebsiteScreen
-              screen={screen}
-              settings={settings}
-              form={form}
-              errors={errors}
-              disabled={saving}
-              change={change}
-              open={(next) => goTo(next, SCREEN_HEADING_ID)}
-            />
-          </form>
-          {/* Outside the form: its dialog is a form of its own. */}
-          {photoSlot && (
-            <WebsitePhoto
-              key={photoSlot}
-              slot={photoSlot}
-              photos={photos}
-              loadError={photosError}
-              onChange={(slot, photo) =>
-                setPhotos((prev) => {
-                  const next: PublicSitePhotos = { ...prev };
-                  if (photo) next[slot] = photo;
-                  else delete next[slot];
-                  return next;
-                })
-              }
-            />
-          )}
+          <div className={drawn ? '@container' : undefined}>
+            <div className={drawn ? 'gap-6 @min-[40rem]:grid @min-[40rem]:grid-cols-2' : undefined}>
+              <div className="min-w-0 space-y-5">
+                {drawn && <WebsitePreviewButton key={`button-${screen}`} {...drawn} />}
+                <form
+                  id={FORM_ID}
+                  aria-labelledby={SCREEN_HEADING_ID}
+                  className="space-y-5"
+                  noValidate
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    // Enter in a box submits even while the Save button has nothing to save.
+                    if (dirty && !saving) void save();
+                  }}
+                >
+                  <WebsiteScreen
+                    screen={screen}
+                    settings={settings}
+                    form={form}
+                    photos={photos}
+                    errors={errors}
+                    disabled={saving}
+                    change={change}
+                    open={(next) => goTo(next, SCREEN_HEADING_ID)}
+                  />
+                </form>
+                {/* Outside the form: its dialog is a form of its own. */}
+                {photoSlot && (
+                  <WebsitePhoto
+                    key={photoSlot}
+                    slot={photoSlot}
+                    photos={photos}
+                    loadError={photosError}
+                    onChange={(slot, photo) =>
+                      setPhotos((prev) => {
+                        const next: PublicSitePhotos = { ...prev };
+                        if (photo) next[slot] = photo;
+                        else delete next[slot];
+                        return next;
+                      })
+                    }
+                  />
+                )}
+              </div>
+              {drawn && <WebsitePreviewPane key={screen} {...drawn} />}
+            </div>
+          </div>
         </div>
         {/* Pinned only once there is something to save: until then it would
             cover the end of what is being read, a good part of a phone. */}
@@ -292,7 +300,7 @@ const PublicWebsiteSettingsPage: React.FC = () => {
           {dirty && (
             <p className="text-theme-text-muted min-w-0 grow basis-full text-sm sm:basis-48" role="status">
               Not saved yet: {changed.map(screenLabel).join(', ')}.
-              <span className="max-sm:sr-only"> The preview shows what was last saved.</span>
+              <span className="max-sm:sr-only"> “{preview.label}” opens what was last saved.</span>
             </p>
           )}
           {dirty && (

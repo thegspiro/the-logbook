@@ -17,11 +17,23 @@ import pytest
 
 from app.models.admin_hours import AdminHoursEntryMethod, AdminHoursEntryStatus
 from app.services.admin_hours_service import AdminHoursService
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.training_waiver_service import (
     SOURCE_LEAVE,
     SOURCE_WAIVER,
     WaiverPeriod,
 )
+from tests.signup_lock_support import without_signup_lock
+
+_no_signup_lock = without_signup_lock("admin_hours_service")
+
+
+@pytest.fixture(autouse=True)
+def _no_imported_signups(monkeypatch):
+    """The fake sessions here answer only the queries on hours. What approval
+    does to imported sign-ups is covered against a real database in
+    test_imported_signups.py."""
+    monkeypatch.setattr(ImportedSignupService, "recheck_records", AsyncMock())
 
 
 def _one(obj):
@@ -1044,7 +1056,13 @@ class TestApproveOrRejectLocking:
             action="approve",
         )
 
-        assert "FOR UPDATE" in str(captured[0])
+        # Whose entry it is, then that member, then the entry.
+        owner, member, locked = (str(s) for s in captured[:3])
+        assert "FOR UPDATE" not in owner
+        assert "FROM users" in member
+        assert "FOR UPDATE" in member
+        assert "FROM admin_hours_entries" in locked
+        assert "FOR UPDATE" in locked
 
 
 class TestBulkApproveLocking:

@@ -12,6 +12,9 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from app.services.scheduling_service import SchedulingService
+from tests.signup_lock_support import without_signup_lock
+
+_no_signup_lock = without_signup_lock("scheduling_service")
 
 
 def _one(obj):

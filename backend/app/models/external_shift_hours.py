@@ -183,6 +183,13 @@ class ExternalShiftHours(Base):
         DateTime(timezone=True), nullable=True
     )
     rejection_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Somebody other than the member stands behind the date, times and unit: an
+    # import wrote them, or another person reviewed them. Cleared when the
+    # member changes one. Hours can count without it; checking the member in at
+    # an event cannot rest on them (``imported_signup_service``).
+    vouched_for: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     # Chosen by the member's device for one entry and repeated on every
     # resend, so a retry returns the first entry while two real shifts on one
     # unit and day still both log (SCH2-41). NULL when the client sent none.

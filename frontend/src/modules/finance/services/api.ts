@@ -576,10 +576,18 @@ const stepDecisionBody = (notes?: string, overrideReason?: string, acknowledgeLa
 
 /** Restricted funds: fundraising campaigns marked restricted. */
 export const fundService = {
-  /** The active funds a payment may be charged to, with what each has left. */
+  /** The active funds a payment may be charged to, with what each has left for a viewer of the figures. */
   async list(): Promise<FundOption[]> {
     const response = await api.get<FundOption[]>('/finance/funds');
     return asArray(response.data);
+  },
+
+  /** Whether the amount is more than the fund has left; a bare flag, for a requester sent no balance. */
+  async isShort(campaignId: string, amount: number): Promise<boolean> {
+    const response = await api.post<{ short: boolean }>(`/finance/funds/${campaignId}/shortfall-check`, {
+      amount: amount.toFixed(2),
+    });
+    return response.data.short;
   },
 };
 

@@ -50,6 +50,7 @@ def _rows(rows):
 
 class RecordingSession:
     def __init__(self, results):
+        self.sync_session = MagicMock()
         self._results = list(results)
         self.added = []
         self.commit = AsyncMock()

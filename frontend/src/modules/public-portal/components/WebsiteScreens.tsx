@@ -9,14 +9,11 @@ import { Link } from 'react-router';
 import { SettingsToggle } from '../../../components/settings/SettingsToggle';
 import { FormField } from '../../../components/ux';
 import type { FieldErrors } from '../../../hooks/useFieldErrors';
-import type { PublicSiteSettings } from '../types/publicSite';
+import type { PublicSitePhotos, PublicSiteSettings } from '../types/publicSite';
 import {
   APPARATUS_FIELDS,
   FIELDS,
   MAX_LENGTH,
-  PAGE_STATE_LABEL,
-  WEBSITE_PAGES,
-  pageState,
   type FormLinkField,
   type ScreenKey,
   type SwitchField,
@@ -24,6 +21,7 @@ import {
   type WebsiteForm,
 } from '../websiteEditor';
 import { ApparatusColors } from './ApparatusColors';
+import { PageGallery } from './PageGallery';
 
 /** The one look that draws an engine; PublicSiteTheme.STATION on the backend. */
 const STATION_THEME = 'station';
@@ -40,6 +38,8 @@ const DONATION_FIELDS: readonly { name: 'paypal_url' | 'venmo_url' | 'zeffy_url'
 interface ScreenProps {
   settings: PublicSiteSettings;
   form: WebsiteForm;
+  /** null until they have loaded. */
+  photos: PublicSitePhotos | null;
   errors: FieldErrors<TextField>;
   disabled: boolean;
   change: (changes: Partial<WebsiteForm>) => void;
@@ -160,7 +160,7 @@ const FormPicker: React.FC<FormPickerProps> = ({ name, label, effect, screen }) 
 };
 
 const OverviewScreen: React.FC<ScreenProps> = (screen) => {
-  const { settings, form, disabled, change, open } = screen;
+  const { settings, form, photos, disabled, change, open } = screen;
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -190,37 +190,9 @@ const OverviewScreen: React.FC<ScreenProps> = (screen) => {
           Pages
         </h3>
         <p className="text-theme-text-secondary mt-1 text-sm">
-          Switch on the pages you want, then edit each one on a screen of its own.
+          Each one as visitors will see it. Switch on the pages you want, and open one to edit it.
         </p>
-        <ul className="divide-theme-surface-border mt-2 divide-y">
-          {WEBSITE_PAGES.map((page) => {
-            const { shown } = page;
-            return (
-              <li key={page.key} className="flex items-center gap-3 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="text-theme-text-primary text-sm font-medium">{page.label}</p>
-                  <p className="text-theme-text-muted text-xs">
-                    {shown ? PAGE_STATE_LABEL[pageState(page, form, settings)] : 'Always on'}
-                  </p>
-                </div>
-                <button type="button" className="btn-secondary" onClick={() => open(page.key)}>
-                  Edit <span className="sr-only">the {page.label} page</span>
-                </button>
-                {shown ? (
-                  <SettingsToggle
-                    checked={form[shown]}
-                    onChange={(next) => change({ [shown]: next })}
-                    disabled={disabled}
-                    label={`Show the ${page.label} page`}
-                  />
-                ) : (
-                  // Holds the switch's column, so every Edit button lines up.
-                  <span className="w-11 shrink-0" aria-hidden="true" />
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <PageGallery settings={settings} form={form} photos={photos} disabled={disabled} change={change} open={open} />
       </section>
 
       <section aria-labelledby="public-site-address" className="border-theme-surface-border space-y-3 border-t pt-5">
