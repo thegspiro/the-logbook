@@ -1436,6 +1436,40 @@ unchanged in substance from every tend back to the ~06:43 tend on the
 now visibly draining rather than holding steady or growing. Re-checking
 next firing.
 
+**Watchdog tend (2026-12-29, ~12:45 UTC):** head is still `315889e6`
+(the ~11:46 tend's own commit) — unchanged, ~59 minutes old at check-in.
+`commits/315889e6.../check-runs` shows 11 `success` (`Build and publish
+image`, `Build docs site`, `Trivy dependency scan`, `Generate SBOM`,
+`Frontend Tests (1/2)`, `Migration Chain`, `AWS CDK App`, `Docs Link
+Check`, `Backend Lint`, `Changed Areas`, `Backend Unit Tests`, plus
+`Claude review` and `Gitleaks`), 3 correctly `skipped` (the frontend E2E
+legs and `Frontend Lint, Typecheck & Build`, since this PR touches no
+`frontend/**` path), 1 `in_progress` (`Frontend Tests (2/2)`) and 7 still
+`queued` (`Backend Integration Tests (MySQL 8.0 1/3, 2/3, 3/3)`,
+`Docker Image Build & Container Tests`, `Backend Type Check`, `Backend
+API Contract Tests (MySQL 8.0)`, `Backend Security Scan`) — fewer legs
+outstanding than the ~11:42 tend, so still draining, not stalled. `gh
+api repos/thegspiro/the-logbook/pulls/5837` reports `mergeable: true`,
+`mergeable_state: blocked` — still CI-not-finished, not a conflict.
+`ccr/review_threads` returns `[]`; `issues/5837/comments` still returns
+4 — the same comments as every tend since the ~02:49 one, nothing new.
+Repo-wide `actions/runs?status=queued` returns 17 (down from 28 at the
+~11:42 tend), `status=in_progress` returns 0 — the backlog continues to
+drain. `ListAgents` again reported no reachable agents — the dedicated
+loop session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on
+this machine at check-in time; this tend ran from a fresh session fired
+by the "Security Session Running" 30-minute routine. `gh api
+.../pulls -f state=open -f per_page=100` found exactly one open PR with
+a `claude/security-review-` head — this one, same as every tend since
+the fork PRs (#5551, #5719) closed. Nothing in this PR's diff to fix, no
+merge conflict, no review thread to resolve, and no push here can
+shorten a GitHub Actions capacity queue. Not arming auto-merge — CI has
+not finished and `mergeable_state` is not `clean`. No new feature
+started, per Step 0. Not re-notifying the owner: unchanged in substance
+from every tend back to the ~06:43 tend on the 27th — still the same
+fully-reviewed, zero-finding PR, and the backlog keeps draining rather
+than holding steady or growing. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
