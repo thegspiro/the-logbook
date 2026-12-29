@@ -120,6 +120,13 @@ class TestAreas:
         for method in ("POST", "PUT", "PATCH", "DELETE"):
             assert not station_allows(areas, method, V1 + path)
 
+    def test_what_an_area_prints_exists(self):
+        from app.services.label_service import MODULE_LABELS
+        from app.services.print_document_service import MODULE_DOCUMENTS
+
+        printed = {name for area in STATION_AREAS.values() for name in area.prints}
+        assert printed <= MODULE_LABELS.keys() | MODULE_DOCUMENTS.keys()
+
     def test_members_own_outside_hours_stay_open(self):
         for path in ("", "/entry-1/restore"):
             path = f"{V1}/scheduling/external-hours{path}"
@@ -724,6 +731,33 @@ class TestAtTheStation:
             refused = await screen.request(method, url)
             assert refused.status_code == 403, url
             assert "shared station" in refused.json()["detail"], url
+
+    async def test_it_prints_only_its_own_areas_labels(
+        self, client, db_session, manager
+    ):
+        """A member's label is their badge, whose code signs them in elsewhere."""
+        screen, _, office = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, manager)
+        for module in ("membership", "prospective_members", "facilities", "apparatus"):
+            body = {"module": module, "ids": [manager.id]}
+            for action in ("preview", "generate", "print"):
+                refused = await screen.post(f"/labels/{action}", json=body)
+                assert refused.status_code == 403, (module, action)
+                assert "shared station" in refused.json()["detail"]
+            refused = await screen.get(f"/label-preset/{module}")
+            assert refused.status_code == 403, module
+        for action in ("preview", "print"):
+            refused = await screen.post(
+                f"/station-documents/{action}",
+                json={"document": "shift_roster", "record_id": "x"},
+            )
+            assert refused.status_code == 403
+            assert "shared station" in refused.json()["detail"]
+        # The rule is the station's, not the member's.
+        own = {"module": "inventory", "ids": ["x"]}
+        assert (await screen.post("/labels/preview", json=own)).status_code != 403
+        badge = {"module": "membership", "ids": [manager.id]}
+        assert (await office.post("/labels/preview", json=badge)).status_code == 200
 
     async def test_the_station_does_not_add_to_what_a_member_may_do(
         self, client, db_session, manager, member

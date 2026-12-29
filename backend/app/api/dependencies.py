@@ -34,7 +34,7 @@ from app.core.permissions import (
     permission_matches,
     pick_duty_holders,
 )
-from app.core.station_areas import station_allows
+from app.core.station_areas import station_allows, station_prints
 from app.models.user import Organization, User
 from app.services.auth_service import AuthService
 from app.services.mfa_policy import grace_ends_at, grace_expired, is_privileged
@@ -437,6 +437,18 @@ def _station_refusal() -> CodedHTTPException:
     )
 
 
+def require_station_prints(request: Request, name: str) -> None:
+    """Refuse a label or document that belongs to none of the station's areas.
+
+    The printing endpoints name the module in the body, so the check on the
+    address in ``get_current_user`` cannot tell a shelf label from a member's
+    badge. Does nothing away from a station.
+    """
+    areas = getattr(request.state, "station_areas", None)
+    if areas is not None and not station_prints(areas, name):
+        raise _station_refusal()
+
+
 async def get_current_user(
     request: Request,
     authorization: str | None = Header(None),
@@ -536,6 +548,7 @@ async def get_current_user(
         station.areas, request.method, request.url.path
     ):
         raise _station_refusal()
+    request.state.station_areas = station.areas if station is not None else None
 
     # Enforce a required password change server-side: a user flagged
     # must_change_password may only reach the password-change/session paths

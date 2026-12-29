@@ -32,6 +32,9 @@ class StationArea(NamedTuple):
     # The organization module the area belongs to; None when it is always on.
     module: Optional[str]
     rules: tuple[Rule, ...]
+    # The labels and documents it prints. One address prints for every module and
+    # takes the module in the body, where the rules above cannot see it.
+    prints: frozenset[str] = frozenset()
 
 
 _ANY = frozenset({"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"})
@@ -128,6 +131,7 @@ STATION_AREAS: dict[str, StationArea] = {
                 _call("POST", r"/medical-supplies/items/create-if-absent"),
                 _call("POST", r"/users/property-return-reminders/process"),
             ),
+            prints=frozenset({"inventory", "storage_areas", "apparatus_check_sheet"}),
         ),
         StationArea(
             key="medical_supplies",
@@ -202,6 +206,7 @@ STATION_AREAS: dict[str, StationArea] = {
                     r"/users/membership-tiers/names",
                 ),
             ),
+            prints=frozenset({"shift_roster"}),
         ),
         StationArea(
             key="apparatus",
@@ -215,6 +220,7 @@ STATION_AREAS: dict[str, StationArea] = {
                 *_PRINTING,
                 *_read(r"/scheduling/shift-settings"),
             ),
+            prints=frozenset({"apparatus"}),
         ),
         StationArea(
             key="training",
@@ -275,3 +281,10 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
         if area is not None:
             rules.extend(area.rules)
     return any(method in rule.methods and rule.path.fullmatch(rest) for rule in rules)
+
+
+def station_prints(areas: Iterable[str], name: str) -> bool:
+    """Whether a station with ``areas`` may print this label or document."""
+    return any(
+        key in STATION_AREAS and name in STATION_AREAS[key].prints for key in areas
+    )
