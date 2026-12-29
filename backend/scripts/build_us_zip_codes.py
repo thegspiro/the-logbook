@@ -6,8 +6,8 @@ writes. Run it from backend/ to refresh the data, then commit the result:
     python scripts/build_us_zip_codes.py
 
 GeoNames publishes the data under Creative Commons Attribution 4.0, which asks
-for credit with a link to www.geonames.org. The app's footer carries it, and
-app/data/us_zip_codes.LICENSE.txt records the terms beside the file.
+for credit with a link to www.geonames.org. The screens that show the data
+carry it, and app/data/us_zip_codes.LICENSE.txt records the terms beside the file.
 
 Output shape, one entry per five-digit ZIP, sorted, so a refresh reads as a
 small diff: {"02134": ["Allston", "MA", "Suffolk", 42.3539, -71.1337], ...}

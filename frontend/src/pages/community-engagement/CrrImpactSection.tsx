@@ -12,6 +12,7 @@
 import React, { Suspense, useState } from 'react';
 import { Link } from 'react-router';
 import { Map as MapIcon, MapPin, ShieldCheck } from 'lucide-react';
+import GeoNamesCredit from '../../components/GeoNamesCredit';
 import type { CrrImpact, CrrImpactCount, CrrImpactTag } from '../../services/communicationsServices';
 import { formatNumber } from '../../utils/dateFormatting';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
@@ -211,6 +212,11 @@ const CrrImpactSection: React.FC<CrrImpactSectionProps> = ({ crr, periodLabel, a
               </ul>
             ) : (
               <p className="text-theme-text-muted text-sm">No activities in this period have a ZIP code.</p>
+            )}
+            {crr.by_zip.length > 0 && (
+              <p className="text-theme-text-muted mt-2 text-xs">
+                Places and map points from <GeoNamesCredit /> ZIP code data.
+              </p>
             )}
             {crr.unplaced_activities > 0 && crr.by_zip.length > 0 && (
               <p className="text-theme-text-muted mt-2 text-xs">

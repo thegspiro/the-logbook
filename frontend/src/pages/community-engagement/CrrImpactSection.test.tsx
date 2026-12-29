@@ -100,6 +100,7 @@ describe('CrrImpactSection', () => {
     const zips = screen.getByRole('list', { name: 'By ZIP code' });
     expect(within(zips).getByRole('listitem', { name: '22046 Falls Church, VA' })).toBeInTheDocument();
     expect(screen.getByText('1 activity had no ZIP code and are not listed here.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'GeoNames' })).toHaveAttribute('href', 'https://www.geonames.org');
   });
 
   it('loads the map only when asked for it', async () => {
@@ -121,6 +122,7 @@ describe('CrrImpactSection', () => {
 
     expect(screen.queryByRole('button', { name: 'Show map' })).not.toBeInTheDocument();
     expect(screen.getByText('No activities in this period have a ZIP code.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'GeoNames' })).not.toBeInTheDocument();
   });
 
   it('says so when nothing was recorded, and claims no change for all time', () => {
