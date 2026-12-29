@@ -18,6 +18,7 @@ import { clearQueuedReports, reportApiError } from './errorReporting';
 import { markIfUnattended } from '../utils/backgroundRequest';
 import { holdDuringPasswordChange } from './passwordChangeGate';
 import { purgeLocalMemberData } from '../utils/purgeLocalMemberData';
+import { writeSignedOutNotice } from '../utils/signedOutNotice';
 import { loginPathReturningTo } from '../utils/postLoginRedirect';
 import { isStepUpRequired, requestStepUp } from '../utils/stepUp';
 import {
@@ -211,8 +212,9 @@ export async function handleExpiredSession(): Promise<void> {
   // in-flight form recreated during that window. Letting the redirect race it
   // is what leaves the next user of a shared device with the previous member's
   // draft. Every caller already awaits this function.
-  await purgeLocalMemberData();
+  const { unsyncedDiscarded } = await purgeLocalMemberData();
   if (!window.location.pathname.startsWith('/onboarding')) {
+    if (unsyncedDiscarded > 0) writeSignedOutNotice({ unsyncedDiscarded });
     // A full page load carries no router state, so the page goes in the URL
     // for postLoginRedirect to read back (and vet) after sign-in. Without it a
     // member whose session lapsed under a page — most often one who tapped a

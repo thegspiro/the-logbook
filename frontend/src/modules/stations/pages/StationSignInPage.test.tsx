@@ -148,8 +148,12 @@ describe('StationSignInPage', () => {
       await user.type(await screen.findByLabelText('Authenticator code'), '123456');
       await user.click(screen.getByRole('button', { name: 'Sign in there' }));
       await screen.findByRole('heading', { name: 'Bay desk is opening' });
+      phone.sessions.mockClear();
       phone.sessions.mockRejectedValueOnce(new Error('Network Error'));
       await act(() => vi.advanceTimersByTimeAsync(40_000));
+      // Nobody has touched the phone, so none of these may keep it signed in.
+      expect(phone.sessions).toHaveBeenCalledWith({ background: true });
+      expect(phone.sessions).not.toHaveBeenCalledWith();
       expect(screen.queryByRole('alert')).toBeNull();
       phone.sessions.mockResolvedValue([{ id: 's1', station_name: 'Bay desk', since: '2026-12-29T18:00:00Z' }]);
       await act(() => vi.advanceTimersByTimeAsync(5_000));

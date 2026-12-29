@@ -11,12 +11,12 @@ vi.mock('../stores/authStore', () => ({
 
 const PURGE = { drafts: 0, queuedChecks: 3, queuedReports: 0, unsyncedDiscarded: 3 } as PurgeResult;
 
-type Module = typeof import('./signedOutReload');
+type Module = typeof import('./signedOutReload') & typeof import('./signedOutNotice');
 
 /** A fresh copy each time: the module remembers that this page is leaving. */
 async function load(): Promise<Module> {
   vi.resetModules();
-  return import('./signedOutReload');
+  return { ...(await import('./signedOutReload')), ...(await import('./signedOutNotice')) };
 }
 
 describe('signedOutReload', () => {

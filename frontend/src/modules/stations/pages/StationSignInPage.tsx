@@ -95,7 +95,7 @@ const StationSignInPage: React.FC = () => {
     // later when its own connection dropped. A check that fails is only missed.
     const check = () =>
       void stationSignInService
-        .sessions()
+        .sessions({ background: true })
         .then(setSessions)
         .catch(() => undefined);
     const timer = setInterval(check, SESSION_CHECK_MS);

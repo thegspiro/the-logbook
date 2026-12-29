@@ -11,7 +11,7 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { Loader2, MonitorOff, Smartphone, WifiOff } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuthStore } from '../../../stores/authStore';
-import { clearSignedOutNotice, readSignedOutNotice, unsyncedDiscardedMessage } from '../../../utils/signedOutReload';
+import { clearSignedOutNotice, readSignedOutNotice, unsyncedDiscardedMessage } from '../../../utils/signedOutNotice';
 import { setStationDevice } from '../../../utils/stationDevice';
 import { ConnectToWifiButton } from '../components/ConnectToWifiButton';
 import { stationDeviceService } from '../services/api';

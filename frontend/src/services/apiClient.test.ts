@@ -3,6 +3,7 @@ import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios';
 
 const mockAxiosPost = vi.fn();
 const mockPurgeLocalMemberData = vi.fn();
+const NOTHING_CLEARED = { unsyncedDiscarded: 0 };
 const mockReportApiError = vi.fn();
 
 vi.mock('axios', async (importOriginal) => {
@@ -73,6 +74,7 @@ describe('apiClient — 401 handling on auth-flow endpoints', () => {
   let originalLocation: Location;
 
   beforeEach(() => {
+    mockPurgeLocalMemberData.mockReset().mockResolvedValue(NOTHING_CLEARED);
     vi.clearAllMocks();
     mockAxiosPost.mockResolvedValue(undefined);
     document.cookie = 'csrf_token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
@@ -202,6 +204,26 @@ describe('apiClient — 401 handling on auth-flow endpoints', () => {
 
     expect(mockPurgeLocalMemberData).toHaveBeenCalledTimes(1);
     expect(window.location.href).toBe('/login');
+  });
+
+  it.each([
+    [2, { unsyncedDiscarded: 2 }],
+    [0, {}],
+  ])('tells the page it loads that %i unsent items were cleared', async (unsyncedDiscarded, notice) => {
+    sessionStorage.clear();
+    mockPurgeLocalMemberData.mockResolvedValueOnce({ unsyncedDiscarded });
+    mockAxiosPost.mockRejectedValue(
+      Object.assign(new Error('refresh failed'), {
+        isAxiosError: true,
+        config: { url: '/auth/refresh' },
+        response: { status: 401 },
+      })
+    );
+    withAdapter(failThenOkAdapter(401, 99, []));
+
+    await api.get('/inventory').catch(() => undefined);
+
+    expect(JSON.parse(sessionStorage.getItem('signed_out_notice') ?? '{}')).toEqual(notice);
   });
 
   it.each([

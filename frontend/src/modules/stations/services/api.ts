@@ -107,8 +107,10 @@ export const stationSignInService = {
     return (await api.post<ClaimedStation>('/station-sign-in/approve', proof)).data;
   },
 
-  async sessions(): Promise<StationSession[]> {
-    return asArray((await api.get<StationSession[]>('/station-sign-in/sessions')).data);
+  /** `background` when a timer asks rather than the member, so it never counts as activity. */
+  async sessions({ background = false } = {}): Promise<StationSession[]> {
+    const config = background ? BACKGROUND_REQUEST_CONFIG : undefined;
+    return asArray((await api.get<StationSession[]>('/station-sign-in/sessions', config)).data);
   },
 
   async endSession(id: string): Promise<void> {

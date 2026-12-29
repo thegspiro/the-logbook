@@ -34,7 +34,7 @@ vi.mock('../modules/stations/services/api', () => ({
 vi.mock('../utils/browserNavigation', () => ({ loadPage: (path: string) => mockLoadPage(path) as unknown }));
 
 import toast from 'react-hot-toast';
-import { readSignedOutNotice } from '../utils/signedOutReload';
+import { readSignedOutNotice } from '../utils/signedOutNotice';
 import {
   LAST_ACTIVITY_KEY,
   useIdleTimer,
