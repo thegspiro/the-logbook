@@ -798,6 +798,9 @@ POST   /api/v1/training/reports/export                      # Officer export (tr
   "requirements_met": 6,
   "requirements_total": 7,
   "certs_expiring_soon": 1,
+  "expiring_certificates": [
+    { "id": "uuid", "course_name": "CPR/BLS", "expiration_date": "2027-01-31" }
+  ],
   "certs_expired": 0,
   "compliance_status": "yellow",
   "compliance_label": "At Risk",

@@ -9,8 +9,7 @@
  * loaded.
  */
 
-import type { ComplianceSummary, RequirementDetail, TrainingRecord } from '../types/training';
-import { isCertificationExpiringSoon, isHeldCertificate } from './certificationExpiry';
+import type { ComplianceSummary, RequirementDetail } from '../types/training';
 import { certificationStatusOf } from './certificationState';
 import { formatCalendarDate } from './dateFormatting';
 import { formatHoursTowardTarget } from './hoursFormatting';
@@ -30,6 +29,8 @@ export interface AttentionItem {
 const UNGRADED: readonly ComplianceSummary['compliance_status'][] = ['exempt', 'not_applicable', 'not_current_member'];
 
 const progressOf = (req: RequirementDetail): string => {
+  // Withheld by the department: that it is unmet may be shown, but not why.
+  if (req.requirement_type === 'certification' && req.certification_status_hidden) return 'Not met';
   const certification = certificationStatusOf(req);
   if (certification) {
     return certification.expiry ? `Expired ${formatCalendarDate(certification.expiry)}` : 'Not recorded';
@@ -48,7 +49,7 @@ export const requirementAttention = (
   // Without the summary there is no knowing whether the member is exempt.
   if (!summary || UNGRADED.includes(summary.compliance_status)) return [];
   return requirements
-    .filter((req) => !req.is_met && !req.not_applicable && !req.catch_up_deadline && !req.certification_status_hidden)
+    .filter((req) => !req.is_met && !req.not_applicable && !req.catch_up_deadline)
     .map((req) => ({
       key: `requirement-${req.id}`,
       title: req.name,
@@ -57,23 +58,14 @@ export const requirementAttention = (
     }));
 };
 
-/** Certificates about to run out, judged on the newest one held for each course. */
-export const expiringAttention = (records: TrainingRecord[], timezone: string): AttentionItem[] => {
-  const newest = new Map<string, TrainingRecord>();
-  for (const record of records) {
-    if (!record.expiration_date || !isHeldCertificate(record)) continue;
-    const held = newest.get(record.course_name);
-    if (!held || (held.expiration_date ?? '') < record.expiration_date) newest.set(record.course_name, record);
-  }
-  return [...newest.values()]
-    .filter((record) => isCertificationExpiringSoon(record.expiration_date, timezone))
-    .map((record) => ({
-      key: `expiring-${record.id}`,
-      title: record.course_name,
-      detail: `Expires ${formatCalendarDate(record.expiration_date)}`,
-      target: 'training',
-    }));
-};
+/** The server decides which certificate is current: a renewed one's old record is not listed. */
+export const expiringAttention = (summary: ComplianceSummary | null): AttentionItem[] =>
+  (summary?.expiring_certificates ?? []).map((certificate) => ({
+    key: `expiring-${certificate.id}`,
+    title: certificate.course_name,
+    detail: `Expires ${formatCalendarDate(certificate.expiration_date)}`,
+    target: 'training',
+  }));
 
 interface ReachableMember {
   phone?: string | null | undefined;

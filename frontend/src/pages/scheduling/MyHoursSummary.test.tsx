@@ -422,12 +422,30 @@ describe('MyHoursSummary on a member profile', () => {
 
   it('says so in a line on a profile with no shifts on record', async () => {
     const zero = { shifts: 0, hours: 0, calls: 0, pending_shifts: 0, pending_hours: 0 };
-    mockGetMemberHoursHistory.mockResolvedValue(history({ earliest_year: null, totals: zero, all_time: zero }));
+    mockGetMemberHoursHistory.mockResolvedValue(
+      history({ earliest_year: null, totals: zero, all_time: zero, years: [] })
+    );
     render(<MyHoursSummary memberId="u-77" />);
 
     expect(await screen.findByText('No shifts or calls recorded yet.')).toBeInTheDocument();
     expect(screen.queryByRole('group')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Year')).not.toBeInTheDocument();
+  });
+
+  it('still shows the page on a profile whose only shift is an outside one awaiting approval', async () => {
+    const zero = { shifts: 0, hours: 0, calls: 0, pending_shifts: 0, pending_hours: 0 };
+    mockGetMemberHoursHistory.mockResolvedValue(
+      history({
+        earliest_year: null,
+        totals: zero,
+        all_time: zero,
+        years: [{ year: 2026, totals: zero, months: [] }],
+      })
+    );
+    render(<MyHoursSummary memberId="u-77" />);
+
+    expect(await screen.findByRole('group', { name: 'All time' })).toBeInTheDocument();
+    expect(screen.queryByText('No shifts or calls recorded yet.')).not.toBeInTheDocument();
   });
 
   it('hands up the current year, and never a past one picked here', async () => {

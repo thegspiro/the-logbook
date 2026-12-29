@@ -2148,6 +2148,7 @@ describe('MemberProfilePage tabs and overview', () => {
       compliance_label: 'Non-Compliant',
       hours_this_year: 8.5,
       certs_expiring_soon: 0,
+      expiring_certificates: [],
       certs_expired: 0,
       active_certifications: 0,
     });
@@ -2217,6 +2218,23 @@ describe('MemberProfilePage tabs and overview', () => {
         'Thermal CameraChecked out, overdueView',
         'Emergency contactNone on fileAdd',
       ])
+    );
+  });
+
+  it('links the latest training to the full history once there is more than it shows', async () => {
+    getRecords.mockResolvedValue(
+      ['CPR', 'Ladders', 'Pumps'].map((name) => ({
+        id: name,
+        course_name: name,
+        status: 'completed',
+        hours_completed: 1,
+      }))
+    );
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByRole('link', { name: 'All 3 records' })).toHaveAttribute(
+      'href',
+      `/members/${targetUser.id}/training`
     );
   });
 

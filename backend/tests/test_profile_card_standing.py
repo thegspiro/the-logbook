@@ -181,7 +181,7 @@ async def _meet(db, org: Organization, user: User, count: int, today: date) -> N
 
 
 async def _cert(
-    db, org: Organization, user: User, *, completed: date, expires: date
+    db, org: Organization, user: User, *, completed: date, expires: date | None
 ) -> None:
     db.add(
         TrainingRecord(
@@ -397,6 +397,44 @@ class TestCertificatesColourOnlyThroughTheirRequirement:
 
         card = await _assert_card_matches_matrix(db_session, org, member, "compliant")
         assert card.certs_expiring_soon == 1
+        assert [
+            (cert.course_name, cert.expiration_date)
+            for cert in card.expiring_certificates
+        ] == [("EMT", today + timedelta(days=30))]
+
+    @pytest.mark.parametrize(
+        ("renewal_days", "listed"),
+        [(None, []), (20, [20])],
+        ids=["renewed without an expiry", "renewed for a shorter time"],
+    )
+    async def test_a_renewed_certificate_is_not_listed_as_expiring(
+        self, db_session, renewal_days, listed
+    ):
+        org, today = await _org(db_session)
+        await _hours_reqs(db_session, org, 1)
+        member = await _member(db_session, org, "Lima")
+        await _meet(db_session, org, member, 1, today)
+        await _cert(
+            db_session,
+            org,
+            member,
+            completed=today - timedelta(days=700),
+            expires=today + timedelta(days=30),
+        )
+        await _cert(
+            db_session,
+            org,
+            member,
+            completed=today - timedelta(days=5),
+            expires=renewal_days and today + timedelta(days=renewal_days),
+        )
+
+        card = await _assert_card_matches_matrix(db_session, org, member, "compliant")
+
+        assert card.certs_expiring_soon == len(listed)
+        assert [cert.expiration_date for cert in card.expiring_certificates] == [
+            today + timedelta(days=days) for days in listed
+        ]
 
     async def test_superseded_expired_certificate_does_not_colour_the_card(
         self, db_session

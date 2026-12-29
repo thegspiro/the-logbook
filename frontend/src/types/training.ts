@@ -620,12 +620,21 @@ export interface BulkTrainingRecordResult {
   created_record_ids: string[];
 }
 
+/** A member's current certificate that runs out within 90 days. */
+export interface ExpiringCertificate {
+  id: string;
+  course_name: string;
+  expiration_date: string;
+}
+
 // Compliance Summary
 export interface ComplianceSummary {
   user_id: string;
   requirements_met: number;
   requirements_total: number;
   certs_expiring_soon: number;
+  /** The certificates `certs_expiring_soon` counts, soonest first. */
+  expiring_certificates: ExpiringCertificate[];
   certs_expired: number;
   /**
    * The member's compliance matrix standing: green compliant, yellow at risk,
@@ -881,6 +890,7 @@ export interface UserTrainingStats {
   total_certifications: number;
   active_certifications: number;
   expiring_soon: number;
+  expiring_certificates: ExpiringCertificate[];
   expired: number;
   completed_courses: number;
 }

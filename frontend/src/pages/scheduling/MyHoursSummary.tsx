@@ -287,8 +287,8 @@ export const MyHoursSummary: React.FC<MyHoursSummaryProps> = ({ memberId, onCurr
 
   // On a profile, three zeros and an empty chart take a screen to say nothing.
   // My Hours keeps them: that screen is also where a first shift is explained.
-  const nothingRecorded =
-    history.earliest_year === null && pendingHours === 0 && allTime.hours === 0 && (allTime.external_hours ?? 0) === 0;
+  // `years` also holds a year whose only shifts are outside ones awaiting approval.
+  const nothingRecorded = history.earliest_year === null && !history.years?.length;
   if (!own && nothingRecorded) {
     return (
       <div>

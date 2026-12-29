@@ -51,6 +51,7 @@ const compliance = (overrides: Partial<ComplianceSummary>): ComplianceSummary =>
   requirements_met: 1,
   requirements_total: 2,
   certs_expiring_soon: 0,
+  expiring_certificates: [],
   certs_expired: 0,
   compliance_status: 'yellow',
   compliance_label: 'At Risk',

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router';
 import type { TrainingRecord } from '../../types/training';
 import { formatCalendarDate } from '../../utils/dateFormatting';
 import { formatHours } from '../../utils/hoursFormatting';
@@ -9,24 +10,24 @@ const SHOWN = 2;
 interface LatestTrainingProps {
   /** In the order the server lists them, newest first. */
   records: TrainingRecord[];
-  onOpenAll: () => void;
+  /** The member's full training history. */
+  historyPath: string;
 }
 
-/** The newest records on the overview; the Training tab has the rest. */
-export const LatestTraining: React.FC<LatestTrainingProps> = ({ records, onOpenAll }) => (
+/** The newest records on the overview, with the way to the rest. */
+export const LatestTraining: React.FC<LatestTrainingProps> = ({ records, historyPath }) => (
   <section className="card p-6" aria-labelledby="latest-training-heading">
     <div className="mb-3 flex items-center justify-between gap-3">
       <h2 id="latest-training-heading" className="text-theme-text-primary text-lg font-semibold">
         Latest training
       </h2>
       {records.length > SHOWN && (
-        <button
-          type="button"
-          onClick={onOpenAll}
-          className="touch:min-h-11 text-sm font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+        <Link
+          to={historyPath}
+          className="touch:min-h-11 inline-flex items-center text-sm font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
         >
           All {records.length} records
-        </button>
+        </Link>
       )}
     </div>
     <ul className="divide-theme-surface-border divide-y">

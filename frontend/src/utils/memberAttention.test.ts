@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ComplianceSummary, RequirementDetail, TrainingRecord } from '../types/training';
-import { addCalendarDays, getTodayLocalDate } from './dateFormatting';
+import type { ComplianceSummary, RequirementDetail } from '../types/training';
 import { contactAttention, expiringAttention, requirementAttention } from './memberAttention';
-
-const TZ = 'America/New_York';
 
 const summary = (status: ComplianceSummary['compliance_status']) =>
   ({ compliance_status: status }) as Partial<ComplianceSummary> as ComplianceSummary;
@@ -19,9 +16,6 @@ const req = (over: Partial<RequirementDetail>) =>
     ...over,
   }) as Partial<RequirementDetail> as RequirementDetail;
 
-const record = (over: Partial<TrainingRecord>) =>
-  ({ id: 't', course_name: 'CPR', status: 'completed', ...over }) as Partial<TrainingRecord> as TrainingRecord;
-
 describe('requirementAttention', () => {
   it('leaves out what the server does not hold against the member', () => {
     const items = requirementAttention(
@@ -30,11 +24,22 @@ describe('requirementAttention', () => {
         req({ id: 'met', is_met: true }),
         req({ id: 'not-held', not_applicable: true }),
         req({ id: 'catching-up', catch_up_deadline: '2027-03-01' }),
-        req({ id: 'withheld', requirement_type: 'certification', certification_status_hidden: true }),
       ],
       summary('red')
     );
     expect(items.map((item) => item.key)).toEqual(['requirement-unmet']);
+  });
+
+  it('keeps what is unmet, without the reason, when certificate status is withheld', () => {
+    // The server sets the flag on every requirement, not only certificates.
+    const items = requirementAttention(
+      [
+        req({ completed_hours: 8.5, certification_status_hidden: true }),
+        req({ requirement_type: 'certification', certification_status_hidden: true }),
+      ],
+      summary('red')
+    );
+    expect(items.map((item) => item.detail)).toEqual(['8.5 of 24 hrs', 'Not met']);
   });
 
   it.each(['exempt', 'not_applicable', 'not_current_member'] as const)('lists nothing for a member who is %s', (s) => {
@@ -67,16 +72,15 @@ describe('requirementAttention', () => {
 });
 
 describe('expiringAttention', () => {
-  const soon = addCalendarDays(getTodayLocalDate(TZ), 10);
-  const later = addCalendarDays(getTodayLocalDate(TZ), 700);
-
-  it('lists a certificate about to run out', () => {
-    expect(expiringAttention([record({ expiration_date: soon })], TZ).map((item) => item.title)).toEqual(['CPR']);
+  it('names the certificates the server counts as expiring', () => {
+    const expiring = [{ id: 'c1', course_name: 'CPR', expiration_date: '2027-01-31' }];
+    expect(expiringAttention({ ...summary('green'), expiring_certificates: expiring })).toEqual([
+      { key: 'expiring-c1', title: 'CPR', detail: 'Expires Jan 31, 2027', target: 'training' },
+    ]);
   });
 
-  it('leaves out one that has been renewed', () => {
-    const records = [record({ id: 'new', expiration_date: later }), record({ id: 'old', expiration_date: soon })];
-    expect(expiringAttention(records, TZ)).toEqual([]);
+  it('lists nothing when the summary could not be read', () => {
+    expect(expiringAttention(null)).toEqual([]);
   });
 });
 

@@ -48,6 +48,7 @@ const open = async (page: Page, query = '') => {
     requirements_met: 0,
     requirements_total: 2,
     certs_expiring_soon: 0,
+    expiring_certificates: [],
     certs_expired: 0,
     compliance_status: 'red',
     compliance_label: 'Non-Compliant',
