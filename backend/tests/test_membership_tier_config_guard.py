@@ -19,19 +19,29 @@ Two failures matter, and neither raises anything at the time:
 """
 
 import uuid
+from datetime import date
 
 import pytest
 from fastapi import HTTPException
+from fastapi.exceptions import RequestValidationError
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.endpoints.member_status import (
+    MembershipTypeChangeRequest,
+    change_membership_type,
     get_membership_tier_config,
     update_membership_tier_config,
 )
-from app.models.user import Organization, User
+from app.api.v1.endpoints.users import update_user_profile
+from app.models.audit import AuditLog
+from app.models.user import Organization, Position, User
 from app.schemas.organization import MembershipTierSettings
+from app.schemas.user import UserUpdate
+from app.services.membership_tier_service import MembershipTierService
 from app.services.onboarding import OnboardingService
 from app.utils.membership import ranks_as_from_tiers
+from tests.fake_request import fake_request
 
 pytestmark = [pytest.mark.integration]
 
@@ -140,6 +150,154 @@ class TestTheConfigIsValidatedByItsOwnModel:
             )
         assert exc.value.status_code == 400
         assert "Duplicate tier ids" in exc.value.detail
+
+    async def test_no_dues_takes_the_finance_permission(self, db_session: AsyncSession):
+        """Excusing one member from dues does, and this excuses a whole tier."""
+        org = await _org(db_session)
+        excused = _config(_tier("life", "Life", dues_exempt=True))
+        coordinator = await _member(db_session, org, "active")
+        await db_session.refresh(coordinator, ["positions"])
+
+        with pytest.raises(HTTPException) as refused:
+            await update_membership_tier_config(excused, db_session, coordinator)
+        assert refused.value.status_code == 403
+        assert "membership_tiers" not in org.settings
+
+        coordinator.positions.append(
+            Position(
+                organization_id=org.id,
+                name="Treasurer",
+                slug="treasurer-test",
+                permissions=["finance.manage"],
+            )
+        )
+        await db_session.flush()
+        await update_membership_tier_config(excused, db_session, coordinator)
+        event = await db_session.scalar(
+            select(AuditLog).where(
+                AuditLog.event_type == "membership_tier_config_updated",
+                AuditLog.user_id == str(coordinator.id),
+            )
+        )
+        assert event.event_data["dues_exempt_changes"] == {
+            "life": {"from": False, "to": True}
+        }
+
+        # Without it, everything else on the ladder can still be changed.
+        coordinator.positions.clear()
+        await db_session.flush()
+        renamed = _config(_tier("life", "Life Member", dues_exempt=True))
+        await update_membership_tier_config(renamed, db_session, coordinator)
+        assert org.settings["membership_tiers"]["tiers"][0]["name"] == "Life Member"
+
+    @pytest.mark.parametrize(
+        "loosened", [{"years_required": 1}, {"requires_confirmation": False}]
+    )
+    async def test_who_reaches_a_no_dues_tier_takes_it_too(
+        self, db_session: AsyncSession, loosened
+    ):
+        """Fewer years, or no officer to confirm, excuses more members."""
+        life = _tier("life", "Life", 25, 1, dues_exempt=True)
+        life["requires_confirmation"] = True
+        active = _tier("active", "Active", 1)
+        org = await _org(db_session, [active, life])
+        coordinator = await _member(db_session, org, "active")
+        await db_session.refresh(coordinator, ["positions"])
+
+        with pytest.raises(HTTPException) as refused:
+            await update_membership_tier_config(
+                _config(active, {**life, **loosened}), db_session, coordinator
+            )
+        assert refused.value.status_code == 403
+        assert "Life pays no dues" in refused.value.detail
+        assert org.settings["membership_tiers"]["tiers"][1] == life
+
+        # The tiers that do pay are still the coordinator's.
+        await update_membership_tier_config(
+            _config({**active, "years_required": 0}, life), db_session, coordinator
+        )
+        assert org.settings["membership_tiers"]["tiers"][0]["years_required"] == 0
+
+    @pytest.mark.parametrize(
+        ("was_automatic", "was", "ladder"),
+        [
+            # Automatic advancement switched on.
+            (False, ["active", "life"], ["active", "life"]),
+            # No officer at the tier below, so nobody stops there first.
+            (
+                True,
+                ["active", "senior", "life"],
+                ["active", "senior:automatic", "life"],
+            ),
+            (True, ["active", "senior", "life"], ["active", "life"]),
+            # That tier moved above.
+            (True, ["active", "senior", "life"], ["active", "life", "senior"]),
+            # Switched on along with a tier that was not there before.
+            (False, ["active", "life"], ["member", "life"]),
+        ],
+    )
+    async def test_advancing_by_itself_onto_a_no_dues_tier_takes_it_too(
+        self, db_session: AsyncSession, was_automatic, was, ladder
+    ):
+        """The monthly run acts for nobody, so it would excuse the officer who
+        changed the ladder as readily as anyone else."""
+
+        def rung(name: str, order: int) -> dict:
+            tier_id, _, automatic = name.partition(":")
+            tier = _tier(
+                tier_id, tier_id.title(), 10, order, dues_exempt=tier_id == "life"
+            )
+            tier["requires_confirmation"] = tier_id == "senior" and not automatic
+            return tier
+
+        stored = [rung(n, i) for i, n in enumerate(was)]
+        org = await _org(db_session, stored)
+        org.settings = {
+            "membership_tiers": {"auto_advance": was_automatic, "tiers": stored}
+        }
+        coordinator = await _member(db_session, org, "active")
+        await db_session.refresh(coordinator, ["positions"])
+        changed = _config(*(rung(n, i) for i, n in enumerate(ladder)))
+
+        with pytest.raises(HTTPException) as refused:
+            await update_membership_tier_config(changed, db_session, coordinator)
+        assert refused.value.status_code == 403
+        assert "advance onto it automatically" in refused.value.detail
+        assert org.settings["membership_tiers"]["tiers"] == stored
+
+        # What moves nobody onto it is still the coordinator's: switching the
+        # run off, and a ladder left as it was.
+        for automatic in (was_automatic, False):
+            await update_membership_tier_config(
+                _config(*stored, auto_advance=automatic), db_session, coordinator
+            )
+            assert org.settings["membership_tiers"]["auto_advance"] is automatic
+
+    async def test_adding_the_tier_members_already_hold_takes_it_too(
+        self, db_session: AsyncSession
+    ):
+        """A status off the ladder advances nowhere until its tier is added."""
+        active = _tier("active", "Active", 0)
+        life = _tier("life", "Life", 10, 2, dues_exempt=True)
+        org = await _org(db_session, [active, life])
+        coordinator = await _member(db_session, org, "active")
+        await db_session.refresh(coordinator, ["positions"])
+        unused = _tier("captain", "Captain", 0, 1)
+        await update_membership_tier_config(
+            _config(active, unused, life), db_session, coordinator
+        )
+
+        honorary = await _member(db_session, org, "active")
+        honorary.member_status = "honorary"
+        await db_session.flush()
+        with pytest.raises(HTTPException) as refused:
+            await update_membership_tier_config(
+                _config(active, _tier("honorary", "Honorary", 0, 1), life),
+                db_session,
+                coordinator,
+            )
+        assert refused.value.status_code == 403
+        assert "advance onto it automatically" in refused.value.detail
 
     @pytest.mark.parametrize(
         ("tier_id", "name"),
@@ -605,3 +763,87 @@ class TestWhatTheScreenIsShownWhenNothingWasConfigured:
         result = await get_membership_tier_config(db_session, _caller(org))
 
         assert result["tiers"] == []
+
+
+class TestNobodyExcusesTheirOwnDues:
+    """The member record needs no finance permission, so a move onto a No dues
+    tier would be a way round the rule that nobody excuses their own dues."""
+
+    LADDER = [
+        _tier("active", "Active"),
+        _tier("life", "Life", order=1, dues_exempt=True),
+    ]
+
+    async def _officer(self, db_session: AsyncSession, org, standing="active"):
+        officer = await _member(db_session, org, standing)
+        await db_session.refresh(officer, ["positions"])
+        officer.positions.append(
+            Position(
+                organization_id=org.id,
+                name="Coordinator",
+                slug=f"coordinator-{uuid.uuid4().hex[:8]}",
+                permissions=["members.manage"],
+            )
+        )
+        await db_session.flush()
+        await db_session.refresh(officer, ["positions", "stored_rank_permissions"])
+        return officer
+
+    async def test_by_changing_their_own_tier(self, db_session: AsyncSession):
+        org = await _org(db_session, self.LADDER)
+        officer = await self._officer(db_session, org)
+        to_life = MembershipTypeChangeRequest(membership_type="life", reason="Vote")
+
+        with pytest.raises(HTTPException) as refused:
+            await change_membership_type(
+                uuid.UUID(officer.id), to_life, db_session, officer
+            )
+        assert refused.value.status_code == 400
+        assert "pays no dues" in refused.value.detail
+        assert officer.membership_type == "active"
+
+        # Somebody else's move is still theirs to make.
+        other = await _member(db_session, org, "active")
+        await change_membership_type(uuid.UUID(other.id), to_life, db_session, officer)
+        await db_session.refresh(other)
+        assert other.member_status == "life"
+
+    @pytest.mark.parametrize(
+        ("exempt", "standing", "sent"),
+        [("life", "active", "life"), ("active", "life", None)],
+    )
+    async def test_by_editing_their_own_record(
+        self, db_session: AsyncSession, exempt, standing, sent
+    ):
+        """A cleared status is stored as Regular, so it is a move there."""
+        ladder = [
+            _tier("active", "Active", dues_exempt=exempt == "active"),
+            _tier("life", "Life", order=1, dues_exempt=exempt == "life"),
+        ]
+        org = await _org(db_session, ladder)
+        officer = await self._officer(db_session, org, standing)
+
+        with pytest.raises(RequestValidationError) as refused:
+            await update_user_profile(
+                uuid.UUID(officer.id),
+                UserUpdate(member_status=sent),
+                db_session,
+                officer,
+                request=fake_request(),
+            )
+        (error,) = refused.value.errors()
+        assert error["loc"] == ("body", "member_status")
+        assert "pays no dues" in error["msg"]
+
+    async def test_by_running_the_advancement(self, db_session: AsyncSession):
+        org = await _org(db_session, self.LADDER)
+        officer = await self._officer(db_session, org)
+        other = await _member(db_session, org, "active")
+        officer.hire_date = other.hire_date = date(2000, 1, 1)
+        await db_session.flush()
+
+        await MembershipTierService(db_session).advance_all(org.id, officer.id)
+
+        await db_session.refresh(officer)
+        await db_session.refresh(other)
+        assert (officer.member_status, other.member_status) == ("regular", "life")

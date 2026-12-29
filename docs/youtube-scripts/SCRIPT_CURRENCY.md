@@ -13,6 +13,42 @@ nothing was recorded.
   8FN**: the footage shows the old page around the same card. Their capture
   scripts now open the right tab, but have not been run.
 
+## 2026-12-29 documentation pass
+
+Covers what merged after #5894, through #5903 and `a0d1a713`. The recorded
+narration was searched for what changed and the matching lines were read. Footage
+was not watched, and nothing was recorded.
+
+**Re-record: the narration is now wrong**
+
+- **Short 8KA (`8ka-cover-grant-overrun`)**: "the request waits, with its full
+  amount." The owner no longer sees it.
+- **Short 8JV (`8jv-restricted-fund`)**: "The Restricted fund picker shows what
+  each fund has left." Not to the member in the video, who only raises requests.
+- **Short 8GD (`8gd-profile-by-position`)**: its example, a position for life
+  members who have stopped riding, is replaced by **No longer rides**. Pick
+  another example.
+- **`02-setup-03-positions`**: "Life Members aren't graded for training." Those who
+  still ride are.
+- **`03-admin-02-members`**: the template has ten example rows, not one, and
+  rejected rows can be corrected on the page.
+- **Short 8T (`8t-csv-import`)**: the same two points.
+
+None of these six has a YouTube link yet, so correct them before uploading.
+Replacement lines are in the production notes of scripts 02 and 08, and in the
+text of script 03.
+
+**Narration still true, with something to change at the next re-record:**
+
+- **`16-compliance-02-configure`**: uses the same life member example as 8GD.
+- **Short 8R (`8r-push`)**: an iPhone browser now shows a note where the switch
+  would be.
+
+**Edited:** 02, 03, 08 (8T, 8GD, 8JV, 8KA) and 16.
+
+**Candidate new shorts:** marking a member **No longer rides**, correcting
+rejected import rows on the page, and answering an imported sign-up.
+
 ## 2026-12-28 documentation pass
 
 Covers #5856 to #5894. The recorded narration was searched for what changed.

@@ -3492,11 +3492,16 @@ under them a strip of the chosen area's pages with a line naming the open one.
 | ---------------------- | -------------------------------------------------------------------------------------------------- |
 | **Events**             | **Create Event**, **Past Events**                                                                  |
 | **Community Outreach** | **Overview**, **Outreach Requests**, **CRR Activities**, **Outreach Impact**, **Apparatus Events** |
-| **Check-ins**          | **QR Code Analytics** (needs **analytics.view**), **Card Check-ins**                               |
+| **Check-ins**          | **QR Code Analytics** (needs **analytics.view**), **Card Check-ins**, **Imported Sign-ups**        |
 | **Settings**           | **Settings**                                                                                       |
 
 An area tab and the page under it carry a red count when the **Needs
 attention** list has items there.
+
+**Imported Sign-ups** _(2026-12-28)_ lists people who signed up for a past event
+in an old system but have no recorded time there. None count as attended until
+you answer. See
+[Sign-ups with no recorded time](./16-integrations.md#sign-ups-with-no-recorded-time).
 
 **The Events strip** _(2026-11-26)_. Every Events page opens with the same row
 of Events sections, **Events**, **Attendance Requests**, **Event Templates**,

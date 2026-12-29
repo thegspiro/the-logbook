@@ -1019,6 +1019,10 @@ open, it asks **Open the notification?** first: **Stay here** keeps your work,
 and **Open it** loses it. Before, tapping reloaded the app and anything you had
 typed was gone.
 
+**On Android, the small icon in the status bar is a white open book**
+_(2026-12-28; before, it was a plain white disc)_. Android draws that icon in one
+colour, so it is never your department's logo.
+
 **Push is per device, not per account.** If you use the app on your phone and on
 the station tablet, turn it on in both, and you will be reached on both.
 

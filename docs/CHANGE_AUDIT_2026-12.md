@@ -5,6 +5,41 @@ section at the top of the current month's file, and a new month starts a
 new file. The plain-language handoff for each pass is in
 [`wiki/Recent-Changes-2026-12.md`](../wiki/Recent-Changes-2026-12.md).
 
+## Change audit: December 28 – 29, 2026
+
+Everything merged after `9a6aad4a` (where the December 27 – 28 pass stopped)
+through `d9739435` (2026-12-29 13:26 UTC). Most changes updated their own guide,
+so this pass looked for text elsewhere that they left wrong. Claims were checked
+against the code on `main`; the app was not run. `CHANGELOG.md` stays closed.
+
+| Change                                                                                                                  | Guide                                                          | Disposition                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **No longer rides**, and Life members counted in every class (#5839)                                                    | 01, 02, 03, 14, COMPLIANCE_CONFIG, TROUBLESHOOTING, wikis      | Documented. **Missing from UPGRADING**, though the migration ends the training exemption of life members who still ride; **added**, and a GLOSSARY entry. |
+| Imported sign-ups with no recorded time go to officers (#5888)                                                          | wikis Integration-Historical-Data-Import and Module-Scheduling | Documented in the wiki only. **Added** to 16, 03, 04, 17, UPGRADING, API-Reference and wiki Scheduling-History-Import.                                    |
+| Restricted-fund figures hidden from members who only raise requests (`68bd4543`, `ee4f782d`)                            | 11, FINANCE_MODULE, wiki Module-Finance                        | Documented in FINANCE_MODULE. **Wrong** in 11 and the wiki, which said every requester sees what a fund has left. **Corrected.**                          |
+| The cover owner no longer sees the request's amount (`1c84b733`, `b15154fb`)                                            | 11, FINANCE_MODULE, wiki Module-Finance                        | The same: 11 and the wiki said the owner sees it. **Corrected.**                                                                                          |
+| Rejected member import rows are corrected on the page (#5908); `membershipType` leaves the template (#5907)             | 01, TROUBLESHOOTING                                            | Documented. One troubleshooting row in 01 still gave only the download. **Corrected.**                                                                    |
+| Edit Member has six tabs (#5904)                                                                                        | 01, wiki Training-Compliance-Calculations                      | **Correct already.**                                                                                                                                      |
+| Administrative aides to the Chief and the President (#5881)                                                             | 08, ONBOARDING_FLOW, UPGRADING, wiki Role-System               | **Correct already.**                                                                                                                                      |
+| The website editor pictures each page and previews unsaved changes (#5897)                                              | 08, PUBLIC_WEBSITE, wiki Public-Website                        | Documented; the two new endpoints **added** to API-Reference.                                                                                             |
+| Voting eligibility card: a box for each meeting (`a0d1a713`)                                                            | 14, wiki Module-Elections                                      | **Correct already.**                                                                                                                                      |
+| Labels open the print window, and the PDF matches the preview (`8a739c2d`)                                              | 05, LABEL_PRINTING_MODULE, wiki Module-Label-Printing          | **Correct already.**                                                                                                                                      |
+| Push needs the installed app on an iPhone (#5911); the install banner returns after 30 days (#5914)                     | 10, TROUBLESHOOTING, Learning Center                           | **Correct already.**                                                                                                                                      |
+| One-colour Android notification icon (#5895)                                                                            | 10                                                             | **Undocumented**; **added**.                                                                                                                              |
+| Launch images for ten more iPhone and iPad screens (#5899)                                                              | 10                                                             | Its general statement was already right.                                                                                                                  |
+| Shorter app footer; GeoNames credited where its data shows (`fd5b041d`)                                                 | KNOWN_LIMITATIONS, wiki Security-Overview                      | **Correct already.**                                                                                                                                      |
+| Preventing cheating on knowledge tests (#5912)                                                                          | 02-knowledge-test-cheating                                     | New page; nothing to add.                                                                                                                                 |
+| TypeScript 6.0.3 for lint (`d684d863`, `ab94073d`); dependency updates (#5901, #5902, #5903, `7d358642`, `cd6c001c`)    | CLAUDE.md, wikis                                               | TypeScript documented. The Axios version in CLAUDE.md **corrected**.                                                                                      |
+| Videos (#5893, #5909 and eight commits from `37d3172e` to `3297906f`), tests and CI (#5905, #5910, #5913, #5920, #5771) | —                                                              | Nothing further to document.                                                                                                                              |
+
+**Screenshots:** 9 to replace, 6 to create, 3 to check. Take `11-43` first: it
+shows an amount the owner no longer sees. See
+[`training/SCREENSHOT_CURRENCY.md`](training/SCREENSHOT_CURRENCY.md).
+
+**Videos:** the narration of six recordings is now wrong. None of the six is on
+YouTube. See
+[`youtube-scripts/SCRIPT_CURRENCY.md`](youtube-scripts/SCRIPT_CURRENCY.md).
+
 ## Change audit: December 27 – 28, 2026
 
 The 34 merges after `784f9f80` (where the December 26 – 27 pass stopped) through

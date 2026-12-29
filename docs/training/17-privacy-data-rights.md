@@ -124,6 +124,7 @@ You can download a copy of your own records at any time.
 | Dues, store orders, expense reports, reimbursement requests | Purchase and check requests, which are department records |
 | Equipment assigned to you, your equipment and return requests, keys | Elections: whether and how you voted |
 | Forms you submitted, and suggestions you signed | Sensitive form answers, and suggestions you sent anonymously |
+| Past sign-ups brought in from an old system, and the answer given to each | Officers' notes on those answers |
 | Messages and notifications sent to you | |
 | Your privacy choices | |
 | A **summary** of your audit history (how many entries, first and last date) | The full audit entries themselves |
