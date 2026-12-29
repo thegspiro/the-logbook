@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_photo.html" import picture %}
+{% from "_words.html" import words %}
 {% block content %}
 <section class="hero">
   <div class="wrap">
@@ -17,9 +18,7 @@
   {% endif %}
   {% if welcome %}
   <section class="prose" aria-label="Welcome">
-    {% for paragraph in welcome %}
-    <p>{{ paragraph }}</p>
-    {% endfor %}
+    {{ words(welcome) }}
   </section>
   {% endif %}
   {% if href.about or href.history or events or posts or href.join or href.support or (contact and contact.any) %}

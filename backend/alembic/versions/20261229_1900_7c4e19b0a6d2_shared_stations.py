@@ -10,7 +10,7 @@ without the column it would carry on as an ordinary one, able to reach
 everything the member can, on a shared screen.
 
 Revision ID: 7c4e19b0a6d2
-Revises: c4a7d10e8b52
+Revises: c5e1a7d3b9f4
 Create Date: 2026-12-29 19:00:00.000000
 
 """
@@ -22,7 +22,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "7c4e19b0a6d2"
-down_revision: Union[str, None] = "c4a7d10e8b52"
+down_revision: Union[str, None] = "c5e1a7d3b9f4"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

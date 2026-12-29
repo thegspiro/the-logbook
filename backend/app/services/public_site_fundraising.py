@@ -39,8 +39,8 @@ from app.models.grant import (
     PaymentStatus,
 )
 from app.services.campaign_public_names import DISPLAY_NAMES, approved_names
+from app.services.public_site_elements import paragraphs
 from app.services.public_site_news_service import SLUG_PATTERN, slugify
-from app.services.public_site_service import paragraphs
 from app.utils.org_timezone import resolve_org_today
 
 FUNDRAISING_MODULE = "grants"

@@ -1,0 +1,28 @@
+{# A page's text: its paragraphs, and the forms and buttons placed among them. #}
+{% macro words(blocks) %}
+{% for block in blocks %}
+{% if block.kind == "frame" %}
+<div class="placed-form">
+  <iframe class="form-frame" src="{{ block.src }}" title="{{ block.text }}" height="640"></iframe>
+  <p><a href="{{ block.href }}">Open this form on a page of its own</a></p>
+</div>
+{% elif block.kind == "drawing" %}
+<div class="placed-form drawn-form">
+  <p class="drawn-form-name">{{ block.text }}</p>
+  {% for question in block.questions %}
+  <p class="drawn-question">{{ question }}</p>
+  {% endfor %}
+  {% if block.more %}
+  <p>{{ block.more }} more question{{ "" if block.more == 1 else "s" }}</p>
+  {% endif %}
+  <p>Visitors fill this form in here.</p>
+</div>
+{% elif block.kind == "button" %}
+<p><a class="button" href="{{ block.href }}"{% if block.external %} rel="noopener noreferrer"{% endif %}>{{ block.text }}</a></p>
+{% elif block.kind == "note" %}
+<p class="notice" role="note">{{ block.text }}</p>
+{% else %}
+<p>{{ block.text }}</p>
+{% endif %}
+{% endfor %}
+{% endmacro %}

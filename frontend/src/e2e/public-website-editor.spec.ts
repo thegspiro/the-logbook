@@ -87,6 +87,32 @@ for (const { name, width, height } of VIEWPORTS) {
       expect(sent).toContain('Founded in 1931.');
     });
 
+    test('places a form in the text, where its controls can be pressed', async ({ page }) => {
+      await open(page, '?tab=pages&page=contact', 'Contact page');
+      await page.getByLabel(/^Contact text/).fill('Write to us.');
+      await page.getByRole('button', { name: 'Insert a form or button' }).click();
+      await page.getByRole('combobox', { name: 'Form' }).selectOption({ label: 'Request a visit or program' });
+      await page.getByRole('button', { name: 'Insert', exact: true }).click();
+
+      const card = page.getByRole('group', { name: 'Form: Request a visit or program' });
+      await expect(card.getByText('Visitors fill it in right on the page.')).toBeVisible();
+      await card.getByRole('button', { name: /^Move up/ }).click();
+      await expect(card.getByRole('button', { name: /^Move up/ })).toBeDisabled();
+      await expect(page.getByLabel('Contact text, after Form: Request a visit or program')).toHaveValue('Write to us.');
+
+      const saved = page.waitForRequest(
+        (request) => request.method() === 'PUT' && request.url().includes('/public-site/settings')
+      );
+      await page.getByRole('button', { name: 'Save changes' }).click();
+      const body = (await saved).postDataJSON() as { contact_text: string };
+      expect(body.contact_text).toBe('[[form 3f0c1a52-8f0e-4c53-9d0b-6d9a5b8b7f11]]\n\nWrite to us.');
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+
     test('pictures the pages, each under a switch and a way in that can be pressed', async ({ page }) => {
       await open(page, '', 'The website is set to published');
       const about = page.getByRole('listitem').filter({ hasText: 'About' });

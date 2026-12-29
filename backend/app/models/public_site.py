@@ -96,7 +96,9 @@ class PublicSiteSettings(Base):
     drift from what the rest of the application holds.
 
     All text is plain text. The templates escape it and split it into
-    paragraphs; no markup an administrator types reaches a public page.
+    paragraphs; no markup an administrator types reaches a public page. A page's
+    text may place forms and buttons among its paragraphs, in the exact shapes
+    ``app/services/public_site_elements.py`` reads.
     """
 
     __tablename__ = "public_site_settings"
@@ -191,6 +193,8 @@ class PublicSiteSettings(Base):
         String(DONATION_URL_MAX_LENGTH), nullable=True
     )
     join_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Above the contact details, and the one place on that page for a form.
+    contact_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     # The public forms the website links to: one to join the department, one
     # to ask it for a visit or a program. A form that is deleted, unpublished
     # or made private simply stops being linked; nothing here is tightened.

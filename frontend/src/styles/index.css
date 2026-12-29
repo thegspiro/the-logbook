@@ -333,6 +333,13 @@
     max-width: 100%;
   }
 
+  /* The browser draws the calendar and clock icons, and the picker they open,
+     in its light scheme unless told otherwise: black icons on a dark field.
+     High contrast carries `dark` as well, so this covers it. */
+  .dark input:is([type='date'], [type='time'], [type='datetime-local'], [type='month']) {
+    color-scheme: dark;
+  }
+
   /* The caps above are not enough on iOS: with the native appearance WebKit's
      iOS theme lays the control out itself, still overflowing the column on an
      iPad and rendering taller than the fields beside it. Dropping the native

@@ -5329,7 +5329,8 @@ const routes = ({
       history_parts_public: false,
       fundraising_goals_public: false,
       join_text: 'We are an all-volunteer department and we are always glad to hear from new people.',
-      join_form_id: 'form-join',
+      contact_text: null,
+      join_form_id: '3f0c1a52-8f0e-4c53-9d0b-6d9a5b8b7f10',
       program_request_form_id: null,
       public_url: 'https://www.example.org',
       door_color: null,
@@ -5356,10 +5357,11 @@ const routes = ({
         },
       ],
       form_options: [
-        { id: 'form-join', name: 'Membership interest' },
-        { id: 'form-visit', name: 'Request a visit or program' },
+        { id: '3f0c1a52-8f0e-4c53-9d0b-6d9a5b8b7f10', name: 'Membership interest', needs_sign_in: false },
+        { id: '3f0c1a52-8f0e-4c53-9d0b-6d9a5b8b7f11', name: 'Request a visit or program', needs_sign_in: false },
       ],
       form_links_available: true,
+      forms_can_be_framed: true,
       themes: [
         { value: 'classic', label: 'Classic', description: 'White pages under a deep red header.' },
         { value: 'modern', label: 'Modern', description: 'Cool greys under a navy header, with blue accents.' },
