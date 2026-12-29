@@ -1298,6 +1298,41 @@ unchanged in substance from every tend back to the ~06:43 tend on the
 unrelated job aside) waiting on CI to finish and then a maintainer's
 direct merge. Re-checking next firing.
 
+**Watchdog tend (2026-12-29, ~05:42 UTC):** head is still `dbd17a80`
+(the ~03:42 tend's own commit) — unchanged, ~2 hours old at check-in.
+`commits/dbd17a80.../check-runs` shows 8 `success` (`Trivy dependency
+scan`, `Generate SBOM`, `Gitleaks`, `Build docs site`, `Backend Unit
+Tests`, `AWS CDK App`, `Docs Link Check`, `Migration Chain`) and 6 still
+`queued` (`Build and publish image`, `Claude review`, both `Frontend
+Tests` shards, `Backend Lint`, `Changed Areas`) — notably `Backend Unit
+Tests` now passed on this fresh run, so the ~02:49 tend's flaky
+`test_many_short_entries_are_read_quickly` timing failure did not repeat;
+nothing further to do about it. The run is draining, not stalled: more
+jobs have cleared than were queued at push time. `gh api
+repos/thegspiro/the-logbook/pulls/5837` reports `mergeable: true`,
+`mergeable_state: blocked` — still CI-not-finished, not a conflict.
+`ccr/review_threads` returns `[]`; `issues/5837/comments` still returns
+4 — the same comments as every tend since the ~02:49 one, nothing new.
+Repo-wide `actions/runs?status=queued` returns 48, `status=in_progress`
+returns 1 — within the same oscillating range this PR's history has shown
+throughout, not a new spike. `ListAgents` again reported no reachable
+agents — the dedicated loop session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+was not running on this machine at check-in time; this tend ran from a
+fresh session fired by the "Security Session Running" 30-minute routine.
+The other two `claude/security-review-*` branches ahead of `main`
+(`claude/security-review-apparatus-nfc-p29`,
+`claude/security-review-apparatus-p29`) remain their already-explained
+dead ends — PRs #5551 and #5719, re-confirmed `state: closed`, `merged:
+false`. `gh api .../pulls -f state=open -f per_page=100` found exactly
+one open PR with a `claude/security-review-` head — this one. Nothing in
+this PR's diff to fix, no merge conflict, no review thread to resolve,
+and no push here can shorten a GitHub Actions capacity queue. Not
+arming auto-merge — CI has not finished and `mergeable_state` is not
+`clean`. No new feature started, per Step 0. Not re-notifying the owner:
+unchanged in substance from every tend back to the ~06:43 tend on the
+27th — still the same fully-reviewed, zero-finding PR waiting on CI to
+finish and then a maintainer's direct merge. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
