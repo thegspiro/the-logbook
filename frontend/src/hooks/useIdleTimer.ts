@@ -139,7 +139,8 @@ const STATION_DEFAULT_TIMEOUT_MINUTES = 5;
 
 const atStation = (): boolean => Boolean(useAuthStore.getState().user?.station);
 
-export function useIdleTimer() {
+/** Returns a stable function giving the server's idle limit for this session, in ms. */
+export function useIdleTimer(): () => number {
   const navigate = useNavigate();
   const logout = useAuthStore((s) => s.logout);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -364,4 +365,6 @@ export function useIdleTimer() {
     };
     // resetTimers, applySettings and performLogout have stable identities (no external deps in useCallback)
   }, [isAuthenticated, resetTimers, applySettings, performLogout]);
+
+  return useCallback(() => timeoutMsRef.current + (atStation() ? STATION_HEARTBEAT_MS : 0), []);
 }

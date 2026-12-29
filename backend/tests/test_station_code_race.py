@@ -194,6 +194,25 @@ async def test_an_old_screen_cannot_open_once_it_was_replaced(engine, station_id
         assert await StationService(screen).collect_session(old, None, None) is None
 
 
+async def test_a_screen_asks_for_a_code_as_a_phone_takes_the_last_one(
+    engine, station_id
+):
+    """Another code would let a second phone push the first one out."""
+    async with AsyncSession(engine, expire_on_commit=False) as screen:
+        station = await screen.get_one(Station, station_id)
+        code = await StationService(screen).new_sign_in_code(station)
+        await screen.commit()
+        # What the screen's request read before the phone's arrived.
+        assert await StationService(screen).sign_in_status(station) == "shown"
+        async with AsyncSession(engine, expire_on_commit=False) as phone:
+            _, held = await StationService(phone).claim(code, None)
+            await phone.commit()
+        assert await StationService(screen).new_sign_in_code(station) is None
+        await screen.commit()
+    async with AsyncSession(engine) as phone:
+        assert await StationService(phone).claimed_station(held) is not None
+
+
 async def test_two_phones_scanning_one_screen_do_not_block_each_other(
     engine, station_id, monkeypatch
 ):

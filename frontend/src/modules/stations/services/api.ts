@@ -24,13 +24,19 @@ import type {
   StationUpdate,
 } from '../types';
 
+/** `background` when a timer asks rather than the member, so it never counts as activity. */
+interface PollOptions {
+  background?: boolean;
+}
+const pollConfig = ({ background = false }: PollOptions) => (background ? BACKGROUND_REQUEST_CONFIG : undefined);
+
 export const stationService = {
-  async list(): Promise<Station[]> {
-    return asArray((await api.get<Station[]>('/stations')).data);
+  async list(options: PollOptions = {}): Promise<Station[]> {
+    return asArray((await api.get<Station[]>('/stations', pollConfig(options))).data);
   },
 
-  async listAreas(): Promise<StationArea[]> {
-    return asArray((await api.get<StationArea[]>('/stations/areas')).data);
+  async listAreas(options: PollOptions = {}): Promise<StationArea[]> {
+    return asArray((await api.get<StationArea[]>('/stations/areas', pollConfig(options))).data);
   },
 
   async register(data: StationCreate): Promise<Station> {
@@ -107,10 +113,8 @@ export const stationSignInService = {
     return (await api.post<ClaimedStation>('/station-sign-in/approve', proof)).data;
   },
 
-  /** `background` when a timer asks rather than the member, so it never counts as activity. */
-  async sessions({ background = false } = {}): Promise<StationSession[]> {
-    const config = background ? BACKGROUND_REQUEST_CONFIG : undefined;
-    return asArray((await api.get<StationSession[]>('/station-sign-in/sessions', config)).data);
+  async sessions(options: PollOptions = {}): Promise<StationSession[]> {
+    return asArray((await api.get<StationSession[]>('/station-sign-in/sessions', pollConfig(options))).data);
   },
 
   async endSession(id: string): Promise<void> {

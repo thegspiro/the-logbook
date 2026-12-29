@@ -26,12 +26,6 @@ import { STATION_HOME_PATH, isStationPage } from '../stationPages';
 
 /** How long a page can stay up after the member signs out here from their phone. */
 const SESSION_CHECK_MS = 5_000;
-/**
- * How long a page stays up with no answer from the server. The station idle
- * limit: with nothing reaching it for that long, the server has ended the
- * session, and touching the screen must not keep the page readable.
- */
-const UNANSWERED_LIMIT_MS = 5 * 60_000;
 
 const NotAtThisStation: React.FC = () => (
   <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">
@@ -51,7 +45,7 @@ const NotConnected: React.FC = () => (
     <WifiOff className="text-theme-text-secondary h-14 w-14" aria-hidden="true" />
     <h1 className="text-theme-text-primary text-2xl font-bold">Not connected</h1>
     <p role="status" className="text-theme-text-secondary text-lg">
-      This station has not reached The Logbook for five minutes, so your page is closed. Sign in again when the
+      This station lost its connection to The Logbook for too long, so your page is closed. Sign in again when the
       connection returns.
     </p>
     <ConnectToWifiButton />
@@ -61,7 +55,7 @@ const NotConnected: React.FC = () => (
 export const StationLayout: React.FC<{ station: CurrentStation }> = ({ station }) => {
   useSessionCheckRetry();
   useScrollToTopOnNavigate();
-  useIdleTimer();
+  const idleLimitMs = useIdleTimer();
   useOfflineSyncEngine();
   // Publishes the on-screen keyboard's height for the pages' bottom bars.
   useKeyboardInset();
@@ -84,11 +78,14 @@ export const StationLayout: React.FC<{ station: CurrentStation }> = ({ station }
       } catch {
         // An ended session has already been signed out by the API client.
       }
-      setCutOff(performance.now() - answeredAt >= UNANSWERED_LIMIT_MS);
+      // With nothing reaching it for the whole idle limit, the server has ended
+      // the session: touching the screen must not keep the page readable. Not
+      // sooner, because closing the page loses whatever was being typed.
+      setCutOff(performance.now() - answeredAt >= idleLimitMs());
     };
     const timer = setInterval(() => void check(), SESSION_CHECK_MS);
     return () => clearInterval(timer);
-  }, []);
+  }, [idleLimitMs]);
 
   const done = async () => {
     if (!(await mayLogOut())) return;

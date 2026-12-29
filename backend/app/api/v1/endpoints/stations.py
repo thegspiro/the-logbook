@@ -519,13 +519,13 @@ async def new_sign_in_code(
 ):
     """The next sign-in code. Needs the device cookie of a station that is on."""
     service = StationService(db)
-    if await service.sign_in_status(station) in (CLAIMED, APPROVED):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Somebody is signing in on their phone.",
-        )
     code = await service.new_sign_in_code(station)
     await db.commit()
+    if code is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This station cannot show a sign-in code now.",
+        )
     await service.clear_old_codes()
     if secret:
         _set_secret(

@@ -52,9 +52,12 @@ const StationsAdminPage: React.FC = () => {
     if (setupCodeFromLink()) window.history.replaceState(window.history.state, '', window.location.pathname);
   }, []);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async ({ background = false } = {}) => {
     try {
-      const [found, options] = await Promise.all([stationService.list(), stationService.listAreas()]);
+      const [found, options] = await Promise.all([
+        stationService.list({ background }),
+        stationService.listAreas({ background }),
+      ]);
       setStations(found);
       setAreas(options);
       setError(null);
@@ -67,7 +70,7 @@ const StationsAdminPage: React.FC = () => {
   // a screen just added connects a moment later.
   useEffect(() => {
     void load();
-    const timer = setInterval(() => void load(), REFRESH_MS);
+    const timer = setInterval(() => void load({ background: true }), REFRESH_MS);
     return () => clearInterval(timer);
   }, [load]);
 

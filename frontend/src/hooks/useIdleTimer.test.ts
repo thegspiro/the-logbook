@@ -465,6 +465,14 @@ describe('at a shared station', () => {
     expect(mockLogout).toHaveBeenCalledTimes(1);
   });
 
+  it('gives the page the idle limit the server applies', async () => {
+    mockGetSessionSettings.mockResolvedValue({ session_timeout_minutes: 12 });
+    const { result } = renderHook(() => useIdleTimer());
+    expect(result.current()).toBe(5 * 60_000);
+    await armTimers();
+    expect(result.current()).toBe(12 * 60_000);
+  });
+
   it('never keeps a page on somebody’s own device', async () => {
     mockUser = {};
     renderHook(() => useIdleTimer());

@@ -32,7 +32,7 @@ the station's home page.
 
 Your phone stays signed in to The Logbook throughout, and the page you confirmed on can sign
 the station out for you. The station's screen clears within a few seconds.
-A station that loses its connection closes your page after five minutes.
+A station that loses its connection closes your page once the idle limit has passed (five minutes by default).
 
 Actions that ask you to confirm it is you, such as changing security settings,
 are not available at a station. Use your own device for those.

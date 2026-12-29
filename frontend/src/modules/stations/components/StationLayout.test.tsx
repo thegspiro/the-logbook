@@ -10,6 +10,7 @@ const auth = vi.hoisted(() => ({
 }));
 const isModuleOn = vi.hoisted(() => vi.fn());
 const checkStationSession = vi.hoisted(() => vi.fn());
+const idleLimit = vi.hoisted(() => ({ ms: 0 }));
 
 vi.mock('../../../stores/authStore', () => ({
   useAuthStore: (pick: (s: typeof auth.state) => unknown) => pick(auth.state),
@@ -17,7 +18,7 @@ vi.mock('../../../stores/authStore', () => ({
 vi.mock('../services/api', () => ({ checkStationSession }));
 vi.mock('../../../utils/signedOutReload', () => ({ finishSignOut }));
 vi.mock('../../../hooks/useSkillsLogoutGuard', () => ({ useSkillsLogoutGuard: () => mayLogOut }));
-vi.mock('../../../hooks/useIdleTimer', () => ({ useIdleTimer: vi.fn() }));
+vi.mock('../../../hooks/useIdleTimer', () => ({ useIdleTimer: () => () => idleLimit.ms }));
 vi.mock('../../../hooks/useOfflineSyncEngine', () => ({ useOfflineSyncEngine: vi.fn() }));
 vi.mock('../../../hooks/useSessionCheckRetry', () => ({ useSessionCheckRetry: vi.fn() }));
 vi.mock('../../../hooks/useKeyboardInset', () => ({ useKeyboardInset: () => 0 }));
@@ -43,6 +44,7 @@ const show = (path: string) =>
 
 beforeEach(() => {
   finishSignOut.mockReset();
+  idleLimit.ms = 5 * 60_000;
   checkStationSession.mockReset().mockResolvedValue(undefined);
   mayLogOut.mockReset().mockResolvedValue(true);
   isModuleOn.mockReset().mockReturnValue(true);
@@ -100,7 +102,7 @@ describe('StationLayout session check', () => {
     expect(checkStationSession).toHaveBeenCalledTimes(2);
   });
 
-  it('closes the page after five minutes without an answer, however much it is touched', async () => {
+  it('closes the page after the idle limit without an answer, however much it is touched', async () => {
     checkStationSession.mockRejectedValue(new Error('Network Error'));
     show('/inventory/items');
     await act(() => vi.advanceTimersByTimeAsync(4 * 60_000));
@@ -110,6 +112,16 @@ describe('StationLayout session check', () => {
     expect(screen.queryByText('items page')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Not connected' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
+  });
+
+  it('waits out a longer idle limit, while the session can still be live', async () => {
+    idleLimit.ms = 10 * 60_000;
+    checkStationSession.mockRejectedValue(new Error('Network Error'));
+    show('/inventory/items');
+    await act(() => vi.advanceTimersByTimeAsync(9 * 60_000));
+    expect(screen.getByText('items page')).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(70_000));
+    expect(screen.queryByText('items page')).toBeNull();
   });
 
   it('keeps the page open through short gaps in the connection', async () => {

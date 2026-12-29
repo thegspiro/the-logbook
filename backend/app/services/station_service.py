@@ -343,10 +343,24 @@ class StationService:
                 return status
         return SHOWN
 
-    async def new_sign_in_code(self, station: Station) -> str:
-        """A new code for the screen. The one it replaces works until it expires."""
-        # The update first: inserting the code takes a shared lock on the
-        # station, which could not then be raised while another holds one.
+    async def new_sign_in_code(self, station: Station) -> Optional[str]:
+        """A new code for the screen. The one it replaces works until it expires.
+
+        ``None`` when the screen should be showing something else: a phone has
+        taken the last code, or the station was switched off or moved. Commits
+        what came before, so that the lock comes first and the check after it
+        sees a phone that got there while this waited.
+        """
+        device = station.device_secret_hash
+        await self.db.commit()
+        current = await self._lock_station(Station.id == station.id)
+        if (
+            current is None
+            or not current.is_active
+            or current.device_secret_hash != device
+            or await self.sign_in_status(current) != SHOWN
+        ):
+            return None
         await self.db.execute(
             update(Station)
             .where(Station.id == station.id)

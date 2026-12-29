@@ -1,6 +1,6 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithRouter } from '../../../test/utils';
 import type { Station } from '../types';
 
@@ -48,6 +48,21 @@ beforeEach(() => {
     { key: 'events', label: 'Events', description: 'Calendar', available: true },
   ]);
   getLocations.mockReset().mockResolvedValue([{ id: 'loc-1', name: 'Bay 2' }]);
+});
+
+describe('StationsAdminPage refreshing itself', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('does not count as somebody using the page', async () => {
+    show();
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(service.list).toHaveBeenLastCalledWith({ background: false });
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(service.list).toHaveBeenCalledTimes(2);
+    expect(service.list).toHaveBeenLastCalledWith({ background: true });
+    expect(service.listAreas).toHaveBeenLastCalledWith({ background: true });
+  });
 });
 
 describe('StationsAdminPage', () => {
