@@ -59,6 +59,7 @@ vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() 
 
 import InventoryBarcodePrintPage from './InventoryBarcodePrintPage';
 import JsBarcode from 'jsbarcode';
+import toast from 'react-hot-toast';
 import { withoutKeys } from '../../../test/withoutKeys';
 
 const makeItem = (overrides: Partial<InventoryItem> = {}): InventoryItem => ({
@@ -485,18 +486,6 @@ describe('InventoryBarcodePrintPage', () => {
     expect(mockGenerateLabels).toHaveBeenCalledWith(['it-1'], 'dymo_30252', undefined, undefined, false, [], {
       symbology: 'code128',
     });
-  });
-
-  it('uses the canonicalizing PDF path when printing an item without a stored identifier', async () => {
-    const user = userEvent.setup();
-    mockGetItem.mockResolvedValue(withoutKeys(makeItem(), 'barcode', 'asset_tag', 'serial_number'));
-    renderPage('?ids=it-1');
-    await screen.findAllByText('Thermal Camera');
-
-    await user.click(screen.getByRole('button', { name: /Print Labels/ }));
-
-    await waitFor(() => expect(mockGenerateLabels).toHaveBeenCalledTimes(1));
-    expect(mockGenerateLabels.mock.calls[0]?.[0]).toEqual(['it-1']);
   });
 
   it('puts the preview straight under the controls, not a screen-height below', async () => {
@@ -1129,6 +1118,42 @@ describe('InventoryBarcodePrintPage', () => {
 
       expect(screen.queryByRole('dialog', { name: 'Before you print' })).not.toBeInTheDocument();
       expect(screen.getByTitle(PRINT_FRAME_TITLE)).toBeInTheDocument();
+    });
+
+    it('assigns a missing barcode, then opens the print step instead of downloading a PDF', async () => {
+      const bare = withoutKeys(makeItem({ id: 'it-2', name: 'Jacket' }), 'barcode', 'asset_tag', 'serial_number');
+      let assigned = false;
+      mockGenerateLabels.mockImplementation(() => {
+        assigned = true;
+        return Promise.resolve({ blob: new Blob(['pdf']), autoPopulated: 1 });
+      });
+      mockGetItem.mockImplementation((id: string) =>
+        Promise.resolve(id === 'it-1' ? makeItem() : assigned ? { ...bare, barcode: 'INV-0002' } : bare)
+      );
+      const user = userEvent.setup();
+      renderPage('?ids=it-1,it-2');
+      await clickPrint(user);
+
+      const dialog = await screen.findByRole('dialog', { name: 'Before you print' });
+      expect(mockGenerateLabels).toHaveBeenCalledTimes(1);
+      expect(mockGenerateLabels.mock.calls[0]?.[0]).toEqual(['it-2']);
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
+      expect(JsBarcode).toHaveBeenCalledWith(expect.any(SVGSVGElement), 'INV-0002', expect.anything());
+
+      await user.click(within(dialog).getByRole('button', { name: 'Open print dialog' }));
+      expect(screen.getByTitle(PRINT_FRAME_TITLE)).toBeInTheDocument();
+    });
+
+    it('says so and prints nothing when the missing barcode cannot be assigned', async () => {
+      mockGetItem.mockResolvedValue(withoutKeys(makeItem(), 'barcode', 'asset_tag', 'serial_number'));
+      mockGenerateLabels.mockRejectedValueOnce(new Error('Label is too small'));
+      const user = userEvent.setup();
+      renderPage('?ids=it-1');
+      await clickPrint(user);
+
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Label is too small'));
+      expect(screen.queryByRole('dialog', { name: 'Before you print' })).not.toBeInTheDocument();
+      expect(screen.queryByTitle(PRINT_FRAME_TITLE)).not.toBeInTheDocument();
     });
 
     it('still asks for a different label size', async () => {

@@ -249,7 +249,9 @@ test('capture 04-chief-19-second-person', async ({ page }) => {
     });
 
     await shot('minutes', async () => {
-      await page.waitForTimeout(1000);
+      // The shot's last frame is held for the rest of the narration.
+      await expect(page.getByText('Request approved')).toBeHidden();
+      await page.waitForTimeout(500);
     });
 
     await shot('outro', async () => {

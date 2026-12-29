@@ -4,6 +4,9 @@ Started once by capture.spec.ts, which writes one JSON request per line and
 reads one JSON answer per line (one process, because importing the backend
 takes seconds and a save in the footage waits on the answer):
 
+    ["draft", <page>, <the editor's form>, <settings>, ...]
+        -> {"status": 200, "html": "<the page>", "css": "<site.css>"}
+           or {"status": 422, "detail": [...]}
     ["site", <website settings PUT body>]
         -> {"ok": true, "fields": {...}} or {"ok": false, "errors": [...]}
     ["history", <History public-settings PUT body>]
@@ -41,6 +44,7 @@ from typing import Any, Callable
 
 # Run with -I, so the backend is put on the path here rather than by PYTHONPATH.
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "backend"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 ORG = "org-1"
 
@@ -246,13 +250,12 @@ def website_parts(switches: dict[str, bool]) -> dict[str, Any]:
 _REQUEST = SimpleNamespace(headers={})
 
 
-def page(
+def _website(
     settings: dict[str, Any],
     switches: dict[str, bool],
     records: list[dict[str, Any]],
-    path: str,
     today: str,
-) -> dict[str, Any]:
+) -> Any:
     import app.api.public.site as site
     from app.models.public_site import PublicSiteSettings
     from app.models.user import Organization
@@ -295,6 +298,17 @@ def page(
     site._logo_version = no_logo
     site.PublicSitePhotoService = NoPhotos
     site.resolve_org_today = org_today
+    return site
+
+
+def page(
+    settings: dict[str, Any],
+    switches: dict[str, bool],
+    records: list[dict[str, Any]],
+    path: str,
+    today: str,
+) -> dict[str, Any]:
+    site = _website(settings, switches, records, today)
 
     if path == "/history":
         call = site.history(_REQUEST, db=None)
@@ -319,7 +333,27 @@ def page(
     }
 
 
+def draft(
+    which: str,
+    form: dict[str, Any],
+    settings: dict[str, Any],
+    switches: dict[str, bool],
+    records: list[dict[str, Any]],
+    today: str,
+) -> dict[str, Any]:
+    """The editor's picture of one page, with its form's values unsaved."""
+    import website_draft
+
+    try:
+        merged = website_draft.form_over(settings, form, which)
+    except website_draft.Refused as refused:
+        return website_draft.refusal(refused)
+    site = _website(merged, switches, records, today)
+    return website_draft.draw(site, which, website_draft.empty_db())
+
+
 COMMANDS = {
+    "draft": draft,
     "site": site_update,
     "history": history_update,
     "parts": website_parts,

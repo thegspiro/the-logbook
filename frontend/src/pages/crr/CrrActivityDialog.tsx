@@ -12,6 +12,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Plus, Trash2 } from 'lucide-react';
+import GeoNamesCredit from '../../components/GeoNamesCredit';
 import { Modal } from '../../components/Modal';
 import { crrService } from '../../services/crrServices';
 import type { CrrActivity, CrrFormOptions, CrrRepeatVisits } from '../../types/crr';
@@ -306,7 +307,7 @@ const CrrActivityDialog: React.FC<CrrActivityDialogProps> = ({
           </div>
           {options.zip_lookup_enabled && (
             <p id="crr-zip-credit" className="text-theme-text-muted mt-1 text-xs">
-              City and state fill in from the ZIP code, using GeoNames ZIP code data.
+              City and state fill in from the ZIP code, using <GeoNamesCredit /> ZIP code data.
             </p>
           )}
         </fieldset>

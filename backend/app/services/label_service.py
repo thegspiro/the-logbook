@@ -334,6 +334,10 @@ UNSET = _Unset()
 MAX_LABEL_SETUPS = 20
 
 
+# As many labels as one request may name records.
+MAX_PDF_LABELS = 2000
+
+
 class LabelService:
     """Position-scoped label presets and cross-module label generation."""
 
@@ -573,6 +577,7 @@ class LabelService:
         exclude_ids: Optional[Set[str]] = None,
         symbology: str = SYMBOLOGY_CODE128,
         start_position: int = 1,
+        copies: int = 1,
     ) -> Tuple[BytesIO, int, int]:
         entry = MODULE_LABELS.get(module)
         if entry is None:
@@ -584,6 +589,13 @@ class LabelService:
         )
         if not specs:
             raise ValueError("No records found for label generation")
+        # Whole set, then the whole set again: the preview's order.
+        specs = specs * copies
+        if len(specs) > MAX_PDF_LABELS:
+            raise ValueError(
+                f"One PDF holds up to {MAX_PDF_LABELS:,} labels. Select fewer "
+                "records or lower the copies."
+            )
 
         pdf = render_labels(
             specs,
@@ -603,9 +615,10 @@ class LabelService:
         ids: List[str],
         exclude_ids: Optional[Set[str]] = None,
     ) -> List[Dict[str, Any]]:
-        """Return label preview data (record id, name, barcode value, subtitle)
-        for the on-screen preview. A storage area with no code yet is given one
-        first, as printing does, so the preview shows the code that prints.
+        """Return label preview data (record id, name, barcode value and the
+        lines printed under it) for the on-screen preview. A storage area with
+        no code yet is given one first, as printing does, so the preview shows
+        the code that prints.
 
         Each item names its own record (AP2-51): a builder may return rows in
         another order than they were asked for and leaves out ids it cannot
@@ -622,7 +635,9 @@ class LabelService:
                 "id": s.record_id,
                 "name": s.name,
                 "barcode_value": s.barcode_value,
-                "subtitle": s.asset_tag or s.serial_number or None,
+                # The lines as they print, so the preview matches the label.
+                "subtitle": s.identifier_line(),
+                "extra": s.extra,
             }
             for s in specs
         ]

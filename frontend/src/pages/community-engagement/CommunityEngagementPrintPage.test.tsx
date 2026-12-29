@@ -251,6 +251,7 @@ describe('CommunityEngagementPrintPage', () => {
     expect(within(tags).getByRole('rowheader', { name: 'Fire (risk)' })).toBeInTheDocument();
     const zips = screen.getByRole('table', { name: /By ZIP code \(1 activity had no ZIP code\)/ });
     expect(within(zips).getByRole('rowheader', { name: '22046 Falls Church, VA' })).toBeInTheDocument();
+    expect(screen.getByText('Places from GeoNames ZIP code data (www.geonames.org).')).toBeInTheDocument();
   });
 
   it("prints the year's goals with what each reached and whether it was met", async () => {

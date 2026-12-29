@@ -14,6 +14,7 @@
  * backend/app/utils/label_renderer.py, whose 5 mil floor this mirrors.
  */
 import JsBarcode from 'jsbarcode';
+import { LABEL_FONT_FAMILY } from './labelText';
 
 const CSS_PX_PER_INCH = 96;
 
@@ -60,6 +61,9 @@ export function code128ModuleDots(modules: number, moduleCssPx: number, availabl
   return dots;
 }
 
+/** Space between the name and the bars; the PDF leaves the same. */
+export const NAME_GAP_CSS_PX = 4;
+
 export interface Code128Style {
   /** Module width in CSS pixels, as the preset sizes it on screen. */
   moduleCssPx: number;
@@ -90,12 +94,16 @@ export function drawCode128ForPrinter(
       height: style.barHeightCssPx * unitsPerCssPx,
       displayValue: true,
       fontSize: style.fontSizeCssPx * unitsPerCssPx,
-      marginTop: 0,
+      // Never 0: JsBarcode reads a falsy margin as "use the default", 10 units,
+      // which pushed the lines under the code off a full 1" label.
+      marginTop: NAME_GAP_CSS_PX * unitsPerCssPx,
       marginBottom: unitsPerCssPx,
       marginLeft: quietZone,
       marginRight: quietZone,
       textMargin: unitsPerCssPx,
-      font: 'monospace',
+      // Named, not 'monospace': the PDF draws this value in Helvetica, and the
+      // generic family is a thin Courier on some computers.
+      font: LABEL_FONT_FAMILY,
     });
   };
 

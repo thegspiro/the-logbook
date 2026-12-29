@@ -6,6 +6,7 @@ import { expect, test, type Locator, type Page, type Route } from '@playwright/t
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, SCREEN, VIDEO_ROOT, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { mockWebsiteDrafts, type Drawn } from '../../lib/websiteDraft';
 
 /**
  * Short 8CK — "Turn On the Support Page", on a phone, in Administration ›
@@ -163,6 +164,9 @@ async function mock(page: Page, backend: Backend) {
   );
   await page.route('**/api/v1/hours-board/status', (route) => json(route, { enabled: false }));
   await page.route('**/api/v1/public-site/photos', (route) => json(route, { photos: {} }));
+  await mockWebsiteDrafts(page, (which, form) =>
+    backend.ask<Drawn>('draft', which, form, { ...state.settings, department_name: DEPARTMENT }, CAMPAIGNS)
+  );
   await page.route('**/api/v1/public-site/settings', async (route) => {
     const req = route.request();
     if (req.method() === 'GET') return json(route, state.settings);
