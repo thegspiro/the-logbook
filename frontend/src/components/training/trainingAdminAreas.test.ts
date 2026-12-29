@@ -226,15 +226,16 @@ describe('destinations needing more than training.manage', () => {
 
 describe('at a shared station', () => {
   // The server refuses department settings there, whoever is signed in.
-  it('leaves Settings & Data out, and sends its links to the dashboard', () => {
+  it('leaves out the pages that only change settings, and keeps the rest', () => {
     const areas = trainingAdminAreasFor(null, grantsAll, true);
-    expect(areas.map((area) => area.id)).toEqual(
-      TRAINING_ADMIN_AREAS.map((area) => area.id).filter((id) => id !== 'settings')
-    );
-    expect(resolveTrainingAdminLocation('settings', 'shift-evaluations', areas)).toEqual({
-      area: 'dashboard',
-      tab: 'overview',
-    });
+    expect(areas.find((area) => area.id === 'settings')?.destinations.map((d) => d.id)).toEqual([
+      'shift-evaluations',
+      'categories',
+      'requirements-link',
+      'import',
+    ]);
+    const others = (list: typeof areas) => list.filter((area) => area.id !== 'settings');
+    expect(others(areas)).toEqual(others(trainingAdminAreasFor(null, grantsAll)));
   });
 });
 

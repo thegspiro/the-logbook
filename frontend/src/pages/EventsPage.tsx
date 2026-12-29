@@ -295,7 +295,7 @@ export const EventsPage: React.FC = () => {
   }, []);
 
   const navigate = useNavigate();
-  const { checkPermission } = useAuthStore();
+  const { checkPermission, user } = useAuthStore();
   const canManage = checkPermission('events.manage');
   // Drafts are asked for by anyone who may see some: an events manager sees
   // every draft, a training manager Training drafts (the server decides
@@ -1056,10 +1056,17 @@ export const EventsPage: React.FC = () => {
                                 <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
                                 Import from CSV
                               </button>
-                              <Link to="/events/admin?tab=settings" onClick={closeMoreMenu} className={MENU_ITEM_CLASS}>
-                                <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                Event Settings
-                              </Link>
+                              {/* A shared station cannot change department settings. */}
+                              {!user?.station && (
+                                <Link
+                                  to="/events/admin?tab=settings"
+                                  onClick={closeMoreMenu}
+                                  className={MENU_ITEM_CLASS}
+                                >
+                                  <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                  Event Settings
+                                </Link>
+                              )}
                             </>
                           )}
                         </div>

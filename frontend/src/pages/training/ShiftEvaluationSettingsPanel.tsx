@@ -23,6 +23,7 @@ import { OutsideShiftEvaluationsList } from '../../components/training/OutsideSh
 import { ShiftEvaluationTemplateEditor } from '../../components/training/ShiftEvaluationTemplateEditor';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { shiftEvaluationTemplateService } from '../../services/api';
+import { useAuthStore } from '../../stores/authStore';
 import {
   GeneralShiftEvaluationMode,
   type ShiftEvaluationSettings,
@@ -76,6 +77,8 @@ const itemCount = (template: ShiftEvaluationTemplateWrite) =>
 
 const ShiftEvaluationSettingsPanel: React.FC = () => {
   const { confirm } = useConfirm();
+  // A shared station cannot change department settings.
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -288,7 +291,7 @@ const ShiftEvaluationSettingsPanel: React.FC = () => {
       <OutsideShiftEvaluationsList />
 
       {/* Department settings */}
-      {draftSettings && (
+      {draftSettings && !atStation && (
         <section className="card space-y-4 p-4" aria-labelledby="se-general-heading">
           <h3 id="se-general-heading" className="text-theme-text-primary font-semibold">
             General shift evaluation

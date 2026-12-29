@@ -331,21 +331,32 @@ export const isPermittedDestination = (
 ): boolean => !destination.anyPermission || destination.anyPermission.some(checkPermission);
 
 /**
- * The hub as this department and this viewer see it. A shared station leaves
- * Settings & Data out: the server refuses to change department settings there
- * (backend/app/core/station_areas.py).
+ * Destinations that only change department settings, which the server refuses
+ * from a shared station (backend/app/core/station_areas.py).
  */
+const CLOSED_AT_STATION: readonly string[] = [
+  'manual-entry',
+  'practical-skills',
+  'session-waivers',
+  'compliance-settings',
+  'integrations',
+  'metrics',
+];
+
+/** The hub as this department and this viewer see it, at a shared station or not. */
 export const trainingAdminAreasFor = (
   method: PracticalSkillsMethod | null,
   checkPermission: (permission: string) => boolean,
   atStation = false
 ): TrainingAdminArea[] =>
-  TRAINING_ADMIN_AREAS.filter((area) => !(atStation && area.id === 'settings')).map((area) => ({
+  TRAINING_ADMIN_AREAS.map((area) => ({
     ...area,
     description: area.id === 'evaluations' && method !== null ? EVALUATIONS_DESCRIPTION[method] : area.description,
     destinations: area.destinations.filter(
       (destination) =>
-        !isHiddenByPracticalSkills(destination.id, method) && isPermittedDestination(destination, checkPermission)
+        !(atStation && CLOSED_AT_STATION.includes(destination.id)) &&
+        !isHiddenByPracticalSkills(destination.id, method) &&
+        isPermittedDestination(destination, checkPermission)
     ),
   }));
 
