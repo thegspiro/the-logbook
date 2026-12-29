@@ -169,8 +169,8 @@ const EmailTemplatesPage: React.FC = () => {
    * What a save left out, put back after the draft re-seeds from the saved
    * template. The draft resets whenever the template it edits changes, which a
    * successful save does, so without this a refused CC list was wiped along
-   * with its flag. Applied in an effect declared after useTemplateDraft, so it
-   * runs after the draft's own reset in the same commit.
+   * with its flag. Applied in an effect, so it runs after the draft's own
+   * reset, which happens while rendering.
    */
   const restoreAfterSave = useRef<Partial<Record<TemplateEditorField, string>> | null>(null);
   useEffect(() => {
