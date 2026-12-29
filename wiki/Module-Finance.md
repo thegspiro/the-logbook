@@ -458,9 +458,11 @@ audit-logged.
 
 - **The owner approves first.** The line's owner is emailed (_"Cover
   requested: (title)"_, with a **Review and decide** link) and sees the cover
-  under **Approvals → Cover approvals**, with the request's title, number,
-  requester and amount, never the split, and can open the request itself
-  before approving or denying it. **Approvals** appears in the menu for any
+  under **Approvals → Cover approvals**, with the request's title, number and
+  requester, and can open the request itself before approving or denying it.
+  They are shown no amount _(2026-12-28)_, because it would tell them what the
+  grant had left, unless they also approve the request or may see grant
+  figures. **Approvals** appears in the menu for any
   member whose position owns a budget line, approver or not. Your request goes
   on to its normal approvers only after that. A denial denies the request, and
   the request's page shows the owner's reason. Someone allowed to override can
@@ -611,7 +613,10 @@ A fundraising campaign marked **restricted** in
 [Grants & Fundraising](Module-Grants-Fundraising) becomes a fund a purchase,
 check or expense line can be charged to. Its balance is computed from the
 records (received − spent − committed), shown on the request forms and in
-**Reports → Restricted funds**.
+**Reports → Restricted funds**. Only members with `fundraising.view`,
+`finance.view`, `finance.approve` or `finance.manage` see the balance
+_(2026-12-28)_. Other requesters see the fund's name and whether their request
+is more than it has left, not by how much.
 
 ## Next year's budget
 

@@ -408,6 +408,11 @@ Position" ticks.]**
 > who still ride and life members who've stopped. Tick the positions and leave
 > them all unticked to apply it regardless of position."
 
+**[PRODUCTION NOTE — 2026-12-29. Use another example at the next re-record. Life
+members who have stopped riding are now marked **No longer rides** on Edit
+Member, and the Life tier excuses them from training, so they need no position
+or profile of their own. The rest of this beat is unchanged.]**
+
 **[SCREEN: The same profile form: the Priority field showing the amber "also
 has priority …" warning, then the Optional Requirements list.]**
 

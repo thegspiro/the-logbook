@@ -161,6 +161,38 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Life members who still ride are graded on training (2026-12-29)
+
+Nothing blocks a restart, but **compliance figures can drop**. Migration
+`3d8f5b27c914` changes the built-in Life tier, which used to excuse everyone on
+it from training. It now excuses only members who don't ride: administrative and
+social members, and operational members marked **No longer rides**. An exemption
+set up on any other tier stays as it was.
+
+- **Before your next compliance report,** open each operational life member who
+  has stopped riding on **Members Admin → Edit → Membership** and tick **No
+  longer rides**. Nobody is marked by the upgrade. The box also keeps them off
+  shift signup.
+- **To excuse every life member as before,** clear **Only members who don't
+  ride** on the Life tier, under **Members Admin → Settings → Membership
+  Tiers**.
+- **Administrative and social life members now count as life members** in
+  compliance profiles, training requirements and Life ballots. A profile for
+  **life** can now reach an administrative member it did not reach before.
+
+The downgrade drops the box, and with it who was marked, and excuses the whole
+tier again.
+
+### Imported sign-ups no longer count as attendance on their own (2026-12-29)
+
+Nothing blocks a restart, and nothing already imported changes by itself.
+Migration `f97cbf00c822` adds the **Imported Sign-ups** list. When a historical
+staffing roster is written, a past sign-up with no recorded time behind it is
+listed there for an officer and does not count as attended until they answer. A
+roster written before the upgrade is compared only when it is written again. The
+downgrade deletes the list and its answers, and keeps the attendance and hours
+officers recorded from it.
+
 ### The series-ending email gives the real date (2026-12-27)
 
 Nothing blocks a restart. Migration `c7d25e8f1a36` rewrites the stored
