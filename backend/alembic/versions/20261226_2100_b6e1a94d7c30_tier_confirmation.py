@@ -90,7 +90,7 @@ def upgrade() -> None:
                 nullable=False,
             ),
             sa.Column("tier_id", sa.String(50), nullable=False),
-            sa.Column("note", sa.String(500), nullable=True),
+            sa.Column("note", sa.Text(), nullable=True),
             sa.Column(
                 "deferred_by",
                 sa.String(36),
