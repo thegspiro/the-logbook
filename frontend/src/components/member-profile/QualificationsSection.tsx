@@ -34,6 +34,8 @@ interface QualificationsSectionProps {
   canManageMembers: boolean;
   /** `training.manage`: may change the ones the department defined. */
   canManageTraining: boolean;
+  /** Called with what is shown whenever it is read or changed, so a summary elsewhere on the page needs no request of its own. */
+  onLoaded?: ((qualifications: MemberQualification[]) => void) | undefined;
 }
 
 interface DraftState {
@@ -53,6 +55,7 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
   tz,
   canManageMembers,
   canManageTraining,
+  onLoaded,
 }) => {
   const { confirm } = useConfirm();
   // What is typed into the withdraw dialog's reason field, read when it closes.
@@ -99,6 +102,10 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!loading && !loadError) onLoaded?.(rows);
+  }, [rows, loading, loadError, onLoaded]);
 
   const canChange = (row: MemberQualification): boolean =>
     canManageMembers || (canManageTraining && row.department_defined === true);

@@ -2517,7 +2517,7 @@ docker compose exec backup bash /scripts/verify_backup.sh \
 
 ### ANONYMIZING A DEPARTED MEMBER (38:00 – 39:00)
 
-**[SCREEN: An archived member's profile → Membership card → under Status,
+**[SCREEN: An archived member's profile → Membership tab → Account status,
 **Anonymize member** → the dialog's Removed and Kept panels → type the member's
 name → **Anonymize** enabled (do not confirm).]**
 

@@ -18,7 +18,7 @@ import { Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { electionService } from '../../services/api';
 import type { MemberVotingEligibility, MemberVotingEligibilityUpdate } from '../../types/election';
-import { MEETING_KIND_LABELS } from '../../modules/elections/eligibilityRules';
+import { MEETING_KIND_LABELS, WAIT_STATE_LABELS } from '../../modules/elections/eligibilityRules';
 import { formatCalendarDate, getTodayLocalDate } from '../../utils/dateFormatting';
 import { useTimezone } from '../../hooks/useTimezone';
 import { getErrorMessage } from '../../utils/errorHandling';
@@ -32,6 +32,8 @@ interface VotingEligibilitySectionProps {
   /** Called after an override is saved or removed, so a page showing the
    *  member's eligibility elsewhere can read it again. */
   onSaved?: (() => void) | undefined;
+  /** Called with what is shown whenever it is read or changed, so a summary elsewhere on the page needs no request of its own. */
+  onLoaded?: ((eligibility: MemberVotingEligibility) => void) | undefined;
 }
 
 type WaitOutcome = MemberVotingEligibility['outcomes'][number];
@@ -42,21 +44,9 @@ const BADGE_TONE = {
   danger: 'bg-theme-alert-danger-bg text-theme-alert-danger-text border-theme-alert-danger-border',
 } as const;
 
-// The labels speak of the wait, never "Can vote": attendance is judged at each
-// election, so a finished wait does not promise a ballot.
-const outcomeBadge = (outcome: WaitOutcome): { label: string; tone: keyof typeof BADGE_TONE } => {
-  switch (outcome.state) {
-    case 'never':
-      return { label: 'Cannot vote', tone: 'danger' };
-    case 'waiting':
-      return { label: 'Waiting', tone: 'warning' };
-    case 'waived':
-      return { label: 'Wait waived', tone: 'success' };
-    case 'eligible':
-      return { label: 'Wait over', tone: 'success' };
-    default:
-      return { label: 'No wait', tone: 'success' };
-  }
+const outcomeTone = (state: WaitOutcome['state']): keyof typeof BADGE_TONE => {
+  if (state === 'never') return 'danger';
+  return state === 'waiting' ? 'warning' : 'success';
 };
 
 /** Why, in the server's own words where it gives them: the ballot check says the same. */
@@ -79,14 +69,15 @@ const outcomeDetail = (outcome: WaitOutcome): string => {
 };
 
 const MeetingBox: React.FC<{ outcome: WaitOutcome }> = ({ outcome }) => {
-  const badge = outcomeBadge(outcome);
   return (
     <li className="card-secondary p-4" data-testid={`wait-outcome-${outcome.meeting_kind}`}>
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-theme-text-primary min-w-0 text-sm font-semibold">
           {MEETING_KIND_LABELS[outcome.meeting_kind]}
         </h3>
-        <span className={`badge shrink-0 border whitespace-nowrap ${BADGE_TONE[badge.tone]}`}>{badge.label}</span>
+        <span className={`badge shrink-0 border whitespace-nowrap ${BADGE_TONE[outcomeTone(outcome.state)]}`}>
+          {WAIT_STATE_LABELS[outcome.state]}
+        </span>
       </div>
       <p className="text-theme-text-secondary mt-2 text-sm">{outcomeDetail(outcome)}</p>
     </li>
@@ -98,6 +89,7 @@ export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> =
   memberName,
   refreshKey,
   onSaved,
+  onLoaded,
 }) => {
   const [data, setData] = useState<MemberVotingEligibility | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -147,6 +139,10 @@ export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> =
   useEffect(() => {
     void load();
   }, [load, refreshKey]);
+
+  useEffect(() => {
+    if (data) onLoaded?.(data);
+  }, [data, onLoaded]);
 
   if (loadError) {
     return (

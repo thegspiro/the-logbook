@@ -798,6 +798,7 @@ POST   /api/v1/training/reports/export                      # Officer export (tr
   "requirements_met": 6,
   "requirements_total": 7,
   "certs_expiring_soon": 1,
+  "expiring_certificate_ids": ["uuid"],
   "certs_expired": 0,
   "compliance_status": "yellow",
   "compliance_label": "At Risk",

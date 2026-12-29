@@ -251,7 +251,7 @@ test(`capture ${ID}`, async ({ page }) => {
   await prepare(page);
   await signIn(page, { permissions: ['members.view'] });
   await mock(page);
-  await page.goto(`/members/${TEST_USER.id}`);
+  await page.goto(`/members/${TEST_USER.id}?tab=voting`);
 
   const main = page.getByRole('main');
   const card = main.getByRole('region', { name: 'Election eligibility' });

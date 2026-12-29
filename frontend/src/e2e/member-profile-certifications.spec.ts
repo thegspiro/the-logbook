@@ -90,7 +90,7 @@ for (const viewport of [
         (route) => void route.fulfill(json(REQUIREMENTS))
       );
       await page.route('**/api/v1/training/records**', (route) => void route.fulfill(json(RECORDS)));
-      await page.goto('/members/member-2');
+      await page.goto('/members/member-2?tab=training');
 
       const list = page.getByRole('list').filter({ hasText: 'CPR/BLS Provider Certification' });
       const rows = list.getByRole('listitem');
