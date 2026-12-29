@@ -1893,6 +1893,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     fixture: { medicalCategories: true },
     expectText: 'Airway management',
   },
+  {
+    path: '/admin/stations',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['system.manage_stations'],
+    expectText: "Quartermaster's office",
+  },
   { path: '/ip-security', maxSmallTargets: 0, maxTinyText: 0, permissions: ['security.manage'] },
   {
     path: '/ip-security/my-requests',
@@ -1965,6 +1972,8 @@ export const ALL_ROUTES: RouteCheck[] = [
   { path: '/forgot-password', maxSmallTargets: 0, maxTinyText: 0, expectText: 'Send Reset Link' },
   // The token rides in the fragment, as the reset email sends it.
   { path: '/reset-password#token=e2e-reset-token', maxSmallTargets: 0, maxTinyText: 0, expectText: 'Set New Password' },
+  { path: '/station', maxSmallTargets: 0, maxTinyText: 0, expectText: 'Set up this station' },
+  { path: '/station-sign-in', maxSmallTargets: 0, maxTinyText: 0, expectText: 'Where you are signed in' },
   { path: '/privacy', maxSmallTargets: 0, maxTinyText: 0, expectText: 'Privacy Policy' },
   { path: '/terms', maxSmallTargets: 0, maxTinyText: 0, expectText: 'Terms of Service' },
   {

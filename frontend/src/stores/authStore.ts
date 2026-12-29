@@ -13,6 +13,7 @@
 import { create } from 'zustand';
 import { toast } from 'react-hot-toast';
 import { authService } from '../services/api';
+import { stationDeviceService } from '../modules/stations/services/api';
 import { markLoginComplete, clearTempAccessToken } from '../services/apiClient';
 import { setPasswordChangePending } from '../services/passwordChangeGate';
 import type { CurrentUser, LoginCredentials, RegisterData } from '../types/auth';
@@ -375,6 +376,12 @@ interface AuthState {
   login: (credentials: LoginCredentials) => Promise<void>;
   completeMfaLogin: (code?: string, recoveryCode?: string, passkeyCredential?: PasskeyAssertion) => Promise<void>;
   cancelMfa: () => void;
+  /**
+   * Sign this screen in as the member who approved it on their phone, once
+   * the station's status says somebody has. Resolves to the page an idle
+   * sign-out interrupted, or null.
+   */
+  openStation: () => Promise<string | null>;
   register: (data: RegisterData) => Promise<void>;
   /**
    * Sign out. `automatic` is for a sign-out nobody asked for (the idle
@@ -435,10 +442,10 @@ export const SIGN_OUT_RETRY_DELAYS_MS = [500, 1500] as const;
  * fails — a dropped connection, a 5xx, the endpoint's own 400 when it could
  * not delete the session row — is retried, then reported as unconfirmed.
  */
-async function confirmServerSignOut(): Promise<boolean> {
+async function confirmServerSignOut(automatic = false): Promise<boolean> {
   for (let attempt = 0; ; attempt++) {
     try {
-      await authService.logout();
+      await (automatic ? authService.logout({ automatic }) : authService.logout());
       return true;
     } catch (err: unknown) {
       if (toAppError(err).status === 401) return true;
@@ -629,6 +636,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   cancelMfa: () => set({ mfaRequired: false, mfaToken: null, error: null, isLoading: false }),
 
+  openStation: async () => {
+    const csrfBefore = getCsrfCookie();
+    const { user, return_path } = await stationDeviceService.open();
+    localStorage.setItem('has_session', '1');
+    signInPending = true;
+    clearCache(); // SEC: fresh session starts with a clean cache
+    clearInFlight();
+    invalidateRanksCache();
+    await waitForLoginCookies(csrfBefore);
+    markLoginComplete();
+    await claimDeviceForMember(user.id);
+    allowDraftSaves();
+    set({ user, isAuthenticated: true, isLoading: false, sessionCheckBlocked: null, unattendedSince: null });
+    return return_path;
+  },
+
   register: async (data: RegisterData) => {
     set({ isLoading: true, error: null });
 
@@ -667,7 +690,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // failure here leaves the session live behind a login screen. Retried a
     // few times; if it still cannot be confirmed, the local session is torn
     // down anyway and the screen says so rather than pretending it is over.
-    const confirmed = await confirmServerSignOut();
+    const confirmed = await confirmServerSignOut(options?.automatic);
     const purge = await get().endSessionLocally({ discardSkillsFor });
     setSignOutUnconfirmedFlag(!confirmed);
     set({ signOutUnconfirmed: !confirmed });

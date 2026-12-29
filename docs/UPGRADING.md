@@ -2406,6 +2406,24 @@ every authentication and public endpoint at once.
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
 
+### Shared stations (2026-12-29)
+
+Nothing here blocks a restart, and nothing changes until a station is added. The
+department can put a touchscreen in a room and have members sign in to it by
+scanning its code with their phone. The guide is
+[Shared Stations](../wiki/Shared-Stations.md).
+
+- **One migration** (`7c4e19b0a6d2`) adds three tables and a nullable
+  `sessions.station_id`. **Its downgrade signs out everyone at a station and
+  removes every station**, so each has to be set up again after a later upgrade.
+- **A new permission**, `system.manage_stations`. No default position is given
+  it; the IT Manager has it already.
+- **Two new settings**, `SESSION_STATION_IDLE_TIMEOUT_MINUTES` (default `5`) and
+  `SESSION_STATION_ABSOLUTE_MAX_HOURS` (default `4`). A hand-kept compose file
+  needs both in the backend's `environment:` block before `.env` can change them.
+- **Phones need `https://`.** A station cannot be used on a plain `http://`
+  address.
+
 ### Stored figures and dates that change on their own (2026-12-26)
 
 Nothing here blocks a restart. Six migrations run with the upgrade. Four of them

@@ -68,6 +68,17 @@ export interface CurrentUser {
    * role-based defaults.
    */
   bottom_nav_slots?: string[] | null;
+  /**
+   * Set while signed in at a shared station: which one, and the areas it
+   * opens. Null or absent everywhere else.
+   */
+  station?: CurrentStation | null;
+}
+
+export interface CurrentStation {
+  id: string;
+  name: string;
+  areas: string[];
 }
 
 export interface PasswordChangeData {

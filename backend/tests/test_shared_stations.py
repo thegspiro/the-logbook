@@ -1,0 +1,842 @@
+"""Shared stations, driven through the real API with a screen and a phone.
+
+The screen and the phone are two HTTP clients with their own cookie jars, since
+who holds which cookie is what these rules are made of.
+"""
+
+import uuid
+from datetime import datetime, timedelta, timezone
+
+import httpx
+import pyotp
+import pytest
+from fastapi import FastAPI
+from sqlalchemy import func, select, update
+
+from app.api.v1.api import api_router
+from app.core.config import settings
+from app.core.database import get_db
+from app.core.security import hash_password
+from app.core.station_areas import STATION_AREAS, normalize_areas, station_allows
+from app.models.audit import AuditLog
+from app.models.location import Location
+from app.models.station import Station, StationCode, StationReturnPoint
+from app.models.user import Organization, Role
+from app.models.user import Session as UserSession
+from app.models.user import User, UserStatus
+from app.services.auth_service import AuthService
+from app.services.station_service import (
+    MAX_PENDING_SETUPS,
+    StationError,
+    StationService,
+    clean_return_path,
+    normalize_setup_code,
+)
+
+PASSWORD = "Quarter-Master-42!"
+V1 = "/api/v1"
+
+
+# ---------------------------------------------------------------------------
+# Rules that need no database
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+class TestAreas:
+    def test_an_area_opens_its_own_endpoints(self):
+        assert station_allows(["inventory"], "GET", f"{V1}/inventory/items")
+        assert station_allows(["inventory"], "POST", f"{V1}/inventory/checkout")
+
+    def test_another_area_stays_closed(self):
+        assert not station_allows(["inventory"], "GET", f"{V1}/scheduling/shifts")
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "/users/me",
+            "/auth/step-up",
+            "/auth/passkeys",
+            "/auth/session/kiosk",
+            "/stations",
+            "/station-sign-in/approve",
+            "/settings",
+            "/inventory-something-new",
+            "/something-nobody-has-listed",
+        ],
+    )
+    def test_everything_unlisted_is_closed_whatever_the_areas(self, path):
+        assert not station_allows(list(STATION_AREAS), "GET", V1 + path)
+        assert not station_allows(list(STATION_AREAS), "POST", V1 + path)
+
+    def test_paths_outside_the_api_are_closed(self):
+        assert not station_allows(["inventory"], "GET", "/inventory/items")
+
+    def test_a_retired_area_opens_nothing(self):
+        assert not station_allows(["gone"], "GET", f"{V1}/inventory/items")
+
+    def test_stored_areas_have_one_shape(self):
+        keys = list(STATION_AREAS)
+        assert normalize_areas(reversed(keys + keys)) == keys
+
+    @pytest.mark.parametrize(
+        ("areas", "message"),
+        [([], "at least one"), (["kitchen"], "cannot be opened at a station")],
+    )
+    def test_no_areas_or_an_unknown_one_is_refused(self, areas, message):
+        with pytest.raises(ValueError, match=message):
+            normalize_areas(areas)
+
+
+@pytest.mark.unit
+class TestReturnPath:
+    @pytest.mark.parametrize(
+        "path", ["/inventory/items", "/inventory/items?search=boots#top"]
+    )
+    def test_a_page_of_the_app_is_kept(self, path):
+        assert clean_return_path(path) == path
+
+    @pytest.mark.parametrize(
+        "path",
+        ["//evil.example", "/\\evil.example", "https://evil.example", "", "/\t/evil"],
+    )
+    def test_anything_that_could_leave_the_site_is_dropped(self, path):
+        assert clean_return_path(path) is None
+
+    def test_a_path_too_long_for_the_column_is_dropped(self):
+        assert clean_return_path("/" + "a" * 500) is None
+
+
+@pytest.mark.unit
+def test_a_setup_code_can_be_typed_any_way():
+    assert normalize_setup_code("abcd-2345") == normalize_setup_code(" ABCD 2345 ")
+
+
+# ---------------------------------------------------------------------------
+# Through the API
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+async def department(db_session):
+    org = Organization(
+        id=str(uuid.uuid4()),
+        name="Station Test Department",
+        slug=f"station-{uuid.uuid4().hex[:8]}",
+        timezone="UTC",
+    )
+    db_session.add(org)
+    await db_session.flush()
+    return org
+
+
+async def _member(db, org, *permissions, **fields) -> User:
+    user_id = str(uuid.uuid4())
+    user = User(
+        id=user_id,
+        organization_id=org.id,
+        username=f"st-{user_id[:8]}",
+        email=f"st-{user_id[:8]}@example.org",
+        first_name=fields.pop("first_name", "Sam"),
+        last_name="Jones",
+        password_hash=hash_password(PASSWORD),
+        password_changed_at=datetime.now(timezone.utc),
+        status=UserStatus.ACTIVE,
+        **fields,
+    )
+    if permissions:
+        user.positions = [
+            Role(
+                organization_id=org.id,
+                name=f"Position {user_id[:8]}",
+                slug=f"position-{user_id[:8]}",
+                permissions=list(permissions),
+            )
+        ]
+    db.add(user)
+    await db.flush()
+    return user
+
+
+@pytest.fixture
+async def manager(db_session, department):
+    return await _member(db_session, department, "*", first_name="Ira")
+
+
+@pytest.fixture
+async def member(db_session, department):
+    return await _member(db_session, department)
+
+
+@pytest.fixture
+def client(db_session, monkeypatch):
+    """Makes HTTP clients, each with its own cookies, all on this test's rows."""
+    monkeypatch.setattr(settings, "RATE_LIMIT_ENABLED", False)
+    app = FastAPI()
+    app.include_router(api_router, prefix=V1)
+
+    async def _db():
+        yield db_session
+
+    app.dependency_overrides[get_db] = _db
+
+    def make() -> httpx.AsyncClient:
+        async def csrf(request):
+            jar = request.headers.get("cookie", "")
+            for part in jar.split("; "):
+                if part.startswith("csrf_token="):
+                    request.headers["X-CSRF-Token"] = part.partition("=")[2]
+
+        return httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="https://logbook.test" + V1,
+            event_hooks={"request": [csrf]},
+        )
+
+    return make
+
+
+async def _sign_in(db, browser, user) -> None:
+    access, refresh = await AuthService(db).create_user_tokens(user)
+    browser.cookies.set("access_token", access)
+    browser.cookies.set("refresh_token", refresh)
+    browser.cookies.set("csrf_token", "phone-csrf")
+
+
+async def _registered(client, db, manager, name="Quartermaster's office", **extra):
+    """A screen that has been set up as a station."""
+    screen = client()
+    code = (await screen.post("/station-device/setup")).json()["code"]
+    office = client()
+    await _sign_in(db, office, manager)
+    made = await office.post(
+        "/stations",
+        json={"setup_code": code, "name": name, "areas": ["inventory"], **extra},
+    )
+    assert made.status_code == 201, made.text
+    ready = await screen.post("/station-device/setup/check")
+    assert ready.json() == {"state": "ready", "station_name": name}
+    return screen, made.json(), office
+
+
+async def _claimed(client, db, screen, user):
+    """A phone, signed in as ``user``, holding the screen's code."""
+    code = (await screen.post("/station-device/sign-in-code")).json()["code"]
+    phone = client()
+    await _sign_in(db, phone, user)
+    taken = await phone.post("/station-sign-in/claim", json={"code": code})
+    assert taken.status_code == 200, taken.text
+    return phone, code
+
+
+async def _opened(client, db, screen, user):
+    phone, _ = await _claimed(client, db, screen, user)
+    approved = await phone.post("/station-sign-in/approve", json={"password": PASSWORD})
+    assert approved.status_code == 200, approved.text
+    opened = await screen.post("/station-device/open")
+    assert opened.status_code == 200, opened.text
+    return phone, opened.json()
+
+
+async def _state(screen) -> str:
+    return (await screen.get("/station-device/status")).json()["state"]
+
+
+@pytest.mark.integration
+class TestSettingUp:
+    async def test_a_screen_becomes_a_station(
+        self, client, db_session, manager, department
+    ):
+        screen = client()
+        assert await _state(screen) == "unregistered"
+        code = (await screen.post("/station-device/setup")).json()["code"]
+        waiting = await screen.post("/station-device/setup/check")
+        assert waiting.json()["state"] == "waiting"
+
+        room = Location(organization_id=department.id, name="Supply room")
+        db_session.add(room)
+        await db_session.flush()
+        office = client()
+        await _sign_in(db_session, office, manager)
+        made = await office.post(
+            "/stations",
+            json={
+                "setup_code": code.lower(),
+                "name": "  Quartermaster's office ",
+                "areas": ["inventory"],
+                "location_id": room.id,
+            },
+        )
+
+        assert made.status_code == 201, made.text
+        assert made.json()["name"] == "Quartermaster's office"
+        assert made.json()["location_name"] == "Supply room"
+        assert made.json()["device_connected"] is False
+        ready = await screen.post("/station-device/setup/check")
+        assert ready.json()["state"] == "ready"
+        assert await _state(screen) == "waiting"
+
+    async def test_the_device_secret_is_stored_only_as_a_hash_and_hidden_from_scripts(
+        self, client, db_session, manager
+    ):
+        screen, made, _ = await _registered(client, db_session, manager)
+        secret = screen.cookies.get("station_device")
+        station = await db_session.get(Station, made["id"])
+        assert secret
+        assert secret != station.device_secret_hash
+
+        code = await screen.post("/station-device/sign-in-code")
+        cookie = next(
+            c
+            for c in code.headers.get_list("set-cookie")
+            if c.startswith("station_device=")
+        )
+        assert "HttpOnly" in cookie
+        assert "SameSite=strict" in cookie
+        assert "Path=/api/v1/station-device/" in cookie
+
+    async def test_a_setup_code_works_once(self, client, db_session, manager):
+        screen = client()
+        code = (await screen.post("/station-device/setup")).json()["code"]
+        office = client()
+        await _sign_in(db_session, office, manager)
+        body = {"setup_code": code, "name": "Hall", "areas": ["inventory"]}
+        assert (await office.post("/stations", json=body)).status_code == 201
+        again = await office.post("/stations", json={**body, "name": "Hall 2"})
+        assert again.status_code == 400
+
+    async def test_an_expired_setup_code_is_refused(self, client, db_session, manager):
+        screen = client()
+        code = (await screen.post("/station-device/setup")).json()["code"]
+        await db_session.execute(
+            update(StationCode).values(
+                expires_at=datetime.now(timezone.utc) - timedelta(seconds=1)
+            )
+        )
+        office = client()
+        await _sign_in(db_session, office, manager)
+        made = await office.post(
+            "/stations",
+            json={"setup_code": code, "name": "Hall", "areas": ["inventory"]},
+        )
+        assert made.status_code == 400
+        gone = await screen.post("/station-device/setup/check")
+        assert gone.json()["state"] == "expired"
+
+    async def test_another_screen_cannot_collect_the_secret(
+        self, client, db_session, manager
+    ):
+        screen, other = client(), client()
+        code = (await screen.post("/station-device/setup")).json()["code"]
+        await other.post("/station-device/setup")
+        office = client()
+        await _sign_in(db_session, office, manager)
+        await office.post(
+            "/stations",
+            json={"setup_code": code, "name": "Hall", "areas": ["inventory"]},
+        )
+        assert (await other.post("/station-device/setup/check")).json()[
+            "state"
+        ] == "waiting"
+
+    async def test_two_stations_cannot_share_a_name(self, client, db_session, manager):
+        await _registered(client, db_session, manager, name="Hall")
+        screen = client()
+        code = (await screen.post("/station-device/setup")).json()["code"]
+        office = client()
+        await _sign_in(db_session, office, manager)
+        made = await office.post(
+            "/stations",
+            json={"setup_code": code, "name": "hall", "areas": ["inventory"]},
+        )
+        assert made.status_code == 400
+        assert "already has that name" in made.json()["detail"]
+
+    async def test_a_room_of_another_department_is_refused(
+        self, client, db_session, manager
+    ):
+        other = Organization(
+            id=str(uuid.uuid4()), name="Other", slug=uuid.uuid4().hex, timezone="UTC"
+        )
+        db_session.add(other)
+        await db_session.flush()
+        room = Location(organization_id=other.id, name="Elsewhere")
+        db_session.add(room)
+        await db_session.flush()
+        screen = client()
+        code = (await screen.post("/station-device/setup")).json()["code"]
+        office = client()
+        await _sign_in(db_session, office, manager)
+        made = await office.post(
+            "/stations",
+            json={
+                "setup_code": code,
+                "name": "Hall",
+                "areas": ["inventory"],
+                "location_id": room.id,
+            },
+        )
+        assert made.status_code == 400
+
+    async def test_the_number_of_waiting_setup_codes_is_capped(
+        self, client, db_session
+    ):
+        soon = datetime.now(timezone.utc) + timedelta(minutes=5)
+        db_session.add_all(
+            StationCode(
+                kind="setup", code_hash=f"{n:064d}", status="shown", expires_at=soon
+            )
+            for n in range(MAX_PENDING_SETUPS)
+        )
+        await db_session.flush()
+        assert (await client().post("/station-device/setup")).status_code == 429
+
+    async def test_managing_stations_needs_the_permission(
+        self, client, db_session, department, manager
+    ):
+        _, made, _ = await _registered(client, db_session, manager)
+        chief = await _member(db_session, department, "settings.manage", "security.*")
+        browser = client()
+        await _sign_in(db_session, browser, chief)
+        path = f"/stations/{made['id']}"
+        for method, url in [
+            ("GET", "/stations"),
+            ("GET", "/stations/areas"),
+            ("POST", f"{path}/turn-off"),
+            ("DELETE", path),
+        ]:
+            assert (await browser.request(method, url)).status_code == 403, url
+
+    async def test_a_station_of_another_department_is_not_found(
+        self, client, db_session, manager
+    ):
+        _, made, _ = await _registered(client, db_session, manager)
+        other = Organization(
+            id=str(uuid.uuid4()), name="Other", slug=uuid.uuid4().hex, timezone="UTC"
+        )
+        db_session.add(other)
+        await db_session.flush()
+        stranger = await _member(db_session, other, "*")
+        browser = client()
+        await _sign_in(db_session, browser, stranger)
+        assert (await browser.get("/stations")).json() == []
+        path = f"/stations/{made['id']}"
+        assert (await browser.post(f"{path}/turn-off")).status_code == 404
+        assert (await browser.patch(path, json={"name": "X"})).status_code == 404
+        assert (await browser.delete(path)).status_code == 404
+
+
+@pytest.mark.integration
+class TestSigningIn:
+    async def test_a_phone_opens_the_station(self, client, db_session, manager, member):
+        screen, made, office = await _registered(client, db_session, manager)
+        phone, code = await _claimed(client, db_session, screen, member)
+        assert await _state(screen) == "claimed"
+        approved = await phone.post(
+            "/station-sign-in/approve", json={"password": PASSWORD}
+        )
+        assert approved.json()["station_name"] == "Quartermaster's office"
+        assert await _state(screen) == "approved"
+
+        opened = await screen.post("/station-device/open")
+
+        assert opened.status_code == 200
+        body = opened.json()
+        assert body["user"]["id"] == member.id
+        assert body["user"]["station"] == {
+            "id": made["id"],
+            "name": "Quartermaster's office",
+            "areas": ["inventory"],
+        }
+        assert body["return_path"] is None
+        me = (await screen.get("/auth/me")).json()
+        assert me["station"]["id"] == made["id"]
+        # The phone keeps its own, ordinary session.
+        assert (await phone.get("/auth/me")).json()["station"] is None
+        listed = (await office.get("/stations")).json()[0]
+        assert listed["signed_in_name"] == member.display_name
+        logged = await db_session.scalar(
+            select(func.count())
+            .select_from(AuditLog)
+            .where(AuditLog.user_id == member.id, AuditLog.event_type == "login")
+        )
+        assert logged == 1
+
+    async def test_the_session_can_be_collected_once(
+        self, client, db_session, manager, member
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, member)
+        screen.cookies.delete("access_token")
+        screen.cookies.delete("csrf_token")
+        assert (await screen.post("/station-device/open")).status_code == 409
+
+    async def test_a_code_belongs_to_the_first_phone(
+        self, client, db_session, manager, member
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        phone, code = await _claimed(client, db_session, screen, member)
+        second = client()
+        refused = await second.post("/station-sign-in/claim", json={"code": code})
+        assert refused.status_code == 410
+        # Reloading the page on the phone that holds it is not a second phone.
+        again = await phone.post("/station-sign-in/claim", json={"code": code})
+        assert again.status_code == 200
+
+    async def test_a_photographed_code_expires(self, client, db_session, manager):
+        screen, _, _ = await _registered(client, db_session, manager)
+        code = (await screen.post("/station-device/sign-in-code")).json()["code"]
+        await db_session.execute(
+            update(StationCode).values(
+                expires_at=datetime.now(timezone.utc) - timedelta(seconds=1)
+            )
+        )
+        refused = await client().post("/station-sign-in/claim", json={"code": code})
+        assert refused.status_code == 410
+
+    async def test_the_code_before_this_one_still_opens(
+        self, client, db_session, manager
+    ):
+        """One scanned just as the screen changes to the next."""
+        screen, _, _ = await _registered(client, db_session, manager)
+        first = (await screen.post("/station-device/sign-in-code")).json()["code"]
+        second = (await screen.post("/station-device/sign-in-code")).json()["code"]
+        taken = await client().post("/station-sign-in/claim", json={"code": first})
+        assert taken.status_code == 200
+        late = await client().post("/station-sign-in/claim", json={"code": second})
+        assert late.status_code == 410
+
+    async def test_a_wrong_password_opens_nothing_and_can_be_retried(
+        self, client, db_session, manager, member
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        phone, _ = await _claimed(client, db_session, screen, member)
+        wrong = await phone.post("/station-sign-in/approve", json={"password": "nope"})
+        assert wrong.status_code == 400
+        assert await _state(screen) == "claimed"
+        right = await phone.post(
+            "/station-sign-in/approve", json={"password": PASSWORD}
+        )
+        assert right.status_code == 200
+
+    async def test_a_member_with_an_authenticator_cannot_use_the_password(
+        self, client, db_session, manager, department
+    ):
+        secret = pyotp.random_base32()
+        member = await _member(
+            db_session,
+            department,
+            mfa_enabled=True,
+            mfa_secret=secret,
+        )
+        screen, _, _ = await _registered(client, db_session, manager)
+        phone, _ = await _claimed(client, db_session, screen, member)
+        refused = await phone.post(
+            "/station-sign-in/approve", json={"password": PASSWORD}
+        )
+        assert refused.status_code == 400
+        code = pyotp.TOTP(secret).now()
+        approved = await phone.post("/station-sign-in/approve", json={"code": code})
+        assert approved.status_code == 200
+
+    async def test_approving_needs_a_signed_in_member(
+        self, client, db_session, manager
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        code = (await screen.post("/station-device/sign-in-code")).json()["code"]
+        phone = client()
+        await phone.post("/station-sign-in/claim", json={"code": code})
+        held = await phone.get("/station-sign-in/claim")
+        assert held.json()["station_name"] == "Quartermaster's office"
+        refused = await phone.post(
+            "/station-sign-in/approve", json={"password": PASSWORD}
+        )
+        assert refused.status_code == 401
+
+    async def test_a_member_of_another_department_cannot_open_it(
+        self, client, db_session, manager
+    ):
+        other = Organization(
+            id=str(uuid.uuid4()), name="Other", slug=uuid.uuid4().hex, timezone="UTC"
+        )
+        db_session.add(other)
+        await db_session.flush()
+        stranger = await _member(db_session, other)
+        screen, _, _ = await _registered(client, db_session, manager)
+        phone, _ = await _claimed(client, db_session, screen, stranger)
+        refused = await phone.post(
+            "/station-sign-in/approve", json={"password": PASSWORD}
+        )
+        assert refused.status_code == 410
+
+    async def test_cancel_on_the_screen_ends_it_for_the_phone(
+        self, client, db_session, manager, member
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        phone, _ = await _claimed(client, db_session, screen, member)
+        assert (await screen.post("/station-device/cancel")).status_code == 204
+        assert await _state(screen) == "waiting"
+        late = await phone.post("/station-sign-in/approve", json={"password": PASSWORD})
+        assert late.status_code == 410
+
+    async def test_an_account_closed_after_approving_is_not_signed_in(
+        self, client, db_session, manager, member
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        phone, _ = await _claimed(client, db_session, screen, member)
+        await phone.post("/station-sign-in/approve", json={"password": PASSWORD})
+        member.status = UserStatus.INACTIVE
+        await db_session.flush()
+        assert (await screen.post("/station-device/open")).status_code == 409
+
+    async def test_the_next_member_replaces_the_last(
+        self, client, db_session, manager, member, department
+    ):
+        screen, made, _ = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, member)
+        for name in ("access_token", "refresh_token", "csrf_token"):
+            screen.cookies.delete(name)
+        await _opened(client, db_session, screen, await _member(db_session, department))
+        open_sessions = await db_session.scalar(
+            select(func.count())
+            .select_from(UserSession)
+            .where(UserSession.station_id == made["id"])
+        )
+        assert open_sessions == 1
+
+
+@pytest.mark.integration
+class TestAtTheStation:
+    async def test_only_its_areas_are_open(
+        self, client, db_session, manager, department
+    ):
+        """The manager holds every permission, and still cannot leave them."""
+        screen, made, _ = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, manager)
+        assert (await screen.get("/inventory/categories")).status_code == 200
+        for method, url in [
+            ("GET", "/users"),
+            ("GET", "/stations"),
+            ("POST", f"/stations/{made['id']}/turn-off"),
+            ("POST", "/auth/step-up"),
+            ("GET", "/auth/passkeys"),
+            ("GET", "/scheduling/shifts"),
+        ]:
+            refused = await screen.request(method, url)
+            assert refused.status_code == 403, url
+            assert "shared station" in refused.json()["detail"], url
+
+    async def test_the_station_does_not_add_to_what_a_member_may_do(
+        self, client, db_session, manager, member
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, member)
+        refused = await screen.post("/inventory/categories", json={"name": "Boots"})
+        assert refused.status_code == 403
+        assert "shared station" not in refused.json()["detail"]
+
+    async def test_it_reports_and_enforces_the_five_minute_idle(
+        self, client, db_session, manager, member
+    ):
+        screen, made, _ = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, member)
+        limits = (await screen.get("/auth/session-settings")).json()
+        assert limits["session_timeout_minutes"] == 5
+        session = await db_session.scalar(
+            select(UserSession).where(UserSession.station_id == made["id"])
+        )
+        session.last_activity = datetime.now(timezone.utc) - timedelta(minutes=6)
+        await db_session.flush()
+        assert (await screen.get("/auth/me")).status_code == 401
+        assert (await screen.post("/auth/refresh")).status_code == 401
+
+    async def test_renewing_keeps_it_a_station_session(
+        self, client, db_session, manager, member
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, member)
+        assert (await screen.post("/auth/refresh")).status_code == 200
+        assert (await screen.get("/auth/me")).json()["station"] is not None
+        assert (await screen.get("/users")).status_code == 403
+
+    async def test_turning_the_station_off_ends_the_session(
+        self, client, db_session, manager, member
+    ):
+        screen, made, office = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, member)
+        off = await office.post(f"/stations/{made['id']}/turn-off")
+        assert off.json()["is_active"] is False
+        assert (await screen.get("/auth/me")).status_code == 401
+        screen.cookies.delete("access_token")
+        screen.cookies.delete("csrf_token")
+        assert await _state(screen) == "off"
+        assert (await screen.post("/station-device/sign-in-code")).status_code == 409
+        await office.post(f"/stations/{made['id']}/turn-on")
+        assert await _state(screen) == "waiting"
+
+    async def test_a_replaced_device_stops_working(
+        self, client, db_session, manager, member
+    ):
+        old, made, office = await _registered(client, db_session, manager)
+        new = client()
+        code = (await new.post("/station-device/setup")).json()["code"]
+        moved = await office.post(
+            f"/stations/{made['id']}/connect", json={"setup_code": code}
+        )
+        assert moved.status_code == 200
+        assert await _state(old) == "unregistered"
+        await new.post("/station-device/setup/check")
+        assert await _state(new) == "waiting"
+
+    async def test_removing_the_station_ends_the_session(
+        self, client, db_session, manager, member
+    ):
+        screen, made, office = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, member)
+        assert (await office.delete(f"/stations/{made['id']}")).status_code == 204
+        assert (await screen.get("/auth/me")).status_code == 401
+
+    async def test_the_member_can_end_it_from_their_phone(
+        self, client, db_session, manager, member, department
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        phone, _ = await _opened(client, db_session, screen, member)
+        mine = (await phone.get("/station-sign-in/sessions")).json()
+        assert [s["station_name"] for s in mine] == ["Quartermaster's office"]
+        url = f"/station-sign-in/sessions/{mine[0]['id']}"
+
+        stranger = client()
+        await _sign_in(db_session, stranger, await _member(db_session, department))
+        assert (await stranger.delete(url)).status_code == 404
+
+        assert (await phone.delete(url)).status_code == 204
+        assert (await screen.get("/auth/me")).status_code == 401
+        assert (await phone.get("/auth/me")).status_code == 200
+
+
+@pytest.mark.integration
+class TestComingBack:
+    async def _leave(self, screen, path, automatic):
+        saved = await screen.put("/station-session/return-point", json={"path": path})
+        assert saved.status_code == 204
+        out = await screen.post("/auth/logout", params={"automatic": automatic})
+        assert out.status_code == 200
+        for name in ("access_token", "refresh_token", "csrf_token"):
+            if screen.cookies.get(name):
+                screen.cookies.delete(name)
+
+    async def test_an_idle_sign_out_returns_to_the_page_once(
+        self, client, db_session, manager, member
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, member)
+        await self._leave(screen, "/inventory/admin/items?search=boots", True)
+        _, back = await _opened(client, db_session, screen, member)
+        assert back["return_path"] == "/inventory/admin/items?search=boots"
+        await screen.post("/auth/logout")
+        for name in ("access_token", "refresh_token", "csrf_token"):
+            if screen.cookies.get(name):
+                screen.cookies.delete(name)
+        _, third = await _opened(client, db_session, screen, member)
+        assert third["return_path"] is None
+
+    async def test_done_forgets_the_page(self, client, db_session, manager, member):
+        screen, _, _ = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, member)
+        await self._leave(screen, "/inventory/items", False)
+        _, back = await _opened(client, db_session, screen, member)
+        assert back["return_path"] is None
+
+    async def test_another_member_does_not_get_it(
+        self, client, db_session, manager, member, department
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, member)
+        await self._leave(screen, "/inventory/items", True)
+        other = await _member(db_session, department)
+        _, opened = await _opened(client, db_session, screen, other)
+        assert opened["return_path"] is None
+
+    async def test_it_is_gone_after_half_an_hour(
+        self, client, db_session, manager, member
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, member)
+        await self._leave(screen, "/inventory/items", True)
+        left = await db_session.scalar(select(StationReturnPoint.expires_at))
+        half_hour = datetime.now(timezone.utc) + timedelta(minutes=30)
+        assert abs(left.replace(tzinfo=timezone.utc) - half_hour) < timedelta(minutes=1)
+        await db_session.execute(
+            update(StationReturnPoint).values(
+                expires_at=datetime.now(timezone.utc) - timedelta(seconds=1)
+            )
+        )
+        _, back = await _opened(client, db_session, screen, member)
+        assert back["return_path"] is None
+
+    async def test_an_ordinary_session_has_no_page_to_keep(
+        self, client, db_session, member
+    ):
+        browser = client()
+        await _sign_in(db_session, browser, member)
+        refused = await browser.put(
+            "/station-session/return-point", json={"path": "/inventory"}
+        )
+        assert refused.status_code == 400
+
+
+@pytest.mark.integration
+@pytest.mark.real_stepup
+async def test_a_station_is_told_to_use_a_phone_rather_than_asked_to_confirm(
+    db_session, department, manager
+):
+    """No prompt could succeed there: the step-up endpoint itself is closed."""
+    from app.api.dependencies import ensure_stepup
+    from app.core.error_codes import CodedHTTPException, ErrorCode
+
+    station = Station(
+        organization_id=department.id, name="Hall", areas=normalize_areas(["inventory"])
+    )
+    db_session.add(station)
+    await db_session.flush()
+    token, _ = await AuthService(db_session).create_user_tokens(
+        manager, station_id=station.id
+    )
+    with pytest.raises(CodedHTTPException) as refused:
+        await ensure_stepup(db_session, token)
+    assert refused.value.error_code == ErrorCode.AUTH_STATION_RESTRICTED
+
+
+@pytest.mark.integration
+async def test_changing_a_station_needs_a_recent_confirmation(
+    client, db_session, manager
+):
+    """Registering, moving, widening and switching on all go through step-up."""
+    from app.api.dependencies import require_stepup
+    from app.api.v1.endpoints import stations
+
+    guarded = {
+        (method, route.path)
+        for route in stations.router.routes
+        for method in route.methods
+        if any(d.call is require_stepup for d in route.dependant.dependencies)
+    }
+    assert guarded == {
+        ("POST", "/stations"),
+        ("PATCH", "/stations/{station_id}"),
+        ("POST", "/stations/{station_id}/connect"),
+        ("POST", "/stations/{station_id}/turn-on"),
+    }
+
+
+@pytest.mark.integration
+async def test_two_phones_scanning_together_leave_one_holder(
+    client, db_session, manager
+):
+    screen, _, _ = await _registered(client, db_session, manager)
+    code = (await screen.post("/station-device/sign-in-code")).json()["code"]
+    service = StationService(db_session)
+    _, secret = await service.claim(code, None)
+    assert secret
+    with pytest.raises(StationError):
+        await service.claim(code, "some-other-phone")

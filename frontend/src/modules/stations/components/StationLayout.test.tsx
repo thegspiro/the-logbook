@@ -1,0 +1,105 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const finishSignOut = vi.hoisted(() => vi.fn());
+const mayLogOut = vi.hoisted(() => vi.fn());
+const auth = vi.hoisted(() => ({
+  state: { user: {}, logout: vi.fn(), checkPermission: vi.fn() },
+}));
+const isModuleOn = vi.hoisted(() => vi.fn());
+
+vi.mock('../../../stores/authStore', () => ({
+  useAuthStore: (pick: (s: typeof auth.state) => unknown) => pick(auth.state),
+}));
+vi.mock('../../../utils/signedOutReload', () => ({ finishSignOut }));
+vi.mock('../../../hooks/useSkillsLogoutGuard', () => ({ useSkillsLogoutGuard: () => mayLogOut }));
+vi.mock('../../../hooks/useIdleTimer', () => ({ useIdleTimer: vi.fn() }));
+vi.mock('../../../hooks/useOfflineSyncEngine', () => ({ useOfflineSyncEngine: vi.fn() }));
+vi.mock('../../../hooks/useSessionCheckRetry', () => ({ useSessionCheckRetry: vi.fn() }));
+vi.mock('../../../hooks/useKeyboardInset', () => ({ useKeyboardInset: () => 0 }));
+vi.mock('../../../hooks/useEnabledModules', () => ({ useEnabledModules: () => ({ isModuleOn }) }));
+
+import { StationLayout } from './StationLayout';
+import StationHomePage from '../pages/StationHomePage';
+
+const station = { id: 's', name: 'Bay desk', areas: ['inventory', 'medical_supplies'] };
+const show = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route element={<StationLayout station={station} />}>
+          <Route path="/station/home" element={<StationHomePage />} />
+          <Route path="/dashboard" element={<p>dashboard</p>} />
+          <Route path="/inventory/items" element={<p>items page</p>} />
+          <Route path="/finance" element={<p>finance page</p>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>
+  );
+
+beforeEach(() => {
+  finishSignOut.mockReset();
+  mayLogOut.mockReset().mockResolvedValue(true);
+  isModuleOn.mockReset().mockReturnValue(true);
+  auth.state.user = { username: 'sam', first_name: 'Sam', display_name: 'Sam Ortiz', station };
+  auth.state.logout.mockReset().mockResolvedValue({ kept: 0 });
+  auth.state.checkPermission.mockReset().mockReturnValue(false);
+});
+
+describe('StationLayout', () => {
+  it('names the member and the station, and opens a page of its areas', () => {
+    show('/inventory/items');
+    expect(screen.getByText('Sam Ortiz')).toBeInTheDocument();
+    expect(screen.getByText('signed in at Bay desk')).toBeInTheDocument();
+    expect(screen.getByText('items page')).toBeInTheDocument();
+  });
+
+  it('does not open a page of another area', () => {
+    show('/finance');
+    expect(screen.queryByText('finance page')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Not available at this station' })).toBeInTheDocument();
+  });
+
+  it('puts the station home in place of the dashboard', () => {
+    show('/dashboard');
+    expect(screen.queryByText('dashboard')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Welcome, Sam' })).toBeInTheDocument();
+  });
+
+  it('signs out at once on Done', async () => {
+    show('/inventory/items');
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(auth.state.logout).toHaveBeenCalledWith();
+    expect(finishSignOut).toHaveBeenCalledWith(expect.any(Function), { purge: { kept: 0 } });
+  });
+
+  it('stays signed in when the member keeps an unsent evaluation', async () => {
+    mayLogOut.mockResolvedValue(false);
+    show('/inventory/items');
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(auth.state.logout).not.toHaveBeenCalled();
+  });
+});
+
+describe('StationHomePage', () => {
+  it('offers only what the member may open', () => {
+    show('/station/home');
+    expect(screen.getByRole('link', { name: /My equipment/ })).toHaveAttribute('href', '/inventory/my-equipment');
+    expect(screen.queryByRole('link', { name: /Quartermaster/ })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Medical supplies' })).toBeNull();
+  });
+
+  it('adds what a permission opens', () => {
+    auth.state.checkPermission.mockImplementation((permission: string) => permission === 'inventory.manage');
+    show('/station/home');
+    expect(screen.getByRole('link', { name: /Quartermaster/ })).toBeInTheDocument();
+  });
+
+  it('leaves out an area whose module is off', () => {
+    isModuleOn.mockReturnValue(false);
+    show('/station/home');
+    expect(screen.getByText(/Nothing at this station is open to you/)).toBeInTheDocument();
+  });
+});

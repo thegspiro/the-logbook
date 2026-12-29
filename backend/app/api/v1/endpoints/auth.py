@@ -80,6 +80,7 @@ from app.core.suspicious_ip import (
 from app.core.utils import safe_error_detail
 from app.models.user import Organization, User
 from app.schemas.auth import (
+    CurrentStation,
     CurrentUser,
     MFAChallengeRequest,
     MFAChallengeResponse,
@@ -108,6 +109,7 @@ from app.services.auth_service import (
     AuthFailure,
     AuthService,
     RefreshTokenSuperseded,
+    SignInStation,
     session_ends_at,
     session_limits,
 )
@@ -115,12 +117,35 @@ from app.services.branding_service import get_primary_branding
 from app.services.oauth_service import sso_provider_is_live
 from app.services.organization_service import OrganizationService
 from app.services.security_monitoring import security_monitor
+from app.services.station_service import forget_return_point
 from app.services.suspension_policy import may_sign_in
 from app.utils.constant_time import text_equals
 from app.utils.password_expiry import is_password_expired
 from app.utils.security_notifications import notify_security_event
 
 router = APIRouter()
+
+
+def use_secure_cookies() -> bool:
+    """Whether cookies that carry a credential get the ``Secure`` flag."""
+    # SEC: Determine the Secure flag for auth cookies.
+    # 1. Explicit override via COOKIE_SECURE env var always wins.
+    # 2. In production/staging, ALWAYS use Secure — a stray http:// origin in
+    #    ALLOWED_ORIGINS (e.g. a legacy LAN/admin host) must never silently
+    #    downgrade session cookies to cleartext (SSL-strip / MITM exposure).
+    # 3. Otherwise (development) auto-detect: if ANY allowed origin uses plain
+    #    http://, the browser would discard Secure cookies, so disable it.
+    if settings.COOKIE_SECURE is not None:
+        return settings.COOKIE_SECURE
+    if settings.ENVIRONMENT in ("production", "staging"):
+        return True
+    origins = (
+        settings.ALLOWED_ORIGINS
+        if isinstance(settings.ALLOWED_ORIGINS, list)
+        else [settings.ALLOWED_ORIGINS]
+    )
+    has_http_origin = any(origin.startswith("http://") for origin in origins)
+    return not has_http_origin
 
 
 def _set_auth_cookies(
@@ -131,25 +156,7 @@ def _set_auth_cookies(
     """Set httpOnly, Secure, SameSite auth cookies on *response*."""
     import secrets as _secrets
 
-    # SEC: Determine the Secure flag for auth cookies.
-    # 1. Explicit override via COOKIE_SECURE env var always wins.
-    # 2. In production/staging, ALWAYS use Secure — a stray http:// origin in
-    #    ALLOWED_ORIGINS (e.g. a legacy LAN/admin host) must never silently
-    #    downgrade session cookies to cleartext (SSL-strip / MITM exposure).
-    # 3. Otherwise (development) auto-detect: if ANY allowed origin uses plain
-    #    http://, the browser would discard Secure cookies, so disable it.
-    if settings.COOKIE_SECURE is not None:
-        use_secure = settings.COOKIE_SECURE
-    elif settings.ENVIRONMENT in ("production", "staging"):
-        use_secure = True
-    else:
-        origins = (
-            settings.ALLOWED_ORIGINS
-            if isinstance(settings.ALLOWED_ORIGINS, list)
-            else [settings.ALLOWED_ORIGINS]
-        )
-        has_http_origin = any(origin.startswith("http://") for origin in origins)
-        use_secure = not has_http_origin
+    use_secure = use_secure_cookies()
 
     response.set_cookie(
         key="access_token",
@@ -194,7 +201,9 @@ def _clear_auth_cookies(response: JSONResponse) -> None:
     response.delete_cookie(key="csrf_token", path="/")
 
 
-async def _build_current_user_dict(user: User, db: AsyncSession) -> dict:
+async def _build_current_user_dict(
+    user: User, db: AsyncSession, station: SignInStation | None = None
+) -> dict:
     """Build a CurrentUser-compatible dict for *user*.
 
     Shared by the login endpoint (inline in response) and GET /auth/me.
@@ -267,6 +276,11 @@ async def _build_current_user_dict(user: User, db: AsyncSession) -> dict:
         password_expired=password_expired,
         must_change_password=bool(user.must_change_password),
         bottom_nav_slots=normalize_bottom_nav_slots(user.bottom_nav_slots),
+        station=(
+            CurrentStation(id=station.id, name=station.name, areas=list(station.areas))
+            if station
+            else None
+        ),
     ).model_dump(mode="json")
     return current_user_dict
 
@@ -1646,6 +1660,102 @@ async def mfa_disable(
     return {"mfa_enabled": False}
 
 
+async def prove_member(
+    db: AsyncSession,
+    request: Request,
+    user: User,
+    data: StepUpRequest,
+    *,
+    purpose: str,
+    failure_event: str,
+) -> str:
+    """Check that the person asking is the signed-in member; return the method.
+
+    Shared by step-up and by approving a shared station's sign-in, so both
+    accept the same proof and count against the same limit. ``purpose`` is the
+    passkey challenge's, so an answer given to one cannot be used for the other.
+    Raises when the proof is missing, wrong, or refused by the limit; the
+    caller clears the failure count once it has used the proof.
+    """
+    rp = passkey_service.relying_party()
+    has_passkey = await passkey_service.has_passkey(db, str(user.id), rp)
+    if data.passkey_credential is not None and has_passkey and rp is not None:
+        method = "passkey"
+    elif user.mfa_enabled:
+        method = "totp"
+    elif has_passkey:
+        # A password alone is weaker than the factor this member enrolled, so
+        # it does not open the window for them.
+        method = "passkey_required"
+    elif user.password_hash:
+        method = "password"
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "This account signs in through a provider and has no password. "
+                "Set up two-factor authentication under My Account > Security to "
+                "confirm sensitive actions."
+            ),
+        )
+
+    # AUTH-23: a per-account limit, reserved before the secret is checked so
+    # parallel guesses cannot race past it. It never touches
+    # failed_login_attempts / locked_until — see app/core/stepup_throttle.py
+    # for why a session thief must not be able to lock the owner out.
+    retry_after = await reserve_stepup_attempt(str(user.id))
+    if retry_after:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed verification attempts. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    # The conditions repeat what chose ``method`` so the types narrow here too.
+    if method == "passkey" and rp is not None and data.passkey_credential is not None:
+        proven = (
+            await passkey_service.verify_authentication(
+                db,
+                user,
+                rp,
+                data.passkey_credential,
+                purpose,
+            )
+            is not None
+        )
+    elif method == "totp":
+        proven = bool(data.code) and await _verify_and_consume_totp(
+            db, user, data.code or ""
+        )
+    elif method == "password" and user.password_hash:
+        proven = (
+            bool(data.password)
+            and verify_password(data.password or "", user.password_hash)[0]
+        )
+    else:
+        method = "passkey"
+        proven = False
+
+    if not proven:
+        await log_audit_event(
+            db=db,
+            event_type=failure_event,
+            event_category="authentication",
+            severity="warning",
+            event_data={"method": method},
+            user_id=str(user.id),
+            username=user.username,
+            ip_address=get_client_ip(request),
+        )
+        await db.commit()
+        raise CodedHTTPException(
+            status_code=400,
+            detail="Verification failed",
+            error_code=ErrorCode.AUTH_MFA_CODE_INVALID,
+        )
+    return method
+
+
 @router.post("/step-up", dependencies=[rate_limit_login(_session_account)])
 async def step_up(
     data: StepUpRequest,
@@ -1672,82 +1782,14 @@ async def step_up(
             detail="No active session to verify.",
         )
 
-    rp = passkey_service.relying_party()
-    has_passkey = await passkey_service.has_passkey(db, str(current_user.id), rp)
-    if data.passkey_credential is not None and has_passkey and rp is not None:
-        method = "passkey"
-    elif current_user.mfa_enabled:
-        method = "totp"
-    elif has_passkey:
-        # A password alone is weaker than the factor this member enrolled, so
-        # it does not open the window for them.
-        method = "passkey_required"
-    elif current_user.password_hash:
-        method = "password"
-    else:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
-                "This account signs in through a provider and has no password. "
-                "Set up two-factor authentication under My Account > Security to "
-                "confirm sensitive actions."
-            ),
-        )
-
-    # AUTH-23: a per-account limit, reserved before the secret is checked so
-    # parallel guesses cannot race past it. It never touches
-    # failed_login_attempts / locked_until — see app/core/stepup_throttle.py
-    # for why a session thief must not be able to lock the owner out.
-    retry_after = await reserve_stepup_attempt(str(current_user.id))
-    if retry_after:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many failed verification attempts. Please try again later.",
-            headers={"Retry-After": str(retry_after)},
-        )
-
-    # The conditions repeat what chose ``method`` so the types narrow here too.
-    if method == "passkey" and rp is not None and data.passkey_credential is not None:
-        proven = (
-            await passkey_service.verify_authentication(
-                db,
-                current_user,
-                rp,
-                data.passkey_credential,
-                passkey_service.PURPOSE_STEPUP,
-            )
-            is not None
-        )
-    elif method == "totp":
-        proven = bool(data.code) and await _verify_and_consume_totp(
-            db, current_user, data.code or ""
-        )
-    elif method == "password" and current_user.password_hash:
-        proven = (
-            bool(data.password)
-            and verify_password(data.password or "", current_user.password_hash)[0]
-        )
-    else:
-        method = "passkey"
-        proven = False
-
-    if not proven:
-        await log_audit_event(
-            db=db,
-            event_type="stepup_failed",
-            event_category="authentication",
-            severity="warning",
-            event_data={"method": method},
-            user_id=str(current_user.id),
-            username=current_user.username,
-            ip_address=get_client_ip(request),
-        )
-        await db.commit()
-        raise CodedHTTPException(
-            status_code=400,
-            detail="Verification failed",
-            error_code=ErrorCode.AUTH_MFA_CODE_INVALID,
-        )
+    method = await prove_member(
+        db,
+        request,
+        current_user,
+        data,
+        purpose=passkey_service.PURPOSE_STEPUP,
+        failure_event="stepup_failed",
+    )
 
     session.stepup_verified_at = datetime.now(timezone.utc)
     await clear_stepup_failures(str(current_user.id))
@@ -2326,6 +2368,7 @@ async def refresh_token(
 @router.post("/logout")
 async def logout(
     request: Request,
+    automatic: bool = False,
     current_user: User = Depends(get_current_user),
     access_token_cookie: str | None = Cookie(None, alias="access_token"),
     db: AsyncSession = Depends(get_db),
@@ -2334,7 +2377,16 @@ async def logout(
     Logout the current user
 
     Invalidates the current session/token and clears auth cookies.
+
+    ``automatic`` says the browser's idle timer did it. At a shared station
+    that keeps the page the member was on for when they come back; pressing
+    Done forgets it.
     """
+    sign_in = getattr(request.state, "sign_in", None)
+    station = sign_in.station if sign_in else None
+    if station is not None and not automatic:
+        await forget_return_point(db, station.id, str(current_user.id))
+
     # Resolve token: prefer cookie, fall back to Authorization header
     token: str | None = access_token_cookie
     if not token:
@@ -2377,6 +2429,7 @@ async def logout(
 
 @router.get("/me", response_model=CurrentUser)
 async def get_current_user_info(
+    request: Request,
     current_user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -2385,7 +2438,10 @@ async def get_current_user_info(
 
     Returns the authenticated user's profile and permissions.
     """
-    return await _build_current_user_dict(current_user, db)
+    sign_in = getattr(request.state, "sign_in", None)
+    return await _build_current_user_dict(
+        current_user, db, sign_in.station if sign_in else None
+    )
 
 
 def _request_access_token(request: Request, cookie_token: str | None) -> str | None:
@@ -2420,7 +2476,8 @@ async def get_session_settings(
     session = await auth_service.get_session_for_token(token) if token else None
     is_kiosk = session is not None and await auth_service.holds_kiosk_session(session)
     ends_at = session_ends_at(session, is_kiosk) if session is not None else None
-    idle_minutes, _ = session_limits(is_kiosk)
+    at_station = session is not None and session.station_id is not None
+    idle_minutes, _ = session_limits(is_kiosk, at_station)
     return {
         "session_timeout_minutes": idle_minutes,
         "password_max_age_days": settings.HIPAA_MAXIMUM_PASSWORD_AGE_DAYS,

@@ -1,0 +1,53 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { STATION_PAGES, isStationPage } from './stationPages';
+import { parseStationCode } from './stationCode';
+
+const backendAreas = readFileSync(resolve(__dirname, '../../../../backend/app/core/station_areas.py'), 'utf8');
+
+describe('station pages', () => {
+  it('has pages for exactly the areas the server defines, under the same modules', () => {
+    const areas = [...backendAreas.matchAll(/StationArea\(\s*key="(\w+)",[\s\S]*?module=(?:"(\w+)"|None)/g)].map(
+      ([, key, module]) => [key, module]
+    );
+    expect(areas.length).toBeGreaterThan(0);
+    expect(Object.entries(STATION_PAGES).map(([key, pages]) => [key, pages.module])).toEqual(areas);
+  });
+
+  it('opens every page its home screen offers', () => {
+    for (const [key, { tiles }] of Object.entries(STATION_PAGES)) {
+      expect(tiles.length).toBeGreaterThan(0);
+      for (const { path } of tiles) expect([path, isStationPage([key], path)]).toEqual([path, true]);
+    }
+  });
+
+  it.each([
+    [['inventory'], '/inventory/items/abc', true],
+    [['inventory'], '/station/home', true],
+    [['inventory'], '/events', false],
+    [['inventory'], '/inventory-elsewhere', false],
+    [['inventory'], '/inventory/kiosk', false],
+    [['events'], '/events/abc/analytics', false],
+    [['scheduling'], '/scheduling/admin/settings/general', false],
+    [['inventory', 'events'], '/account', false],
+    [['retired'], '/inventory', false],
+  ])('with %j, %s is open: %s', (areas, path, open) => {
+    expect(isStationPage(areas, path)).toBe(open);
+  });
+});
+
+describe('parseStationCode', () => {
+  it('reads the code from a station screen of this site', () => {
+    expect(parseStationCode(`${window.location.origin}/station-sign-in#abc-123`)).toBe('abc-123');
+  });
+
+  it.each([
+    'https://elsewhere.example/station-sign-in#abc',
+    `${window.location.origin}/events/1/check-in#abc`,
+    `${window.location.origin}/station-sign-in`,
+    'just text',
+  ])('refuses %s', (scanned) => {
+    expect(parseStationCode(scanned)).toBeNull();
+  });
+});

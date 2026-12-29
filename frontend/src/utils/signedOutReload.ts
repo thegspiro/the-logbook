@@ -12,6 +12,7 @@
 import type { NavigateFunction } from 'react-router';
 import { useAuthStore } from '../stores/authStore';
 import { loadPage } from './browserNavigation';
+import { signedOutPath } from './stationDevice';
 import type { PurgeResult } from './purgeLocalMemberData';
 
 const NOTICE_KEY = 'signed_out_notice';
@@ -64,7 +65,7 @@ export function finishSignOut(
     // The server did not answer. A page load now could end at the browser's
     // own error page in place of the notice that says the session may still be
     // live. That notice covers the screen and reloads once its retry succeeds.
-    void navigate('/login', { replace: true, ...(reason ? { state: { reason } } : {}) });
+    void navigate(signedOutPath(), { replace: true, ...(reason ? { state: { reason } } : {}) });
     return;
   }
   try {
@@ -74,5 +75,5 @@ export function finishSignOut(
     // Storage unavailable: the sign-in page opens without the explanation.
   }
   leaving = true;
-  loadPage('/login');
+  loadPage(signedOutPath());
 }

@@ -21,6 +21,7 @@ import type { KnowledgeTest } from '../types/knowledgeTest';
 import type { ErrorCodeEntry, ErrorLogRecord } from '../services/adminServices';
 import type { PlatformAnalytics } from '../types/platformAnalytics';
 import type { CrewMember } from '../types/user';
+import type { Station, StationArea, StationSession } from '../modules/stations/types';
 import type { IPException } from '../modules/ip-security/types';
 import type { StoreOrder } from '../modules/storefront/types';
 import type { AdminHoursActiveSessionAdmin, AdminHoursCategory } from '../modules/admin-hours/types';
@@ -6968,6 +6969,15 @@ const routes = ({
   // connections, the admin-hours manage page), so served to every route. The
   // admin-hours categories answer only the manage page's include_inactive
   // read; the member's own admin-hours screen keeps the catch-all's answer.
+  ['**/api/v1/stations', () => (empty ? [] : STATIONS)],
+  ['**/api/v1/stations/areas', () => STATION_AREAS],
+  ['**/api/v1/station-sign-in/sessions', () => (empty ? [] : STATION_SESSIONS)],
+  ['**/api/v1/station-sign-in/claim', () => ({ station_name: null })],
+  // A screen nobody has set up: any other answer marks the browser as a
+  // station, which then never shows the sign-in page again.
+  ['**/api/v1/station-device/status', () => ({ state: 'unregistered', station_name: null })],
+  ['**/api/v1/station-device/setup', () => ({ code: 'H7KP-3WQD', expires_in: 600 })],
+  ['**/api/v1/station-device/setup/check', () => ({ state: 'waiting', station_name: null })],
   ['**/api/v1/ip-security/exceptions/me?**', () => (empty ? [] : MY_IP_EXCEPTIONS)],
   ['**/api/v1/store/orders/mine', () => (empty ? [] : MY_STORE_ORDERS)],
   ['**/api/v1/mcp-oauth/connections', () => ({ connections: empty ? [] : MCP_CONNECTIONS })],
@@ -7109,6 +7119,55 @@ const PUBLIC_MINUTES_LIST = (empty: boolean) => ({
   skip: 0,
   limit: 50,
 });
+
+const STATION_AREAS: StationArea[] = [
+  {
+    key: 'inventory',
+    label: 'Inventory',
+    description: 'Issuing, returning, counting and labelling equipment.',
+    available: true,
+  },
+  { key: 'events', label: 'Events', description: 'The calendar, sign-ups and check-in.', available: true },
+  {
+    key: 'medical_supplies',
+    label: 'Medical supplies',
+    description: 'Stock, restocking and expiry dates.',
+    available: false,
+  },
+];
+
+const STATIONS: Station[] = [
+  {
+    id: 'e2e-station-1',
+    name: "Quartermaster's office",
+    areas: ['inventory', 'medical_supplies'],
+    location_id: null,
+    location_name: 'Station 6, second-floor quartermaster storage room',
+    is_active: true,
+    device_connected: true,
+    last_seen_at: '2026-11-20T14:03:00Z',
+    last_used_at: '2026-11-20T14:01:00Z',
+    signed_in_name: 'Alexandra Montgomery-Fitzgerald',
+    signed_in_since: '2026-11-20T14:01:00Z',
+  },
+  {
+    id: 'e2e-station-2',
+    name: 'Meeting hall',
+    areas: ['events'],
+    location_id: null,
+    location_name: null,
+    is_active: false,
+    device_connected: true,
+    last_seen_at: '2026-11-18T01:10:00Z',
+    last_used_at: null,
+    signed_in_name: null,
+    signed_in_since: null,
+  },
+];
+
+const STATION_SESSIONS: StationSession[] = [
+  { id: 'e2e-station-session', station_name: "Quartermaster's office", since: '2026-11-20T14:01:00Z' },
+];
 
 const MY_IP_EXCEPTIONS: IPException[] = [
   {

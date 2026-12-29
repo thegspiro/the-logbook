@@ -1,0 +1,122 @@
+/**
+ * Shared stations API.
+ *
+ * Uses the global axios instance (withCredentials and CSRF already set up).
+ * Four callers share this file, as they share the backend's one router: the
+ * office managing stations, the signed-out screen, the member's phone, and a
+ * member signed in at a station.
+ */
+import api from '../../../services/apiClient';
+import { asArray } from '../../../utils/asArray';
+import { BACKGROUND_REQUEST_CONFIG } from '../../../utils/backgroundRequest';
+import type { PasskeyAssertion, PasskeyRequestOptions } from '../../../utils/passkeys';
+import type {
+  ClaimedStation,
+  DeviceStatus,
+  OpenedStation,
+  SetupCode,
+  SetupStatus,
+  SignInCode,
+  Station,
+  StationArea,
+  StationCreate,
+  StationSession,
+  StationUpdate,
+} from '../types';
+
+export const stationService = {
+  async list(): Promise<Station[]> {
+    return asArray((await api.get<Station[]>('/stations')).data);
+  },
+
+  async listAreas(): Promise<StationArea[]> {
+    return asArray((await api.get<StationArea[]>('/stations/areas')).data);
+  },
+
+  async register(data: StationCreate): Promise<Station> {
+    return (await api.post<Station>('/stations', data)).data;
+  },
+
+  async update(id: string, data: StationUpdate): Promise<Station> {
+    return (await api.patch<Station>(`/stations/${id}`, data)).data;
+  },
+
+  /** Move a station to the screen showing `setupCode`. */
+  async connect(id: string, setupCode: string): Promise<Station> {
+    return (await api.post<Station>(`/stations/${id}/connect`, { setup_code: setupCode })).data;
+  },
+
+  async turnOff(id: string): Promise<Station> {
+    return (await api.post<Station>(`/stations/${id}/turn-off`)).data;
+  },
+
+  async turnOn(id: string): Promise<Station> {
+    return (await api.post<Station>(`/stations/${id}/turn-on`)).data;
+  },
+
+  async remove(id: string): Promise<void> {
+    await api.delete(`/stations/${id}`);
+  },
+};
+
+export const stationDeviceService = {
+  async startSetup(): Promise<SetupCode> {
+    return (await api.post<SetupCode>('/station-device/setup')).data;
+  },
+
+  async checkSetup(): Promise<SetupStatus> {
+    return (await api.post<SetupStatus>('/station-device/setup/check')).data;
+  },
+
+  async status(): Promise<DeviceStatus> {
+    return (await api.get<DeviceStatus>('/station-device/status')).data;
+  },
+
+  async newSignInCode(): Promise<SignInCode> {
+    return (await api.post<SignInCode>('/station-device/sign-in-code')).data;
+  },
+
+  async cancel(): Promise<void> {
+    await api.post('/station-device/cancel');
+  },
+
+  /** Collect the approved sign-in. Works once; sets the session cookies. */
+  async open(): Promise<OpenedStation> {
+    return (await api.post<OpenedStation>('/station-device/open')).data;
+  },
+};
+
+export const stationSignInService = {
+  async claim(code: string): Promise<ClaimedStation> {
+    return (await api.post<ClaimedStation>('/station-sign-in/claim', { code })).data;
+  },
+
+  async claimed(): Promise<ClaimedStation> {
+    return (await api.get<ClaimedStation>('/station-sign-in/claim')).data;
+  },
+
+  async passkeyOptions(): Promise<PasskeyRequestOptions> {
+    return (await api.post<PasskeyRequestOptions>('/station-sign-in/passkey-options')).data;
+  },
+
+  async approve(proof: {
+    password?: string;
+    code?: string;
+    passkey_credential?: PasskeyAssertion;
+  }): Promise<ClaimedStation> {
+    return (await api.post<ClaimedStation>('/station-sign-in/approve', proof)).data;
+  },
+
+  async sessions(): Promise<StationSession[]> {
+    return asArray((await api.get<StationSession[]>('/station-sign-in/sessions')).data);
+  },
+
+  async endSession(id: string): Promise<void> {
+    await api.delete(`/station-sign-in/sessions/${id}`);
+  },
+};
+
+/** Keep the page a member is on. Sent by the idle warning, so never activity. */
+export async function saveReturnPoint(path: string): Promise<void> {
+  await api.put('/station-session/return-point', { path }, BACKGROUND_REQUEST_CONFIG);
+}

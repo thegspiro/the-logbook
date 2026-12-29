@@ -34,6 +34,7 @@ from app.core.permissions import (
     permission_matches,
     pick_duty_holders,
 )
+from app.core.station_areas import station_allows
 from app.models.user import Organization, User
 from app.services.auth_service import AuthService
 from app.services.mfa_policy import grace_ends_at, grace_expired, is_privileged
@@ -426,6 +427,16 @@ def _forget_grace_notices(session: Session, previous_transaction: Any) -> None:
     ]
 
 
+def _station_refusal() -> CodedHTTPException:
+    return CodedHTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail=(
+            "This isn't available on a shared station. Use your own phone or computer."
+        ),
+        error_code=ErrorCode.AUTH_STATION_RESTRICTED,
+    )
+
+
 async def get_current_user(
     request: Request,
     authorization: str | None = Header(None),
@@ -518,6 +529,13 @@ async def get_current_user(
 
     if not user:
         raise credentials_exception
+
+    # A shared station opens only its own areas, whatever the member holds.
+    station = auth_service.sign_in.station if auth_service.sign_in else None
+    if station is not None and not station_allows(
+        station.areas, request.method, request.url.path
+    ):
+        raise _station_refusal()
 
     # Enforce a required password change server-side: a user flagged
     # must_change_password may only reach the password-change/session paths
@@ -776,6 +794,10 @@ async def ensure_stepup(db: AsyncSession, token: str | None) -> None:
     """
     if await _stepup_is_fresh(db, token):
         return
+    # A station cannot step up, so asking for it would prompt for nothing.
+    session = await AuthService(db).get_session_for_token(token) if token else None
+    if getattr(session, "station_id", None) is not None:
+        raise _station_refusal()
     raise CodedHTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
         detail="Please confirm your identity to continue.",

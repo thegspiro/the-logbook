@@ -47,14 +47,15 @@ upgrade day: everyone's grace starts at their own notice.
 
 ## Session Management
 
-| Setting                | Default                      | Description                                                                                                                             |
-| ---------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Access token lifetime  | 30 minutes                   | `ACCESS_TOKEN_EXPIRE_MINUTES`; renewed silently while the member is active                                                              |
-| Refresh token lifetime | 7 days                       | `REFRESH_TOKEN_EXPIRE_DAYS`                                                                                                             |
-| Inactivity timeout     | 15 minutes                   | `HIPAA_SESSION_TIMEOUT_MINUTES`; the app warns 60 seconds before signing the member out                                                 |
-| Longest session        | 12 hours                     | `SESSION_ABSOLUTE_MAX_HOURS`, however active the session is                                                                             |
-| Kiosk session          | 12 hours idle, 7 days in all | For a member with `security.kiosk_session`; see [Station kiosks](Security-Authentication#station-kiosks)                                |
-| Address change         | Logged                       | Recorded in the audit log. A security alert needs a second browser or device using the same sign-in, with both addresses staying in use |
+| Setting                | Default                        | Description                                                                                                                             |
+| ---------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Access token lifetime  | 30 minutes                     | `ACCESS_TOKEN_EXPIRE_MINUTES`; renewed silently while the member is active                                                              |
+| Refresh token lifetime | 7 days                         | `REFRESH_TOKEN_EXPIRE_DAYS`                                                                                                             |
+| Inactivity timeout     | 15 minutes                     | `HIPAA_SESSION_TIMEOUT_MINUTES`; the app warns 60 seconds before signing the member out                                                 |
+| Longest session        | 12 hours                       | `SESSION_ABSOLUTE_MAX_HOURS`, however active the session is                                                                             |
+| Kiosk session          | 12 hours idle, 7 days in all   | For a member with `security.kiosk_session`; see [Station kiosks](Security-Authentication#station-kiosks)                                |
+| Shared station         | 5 minutes idle, 4 hours in all | For anyone signed in at a [shared station](Shared-Stations)                                                                             |
+| Address change         | Logged                         | Recorded in the audit log. A security alert needs a second browser or device using the same sign-in, with both addresses staying in use |
 
 There is no limit on how many devices one member can be signed in on.
 

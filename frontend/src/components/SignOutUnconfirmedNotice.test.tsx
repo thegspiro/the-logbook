@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const retrySignOut = vi.fn();
@@ -13,7 +13,9 @@ vi.mock('../stores/authStore', () => ({
     { getState: () => ({ signOutUnconfirmed }) }
   ),
 }));
-vi.mock('../utils/browserNavigation', () => ({ loadPage: (path: string) => loadPage(path) as unknown }));
+vi.mock('../utils/browserNavigation', () => ({
+  loadPage: (path: string) => loadPage(path) as unknown,
+}));
 
 import { SignOutUnconfirmedNotice } from './SignOutUnconfirmedNotice';
 
@@ -61,5 +63,25 @@ describe('SignOutUnconfirmedNotice', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try signing out again' }));
 
     expect(loadPage).toHaveBeenCalledWith('/login');
+  });
+
+  it('tries again by itself at a shared station, and returns to its code', async () => {
+    vi.useFakeTimers();
+    localStorage.setItem('station_device', '1');
+    try {
+      signOutUnconfirmed = true;
+      retrySignOut.mockImplementation(() => {
+        signOutUnconfirmed = false;
+        return Promise.resolve();
+      });
+      render(<SignOutUnconfirmedNotice />);
+      expect(screen.getByRole('button', { name: 'Connect to Wi-Fi' })).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(15_000));
+      expect(retrySignOut).toHaveBeenCalledTimes(1);
+      expect(loadPage).toHaveBeenCalledWith('/station');
+    } finally {
+      localStorage.removeItem('station_device');
+      vi.useRealTimers();
+    }
   });
 });

@@ -1,0 +1,162 @@
+# Shared stations
+
+_Added 2026-12-29._ A shared station is a touchscreen the department owns, in
+the quartermaster's office, an inventory room or the meeting hall. It waits
+signed out, showing a QR code. A member scans the code with their phone, confirms
+it is them, and the station opens as that member. Nobody types a password on it,
+and members who would rather not use The Logbook on their own phone can do the
+work on the department's screen instead.
+
+> **Not yet tried on a real Raspberry Pi.** The sign-in and the screens are
+> tested in Chromium and WebKit, and the setup script against a stand-in for
+> Raspberry Pi OS. Go through [What to test first](#what-to-test-first) before
+> relying on a station.
+
+## Using a station
+
+1. Point your phone's camera at the code and open the link, or use **Scan a
+   station** in The Logbook on your phone. The code changes about every 30
+   seconds and works once.
+2. Sign in on your phone if you are not already signed in.
+3. Your phone asks whether to sign in to that station **by name**. Check that it
+   is the one in front of you, then confirm with your passkey or authenticator
+   code. A password is asked for only if you have neither.
+4. The station opens. It shows only the pages it was set up for, and only what
+   you are allowed to do anyway.
+5. Press **Done** when you finish. That signs you out at once.
+
+If you walk away, the station warns you after four and a half minutes and signs
+you out at five. Sign in to the same station again within 30 minutes and it opens
+the page you were on. Pressing **Done** clears that, so the next sign-in starts at
+the station's home page.
+
+Your phone stays signed in to The Logbook throughout, and the page you confirmed on can sign
+the station out for you.
+
+Actions that ask you to confirm it is you, such as changing security settings,
+are not available at a station. Use your own device for those.
+
+## What you need
+
+- A Raspberry Pi 4 (2 GB works; 4 GB is more comfortable) or a Raspberry Pi 5,
+  with its own power supply and a memory card.
+- A touchscreen. **The 10-inch Raspberry Pi Touch Display 2 needs a Pi 5.** Any
+  HDMI touchscreen with a USB touch connection suits either.
+- Raspberry Pi OS **with desktop**. The Lite version has no desktop to show the
+  station on.
+- A keyboard, for the setup only.
+- The Logbook on an `https://` address. Phones refuse passkeys on any other.
+
+Any other computer with a browser can be a station too: open
+`https://<your address>/station` on it and keep the browser full screen. The
+setup script and its protections are for the Raspberry Pi only.
+
+## Setting one up
+
+1. Install Raspberry Pi OS with desktop, connect it to the Wi-Fi, and install its
+   updates.
+2. Open a terminal on the Pi and run, with your own address:
+
+   ```bash
+   curl -fsSLO https://raw.githubusercontent.com/thegspiro/the-logbook/main/scripts/station/setup-station.sh
+   sudo sh setup-station.sh https://logbook.example.org
+   ```
+
+3. Write down the Wi-Fi **hardware address** it prints, then restart the Pi with
+   `sudo reboot`. The Pi now starts by itself into a screen with a setup code.
+4. Signed in as an IT Manager, scan that code with your phone, or open
+   **Administration → Shared Stations → Add a station** and type it in.
+5. Give the station a name members will recognize, choose its room, and tick the
+   areas it opens. The screen changes to the sign-in code by itself.
+
+Run the script again to change the address. `sudo sh setup-station.sh --remove`
+takes the station off the Pi.
+
+### Areas
+
+A station opens only the areas you tick, whoever signs in:
+
+| Area             | What it holds                                            |
+| ---------------- | -------------------------------------------------------- |
+| Inventory        | Items, issuing, checkouts, storage areas and checklists  |
+| Medical supplies | Medical stock, lots, expiry dates and recalls            |
+| Events           | The calendar, sign-ups, attendance and outreach requests |
+| Scheduling       | Shifts, sign-ups, time off, trades and shift reports     |
+| Apparatus        | Vehicle records, maintenance, fuel and operators         |
+| Training         | Courses, records, programs, skills tests and submissions |
+
+The server enforces this for every request, so a hidden page cannot be reached
+by typing its address. An area never gives a member more than their own positions
+do. A module switched off for the department does not open at a station either.
+
+## Wi-Fi with a sign-in page
+
+Some guest networks make every device accept terms on a web page first. A station
+meets that page like any other device.
+
+- **The lasting fix** is to give the hardware address from step 3 to whoever runs
+  the network, and ask them to let it through without the page. The script stops
+  the Pi from changing that address.
+- **Otherwise**, the station says it is not connected and offers **Connect to
+  Wi-Fi**. That opens the network's own page; accept it, and the station returns
+  by itself. It shows no sign-in code while it is disconnected. Many networks ask
+  again every day or so.
+
+## Managing stations
+
+**Administration → Shared Stations** needs `system.manage_stations`, which the IT
+Manager has. Each station shows who is signed in now, when it was last used and
+when its screen was last seen.
+
+- **Edit** changes its name, room and areas. New areas apply at once.
+- **Switch off** signs out whoever is there and stops the station. **Switch on**
+  brings it back.
+- **Replace screen** moves the station to another Pi. The old screen stops
+  working at once.
+- **Remove** deletes the station and signs out whoever is there. The audit log
+  keeps its history.
+
+**If a Pi is stolen**, press **Switch off** or **Remove**. The Pi holds no password: it holds
+the key that says which station it is, and that key stops working at once. Change
+the Wi-Fi password too, because the Pi remembers it.
+
+The audit log records each sign-in at a station with the member, the method and
+the station, and each change to a station.
+
+### Time limits
+
+| Setting                                | Default | What it does                                                            |
+| -------------------------------------- | ------- | ----------------------------------------------------------------------- |
+| `SESSION_STATION_IDLE_TIMEOUT_MINUTES` | `5`     | Minutes without a touch before the member is signed out                 |
+| `SESSION_STATION_ABSOLUTE_MAX_HOURS`   | `4`     | The longest one sign-in at a station can last; `0` turns this limit off |
+
+Both go in `.env`. See [Environment](Configuration-Environment).
+
+## What to test first
+
+These depend on the real screen, reader and network:
+
+- The Pi starts into the station by itself after its power is pulled.
+- The on-screen keyboard appears over the full-screen browser when a box is
+  touched, and does not cover the box.
+- Touch lands where the finger is, in the way the screen is mounted.
+- A USB barcode reader types into the inventory search box.
+- **Connect to Wi-Fi** opens the network's page, and the station returns
+  afterwards.
+- Buttons that download or print a file. The setup script stops files from being
+  saved on the Pi, so print from another device if the station refuses.
+
+## Not included yet
+
+Signing in with a member card and PIN, scanning an item from any station screen,
+and an event's check-in on the waiting screen are planned as separate changes.
+
+## When something is wrong
+
+| What you see                                | What to do                                                                                                  |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| "Not connected"                             | See [Wi-Fi with a sign-in page](#wi-fi-with-a-sign-in-page). If the Wi-Fi is fine, check The Logbook itself |
+| "This station is switched off"              | Switch it on under **Administration → Shared Stations**                                                     |
+| The setup code again, on a station in use   | It was removed, or its browser data was erased. Add it, or use **Replace screen** to keep its settings      |
+| "Not available at this station"             | The page is outside the station's areas. **Edit** the station to add its area                               |
+| "That code has expired or was already used" | It changed or was already used. Scan the one on the screen now                                              |

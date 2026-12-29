@@ -90,6 +90,7 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
   },
   '/inventory/admin/quartermaster': { label: 'Quartermaster', permissions: ['inventory.manage'] },
   '/members/admin': { label: 'Members Administration', permissions: ['members.manage'] },
+  '/station': {},
   '/training/admin': { label: 'Training Administration', permissions: ['training.manage'] },
   '/events/admin': { label: 'Events Administration', permissions: ['events.manage'] },
 

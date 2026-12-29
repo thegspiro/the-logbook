@@ -82,7 +82,7 @@ class WebAuthnChallenge(Base):
         nullable=False,
         index=True,
     )
-    # "register", "login" or "stepup": a challenge issued for one flow cannot
+    # "register", "login", "stepup" or "station": a challenge issued for one flow cannot
     # be answered in another.
     purpose: Mapped[str] = mapped_column(String(20), nullable=False)
     challenge: Mapped[str] = mapped_column(String(128), nullable=False)

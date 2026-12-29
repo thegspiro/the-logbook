@@ -34,6 +34,7 @@ export const ADMIN_NAVIGATION_PERMISSIONS = [
   // open for a holder of either.
   'users.view_consents',
   'users.edit',
+  'system.manage_stations',
 ] as const;
 
 export const hasAdministrationAccess = (checkPermission: (permission: string) => boolean): boolean =>

@@ -1,0 +1,248 @@
+"""What a member signed in at a shared station may reach.
+
+A station is given a list of areas. A session opened at it may call the
+endpoints of those areas, plus the few in ``ALWAYS`` that every screen needs,
+and nothing else. Checked for every request in ``get_current_user``.
+
+**Closed by default.** An endpoint that no rule names is refused, so a new one
+stays off stations until somebody adds it here. This only narrows: the
+endpoint's own permission check still runs, so a station never lets a member do
+what they could not do on their own phone.
+"""
+
+import re
+from collections.abc import Iterable
+from typing import NamedTuple, Optional
+
+_API = "/api/v1"
+
+
+class Rule(NamedTuple):
+    """``path`` is matched whole, against the path after ``/api/v1``."""
+
+    methods: frozenset[str]
+    path: re.Pattern[str]
+
+
+class StationArea(NamedTuple):
+    key: str
+    label: str
+    # Shown to whoever sets the station up.
+    description: str
+    # The organization module the area belongs to; None when it is always on.
+    module: Optional[str]
+    rules: tuple[Rule, ...]
+
+
+_ANY = frozenset({"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"})
+_READ = frozenset({"GET", "HEAD"})
+
+
+def _everything_under(prefix: str) -> Rule:
+    return Rule(_ANY, re.compile(rf"{re.escape(prefix)}(/.*)?"))
+
+
+def _call(method: str, path: str) -> Rule:
+    methods = _READ if method == "GET" else frozenset({method})
+    return Rule(methods, re.compile(path))
+
+
+# Needed by the shell around every page.
+ALWAYS: tuple[Rule, ...] = (
+    _call("GET", r"/auth/(me|session-settings)"),
+    _call("POST", r"/auth/logout"),
+    _call("PUT", r"/station-session/return-point"),
+    _call("GET", r"/organization/modules"),
+    _call("GET", r"/operational-ranks/?"),
+    _call("POST", r"/errors/log"),
+)
+
+_ID = r"[^/]+"
+
+
+def _read(*paths: str) -> tuple[Rule, ...]:
+    return tuple(_call("GET", path) for path in paths)
+
+
+# Lists that pickers and headings read. Each keeps its own permission check.
+_MEMBERS = _read(r"/users/?")
+_ROOMS = _read(r"/locations/?")
+_PRINTING = (
+    *_read(r"/label-printers/?", rf"/label-preset/{_ID}"),
+    _call("POST", r"/labels/(preview|generate|print)"),
+    _call("POST", r"/station-documents/(preview|print)"),
+)
+_SCAN_A_MEMBER = (_call("POST", r"/member-badges/resolve"),)
+_SETTINGS = _read(r"/organization/settings")
+
+STATION_AREAS: dict[str, StationArea] = {
+    area.key: area
+    for area in (
+        StationArea(
+            key="inventory",
+            label="Inventory",
+            description="Items, issuing, checkouts, storage areas and checklists",
+            module="inventory",
+            rules=(
+                _everything_under("/inventory"),
+                _everything_under("/equipment-checks"),
+                *_ROOMS,
+                *_PRINTING,
+                *_SCAN_A_MEMBER,
+                *_SETTINGS,
+                *_read(
+                    r"/admin-hub/inventory/summary",
+                    r"/facilities/?",
+                    r"/roles/?",
+                    r"/scheduling/apparatus-options",
+                    # A checklist line can name a medical supply.
+                    r"/medical-supplies/(categories|summary)",
+                    rf"/medical-supplies/items(/{_ID})?",
+                    r"/users/property-return-reminders/overdue",
+                ),
+                _call("POST", r"/medical-supplies/items/create-if-absent"),
+                _call("POST", r"/users/property-return-reminders/process"),
+            ),
+        ),
+        StationArea(
+            key="medical_supplies",
+            label="Medical supplies",
+            description="Medical stock, lots, expiry dates and recalls",
+            module="medical_supplies",
+            rules=(_everything_under("/medical-supplies"), *_ROOMS),
+        ),
+        StationArea(
+            key="events",
+            label="Events",
+            description="The calendar, sign-ups, attendance and outreach requests",
+            module=None,
+            rules=(
+                _everything_under("/events"),
+                _everything_under("/event-requests"),
+                _everything_under("/apparatus-events"),
+                _everything_under("/signup-reviews"),
+                _everything_under("/member-audience"),
+                _everything_under("/crr"),
+                *_MEMBERS,
+                *_ROOMS,
+                *_read(
+                    r"/admin-hub/events/summary",
+                    r"/integrations/connected",
+                    r"/meetings/waiver-requests/eligibility",
+                    r"/dashboard/community-engagement(/events)?",
+                    r"/nfc-activity/event-taps",
+                    r"/outreach-goals/?",
+                    r"/roles/?",
+                    r"/scheduling/apparatus-options",
+                    rf"/scheduling/shifts/{_ID}(/(standing-claim|trade-candidates))?",
+                    r"/training/(categories|courses|requirements)/?",
+                    rf"/training/programs/programs(/{_ID}/phases)?",
+                    rf"/training/sessions/by-event/{_ID}(/approval)?",
+                ),
+                # The seats on an event's shift.
+                Rule(
+                    frozenset({"POST", "DELETE"}),
+                    re.compile(rf"/scheduling/shifts/{_ID}/(signup|waitlist)"),
+                ),
+                _call("POST", rf"/scheduling/shifts/{_ID}/assignments"),
+                _call("POST", r"/scheduling/swap-requests"),
+                _call("POST", rf"/meetings/from-event/{_ID}"),
+            ),
+        ),
+        StationArea(
+            key="scheduling",
+            label="Scheduling",
+            description="Shifts, sign-ups, time off, trades and shift reports",
+            module="scheduling",
+            rules=(
+                _everything_under("/scheduling"),
+                _everything_under("/signup-reviews"),
+                _everything_under("/training/shift-reports"),
+                _everything_under("/training/shift-evaluations"),
+                _everything_under("/training/skill-evaluations/pending-signoffs"),
+                _everything_under("/apparatus/driver-exceptions"),
+                *_MEMBERS,
+                *_PRINTING,
+                *_SETTINGS,
+                *_read(
+                    r"/admin-hub/scheduling/summary",
+                    r"/apparatus-events/calendar",
+                    r"/equipment-checks/templates",
+                    r"/qualifications/?",
+                    r"/training/module-config/(config|skill-names)",
+                    r"/training/programs/programs",
+                    r"/users/leaves-of-absence/me",
+                    r"/users/membership-tiers/names",
+                ),
+            ),
+        ),
+        StationArea(
+            key="apparatus",
+            label="Apparatus",
+            description="Vehicle records, maintenance, fuel and operators",
+            module="apparatus",
+            rules=(
+                _everything_under("/apparatus"),
+                *_MEMBERS,
+                *_ROOMS,
+                *_PRINTING,
+                *_read(r"/scheduling/shift-settings"),
+            ),
+        ),
+        StationArea(
+            key="training",
+            label="Training",
+            description="Courses, records, programs, skills tests and submissions",
+            module="training",
+            rules=(
+                _everything_under("/training"),
+                _everything_under("/compliance"),
+                _everything_under("/qualifications"),
+                *_MEMBERS,
+                *_ROOMS,
+                *_SCAN_A_MEMBER,
+                *_SETTINGS,
+                *_read(
+                    r"/admin-hub/training/summary",
+                    r"/admin-hours/categories",
+                    r"/event-requests/outreach-roles",
+                    r"/events/(templates|visible-event-types)?",
+                    r"/events",
+                    r"/inventory/members-summary",
+                    r"/roles/?",
+                    r"/scheduling/(apparatus-options|settings|shift-settings)",
+                    r"/users/leaves-of-absence",
+                    r"/users/membership-tiers/names",
+                ),
+                _call("POST", r"/events/?"),
+            ),
+        ),
+    )
+}
+
+
+def normalize_areas(areas: Iterable[str]) -> list[str]:
+    """The canonical stored shape: known keys, once each, in this file's order."""
+    wanted = set(areas)
+    unknown = wanted - STATION_AREAS.keys()
+    if unknown:
+        raise ValueError("One of those areas cannot be opened at a station.")
+    if not wanted:
+        raise ValueError("Choose at least one area.")
+    return [key for key in STATION_AREAS if key in wanted]
+
+
+def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
+    """Whether a station with ``areas`` may make this request.
+
+    An area that is stored but no longer defined opens nothing.
+    """
+    if not path.startswith(_API + "/"):
+        return False
+    rest = path[len(_API) :]
+    rules = [*ALWAYS]
+    for key in areas:
+        area = STATION_AREAS.get(key)
+        if area is not None:
+            rules.extend(area.rules)
+    return any(method in rule.methods and rule.path.fullmatch(rest) for rule in rules)

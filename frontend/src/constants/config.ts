@@ -157,3 +157,10 @@ export const RSVP_NEEDS_RETENTION_DAYS = 30;
 
 /** How long closing the dashboard's "Install The Logbook" banner hides it. */
 export const INSTALL_BANNER_SNOOZE_DAYS = 30;
+
+/**
+ * An address a Wi-Fi network's sign-in page can answer in place of. Debian's
+ * own connectivity check, which Raspberry Pi OS is built on; opened only when
+ * somebody at a shared station taps "Connect to Wi-Fi".
+ */
+export const CAPTIVE_PORTAL_CHECK_URL = 'http://network-test.debian.org/nm';

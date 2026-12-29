@@ -27,7 +27,7 @@ import { SignOutUnconfirmedNotice } from './components/SignOutUnconfirmedNotice'
 
 // Protected Route & Layout
 import { ProtectedRoute } from './components/ProtectedRoute';
-import { AppLayout } from './components/layout';
+import { SignedInLayout } from './components/layout/SignedInLayout';
 
 // Modules — each exports a get*Routes() function
 import { getOnboardingRoutes } from './modules/onboarding/routes';
@@ -57,6 +57,8 @@ import { getSettingsRoutes } from './modules/settings/routes';
 import { getReportsRoutes } from './modules/reports/routes';
 import { getGrantsFundraisingRoutes } from './modules/grants-fundraising/routes';
 import { getIPSecurityRoutes } from './modules/ip-security/routes';
+import { getStationsPublicRoutes, getStationsRoutes } from './modules/stations/routes';
+import { StationScreenInstead } from './modules/stations/components/StationScreenInstead';
 import { getFinanceRoutes } from './modules/finance/routes';
 import { getMedicalScreeningRoutes, getMedicalScreeningPublicRoutes } from './modules/medical-screening/routes';
 import { getHistoryPublicRoutes, getHistoryRoutes } from './modules/history/routes';
@@ -140,7 +142,7 @@ function App() {
                       element={
                         <ProtectedRoute>
                           <PullToRefreshProvider>
-                            <AppLayout />
+                            <SignedInLayout />
                           </PullToRefreshProvider>
                         </ProtectedRoute>
                       }
@@ -188,6 +190,9 @@ function App() {
                       {/* IP Security */}
                       {getIPSecurityRoutes()}
 
+                      {/* Shared Stations */}
+                      {getStationsRoutes()}
+
                       {/* Admin & Settings */}
                       {getAdminRoutes()}
                       {getPublicPortalRoutes()}
@@ -211,7 +216,17 @@ function App() {
                     {getMedicalScreeningPublicRoutes()}
 
                     {/* Login Page */}
-                    <Route path="/login" element={<LoginPage />} />
+                    <Route
+                      path="/login"
+                      element={
+                        <StationScreenInstead>
+                          <LoginPage />
+                        </StationScreenInstead>
+                      }
+                    />
+
+                    {/* A shared station's signed-out screen, and the phone's side of signing in there */}
+                    {getStationsPublicRoutes()}
 
                     {/* OAuth (Google) redirect landing page */}
                     <Route path="/auth/callback" element={<OAuthCallbackPage />} />

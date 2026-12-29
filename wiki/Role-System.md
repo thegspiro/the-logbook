@@ -271,6 +271,7 @@ groups the Role Management screen shows.
 |                                            | `system.run_tasks`                   | Trigger platform-wide background tasks                                                       |
 |                                            | `system.manage_link_domain`          | Change the address links in outgoing email use                                               |
 |                                            | `system.manage_mail_server`          | Change the mail server or account that sends the department's email                          |
+|                                            | `system.manage_stations`             | Add, change, switch off and remove [shared stations](Shared-Stations)                        |
 | Minutes                                    | `minutes.view`                       | View meeting minutes                                                                         |
 |                                            | `minutes.manage`                     | Create, edit, and manage meeting minutes                                                     |
 | Documents                                  | `documents.view`                     | View documents                                                                               |
@@ -340,9 +341,10 @@ groups the Role Management screen shows.
 - **`integrations.mcp_keys`** (issuing and revoking the Claude MCP service key),
   **`integrations.historical_import`** (Integrations > Historical Data Import,
   which writes years of every member's hours in one pass) and
-  **`system.manage_link_domain`** (the address emailed links use) and
+  **`system.manage_link_domain`** (the address emailed links use),
   **`system.manage_mail_server`** (which server or account sends email, since
-  2026-12-27) are held by
+  2026-12-27) and **`system.manage_stations`** ([shared stations](Shared-Stations),
+  since 2026-12-29) are held by
   no default position; only the IT Manager's `*` matches them.
 - **The Integrations screen follows the integrations grants, not
   `settings.manage`.** `/integrations` opens for `integrations.manage` or

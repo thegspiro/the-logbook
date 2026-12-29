@@ -137,14 +137,16 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   }
 
   // Force password change if required by admin or expired
-  const needsPasswordChange = user?.must_change_password || user?.password_expired;
+  // Not at a shared station, which has no /account to send them to: the server
+  // refuses that member's phone, so the station never opens for them.
+  const needsPasswordChange = !user?.station && (user?.must_change_password || user?.password_expired);
   if (needsPasswordChange && location.pathname !== '/account') {
     return <Navigate to="/account" state={{ forcePasswordChange: true }} replace />;
   }
 
   // Force MFA enrollment when the organization requires it and the user has
   // not set it up yet (the backend enforces this too).
-  if (user?.mfa_enrollment_required && !needsPasswordChange && location.pathname !== '/account') {
+  if (user?.mfa_enrollment_required && !user.station && !needsPasswordChange && location.pathname !== '/account') {
     return <Navigate to="/account" state={{ forceMfaSetup: true }} replace />;
   }
 

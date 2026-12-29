@@ -10,6 +10,8 @@ Complete reference of all pages in the application, organized by module.
 | -------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`                                    | Welcome                   | Landing / onboarding entry point                                                                                                                                                    |
 | `/login`                               | Login                     | User authentication                                                                                                                                                                 |
+| `/station`                             | `StationScreenPage`       | What a shared station's touchscreen shows while nobody is signed in: a setup code, or the QR code members sign in with _(2026-12-29)_                                               |
+| `/station-sign-in`                     | `StationSignInPage`       | Opened on a member's phone by a station's QR code; asks for their passkey or authenticator code and opens the station as them _(2026-12-29)_                                        |
 | `/forgot-password`                     | Forgot Password           | Password reset request                                                                                                                                                              |
 | `/reset-password`                      | Reset Password            | Password reset form                                                                                                                                                                 |
 | `/auth/callback`                       | `OAuthCallbackPage`       | OAuth sign-in landing page (Google, Microsoft or Authentik)                                                                                                                         |
@@ -1936,6 +1938,8 @@ the click.
 | `/settings/roles`            | Role Management       | `positions.manage_permissions` |
 | `/setup`                     | Department Setup      | `settings.manage`              |
 | `/admin/errors`              | Error Monitor         | `audit.view`                   |
+| `/admin/stations`            | Shared Stations       | `system.manage_stations`       |
+| `/station/home`              | Station home          | Any authenticated user         |
 | `/admin/analytics`           | Analytics Dashboard   | `analytics.view`               |
 | `/admin/audit-log`           | `AuditLogPage`        | `audit.view`                   |
 | `/admin/security-alerts`     | `SecurityAlertsPage`  | `audit.view`                   |

@@ -29,6 +29,30 @@ export const MOBILE_ROUTE_COVERAGE: readonly MobileRouteCoverage[] = [
     detail:
       'parameterized lesson view; every lesson renders one layout from learningPaths data, so /learning is the representative route and its controls come from the shared 44px form and button utilities',
   },
+  {
+    path: '/station',
+    source: 'src/modules/stations/routes.tsx',
+    coverage: 'ratchet',
+    detail: 'populated from helpers.ts fixtures and measured through the mobile presentation ratchet',
+  },
+  {
+    path: '/station-sign-in',
+    source: 'src/modules/stations/routes.tsx',
+    coverage: 'ratchet',
+    detail: 'populated from helpers.ts fixtures and measured through the mobile presentation ratchet',
+  },
+  {
+    path: '/station/home',
+    source: 'src/modules/stations/routes.tsx',
+    coverage: 'workflow',
+    detail: 'shared-stations.spec.ts; drawn only for a session opened at a shared station',
+  },
+  {
+    path: '/admin/stations',
+    source: 'src/modules/stations/routes.tsx',
+    coverage: 'ratchet',
+    detail: 'populated from helpers.ts fixtures and measured through the mobile presentation ratchet',
+  },
   { path: '/login', source: 'src/App.tsx', coverage: 'workflow', detail: 'login and MFA workflow' },
   {
     path: '/auth/callback',

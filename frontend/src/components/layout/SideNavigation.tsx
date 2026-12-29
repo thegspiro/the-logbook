@@ -38,6 +38,7 @@ import {
   Award,
   Network,
   ShieldAlert,
+  MonitorSmartphone,
   ClipboardCheck,
   Activity,
   CreditCard,
@@ -795,6 +796,12 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                 path: '/admin/errors',
                 icon: AlertTriangle,
                 permission: 'audit.view',
+              },
+              {
+                label: 'Shared Stations',
+                path: '/admin/stations',
+                icon: MonitorSmartphone,
+                permission: 'system.manage_stations',
               },
               ...(isModuleOn('testing')
                 ? [

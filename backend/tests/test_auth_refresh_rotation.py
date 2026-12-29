@@ -90,7 +90,7 @@ async def test_refresh_user_lookup_requires_active_organization():
 
     session_result = MagicMock()
     session_result.scalar_one_or_none.return_value = MagicMock(
-        refresh_token=token, is_kiosk=False
+        refresh_token=token, is_kiosk=False, station_id=None
     )
     # The active-org join filters the user row out for a deactivated org.
     user_result = MagicMock()
@@ -115,7 +115,7 @@ async def test_refresh_user_lookup_requires_active_organization():
 def _live_session_mocks(token: str, rowcount: int) -> MagicMock:
     session_result = MagicMock()
     session_result.scalar_one_or_none.return_value = MagicMock(
-        id="session-1", refresh_token=token, is_kiosk=False
+        id="session-1", refresh_token=token, is_kiosk=False, station_id=None
     )
     user = MagicMock(id="user-123", username="member", organization_id="org-1")
     user.is_active = True

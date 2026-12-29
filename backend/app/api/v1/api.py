@@ -117,6 +117,7 @@ from app.api.v1.endpoints import (
     skill_evaluations,
     skills_testing,
     station_documents,
+    stations,
     storefront,
     suggestions,
     system_notices,
@@ -364,6 +365,8 @@ api_router.include_router(
     hours_board.router, prefix="/hours-board", tags=["hours-board"]
 )
 api_router.include_router(station_documents.router, tags=["station-documents"])
+# Ungated: a station is how members reach whichever modules are on.
+api_router.include_router(stations.router, tags=["stations"])
 api_router.include_router(forms.router, prefix="/forms", tags=["forms"])
 api_router.include_router(
     training_submissions.router,

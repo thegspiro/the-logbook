@@ -1474,6 +1474,15 @@ class Session(Base):
     stepup_verified_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Set when the member signed in at a shared station. Narrows what the
+    # session may reach and shortens how long it lasts; removing the station
+    # ends it.
+    station_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("stations.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
 
     def __repr__(self):
         return f"<Session(user_id={self.user_id}, expires_at={self.expires_at})>"

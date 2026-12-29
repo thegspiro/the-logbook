@@ -32,6 +32,7 @@ from app.core.security import (
     validate_password_strength,
     verify_password,
 )
+from app.models.station import Station
 from app.models.user import Organization, PasswordHistory, Role
 from app.models.user import Session as UserSession
 from app.models.user import User, UserStatus
@@ -185,12 +186,18 @@ def _as_utc(value: object) -> Optional[datetime]:
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
 
 
-def session_limits(kiosk: bool) -> Tuple[int, int]:
-    """``(idle_minutes, absolute_hours)`` for a standard or a kiosk session.
+def session_limits(kiosk: bool, station: bool = False) -> Tuple[int, int]:
+    """``(idle_minutes, absolute_hours)`` for a standard, kiosk or station session.
 
     0 means the limit is off. Shared with ``GET /auth/session-settings`` so the
-    browser's timer and the server's enforcement read one definition.
+    browser's timer and the server's enforcement read one definition. A session
+    opened at a shared station keeps the station limits whatever else it is.
     """
+    if station:
+        return (
+            settings.SESSION_STATION_IDLE_TIMEOUT_MINUTES,
+            settings.SESSION_STATION_ABSOLUTE_MAX_HOURS,
+        )
     if kiosk:
         return (
             settings.SESSION_KIOSK_IDLE_TIMEOUT_MINUTES,
@@ -201,7 +208,7 @@ def session_limits(kiosk: bool) -> Tuple[int, int]:
 
 def session_ends_at(session: UserSession, kiosk: bool) -> Optional[datetime]:
     """When the absolute lifetime ends, or ``None`` when that cap is off."""
-    _, absolute_limit = session_limits(kiosk)
+    _, absolute_limit = session_limits(kiosk, session.station_id is not None)
     started = _as_utc(session.created_at)
     if absolute_limit <= 0 or started is None:
         return None
@@ -218,7 +225,7 @@ def session_end_reason(
     ``kiosk`` selects the longer kiosk limits; the caller passes it only after
     confirming the flag is set AND the user still holds the permission.
     """
-    idle_limit, absolute_limit = session_limits(kiosk)
+    idle_limit, absolute_limit = session_limits(kiosk, session.station_id is not None)
     last_active = _as_utc(session.last_activity)
     if (
         idle_limit > 0
@@ -237,6 +244,14 @@ def session_end_reason(
     return None
 
 
+class SignInStation(NamedTuple):
+    """The shared station a session was opened at, as plain values."""
+
+    id: str
+    name: str
+    areas: Tuple[str, ...]
+
+
 class SignIn(NamedTuple):
     """The session a request authenticated with, as plain values.
 
@@ -248,6 +263,7 @@ class SignIn(NamedTuple):
     id: str
     ip_address: Optional[str]
     user_agent: Optional[str]
+    station: Optional[SignInStation] = None
 
 
 class AuthService:
@@ -285,6 +301,22 @@ class AuthService:
         )
         user = result.scalar_one_or_none()
         return user is not None and user_has_permission(user, "security.kiosk_session")
+
+    async def station_for(self, session: UserSession) -> Optional[SignInStation]:
+        """The station ``session`` was opened at, while it is switched on.
+
+        ``None`` for a session with a ``station_id`` means it must end: the
+        caller refuses it rather than treating it as an ordinary session.
+        """
+        result = await self.db.execute(
+            select(Station.id, Station.name, Station.areas).where(
+                Station.id == str(session.station_id), Station.is_active.is_(True)
+            )
+        )
+        row = result.one_or_none()
+        if row is None:
+            return None
+        return SignInStation(str(row.id), row.name, tuple(row.areas or ()))
 
     async def get_session_for_token(self, token: str) -> Optional[UserSession]:
         """The session row an access token belongs to, if any."""
@@ -523,6 +555,7 @@ class AuthService:
         user: User,
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None,
+        station_id: Optional[str] = None,
     ) -> Tuple[str, str]:
         """
         Create access and refresh tokens for a user
@@ -531,6 +564,7 @@ class AuthService:
             user: User object
             ip_address: Client IP address
             user_agent: Client user agent
+            station_id: The shared station the member is signing in at
 
         Returns:
             Tuple of (access_token, refresh_token)
@@ -554,6 +588,7 @@ class AuthService:
             refresh_token=hash_data_sha256(refresh_token),
             ip_address=ip_address,
             user_agent=user_agent,
+            station_id=station_id,
             expires_at=datetime.now(timezone.utc)
             + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
             # Set last_activity explicitly in Python (UTC) instead of relying
@@ -650,6 +685,11 @@ class AuthService:
                 logger.info(
                     f"Refresh refused for user {user_id}: session {ended} limit reached"
                 )
+                await self.db.delete(session)
+                await self.db.commit()
+                return None, None
+
+            if session.station_id and await self.station_for(session) is None:
                 await self.db.delete(session)
                 await self.db.commit()
                 return None, None
@@ -1082,6 +1122,13 @@ class AuthService:
                 logger.info(f"Session {ended} limit reached; token rejected")
                 return None
 
+            station = None
+            if session.station_id:
+                station = await self.station_for(session)
+                if station is None:
+                    logger.info("Token rejected: the station is switched off")
+                    return None
+
             if touch_activity:
                 session.last_activity = datetime.now(timezone.utc)
                 await self.db.flush()
@@ -1097,7 +1144,7 @@ class AuthService:
             if not await may_sign_in(self.db, user):
                 return None
             self.sign_in = SignIn(
-                str(session.id), session.ip_address, session.user_agent
+                str(session.id), session.ip_address, session.user_agent, station
             )
             return user
 

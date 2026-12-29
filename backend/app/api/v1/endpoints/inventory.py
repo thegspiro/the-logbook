@@ -40,6 +40,7 @@ from app.core.audit import log_audit_event
 from app.core.config import settings
 from app.core.database import async_session_factory, get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.core.station_areas import station_allows
 from app.core.utils import generate_uuid, safe_error_detail, sanitize_error_message
 from app.core.websocket_manager import ws_manager
 from app.models.inventory import (
@@ -6561,6 +6562,14 @@ async def inventory_websocket(
             user = await auth_service.get_user_from_token(token)
             if not user:
                 await websocket.close(code=4001, reason="Invalid or revoked session")
+                return
+            # get_current_user applies this to every HTTP request; a socket
+            # never passes through it.
+            station = auth_service.sign_in.station if auth_service.sign_in else None
+            if station is not None and not station_allows(
+                station.areas, "GET", websocket.url.path
+            ):
+                await websocket.close(code=4003, reason="Not open on this station")
                 return
             org_id = user.organization_id
             # The stream names which member is issued, assigned or checked out

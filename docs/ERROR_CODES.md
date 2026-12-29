@@ -71,6 +71,7 @@ fails if this document misses a curated code).
 | LB-AUTH-011 | MFA challenge expired (too long between password and code entry).                                             | Start the login again and enter the code promptly.                                                                                                    |
 | LB-AUTH-012 | Session refreshed by another tab at the same moment (not token theft).                                        | Nothing — the app retries with the new session. A reload picks it up if one ever shows.                                                               |
 | LB-AUTH-013 | Re-verification required before a sensitive action (export, security change, recovery or destructive action). | Confirm with an authenticator code (or password without MFA); the app prompts and repeats the action. API callers `POST /auth/step-up` first.         |
+| LB-AUTH-014 | Outside the areas of the shared station the member is signed in at, or needs them to confirm it is them.      | Do it on the member's own phone or computer, or add the area to the station under Administration → Stations.                                          |
 
 ## Permissions (LB-PERM)
 
@@ -123,9 +124,9 @@ fails if this document misses a curated code).
 
 ## Onboarding (LB-ONBD)
 
-| Code        | Meaning                                                                        | What to do                                                                                                                                                                             |
-| ----------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| LB-ONBD-001 | First-run onboarding opened on a system that is already set up (it runs once). | Use the normal login page; settings live under Organization Settings.                                                                                                                  |
+| Code        | Meaning                                                                        | What to do                                                                      |
+| ----------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| LB-ONBD-001 | First-run onboarding opened on a system that is already set up (it runs once). | Use the normal login page; settings live under Organization Settings.           |
 | LB-ONBD-002 | Onboarding wizard session missing/invalid/idle past 30 minutes.                | Refresh the page — a new session starts. Every step already saved carries over. |
 
 ## Messaging (LB-MSG)

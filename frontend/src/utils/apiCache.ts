@@ -32,6 +32,7 @@ const UNCACHEABLE_PREFIXES = [
   '/auth/', // credentials, session tokens, password ops
   '/users', // roster + profiles, contact info, emergency contacts (no trailing slash so GET /users list is covered too)
   '/locations/check-in-tag-keys', // the codes written on room tags: each lets a member check in
+  '/station', // shared stations: who is signed in where, and one-use sign-in codes (covers /stations and /station-*)
   '/member-badges', // badge codes are credentials: a cached one keeps scanning after a reissue
   '/security/', // alerts, audit log integrity, monitoring
   '/audit-logs', // org audit trail: who did what, when, from where

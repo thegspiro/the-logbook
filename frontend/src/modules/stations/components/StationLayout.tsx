@@ -1,0 +1,106 @@
+/**
+ * The app as it looks to a member signed in at a shared station.
+ *
+ * Replaces the normal navigation with a bar naming the station and the member,
+ * a way home and a Done button, because the next person at the screen has to
+ * see at a glance that somebody is still signed in. No notification bell,
+ * search or account menu: each opens something no station may.
+ */
+import React, { Suspense, useState } from 'react';
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
+import { Home, LogOut, MonitorX } from 'lucide-react';
+import { PageTransition } from '../../../components/ux/PageTransition';
+import { useAuthStore } from '../../../stores/authStore';
+import { useIdleTimer } from '../../../hooks/useIdleTimer';
+import { useKeyboardInset } from '../../../hooks/useKeyboardInset';
+import { useOfflineSyncEngine } from '../../../hooks/useOfflineSyncEngine';
+import { useScrollToTopOnNavigate } from '../../../hooks/useScrollToTopOnNavigate';
+import { useSessionCheckRetry } from '../../../hooks/useSessionCheckRetry';
+import { useSkillsLogoutGuard } from '../../../hooks/useSkillsLogoutGuard';
+import type { CurrentStation } from '../../../types/auth';
+import type { PurgeResult } from '../../../utils/purgeLocalMemberData';
+import { finishSignOut } from '../../../utils/signedOutReload';
+import { STATION_HOME_PATH, isStationPage } from '../stationPages';
+
+const NotAtThisStation: React.FC = () => (
+  <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">
+    <MonitorX className="text-theme-text-secondary h-14 w-14" aria-hidden="true" />
+    <h1 className="text-theme-text-primary text-2xl font-bold">Not available at this station</h1>
+    <p className="text-theme-text-secondary text-lg">
+      This station opens only the areas chosen for it. Open this page on your own phone or computer.
+    </p>
+    <Link to={STATION_HOME_PATH} className="btn-primary inline-flex min-h-14 items-center px-6 text-lg font-semibold">
+      Station home
+    </Link>
+  </div>
+);
+
+export const StationLayout: React.FC<{ station: CurrentStation }> = ({ station }) => {
+  useSessionCheckRetry();
+  useScrollToTopOnNavigate();
+  useIdleTimer();
+  useOfflineSyncEngine();
+  // Publishes the on-screen keyboard's height for the pages' bottom bars.
+  useKeyboardInset();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
+  const mayLogOut = useSkillsLogoutGuard();
+  const [leaving, setLeaving] = useState(false);
+
+  const done = async () => {
+    if (!(await mayLogOut())) return;
+    setLeaving(true);
+    let purge: PurgeResult | null = null;
+    try {
+      purge = await logout();
+    } finally {
+      finishSignOut(navigate, { purge });
+    }
+  };
+
+  if (pathname === '/dashboard' || pathname === '/') return <Navigate to={STATION_HOME_PATH} replace />;
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-linear-to-br from-(--bg-gradient-from) via-(--bg-gradient-via) to-(--bg-gradient-to)">
+      <header className="no-print surface-opaque border-theme-surface-border sticky top-0 z-40 border-b">
+        <div className="flex items-center gap-3 px-4 py-2">
+          <Link
+            to={STATION_HOME_PATH}
+            className="btn-secondary inline-flex min-h-12 shrink-0 items-center gap-2 px-4 font-semibold"
+          >
+            <Home className="h-5 w-5" aria-hidden="true" />
+            Home
+          </Link>
+          <div className="min-w-0 flex-1 text-center">
+            <p className="text-theme-text-primary truncate text-base font-bold">
+              {user?.display_name || user?.username}
+            </p>
+            <p className="text-theme-text-secondary truncate text-sm">signed in at {station.name}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void done()}
+            disabled={leaving}
+            className="btn-primary inline-flex min-h-12 shrink-0 items-center gap-2 px-5 text-lg font-semibold"
+          >
+            <LogOut className="h-5 w-5" aria-hidden="true" />
+            {leaving ? 'Signing out' : 'Done'}
+          </button>
+        </div>
+      </header>
+      <main id="main-content" tabIndex={-1} className="flex-1">
+        <PageTransition>
+          {isStationPage(station.areas, pathname) ? (
+            <Suspense fallback={null}>
+              <Outlet />
+            </Suspense>
+          ) : (
+            <NotAtThisStation />
+          )}
+        </PageTransition>
+      </main>
+    </div>
+  );
+};
