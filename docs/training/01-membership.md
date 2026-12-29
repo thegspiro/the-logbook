@@ -1129,9 +1129,8 @@ on screen.
 | `dateOfBirth`, `joinDate`                                                        | Write dates as `YYYY-MM-DD` or `MM/DD/YYYY`. A two-digit year is never read as a future birth date: `65` is 1965                                                   |
 | `street`, `city`, `state`, `zipCode`                                             | Put double quotes around any value that has a comma in it                                                                                                          |
 | `primaryPhone`, `secondaryPhone`                                                 | 7 to 15 digits. Spaces, dashes, dots and parentheses are fine, and so is an extension: `555-222-0106 ext 4`                                                        |
-| `membershipType`                                                                 | `probationary`, `regular`, `life` or `administrative`. Blank imports as regular                                                                                    |
-| `memberClass`                                                                    | `operational`, `administrative` or `social`. Wins over `membershipType`                                                                                            |
-| `memberStatus`                                                                   | A membership status, such as `life` or `retired`, or one of your membership tiers by name. Wins over `membershipType`                                              |
+| `memberClass`                                                                    | What kind of member they are: `operational`, `administrative` or `social`. Blank imports as operational                                                            |
+| `memberStatus`                                                                   | Where they stand: a membership status, such as `life`, or one of your tiers by name. Blank imports as regular                                                      |
 | `rank`                                                                           | Must be one of your department's ranks. Leave it blank for an administrative member                                                                                |
 | `station`, `platoon`                                                             | Imported as typed, without a check. Copy the station's name exactly                                                                                                |
 | `role`                                                                           | Must match a role name set up under **Roles**                                                                                                                      |
@@ -1143,8 +1142,15 @@ Only `firstName`, `lastName` and `email` are required. A file with just those
 three columns imports. Older templates called the membership number column
 `departmentId`; that name still works.
 
+**Class and status.** Fill in `memberClass` and `memberStatus` together. They
+answer different questions, so neither replaces the other: an administrative
+member can be a life member. If a value is in the wrong one of the two, the
+check names the column it belongs in. _(2026-12-28)_ The template no longer
+has a `membershipType` column, which set both at once. A file that still has
+one imports as before, and it is read wherever the other two are blank.
+
 **Status.** Imported members are created as **Active**, or as
-**Probationary** when the row's `membershipType` is `probationary`. There is no
+**Probationary** when the row's `memberStatus` is `probationary`. There is no
 status column. If your file has one, The Logbook tells you when you choose the
 file: "The status column is ignored. Members are created Active, or
 Probationary when their membership status is probationary." _(2026-12-13;
@@ -1160,22 +1166,23 @@ once**, and each reason names the column and the value that is wrong.
 
 What is checked before anything is created:
 
-| Check                                                      | Example message                                                                                                                    |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Required fields present                                    | `Missing required field: lastName`                                                                                                 |
-| Email looks like an email                                  | `email "5715551212" is not an email address — that looks like a phone number, …`                                                   |
-| Date format                                                | `dateOfBirth "31/12/1990" is not a recognized date — use YYYY-MM-DD or MM/DD/YYYY`                                                 |
-| Field lengths                                              | `rank is 104 characters long; the limit is 100`                                                                                    |
-| Username at least 3 characters                             | Includes a username made from a short email, even if your file has no username column                                              |
-| Emergency contacts complete                                | Names the missing columns by number, even when the contact's name is the one missing                                               |
-| `role` matches a role that is set up                       | `role "Engine Operator" does not match any role configured under Roles — …`                                                        |
-| No rank on an administrative member _(2026-11-13)_         | `rank "Captain" is set on an administrative member, who holds no operational rank — clear the rank or make the member operational` |
-| `rank` is one of your ranks _(2026-12-28)_                 | `rank "Captian" is not one of this department's ranks — use one of: Chief, Captain, …`                                             |
-| `memberStatus` is a status or tier you have _(2026-12-28)_ | `memberStatus "veteran" is not a membership status or tier here — use one of: …`                                                   |
-| Phone numbers _(2026-12-28)_                               | `primaryPhone "call me maybe" is not a phone number — …`                                                                           |
-| Duplicates **inside the file**                             | `email "…" is already used on line 14 of this file`                                                                                |
-| Duplicates **against your current roster**                 | `membershipNumber "214" already belongs to J. Alvarez in this organization — …`                                                    |
-| Row longer than the header                                 | `Row has 21 values but the header has 19 columns, …`                                                                               |
+| Check                                                | Example message                                                                                                                    |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Required fields present                              | `Missing required field: lastName`                                                                                                 |
+| Email looks like an email                            | `email "5715551212" is not an email address — that looks like a phone number, …`                                                   |
+| Date format                                          | `dateOfBirth "31/12/1990" is not a recognized date — use YYYY-MM-DD or MM/DD/YYYY`                                                 |
+| Field lengths                                        | `rank is 104 characters long; the limit is 100`                                                                                    |
+| Username at least 3 characters                       | Includes a username made from a short email, even if your file has no username column                                              |
+| Emergency contacts complete                          | Names the missing columns by number, even when the contact's name is the one missing                                               |
+| `role` matches a role that is set up                 | `role "Engine Operator" does not match any role configured under Roles — …`                                                        |
+| No rank on an administrative member _(2026-11-13)_   | `rank "Captain" is set on an administrative member, who holds no operational rank — clear the rank or make the member operational` |
+| `rank` is one of your ranks _(2026-12-28)_           | `rank "Captian" is not one of this department's ranks — use one of: Chief, Captain, …`                                             |
+| `memberStatus`                                       | Where they stand: a membership status, such as `life`, or one of your tiers by name. Blank imports as regular                      |
+| Class and status in the right columns _(2026-12-28)_ | `memberClass "Life" is a membership status — put it in the memberStatus column instead`                                            |
+| Phone numbers _(2026-12-28)_                         | `primaryPhone "call me maybe" is not a phone number — …`                                                                           |
+| Duplicates **inside the file**                       | `email "…" is already used on line 14 of this file`                                                                                |
+| Duplicates **against your current roster**           | `membershipNumber "214" already belongs to J. Alvarez in this organization — …`                                                    |
+| Row longer than the header                           | `Row has 21 values but the header has 19 columns, …`                                                                               |
 
 The review tells you the count before anything happens, for example
 **"2 of 6 rows are ready; 4 will be skipped"**. It previews the rows that will
@@ -1303,8 +1310,9 @@ one long page)_. Choose a tab across the top:
   address.
 - **Membership:** under **Department Information**, the membership number, rank
   and station (both chosen from your department's lists), platoon, hire date,
-  **Member class**, **Membership status** and **Exempt from Compliance**. Below
-  it, **Service History** and **Reports To** (the supervisor).
+  **Member class**, **Membership status**, **No longer rides** and **Exempt
+  from Compliance**. Below it, **Service History** and **Reports To** (the
+  supervisor).
 - **Staffing:** the member's **Qualifications.**
 - **Account:** **Account Status**, where you change the status or reactivate an
   archived member. If your department uses them, also **ID cards** (for
@@ -2193,8 +2201,8 @@ beneath it saying what it means.
 
 The older single **Membership Type** value is still stored for reports and
 imports written against it, and The Logbook works it out from the pair. A
-spreadsheet import may still give `membershipType`; the `memberClass` and
-`memberStatus` columns state the pair directly and win when both are given.
+spreadsheet import uses the pair, in the `memberClass` and `memberStatus`
+columns. An older file's `membershipType` is read where those two are blank.
 
 When you convert an applicant into a member, the conversion dialog asks for
 **Member class** and **Starting status** directly. _(2026-11-04)_ **Starting
@@ -2216,6 +2224,29 @@ show **Rank**.
 > member on the ladder normally has an Active account. A member on Leave is
 > still a regular member on the ladder.
 
+### Members who no longer ride
+
+_(2026-12-26)_ Some operational members stop riding and stay members, often
+life members. On **Members Admin**, open the member, choose the **Membership** tab,
+tick **No longer rides** under **Department Information**, then save. The box is
+there for operational members only, because administrative and social members do not ride
+anyway. It needs permission to manage members, so a member cannot tick it for
+themselves.
+
+While it is ticked:
+
+- The member stays operational. Their status, rank and ballots do not change.
+- They cannot sign up for shifts, even a shift open to all members. An officer
+  who tries to assign them is refused, as for anyone not eligible for the seat.
+  An officer can still record them on a shift that is over, if they worked it.
+  That shift cannot then be moved back into the future until they are removed.
+- They are excused from training if their membership tier is set to excuse
+  members who don't ride. The Life tier is, unless your department changed it.
+  See [Membership Tiers](#membership-tiers).
+
+Their profile shows **No longer rides** under their member class. Clear the box
+and they are back on the signup lists and graded again.
+
 ### How class and status affect elections
 
 <!-- video: 8an-life-members-ballot-vertical.mp4 -->
@@ -2227,7 +2258,7 @@ The built-in voter groups for ballots read both class and status:
 | -------------- | --------------------------------------------------- |
 | Operational    | Operational members with regular status             |
 | Regular        | Operational members with regular **or** life status |
-| Life           | Operational members with life status                |
+| Life           | Members with life status, whatever their class      |
 | Probationary   | Operational members with probationary status        |
 | Administrative | Administrative members                              |
 | Social         | Social members                                      |
@@ -2236,7 +2267,9 @@ Two things follow from this:
 
 - **A life member gets a "Regular" ballot.**
 - **Administrative members do not get ballots limited to Operational,
-  Regular, Life or Probationary members,** even if their status is regular.
+  Regular or Probationary members,** even if their status is regular. One who
+  is a life member does get Life ballots _(2026-12-26)_, and so does a social
+  life member.
 
 > **What if your bylaws let administrative members vote on those items?**
 > Add them with an override or an explicit voter list. The voter group alone
@@ -3255,10 +3288,11 @@ _"These tiers have not been saved yet — nothing reads them until you do."_
 
 **What each tier gives its members (Show rights):**
 
-| Setting                               | What it does                                                                                                                                                                                              |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                    |
-| **Exempt from training requirements** | Members at this tier are not graded on training requirements anywhere: the Compliance Matrix, the dashboard, the profile card, My Training and the reports show them as **Not applicable** _(2026-12-22)_ |
+| Setting                               | What it does                                                                                                                                                                                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                                                      |
+| **Exempt from training requirements** | Members at this tier are not graded on training requirements anywhere: the Compliance Matrix, the dashboard, the profile card, My Training and the reports show them as **Not applicable** _(2026-12-22)_                                   |
+| **Only members who don't ride**       | Shown under the exemption. Limits it to administrative and social members and those marked [No longer rides](#members-who-no-longer-ride). Ticked on the Life tier to start with, so a life member who still rides is graded _(2026-12-26)_ |
 
 _(2026-11-13)_ **Can vote in elections** and **Must meet a meeting-attendance
 threshold to vote** are no longer on this screen. **Show rights** opens with
@@ -4557,7 +4591,7 @@ The Public Portal's **Configuration** tab points to this section.
 | "Missing required columns" when uploading                      | Download a fresh template and copy your data into it.                                                                                                                                                                                                                                                                                            |
 | Every row fails because the role does not match                | The `role` column must match a name under **Roles**, not a rank or an assignment ("Engine Operator" and "EMT" are usually assignments). Unmatched names are reported when you choose the file. Create the roles, or clear the column and use the `rank` column instead.                                                                          |
 | Imported members have no position                              | Use the exact role name from **Roles** in the `role` column. A name that does not match fails that row.                                                                                                                                                                                                                                          |
-| Imported members are all Active, whatever the spreadsheet says | Expected. Imported members are created Active, or Probationary when their `membershipType` is `probationary`. If your file has a `status` column, the uploader tells you it is ignored. Set each status afterwards on the member's record.                                                                                                       |
+| Imported members are all Active, whatever the spreadsheet says | Expected. Imported members are created Active, or Probationary when their `memberStatus` is `probationary`. If your file has a `status` column, the uploader tells you it is ignored. Set each status afterwards on the member's record.                                                                                                         |
 | A column in your spreadsheet was not imported                  | The uploader lists every column it does not recognise when you choose the file. Anything outside the template's columns is ignored. Move that data into a template column, or add it to the member afterwards.                                                                                                                                   |
 | A prospect is missing from the pipeline                        | Check the pipeline filter. The prospect may be in a different pipeline, or marked Withdrawn or Transferred.                                                                                                                                                                                                                                      |
 | A prospect does not move on by itself                          | Check that auto-advance is ticked in that stage's settings. It is on by default for form stages, and off by default for document, checklist and other stages.                                                                                                                                                                                    |

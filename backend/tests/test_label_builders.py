@@ -44,7 +44,7 @@ class TestApparatusBuilder:
         preview = await _service_returning(a).preview(uuid4(), "apparatus", [a.id])
         assert preview[0]["name"] == "Engine 5"
         assert preview[0]["barcode_value"] == "A-100"  # asset_tag preferred
-        assert preview[0]["subtitle"] == "A-100"
+        assert preview[0]["subtitle"] is None  # the code already shows it
 
     async def test_each_preview_names_its_own_record(self):
         """The database's order is not the caller's, and a missing id has no
@@ -120,7 +120,7 @@ class TestFacilityBuilder:
         preview = await _service_returning(f).preview(uuid4(), "facilities", [f.id])
         assert preview[0]["name"] == "Station 1"
         assert preview[0]["barcode_value"] == "ST-1"
-        assert preview[0]["subtitle"] == "ST-1"
+        assert preview[0]["subtitle"] is None  # the code already shows it
 
     async def test_renders_pdf(self):
         f = self._facility()
@@ -150,7 +150,7 @@ class TestMemberBuilder:
         preview = await _service_returning(u).preview(uuid4(), "membership", [u.id])
         assert preview[0]["name"] == "John Smith"
         assert preview[0]["barcode_value"] == "MB-23456789AB"
-        assert preview[0]["subtitle"] == "M-042"
+        assert preview[0]["subtitle"] == "Asset: M-042"  # as it prints
 
     async def test_issues_a_code_for_a_member_without_one(self):
         u = self._user(membership_number=None)

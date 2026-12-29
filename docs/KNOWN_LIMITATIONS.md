@@ -3820,7 +3820,8 @@ statuses, committee positions) leaves these for the owner:
   benefit. A training requirement's `required_membership_types` and a
   compliance profile's membership chips still match the legacy value; they
   scope by membership type, not by a tier's benefits, and guide 02 documents
-  that. A department tier whose id is a legacy class word
+  that. **Since 2026-12-26 (owner decision)** they also match a life member by
+  status, so an administrative life member is reached by `life`. A department tier whose id is a legacy class word
   (`administrative`) is matched as the regular standing it spells.
 - **The pipeline's conversion outcomes are built-in statuses only.** The
   applicant conversion dialog offers the seven built-in statuses, not the
@@ -4236,7 +4237,7 @@ Answers to the Phase 3 plan's questions, as built:
 | Admin Hours                               | Each activity type credits a category the department chooses; with none chosen it follows the Public Education mapping. An activity attached to an event does not credit again, its attendance already does |
 | Repeat-visit lookup                       | Built 2026-11-29: see "Repeat visits" below                                                                                                                                                                 |
 | ZIP lookup                                | On when the department's own address is in the US; new entries start with the department's city and state                                                                                                   |
-| ZIP data                                  | GeoNames' US postal codes (CC BY 4.0), bundled; credit with a link in the app footer                                                                                                                        |
+| ZIP data                                  | GeoNames' US postal codes (CC BY 4.0), bundled; credit with a link on the screens that use it (in the app footer until 2026-12-29)                                                                          |
 
 **Part 1 — the catalogue (built 2026-11-22).** Events Settings → CRR
 Catalogue: activity types, their counts, and risk and priority-population

@@ -148,14 +148,15 @@ profile see no change.
   one in the other.
 - **Positions are selectable on the profile form** _(2026-10-29)_. Until then
   `role_ids` could only be set through the API. Membership types and positions
-  are AND'd, which is how a department separates Life members who still ride
-  from Life members who let their certifications lapse without changing either
-  one's member class (election eligibility reads class): give the non-riding
-  members a position with no permissions — e.g. "Life Member – Non-Operational"
-  — and add a profile for membership type `life` holding that position, with a
-  higher priority than any profile a riding Life member matches, listing only
-  the requirements they still owe (or none, which reads "not applicable").
-  Removing the position returns the member to operational grading.
+  are AND'd.
+- **Life members who no longer ride** _(owner decision 2026-12-26)_ are marked
+  with `users.no_longer_rides`, not with a position. The shipped Life tier sets
+  `training_exempt` and `training_exempt_non_riding_only`, so it excuses
+  administrative, social and marked members and leaves riding Life members
+  graded. A profile for membership type `life` sets a lighter list for those.
+- **A Life member matches `life` whatever their class** _(2026-12-26)_, through
+  `membership_words` in `app/utils/membership.py`. An administrative Life
+  member matches both `administrative` and `life`; priority picks the profile.
 - **Which profile applies** _(owner decision 2026-11-21)_: the first active
   matching profile in one order — the higher `priority`, then the older profile
   (`created_at`), then the smaller id. Grading, the admin-hours lookup and the

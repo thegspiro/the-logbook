@@ -221,6 +221,37 @@ describe('MemberAdminEditPage rank field', () => {
     expect(mockChangeMembershipType).not.toHaveBeenCalled();
   });
 
+  it('marks an operational member as no longer riding', async () => {
+    const user = userEvent.setup();
+    await renderPage('Membership');
+
+    await user.click(screen.getByRole('checkbox', { name: /no longer rides/i }));
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(mockUpdateUserProfile).toHaveBeenCalledWith('u1', { no_longer_rides: true }));
+  });
+
+  it('puts a member back to riding', async () => {
+    mockGetUserWithRoles.mockResolvedValue(member({ no_longer_rides: true }));
+    const user = userEvent.setup();
+    await renderPage('Membership');
+
+    expect(screen.getByRole('checkbox', { name: /no longer rides/i })).toBeChecked();
+    await user.click(screen.getByRole('checkbox', { name: /no longer rides/i }));
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(mockUpdateUserProfile).toHaveBeenCalledWith('u1', { no_longer_rides: false }));
+  });
+
+  it('does not ask whether an administrative member rides', async () => {
+    const user = userEvent.setup();
+    await renderPage('Membership');
+
+    await user.selectOptions(classSelect(), 'administrative');
+
+    expect(screen.queryByRole('checkbox', { name: /no longer rides/i })).not.toBeInTheDocument();
+  });
+
   it('disables the rank field when the member is switched to administrative', async () => {
     const user = userEvent.setup();
     await renderPage('Membership');

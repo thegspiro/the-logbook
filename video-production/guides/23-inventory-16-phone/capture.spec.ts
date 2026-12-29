@@ -1,3 +1,4 @@
+import type { Request } from '@playwright/test';
 import { settle, tap } from '../../lib/recorder';
 import { inventoryGuide } from '../../lib/inventory';
 import { phone, type Label } from '../../lib/phone';
@@ -92,7 +93,7 @@ inventoryGuide(
   '23-inventory-16-phone',
   'your phone is the scanner',
   '/inventory/storage-areas',
-  async ({ page, shot, beat }) => {
+  async ({ page, shot, beat, changed }) => {
     const { app, go, scene, mark, aim, touch, lower, home, signal, scrollTo } = await phone(
       page,
       '/inventory/admin/items'
@@ -167,9 +168,19 @@ inventoryGuide(
       async () => {
         await beat(2);
         await touch('#nr', null);
+        // The tag page asks what the tag is as it opens. React asks twice on the
+        // dev server this was recorded on and once in a built copy, and the
+        // answers that follow are found by how many times it asked.
+        let asked = 0;
+        const count = (request: Request) => {
+          if (request.url().endsWith('/inventory/nfc/resolve-any')) asked += 1;
+        };
+        page.on('request', count);
         await go(`/inventory/tag/${RADIO_CODE}`);
         await home(false);
         await app.getByRole('heading', { name: 'Portable Radio 1' }).first().waitFor();
+        page.off('request', count);
+        if (asked === 1) changed();
         await lower();
         await beat(2);
         await scrollTo(app.getByText('Storage Area', { exact: true }).first(), 200);

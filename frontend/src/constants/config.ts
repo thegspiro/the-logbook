@@ -154,3 +154,6 @@ export const COMPLIANCE_EXPIRING_SOON_DAYS = 60;
  * equal, so what members are told is what happens.
  */
 export const RSVP_NEEDS_RETENTION_DAYS = 30;
+
+/** How long closing the dashboard's "Install The Logbook" banner hides it. */
+export const INSTALL_BANNER_SNOOZE_DAYS = 30;
