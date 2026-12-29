@@ -84,16 +84,23 @@ describe('VotingEligibilitySection', () => {
     unmount();
 
     getMemberVotingEligibility.mockResolvedValue({ ...waiting, member_type: null, member_type_label: null });
+    const view = renderWithRouter(<VotingEligibilitySection userId="u1" memberName="Sam Admin" />);
+    // Still dated: a tier the department added can count its wait from it.
+    expect(
+      await screen.findByText('Not a voting member type (membership status recorded since Jun 1, 2026)')
+    ).toBeInTheDocument();
+    view.unmount();
+
+    getMemberVotingEligibility.mockResolvedValue({ ...waiting, member_type_label: null, type_since: null });
     renderWithRouter(<VotingEligibilitySection userId="u1" memberName="Sam Admin" />);
     expect(await screen.findByText('Not a voting member type')).toBeInTheDocument();
   });
 
-  it('links to the voter rules it reports', async () => {
+  it('opens the voter rules in a new tab, so an unsaved override is not lost', async () => {
     renderWithRouter(<VotingEligibilitySection userId="u1" memberName="Sam Admin" />);
-    expect(await screen.findByRole('link', { name: 'Election Settings' })).toHaveAttribute(
-      'href',
-      '/elections/settings?tab=eligibility'
-    );
+    const link = await screen.findByRole('link', { name: 'Election Settings (opens in a new tab)' });
+    expect(link).toHaveAttribute('href', '/elections/settings?tab=eligibility');
+    expect(link).toHaveAttribute('target', '_blank');
   });
 
   it('reads the outcome again when the class or status changes, keeping what is typed', async () => {

@@ -942,7 +942,8 @@ own box with a label and the reason:
 - **Wait over**, **Wait waived** or **No wait:** no waiting period holds them
   back. Meeting attendance is still judged at each election.
 
-Select **Election Settings** on the card to see the rules themselves.
+Select **Election Settings** on the card to see the rules themselves. It opens in
+a new tab, so an override you have not saved yet stays where it is.
 
 ![The Voting eligibility card on a member's profile: the member type and when it started, a box for each kind of meeting with its label and the reason, then Override for this member with Count the wait from, Waive the waiting period, Reason and Save override](./images/14-32-voting-eligibility-card.png)
 
