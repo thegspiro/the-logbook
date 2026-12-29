@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**482 tables · 7330 columns · 1601 foreign keys**
+**483 tables · 7361 columns · 1609 foreign keys**
 
 ---
 
@@ -58,7 +58,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`admin_hours_categories`](#admin_hours_categories) | `AdminHoursCategory` | 14 | Defines the types of administrative work members can log hours for. |
-| [`admin_hours_entries`](#admin_hours_entries) | `AdminHoursEntry` | 20 | Records a single session of administrative work by a member. |
+| [`admin_hours_entries`](#admin_hours_entries) | `AdminHoursEntry` | 21 | Records a single session of administrative work by a member. |
 | [`event_hour_mappings`](#event_hour_mappings) | `EventHourMapping` | 10 | Maps event types/custom categories to admin hours categories. |
 
 ### Analytics
@@ -298,7 +298,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`external_agencies`](#external_agencies) | `ExternalAgency` | 7 | A department members may staff apparatus for. |
 | [`external_apparatus`](#external_apparatus) | `ExternalApparatus` | 8 | One unit belonging to an :class:`ExternalAgency`. |
-| [`external_shift_hours`](#external_shift_hours) | `ExternalShiftHours` | 20 |  |
+| [`external_shift_hours`](#external_shift_hours) | `ExternalShiftHours` | 21 |  |
 
 ### Facilities
 
@@ -398,6 +398,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`historical_imports`](#historical_imports) | `HistoricalImport` | 23 | One uploaded export and the decisions about how to read it. |
 | [`historical_staffing_files`](#historical_staffing_files) | `HistoricalStaffingFile` | 11 | A staffing export attached to a historical import, while it is mapped. |
 | [`historical_staffing_rows`](#historical_staffing_rows) | `HistoricalStaffingRow` | 4 | One data row of a staffing file, exactly as read. |
+| [`imported_signup_reviews`](#imported_signup_reviews) | `ImportedSignupReview` | 29 | An imported sign-up that no recorded shift time backs. |
 | [`imported_source_records`](#imported_source_records) | `ImportedSourceRecord` | 8 | A source row that an import has turned into a record. |
 
 ### History
@@ -1122,6 +1123,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `description` | TEXT | yes |  |  |  |
 | `system_note` | TEXT | yes |  |  |  |
 | `times_changed_by_member` | BOOL | no |  | `0` |  |
+| `times_assumed` | BOOL | no |  | `0` |  |
 | `entry_method` | ENUM(`qr_scan`, `nfc_station`, `manual`, `event_attendance`, `import`, `crr_activity`) | no |  | `'manual'` |  |
 | `source_event_id` | VARCHAR(36) | yes | FK |  | → `events.id` ON DELETE SET NULL |
 | `source_rsvp_id` | VARCHAR(36) | yes | FK, IDX |  | → `event_rsvps.id` ON DELETE SET NULL |
@@ -4488,6 +4490,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `reviewed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `reviewed_at` | DATETIME | yes |  |  |  |
 | `rejection_reason` | TEXT | yes |  |  |  |
+| `vouched_for` | BOOL | no |  | `0` |  |
 | `client_request_id` | VARCHAR(64) | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
@@ -6660,6 +6663,54 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 **Indexes**
 
 - `ix_historical_staffing_rows_file_line` (`file_id`, `line_number`)
+
+### `imported_signup_reviews`
+
+**ImportedSignupReview** · `app/models/historical_import.py`
+
+> An imported sign-up that no recorded shift time backs. Written with the staffing roster, one row per roster seat, so officers who cannot open the import can settle what it could not (owner decisions, 2026-12-28): a sign-up alone is not attendance, and credits no hours until an officer says what happened. Rows outlive the import they came from.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `historical_import_id` | VARCHAR(36) | yes | FK |  | → `historical_imports.id` ON DELETE SET NULL |
+| `source_system` | VARCHAR(100) | no |  |  |  |
+| `seat_key` | VARCHAR(100) | no |  |  |  |
+| `kind` | VARCHAR(20) | no |  |  |  |
+| `status` | VARCHAR(20) | no |  | `open` |  |
+| `user_id` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE CASCADE |
+| `shift_assignment_id` | VARCHAR(36) | yes | FK |  | → `shift_assignments.id` ON DELETE CASCADE |
+| `event_id` | VARCHAR(36) | yes | FK |  | → `events.id` ON DELETE CASCADE |
+| `event_rsvp_id` | VARCHAR(36) | yes | FK |  | → `event_rsvps.id` ON DELETE CASCADE |
+| `activity` | VARCHAR(200) | no |  |  |  |
+| `title` | VARCHAR(200) | no |  |  |  |
+| `starts_at` | DATETIME | no |  |  |  |
+| `ends_at` | DATETIME | no |  |  |  |
+| `has_times` | BOOL | no |  | `1` |  |
+| `matched_kind` | VARCHAR(40) | yes |  |  |  |
+| `matched_record_id` | VARCHAR(36) | yes |  |  |  |
+| `covered_by_user_id` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_seat_id` | VARCHAR(36) | yes |  |  |  |
+| `created_time_id` | VARCHAR(36) | yes |  |  |  |
+| `recorded_start_at` | DATETIME | yes |  |  |  |
+| `recorded_end_at` | DATETIME | yes |  |  |  |
+| `previous_status` | VARCHAR(20) | yes |  |  |  |
+| `note` | TEXT | yes |  |  |  |
+| `resolved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `resolved_at` | DATETIME | yes |  |  |  |
+| `created_at` | DATETIME | no |  | `now()` |  |
+| `updated_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_imported_signup_reviews_list` (`organization_id`, `kind`, `status`, `starts_at`)
+
+**Constraints**
+
+- CHECK `ck_imported_signup_reviews_ck_imported_signup_reviews_kind`: `kind IN ('shift', 'event')`
+- CHECK `ck_imported_signup_reviews_ck_imported_signup_reviews_status`: `status IN ('open', 'matched', 'recorded', 'absent', 'covered', 'dismissed')`
+- UNIQUE `uq_imported_signup_reviews_seat` (`organization_id`, `source_system`, `seat_key`)
 
 ### `imported_source_records`
 
@@ -16118,7 +16169,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (562 references)
+### → `users` (565 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16370,6 +16421,9 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_stations` | `published_by` | SET NULL | yes |
 | `history_stations` | `updated_by` | SET NULL | yes |
 | `history_titles` | `created_by` | SET NULL | yes |
+| `imported_signup_reviews` | `covered_by_user_id` | SET NULL | yes |
+| `imported_signup_reviews` | `resolved_by` | SET NULL | yes |
+| `imported_signup_reviews` | `user_id` | CASCADE | no |
 | `instructor_qualifications` | `created_by` | SET NULL | yes |
 | `instructor_qualifications` | `user_id` | CASCADE | no |
 | `instructor_qualifications` | `verified_by` | SET NULL | yes |
@@ -16685,7 +16739,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 | `zeffy_payments` | `handled_by` | SET NULL | yes |
 
-### → `organizations` (389 references)
+### → `organizations` (390 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16862,6 +16916,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `history_sources` | `organization_id` | CASCADE | no |
 | `history_stations` | `organization_id` | CASCADE | no |
 | `history_titles` | `organization_id` | CASCADE | no |
+| `imported_signup_reviews` | `organization_id` | CASCADE | no |
 | `imported_source_records` | `organization_id` | CASCADE | no |
 | `instructor_qualifications` | `organization_id` | CASCADE | no |
 | `integration_sync_logs` | `organization_id` | CASCADE | no |
@@ -17079,7 +17134,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `zeffy_campaign_links` | `organization_id` | CASCADE | no |
 | `zeffy_payments` | `organization_id` | CASCADE | no |
 
-### → `events` (25 references)
+### → `events` (26 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -17101,6 +17156,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `event_rsvps` | `event_id` | CASCADE | no |
 | `events` | `recurrence_parent_id` | RESTRICT | yes |
 | `fundraising_events` | `event_id` | SET NULL | yes |
+| `imported_signup_reviews` | `event_id` | CASCADE | yes |
 | `meeting_minutes` | `event_id` | SET NULL | yes |
 | `meetings` | `event_id` | SET NULL | yes |
 | `prospect_event_links` | `event_id` | CASCADE | no |
@@ -17667,6 +17723,16 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `evaluation_signatures` | `evaluation_id` | CASCADE | no |
 | `evaluation_steps` | `evaluation_id` | CASCADE | no |
 
+### → `historical_imports` (5 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `historical_import_rows` | `import_id` | CASCADE | no |
+| `historical_staffing_files` | `historical_import_id` | CASCADE | no |
+| `imported_signup_reviews` | `historical_import_id` | SET NULL | yes |
+| `imported_source_records` | `historical_import_id` | SET NULL | yes |
+| `shift_history_imports` | `historical_import_id` | SET NULL | yes |
+
 ### → `history_apparatus` (5 references)
 
 | From table | Column | On delete | Nullable |
@@ -17761,15 +17827,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `expense_line_items` | `grant_budget_item_id` | RESTRICT | yes |
 | `grant_expenditures` | `budget_item_id` | SET NULL | yes |
 | `purchase_requests` | `grant_budget_item_id` | RESTRICT | yes |
-
-### → `historical_imports` (4 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `historical_import_rows` | `import_id` | CASCADE | no |
-| `historical_staffing_files` | `historical_import_id` | CASCADE | no |
-| `imported_source_records` | `historical_import_id` | SET NULL | yes |
-| `shift_history_imports` | `historical_import_id` | SET NULL | yes |
 
 ### → `knowledge_question_banks` (4 references)
 
@@ -17881,6 +17938,14 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `crr_activities` | `activity_type_id` | RESTRICT | no |
 | `crr_activity_measures` | `activity_type_id` | CASCADE | no |
 | `crr_activity_type_tags` | `activity_type_id` | CASCADE | no |
+
+### → `event_rsvps` (3 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `admin_hours_entries` | `source_rsvp_id` | SET NULL | yes |
+| `imported_signup_reviews` | `event_rsvp_id` | CASCADE | yes |
+| `rsvp_history` | `rsvp_id` | CASCADE | no |
 
 ### → `inventory_vendors` (3 references)
 
@@ -18030,13 +18095,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 |---|---|---|---|
 | `event_request_activity` | `request_id` | CASCADE | no |
 | `event_request_feedback` | `request_id` | CASCADE | no |
-
-### → `event_rsvps` (2 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `admin_hours_entries` | `source_rsvp_id` | SET NULL | yes |
-| `rsvp_history` | `rsvp_id` | CASCADE | no |
 
 ### → `evoc_levels` (2 references)
 
@@ -18579,6 +18637,12 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
 | `screening_charges` | `invoice_id` | SET NULL | yes |
+
+### → `shift_assignments` (1 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `imported_signup_reviews` | `shift_assignment_id` | CASCADE | yes |
 
 ### → `shift_history_imports` (1 references)
 

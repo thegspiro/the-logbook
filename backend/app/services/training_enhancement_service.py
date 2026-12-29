@@ -50,6 +50,7 @@ from app.models.training import (
 )
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Position, User
 from app.schemas.training_enhancements import refuse_expiry_before_issue
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.training_compliance import (
     CATCH_UP_STATUS,
     NOT_YET_HELD_STATUS,
@@ -79,6 +80,7 @@ from app.utils.certification_currency import newest_per_card, not_renewed
 from app.utils.csv_export import SafeCsvChunks, collect_csv
 from app.utils.hours import round_hours_to_quarter, sum_hours_to_quarter
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_scoping import (
     assert_all_in_org,
     assert_current_members,
@@ -1217,7 +1219,9 @@ class XAPIService:
             "errors": errors[:50],  # Cap error list
         }
 
-    async def process_unprocessed(self, organization_id: str) -> int:
+    async def process_unprocessed(
+        self, organization_id: str, created_by: Optional[str] = None
+    ) -> int:
         """Process ingested xAPI statements into training records"""
         result = await self.db.execute(
             select(XAPIStatement)
@@ -1229,9 +1233,12 @@ class XAPIService:
         )
         statements = result.scalars().all()
         processed = 0
+        added: Dict[str, str] = {}
         # A statement's timestamp is UTC; the completion date is the day it
         # was on the department's calendar.
         tz = await resolve_scheduling_timezone(self.db, organization_id)
+        if statements:
+            await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
 
         for stmt in statements:
             reported_hours = (stmt.duration_seconds or 0) / 3600
@@ -1269,15 +1276,21 @@ class XAPIService:
                 score=stmt.score_raw,
                 passed=stmt.success,
                 notes=notes,
+                created_by=created_by,
             )
             self.db.add(record)
             await self.db.flush()
 
             stmt.processed = True
             stmt.training_record_id = record.id
+            added[str(record.id)] = str(record.user_id)
             processed += 1
 
         await self.db.flush()
+        # They may answer imported sign-ups still waiting on an officer.
+        await ImportedSignupService(self.db).recheck_records(
+            str(organization_id), added
+        )
         return processed
 
     @staticmethod

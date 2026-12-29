@@ -59,6 +59,7 @@ All of the above, plus:
 
 - [Training & Certification](./02-training.md#officer-review-path) - Start with reviewing a submission, then use the [workflow finder](./02-training.md#find-the-right-training-workflow) for crew drills, cohorts, requirements, compliance and imports.
 - [Online Knowledge Tests](./02-knowledge-tests.md) - Build tests and reusable banks, draw by topic and type, link requirements, and grade submissions.
+- [Preventing Cheating on Knowledge Tests](./02-knowledge-test-cheating.md) - Ways someone could cheat, what the app does about each, and how to run a supervised test.
 - [Skills Testing](./09-skills-testing.md) - Template creation, test administration, scoring, results
 - [Shifts & Scheduling](./03-scheduling.md) - All sections including templates, platoon rotations, and reports
 - [Events & Meetings](./04-events-meetings.md) - Sections 3-6, 9-10 (QR setup, creating events, templates, minutes, outreach pipeline)

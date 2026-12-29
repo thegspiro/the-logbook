@@ -169,6 +169,11 @@ class AdminHoursEntry(Base):
     times_changed_by_member: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
     )
+    # An import gave no clock times, so the entry runs from midnight for its
+    # hours: the day is known, the times are not.
+    times_assumed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     entry_method: Mapped[AdminHoursEntryMethod] = mapped_column(
         SQLEnum(
             AdminHoursEntryMethod,

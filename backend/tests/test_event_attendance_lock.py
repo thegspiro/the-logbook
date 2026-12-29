@@ -35,6 +35,9 @@ from app.services.event_service import (
     attendance_locked_error,
     changed_attendance_fields,
 )
+from tests.signup_lock_support import without_signup_lock
+
+_no_signup_lock = without_signup_lock("event_service")
 
 
 @pytest.fixture(autouse=True)

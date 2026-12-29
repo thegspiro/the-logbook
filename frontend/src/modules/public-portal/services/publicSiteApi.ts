@@ -7,6 +7,7 @@
 
 import { createApiClient } from '../../../utils/createApiClient';
 import type {
+  PublicSitePageName,
   PublicSitePhoto,
   PublicSitePhotos,
   PublicSitePhotoSlot,
@@ -28,6 +29,15 @@ export const getPublicSiteSettings = async (): Promise<PublicSiteSettings> => {
 
 export const updatePublicSiteSettings = async (values: PublicSiteSettingsUpdate): Promise<PublicSiteSettings> => {
   const response = await api.put<PublicSiteSettings>('/settings', values);
+  return response.data;
+};
+
+/** One page of the website, as HTML, with these settings, which are not saved. */
+export const getPublicSiteDraft = async (
+  page: PublicSitePageName,
+  settings: PublicSiteSettingsUpdate
+): Promise<string> => {
+  const response = await api.post<string>('/draft-page', { page, settings });
   return response.data;
 };
 

@@ -38,6 +38,7 @@ from app.models.training import (
     TrainingRecord,
 )
 from app.models.user import Organization, User
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.sql_results import rows_affected
 
 # Where an officer maps courses: Training Admin → Setup → Integrations.
@@ -309,6 +310,7 @@ async def apply_course_mapping(
     officer linked to some other course by hand keeps it. Returns how many
     training records changed.
     """
+    await lock_organization_scope(db, mapping.organization_id, SIGNUP_MATCHING)
     previous = mapping.internal_course_id
     mapping.internal_course_id = internal_course_id
     mapping.is_mapped = internal_course_id is not None
@@ -356,7 +358,12 @@ async def apply_course_mapping(
     )
     credited = (
         await db.execute(
-            select(ExternalTrainingImport.id, TrainingRecord.id)
+            select(
+                ExternalTrainingImport.id,
+                TrainingRecord.id,
+                TrainingRecord.user_id,
+                TrainingRecord.hours_completed,
+            )
             .join(
                 TrainingRecord,
                 TrainingRecord.id == ExternalTrainingImport.training_record_id,
@@ -379,18 +386,30 @@ async def apply_course_mapping(
         await db.execute(
             update(TrainingRecord)
             .where(TrainingRecord.organization_id == mapping.organization_id)
-            .where(TrainingRecord.id.in_([record_id for _, record_id in credited]))
+            .where(TrainingRecord.id.in_([row[1] for row in credited]))
             .values(hours_completed=new_hours or 0.0, credit_hours=new_hours)
             .execution_options(synchronize_session=False)
         )
         await db.execute(
             update(ExternalTrainingImport)
             .where(ExternalTrainingImport.organization_id == mapping.organization_id)
-            .where(
-                ExternalTrainingImport.id.in_([import_id for import_id, _ in credited])
-            )
+            .where(ExternalTrainingImport.id.in_([row[0] for row in credited]))
             .values(course_hours_credited=new_hours)
             .execution_options(synchronize_session=False)
+        )
+        # Imported here: the sign-up service reads the import engine, which
+        # imports this module.
+        from app.services.imported_signup_service import ImportedSignupService
+
+        # An imported sign-up those hours answered may no longer be, and one
+        # still waiting may be now.
+        await ImportedSignupService(db).records_changed(
+            str(mapping.organization_id),
+            {
+                str(record_id): str(user_id)
+                for _, record_id, user_id, before in credited
+                if user_id and float(before or 0) != float(new_hours or 0)
+            },
         )
 
     # Whose records are about to move. Each has a qualification to settle

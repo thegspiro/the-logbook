@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
@@ -9,11 +9,13 @@ const mockGet = vi.fn();
 const mockUpdate = vi.fn();
 const mockPhotos = vi.fn();
 const mockDeletePhoto = vi.fn();
+const mockDraft = vi.fn();
 
 vi.mock('../services/publicSiteApi', () => ({
   getPublicSiteSettings: (...args: unknown[]) => mockGet(...args) as unknown,
   updatePublicSiteSettings: (...args: unknown[]) => mockUpdate(...args) as unknown,
   listPublicSitePhotos: (...args: unknown[]) => mockPhotos(...args) as unknown,
+  getPublicSiteDraft: (...args: unknown[]) => mockDraft(...args) as unknown,
   savePublicSitePhoto: vi.fn(),
   deletePublicSitePhoto: (...args: unknown[]) => mockDeletePhoto(...args) as unknown,
   photoImageUrl: (photo: { id: string }) => `/photo/${photo.id}`,
@@ -170,6 +172,8 @@ describe('PublicWebsiteSettingsPage', () => {
     mockPhotos.mockResolvedValue({});
     mockDeletePhoto.mockReset();
     mockDeletePhoto.mockResolvedValue(undefined);
+    mockDraft.mockReset();
+    mockDraft.mockResolvedValue('<p>A page</p>');
     mockGet.mockReset();
     mockGet.mockResolvedValue(structuredClone(saved));
     mockUpdate.mockReset();
@@ -214,7 +218,7 @@ describe('PublicWebsiteSettingsPage', () => {
 
       await user.type(screen.getByLabelText(/^Tagline/), '!');
 
-      expect(screen.getByText(/The preview shows what was last saved/)).toBeInTheDocument();
+      expect(screen.getByText(/“Preview website” opens what was last saved/)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Preview website, opens in a new tab' })).toBeEnabled();
     });
   });
@@ -682,6 +686,137 @@ describe('PublicWebsiteSettingsPage', () => {
       await user.click(screen.getByRole('button', { name: 'Preview website, opens in a new tab' }));
 
       expect(mockOpenPreview).toHaveBeenCalledWith('/api/v1/public-site/preview/');
+    });
+  });
+
+  describe('the pages drawn with the form', () => {
+    /** Lays every picture out, and on screen: jsdom does neither. */
+    const showPictures = () => {
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(400);
+      vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+          constructor(private readonly seen: (entries: { isIntersecting: boolean }[]) => void) {}
+          observe() {
+            this.seen([{ isIntersecting: true }]);
+          }
+          disconnect() {}
+        }
+      );
+    };
+    const drawnFor = (name: string) =>
+      mockDraft.mock.calls.filter(([key]) => key === name).map(([, values]) => values as Record<string, unknown>);
+    const frames = () => screen.queryAllByTitle<HTMLIFrameElement>('Preview');
+
+    beforeEach(showPictures);
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    it('pictures each page that is on the website, and says why the others have none', async () => {
+      mockGet.mockResolvedValue({ ...structuredClone(saved), show_minutes: true, minutes_posted_publicly: false });
+      await renderPage();
+
+      await waitFor(() => expect(frames()).toHaveLength(3));
+      expect(mockDraft.mock.calls.map(([key]) => key as string).sort()).toEqual(['about', 'home', 'join']);
+      expect(screen.getAllByText('Not on the website')).toHaveLength(5);
+      expect(screen.getByText('Your department does not post its minutes publicly')).toBeInTheDocument();
+      expect(screen.getAllByText('No photo yet')).toHaveLength(5);
+    });
+
+    it('pictures a page as soon as it is switched on, before anything is saved', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+      await user.click(screen.getByRole('switch', { name: 'Show the Contact page' }));
+
+      await waitFor(() => expect(drawnFor('contact')).toHaveLength(1));
+      expect(drawnFor('contact')[0]).toMatchObject({ show_contact: true, tagline: 'Since 1947' });
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
+
+    it('draws nothing for a picture that is not on the screen', async () => {
+      vi.unstubAllGlobals();
+      await renderPage();
+      expect(mockDraft).not.toHaveBeenCalled();
+    });
+
+    it('redraws the page beside the boxes once typing pauses, and keeps the old one until then', async () => {
+      const user = userEvent.setup();
+      await renderPage(page('about'));
+      await waitFor(() => expect(frames()).toHaveLength(1));
+      let release: (html: string) => void = () => {};
+      mockDraft.mockReturnValue(
+        new Promise<string>((resolve) => {
+          release = resolve;
+        })
+      );
+
+      await user.type(screen.getByLabelText(/^About text/), ' More.');
+
+      expect(drawnFor('about')).toHaveLength(1);
+      await waitFor(() => expect(drawnFor('about')).toHaveLength(2), { timeout: 3000 });
+      expect(drawnFor('about')[1]).toMatchObject({ about_text: 'Our story. More.' });
+      expect(frames().map((frame) => frame.srcdoc)).toEqual(['<p>A page</p>']);
+      release('<p>Changed</p>');
+      await waitFor(() => expect(frames().map((frame) => frame.srcdoc)).toEqual(['<p>Changed</p>']));
+    });
+
+    it('gives the page no script, and no way to be clicked or tabbed into', async () => {
+      await renderPage(page('about'));
+      await waitFor(() => expect(frames()).toHaveLength(1));
+      const frame = frames()[0] as HTMLIFrameElement;
+      expect(frame.getAttribute('sandbox')).toBe('allow-same-origin');
+      expect(frame).toHaveAttribute('inert');
+      expect(frame.tabIndex).toBe(-1);
+    });
+
+    it('says why the picture is behind when the server refuses what was typed', async () => {
+      const user = userEvent.setup();
+      await renderPage(page('support'));
+      await waitFor(() => expect(frames()).toHaveLength(1));
+      mockDraft.mockRejectedValue({
+        isAxiosError: true,
+        response: {
+          status: 422,
+          data: { detail: [{ loc: ['body', 'settings', 'paypal_url'], msg: 'Enter the address of your PayPal page' }] },
+        },
+      });
+
+      await user.type(screen.getByLabelText(/^PayPal link/), 'x');
+
+      expect(await screen.findByText(/This picture is behind your changes\./, {}, { timeout: 3000 })).toHaveTextContent(
+        'Enter the address of your PayPal page'
+      );
+      expect(frames()).toHaveLength(1);
+    });
+
+    it('draws a page that is off, and says that it is', async () => {
+      await renderPage(page('contact'));
+      expect(screen.getByText('This page is off. Visitors see it once you switch it on.')).toBeInTheDocument();
+      await waitFor(() => expect(drawnFor('contact')).toHaveLength(1));
+    });
+
+    it('draws no page the website would not have whatever its switch says', async () => {
+      mockGet.mockResolvedValue({ ...structuredClone(saved), history_parts_public: false });
+      await renderPage(page('history'));
+      expect(screen.getByText('Nothing to show: this page is not on the website.')).toBeInTheDocument();
+      expect(mockDraft).not.toHaveBeenCalled();
+    });
+
+    it('draws the home page for what shows on every page', async () => {
+      await renderPage(page('every-page'));
+      await waitFor(() => expect(drawnFor('home')).toHaveLength(1));
+    });
+
+    it('opens the same preview in a dialog', async () => {
+      const user = userEvent.setup();
+      await renderPage(page('about'));
+      await user.click(screen.getByRole('button', { name: 'See the page with your changes' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Preview: About' });
+      expect(within(dialog).getByRole('button', { name: 'Phone' })).toHaveAttribute('aria-pressed', 'true');
+      await user.click(within(dialog).getByRole('button', { name: 'Computer' }));
+      expect(within(dialog).getByRole('button', { name: 'Computer' })).toHaveAttribute('aria-pressed', 'true');
     });
   });
 

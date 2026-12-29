@@ -1463,7 +1463,9 @@ class FundOptionResponse(BaseModel):
     campaign_id: str
     name: str
     purpose: Optional[str] = None
-    available: Decimal
+    # None for a viewer who may not read the fund's figures
+    # (``viewer_sees_fund_figures``); the form asks ``shortfall-check`` instead.
+    available: Optional[Decimal] = None
 
 
 class GrantChargeLineOptionResponse(BaseModel):
@@ -1488,7 +1490,8 @@ class GrantChargeOptionResponse(BaseModel):
 
 
 class ShortfallCheckRequest(BaseModel):
-    """The amount a request form is about to charge a grant line"""
+    """The amount a request form is about to charge a grant line or a
+    restricted fund"""
 
     model_config = _REQUEST_CONFIG
 
@@ -1496,8 +1499,8 @@ class ShortfallCheckRequest(BaseModel):
 
 
 class ShortfallCheckResponse(BaseModel):
-    """Whether the amount is more than the grant line has left. A bare flag:
-    a requester holds no grant permission, so no figure is sent."""
+    """Whether the amount is more than the grant line or fund has left. A
+    bare flag: a requester reads neither balance, so no figure is sent."""
 
     model_config = _RESPONSE_CONFIG
 
@@ -1973,6 +1976,8 @@ class CoverApprovalResponse(UTCResponseBase):
     # grant/cover split, which would tell the owner what the grant has left.
     entity_title: Optional[str] = None
     entity_number: Optional[str] = None
+    # Null for a viewer without a grant-figure permission: the amount less the
+    # cover share the owner's line later shows is what the grant had left.
     entity_amount: Optional[Decimal] = None
     requester_name: Optional[str] = None
 
@@ -2075,8 +2080,11 @@ class PurchaseRequestResponse(UTCResponseBase):
     grant_line_name: Optional[str] = None
     # How far this payment would take its restricted funds past what they
     # have left, while it is not yet approved; null when it fits or charges
-    # no fund (detail responses).
+    # no fund (detail responses), and for a viewer who may not read a fund's
+    # figures, who reads ``fund_overspent`` alone.
     fund_shortfall: Optional[Decimal] = None
+    # Whether there is a shortfall, for every viewer (detail responses).
+    fund_overspent: bool = False
     # Grant overspend warnings while it is undecided or awaiting payment, and
     # after a payment writes the spend; never a refusal (GF-7,
     # app/services/grant_charges.py). Empty when it fits or charges no grant.
@@ -2093,7 +2101,10 @@ class PurchaseRequestResponse(UTCResponseBase):
     title: str
     description: Optional[str] = None
     vendor: Optional[str] = None
-    estimated_amount: Decimal
+    # Every amount is null, with ``amounts_withheld``, for a reader who sees
+    # the request only as its cover line's owner (detail responses;
+    # FinanceService.reads_only_as_cover_owner).
+    estimated_amount: Optional[Decimal] = None
     actual_amount: Optional[Decimal] = None
     # The amount approved before a payment more than 10% over it sent the
     # request back for approval at estimated_amount.
@@ -2135,6 +2146,7 @@ class PurchaseRequestResponse(UTCResponseBase):
     created_at: datetime
     updated_at: datetime
     approval_steps: list[ApprovalStepRecordResponse] = []
+    amounts_withheld: bool = False
 
     # A link stored before input validation existed is withheld unless it is
     # HTTP(S), rather than handed to an href.
@@ -2152,7 +2164,11 @@ class PurchaseRequestResponse(UTCResponseBase):
     def _set_paid_difference(self):
         # Only a paid request's actual amount is what was paid: a draft's edit
         # form can also set the column, and that is nobody's payment.
-        if self.status == "paid" and self.actual_amount is not None:
+        if (
+            self.status == "paid"
+            and self.actual_amount is not None
+            and self.estimated_amount is not None
+        ):
             self.paid_difference = self.actual_amount - self.estimated_amount
         return self
 
@@ -2443,8 +2459,11 @@ class ExpenseReportResponse(UTCResponseBase):
     budget_committed_at: Optional[datetime] = None
     # How far this payment would take its restricted funds past what they
     # have left, while it is not yet approved; null when it fits or charges
-    # no fund (detail responses).
+    # no fund (detail responses), and for a viewer who may not read a fund's
+    # figures, who reads ``fund_overspent`` alone.
     fund_shortfall: Optional[Decimal] = None
+    # Whether there is a shortfall, for every viewer (detail responses).
+    fund_overspent: bool = False
     # Grant overspend warnings while it is undecided or awaiting payment, and
     # after a payment writes the spend; never a refusal (GF-7,
     # app/services/grant_charges.py). Empty when it fits or charges no grant.
@@ -2563,8 +2582,11 @@ class CheckRequestResponse(UTCResponseBase):
     grant_line_name: Optional[str] = None
     # How far this payment would take its restricted funds past what they
     # have left, while it is not yet approved; null when it fits or charges
-    # no fund (detail responses).
+    # no fund (detail responses), and for a viewer who may not read a fund's
+    # figures, who reads ``fund_overspent`` alone.
     fund_shortfall: Optional[Decimal] = None
+    # Whether there is a shortfall, for every viewer (detail responses).
+    fund_overspent: bool = False
     # Grant overspend warnings while it is undecided or awaiting payment, and
     # after a payment writes the spend; never a refusal (GF-7,
     # app/services/grant_charges.py). Empty when it fits or charges no grant.
@@ -2592,7 +2614,10 @@ class CheckRequestResponse(UTCResponseBase):
     can_issue: bool = False
     payee_name: str
     payee_address: Optional[str] = None
-    amount: Decimal
+    # Null, with ``amounts_withheld``, for a reader who sees the request only
+    # as its cover line's owner (detail responses;
+    # FinanceService.reads_only_as_cover_owner).
+    amount: Optional[Decimal] = None
     memo: Optional[str] = None
     purpose: Optional[str] = None
     status: str
@@ -2628,6 +2653,7 @@ class CheckRequestResponse(UTCResponseBase):
     created_at: datetime
     updated_at: datetime
     approval_steps: list[ApprovalStepRecordResponse] = []
+    amounts_withheld: bool = False
 
     @model_validator(mode="after")
     def _set_receipt_fields(self):

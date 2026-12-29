@@ -187,7 +187,7 @@ the full progress page, use a build from 2026-12-13 or later.]**
 
 > "And if the date does pass, your enrollment goes to **Expired** — and you'll be
 > told, as will your training officers. That's not the end of it: an officer can
-> **reopen** it, usually with a new deadline. Everything you'd already finished
+> **reopen** it with a new deadline. Everything you'd already finished
 > is still there. Nothing you did gets thrown away." _(added 2026-08-09)_
 
 ### CHECKLIST STEPS YOU CAN ACTUALLY READ (added 2026-08-09)

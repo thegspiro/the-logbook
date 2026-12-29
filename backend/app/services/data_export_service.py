@@ -37,6 +37,7 @@ from app.models.external_shift_hours import ExternalShiftHours
 from app.models.facilities import FacilityAccessKey
 from app.models.finance import ExpenseLineItem, ExpenseReport, MemberDues
 from app.models.forms import FormSubmission
+from app.models.historical_import import ImportedSignupReview
 from app.models.inventory import (
     CheckOutRecord,
     DepartureClearance,
@@ -134,6 +135,8 @@ _EXPORT_SECTIONS: list[tuple[str, type[Any], str]] = [
     ("instructor_qualifications", InstructorQualification, "user_id"),
     ("shift_attendance", ShiftAttendance, "user_id"),
     ("shift_assignments", ShiftAssignment, "user_id"),
+    # Imported sign-ups compared with recorded time, and each answer given.
+    ("imported_signups", ImportedSignupReview, "user_id"),
     ("shift_time_off", ShiftTimeOff, "user_id"),
     ("event_rsvps", EventRSVP, "user_id"),
     ("meeting_attendance", MeetingAttendee, "user_id"),
@@ -198,6 +201,8 @@ _SECTION_EXCLUDED: dict[type, frozenset[str]] = {
     KnowledgeTestAttempt: frozenset(
         {"questions_snapshot", "question_results", "credit_note"}
     ),
+    # An officer's remark, shown only to those who settle sign-ups.
+    ImportedSignupReview: frozenset({"note"}),
     KnowledgeTestEvidence: frozenset({"file_path"}),
     # Only the officers' waiting list shows why a member was set aside.
     MembershipTierDeferral: frozenset({"note"}),

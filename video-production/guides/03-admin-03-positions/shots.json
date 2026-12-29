@@ -54,6 +54,14 @@
       "say": "The change takes effect at once, because the server checks a member's positions on every request. Two limits apply to every save. You can't give a position a permission you don't hold, or edit one that holds more than you do. And no change may leave the department without someone able to manage members."
     },
     {
+      "id": "aides",
+      "say": "Two of these positions are for people who work in the office, not on the trucks: Administrative Aide to the Chief, and Administrative Aide to the President. Both run events, meetings, minutes, documents and forms, and can read reports. The Chief's aide can also look at apparatus and facilities. Closed-session minutes are open to them too, so choose who holds these with care."
+    },
+    {
+      "id": "aides-edit",
+      "say": "What an aide can do is yours to change. At Oakville, the Chief's aide also posts announcements to the department, so Dana opens the position, ticks Manage notification rules, and saves. Clear a box to take something away. Neither aide starts with money, medical records, settings, or any approval that belongs to the Chief or President."
+    },
+    {
       "id": "create",
       "section": "Creating a position",
       "say": "For a job setup didn't cover, select Create Custom Role. Oakville adds a Social Media Coordinator, as an office. Priority only sets the order positions are listed in, and which one counts as a member's main position. It grants nothing."
