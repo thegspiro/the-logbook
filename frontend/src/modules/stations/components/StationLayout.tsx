@@ -76,6 +76,10 @@ export const StationLayout: React.FC<{ station: CurrentStation }> = ({ station }
   // nobody may be at the screen to make the request that would find out.
   useEffect(() => {
     let answeredAt = performance.now();
+    // With nothing reaching it for the whole idle limit, the server has ended
+    // the session: touching the screen must not keep the page readable. Not
+    // sooner, because closing the page loses whatever was being typed.
+    const closeIfCutOff = () => setCutOff(performance.now() - answeredAt >= idleLimitMs());
     const check = async () => {
       try {
         const { station: now } = await checkStationSession();
@@ -87,12 +91,13 @@ export const StationLayout: React.FC<{ station: CurrentStation }> = ({ station }
       } catch {
         // An ended session has already been signed out by the API client.
       }
-      // With nothing reaching it for the whole idle limit, the server has ended
-      // the session: touching the screen must not keep the page readable. Not
-      // sooner, because closing the page loses whatever was being typed.
-      setCutOff(performance.now() - answeredAt >= idleLimitMs());
+      closeIfCutOff();
     };
-    const timer = setInterval(() => void check(), SESSION_CHECK_MS);
+    const timer = setInterval(() => {
+      // Before the check as well as after it: one that hangs never settles.
+      closeIfCutOff();
+      void check();
+    }, SESSION_CHECK_MS);
     return () => clearInterval(timer);
   }, [idleLimitMs]);
 

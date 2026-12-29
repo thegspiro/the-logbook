@@ -127,6 +127,15 @@ describe('StationLayout session check', () => {
     expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
   });
 
+  it('closes the page on time when a check never finishes', async () => {
+    checkStationSession.mockReturnValue(new Promise(() => {}));
+    show('/inventory/items');
+    await act(() => vi.advanceTimersByTimeAsync(4 * 60_000));
+    expect(screen.getByText('items page')).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(70_000));
+    expect(screen.queryByText('items page')).toBeNull();
+  });
+
   it('waits out a longer idle limit, while the session can still be live', async () => {
     idleLimit.ms = 10 * 60_000;
     checkStationSession.mockRejectedValue(new Error('Network Error'));
