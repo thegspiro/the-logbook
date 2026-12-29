@@ -283,7 +283,8 @@ describe('CrrActivitiesPage', () => {
     expect(lookupZip).toHaveBeenCalledWith('90210');
     expect(await within(dialog).findByDisplayValue('Beverly Hills')).toBeInTheDocument();
     expect(within(dialog).getByDisplayValue('CA')).toBeInTheDocument();
-    expect(within(dialog).getByText(/GeoNames ZIP code data/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'GeoNames' })).toHaveAttribute('href', 'https://www.geonames.org');
+    expect(within(dialog).getByLabelText('ZIP code')).toHaveAccessibleDescription(/using GeoNames ZIP code data/);
   });
 
   describe('repeat visits', () => {
@@ -472,6 +473,10 @@ describe('CrrActivitiesPage', () => {
       const dialog = await openEdit(user);
       expect(within(dialog).getByText('Alex Rivera (1 h 30 min)')).toBeInTheDocument();
       expect(within(dialog).getByText(/fixed because Admin Hours were credited/)).toBeInTheDocument();
+      expect(within(dialog).getByRole('link', { name: 'GeoNames' })).toHaveAttribute(
+        'href',
+        'https://www.geonames.org'
+      );
       const count = within(dialog).getByLabelText('Alarms installed');
       await user.clear(count);
       await user.type(count, '5');

@@ -46,6 +46,13 @@ your device. Once installed, it behaves like an ordinary app:
 New versions download in the background. See
 [Keeping the App Up to Date](#keeping-the-app-up-to-date).
 
+### The Install Banner
+
+The dashboard shows an **Install The Logbook** banner on a phone, tablet or
+computer that can install the app and has not. Selecting **Dismiss** hides it on
+that device for 30 days _(2026-12-28; before, it never came back)_. You can
+install at any time with the steps below.
+
 ---
 
 ## Installing on iPhone / iPad (Safari)

@@ -198,7 +198,6 @@ describe('ImportMembers', () => {
       'secondaryPhone',
       'email',
       'joinDate',
-      'membershipType',
       'memberClass',
       'memberStatus',
       'rank',
@@ -240,7 +239,7 @@ describe('ImportMembers', () => {
 
     await waitFor(() => {
       expect(mockToast).toHaveBeenCalledWith(
-        'Importing without 26 optional columns: middleName, membershipNumber, username, dateOfBirth and 22 more',
+        'Importing without 25 optional columns: middleName, membershipNumber, username, dateOfBirth and 21 more',
         { icon: '⚠️' }
       );
     });
@@ -1507,6 +1506,121 @@ describe('ImportMembers — the department’s own values', () => {
     ).toBeInTheDocument();
   });
 
+  it('fills in class and status together on every example that states either', async () => {
+    const [header = '', ...rows] = (await captureTemplate()).trim().split(/\r?\n/);
+    const columns = header.split(',');
+    // The one quoted cell holds the only comma, and sits left of both columns.
+    const pairs = rows.map((row) => {
+      const cells = row.replace(/"[^"]*"/g, 'quoted').split(',');
+      return [cells[columns.indexOf('memberClass')], cells[columns.indexOf('memberStatus')]];
+    });
+
+    expect(pairs).toEqual([
+      ['operational', 'regular'],
+      ['operational', 'regular'],
+      ['operational', 'probationary'],
+      ['operational', 'life'],
+      ['administrative', 'regular'],
+      ['administrative', 'life'],
+      ['social', 'honorary'],
+      ['operational', 'junior'],
+      ['operational', 'Senior Member'],
+      ['', ''],
+    ]);
+  });
+
+  it('points a class typed as a status, and a status typed as a class, at the other column', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,memberClass,memberStatus\n' +
+        'John,Doe,john@example.com,,Administrative\n' +
+        'Jane,Roe,jane@example.com,Life,\n' +
+        'Jim,Poe,jim@example.com,Senior Member,\n' +
+        'Joe,Low,joe@example.com,rider,'
+    );
+
+    expect(
+      await screen.findByText(
+        'memberStatus "Administrative" is a member class — put it in the memberClass column instead'
+      )
+    ).toBeInTheDocument();
+    for (const word of ['Life', 'Senior Member']) {
+      expect(
+        screen.getByText(`memberClass "${word}" is a membership status — put it in the memberStatus column instead`)
+      ).toBeInTheDocument();
+    }
+    expect(
+      screen.getByText('memberClass "rider" is not one of operational, administrative or social')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Import 0 Members/ })).toBeDisabled();
+  });
+
+  it('refuses a name two tiers share, and takes either by its id', async () => {
+    mockGetTierNames.mockResolvedValue([
+      { id: 'senior', name: 'Long Service' },
+      { id: 'veteran', name: 'Long Service' },
+    ]);
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,memberStatus\n' +
+        'John,Doe,john@example.com,Long Service\n' +
+        'Jane,Roe,jane@example.com,senior\n' +
+        'Jim,Poe,jim@example.com,veteran'
+    );
+
+    expect(
+      await screen.findByText(
+        'memberStatus "Long Service" is the name of more than one tier — use the id of the one you mean: senior, veteran'
+      )
+    ).toBeInTheDocument();
+    await clickImport();
+    await waitFor(() => expect(mockCreateMember).toHaveBeenCalledTimes(2));
+    expect(
+      mockCreateMember.mock.calls.map(([payload]) => (payload as { member_status?: string }).member_status)
+    ).toEqual(['senior', 'veteran']);
+  });
+
+  it('asks for the id when the name two tiers share is also a member class', async () => {
+    mockGetTierNames.mockResolvedValue([
+      { id: 'senior', name: 'Administrative' },
+      { id: 'veteran', name: 'Administrative' },
+    ]);
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,memberStatus\nJohn,Doe,john@example.com,Administrative');
+
+    expect(
+      await screen.findByText(/memberStatus "Administrative" is the name of more than one tier .*: senior, veteran$/)
+    ).toBeInTheDocument();
+  });
+
+  it('reads the two columns under the names the screens give them', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,Membership Class,Membership Status\nJohn,Doe,john@example.com,Administrative,Life'
+    );
+    await clickImport();
+
+    await waitFor(() => {
+      expect(mockCreateMember).toHaveBeenCalledWith(
+        expect.objectContaining({ member_class: 'administrative', member_status: 'life' })
+      );
+    });
+    expect(mockToast).not.toHaveBeenCalledWith(expect.stringContaining('Ignoring'), expect.anything());
+  });
+
+  it('says which columns replace membershipType when a file still has it', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,membershipType\nJohn,Doe,john@example.com,life');
+
+    await waitFor(() => {
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.stringContaining('membershipType is an older column that memberClass and memberStatus replace'),
+        { icon: '⚠️' }
+      );
+    });
+    expect(mockToast).not.toHaveBeenCalledWith(expect.stringContaining('Ignoring'), expect.anything());
+  });
+
   it('leaves an unknown tier id to the server when the tiers cannot be loaded', async () => {
     mockGetTierNames.mockRejectedValue(new Error('down'));
     renderWithRouter(<ImportMembers />);
@@ -1764,14 +1878,56 @@ describe('ImportMembers — correcting refused rows on the page', () => {
     expect(await screen.findByText('Missing required fields: firstName, lastName, email')).toBeInTheDocument();
   });
 
-  it('reads the older status word administrative as regular even when a tier has that name', async () => {
+  it('takes administrative typed as a status for the class, even when a tier has that name', async () => {
     mockGetTierNames.mockResolvedValue([{ id: 'senior', name: 'Administrative' }]);
     renderWithRouter(<ImportMembers />);
     await uploadCsv(
       'firstName,lastName,email,memberStatus\nAnn,Lee,ann@example.org,administrative\nBea,Roy,bea@example.org,senior'
     );
+    expect(await screen.findByText(/memberStatus "administrative" is a member class/)).toBeInTheDocument();
     await clickImport();
-    await waitFor(() => expect(sent().map((m) => m.member_status)).toEqual(['regular', 'senior']));
+    await waitFor(() => expect(sent().map((m) => m.member_status)).toEqual(['senior']));
+  });
+
+  it('moves a class out of the status column, under the names the screens use', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,Membership Class,Membership Status\nAnn,Lee,ann@example.org,,Administrative'
+    );
+
+    await user.selectOptions(await screen.findByLabelText('memberClass, line 2'), 'administrative');
+    await user.selectOptions(screen.getByLabelText('memberStatus, line 2'), 'life');
+    await user.click(screen.getByRole('button', { name: 'Check 2 Corrections' }));
+
+    await clickImport();
+    await waitFor(() =>
+      expect(mockCreateMember).toHaveBeenCalledWith(
+        expect.objectContaining({ member_class: 'administrative', member_status: 'life' })
+      )
+    );
+  });
+
+  it('offers the street when a misplaced member class is the only sign the row shifted', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,street,city,memberClass,memberStatus\n' +
+        'Ann,Lee,ann@example.org,123 Main St, Apt 4,Oakville,social,honorary'
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'street “123 Main St, Apt 4”, city “Oakville”' }));
+    await clickImport();
+    await waitFor(() =>
+      expect(sent()[0]).toEqual(
+        expect.objectContaining({
+          address_street: '123 Main St, Apt 4',
+          address_city: 'Oakville',
+          member_class: 'social',
+          member_status: 'honorary',
+        })
+      )
+    );
   });
 
   it('still offers the street when its row also has a phone number that needs fixing', async () => {

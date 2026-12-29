@@ -4,6 +4,9 @@ Started once by capture.spec.ts, which writes one JSON request per line and
 reads one JSON answer per line (one process, because importing the backend
 takes seconds and a save in the footage waits on the answer):
 
+    ["draft", <page>, <the editor's form>, <settings>, ...]
+        -> {"status": 200, "html": "<the page>", "css": "<site.css>"}
+           or {"status": 422, "detail": [...]}
     ["site", <website settings PUT body>]
         -> {"ok": true, "fields": {...}} or {"ok": false, "errors": [...]}
     ["org", <organization settings PATCH body>]
@@ -35,6 +38,7 @@ from typing import Any, Optional
 
 # Run with -I, so the backend is put on the path here rather than by PYTHONPATH.
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "backend"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 
 def _validate(schema: Any, body: dict[str, Any]) -> dict[str, Any]:
@@ -176,7 +180,27 @@ def minutes_document(
     return {"status": response.status_code, "html": response.body.decode()}
 
 
+def draft(
+    which: str,
+    form: dict[str, Any],
+    settings: dict[str, Any],
+    org_settings: dict[str, Any],
+    sets: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """The editor's picture of one page, with its form's values unsaved."""
+    import website_draft
+
+    try:
+        merged = website_draft.form_over(settings, form, which)
+    except website_draft.Refused as refused:
+        return website_draft.refusal(refused)
+    return website_draft.draw(
+        _patch(merged, org_settings, sets), which, website_draft.empty_db()
+    )
+
+
 COMMANDS = {
+    "draft": draft,
     "site": site_update,
     "org": org_update,
     "list": minutes_list,

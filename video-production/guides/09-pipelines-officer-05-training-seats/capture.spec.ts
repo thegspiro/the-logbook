@@ -397,12 +397,15 @@ test('capture 09-pipelines-officer-05-training-seats', async ({ page }) => {
       await page.waitForTimeout(1500);
       await tap(page, agree);
       await agree.waitFor({ state: 'hidden' });
-      expect(seatBodies).toEqual([
-        {
-          positions: [{ position: 'driver', in_place_of: 'firefighter' }],
-          remove_assignment_id: 'a-lee',
-        },
-      ]);
+      // The dialog can close before the save has gone out.
+      await expect
+        .poll(() => seatBodies)
+        .toEqual([
+          {
+            positions: [{ position: 'driver', in_place_of: 'firefighter' }],
+            remove_assignment_id: 'a-lee',
+          },
+        ]);
     });
 
     await shot('board', async () => {

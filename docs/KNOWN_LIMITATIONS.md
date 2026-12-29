@@ -4238,7 +4238,7 @@ Answers to the Phase 3 plan's questions, as built:
 | Admin Hours                               | Each activity type credits a category the department chooses; with none chosen it follows the Public Education mapping. An activity attached to an event does not credit again, its attendance already does |
 | Repeat-visit lookup                       | Built 2026-11-29: see "Repeat visits" below                                                                                                                                                                 |
 | ZIP lookup                                | On when the department's own address is in the US; new entries start with the department's city and state                                                                                                   |
-| ZIP data                                  | GeoNames' US postal codes (CC BY 4.0), bundled; credit with a link in the app footer                                                                                                                        |
+| ZIP data                                  | GeoNames' US postal codes (CC BY 4.0), bundled; credit with a link on the screens that use it (in the app footer until 2026-12-29)                                                                          |
 
 **Part 1 — the catalogue (built 2026-11-22).** Events Settings → CRR
 Catalogue: activity types, their counts, and risk and priority-population

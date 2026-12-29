@@ -36,6 +36,7 @@ export interface GenerateLabelsOptions {
   symbology?: Symbology;
   /** Sheet formats only: 1-based position of the first label on the sheet. */
   start_position?: number;
+  copies?: number;
 }
 
 export interface LabelPreviewItem {
@@ -43,7 +44,10 @@ export interface LabelPreviewItem {
   id: string;
   name: string;
   barcode_value: string;
+  /** The asset tag / serial line, worded as it prints. */
   subtitle?: string | null;
+  /** The line under it, such as where a storage area sits. */
+  extra?: string | null;
 }
 
 export const labelService = {

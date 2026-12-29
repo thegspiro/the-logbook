@@ -246,13 +246,19 @@ describe('printing', () => {
 });
 
 describe('the footer', () => {
-  // The server decrypts what it stores, so "end-to-end encrypted" claimed a
-  // protection the system does not give. The footer states what it does give.
-  it('describes the encryption the server actually applies', async () => {
+  // Two short lines on every page (owner, 2026-12-29). GeoNames is credited on
+  // the screens that show its ZIP code data, and a link here would also be 44px
+  // tall on a touch screen.
+  it('holds the department and the application name, and nothing else', async () => {
+    getBranding.mockResolvedValue({ name: 'Engine Co', navigation_layout: 'top' });
     renderShell();
 
-    const footer = await screen.findByRole('contentinfo');
-    expect(footer).not.toHaveTextContent(/end-to-end/i);
-    expect(footer).toHaveTextContent('Encrypted in transit · Sensitive fields encrypted at rest · Self-hosted');
+    // Queried afresh: the switch to the top layout remounts the footer.
+    const year = new Date().getFullYear();
+    await waitFor(() =>
+      expect(screen.getByRole('contentinfo').textContent).toBe(
+        `© ${year} Engine Co. All rights reserved.Powered by The Logbook`
+      )
+    );
   });
 });

@@ -15,8 +15,8 @@
     },
     {
       "id": "unsaved",
-      "say": "Edit the Home page, and change the tagline. A note says Home is not saved yet. The preview shows only what was last saved.",
-      "caption": "The preview shows what was last saved"
+      "say": "Edit the Home page, and change the tagline. A note says Home is not saved yet. Preview website opens only what was last saved.",
+      "caption": "Preview website opens what was last saved"
     },
     {
       "id": "save",

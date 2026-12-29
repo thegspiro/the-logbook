@@ -95,6 +95,7 @@ class LabelGenerateBody(BaseModel):
     # Sheet formats only: where the first label lands, so a partly used
     # Avery sheet can go back in the printer. Rolls ignore it.
     start_position: int = Field(1, ge=1, le=SHEET_LABELS_PER_PAGE)
+    copies: int = Field(1, ge=1, le=50)
 
 
 class LabelPreviewBody(BaseModel):
@@ -109,7 +110,7 @@ async def preview_labels(
     current_user: User = Depends(get_current_user),
     hidden_prospect_ids: set[str] = Depends(get_hidden_prospect_ids),
 ):
-    """Preview data (id, name, barcode value, subtitle) for *module*."""
+    """Preview data (id, name, barcode value, subtitle, extra) for *module*."""
     _authorize_module(current_user, data.module)
     try:
         items = await LabelService(db).preview(
@@ -207,6 +208,7 @@ async def generate_labels(
             exclude_ids=hidden_prospect_ids,
             symbology=data.symbology,
             start_position=data.start_position,
+            copies=data.copies,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
