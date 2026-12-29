@@ -1,7 +1,7 @@
 /**
  * Shared barcode-label size presets + helpers, used by every module's label
  * print page. Mirrors the backend LABEL_FORMATS keys so the on-screen preview
- * and the generated PDF stay in sync.
+ * and the generated PDF stay in sync; LABEL_STYLES there repeats these sizes.
  */
 
 export interface LabelPreset {
@@ -261,6 +261,15 @@ export function sanitizeForCode128(raw: string): string {
 
 export function isKnownPreset(id: string): boolean {
   return id === CUSTOM_PRESET_ID || LABEL_PRESETS.some((p) => p.id === id);
+}
+
+/** QR side length in inches: square, so bounded by both label dimensions,
+ *  leaving room for the name above and the value below. The PDF uses the same
+ *  rule (_draw_label in backend/app/utils/label_renderer.py). */
+export function qrSizeInches(preset: Pick<LabelPreset, 'width' | 'height'>): number {
+  const width = parseFloat(preset.width);
+  const height = parseFloat(preset.height);
+  return Math.max(0.3, Math.min(height * 0.5, width * 0.8, 1.5));
 }
 
 /** Synthesize a preset for an arbitrary width × height (inches) sticker. */

@@ -101,6 +101,35 @@ describe('LabelPrintPage', () => {
     expect(mockGenerate.mock.calls[0]?.[1]).toEqual(['a1']);
   });
 
+  it('puts every copy the preview shows into the PDF, and one label into a test', async () => {
+    const user = userEvent.setup();
+    renderPage('?ids=a1');
+    await screen.findAllByText('Engine 5');
+    await user.click(screen.getByRole('button', { name: /Settings/ }));
+    fireEvent.change(screen.getByLabelText(/Copies/), { target: { value: '3' } });
+
+    await user.click(screen.getByRole('button', { name: 'PDF' }));
+    await waitFor(() => expect(mockGenerate).toHaveBeenCalledTimes(1));
+    expect(mockGenerate.mock.calls[0]?.[2]).toMatchObject({ copies: 3 });
+
+    await user.click(screen.getByRole('button', { name: /test label/i }));
+    await waitFor(() => expect(mockGenerate).toHaveBeenCalledTimes(2));
+    expect(mockGenerate.mock.calls[1]?.[2]).toMatchObject({ copies: 1 });
+  });
+
+  it('previews the lines under the code in the order they print', async () => {
+    mockPreview.mockResolvedValue({
+      items: [{ id: 'a1', name: 'Shelf 4', barcode_value: 'E5', subtitle: 'Asset: A-1', extra: 'Bay 2 > Shelf 4' }],
+    });
+    renderPage('?ids=a1');
+    const identifiers = await screen.findByText('Asset: A-1');
+    const isAfter = (el: HTMLElement, other: HTMLElement) =>
+      Boolean(other.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    expect(isAfter(identifiers, screen.getByText('Shelf 4'))).toBe(true);
+    expect(isAfter(screen.getByText('Bay 2 > Shelf 4'), identifiers)).toBe(true);
+  });
+
   it('applies and saves the module preset', async () => {
     // Position remembers Rollo for apparatus.
     mockGetPreset.mockResolvedValue({ preset: 'rollo_4x6' });
