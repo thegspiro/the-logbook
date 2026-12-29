@@ -45,6 +45,7 @@ from app.models.user import Organization, User, UserStatus
 from app.services.scheduling_service import SchedulingService
 from app.services.standing_shift_service import StandingShiftService
 from app.services.suspension_policy import SuspensionPolicy
+from app.utils.volunteer_setup import as_utc
 
 
 @dataclass
@@ -203,7 +204,7 @@ async def release_future_shift_commitments(
     # named is what lets them run the crew, attendance and closeout.
     named = (
         await db.execute(
-            select(Shift.id, Shift.is_outreach, Shift.shift_date)
+            select(Shift.id)
             .where(
                 Shift.organization_id == organization_id,
                 Shift.shift_officer_id == user_id,
@@ -217,20 +218,27 @@ async def release_future_shift_commitments(
     ).all()
     released_seats = {shift_id for _, shift_id, _, _ in seats}
     still_seated = set(seated) - released_seats
-    for shift_id, is_outreach, shift_date in named:
+    for (shift_id,) in named:
         shift = await scheduling.get_shift_by_id(
             shift_id, organization_id, for_update=True
         )
+        # Judged as the lock finds it: a shift cancelled or started meanwhile is
+        # history, and keeps its officer.
         if (
             shift is not None
             and str(shift.shift_officer_id or "") == user_id
-            and (still_forbidden is None or await still_forbidden(bool(is_outreach)))
+            and shift.status != ShiftStatus.CANCELLED
+            and as_utc(shift.start_time) > as_utc(cutoff)
+            and (
+                still_forbidden is None
+                or await still_forbidden(bool(shift.is_outreach))
+            )
         ):
             shift.shift_officer_id = None
             # A recruit who keeps a training seat there is still on the shift.
             if str(shift_id) not in still_seated:
                 summary.assignments_released += 1
-                summary.released_days.append(shift_date)
+                summary.released_days.append(shift.shift_date)
         await db.commit()
     summary.released_days.sort()
 

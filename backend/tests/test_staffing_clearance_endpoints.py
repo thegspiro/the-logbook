@@ -23,7 +23,7 @@ from app.core.database import get_db
 from app.models.audit import AuditLog
 from app.models.notification import NotificationLog
 from app.models.staffing_hold import HoldState, StaffingHold
-from app.models.training import AssignmentStatus, Shift, ShiftAssignment
+from app.models.training import AssignmentStatus, Shift, ShiftAssignment, ShiftStatus
 from app.models.user import MemberLeaveOfAbsence, Position, User
 from app.services.email_policy import EMAIL_POLICIES, EmailKind
 from app.services.email_service import EmailService
@@ -473,6 +473,36 @@ class TestTheirShifts:
         assert answer.json()["shifts_released"] == 0
         await bench.db.refresh(shift)
         assert shift.shift_officer_id == bench.ids["alice"]
+
+    @pytest.mark.parametrize("meanwhile", ["cancelled", "moved", "started"])
+    async def test_a_shift_changed_before_it_was_locked_is_judged_as_it_is_now(
+        self, bench, monkeypatch, meanwhile
+    ):
+        shift = await self._officer_with_no_seat(bench)
+        later = shift.shift_date + timedelta(days=2)
+        change = {
+            "cancelled": {"status": ShiftStatus.CANCELLED},
+            "moved": {"shift_date": later},
+            "started": {"start_time": shift.start_time - timedelta(hours=73)},
+        }[meanwhile]
+        read_shift = SchedulingService.get_shift_by_id
+
+        async def changed_meanwhile(self, *args, **kwargs):
+            await bench.db.execute(
+                update(Shift).where(Shift.id == shift.id).values(**change)
+            )
+            return await read_shift(self, *args, **kwargs)
+
+        monkeypatch.setattr(SchedulingService, "get_shift_by_id", changed_meanwhile)
+        answer = await bench.place()
+        await bench.db.refresh(shift)
+        if meanwhile == "moved":
+            assert shift.shift_officer_id is None
+            [mail] = _to_member(bench)
+            assert later.strftime("%B %d, %Y") in mail["html"]
+        else:
+            assert shift.shift_officer_id == bench.ids["alice"]
+            assert answer.json()["shifts_released"] == 0
 
     async def test_a_recruit_keeps_the_seats_they_train_in(self, bench):
         _, crew = await bench.shift()
