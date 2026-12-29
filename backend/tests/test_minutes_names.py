@@ -1,10 +1,9 @@
 """Reading a roll pasted from meeting minutes: only a certain name is matched."""
 
-import time
-
 import pytest
 
 from app.utils.minutes_names import MAX_NAMES, NamedMember, match_names
+from tests.cpu_time_support import cpu_time
 
 pytestmark = pytest.mark.unit
 
@@ -158,15 +157,16 @@ def test_one_long_entry_is_not_read_as_a_name():
     """Text with no line breaks is not a roll, and trying every way to split
     it into a first and last name would hold up the server."""
     roster = [NamedMember(str(i), f"First{i}", f"Last{i}") for i in range(500)]
-    started = time.perf_counter()
-    (match,) = match_names("ab " * 6_000, roster)
+    with cpu_time() as taken:
+        (match,) = match_names("ab " * 6_000, roster)
     assert (match.user_id, match.candidate_ids) == (None, [])
-    assert time.perf_counter() - started < 2
+    assert taken.seconds < 2
 
 
 def test_many_short_entries_are_read_quickly():
     roster = [NamedMember(str(i), f"First{i}", f"Last{i}") for i in range(2_000)]
     text = "\n".join(f"a{i:x} b" for i in range(2_800))
-    started = time.perf_counter()
-    assert len(match_names(text, roster)) == MAX_NAMES
-    assert time.perf_counter() - started < 2
+    with cpu_time() as taken:
+        matches = match_names(text, roster)
+    assert len(matches) == MAX_NAMES
+    assert taken.seconds < 2
