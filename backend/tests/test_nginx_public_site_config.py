@@ -67,7 +67,10 @@ def test_its_policy_lets_the_pages_load_their_own_files_and_nothing_else():
         r'add_header Content-Security-Policy "([^"]*)"', _public_server()
     )
     assert policy is not None
-    assert dict(part.split(" ", 1) for part in policy.group(1).split("; ")) == {
+    # A form placed in a page adds to it, and only there: see the map below.
+    own, addition, nothing = policy.group(1).partition("$public_site_form_policy")
+    assert (addition, nothing) == ("$public_site_form_policy", "")
+    assert dict(part.split(" ", 1) for part in own.split("; ")) == {
         "default-src": "'none'",
         "style-src": "'self'",
         "img-src": "'self'",
@@ -76,6 +79,18 @@ def test_its_policy_lets_the_pages_load_their_own_files_and_nothing_else():
         "form-action": "'none'",
         "frame-ancestors": "'none'",
     }
+
+
+def test_a_page_with_a_form_may_frame_the_members_address_and_no_other_page_may():
+    rule = re.search(r"map \$(\S+) \$public_site_form_policy \{(.*?)\n\}", CONFIG, re.S)
+    assert rule is not None
+    header = site.FRAMES_HEADER.lower().replace("-", "_")
+    assert rule.group(1) == f"upstream_http_{header}"
+    assert re.findall(r'^\s*(\S+)\s+"([^"]*)";$', rule.group(2), re.M) == [
+        ("default", f"; script-src 'self'; frame-src $upstream_http_{header}"),
+        ('""', ""),
+    ]
+    assert f"proxy_hide_header {site.FRAMES_HEADER};" in _public_server()
 
 
 def test_static_files_never_answer_for_the_api():

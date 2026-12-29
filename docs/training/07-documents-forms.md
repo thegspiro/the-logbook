@@ -806,6 +806,10 @@ form afterwards.
 
 ### Embedding a form on your website _(2026-10-25)_
 
+If your website is the one The Logbook publishes for you, you do not need these
+steps. Use **Insert a form or button** in its editor instead: see
+[Forms and buttons on a page](./08-admin-reports.md#forms-and-buttons-on-a-page-2026-12-28).
+
 <!-- video: 07-secretary-06-documents.mp4 -->
 
 > **Video:** [Document Management](https://www.youtube.com/watch?v=J98XsWrbYhY)

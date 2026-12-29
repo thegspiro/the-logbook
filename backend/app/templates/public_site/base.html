@@ -27,6 +27,9 @@
   {% if station %}
   <link rel="stylesheet" href="{{ station.stylesheet_href }}">
   {% endif %}
+  {% if form_frames_src %}
+  <script src="{{ form_frames_src }}"></script>
+  {% endif %}
 </head>
 <body class="theme-{{ theme }}">
   <a class="skip-link" href="#main">Skip to main content</a>

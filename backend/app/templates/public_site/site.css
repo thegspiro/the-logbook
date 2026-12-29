@@ -287,6 +287,49 @@ a:focus-visible {
   overflow-wrap: anywhere;
 }
 
+/* A form placed in a page's text. The form is a page of its own, so the frame
+   is only its place on this one. */
+.placed-form {
+  margin: 1.5rem 0;
+}
+
+.form-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
+.placed-form > p:last-child {
+  margin: 0.5rem 0 0;
+}
+
+/* What a preview shows there instead, since it may frame nothing. */
+.drawn-form {
+  padding: 1.25rem;
+  background: var(--surface-bg);
+  color: var(--surface-text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.drawn-form p {
+  margin: 0 0 0.75rem;
+}
+
+.drawn-form-name {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.drawn-question::after {
+  content: "";
+  display: block;
+  height: 2.5rem;
+  margin-top: 0.25rem;
+  background: var(--page-bg);
+  border: 1px solid var(--border);
+}
+
 .muted {
   color: var(--muted-text);
 }
