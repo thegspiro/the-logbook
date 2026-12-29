@@ -175,6 +175,13 @@ test.describe('mobile presentation', () => {
         // runner the page can still be rendering when this runs, and a single
         // isVisible() then reported a correct page as the wrong one — seen on
         // /members/admin?tab=settings under four workers (Pitfall #38).
+        //
+        // Twenty seconds, because the dev server sends every page as hundreds of
+        // separate modules. On run 52443619783 the runner took about 15 seconds
+        // to load each finance page and was still showing "Loading" when the
+        // earlier 5-second wait ran out, so two correct pages were reported as
+        // wrong. The wait ends as soon as the text appears, so only a page that
+        // really is the wrong one costs the full time.
         if (
           route.expectText &&
           !(await page
@@ -185,7 +192,7 @@ test.describe('mobile presentation', () => {
             // never becomes visible even when the page's heading has.
             .filter({ visible: true })
             .first()
-            .waitFor({ state: 'visible', timeout: 5_000 })
+            .waitFor({ state: 'visible', timeout: 20_000 })
             .then(() => true)
             .catch(() => false))
         ) {
