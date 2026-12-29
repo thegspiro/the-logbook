@@ -12,13 +12,21 @@ const phone = vi.hoisted(() => ({
   endSession: vi.fn(),
 }));
 const auth = vi.hoisted(() => ({
-  state: { user: null as Record<string, unknown> | null, isLoading: false, loadUser: vi.fn() },
+  state: {
+    user: null as Record<string, unknown> | null,
+    isLoading: false,
+    loadUser: vi.fn(),
+    sessionCheckBlocked: null as string | null,
+    sessionCheckRetryAt: 0,
+  },
 }));
 const passkeys = vi.hoisted(() => ({ getPasskeyAssertion: vi.fn() }));
 
 vi.mock('../services/api', () => ({ stationSignInService: phone }));
 vi.mock('../../../stores/authStore', () => ({
-  useAuthStore: (pick?: (s: typeof auth.state) => unknown) => (pick ? pick(auth.state) : auth.state),
+  useAuthStore: Object.assign((pick?: (s: typeof auth.state) => unknown) => (pick ? pick(auth.state) : auth.state), {
+    getState: () => auth.state,
+  }),
 }));
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
 vi.mock('../components/StationCodeScanner', () => ({
@@ -52,6 +60,8 @@ beforeEach(() => {
   localStorage.clear();
   Object.values(phone).forEach((call) => call.mockReset());
   passkeys.getPasskeyAssertion.mockReset();
+  auth.state.loadUser.mockReset();
+  auth.state.sessionCheckBlocked = null;
   auth.state.user = { id: 'me', mfa_enabled: true, passkey_count: 0 };
   phone.claim.mockResolvedValue({ station_name: 'Bay desk' });
   phone.claimed.mockResolvedValue({ station_name: null });
@@ -62,6 +72,17 @@ beforeEach(() => {
 });
 
 describe('StationSignInPage', () => {
+  it('offers another try when the sign-in check gets no answer', async () => {
+    localStorage.setItem('has_session', '1');
+    auth.state.user = null;
+    auth.state.sessionCheckBlocked = 'no-signal';
+    show('#one-use');
+    expect(await screen.findByRole('heading', { name: 'No signal' })).toBeInTheDocument();
+    auth.state.loadUser.mockClear();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(auth.state.loadUser).toHaveBeenCalledTimes(1);
+  });
+
   it('takes the scanned code once, removes it from the address, and asks for the authenticator code', async () => {
     show('#one-use');
     expect(await screen.findByRole('heading', { name: 'Sign in to Bay desk?' })).toBeInTheDocument();

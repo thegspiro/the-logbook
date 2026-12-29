@@ -18,7 +18,10 @@ describe('station pages', () => {
   it('opens every page its home screen offers', () => {
     for (const [key, { tiles }] of Object.entries(STATION_PAGES)) {
       expect(tiles.length).toBeGreaterThan(0);
-      for (const { path } of tiles) expect([path, isStationPage([key], path)]).toEqual([path, true]);
+      for (const { path } of tiles) {
+        const { pathname } = new URL(path, window.location.origin);
+        expect([path, isStationPage([key], pathname)]).toEqual([path, true]);
+      }
     }
   });
 

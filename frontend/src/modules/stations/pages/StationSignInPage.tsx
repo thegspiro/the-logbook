@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { NoSignalScreen } from '../../../components/NoSignalScreen';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useAuthStore } from '../../../stores/authStore';
 import { formatTime } from '../../../utils/dateFormatting';
@@ -25,7 +26,7 @@ const EXPIRED = 'That code has expired or was already used. Scan the code on the
 
 const StationSignInPage: React.FC = () => {
   const tz = useTimezone();
-  const { user, isLoading, loadUser } = useAuthStore();
+  const { user, isLoading, loadUser, sessionCheckBlocked } = useAuthStore();
   const [checking, setChecking] = useState(true);
   const [stationName, setStationName] = useState<string | null>(null);
   const [openedName, setOpenedName] = useState<string | null>(null);
@@ -105,6 +106,10 @@ const StationSignInPage: React.FC = () => {
   };
 
   const checkingMember = !user && (isLoading || Boolean(localStorage.getItem('has_session')));
+
+  // No answer about who this is: it keeps asking, and this page carries on by
+  // itself once it hears, with the station still held.
+  if (!user && sessionCheckBlocked) return <NoSignalScreen reason={sessionCheckBlocked} />;
 
   // Held for this phone for five minutes, which leaves time to sign in.
   if (!checking && stationName && !user && !checkingMember) {

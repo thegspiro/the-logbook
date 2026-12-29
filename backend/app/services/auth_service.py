@@ -244,6 +244,15 @@ def session_end_reason(
     return None
 
 
+def _refresh_claims(claims: dict, station_id: Optional[str]) -> dict:
+    """The refresh token's claims, naming the shared station it was issued at.
+
+    Read when the token matches no session, where the row that would say so is
+    gone.
+    """
+    return {**claims, "station": str(station_id)} if station_id else claims
+
+
 class SignInStation(NamedTuple):
     """The shared station a session was opened at, as plain values."""
 
@@ -578,7 +587,7 @@ class AuthService:
 
         # Create tokens
         access_token = create_access_token(token_data)
-        refresh_token = create_refresh_token(token_data)
+        refresh_token = create_refresh_token(_refresh_claims(token_data, station_id))
 
         # Store session — use str() for id/user_id to match String(36) columns
         session = UserSession(
@@ -652,6 +661,23 @@ class AuthService:
             )
             session = result.scalar_one_or_none()
 
+            station_id = payload.get("station")
+            if not session and station_id:
+                # A station's session is routinely ended from elsewhere: the
+                # member's phone, or whoever manages the station. The screen
+                # still holds this token and tries it, so it cannot be read as
+                # theft and cost the member their other sessions. If it is a
+                # replay, what it could have opened is the session at that
+                # station, and that is what ends.
+                await self.db.execute(
+                    delete(UserSession).where(
+                        UserSession.user_id == str(user_id),
+                        UserSession.station_id == str(station_id),
+                    )
+                )
+                await self.db.commit()
+                return None, None
+
             if not session:
                 # A token that no longer matches is a replay. Never return the
                 # current token pair to a caller presenting a previous token:
@@ -721,7 +747,9 @@ class AuthService:
             }
 
             new_access_token = create_access_token(token_data)
-            new_refresh_token = create_refresh_token(token_data)
+            new_refresh_token = create_refresh_token(
+                _refresh_claims(token_data, session.station_id)
+            )
 
             # Rotate and immediately invalidate the token that was just used.
             # Conditional on the token still being the one presented: InnoDB

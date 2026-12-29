@@ -419,12 +419,9 @@ async def start_device_setup(response: Response, db: AsyncSession = Depends(get_
     Public: the code does nothing until somebody who manages stations enters it.
     """
     service = StationService(db)
-    try:
-        code, holder, _expires_at = await service.new_setup_code()
-    except ValueError as e:
-        raise HTTPException(status_code=429, detail=safe_error_detail(e))
+    code, holder, _expires_at = await service.new_setup_code()
     await db.commit()
-    await service.drop_expired_codes()
+    await service.clear_old_codes()
     seconds = SETUP_CODE_MINUTES * 60
     _set_secret(response, SETUP_COOKIE, holder, _DEVICE_PATH, seconds)
     return SetupCodeResponse(code=f"{code[:4]}-{code[4:]}", expires_in=seconds)
@@ -529,7 +526,7 @@ async def new_sign_in_code(
         )
     code = await service.new_sign_in_code(station)
     await db.commit()
-    await service.drop_expired_codes()
+    await service.clear_old_codes()
     if secret:
         _set_secret(
             response, DEVICE_COOKIE, secret, _DEVICE_PATH, _DEVICE_COOKIE_SECONDS

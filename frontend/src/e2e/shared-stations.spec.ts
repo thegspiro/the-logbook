@@ -100,6 +100,20 @@ test('the Wi-Fi sign-in page opens over the station and closes when the connecti
   await page.getByRole('button', { name: 'Connect to Wi-Fi' }).click();
   const portal = await opened;
   await expect(portal.getByRole('heading', { name: /accept the terms/ })).toBeVisible();
+  // A hostile network's page tries every window it can reach.
+  await portal.evaluate(() => {
+    const opener = window.opener as Window | null;
+    for (const target of [opener, opener?.top, opener?.parent]) {
+      try {
+        if (target) target.location.href = 'http://network-test.debian.org/copy';
+      } catch {
+        // Refused, as it should be.
+      }
+    }
+  });
+  await portal.waitForTimeout(1_000);
+  await expect(page).toHaveURL(/\/station$/);
+  expect(page.frames().map((frame) => frame.url())).not.toContain('http://network-test.debian.org/copy');
 
   const closed = portal.waitForEvent('close');
   connected = true;

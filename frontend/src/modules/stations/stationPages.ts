@@ -141,9 +141,9 @@ export const STATION_PAGES: Record<string, StationPages> = {
         icon: ClipboardList,
       },
       {
-        label: 'Shift check-in',
-        description: 'Sign on or off your shift',
-        path: '/scheduling/checkin',
+        label: 'My shifts',
+        description: 'Choose a shift to sign on or off',
+        path: '/scheduling?tab=my-shifts',
         icon: Clock,
       },
       {

@@ -74,6 +74,19 @@ _PRINTING = (
 )
 _SCAN_A_MEMBER = (_call("POST", r"/member-badges/resolve"),)
 _SETTINGS = _read(r"/organization/settings")
+# A member's own request to be excused, which replying "Not going" can send.
+# Deciding requests stays off stations.
+_ASK_TO_BE_EXCUSED = tuple(
+    rule
+    for base in (r"/meetings/waiver-requests", r"/training/waivers/requests")
+    for rule in (
+        _call("GET", rf"{base}/(policy|eligibility|series-eligibility|mine)"),
+        _call(
+            "POST",
+            rf"{base}(/(series|with-attachments|series/with-attachments|declined-without-asking))?",
+        ),
+    )
+)
 
 STATION_AREAS: dict[str, StationArea] = {
     area.key: area
@@ -128,7 +141,6 @@ STATION_AREAS: dict[str, StationArea] = {
                 *_read(
                     r"/admin-hub/events/summary",
                     r"/integrations/connected",
-                    r"/meetings/waiver-requests/eligibility",
                     r"/dashboard/community-engagement(/events)?",
                     r"/nfc-activity/event-taps",
                     r"/outreach-goals/?",
@@ -136,9 +148,12 @@ STATION_AREAS: dict[str, StationArea] = {
                     r"/scheduling/apparatus-options",
                     rf"/scheduling/shifts/{_ID}(/(standing-claim|trade-candidates))?",
                     r"/training/(categories|courses|requirements)/?",
+                    # What a reply starts from: the member's own saved needs.
+                    r"/users/me/event-needs",
                     rf"/training/programs/programs(/{_ID}/phases)?",
                     rf"/training/sessions/by-event/{_ID}(/approval)?",
                 ),
+                *_ASK_TO_BE_EXCUSED,
                 # The seats on an event's shift.
                 Rule(
                     frozenset({"POST", "DELETE"}),

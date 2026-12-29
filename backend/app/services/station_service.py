@@ -21,7 +21,7 @@ from collections.abc import Iterable, Sequence
 from datetime import datetime, timedelta, timezone
 from typing import NamedTuple, Optional
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -234,6 +234,8 @@ class StationService:
         code = await self._lock_setup_code(setup_code)
         station.device_secret_hash = None
         await self.end_sessions(station)
+        # An approval given to the old screen must not open the new one.
+        await self._drop_codes(station)
         self._hand_over(code, station)
         await self.db.flush()
 
@@ -275,13 +277,6 @@ class StationService:
 
     async def new_setup_code(self) -> tuple[str, str, datetime]:
         """A setup code, the secret of the screen showing it, and its expiry."""
-        waiting = await self.db.scalar(
-            select(func.count())
-            .select_from(StationCode)
-            .where(StationCode.kind == KIND_SETUP, StationCode.expires_at > _now())
-        )
-        if (waiting or 0) >= MAX_PENDING_SETUPS:
-            raise StationError("Too many screens are being set up. Try again shortly.")
         code = "".join(
             secrets.choice(_SETUP_ALPHABET) for _ in range(_SETUP_CODE_LENGTH)
         )
@@ -620,21 +615,33 @@ class StationService:
             delete(StationCode).where(StationCode.station_id == station.id)
         )
 
-    async def drop_expired_codes(self) -> None:
-        """Clear out codes that ran out. Commits.
+    async def clear_old_codes(self) -> None:
+        """Clear out codes that ran out, and setup codes past the cap. Commits.
+
+        Anybody can ask for a setup code, so past the cap the oldest go rather
+        than a new screen being turned away.
 
         On its own, after the caller has committed: a DELETE by date locks the
         gaps it searched, and two screens asking for a code together would then
         deadlock on each other's insert. Deleting known rows, in one order,
         leaves nothing to wait on.
         """
-        expired = sorted(
+        old = set(
             await self.db.scalars(
                 select(StationCode.id).where(StationCode.expires_at <= _now())
             )
         )
-        if expired:
+        old.update(
+            await self.db.scalars(
+                select(StationCode.id)
+                .where(StationCode.kind == KIND_SETUP, StationCode.status == SHOWN)
+                .order_by(StationCode.expires_at.desc())
+                .offset(MAX_PENDING_SETUPS)
+                .limit(MAX_PENDING_SETUPS)
+            )
+        )
+        if old:
             await self.db.execute(
-                delete(StationCode).where(StationCode.id.in_(expired))
+                delete(StationCode).where(StationCode.id.in_(sorted(old)))
             )
             await self.db.commit()

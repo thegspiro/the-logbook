@@ -12,7 +12,7 @@ const device = vi.hoisted(() => ({
   cancel: vi.fn(),
 }));
 const auth = vi.hoisted(() => ({
-  state: { user: null, loadUser: vi.fn(), openStation: vi.fn() },
+  state: { user: null as object | null, loadUser: vi.fn(), openStation: vi.fn() },
 }));
 
 vi.mock('../services/api', () => ({ stationDeviceService: device }));
@@ -131,13 +131,15 @@ describe('StationScreenPage', () => {
 
   it('takes the code down when the network goes, and recovers by itself', async () => {
     const close = vi.fn();
-    const open = vi.spyOn(window, 'open').mockReturnValue({ close } as unknown as Window);
     is('waiting');
     await show();
     device.status.mockRejectedValue(new Error('Network Error'));
     await wait(4_000);
     expect(screen.queryByRole('img')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Not connected' })).toBeInTheDocument();
+    const frame = screen.getByTitle<HTMLIFrameElement>('Wi-Fi sign-in opener');
+    expect(frame.getAttribute('sandbox')).not.toMatch(/top-navigation|escape-sandbox/);
+    const open = vi.spyOn(frame.contentWindow as Window, 'open').mockReturnValue({ close } as unknown as Window);
     fireEvent.click(screen.getByRole('button', { name: 'Connect to Wi-Fi' }));
     expect(open).toHaveBeenCalledWith('http://network-test.debian.org/nm', '_blank');
     await wait(2_000);
@@ -147,7 +149,6 @@ describe('StationScreenPage', () => {
     await wait(2_000);
     expect(screen.getByRole('img', { name: 'Sign-in code' })).toBeInTheDocument();
     expect(close).toHaveBeenCalledTimes(1);
-    open.mockRestore();
   });
 
   it('says so when it has been switched off', async () => {

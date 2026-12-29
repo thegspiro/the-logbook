@@ -52,6 +52,32 @@ class TestAreas:
         assert not station_allows(["inventory"], "GET", f"{V1}/scheduling/shifts")
 
     @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("GET", "/users/me/event-needs"),
+            ("GET", "/meetings/waiver-requests/series-eligibility"),
+            ("POST", "/meetings/waiver-requests"),
+            ("POST", "/meetings/waiver-requests/series"),
+            ("POST", "/training/waivers/requests"),
+        ],
+    )
+    def test_replying_to_an_event_can_ask_to_be_excused(self, method, path):
+        assert station_allows(["events"], method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("PUT", "/users/me/event-needs"),
+            ("PUT", "/meetings/waiver-requests/policy"),
+            ("GET", "/meetings/waiver-requests"),
+            ("GET", "/meetings/waiver-requests/report"),
+            ("POST", "/meetings/waiver-requests/some-id/approve"),
+        ],
+    )
+    def test_deciding_those_requests_stays_closed(self, method, path):
+        assert not station_allows(["events"], method, V1 + path)
+
+    @pytest.mark.parametrize(
         "path",
         [
             "/users/me",
@@ -378,18 +404,32 @@ class TestSettingUp:
         )
         assert made.status_code == 400
 
-    async def test_the_number_of_waiting_setup_codes_is_capped(
+    async def test_many_waiting_codes_do_not_keep_a_new_screen_out(
         self, client, db_session
     ):
-        soon = datetime.now(timezone.utc) + timedelta(minutes=5)
+        """Anybody can ask for a code, so the oldest make way for the newest."""
+        now = datetime.now(timezone.utc)
         db_session.add_all(
             StationCode(
-                kind="setup", code_hash=f"{n:064d}", status="shown", expires_at=soon
+                kind="setup",
+                code_hash=f"{n:064d}",
+                status="shown",
+                created_at=now - timedelta(minutes=5, seconds=-n % 60),
+                expires_at=now + timedelta(minutes=5),
             )
             for n in range(MAX_PENDING_SETUPS)
         )
         await db_session.flush()
-        assert (await client().post("/station-device/setup")).status_code == 429
+        screen = client()
+        assert (await screen.post("/station-device/setup")).status_code == 200
+        check = await screen.post("/station-device/setup/check")
+        assert check.json()["state"] == "waiting"
+        kept = await db_session.scalar(
+            select(func.count())
+            .select_from(StationCode)
+            .where(StationCode.kind == "setup")
+        )
+        assert kept == MAX_PENDING_SETUPS
 
     async def test_managing_stations_needs_the_permission(
         self, client, db_session, department, manager
@@ -688,6 +728,22 @@ class TestAtTheStation:
         await new.post("/station-device/setup/check")
         assert await _state(new) == "waiting"
 
+    async def test_a_screen_replaced_before_it_started_cannot_take_over(
+        self, client, db_session, manager
+    ):
+        _, made, office = await _registered(client, db_session, manager)
+        late, latest = client(), client()
+        for screen in (late, latest):
+            code = (await screen.post("/station-device/setup")).json()["code"]
+            moved = await office.post(
+                f"/stations/{made['id']}/connect", json={"setup_code": code}
+            )
+            assert moved.status_code == 200
+        await latest.post("/station-device/setup/check")
+        check = await late.post("/station-device/setup/check")
+        assert check.json()["state"] == "expired"
+        assert await _state(latest) == "waiting"
+
     async def test_removing_the_station_ends_the_session(
         self, client, db_session, manager, member
     ):
@@ -695,6 +751,61 @@ class TestAtTheStation:
         await _opened(client, db_session, screen, member)
         assert (await office.delete(f"/stations/{made['id']}")).status_code == 204
         assert (await screen.get("/auth/me")).status_code == 401
+
+    @pytest.mark.parametrize("ended_by", ["phone", "turn-off", "remove", "replace"])
+    async def test_ending_it_elsewhere_leaves_the_phone_signed_in(
+        self, client, db_session, manager, member, ended_by
+    ):
+        """The screen still holds its cookies then, and tries to renew them."""
+        screen, made, office = await _registered(client, db_session, manager)
+        phone, _ = await _opened(client, db_session, screen, member)
+        if ended_by == "phone":
+            mine = (await phone.get("/station-sign-in/sessions")).json()
+            done = await phone.delete(f"/station-sign-in/sessions/{mine[0]['id']}")
+        elif ended_by == "turn-off":
+            done = await office.post(f"/stations/{made['id']}/turn-off")
+        elif ended_by == "remove":
+            done = await office.delete(f"/stations/{made['id']}")
+        else:
+            setup = (await client().post("/station-device/setup")).json()["code"]
+            done = await office.post(
+                f"/stations/{made['id']}/connect", json={"setup_code": setup}
+            )
+        assert done.is_success, done.text
+
+        assert (await screen.post("/auth/refresh")).status_code == 401
+        assert (await phone.get("/auth/me")).status_code == 200
+
+    async def test_a_replayed_station_token_ends_the_station_session_only(
+        self, client, db_session, manager, member
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        phone, _ = await _opened(client, db_session, screen, member)
+        stolen = client()
+        stolen.cookies.set("refresh_token", screen.cookies["refresh_token"])
+        assert (await screen.post("/auth/refresh")).status_code == 200
+
+        assert (await stolen.post("/auth/refresh")).status_code == 401
+        assert (await screen.get("/auth/me")).status_code == 401
+        assert (await phone.get("/auth/me")).status_code == 200
+
+    async def test_replacing_the_screen_drops_a_waiting_approval(
+        self, client, db_session, manager, member
+    ):
+        screen, made, office = await _registered(client, db_session, manager)
+        phone, _ = await _claimed(client, db_session, screen, member)
+        ok = await phone.post("/station-sign-in/approve", json={"password": PASSWORD})
+        assert ok.status_code == 200
+        new_screen = client()
+        setup = (await new_screen.post("/station-device/setup")).json()["code"]
+        moved = await office.post(
+            f"/stations/{made['id']}/connect", json={"setup_code": setup}
+        )
+        assert moved.is_success, moved.text
+        await new_screen.post("/station-device/setup/check")
+
+        assert await _state(new_screen) == "waiting"
+        assert not (await new_screen.post("/station-device/open")).is_success
 
     async def test_the_member_can_end_it_from_their_phone(
         self, client, db_session, manager, member, department
