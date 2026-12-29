@@ -117,6 +117,25 @@ function signedInWithTwoSteps(path: string, body: Buffer): Buffer {
   return Buffer.from(JSON.stringify({ ...me, mfa_grace_ends_at: null }));
 }
 
+/** The recorded drawing of the same page whose form differs least from the one in `key`. */
+function nearestDrawing(recording: Recording, key: string): Recording["answers"][string] | undefined {
+  const parse = (text: string) => {
+    const at = text.indexOf("{");
+    const { page, settings } = JSON.parse(text.slice(at)) as { page: string; settings: Record<string, unknown> };
+    return { asked: text.slice(0, at), page, settings };
+  };
+  const wanted = parse(key);
+  let best: { differing: number; list: Recording["answers"][string] } | undefined;
+  for (const [candidate, list] of Object.entries(recording.answers)) {
+    if (!candidate.startsWith(wanted.asked)) continue;
+    const drawn = parse(candidate);
+    if (drawn.page !== wanted.page) continue;
+    const differing = Object.entries(wanted.settings).filter(([name, value]) => drawn.settings[name] !== value).length;
+    if (!best || differing < best.differing) best = { differing, list };
+  }
+  return best?.list;
+}
+
 /** Answer the page's API calls for guide `id`. Call before the first navigation. */
 export async function department(
   page: Page,
@@ -225,7 +244,13 @@ export async function department(
       return;
     }
     const method = request.method();
-    const key = `${website ? "website" : who} ${method} ${url.pathname}${url.search}`;
+    // The website editor posts its unsaved form to have a page drawn, which
+    // changes nothing: it is asked for by what the form held, and is no write.
+    const draws = url.pathname.endsWith("/public-site/draft-page");
+    const isWrite = WRITES.has(method) && !draws;
+    const key = `${website ? "website" : who} ${method} ${url.pathname}${url.search}${
+      draws ? ` ${request.postData() ?? ""}` : ""
+    }`;
     const after = writes;
     if (RECORDING) {
       const asked = url.pathname.startsWith("/api/")
@@ -254,11 +279,13 @@ export async function department(
           body: () => Promise.resolve(body),
         });
       }
-      if (WRITES.has(method)) writes += 1;
+      if (isWrite) writes += 1;
       await route.fulfill({ response: answer, body });
       return;
     }
-    const list = recording.answers[key];
+    // A picture asked for a moment sooner or later than when it was recorded
+    // can hold a form nobody recorded; the one nearest it stands in.
+    const list = recording.answers[key] ?? (draws ? nearestDrawing(recording, key) : undefined);
     if (!list) {
       missing.add(key);
       await route.fulfill({
@@ -273,7 +300,7 @@ export async function department(
     const answer = [...list].reverse().find((a) => a.after <= after) ?? list[0];
     if (!answer) throw new Error(`empty recording for ${key}`);
     const text = recording.bodies[answer.body] ?? "";
-    if (WRITES.has(method)) writes += 1;
+    if (isWrite) writes += 1;
     await route.fulfill({
       status: answer.status,
       headers: { "content-type": answer.type, ...answer.headers },

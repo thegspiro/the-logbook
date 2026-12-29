@@ -539,20 +539,20 @@ silently.
 
 **Backend**
 
-| File                                     | Holds                                                           |
-| ---------------------------------------- | --------------------------------------------------------------- |
-| `app/utils/label_renderer.py`            | PDF rendering **and** the shared symbology geometry             |
-| `app/utils/zpl_renderer.py`              | ZPL II generation, `^FH` hex escaping                           |
-| `app/utils/escpos_renderer.py`           | ESC/POS binary generation, labels and documents                 |
-| `app/utils/printer_transport.py`         | The network boundary — allowlist, address checks, timeouts      |
-| `app/utils/printer_status.py`            | `~HQES` and `DLE EOT` parsers, the flag tables                  |
-| `app/utils/print_document.py`            | `PrintDocument` / `DocumentSection` / `DocumentRow`             |
-| `app/services/label_printer_service.py`  | Printer CRUD, print orchestration, status                       |
-| `app/services/label_service.py`          | Module registry, spec builders, per-position presets            |
-| `app/services/print_document_service.py` | Station document builders and their per-record permission rules |
-| `app/utils/id_card_renderer.py`          | CR80 ID card PDF (one page per card side)                       |
-| `app/services/member_id_card_service.py` | Org-scoped member lookup and the saved ID card layout           |
-| `app/services/member_badge_service.py`   | Badge code issue, reissue and scan resolution                   |
+| File                                     | Holds                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| `app/utils/label_renderer.py`            | PDF rendering (laid out as the preview) **and** symbology geometry |
+| `app/utils/zpl_renderer.py`              | ZPL II generation, `^FH` hex escaping                              |
+| `app/utils/escpos_renderer.py`           | ESC/POS binary generation, labels and documents                    |
+| `app/utils/printer_transport.py`         | The network boundary — allowlist, address checks, timeouts         |
+| `app/utils/printer_status.py`            | `~HQES` and `DLE EOT` parsers, the flag tables                     |
+| `app/utils/print_document.py`            | `PrintDocument` / `DocumentSection` / `DocumentRow`                |
+| `app/services/label_printer_service.py`  | Printer CRUD, print orchestration, status                          |
+| `app/services/label_service.py`          | Module registry, spec builders, per-position presets               |
+| `app/services/print_document_service.py` | Station document builders and their per-record permission rules    |
+| `app/utils/id_card_renderer.py`          | CR80 ID card PDF (one page per card side)                          |
+| `app/services/member_id_card_service.py` | Org-scoped member lookup and the saved ID card layout              |
+| `app/services/member_badge_service.py`   | Badge code issue, reissue and scan resolution                      |
 
 **Frontend**
 

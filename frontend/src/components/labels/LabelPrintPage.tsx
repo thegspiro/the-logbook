@@ -36,7 +36,7 @@ import { BARCODE_SVG_PRINT_CSS } from './barcodePrintCss';
 import { drawCode128ForPrinter, horizontalPaddingInches } from './barcodeGeometry';
 import { PrinterDpiSelect } from './PrinterDpiSelect';
 import { usePrinterDpi } from './printerDpi';
-import { LABEL_FONT_FAMILY, labelNameStyle } from './labelText';
+import { LABEL_FONT_FAMILY, labelDetailStyle, labelNameStyle } from './labelText';
 import { PrintSetupChecklist } from './PrintSetupChecklist';
 import { isPrintChecklistSkipped } from './printChecklist';
 import { SheetStartPicker } from './SheetStartPicker';
@@ -54,6 +54,7 @@ import {
   LabelPreset,
   buildCustomPreset,
   isKnownPreset,
+  qrSizeInches,
   sanitizeForCode128,
 } from './labelPresets';
 
@@ -62,6 +63,7 @@ export interface LabelListItem {
   name: string;
   barcodeValue: string;
   subtitle?: string;
+  extra?: string;
 }
 
 interface LabelPrintPageProps {
@@ -137,14 +139,21 @@ const BarcodeLabel: React.FC<{ item: LabelListItem; preset: LabelPreset; symbolo
       }}
     >
       <div style={labelNameStyle(preset.nameFontSize)}>{item.name}</div>
-      {item.subtitle ? (
-        <div style={{ fontSize: preset.subtitleFontSize, textAlign: 'center', color: '#000' }}>{item.subtitle}</div>
-      ) : null}
       {value ? (
         isQr ? (
           <>
-            <QRCodeSVG value={value} size={Math.round(preset.barcodeHeight * 1.6)} level="M" marginSize={2} />
-            <div style={{ fontSize: preset.subtitleFontSize, fontFamily: 'monospace', color: '#000' }}>{value}</div>
+            <QRCodeSVG
+              value={value}
+              level="M"
+              marginSize={2}
+              style={{
+                width: `${qrSizeInches(preset)}in`,
+                height: `${qrSizeInches(preset)}in`,
+                flexShrink: 0,
+                display: 'block',
+              }}
+            />
+            <div style={{ fontSize: preset.subtitleFontSize, color: '#000', lineHeight: 1.1 }}>{value}</div>
           </>
         ) : (
           <svg ref={svgRef} style={{ maxWidth: '100%', height: 'auto', display: 'block' }} />
@@ -152,6 +161,8 @@ const BarcodeLabel: React.FC<{ item: LabelListItem; preset: LabelPreset; symbolo
       ) : (
         <div style={{ fontSize: preset.subtitleFontSize, color: '#999' }}>No barcode value</div>
       )}
+      {item.subtitle ? <div style={labelDetailStyle(preset.subtitleFontSize)}>{item.subtitle}</div> : null}
+      {item.extra ? <div style={labelDetailStyle(`calc(${preset.subtitleFontSize} - 1pt)`)}>{item.extra}</div> : null}
     </div>
   );
 };
@@ -231,6 +242,7 @@ export const LabelPrintPage: React.FC<LabelPrintPageProps> = ({ module, title, b
           name: p.name,
           barcodeValue: p.barcode_value,
           ...(p.subtitle ? { subtitle: p.subtitle } : {}),
+          ...(p.extra ? { extra: p.extra } : {}),
         }))
       );
     } catch (err: unknown) {
@@ -431,6 +443,8 @@ export const LabelPrintPage: React.FC<LabelPrintPageProps> = ({ module, title, b
         auto_rotate: effectiveAutoRotate,
         symbology,
         ...(isThermal ? {} : { start_position: startPosition }),
+        // A test label is one label whatever the copy count says.
+        copies: onlyFirst ? 1 : copies,
       });
       if (autoPopulated > 0) {
         toast.success(`Created a barcode for ${autoPopulated} record${autoPopulated !== 1 ? 's' : ''} that had none`);

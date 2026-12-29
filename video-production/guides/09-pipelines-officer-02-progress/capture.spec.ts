@@ -384,6 +384,8 @@ test('capture 09-pipelines-officer-02-progress', async ({ page }) => {
     });
     await shot('outro', async () => {
       await closeModal();
+      // An error message stays until it is closed, and would sit over the end.
+      await tap(page, page.getByRole('button', { name: 'Close this notice' }));
       await page.waitForTimeout(400);
     });
   });

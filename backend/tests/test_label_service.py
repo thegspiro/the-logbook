@@ -412,6 +412,23 @@ class TestGenerate:
 
         assert rendered.call_args.kwargs["start_position"] == 12
 
+    async def test_copies_repeat_the_whole_set_in_order(self, monkeypatch):
+        async def fake_builder(db, org_id, ids, extra_lines):
+            return [LabelSpec(name=n, barcode_value=n) for n in ("A", "B")], 0
+
+        monkeypatch.setitem(ls.MODULE_LABELS, "fake", ("apparatus.view", fake_builder))
+        rendered = MagicMock(return_value="pdf")
+        monkeypatch.setattr(ls, "render_labels", rendered)
+        service = LabelService(MagicMock())
+
+        _, _, count = await service.generate(uuid4(), "fake", ["1", "2"], copies=2)
+
+        assert [s.name for s in rendered.call_args.args[0]] == ["A", "B", "A", "B"]
+        assert count == 4
+        monkeypatch.setattr(ls, "MAX_PDF_LABELS", 3)
+        with pytest.raises(ValueError, match="holds up to 3 labels"):
+            await service.generate(uuid4(), "fake", ["1", "2"], copies=2)
+
     async def test_empty_result_raises(self, monkeypatch):
         async def empty_builder(db, org_id, ids, extra_lines):
             return [], 0
@@ -528,13 +545,13 @@ class TestSheetStartPosition:
     def test_first_label_lands_on_the_chosen_position(self):
         def first_name_origin(start_position: int) -> tuple:
             drawn = []
-            original = Canvas.drawString
+            original = Canvas.drawCentredString
 
             def record(canvas_obj, x, y, text, *args, **kwargs):
                 drawn.append((text, x, y))
                 return original(canvas_obj, x, y, text, *args, **kwargs)
 
-            with patch.object(Canvas, "drawString", record):
+            with patch.object(Canvas, "drawCentredString", record):
                 render_labels(self.specs[:1], "letter", start_position=start_position)
             return next((x, y) for text, x, y in drawn if text == "Item 0")
 

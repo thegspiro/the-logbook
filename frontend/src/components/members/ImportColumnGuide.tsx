@@ -3,6 +3,7 @@ import { Collapsible } from '../ux';
 import { importableRankNames, importableRoles, importableStatuses } from '../../utils/memberImportTemplate';
 import type { ImportChoices } from '../../utils/memberImportTemplate';
 import { countOf } from '../../utils/countOf';
+import { MemberClass } from '../../constants/enums';
 
 interface ImportColumnGuideProps {
   /** null until the department's lists have been fetched. */
@@ -46,21 +47,16 @@ const ImportColumnGuide: React.FC<ImportColumnGuideProps> = ({ choices }) => {
         '7 to 15 digits, with spaces, dashes, dots or parentheses. An extension is written as in 555-222-0106 ext 4.',
     },
     {
-      columns: 'membershipType',
-      accepts:
-        'A shortcut that sets memberClass and memberStatus together. Blank imports as regular. For anything else, use the next two columns.',
-      values: ['probationary', 'regular', 'life', 'administrative'],
-    },
-    {
       columns: 'memberClass',
-      accepts: 'Overrides membershipType when filled in.',
-      values: ['operational', 'administrative', 'social'],
+      accepts:
+        'What kind of member they are. Operational members ride and can hold a rank, administrative members hold office without responding, and social members support the department. Blank imports as operational.',
+      values: Object.values(MemberClass),
     },
     {
       columns: 'memberStatus',
       ...listed(
         choices?.tiers && importableStatuses(choices.tiers),
-        'A membership status or one of your membership tiers. Overrides membershipType when filled in.',
+        'Where they stand in their membership: a status or one of your membership tiers. Fill it in along with memberClass. Blank imports as regular.',
         ''
       ),
     },

@@ -90,6 +90,8 @@ test('capture 16-training-01-events', async ({ page }) => {
       await page.waitForTimeout(600);
     });
     await shot('edit', async () => {
+      // An error notice stays until it is closed, and would cover the rest of the guide.
+      await tap(page, page.getByRole('button', { name: 'Close this notice' }));
       await card.getByText(/Attendance is finalized/).waitFor();
       const edit = card.getByRole('link', { name: 'Edit training details' });
       await centre(page, edit);

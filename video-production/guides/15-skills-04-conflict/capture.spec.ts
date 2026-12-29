@@ -161,6 +161,9 @@ test('capture 15-skills-04-conflict', async ({ page }) => {
     await shot('reload', async () => {
       await tap(page, main.getByRole('button', { name: 'Reload current results' }));
       await expect(banner).toHaveCount(0);
+      // The refusal stays until it is closed, and would contradict what follows.
+      const refusal = page.getByRole('button', { name: 'Close this notice' });
+      if (await refusal.isVisible()) await tap(page, refusal);
       await expect(mechanism).toHaveAttribute('aria-pressed', 'false');
       await expect(main.getByRole('textbox', { name: BSI_NOTE })).toHaveValue(FIXED);
       await settle(page);

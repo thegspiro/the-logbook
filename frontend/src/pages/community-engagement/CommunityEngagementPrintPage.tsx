@@ -301,6 +301,7 @@ const CrrPrintSection: React.FC<{ crr: CrrImpact }> = ({ crr }) => (
             </table>
           </TableScroll>
         )}
+        {crr.by_zip.length > 0 && <p style={NOTE}>Places from GeoNames ZIP code data (www.geonames.org).</p>}
       </>
     )}
   </>
