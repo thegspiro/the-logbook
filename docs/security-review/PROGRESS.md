@@ -1470,6 +1470,50 @@ from every tend back to the ~06:43 tend on the 27th — still the same
 fully-reviewed, zero-finding PR, and the backlog keeps draining rather
 than holding steady or growing. Re-checking next firing.
 
+**Watchdog tend (2026-12-29, ~14:48 UTC):** head is still `8deb4801`
+(the ~12:45 tend's own commit) — unchanged, ~2 hours old at check-in.
+`commits/8deb4801.../check-runs` shows 10 `success` (`Build and publish
+image`, `Claude review`, `Migration Chain`, `Backend Unit Tests`, `Docs
+Link Check`, `Gitleaks`, `Trivy dependency scan`, `Build docs site`,
+`Changed Areas`, `Generate SBOM`), 3 correctly `skipped` (the frontend
+E2E legs and `Frontend Lint, Typecheck & Build`, since this PR touches
+no `frontend/**` path), 2 `in_progress` (`Backend Lint`, `AWS CDK App`)
+and 9 still `queued` (`Backend Integration Tests (MySQL 8.0 1/3, 2/3,
+3/3)`, `Docker Image Build & Container Tests`, `Backend Type Check`,
+`Backend Security Scan`, `Backend API Contract Tests (MySQL 8.0)`,
+`Frontend Tests (1/2, 2/2)`) — zero failures among the 13 completed, so
+still draining, not stalled. GitHub's own `CI` workflow run for this head
+(id `52523642644`, created `12:46:29Z`) still reports overall `queued`
+exactly 2 hours later. `gh api repos/thegspiro/the-logbook/pulls/5837`
+reports `mergeable: true`, `mergeable_state: blocked` — still
+CI-not-finished, not a conflict; `git diff --stat` between this head and
+a freshly fetched `origin/main` on this PR's three files returns nothing,
+confirming no base-branch commit touches them. `ccr/review_threads`
+returns `[]`; `issues/5837/comments` still returns 4 — the same comments
+as every tend since the ~02:49 one, nothing new. Repo-wide `actions/
+runs?status=queued` returns 28 (up from 17 at the ~12:45 tend),
+`status=in_progress` returns 6 — within the same oscillating range this
+PR's history has shown throughout, not a new spike. `ListAgents` again
+reported no reachable agents — the dedicated loop session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this machine at
+check-in time; this tend ran from a fresh session fired by the "Security
+Session Running" 30-minute routine. `gh api .../pulls?state=open&per_
+page=100` found exactly one open PR with a `claude/security-review-`
+head — this one, same as every tend since the fork PRs (#5551, #5719)
+closed; both re-confirmed `state: closed`, `merged: false` earlier this
+check-in. Nothing in this PR's diff to fix, no merge conflict, no review
+thread to resolve, and no push here can shorten a GitHub Actions capacity
+queue. Not arming auto-merge — CI has not finished and `mergeable_state`
+is not `clean` (per the ~21:50 protocol note on the 28th, a push is fine
+here since nothing favorable is being preserved by withholding it). No
+new feature started, per Step 0. Not re-notifying the owner: unchanged in
+substance from every tend back to the ~06:43 tend on the 27th — still the
+same fully-reviewed, zero-finding PR, now ~67 hours old, waiting on CI to
+finish and then a maintainer's direct merge; that root cause (GitHub
+Actions capacity, and auto-merge being denied by this environment's own
+permission classifier) was already reported to the owner and has not
+changed. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
