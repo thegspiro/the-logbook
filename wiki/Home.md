@@ -169,7 +169,7 @@ members will use, follow the [production setup](Deployment-Production).
 | Component          | Technology                                                         |
 | ------------------ | ------------------------------------------------------------------ |
 | **Backend**        | Python 3.13, FastAPI, SQLAlchemy                                   |
-| **Frontend**       | React 19, TypeScript 5.9, Vite 8.4                                 |
+| **Frontend**       | React 19, TypeScript 7.0, Vite 8.4                                 |
 | **Database**       | MySQL 8.0+ (MariaDB 10.11+ for ARM)                                |
 | **Cache**          | Redis 7+                                                           |
 | **Authentication** | Passwords, passkeys, OIDC (Google, Microsoft, Authentik), TOTP MFA |
