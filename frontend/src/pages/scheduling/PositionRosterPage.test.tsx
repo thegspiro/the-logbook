@@ -26,6 +26,8 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import PositionRosterPage from './PositionRosterPage';
+import { useAuthStore } from '../../stores/authStore';
+import type { CurrentUser } from '../../types/auth';
 
 const renderPage = () =>
   render(
@@ -85,7 +87,19 @@ const roster = {
 describe('PositionRosterPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useAuthStore.setState({ user: null });
     mockGetPositionRoster.mockResolvedValue(roster);
+  });
+
+  it('leaves driver exceptions for a phone or computer at a shared station', async () => {
+    const { unmount } = renderPage();
+    expect(await screen.findByRole('tab', { name: 'Driver exceptions' })).toBeInTheDocument();
+    unmount();
+
+    useAuthStore.setState({ user: { station: { name: 'Bay desk', areas: ['scheduling'] } } as unknown as CurrentUser });
+    renderPage();
+    expect((await screen.findAllByText('Alice Adams')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   });
 
   it('defaults to the driver roster', async () => {

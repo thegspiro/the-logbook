@@ -142,6 +142,20 @@ class TestAreas:
         for method in ("POST", "PUT", "PATCH", "DELETE"):
             assert not station_allows(areas, method, V1 + path)
 
+    @pytest.mark.parametrize("area", ["scheduling", "apparatus"])
+    def test_a_driver_exception_is_asked_for_here_but_decided_elsewhere(self, area):
+        base = f"{V1}/apparatus/driver-exceptions"
+        assert station_allows([area], "POST", base)
+        assert station_allows([area], "GET", f"{base}/approvers")
+        for method, path in (
+            ("GET", base),
+            ("GET", f"{base}/"),
+            ("GET", f"{base}/e-1"),
+            ("POST", f"{base}/e-1/review"),
+            ("POST", f"{base}/e-1/revoke"),
+        ):
+            assert not station_allows(list(STATION_AREAS), method, path)
+
     def test_a_repair_needs_a_station_with_apparatus(self):
         """It is filed on the rig's own record, whatever check it came from."""
         path = f"{V1}/equipment-checks/checks/c-1/repair"

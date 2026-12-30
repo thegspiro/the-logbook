@@ -96,7 +96,9 @@ do. A module switched off for the department does not open at a station either.
 Department settings, such as scheduling rules and compliance thresholds, can only
 be changed from your own phone or computer, so a station leaves those pages out.
 Checklists work the same way: you can do a check, count items and print a check
-sheet at an Inventory station, but not create, edit or delete a checklist.
+sheet at an Inventory station, but not create, edit or delete a checklist. You can
+ask for a driver exception at a station, but a chief sees and decides the requests
+from their own phone or computer.
 Member lists at a station show names, numbers and ranks, without phone numbers,
 email addresses, hire dates or former members. An event's guest list leaves out
 guests' contact details and notes. A community risk reduction activity leaves out

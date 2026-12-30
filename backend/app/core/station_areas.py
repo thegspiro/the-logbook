@@ -146,6 +146,16 @@ _NEVER = re.compile(
 # (``_OWN_WAIVER_REQUESTS``) are the exception.
 _MAY_BE_MEDICAL = re.compile(r"/training/(waivers|requirements/[^/]+/overrides)(/.*)?")
 
+# An exception lets a member drive without the certification their rig requires,
+# and the list gives everyone's reasons and restrictions. Asking for one grants
+# nothing, so an officer refused a driver can still do that; the list and every
+# decision wait for the chief's own phone or computer.
+_DRIVER_EXCEPTIONS = re.compile(r"/apparatus/driver-exceptions(/.*)?")
+_ASK_FOR_A_DRIVER_EXCEPTION = (
+    _call("GET", r"/apparatus/driver-exceptions/approvers"),
+    _call("POST", r"/apparatus/driver-exceptions"),
+)
+
 STATION_AREAS: dict[str, StationArea] = {
     area.key: area
     for area in (
@@ -237,7 +247,7 @@ STATION_AREAS: dict[str, StationArea] = {
                 _everything_under("/training/shift-reports"),
                 _everything_under("/training/shift-evaluations"),
                 _everything_under("/training/skill-evaluations/pending-signoffs"),
-                _everything_under("/apparatus/driver-exceptions"),
+                *_ASK_FOR_A_DRIVER_EXCEPTION,
                 *_MEMBERS,
                 *_PRINTING,
                 *_SETTINGS,
@@ -335,6 +345,10 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
         return False
     if _MAY_BE_MEDICAL.fullmatch(rest) and not _matches(
         _OWN_WAIVER_REQUESTS, method, rest
+    ):
+        return False
+    if _DRIVER_EXCEPTIONS.fullmatch(rest) and not _matches(
+        _ASK_FOR_A_DRIVER_EXCEPTION, method, rest
     ):
         return False
     if method not in _READ and _DEPARTMENT_SETTINGS.fullmatch(rest):
