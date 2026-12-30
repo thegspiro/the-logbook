@@ -22,13 +22,16 @@ export function isStationDevice(): boolean {
 
 /**
  * SEC: becoming a station ends the session of whoever was using this browser,
- * but a tab they left open would keep showing the records already in it. The
- * page is emptied as well as reloaded, because a form with unsaved changes can
- * have the browser ask before leaving and be told to stay. A storage event
- * reaches every tab but the one that made the change.
+ * and signing out at one ends the member's, but another tab they left open
+ * would keep showing the records already in it. The page is emptied as well as
+ * reloaded, because a form with unsaved changes can have the browser ask before
+ * leaving and be told to stay. A storage event reaches every tab but the one
+ * that made the change.
  */
 window.addEventListener('storage', ({ key, newValue }) => {
-  if (key === STATION_DEVICE_KEY && newValue) {
+  const becameStation = key === STATION_DEVICE_KEY && newValue;
+  const signedOutHere = key === 'has_session' && newValue === null && isStationDevice();
+  if (becameStation || signedOutHere) {
     document.body.replaceChildren();
     loadPage(STATION_PATH);
   }

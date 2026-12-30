@@ -33,9 +33,17 @@ describe('stationDevice', () => {
     expect(mockLoadPage).toHaveBeenCalledWith('/station');
   });
 
+  it('clears a tab left open when the member signs out in another at a station', () => {
+    setStationDevice(true);
+    inAnotherTab('has_session', null);
+    expect(document.body.textContent).toBe('');
+    expect(mockLoadPage).toHaveBeenCalledWith('/station');
+  });
+
   it('leaves the tab alone for any other change', () => {
     inAnotherTab('station_device', null);
     inAnotherTab('has_session', '1');
+    inAnotherTab('has_session', null);
     inAnotherTab(null, null);
     expect(document.body.textContent).toContain('Screening results');
     expect(mockLoadPage).not.toHaveBeenCalled();
