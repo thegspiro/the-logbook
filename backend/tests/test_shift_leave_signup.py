@@ -1,8 +1,11 @@
-"""A member on leave may sign themselves up for a shift (owner decision 2026-12-01).
+"""A member on leave takes no shift inside their leave dates.
 
-- The member's own signup is allowed while on a leave of absence, and the
-  crew roster marks them "On leave". An officer assigning them, and a standing
-  claim seating them automatically, are still refused.
+Owner decision 2026-12-27, replacing the one of 2026-12-01 that let a member on
+leave sign themselves up. A shift before or after the leave stays open to them
+(``test_not_cleared_shift_paths.py``).
+
+- Their own signup, an officer assigning them, and a standing claim seating
+  them automatically are all refused.
 - Approved time off still refuses every path.
 - The open-shift list that drives the Dashboard's prompts does not offer days
   the member is on leave.
@@ -13,12 +16,16 @@
 import json
 import uuid
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.endpoints import scheduling
 from app.models.user import MemberLeaveOfAbsence, User
+from app.schemas.scheduling import ShiftAssignmentCreate
 from app.services.scheduling_service import SchedulingService, SignupActor
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
@@ -129,9 +136,7 @@ async def _seat(svc, org_id, shift, user_id, by, **kw):
 
 
 class TestSignup:
-    async def test_the_member_may_sign_themselves_up_and_is_marked(
-        self, db_session, dept
-    ):
+    async def test_the_member_cannot_sign_themselves_up(self, db_session, dept):
         org_id, users = dept
         svc = SchedulingService(db_session)
         shift = await _shift(svc, db_session, org_id, users["chief"])
@@ -144,14 +149,14 @@ class TestSignup:
             users["alice"],
             users["alice"],
             self_signup=True,
-            allow_on_leave=True,
         )
 
-        assert error is None
-        (entry,) = await svc.enrich_assignments([assignment])
-        assert entry["on_leave"] is True
+        assert assignment is None
+        assert error == REFUSAL
 
-    async def test_an_officer_still_cannot_assign_them(self, db_session, dept):
+    async def test_an_officer_cannot_assign_them_and_is_told_the_dates(
+        self, db_session, dept
+    ):
         org_id, users = dept
         svc = SchedulingService(db_session)
         shift = await _shift(svc, db_session, org_id, users["chief"])
@@ -164,9 +169,87 @@ class TestSignup:
             users["alice"],
             users["chief"],
             actor=SignupActor.MANAGER,
+            name_leave_dates=True,
         )
 
-        assert error == REFUSAL
+        first, last = (
+            (shift.shift_date + timedelta(days=d)).strftime("%b %d, %Y")
+            for d in (-1, 1)
+        )
+        assert error == (
+            f"Member is on a leave of absence from {first} to {last}, so they "
+            "cannot be assigned to this shift. They can be assigned before or "
+            "after it."
+        )
+
+    @pytest.mark.parametrize(
+        ("permissions", "officer_of_the_shift", "outreach", "told"),
+        [
+            (("scheduling.assign",), False, False, True),
+            (("scheduling.manage", "scheduling.assign"), False, False, True),
+            ((), True, False, False),
+            (("scheduling.assign_outreach",), False, True, False),
+        ],
+    )
+    async def test_only_those_who_staff_every_shift_are_told_the_dates(
+        self, db_session, dept, permissions, officer_of_the_shift, outreach, told
+    ):
+        """Owner decision 2026-12-27: the officer of one shift, or someone who
+        fills outreach sheets, could learn a coworker's whole absence by trying
+        to seat them, and has no other way to read it."""
+        org_id, users = dept
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, db_session, org_id, users["chief"])
+        await _leave(db_session, org_id, users["alice"], shift.shift_date)
+        shift.is_outreach = outreach
+        if officer_of_the_shift:
+            shift.shift_officer_id = users["bob"]
+        await db_session.commit()
+        caller = SimpleNamespace(
+            id=users["bob"],
+            organization_id=org_id,
+            username="bob",
+            positions=[SimpleNamespace(permissions=list(permissions))],
+            rank=None,
+        )
+
+        with pytest.raises(HTTPException) as refused:
+            await scheduling.create_assignment(
+                uuid.UUID(shift.id),
+                ShiftAssignmentCreate(user_id=users["alice"], position="firefighter"),
+                db_session,
+                caller,
+            )
+
+        assert ("leave of absence from" in refused.value.detail) is told
+        assert (REFUSAL in refused.value.detail) is not told
+
+    async def test_a_leave_with_no_end_offers_only_the_days_before_it(
+        self, db_session, dept
+    ):
+        org_id, users = dept
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, db_session, org_id, users["chief"])
+        db_session.add(
+            MemberLeaveOfAbsence(
+                organization_id=org_id,
+                user_id=users["alice"],
+                start_date=shift.shift_date,
+                end_date=None,
+            )
+        )
+        await db_session.flush()
+        _, error = await _seat(
+            svc,
+            org_id,
+            shift,
+            users["alice"],
+            users["chief"],
+            actor=SignupActor.MANAGER,
+            name_leave_dates=True,
+        )
+        assert "with no end date set" in error
+        assert error.endswith("They can be assigned before it.")
 
     async def test_a_standing_claim_still_cannot_seat_them(self, db_session, dept):
         org_id, users = dept

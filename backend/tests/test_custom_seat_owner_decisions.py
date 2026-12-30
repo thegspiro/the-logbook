@@ -486,10 +486,12 @@ class TestOfficerOverride:
             event.remove(engine, "before_cursor_execute", record)
 
         assert refusal == SchedulingService.NO_LONGER_RIDES
-        [read] = [
+        # Clearance to staff is asked first and reads the member too, without a
+        # lock; the read the box is judged on is the last one.
+        reads = [
             s for s in statements if "FROM users" in s and "users.no_longer_rides" in s
         ]
-        assert read.endswith("FOR UPDATE")
+        assert reads[-1].endswith("FOR UPDATE")
 
     @pytest.mark.usefixtures("_as_manager")
     async def test_a_granted_seat_is_never_overridable(

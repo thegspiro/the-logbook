@@ -73,6 +73,7 @@ class EmailKind(str, enum.Enum):
     TRAINING_RECORD_CHANGES = "training_record_changes"
     SECURITY_REPORT = "security_report"
     PERFORMANCE_EVALUATIONS = "performance_evaluations"
+    STAFFING_CLEARANCE = "staffing_clearance"
 
     # Optional, about the member's own activity
     EVENT_REMINDERS = "event_reminders"
@@ -190,6 +191,20 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
         audience=_M,
         includes=("Separation notice", "Property return reminders"),
         rationale=("A formal notice about department property the member still holds."),
+    ),
+    EmailKind.STAFFING_CLEARANCE: EmailPolicy(
+        label="Whether you can staff shifts",
+        required=True,
+        audience=_M,
+        includes=(
+            "You are not cleared to staff, and why",
+            "You are cleared to staff again",
+            "Shifts you were taken off because of a leave of absence",
+        ),
+        rationale=(
+            "A member is never taken off shifts, or marked not cleared, "
+            "without being told why."
+        ),
     ),
     EmailKind.STORE_RECEIPTS: EmailPolicy(
         label="Store receipts",

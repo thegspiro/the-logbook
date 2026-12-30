@@ -79,6 +79,10 @@ const RESULT_LABELS: Record<string, CountLabel> = {
 // What a write left out, said apart from what it wrote.
 const LEFT_OUT_LABELS: Record<string, CountLabel> = {
   member_missing: ['seat whose member is not in the department', 'seats whose member is not in the department'],
+  seats_left_open_not_cleared: [
+    'seat left open because its member was not cleared to staff or on leave',
+    'seats left open because their members were not cleared to staff or on leave',
+  ],
   shifts_deleted_since: ['shift deleted since the last write', 'shifts deleted since the last write'],
   events_deleted_since: ['calendar event deleted since the last write', 'calendar events deleted since the last write'],
   sheets_deleted_since: ['outreach sheet deleted since the last write', 'outreach sheets deleted since the last write'],

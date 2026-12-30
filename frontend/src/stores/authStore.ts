@@ -456,6 +456,48 @@ async function confirmServerSignOut(automatic = false): Promise<boolean> {
   }
 }
 
+/**
+ * What every sign-in does once the server has answered and set its cookies.
+ * SEC: tokens live only in those httpOnly cookies; this keeps a session flag.
+ */
+const beginSession = async (csrfBefore: string | null): Promise<void> => {
+  localStorage.setItem('has_session', '1');
+  signInPending = true;
+  // SEC: Start the new session with a clean cache in case a prior user's
+  // session ended without a clean logout (crash/tab-close on a shared tab).
+  clearCache();
+  clearInFlight();
+  invalidateRanksCache();
+  // Wait for auth cookies to be stored before navigating to the dashboard.
+  // Without this, the dashboard can fire API calls before the browser has
+  // finished processing the Set-Cookie headers from the login response,
+  // causing spurious 401s that trigger a refresh cascade and kick the user
+  // back to login.
+  await waitForLoginCookies(csrfBefore);
+  // Tell the 401 interceptor that a login just completed.
+  markLoginComplete();
+};
+
+/**
+ * Make this browser the member's, and say what the store then holds. Run
+ * before the dashboard mounts and starts writing: a sign-in is the account
+ * boundary, so the previous holder's offline work goes now. `unattendedSince`
+ * is the caller's to change: only a check in the background keeps it.
+ */
+const signedInAs = async (answered: CurrentUser) => {
+  // Ensure new taxonomy fields have safe defaults for backward compatibility
+  const user: CurrentUser = {
+    ...answered,
+    positions: answered.positions ?? answered.roles ?? [],
+    rank: answered.rank ?? null,
+    membership_type: answered.membership_type ?? 'member',
+    must_change_password: answered.must_change_password ?? false,
+  };
+  await claimDeviceForMember(user.id);
+  allowDraftSaves();
+  return { user, isAuthenticated: true, sessionCheckBlocked: null, unattendedSince: null };
+};
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   isAuthenticated: false,
@@ -504,44 +546,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return;
       }
 
-      // SEC: Tokens are stored in httpOnly cookies by the backend response.
-      // Only persist a lightweight session flag — never the actual tokens.
-      localStorage.setItem('has_session', '1');
-      signInPending = true;
-      // SEC: Start the new session with a clean cache in case a prior user's
-      // session ended without a clean logout (crash/tab-close on a shared tab).
-      clearCache();
-      clearInFlight();
-      invalidateRanksCache();
-
-      // Wait for auth cookies to be stored before navigating to the
-      // dashboard.  Without this, the dashboard can fire API calls
-      // before the browser has finished processing the Set-Cookie
-      // headers from the login response, causing spurious 401s that
-      // trigger a refresh cascade and kick the user back to login.
-      await waitForLoginCookies(csrfBefore);
-
-      // Tell the 401 interceptor that a login just completed.
-      // SEC: Tokens are no longer sent in the response body — auth is
-      // handled exclusively via httpOnly cookies set by the backend.
-      markLoginComplete();
+      await beginSession(csrfBefore);
 
       // Use user data from the login response if available. This avoids
       // a separate GET /auth/me call which can fail due to a race condition
       // where the browser hasn't processed the Set-Cookie header yet.
       if (loginResponse?.user) {
-        const normalizedUser: CurrentUser = {
-          ...loginResponse.user,
-          positions: loginResponse.user.positions ?? loginResponse.user.roles ?? [],
-          rank: loginResponse.user.rank ?? null,
-          membership_type: loginResponse.user.membership_type ?? 'member',
-          must_change_password: loginResponse.user.must_change_password ?? false,
-        };
-        // Before the dashboard mounts and starts writing: a sign-in is the
-        // account boundary, so the previous holder's offline work goes now.
-        await claimDeviceForMember(normalizedUser.id);
-        allowDraftSaves();
-        set({ user: normalizedUser, isAuthenticated: true, sessionCheckBlocked: null, unattendedSince: null });
+        set(await signedInAs(loginResponse.user));
       } else {
         await get().loadUser();
       }
@@ -605,24 +616,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         ...(recoveryCode ? { recovery_code: recoveryCode } : {}),
         ...(passkeyCredential ? { passkey_credential: passkeyCredential } : {}),
       });
-      localStorage.setItem('has_session', '1');
-      signInPending = true;
-      clearCache(); // SEC: fresh session starts with a clean cache
-      clearInFlight();
-      invalidateRanksCache();
-      await waitForLoginCookies(csrfBefore);
-      markLoginComplete();
+      await beginSession(csrfBefore);
       if (resp?.user) {
-        const normalizedUser: CurrentUser = {
-          ...resp.user,
-          positions: resp.user.positions ?? resp.user.roles ?? [],
-          rank: resp.user.rank ?? null,
-          membership_type: resp.user.membership_type ?? 'member',
-          must_change_password: resp.user.must_change_password ?? false,
-        };
-        await claimDeviceForMember(normalizedUser.id);
-        allowDraftSaves();
-        set({ user: normalizedUser, isAuthenticated: true, sessionCheckBlocked: null, unattendedSince: null });
+        set(await signedInAs(resp.user));
       } else {
         await get().loadUser();
       }
@@ -639,16 +635,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   openStation: async () => {
     const csrfBefore = getCsrfCookie();
     const { user, return_path } = await openStation();
-    localStorage.setItem('has_session', '1');
-    signInPending = true;
-    clearCache(); // SEC: fresh session starts with a clean cache
-    clearInFlight();
-    invalidateRanksCache();
-    await waitForLoginCookies(csrfBefore);
-    markLoginComplete();
-    await claimDeviceForMember(user.id);
-    allowDraftSaves();
-    set({ user, isAuthenticated: true, isLoading: false, sessionCheckBlocked: null, unattendedSince: null });
+    await beginSession(csrfBefore);
+    set({ ...(await signedInAs(user)), isLoading: false });
     return return_path;
   },
 
@@ -795,23 +783,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const user = await (background
         ? authService.getCurrentUser(BACKGROUND_REQUEST_CONFIG)
         : authService.getCurrentUser());
-      // Ensure new taxonomy fields have safe defaults for backward compatibility
-      const normalizedUser: CurrentUser = {
-        ...user,
-        positions: user.positions ?? user.roles ?? [],
-        rank: user.rank ?? null,
-        membership_type: user.membership_type ?? 'member',
-        must_change_password: user.must_change_password ?? false,
-      };
       // Reached by a page reload and by the sign-in paths that resolve the
       // member through /auth/me; signInPending tells the two apart.
-      await claimDeviceForMember(normalizedUser.id);
-      allowDraftSaves();
       set({
-        user: normalizedUser,
-        isAuthenticated: true,
+        ...(await signedInAs(user)),
         isLoading: false,
-        sessionCheckBlocked: null,
         // A member already on screen has an idle timer running.
         unattendedSince: background && !get().user ? get().unattendedSince : null,
       });

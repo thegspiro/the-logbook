@@ -50,6 +50,8 @@ from app.services.imported_signup_service import (
     closed_since_import,
 )
 from app.services.pre_shift_work_service import PreShiftWorkService
+from app.services.scheduling_service import SchedulingService
+from app.services.staffing_clearance_service import StaffingClearanceService
 from app.utils.edit_window import as_utc
 from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_scoping import assert_in_org
@@ -630,6 +632,27 @@ class SignupReviewService:
         await self.db.commit()
         return changed
 
+    async def _refuse_who_may_not_staff(self, shift: Shift, user_id: str) -> None:
+        """Refuse a cover who is not cleared to staff, or is on leave, on a
+        shift that is not over. These questions are about past shifts, but one
+        reopened and moved to a later date is a crew still to come. The caller
+        holds the shift's lock.
+        """
+        if shift.is_outreach or not shift.shift_date:
+            return
+        org_id = str(shift.organization_id)
+        # A past shift is a record of who was there, which a hold placed since
+        # does not change.
+        if await SchedulingService(self.db)._shift_is_over(shift, org_id, locked=True):
+            return
+        if await StaffingClearanceService(self.db).kept_off_crew(
+            org_id, [(user_id, shift.shift_date)]
+        ):
+            raise ValueError(
+                "That member cannot be put on this shift: it is not over yet, "
+                "and they are not cleared to staff or are on leave that day."
+            )
+
     async def mark_covered(
         self,
         organization_id: str,
@@ -680,6 +703,7 @@ class SignupReviewService:
                 row, cover_id, str(theirs.id) if theirs else None, str(shift.id)
             )
             if theirs is None:
+                await self._refuse_who_may_not_staff(shift, cover_id)
                 theirs = ShiftAssignment(
                     organization_id=row.organization_id,
                     shift_id=str(shift.id),

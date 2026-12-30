@@ -293,6 +293,19 @@ a:focus-visible {
   margin: 1.5rem 0;
 }
 
+/* A photo among the paragraphs is shown whole, whatever its shape. */
+.placed-photo {
+  margin: 1.5rem 0;
+}
+
+.placed-photo .photo {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 36rem;
+  border-radius: var(--radius);
+}
+
 .form-frame {
   display: block;
   width: 100%;

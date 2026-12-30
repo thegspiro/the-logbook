@@ -3146,10 +3146,16 @@ async def get_unavailable_members(
         require_permission("scheduling.assign", "scheduling.assign_outreach")
     ),
 ):
-    """Return user IDs that cannot be assigned to a shift (on leave, time-off, or already assigned).
+    """Return user IDs that cannot be assigned to a shift.
+
+    They are on leave, have approved time off, are not cleared to staff, or are
+    already on it. The answer does not say which.
 
     ``leave_requested_user_ids`` names members with an undecided leave request
     covering the shift date. They can still be assigned; the picker says so.
+
+    ``training_seat_only_user_ids`` names members who may take the shift's
+    training seats but none of its crew seats.
 
     **Permissions required:** scheduling.assign, or scheduling.assign_outreach
     when the shift is a community outreach signup sheet.
@@ -3170,7 +3176,14 @@ async def get_unavailable_members(
     requested = await service.get_leave_requested_user_ids(
         current_user.organization_id, shift_id
     )
-    return {"unavailable_user_ids": user_ids, "leave_requested_user_ids": requested}
+    training_only = await service.get_training_seat_only_user_ids(
+        current_user.organization_id, shift_id
+    )
+    return {
+        "unavailable_user_ids": user_ids,
+        "leave_requested_user_ids": requested,
+        "training_seat_only_user_ids": training_only,
+    }
 
 
 def _curated_refusal(exc: CodedValueError) -> CodedHTTPException:
@@ -3385,6 +3398,7 @@ async def create_assignment(
             override_reason=assignment.override_reason,
             clearance_override=clearance_override,
             clearance_withheld_from=_clearance_withheld_from(current_user),
+            name_leave_dates=_sees_every_shift(current_user),
         )
     except CodedValueError as e:
         raise _curated_refusal(e)
@@ -4636,6 +4650,14 @@ async def _sign_up_for_shift(
         organization_id=current_user.organization_id,
         shift_id=str(shift_id),
     )
+    if position_value not in eligible:
+        # Before the qualification messages: they would send the member to a
+        # scheduling admin about a rank that is not what stops them.
+        not_cleared = await service.signup_clearance_refusal(
+            current_user.organization_id, shift, current_user.id, position_value
+        )
+        if not_cleared:
+            raise HTTPException(status_code=403, detail=not_cleared)
     if not eligible:
         # Name the two things an admin can actually change. The bare
         # "not eligible" this used to return sent members to a scheduling
@@ -4679,9 +4701,11 @@ async def _sign_up_for_shift(
             assignment_data,
             current_user.id,
             self_signup=True,
-            # The member's own choice: allowed while on leave (owner
-            # decision 2026-12-01); the roster marks them "On leave".
-            allow_on_leave=True,
+            # A shift inside the member's leave dates is refused; one before
+            # or after them is not (owner decision 2026-12-27, replacing
+            # 2026-12-01). An outreach sheet is an event, which leave does
+            # not stop.
+            allow_on_leave=bool(shift.is_outreach),
         )
     except CodedValueError as e:
         raise _curated_refusal(e)

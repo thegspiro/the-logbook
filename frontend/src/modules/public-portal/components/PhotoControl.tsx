@@ -4,7 +4,7 @@
  * pressed, apart from any other form on the screen.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { ImageIcon } from 'lucide-react';
 import { Modal } from '../../../components/Modal';
@@ -12,14 +12,17 @@ import { ErrorSummary, FormField } from '../../../components/ux';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useFieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import {
+  PHOTO_ALT_HINT,
+  PHOTO_ALT_MAX_LENGTH,
+  PHOTO_ALT_MISSING,
+  PHOTO_FILE_HINT,
+  PHOTO_TYPES,
+  photoFileError,
+  useFileUrl,
+} from '../photoFile';
 import { photoImageUrl } from '../services/publicSiteApi';
 import type { PublicSitePhoto, PublicSitePhotoFocus, PublicSitePhotoValues } from '../types/publicSite';
-
-// Mirrors the limits in backend/app/api/v1/endpoints/public_site.py and
-// backend/app/models/public_site.py.
-const ACCEPTED = 'image/jpeg,image/png,image/webp';
-const MAX_MEGABYTES = 15;
-const MAX_ALT_LENGTH = 200;
 
 const FOCUS_OPTIONS: readonly { value: PublicSitePhotoFocus; label: string; className: string }[] = [
   { value: 'center', label: 'The middle', className: 'object-center' },
@@ -50,7 +53,7 @@ export const PhotoControl: React.FC<PhotoControlProps> = ({ place, id, photo, di
   const { confirm } = useConfirm();
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
-  const [localUrl, setLocalUrl] = useState<string | null>(null);
+  const localUrl = useFileUrl(file);
   const [altText, setAltText] = useState('');
   const [focus, setFocus] = useState<PublicSitePhotoFocus>('center');
   const [busy, setBusy] = useState(false);
@@ -63,17 +66,6 @@ export const PhotoControl: React.FC<PhotoControlProps> = ({ place, id, photo, di
   const { errors, formError, summary, clear, setError, setErrors, setFromApiError, focusFirst } =
     useFieldErrors(fields);
 
-  // The chosen file's address lives until it is revoked, for the life of the tab.
-  useEffect(() => {
-    if (!file) {
-      setLocalUrl(null);
-      return undefined;
-    }
-    const url = URL.createObjectURL(file);
-    setLocalUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-
   const start = () => {
     clear();
     setFile(null);
@@ -85,13 +77,9 @@ export const PhotoControl: React.FC<PhotoControlProps> = ({ place, id, photo, di
   const dirty = file !== null || altText !== (photo?.alt_text ?? '') || focus !== (photo?.focus ?? 'center');
 
   const choose = (chosen: File | null) => {
-    if (chosen && chosen.size > MAX_MEGABYTES * 1024 * 1024) {
-      setError('file', `Photos must be ${MAX_MEGABYTES} MB or smaller`);
-      setFile(null);
-      return;
-    }
-    setError('file', null);
-    setFile(chosen);
+    const refused = chosen && photoFileError(chosen);
+    setError('file', refused);
+    setFile(refused ? null : chosen);
   };
 
   const submit = async () => {
@@ -99,7 +87,7 @@ export const PhotoControl: React.FC<PhotoControlProps> = ({ place, id, photo, di
       // A file that was refused is still a replacement somebody asked for:
       // saving without it would put its description on the old photo.
       ...(errors.file ? { file: errors.file } : file || photo ? {} : { file: 'Choose a photo' }),
-      ...(altText.trim() ? {} : { alt_text: 'Describe the photo for people who cannot see it' }),
+      ...(altText.trim() ? {} : { alt_text: PHOTO_ALT_MISSING }),
     };
     if (Object.keys(missing).length > 0) {
       setErrors(missing);
@@ -202,14 +190,14 @@ export const PhotoControl: React.FC<PhotoControlProps> = ({ place, id, photo, di
             id={fields.file.id}
             label={photo ? 'Replace it with another photo' : fields.file.label}
             {...(photo ? { optional: true } : { required: true })}
-            hint={`JPEG, PNG or WebP, up to ${MAX_MEGABYTES} MB. The place it was taken is removed from the file. Use a photo your department may publish, with the agreement of anyone who can be recognized.`}
+            hint={PHOTO_FILE_HINT}
             error={errors.file}
           >
             {(field) => (
               <input
                 {...field}
                 type="file"
-                accept={ACCEPTED}
+                accept={PHOTO_TYPES}
                 className="form-input"
                 disabled={busy}
                 onChange={(event) => choose(event.target.files?.[0] ?? null)}
@@ -220,9 +208,9 @@ export const PhotoControl: React.FC<PhotoControlProps> = ({ place, id, photo, di
             id={fields.alt_text.id}
             label={fields.alt_text.label}
             required
-            hint="Read aloud to people who cannot see it, for example: Two members in air packs at a training door."
+            hint={PHOTO_ALT_HINT}
             error={errors.alt_text}
-            maxLength={MAX_ALT_LENGTH}
+            maxLength={PHOTO_ALT_MAX_LENGTH}
             count={altText.length}
           >
             {(field) => (

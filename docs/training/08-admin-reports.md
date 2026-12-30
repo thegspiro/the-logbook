@@ -2141,16 +2141,17 @@ a phone, select **See the page with your changes** instead. The public sees
 none of it until you save. A page that is off is previewed too, so you can
 write it before you switch it on.
 
-#### Forms and buttons on a page _(2026-12-28)_
+#### Forms, photos and buttons on a page _(2026-12-28)_
 
 You can put a form in the text of a page, and visitors fill it in right there.
-You can also put in a button that opens another page or a web address. News
-posts take both too.
+You can also put in a photo, or a button that opens another page or a web address. News
+posts take all three too.
 
 1. Open the page under **Pages** and click in its text, where the form should go.
-2. Select **Insert a form or button** under the box.
-3. Choose **Form** and pick one of your public forms, or choose **Button**, type
-   its words and say where it goes.
+2. Select **Insert a form, photo or button** under the box.
+3. Choose **Form** and pick one of your public forms. Or choose **Photo**, pick
+   the file and describe it for people who cannot see it. Or choose **Button**,
+   type its words and say where it goes.
 4. Select **Insert**. It appears as a card between two boxes of text. Use the
    arrows to move it up or down, the pencil to change it and the bin to remove it.
 5. Check the **Preview**, then select **Save changes**.
@@ -2948,7 +2949,9 @@ notifications sent to you. Its **channel filter** narrows the list:
 An email is listed for every member it was sent or copied to. If your email
 address changes later, the emails you were already sent stay in your log.
 Medical screening notices are left out on purpose, as they are from the
-department's email history.
+department's email history. The department's email history also leaves out
+staffing clearance messages, unless you may confirm clearance or manage
+members. The member still sees their own here.
 
 The dashboard's **Notification failures** figure counts deliveries that failed
 in the last 30 days _(2026-12-23)_, and opens this tab on exactly those, for
@@ -3805,9 +3808,10 @@ What it counts:
 - **The weekly security report and the admin-only folder digest** are counted
   _(2026-12-13)_. They are now sent with your department's own mail settings
   and appear in History; before, they were missing from both.
-- **Evaluation, medical screening, leave and waiver messages** are counted in
-  the totals but show no names, positions or subjects: "Recipients are not
-  shown for evaluation, medical screening, leave and waiver messages."
+- **Evaluation, medical screening, leave, waiver and staffing clearance
+  messages** are counted in the totals but show no names, positions or
+  subjects: "Recipients are not shown for evaluation, medical screening,
+  leave, waiver and staffing clearance messages."
 - **A position** is credited only with what was sent while each member held
   it, including messages sent to them as an ordinary member. The report
   shows who received a message, not why.

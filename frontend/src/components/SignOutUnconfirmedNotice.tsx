@@ -64,8 +64,8 @@ export const SignOutUnconfirmedNotice: React.FC = () => {
         <div id="sign-out-unconfirmed-body" className="text-theme-text-secondary space-y-2 text-sm">
           {atStation ? (
             <p>
-              This station lost its connection before The Logbook could confirm you were signed out. It keeps trying by
-              itself, and nothing can be opened here until it succeeds. You can also end this session from your phone.
+              This station lost its connection while signing you out. It keeps trying by itself, and nothing can be
+              opened here until it succeeds. You can also end this session from your phone.
             </p>
           ) : (
             <>

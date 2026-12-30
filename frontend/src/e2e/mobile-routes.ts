@@ -1653,7 +1653,9 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxSmallTargets: 0,
     maxTinyText: 0,
     permissions: ['finance.view', 'finance.manage'],
-    expectText: 'QuickBooks Export',
+    // The page's own section heading: "QuickBooks Export" is also the name of
+    // this page in the menu, which is on screen while the page is still loading.
+    expectText: 'Budget categories',
   },
   {
     path: '/finance/settings/reimbursement-types',

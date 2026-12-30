@@ -851,8 +851,8 @@ class PlatoonRosterEntry(BaseModel):
     user_id: UUID
     user_name: str
     # "assigned" (on the shift), "on_leave" (a leave of absence that date),
-    # "time_off" (approved scheduling time off that date, 2026-12-01), or
-    # "available" (in the platoon, not assigned, could fill in).
+    # "time_off" (approved scheduling time off that date, 2026-12-01),
+    # "not_cleared" (not cleared to take a crew seat that date), or "available" (in the platoon, not assigned, could fill in).
     status: str
 
     model_config = _response_config
@@ -1569,8 +1569,8 @@ class ShiftAssignmentResponse(UTCResponseBase):
     training_program_name: Optional[str] = None
     training_evaluator_id: Optional[str] = None
     training_evaluator_name: Optional[str] = None
-    # The member is on a leave of absence that shift's day: they signed
-    # themselves up anyway, which a member may (owner decision 2026-12-01).
+    # The member is on a leave of absence that shift's day: a seat they held
+    # before the leave was edited, or an outreach sheet they joined.
     on_leave: bool = False
     shift: Optional[EmbeddedShiftInfo] = None
     # Soft, non-blocking advisories attached by the endpoint (EVOC driver

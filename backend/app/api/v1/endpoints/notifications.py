@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.dependencies import (
     PaginationParams,
     get_current_user,
+    may_see_clearance_history,
     require_permission,
     user_has_permission,
 )
@@ -228,6 +229,9 @@ async def list_logs(
     whichever scope was asked for, and ``days`` only those sent within that
     many days. The operations dashboard's Notification failures tile links to
     the org-wide view with both, which is exactly the set it counts.
+
+    The org-wide view leaves out staffing clearance messages unless the caller
+    may also confirm clearance or manage members.
     """
     recipient_id = _resolve_log_scope(scope, current_user)
     service = NotificationsService(db)
@@ -241,6 +245,8 @@ async def list_logs(
             cursor=cursor,
             failed_only=failed,
             days=days,
+            hide_clearance=recipient_id is None
+            and not may_see_clearance_history(current_user),
         )
     except InvalidCursor as exc:
         # The cursor is client-supplied, so a bad one is a bad request. Falling
@@ -277,7 +283,10 @@ async def mark_all_logs_read(
     recipient_id = _resolve_log_scope(scope, current_user)
     service = NotificationsService(db)
     count = await service.mark_all_logs_read(
-        current_user.organization_id, recipient_id=recipient_id
+        current_user.organization_id,
+        recipient_id=recipient_id,
+        hide_clearance=recipient_id is None
+        and not may_see_clearance_history(current_user),
     )
     return {"marked_read": count}
 

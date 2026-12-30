@@ -19,7 +19,7 @@ The pages are plain HTML rendered by the backend
 `backend/app/templates/public_site/`). They need no script, so search engines
 and link previews read the same content a visitor does. The one script is on a
 page with a form in its text, and only fits the form's frame to its height; see
-[Forms and buttons in the text](#forms-and-buttons-in-the-text).
+[Forms, photos and buttons in the text](#forms-photos-and-buttons-in-the-text).
 
 The website is served on **a port of its own**, not at the address members
 sign in at:
@@ -82,7 +82,7 @@ audit log (which fields changed and where the switches stand, not the text).
 address when no separate physical one is kept). The settings screen shows what
 the record holds beside each switch.
 
-**All text is plain text**, with [forms and buttons](#forms-and-buttons-in-the-text)
+**All text is plain text**, with [forms, photos and buttons](#forms-photos-and-buttons-in-the-text)
 between its paragraphs. A blank line starts a new paragraph. Nothing a
 department types is treated as markup: the templates escape every value.
 
@@ -511,21 +511,28 @@ that fails is refused on its field and nothing is saved:
 
 **Support text** is plain text, up to 5,000 characters; each link up to 255.
 
-### Forms and buttons in the text
+### Forms, photos and buttons in the text
 
-**Insert a form or button**, under every text box in the editor and under a
-news post's text (2026-12-28), places one of two things where the cursor is:
+**Insert a form, photo or button**, under every text box in the editor and under a
+news post's text (2026-12-28), places one of three things where the cursor is:
 
 - **Form**: one of the department's published, public forms. Visitors fill it
   in on the page itself, and it is saved like any other answer to that form.
+- **Photo**: a JPEG, PNG or WebP up to 15 MB, with a description for people who
+  cannot see it. It is shown whole, never trimmed.
 - **Button**: a link to another page of the website, or to a web address that
   starts with `https://`. Its words are up to 60 characters.
 
 In the editor each is a card between two boxes of text, with buttons to move it
 up or down, change it or remove it. In the stored text it is a paragraph of its
-own, `[[form <form id>]]` or `[[button <page or address> <words>]]`; a save
-that would store a broken one, or a form the public cannot open, is refused. The
-news feed and the opening lines of a post leave them out.
+own, `[[form <form id>]]`, `[[photo <photo id> <description>]]` or `[[button <page or address> <words>]]`; a save
+that would store a broken one, or a form the public cannot open, is refused. One
+text holds up to 20 of them. The news feed and the opening lines of a post leave them out.
+
+A photo is sent when **Insert** is pressed and goes on the website with **Save
+changes**. Its address answers only while a text on the website has it: a page
+that is switched on, or a post that is published. One that no saved text names is
+deleted when another photo is inserted a day or more after it was sent.
 
 A form is a page of the members' application, shown in a frame
 (`/embed/f/<code>`). It is shown there only while the website is published, the
@@ -677,5 +684,5 @@ last.
 
 Not built: custom pages or a page builder (the owner chose fixed sections
 with switches), formatted text, a page for each event, a
-per-event "show on the website" switch, more than one photo in a news post, a permission of its own for writing posts,
-donations taken on the website itself, and photos placed inside a page's text.
+per-event "show on the website" switch, a permission of its own for writing posts,
+donations taken on the website itself, and more than one photo side by side.

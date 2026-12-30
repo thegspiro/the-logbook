@@ -231,6 +231,22 @@ changes who may vote:
 Downgrading drops the three columns. The attendance rows stay, every imported
 meeting counts again, and which ones had been confirmed is lost.
 
+### Chiefs can confirm who is cleared to staff (2026-12-27)
+
+Nothing blocks a restart. Migration `a5d17c3e9f42` creates the
+`staffing_holds` table and adds the new `members.confirm_clearance` permission
+to the built-in Chief, Deputy Chief and Assistant Chief positions. Nobody is
+marked not cleared by the upgrade. If your department wants somebody else to
+decide this, move the permission under **Role Management**. Anyone who holds
+it must use two-factor authentication, with the usual grace period; the three
+built-in Chief positions already had to.
+
+A member on a leave of absence can no longer sign themselves up for a shift
+inside the leave. Seats they already hold are not changed.
+
+The downgrade drops the table, and with it the record of who was not cleared
+and why.
+
 ### Only the IT Manager can change the mail server (2026-12-27)
 
 A new permission, `system.manage_mail_server`, is needed to change the email

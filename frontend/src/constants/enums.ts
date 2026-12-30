@@ -170,6 +170,15 @@ export const GOOGLE_ACCOUNT_STATUS_COLORS: Record<string, string> = {
   failed: 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-400',
 };
 
+/** Why a member is not cleared to staff. `on_leave` is read from the leave record. */
+export const ClearanceReason = {
+  IN_TRAINING: 'in_training',
+  ON_LEAVE: 'on_leave',
+  OUT_OF_COMPLIANCE: 'out_of_compliance',
+  OFFICER_DECISION: 'officer_decision',
+} as const;
+export type ClearanceReason = (typeof ClearanceReason)[keyof typeof ClearanceReason];
+
 // ============================================
 // User / Member Status
 // ============================================

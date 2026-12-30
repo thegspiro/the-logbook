@@ -96,10 +96,13 @@ from app.services.minutes_publishing_service import (
 from app.services.organization_service import OrganizationService
 from app.services.public_events import upcoming_public_events
 from app.services.public_site_elements import (
+    TEXT_SWITCHES,
     PlacedButton,
     PlacedForm,
+    PlacedPhoto,
     blocks,
     paragraphs,
+    placed_photos,
     words_only,
 )
 from app.services.public_site_fundraising import (
@@ -331,13 +334,13 @@ class _PhotoView:
 
 @dataclass(frozen=True)
 class _Block:
-    """A paragraph of a page's text, or a form or button placed among them."""
+    """A paragraph of a page's text, or a form, photo or button among them."""
 
     #: "text", "frame" (a form, shown in the page), "drawing" (the same form
-    #: in a preview, which may frame nothing), "button", or "note" (what a
+    #: in a preview, which may frame nothing), "photo", "button", or "note" (what a
     #: member previewing the page is told and a visitor is not).
     kind: str
-    #: The paragraph, the form's name or the button's label.
+    #: The paragraph, the form's name, the photo's description or the button's label.
     text: str
     href: Optional[str] = None
     #: The address a form is framed from.
@@ -347,6 +350,7 @@ class _Block:
     more: int = 0
     #: The button leads off the website.
     external: bool = False
+    photo: Optional[_PhotoView] = None
 
 
 @dataclass(frozen=True)
@@ -693,15 +697,31 @@ async def _form_block(db: AsyncSession, site: _Site, form_id: str) -> Optional[_
 async def _blocks(
     db: AsyncSession, site: _Site, base: str, text: Optional[str]
 ) -> tuple[_Block, ...]:
-    """A page's text, with the forms and buttons placed in it. One that would
-    lead a visitor nowhere is left out."""
+    """A page's text, with the forms, photos and buttons placed in it. One that
+    would lead a visitor nowhere is left out."""
     on = {page.key: f"{base}{page.path}" for page in _pages_on(site)}
+    photos = await PublicSitePhotoService(db).text_photos(
+        str(site.org.id), placed_photos(text)
+    )
     drawn: list[_Block] = []
     for block in blocks(text):
         if isinstance(block, PlacedForm):
             form = await _form_block(db, site, block.form_id)
             if form is not None:
                 drawn.append(form)
+        elif isinstance(block, PlacedPhoto):
+            photo = photos.get(block.photo_id)
+            if photo is not None:
+                view = replace(_photo_view(photo, base), alt=block.alt)
+                drawn.append(_Block("photo", block.alt, photo=view))
+            elif site.preview:
+                drawn.append(
+                    _Block(
+                        "note",
+                        "The photo placed here is no longer kept, so visitors see "
+                        "nothing here.",
+                    )
+                )
         elif isinstance(block, PlacedButton):
             href = block.url or on.get(block.page or "")
             if href:
@@ -1907,6 +1927,24 @@ async def font(request: Request) -> Response:
     )
 
 
+async def _text_photo_shown(db: AsyncSession, site: _Site, photo_id: str) -> bool:
+    """Whether a text on the website now has this photo in it."""
+    for name, switch in TEXT_SWITCHES.items():
+        if (switch is None or getattr(site.row, switch)) and photo_id in placed_photos(
+            getattr(site.row, name)
+        ):
+            return True
+    if not site.row.show_news:
+        return False
+    news = PublicSiteNewsService(db)
+    for post in await PublicSitePhotoService(db).posts_naming(
+        str(site.org.id), photo_id
+    ):
+        if await news.is_published(str(site.org.id), str(post.id)):
+            return True
+    return False
+
+
 async def _photo_shown(db: AsyncSession, site: _Site, photo: PublicSitePhoto) -> bool:
     """Whether the website shows this photo now: the page its place is on, or
     the post it belongs to, is one a visitor could open."""
@@ -1918,6 +1956,8 @@ async def _photo_shown(db: AsyncSession, site: _Site, photo: PublicSitePhoto) ->
         return bool(site.row.show_news) and await PublicSiteNewsService(
             db
         ).is_published(str(site.org.id), str(photo.post_id))
+    if photo.slot is None:
+        return await _text_photo_shown(db, site, str(photo.id))
     if photo.slot not in _PHOTO_SWITCHES:
         return False
     switch = _PHOTO_SWITCHES[photo.slot]
