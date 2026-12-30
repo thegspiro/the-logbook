@@ -534,6 +534,7 @@ export const ManualShiftReportPage: React.FC = () => {
                 Calls Responded
               </label>
               <input
+                inputMode="numeric"
                 id="shift-calls-responded"
                 type="number"
                 min="0"
@@ -546,8 +547,8 @@ export const ManualShiftReportPage: React.FC = () => {
 
           {/* Call Types */}
           {callTypeOptions.length > 0 && (
-            <div>
-              <label className="text-theme-text-secondary mb-1.5 block text-sm font-medium">Call Types</label>
+            <div role="group" aria-label="Call Types">
+              <span className="text-theme-text-secondary mb-1.5 block text-sm font-medium">Call Types</span>
               <div className="flex flex-wrap gap-1.5">
                 {callTypeOptions.map((type: string) => (
                   <button
@@ -587,15 +588,15 @@ export const ManualShiftReportPage: React.FC = () => {
           </div>
 
           {/* Crew Members */}
-          <div>
-            <label className="text-theme-text-secondary mb-2 block text-sm font-medium">
+          <div role="group" aria-label="Crew Members">
+            <span className="text-theme-text-secondary mb-2 block text-sm font-medium">
               Crew Members
               {crew.length > 0 && (
                 <span className="text-theme-text-muted ml-2 text-xs font-normal">
                   ({selectedIds.size} of {crew.length} selected)
                 </span>
               )}
-            </label>
+            </span>
 
             <div className="relative mb-3">
               <Search className="text-theme-text-muted absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
@@ -681,10 +682,10 @@ export const ManualShiftReportPage: React.FC = () => {
 
                       {isExpanded && (
                         <div className="border-theme-surface-border space-y-3 border-t px-4 pt-1 pb-3">
-                          <div>
-                            <label className="text-theme-text-secondary mb-1 block text-xs font-medium">
+                          <div role="group" aria-label="Performance Rating">
+                            <span className="text-theme-text-secondary mb-1 block text-xs font-medium">
                               Performance Rating
-                            </label>
+                            </span>
                             <StarRating
                               value={eval_?.performance_rating || 0}
                               onChange={(v) => updateEval(member.user_id, 'performance_rating', v)}

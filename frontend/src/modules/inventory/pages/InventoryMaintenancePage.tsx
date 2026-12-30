@@ -1010,6 +1010,7 @@ const InventoryMaintenancePage: React.FC = () => {
                     Cost ($)
                   </label>
                   <input
+                    inputMode="decimal"
                     id="maintenance-cost"
                     type="number"
                     value={formData.cost}

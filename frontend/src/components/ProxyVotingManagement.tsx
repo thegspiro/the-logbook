@@ -186,7 +186,9 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
     return (
       <div className="bg-theme-surface rounded-lg p-6 backdrop-blur-xs">
         <div className="mb-4 rounded-sm border border-red-500/30 bg-red-500/10 p-3">
-          <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+          <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+            {error}
+          </p>
         </div>
         <button
           type="button"

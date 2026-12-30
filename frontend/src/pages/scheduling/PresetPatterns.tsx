@@ -118,7 +118,7 @@ const PresetPatterns: React.FC<PresetPatternsProps> = ({ onSelect, selectedId })
               key={preset.id}
               aria-pressed={isSelected}
               onClick={() => onSelect(preset)}
-              className={`rounded-xl border p-4 text-left transition-all ${
+              className={`rounded-xl border p-4 text-left transition ${
                 isSelected
                   ? 'border-violet-500 bg-violet-500/10 ring-1 ring-violet-500/30'
                   : 'border-theme-surface-border bg-theme-surface hover:border-violet-500/40 hover:bg-violet-500/5'

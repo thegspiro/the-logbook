@@ -440,6 +440,7 @@ const ReorderFormModal: React.FC<{
           >
             {(field) => (
               <input
+                inputMode="decimal"
                 {...field}
                 type="number"
                 min="1"
@@ -535,6 +536,7 @@ const ReorderFormModal: React.FC<{
             >
               {(field) => (
                 <input
+                  inputMode="decimal"
                   {...field}
                   type="number"
                   min="0"
@@ -856,6 +858,7 @@ const WorkflowActionModal: React.FC<{
             >
               {(field) => (
                 <input
+                  inputMode="decimal"
                   {...field}
                   type="number"
                   min="1"
@@ -897,6 +900,7 @@ const WorkflowActionModal: React.FC<{
             >
               {(field) => (
                 <input
+                  inputMode="decimal"
                   {...field}
                   type="number"
                   min="0"

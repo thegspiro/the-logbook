@@ -72,7 +72,7 @@ describe('Add Opportunity button', () => {
     const user = userEvent.setup();
     renderAt('/grants/opportunities');
 
-    await user.click(await screen.findByRole('button', { name: /add opportunity/i }));
+    await user.click(await screen.findByRole('link', { name: /add opportunity/i }));
 
     expect(await screen.findByRole('heading', { name: 'Add Grant Opportunity' })).toBeInTheDocument();
   });

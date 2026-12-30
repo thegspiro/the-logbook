@@ -1081,12 +1081,12 @@ export const EventDetailPage: React.FC = () => {
         {placeholderHeader}
         <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4" role="alert" aria-live="assertive">
           <p className="text-red-700 dark:text-red-300">{error || 'Event not found'}</p>
-          <button
-            onClick={() => void navigate('/events')}
+          <Link
+            to="/events"
             className="touch:min-h-11 mt-2 inline-flex items-center text-sm text-red-700 underline hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
           >
             Back to Events
-          </button>
+          </Link>
         </div>
       </div>
     );
@@ -1196,13 +1196,13 @@ export const EventDetailPage: React.FC = () => {
   // came from. Hiding this made a leader reopen attendance just to fix a typo,
   // which unlocks far more than the typo needed.
   const editEventButton = (
-    <button
-      onClick={() => void navigate(`/events/${eventId}/edit`)}
+    <Link
+      to={`/events/${eventId}/edit`}
       className="btn-secondary text-theme-text-secondary inline-flex items-center text-sm font-medium shadow-xs"
     >
       <Pencil className="mr-2 h-5 w-5" aria-hidden="true" />
       Edit
-    </button>
+    </Link>
   );
   // An events manager's header carries what the event's phase calls for and
   // the More menu holds the rest: seven buttons wrapped onto three rows and
@@ -1506,13 +1506,13 @@ export const EventDetailPage: React.FC = () => {
                     a member has nowhere else to find the calendar file, nor
                     an organizer without events.manage the display code. */}
                 {!canManage && showCheckInQrCode && (
-                  <button
-                    onClick={() => void navigate(`/events/${eventId}/qr-code`)}
+                  <Link
+                    to={`/events/${eventId}/qr-code`}
                     className="btn-secondary inline-flex items-center border-blue-300 text-sm font-medium text-blue-700 shadow-xs hover:bg-blue-500/20 dark:text-blue-400"
                   >
                     <QrCode className="mr-2 h-5 w-5" aria-hidden="true" />
                     View QR Code
-                  </button>
+                  </Link>
                 )}
                 {!canManage && !isEventOver && (
                   <button

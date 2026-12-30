@@ -448,6 +448,7 @@ const ReviewPanel: React.FC<{
                 <input
                   id={`${fieldId}-hours`}
                   type="number"
+                  inputMode="decimal"
                   value={overrideHours ?? ''}
                   onChange={(e) => setOverrideHours(e.target.value ? parseFloat(e.target.value) : undefined)}
                   placeholder={String(submission.hours_completed)}
@@ -712,6 +713,7 @@ const EditRecordPanel: React.FC<{
           <input
             id={`${fieldId}-hours`}
             type="number"
+            inputMode="decimal"
             value={fields.hours_completed}
             onChange={(e) => {
               setFields({ ...fields, hours_completed: e.target.value });
@@ -1115,6 +1117,7 @@ const ConfigEditor: React.FC<{
                 <input
                   id="auto-approve-hours"
                   type="number"
+                  inputMode="decimal"
                   value={autoApproveHours ?? ''}
                   onChange={(e) => setAutoApproveHours(e.target.value ? parseFloat(e.target.value) : undefined)}
                   placeholder="Disabled"
@@ -1187,6 +1190,7 @@ const ConfigEditor: React.FC<{
           <input
             id="max-submission-hours"
             type="number"
+            inputMode="decimal"
             value={maxHours ?? ''}
             onChange={(e) => setMaxHours(e.target.value ? parseFloat(e.target.value) : undefined)}
             placeholder={String(UNCONFIGURED_MAX_HOURS)}
@@ -1209,6 +1213,7 @@ const ConfigEditor: React.FC<{
         <input
           id="attachment-retention-days"
           type="number"
+          inputMode="numeric"
           value={retentionDays ?? ''}
           onChange={(e) => setRetentionDays(e.target.value ? parseInt(e.target.value, 10) : undefined)}
           placeholder="Keep indefinitely"

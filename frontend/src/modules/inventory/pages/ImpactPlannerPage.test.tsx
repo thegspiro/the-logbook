@@ -145,7 +145,7 @@ describe('ImpactPlannerPage', () => {
 
     expect(await screen.findByText('Firefighter')).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Related category' }), 'cat-jacket');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Already has item in category' }), 'cat-jacket');
 
     await user.click(screen.getByRole('button', { name: /Analyze Impact/i }));
 
@@ -192,7 +192,7 @@ describe('ImpactPlannerPage', () => {
 
     // Choose a size field so the stock-source select appears, then a category.
     await user.selectOptions(screen.getByRole('combobox', { name: 'Size needed' }), 'jacket');
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Stock source' }), 'cat-jacket');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Net against on-hand stock' }), 'cat-jacket');
 
     await user.click(screen.getByRole('button', { name: /Analyze Impact/i }));
 
@@ -219,7 +219,7 @@ describe('ImpactPlannerPage', () => {
     expect(await screen.findByText('Firefighter')).toBeInTheDocument();
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Size needed' }), 'jacket');
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Stock source' }), 'cat-jacket');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Net against on-hand stock' }), 'cat-jacket');
     await user.click(screen.getByRole('button', { name: /Analyze Impact/i }));
 
     expect(await screen.findByText('~$360.00 est.')).toBeInTheDocument();
@@ -243,7 +243,7 @@ describe('ImpactPlannerPage', () => {
     expect(await screen.findByText('Firefighter')).toBeInTheDocument();
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Size needed' }), 'jacket');
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Stock source' }), 'cat-jacket');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Net against on-hand stock' }), 'cat-jacket');
     await user.click(screen.getByRole('button', { name: /Analyze Impact/i }));
 
     await user.click(await screen.findByRole('button', { name: /Create reorder request/i }));
@@ -287,7 +287,7 @@ describe('ImpactPlannerPage', () => {
     expect(await screen.findByText('Quartermaster')).toBeInTheDocument();
 
     // Selecting a related category reveals the replacement-aware checkbox.
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Related category' }), 'cat-jacket');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Already has item in category' }), 'cat-jacket');
     await user.click(screen.getByRole('checkbox', { name: /needing replacement/i }));
     await user.click(screen.getByRole('button', { name: /Analyze Impact/i }));
 
@@ -316,7 +316,7 @@ describe('ImpactPlannerPage', () => {
     expect(await screen.findByText('Firefighter')).toBeInTheDocument();
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Size needed' }), 'jacket');
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Stock source' }), 'cat-jacket');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Net against on-hand stock' }), 'cat-jacket');
     await user.click(screen.getByRole('button', { name: /Analyze Impact/i }));
 
     await user.click(await screen.findByRole('button', { name: /Issue on-hand stock/i }));
@@ -436,7 +436,7 @@ describe('ImpactPlannerPage', () => {
     expect(await screen.findByText('Firefighter')).toBeInTheDocument();
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Size needed' }), 'jacket');
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Stock source' }), 'cat-jacket');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Net against on-hand stock' }), 'cat-jacket');
     await user.click(screen.getByRole('checkbox', { name: /over their issuance allowance/i }));
     await user.click(screen.getByRole('button', { name: /Analyze Impact/i }));
 
@@ -548,7 +548,7 @@ describe('ImpactPlannerPage', () => {
   it('keeps the Existing column of the analysis on screen when the filters change', async () => {
     const user = userEvent.setup();
     renderWithRouter(<ImpactPlannerPage />);
-    const category = await screen.findByRole('combobox', { name: 'Related category' });
+    const category = await screen.findByRole('combobox', { name: 'Already has item in category' });
     await user.click(screen.getByRole('button', { name: /Analyze Impact/i }));
     await screen.findByText('Amy Adams');
 

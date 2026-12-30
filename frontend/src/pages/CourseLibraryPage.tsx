@@ -357,6 +357,7 @@ const CourseFormModal: React.FC<CourseFormModalProps> = ({
             >
               {(field) => (
                 <input
+                  spellCheck={false}
                   {...field}
                   type="text"
                   value={formData.code}
@@ -418,6 +419,7 @@ const CourseFormModal: React.FC<CourseFormModalProps> = ({
             >
               {(field) => (
                 <input
+                  inputMode="decimal"
                   {...field}
                   type="number"
                   value={formData.duration_hours}
@@ -438,6 +440,7 @@ const CourseFormModal: React.FC<CourseFormModalProps> = ({
             >
               {(field) => (
                 <input
+                  inputMode="decimal"
                   {...field}
                   type="number"
                   value={formData.credit_hours}
@@ -479,6 +482,7 @@ const CourseFormModal: React.FC<CourseFormModalProps> = ({
             >
               {(field) => (
                 <input
+                  inputMode="decimal"
                   {...field}
                   type="number"
                   value={formData.max_participants}
@@ -497,6 +501,7 @@ const CourseFormModal: React.FC<CourseFormModalProps> = ({
             >
               {(field) => (
                 <input
+                  inputMode="decimal"
                   {...field}
                   type="number"
                   value={formData.expiration_months}

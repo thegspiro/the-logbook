@@ -2290,13 +2290,12 @@ const InventoryItemsPage: React.FC = () => {
           <button type="button" onClick={() => setFLabel('needed')} className="btn-secondary btn-sm">
             Show {needsLabelCount === 1 ? 'it' : 'them'}
           </button>
-          <button
-            type="button"
-            onClick={() => void navigate(buildLabelFilterPath({ label_printed: false }))}
+          <Link
+            to={buildLabelFilterPath({ label_printed: false })}
             className="btn-secondary btn-sm inline-flex items-center gap-1.5"
           >
             <Printer className="h-3.5 w-3.5" /> Print {needsLabelCount === 1 ? 'its label' : 'their labels'}
-          </button>
+          </Link>
           <button
             type="button"
             onClick={() => setNeedsLabelDismissed(true)}
@@ -2316,13 +2315,12 @@ const InventoryItemsPage: React.FC = () => {
             {formatNumber(justAdded.ids.length)} {justAdded.ids.length === 1 ? 'item' : 'items'} {justAdded.verb}. Label{' '}
             {justAdded.ids.length === 1 ? 'it' : 'them'} now?
           </span>
-          <button
-            type="button"
-            onClick={() => void navigate(`/inventory/print-labels?ids=${justAdded.ids.join(',')}`)}
+          <Link
+            to={`/inventory/print-labels?ids=${justAdded.ids.join(',')}`}
             className="btn-success btn-sm inline-flex items-center gap-1.5"
           >
             <Printer className="h-3.5 w-3.5" /> Print {justAdded.ids.length === 1 ? 'label' : 'labels'}
-          </button>
+          </Link>
           <button
             type="button"
             onClick={() => setJustAdded(null)}
@@ -2364,12 +2362,12 @@ const InventoryItemsPage: React.FC = () => {
                     low-stock filter, so under one this would print more
                     labels than the list matched. */}
                 {total <= MAX_LABEL_ITEMS_TOTAL && listLabelPath && (
-                  <button
-                    onClick={() => void navigate(listLabelPath)}
-                    className="text-sm font-medium text-blue-900 hover:underline dark:text-blue-300"
+                  <Link
+                    to={listLabelPath}
+                    className="inline-flex items-center justify-center text-center text-sm font-medium text-blue-900 hover:underline dark:text-blue-300"
                   >
                     Print labels for all {formatNumber(total)} matching
-                  </button>
+                  </Link>
                 )}
               </>
             ))}

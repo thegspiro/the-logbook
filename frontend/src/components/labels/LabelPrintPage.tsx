@@ -539,7 +539,9 @@ export const LabelPrintPage: React.FC<LabelPrintPageProps> = ({ module, title, b
       <div className="mx-auto mt-12 max-w-md p-6">
         <div className="mb-4 flex items-start gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />
-          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            {error}
+          </p>
         </div>
         <Link
           to={backTo}
@@ -592,10 +594,10 @@ export const LabelPrintPage: React.FC<LabelPrintPageProps> = ({ module, title, b
               >
                 {downloadingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} PDF
               </button>
-              <div>
-                <label className="text-theme-text-muted mb-2 block text-xs font-medium tracking-wider uppercase">
+              <div role="group" aria-label="Barcode Style">
+                <span className="text-theme-text-muted mb-2 block text-xs font-medium tracking-wider uppercase">
                   Barcode Style
-                </label>
+                </span>
                 <div className="flex flex-wrap gap-2">
                   {[
                     {
@@ -724,10 +726,10 @@ export const LabelPrintPage: React.FC<LabelPrintPageProps> = ({ module, title, b
 
           {showSettings && (
             <div className="card-secondary mb-6 space-y-4 p-4">
-              <div>
-                <label className="text-theme-text-muted mb-2 block text-xs font-medium tracking-wider uppercase">
+              <div role="group" aria-label="Label Size">
+                <span className="text-theme-text-muted mb-2 block text-xs font-medium tracking-wider uppercase">
                   Label Size
-                </label>
+                </span>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {LABEL_PRESETS.map((p) => (
                     <button
@@ -759,6 +761,7 @@ export const LabelPrintPage: React.FC<LabelPrintPageProps> = ({ module, title, b
                         Width (in)
                       </label>
                       <input
+                        inputMode="decimal"
                         id="cw"
                         type="number"
                         step="0.05"
@@ -777,6 +780,7 @@ export const LabelPrintPage: React.FC<LabelPrintPageProps> = ({ module, title, b
                         Height (in)
                       </label>
                       <input
+                        inputMode="decimal"
                         id="ch"
                         type="number"
                         step="0.05"
@@ -866,6 +870,7 @@ export const LabelPrintPage: React.FC<LabelPrintPageProps> = ({ module, title, b
                   Copies per record
                 </label>
                 <input
+                  inputMode="numeric"
                   id="copies"
                   type="number"
                   min={1}
@@ -877,10 +882,10 @@ export const LabelPrintPage: React.FC<LabelPrintPageProps> = ({ module, title, b
               </div>
 
               {isThermal && (
-                <div>
-                  <label className="text-theme-text-muted mb-2 block text-xs font-medium tracking-wider uppercase">
+                <div role="group" aria-label="Label Orientation (PDF only)">
+                  <span className="text-theme-text-muted mb-2 block text-xs font-medium tracking-wider uppercase">
                     Label Orientation (PDF only)
-                  </label>
+                  </span>
                   <button
                     onClick={() => setAutoRotateOverride(effectiveAutoRotate ? false : true)}
                     className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${effectiveAutoRotate ? 'text-theme-text-primary border-emerald-500 bg-emerald-500/5 ring-1 ring-emerald-500' : 'border-theme-surface-border text-theme-text-muted hover:bg-theme-surface-secondary'}`}

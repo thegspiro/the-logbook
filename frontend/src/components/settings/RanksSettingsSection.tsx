@@ -202,6 +202,7 @@ const RanksSettingsSection: React.FC<RanksSettingsSectionProps> = ({
                   Code (internal identifier)
                 </label>
                 <input
+                  spellCheck={false}
                   id="rank-code"
                   type="text"
                   value={rankForm.rank_code}
@@ -416,7 +417,7 @@ const RanksSettingsSection: React.FC<RanksSettingsSectionProps> = ({
                             onClick={() => {
                               void onToggleEligiblePosition(rank, seat.value);
                             }}
-                            className={`touch-target-phone rounded-md px-2 py-1 text-[11px] font-medium transition-all ${
+                            className={`touch-target-phone rounded-md px-2 py-1 text-[11px] font-medium transition ${
                               isEligible
                                 ? 'bg-theme-accent-blue text-white shadow-sm dark:text-slate-950'
                                 : 'bg-theme-surface border-theme-surface-border text-theme-text-muted hover:text-theme-accent-blue border'

@@ -59,7 +59,7 @@ const EndpointBar: React.FC<EndpointStatsProps> = ({ endpoint, count, percentage
         </span>
       </div>
       <div className="bg-theme-surface-border h-2 w-full rounded-full">
-        <div className="h-2 rounded-full bg-blue-600 transition-all duration-300" style={{ width: `${percentage}%` }} />
+        <div className="h-2 rounded-full bg-blue-600" style={{ width: `${percentage}%` }} />
       </div>
     </div>
   );

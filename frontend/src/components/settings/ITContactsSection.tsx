@@ -286,6 +286,7 @@ const ITContactsSection: React.FC = () => {
                   <FormField label="Email" id={id('email')} required error={errors[id('email')]} maxLength={255}>
                     {(field) => (
                       <input
+                        spellCheck={false}
                         {...field}
                         type="email"
                         className="form-input"
@@ -341,6 +342,7 @@ const ITContactsSection: React.FC = () => {
             >
               {(field) => (
                 <input
+                  spellCheck={false}
                   {...field}
                   type="email"
                   className="form-input"
@@ -368,6 +370,7 @@ const ITContactsSection: React.FC = () => {
             >
               {(field) => (
                 <input
+                  spellCheck={false}
                   {...field}
                   type="email"
                   className="form-input"

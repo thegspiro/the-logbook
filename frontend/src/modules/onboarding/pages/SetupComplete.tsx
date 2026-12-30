@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import axios from 'axios';
 import { PartyPopper, CheckCircle2, Circle, ArrowRight, LayoutDashboard, Loader2 } from 'lucide-react';
 import { OnboardingHeader } from '../components';
@@ -25,7 +25,6 @@ import type { SetupChecklistItem } from '../../../services/api';
  * decision instead of re-deriving it.
  */
 const SetupComplete: React.FC = () => {
-  const navigate = useNavigate();
   const departmentName = useOnboardingStore((state) => state.departmentName);
   const logoPreview = useOnboardingStore((state) => state.logoData);
   const moduleStatuses = useOnboardingStore((state) => state.moduleStatuses);
@@ -191,13 +190,12 @@ const SetupComplete: React.FC = () => {
                       <Circle className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => void navigate(item.path)}
+                      <Link
+                        to={item.path}
                         className="text-theme-text-primary hover:text-theme-accent-red touch-target-phone touch:justify-start text-left text-sm font-medium underline-offset-2 hover:underline"
                       >
                         {item.title}
-                      </button>
+                      </Link>
                       <p className="text-theme-text-muted text-xs">{item.description}</p>
                     </div>
                   </li>
@@ -208,20 +206,17 @@ const SetupComplete: React.FC = () => {
 
           {/* Actions */}
           <div className="flex flex-col gap-3 sm:flex-row">
-            <button
-              onClick={() => void navigate('/setup')}
-              className="btn-primary flex flex-1 items-center justify-center gap-2"
-            >
+            <Link to="/setup" className="btn-primary flex flex-1 items-center justify-center gap-2">
               Go to Department Setup
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              onClick={() => void navigate('/dashboard')}
+            </Link>
+            <Link
+              to="/dashboard"
               className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover mobile-touch-target flex flex-1 items-center justify-center gap-2 rounded-lg border px-4 py-3 transition-colors"
             >
               <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
               Skip to Dashboard
-            </button>
+            </Link>
           </div>
         </div>
       </main>

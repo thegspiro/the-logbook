@@ -818,6 +818,7 @@ const OrderDetailDialog: React.FC<OrderDetailDialogProps> = ({ orderId, onClose,
                   >
                     {(field) => (
                       <input
+                        inputMode="decimal"
                         {...field}
                         type="number"
                         min="0"

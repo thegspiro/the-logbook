@@ -118,7 +118,10 @@ const ExpiringCertsTab: React.FC = () => {
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-red-500/20 bg-red-500/10 p-4 text-red-700 dark:text-red-400">
+        <div
+          role="alert"
+          className="rounded-lg border border-red-500/20 bg-red-500/10 p-4 text-red-700 dark:text-red-400"
+        >
           {error}
         </div>
       ) : certs.length === 0 ? (

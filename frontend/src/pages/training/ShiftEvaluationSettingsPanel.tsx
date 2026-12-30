@@ -366,6 +366,7 @@ const SettingsAndForms: React.FC = () => {
               Preceptor links stay open for (days after the shift)
             </label>
             <input
+              inputMode="decimal"
               id="se-link-days"
               type="number"
               min={1}

@@ -413,6 +413,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({ initial, templat
                             Count
                           </label>
                           <input
+                            inputMode="decimal"
                             id={`seat-count-${seat.key}`}
                             type="number"
                             min={1}

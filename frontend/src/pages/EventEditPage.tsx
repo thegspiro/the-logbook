@@ -9,7 +9,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router';
 import { EventsPageHeader } from '../components/events/EventsPageHeader';
 import { Calendar } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -226,12 +226,12 @@ export const EventEditPage: React.FC = () => {
         {placeholderHeader}
         <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4" role="alert" aria-live="assertive">
           <p className="text-red-700 dark:text-red-300">{error}</p>
-          <button
-            onClick={() => void navigate('/events')}
-            className="mt-2 text-sm text-red-700 underline hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+          <Link
+            to="/events"
+            className="mt-2 inline-flex items-center justify-center text-center text-sm text-red-700 underline hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
           >
             Back to Events
-          </button>
+          </Link>
         </div>
       </div>
     );
@@ -247,9 +247,12 @@ export const EventEditPage: React.FC = () => {
         {placeholderHeader}
         <div className="alert-warning rounded-lg p-4" role="alert">
           <p>Only an event manager can edit this event. A training manager can edit training events.</p>
-          <button onClick={() => void navigate(`/events/${eventId ?? ''}`)} className="mt-2 text-sm underline">
+          <Link
+            to={`/events/${eventId ?? ''}`}
+            className="mt-2 inline-flex items-center justify-center text-center text-sm underline"
+          >
             Back to the event
-          </button>
+          </Link>
         </div>
       </div>
     );

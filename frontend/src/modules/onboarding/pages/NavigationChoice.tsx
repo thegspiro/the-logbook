@@ -151,7 +151,7 @@ const NavigationChoice: React.FC = () => {
             <button
               onClick={() => setNavigationLayout('top')}
               disabled={isSaving}
-              className={`group bg-theme-surface relative overflow-hidden rounded-lg border-2 backdrop-blur-xs transition-all duration-300 ${
+              className={`group bg-theme-surface relative overflow-hidden rounded-lg border-2 backdrop-blur-xs transition duration-300 ${
                 navigationLayout === 'top'
                   ? 'border-theme-accent-red shadow-lg'
                   : 'border-theme-surface-border hover:border-theme-accent-red'
@@ -227,7 +227,7 @@ const NavigationChoice: React.FC = () => {
             <button
               onClick={() => setNavigationLayout('left')}
               disabled={isSaving}
-              className={`group bg-theme-surface relative overflow-hidden rounded-lg border-2 backdrop-blur-xs transition-all duration-300 ${
+              className={`group bg-theme-surface relative overflow-hidden rounded-lg border-2 backdrop-blur-xs transition duration-300 ${
                 navigationLayout === 'left'
                   ? 'border-theme-accent-red shadow-lg'
                   : 'border-theme-surface-border hover:border-theme-accent-red'
@@ -314,7 +314,7 @@ const NavigationChoice: React.FC = () => {
                 void handleContinue();
               }}
               disabled={!navigationLayout || isSaving}
-              className={`w-full rounded-lg px-8 py-4 text-lg font-semibold transition-all duration-300 ${
+              className={`w-full rounded-lg px-8 py-4 text-lg font-semibold transition duration-300 ${
                 navigationLayout && !isSaving
                   ? 'transform bg-linear-to-r from-red-700 to-orange-700 text-white shadow-lg hover:scale-105 hover:from-red-800 hover:to-orange-800 hover:shadow-xl'
                   : 'bg-theme-surface text-theme-text-muted cursor-not-allowed'

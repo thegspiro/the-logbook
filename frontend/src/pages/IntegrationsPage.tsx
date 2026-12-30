@@ -1317,6 +1317,7 @@ const IntegrationsPage: React.FC = () => {
               Webhook URL
             </label>
             <input
+              autoComplete="off"
               id="messaging-webhook-url"
               type="url"
               value={webhookUrl}
@@ -1406,6 +1407,7 @@ const IntegrationsPage: React.FC = () => {
                 State Code
               </label>
               <input
+                spellCheck={false}
                 id="nfirs-state-code"
                 type="text"
                 value={stateCode}
@@ -1440,6 +1442,7 @@ const IntegrationsPage: React.FC = () => {
                 State Code
               </label>
               <input
+                spellCheck={false}
                 id="nemsis-state-code"
                 type="text"
                 value={stateCode}
@@ -1479,6 +1482,7 @@ const IntegrationsPage: React.FC = () => {
                 Webhook URL
               </label>
               <input
+                autoComplete="off"
                 id="webhook-url"
                 type="url"
                 value={genericWebhookUrl}
@@ -1499,6 +1503,7 @@ const IntegrationsPage: React.FC = () => {
                 Secret (optional)
               </label>
               <input
+                autoComplete="new-password"
                 id="webhook-secret"
                 type="password"
                 value={genericWebhookSecret}
@@ -1659,6 +1664,7 @@ const IntegrationsPage: React.FC = () => {
                 Salesforce Instance URL
               </label>
               <input
+                autoComplete="off"
                 id="sf-instance-url"
                 type="url"
                 value={sfInstanceUrl}
@@ -1919,6 +1925,8 @@ const IntegrationsPage: React.FC = () => {
                 Admin to act as
               </label>
               <input
+                autoComplete="off"
+                spellCheck={false}
                 id="gws-admin"
                 type="email"
                 value={gwsAdminEmail}
@@ -2216,6 +2224,7 @@ const IntegrationsPage: React.FC = () => {
                 API Base URL (optional)
               </label>
               <input
+                autoComplete="off"
                 id="documenso-base-url"
                 type="url"
                 value={documensoBaseUrl}
@@ -2282,6 +2291,7 @@ const IntegrationsPage: React.FC = () => {
                 API Base URL (optional)
               </label>
               <input
+                autoComplete="off"
                 id="calcom-base-url"
                 type="url"
                 value={calcomBaseUrl}
@@ -2458,6 +2468,7 @@ const IntegrationsPage: React.FC = () => {
                 Client ID
               </label>
               <input
+                autoComplete="new-password"
                 id="paypal-client-id"
                 type="password"
                 value={paypalClientId}
@@ -2471,6 +2482,7 @@ const IntegrationsPage: React.FC = () => {
                 Client Secret
               </label>
               <input
+                autoComplete="new-password"
                 id="paypal-client-secret"
                 type="password"
                 value={paypalClientSecret}
@@ -2528,6 +2540,8 @@ const IntegrationsPage: React.FC = () => {
                 Account email (optional)
               </label>
               <input
+                autoComplete="off"
+                spellCheck={false}
                 id="paypal-account-email"
                 type="email"
                 value={paypalAccountEmail}
@@ -2762,7 +2776,7 @@ const IntegrationsPage: React.FC = () => {
               <div
                 key={integration.id}
                 data-testid={`integration-card-${integration.integration_type}`}
-                className="stat-card transition-all hover:border-indigo-500/30"
+                className="stat-card transition hover:border-indigo-500/30"
               >
                 <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
                   <div className="flex items-center space-x-3">

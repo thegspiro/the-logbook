@@ -177,7 +177,7 @@ const PastEventsTab: React.FC = () => {
             <Link
               key={event.id}
               to={`/events/${event.id}`}
-              className="card block transition-all hover:border-red-300 hover:shadow-md"
+              className="card block transition hover:border-red-300 hover:shadow-md"
             >
               <div className="p-5">
                 <div className="flex items-start justify-between">

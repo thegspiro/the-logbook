@@ -169,7 +169,9 @@ export const MemberPickerModal: React.FC<MemberPickerModalProps> = ({
               <AlertTriangle className="h-4 w-4 shrink-0 text-red-500" />
               {/* red-700, not red-600: on this red-tinted panel red-600 measures
                   4.13:1, under the 4.5:1 AA floor for normal-size text. */}
-              <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+              <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+                {error}
+              </p>
             </div>
           ) : filtered.length === 0 ? (
             <div className="text-theme-text-muted py-10 text-center text-sm">

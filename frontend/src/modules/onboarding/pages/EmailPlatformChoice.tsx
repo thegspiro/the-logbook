@@ -184,7 +184,7 @@ const EmailPlatformChoice: React.FC = () => {
                 key={platform.id}
                 onClick={() => setEmailPlatform(platform.id)}
                 disabled={isLoading}
-                className={`group bg-theme-surface relative rounded-lg border-2 text-left backdrop-blur-xs transition-all duration-300 ${
+                className={`group bg-theme-surface relative rounded-lg border-2 text-left backdrop-blur-xs transition duration-300 ${
                   emailPlatform === platform.id
                     ? 'border-theme-accent-red shadow-lg'
                     : 'border-theme-surface-border hover:border-theme-accent-red'
@@ -196,7 +196,7 @@ const EmailPlatformChoice: React.FC = () => {
                   {/* Icon and Title */}
                   <div className="mb-4 flex items-start space-x-4">
                     <div
-                      className={`flex h-16 w-16 items-center justify-center rounded-lg transition-all ${
+                      className={`flex h-16 w-16 items-center justify-center rounded-lg transition ${
                         emailPlatform === platform.id
                           ? `bg-linear-to-br ${platform.color} text-white`
                           : 'bg-theme-surface text-theme-text-muted group-hover:bg-theme-surface-hover'
@@ -274,7 +274,7 @@ const EmailPlatformChoice: React.FC = () => {
             <button
               onClick={() => void handleContinue()}
               disabled={!emailPlatform || isLoading}
-              className={`w-full rounded-lg px-8 py-4 text-lg font-semibold transition-all duration-300 ${
+              className={`w-full rounded-lg px-8 py-4 text-lg font-semibold transition duration-300 ${
                 emailPlatform && !isLoading
                   ? 'transform bg-linear-to-r from-red-700 to-orange-700 text-white shadow-lg hover:scale-105 hover:from-red-800 hover:to-orange-800 hover:shadow-xl'
                   : 'bg-theme-surface text-theme-text-muted cursor-not-allowed'

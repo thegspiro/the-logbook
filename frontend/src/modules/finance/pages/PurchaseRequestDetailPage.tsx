@@ -434,14 +434,13 @@ const PurchaseRequestDetailPage: React.FC = () => {
           </div>
           <div className="page-header-actions flex flex-wrap items-center gap-2">
             {canEdit && (
-              <button
-                type="button"
-                onClick={() => void navigate(`/finance/purchase-requests/${pr.id}/edit`)}
+              <Link
+                to={`/finance/purchase-requests/${pr.id}/edit`}
                 className="btn-secondary inline-flex items-center gap-1.5 text-sm"
               >
                 <Edit className="h-3.5 w-3.5" />
                 Edit
-              </button>
+              </Link>
             )}
             {canSubmit && (
               <button

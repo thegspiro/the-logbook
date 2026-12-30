@@ -254,7 +254,11 @@ const ManualDecisions: React.FC<ManualDecisionsProps> = ({ revision }) => {
   }, [revision]);
 
   if (error) {
-    return <p className="text-sm text-red-800 dark:text-red-300">{error}</p>;
+    return (
+      <p role="alert" className="text-sm text-red-800 dark:text-red-300">
+        {error}
+      </p>
+    );
   }
   if (!rows || rows.length === 0) return null;
 

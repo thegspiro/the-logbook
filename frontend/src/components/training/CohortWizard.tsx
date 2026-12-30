@@ -392,6 +392,7 @@ export const CohortWizard: React.FC<CohortWizardProps> = ({ onComplete, onCancel
                 Code <span className="text-theme-text-muted">(optional)</span>
               </label>
               <input
+                spellCheck={false}
                 id="cohort-code"
                 type="text"
                 value={code}

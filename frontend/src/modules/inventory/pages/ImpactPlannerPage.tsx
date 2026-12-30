@@ -70,8 +70,8 @@ interface CheckGroupProps {
 }
 
 const CheckGroup: React.FC<CheckGroupProps> = ({ label, options, selected, onToggle }) => (
-  <div>
-    <label className={labelClass}>{label}</label>
+  <div role="group" aria-label={label}>
+    <span className={labelClass}>{label}</span>
     {options.length === 0 ? (
       <p className="text-theme-text-muted text-xs italic">None available</p>
     ) : (
@@ -486,7 +486,7 @@ const ImpactPlannerPage: React.FC = () => {
               <>
                 {/* Saved plans */}
                 <div className="border-theme-surface-border mb-1 border-b pb-4">
-                  <label className={labelClass}>Saved plans</label>
+                  <span className={labelClass}>Saved plans</span>
                   <div className="flex items-center gap-2">
                     <select
                       value={selectedPlanId}
@@ -581,12 +581,12 @@ const ImpactPlannerPage: React.FC = () => {
                 />
 
                 <div>
-                  <label className={labelClass}>Already has item in category</label>
+                  <span className={labelClass}>Already has item in category</span>
                   <select
                     value={relatedCategoryId}
                     onChange={(e) => setRelatedCategoryId(e.target.value)}
                     className={selectClass}
-                    aria-label="Related category"
+                    aria-label="Already has item in category"
                   >
                     <option value="">— Don't check existing items —</option>
                     {options.categories.map((c) => (
@@ -609,7 +609,7 @@ const ImpactPlannerPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className={labelClass}>Size needed</label>
+                  <span className={labelClass}>Size needed</span>
                   <select
                     value={sizeField}
                     onChange={(e) => setSizeField(e.target.value)}
@@ -627,12 +627,12 @@ const ImpactPlannerPage: React.FC = () => {
 
                 {sizeField && (
                   <div>
-                    <label className={labelClass}>Net against on-hand stock</label>
+                    <span className={labelClass}>Net against on-hand stock</span>
                     <select
                       value={stockCategoryId}
                       onChange={(e) => setStockCategoryId(e.target.value)}
                       className={selectClass}
-                      aria-label="Stock source"
+                      aria-label="Net against on-hand stock"
                     >
                       <option value="">— Don't subtract current stock —</option>
                       {options.categories.map((c) => (

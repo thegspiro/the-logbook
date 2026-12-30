@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
   Building2,
   Plus,
@@ -188,23 +188,18 @@ export default function FacilitiesDashboard() {
         actions={
           <>
             {canManage && (
-              <button
-                onClick={() => void navigate('/facilities/settings')}
-                className="btn-secondary flex items-center gap-2 text-sm"
-              >
+              <Link to="/facilities/settings" className="btn-secondary flex items-center gap-2 text-sm">
                 <Settings className="h-4 w-4" /> Facility Settings
-              </button>
+              </Link>
             )}
             {displayedFacilities.length > 0 && (
-              <button
-                onClick={() =>
-                  void navigate(`/facilities/print-labels?ids=${displayedFacilities.map((f) => f.id).join(',')}`)
-                }
+              <Link
+                to={`/facilities/print-labels?ids=${displayedFacilities.map((f) => f.id).join(',')}`}
                 className="btn-secondary flex items-center gap-2 text-sm"
               >
                 <Printer className="h-4 w-4" />
                 Print Labels
-              </button>
+              </Link>
             )}
             {canCreate && (
               <button onClick={() => setShowCreateModal(true)} className="btn-primary flex items-center gap-2 text-sm">
@@ -249,9 +244,8 @@ export default function FacilitiesDashboard() {
               <ul className="space-y-2">
                 {dueCompliance.checklists.map((checklist) => (
                   <li key={checklist.id}>
-                    <button
-                      type="button"
-                      onClick={() => void navigate(`/facilities/${checklist.facilityId}`)}
+                    <Link
+                      to={`/facilities/${checklist.facilityId}`}
                       className="flex w-full items-start gap-3 rounded-lg border border-amber-500/10 bg-amber-500/5 p-3 text-left"
                     >
                       <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
@@ -276,7 +270,7 @@ export default function FacilitiesDashboard() {
                           )}
                         </div>
                       </div>
-                    </button>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -350,12 +344,12 @@ export default function FacilitiesDashboard() {
                   <AlertTriangle className="h-4 w-4 text-red-500" />
                   <h2 className="text-theme-text-primary text-sm font-semibold">Overdue Maintenance</h2>
                 </div>
-                <button
-                  onClick={() => void navigate('/facilities/maintenance?status=overdue')}
+                <Link
+                  to="/facilities/maintenance?status=overdue"
                   className="text-theme-text-muted hover:text-theme-text-primary touch:min-h-[44px] flex items-center gap-1 text-xs transition-colors"
                 >
                   View all <ArrowRight className="h-3 w-3" />
-                </button>
+                </Link>
               </div>
               <div className="p-4">
                 {!stats?.overdueMaintenanceRecords?.length ? (
@@ -399,12 +393,12 @@ export default function FacilitiesDashboard() {
                   <Calendar className="h-4 w-4 text-amber-500" />
                   <h2 className="text-theme-text-primary text-sm font-semibold">Inspections Due</h2>
                 </div>
-                <button
-                  onClick={() => void navigate('/facilities/inspections?dueWithin=30')}
+                <Link
+                  to="/facilities/inspections?dueWithin=30"
                   className="text-theme-text-muted hover:text-theme-text-primary touch:min-h-[44px] flex items-center gap-1 text-xs transition-colors"
                 >
                   View all <ArrowRight className="h-3 w-3" />
-                </button>
+                </Link>
               </div>
               <div className="p-4">
                 {!stats?.upcomingInspections?.length ? (

@@ -92,7 +92,7 @@ test(`capture ${ID}`, async ({ page }) => {
         await tap(
           page,
           main
-            .getByRole('button', { name: 'Edit', exact: true })
+            .getByRole('link', { name: 'Edit', exact: true })
             .or(main.getByRole('link', { name: 'Edit', exact: true }))
             .first()
         );

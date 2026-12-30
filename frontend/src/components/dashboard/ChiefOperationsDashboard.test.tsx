@@ -46,11 +46,11 @@ describe('ChiefOperationsDashboard', () => {
 
     const section = screen.getByRole('region', { name: 'Critical exceptions' });
     expect(within(section).getByText('All clear · 2 checks')).toBeInTheDocument();
-    expect(within(section).getByRole('button', { name: /Shifts without an officer/ })).not.toBeVisible();
+    expect(within(section).getByRole('link', { name: /Shifts without an officer/ })).not.toBeVisible();
 
     // The rows are still one click away, so each check can be opened.
     await userEvent.setup().click(within(section).getByText('All clear · 2 checks'));
-    const row = within(section).getByRole('button', { name: /Shifts without an officer/ });
+    const row = within(section).getByRole('link', { name: /Shifts without an officer/ });
     expect(row).toBeVisible();
     expect(row).toHaveTextContent('None');
   });
@@ -74,7 +74,7 @@ describe('ChiefOperationsDashboard', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: /Admin hours/ })).toHaveTextContent(
+    expect(screen.getByRole('link', { name: /Admin hours/ })).toHaveTextContent(
       `Oldest pending submission · ${wording}2`
     );
   });
@@ -96,7 +96,7 @@ describe('ChiefOperationsDashboard', () => {
 
     const section = screen.getByRole('region', { name: 'Critical exceptions' });
     expect(within(section).queryByText(/All clear/)).not.toBeInTheDocument();
-    expect(within(section).getByRole('button', { name: /Shifts without an officer/ })).toHaveTextContent(
+    expect(within(section).getByRole('link', { name: /Shifts without an officer/ })).toHaveTextContent(
       'Nov 6 day shift'
     );
     // The check that found nothing folds away instead of showing a 0.
@@ -126,7 +126,7 @@ describe('ChiefOperationsDashboard', () => {
     expect(screen.queryByRole('region', { name: 'Pending approvals' })).not.toBeInTheDocument();
   });
 
-  it('opens the row it was given', async () => {
+  it('opens the row it was given', () => {
     renderWithRouter(
       <ChiefOperationsDashboard
         data={board([
@@ -135,7 +135,6 @@ describe('ChiefOperationsDashboard', () => {
       />
     );
 
-    await userEvent.setup().click(screen.getByRole('button', { name: /Admin hours/ }));
-    expect(mockNavigate).toHaveBeenCalledWith('/admin_hours');
+    expect(screen.getByRole('link', { name: /Admin hours/ })).toHaveAttribute('href', '/admin_hours');
   });
 });

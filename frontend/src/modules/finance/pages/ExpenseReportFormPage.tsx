@@ -10,7 +10,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ArrowLeft, Save, Plus, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -465,14 +465,13 @@ const ExpenseReportFormPage: React.FC = () => {
     return (
       <div className="space-y-6">
         <Breadcrumbs />
-        <button
-          type="button"
-          onClick={() => void navigate('/finance/expenses')}
+        <Link
+          to="/finance/expenses"
           className="touch:min-h-11 text-theme-text-secondary hover:text-theme-text-primary inline-flex items-center gap-2 text-sm"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Expense Reports
-        </button>
+        </Link>
         <FormSkeleton />
       </div>
     );
@@ -482,14 +481,13 @@ const ExpenseReportFormPage: React.FC = () => {
     <div className="space-y-6">
       <Breadcrumbs />
       {/* Back link */}
-      <button
-        type="button"
-        onClick={() => void navigate('/finance/expenses')}
+      <Link
+        to="/finance/expenses"
         className="touch:min-h-11 text-theme-text-secondary hover:text-theme-text-primary inline-flex items-center gap-2 text-sm"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to Expense Reports
-      </button>
+      </Link>
 
       {/* Header */}
       <div>
@@ -817,13 +815,12 @@ const ExpenseReportFormPage: React.FC = () => {
 
         {/* Actions */}
         <div className="flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={() => void navigate('/finance/expenses')}
-            className="touch:min-h-11 border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-lg border px-4 py-2 text-sm font-medium"
+          <Link
+            to="/finance/expenses"
+            className="touch:min-h-11 border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover inline-flex items-center justify-center rounded-lg border px-4 py-2 text-center text-sm font-medium"
           >
             Cancel
-          </button>
+          </Link>
           <button
             type="submit"
             disabled={isSubmitting}

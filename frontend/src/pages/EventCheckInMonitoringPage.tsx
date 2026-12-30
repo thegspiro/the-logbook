@@ -290,9 +290,9 @@ const EventCheckInMonitoringPage: React.FC = () => {
           <div className="text-theme-text-muted mb-1 text-sm font-medium">Check-In Rate</div>
           <div className="text-theme-text-primary text-3xl font-bold">{stats.check_in_rate}%</div>
           <div className="mt-2">
-            <div className="bg-theme-surface-secondary h-2 w-full rounded-full">
+            <div className="bg-theme-surface-secondary h-2 w-full overflow-hidden rounded-full">
               <div
-                className="h-2 rounded-full bg-blue-600 transition-all duration-300"
+                className="h-2 rounded-full bg-blue-600 transition-[width] duration-300"
                 style={{ width: `${Math.min(stats.check_in_rate, 100)}%` }}
               ></div>
             </div>

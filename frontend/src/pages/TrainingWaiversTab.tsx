@@ -182,7 +182,10 @@ const TrainingWaiversTab: React.FC = () => {
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-400">
+      <div
+        role="alert"
+        className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-400"
+      >
         {error}
       </div>
     );

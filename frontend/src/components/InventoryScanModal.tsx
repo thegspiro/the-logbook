@@ -1222,6 +1222,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
                               <span className="text-theme-text-muted text-xs whitespace-nowrap">Qty:</span>
                             )}
                             <input
+                              inputMode="numeric"
                               type="number"
                               min={1}
                               value={si.quantity}

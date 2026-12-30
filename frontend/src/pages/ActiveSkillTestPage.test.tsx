@@ -422,7 +422,7 @@ describe('ActiveSkillTestPage', () => {
       currentMockTest = mockCompletedTest;
       renderWithRouter(<ActiveSkillTestPage />);
 
-      expect(screen.getByRole('button', { name: /back to tests/i })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /back to tests/i })).toBeInTheDocument();
     });
   });
 
@@ -435,7 +435,7 @@ describe('ActiveSkillTestPage', () => {
       renderWithRouter(<ActiveSkillTestPage />);
 
       expect(screen.queryByRole('button', { name: /finish/i })).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /back to tests/i })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /back to tests/i })).toBeInTheDocument();
     });
 
     it('should state the result was withdrawn rather than showing it as a standing pass', () => {
@@ -457,7 +457,7 @@ describe('ActiveSkillTestPage', () => {
       renderWithRouter(<ActiveSkillTestPage />);
 
       expect(screen.queryByRole('button', { name: /finish/i })).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /back to tests/i })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /back to tests/i })).toBeInTheDocument();
     });
 
     it('should state that nothing was decided rather than showing a pass or fail', () => {
@@ -1473,13 +1473,13 @@ describe('ActiveSkillTestPage', () => {
     // practice run, came from the member-facing list and has to be sent back
     // to it — the header used to send everyone to the admin page.
     it('should return a practice run to the member-facing list', async () => {
-      const user = userEvent.setup();
       currentMockTest = mockTestWithSections;
       renderWithRouter(<ActiveSkillTestPage />);
 
-      await user.click(screen.getByRole('button', { name: /leave this test/i }));
-
-      expect(mockNavigate).toHaveBeenCalledWith('/training/skills-testing');
+      expect(screen.getByRole('link', { name: /leave this test/i })).toHaveAttribute(
+        'href',
+        '/training/skills-testing'
+      );
     });
   });
 

@@ -421,7 +421,7 @@ test('capture 8iu-check-request', async ({ page }) => {
     await shot('hook', async () => {
       await page.waitForTimeout(1000);
       // The header's button; the empty state below offers a second one.
-      await tap(page, main.getByRole('button', { name: 'New Check Request' }).first());
+      await tap(page, main.getByRole('link', { name: 'New Check Request' }).first());
       await main.getByRole('heading', { name: 'New Check Request' }).waitFor();
       await main.locator('#payeeName').waitFor();
       await settle(page);

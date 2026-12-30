@@ -337,7 +337,7 @@ const FieldEditor = ({
         <div className="space-y-5 px-6 py-5">
           {/* Field Type Selector */}
           <div role="radiogroup" aria-label="Field Type">
-            <label className="text-theme-text-secondary mb-2 block text-sm font-medium">Field Type</label>
+            <span className="text-theme-text-secondary mb-2 block text-sm font-medium">Field Type</span>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
               {FIELD_TYPES.map((ft) => (
                 <button
@@ -514,6 +514,7 @@ const FieldEditor = ({
                         Min Length
                       </label>
                       <input
+                        inputMode="decimal"
                         id="field-min-length"
                         type="number"
                         value={minLength ?? ''}
@@ -530,6 +531,7 @@ const FieldEditor = ({
                         Max Length
                       </label>
                       <input
+                        inputMode="decimal"
                         id="field-max-length"
                         type="number"
                         value={maxLength ?? ''}
@@ -642,8 +644,8 @@ const FieldEditor = ({
 
               {/* Options editor (select, multiselect, checkbox, radio) */}
               {needsOptions && (
-                <div>
-                  <label className="text-theme-text-secondary mb-2 block text-sm font-medium">Options</label>
+                <div role="group" aria-label="Options">
+                  <span className="text-theme-text-secondary mb-2 block text-sm font-medium">Options</span>
                   {errors.options && <p className="mb-2 text-xs text-red-700 dark:text-red-400">{errors.options}</p>}
                   <div className="space-y-2">
                     {options.map((opt, i) => (
@@ -692,11 +694,11 @@ const FieldEditor = ({
 
           {/* ── Conditional Visibility ── */}
           {conditionTargets.length > 0 && (
-            <div className="border-theme-surface-border border-t pt-5">
-              <label className="text-theme-text-secondary mb-3 flex items-center gap-2 text-sm font-medium">
+            <div role="group" aria-label="Conditional Visibility" className="border-theme-surface-border border-t pt-5">
+              <span className="text-theme-text-secondary mb-3 flex items-center gap-2 text-sm font-medium">
                 <GitBranch className="h-4 w-4" aria-hidden="true" />
                 Conditional Visibility
-              </label>
+              </span>
               <p className="text-theme-text-muted mb-3 text-xs">
                 Only show this field when another question has a specific answer.
               </p>

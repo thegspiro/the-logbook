@@ -531,7 +531,7 @@ test('capture 01-install-01-quick-install', async ({ page }) => {
   // Off camera: load the app once, so the cards share its origin, then put
   // the first card up over it.
   await page.goto('/');
-  await page.getByRole('main').getByRole('button', { name: 'Get Started', exact: true }).waitFor({ timeout: 15_000 });
+  await page.getByRole('main').getByRole('link', { name: 'Get Started', exact: true }).waitFor({ timeout: 15_000 });
   const devOrigin = new URL(page.url()).origin;
   await showCard(page, INTRO);
 
@@ -561,7 +561,7 @@ test('capture 01-install-01-quick-install', async ({ page }) => {
     await shot('keys', () => showCard(page, KEYS));
 
     const main = page.getByRole('main');
-    const getStarted = main.getByRole('button', { name: 'Get Started', exact: true });
+    const getStarted = main.getByRole('link', { name: 'Get Started', exact: true });
 
     await shot(
       'https',

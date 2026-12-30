@@ -582,7 +582,9 @@ const EnrollModal: React.FC<{
                 <span className="text-sm">Loading members...</span>
               </div>
             ) : membersError ? (
-              <div className="p-3 text-sm text-red-600 dark:text-red-400">{membersError}</div>
+              <div role="alert" className="p-3 text-sm text-red-600 dark:text-red-400">
+                {membersError}
+              </div>
             ) : filtered.length === 0 ? (
               <div className="text-theme-text-muted px-4 py-8 text-center text-sm">
                 {search
@@ -819,6 +821,7 @@ const RequirementProgressRow: React.FC<{
               Logged {target?.label ?? 'value'}
             </label>
             <input
+              inputMode="decimal"
               id={`${fieldId}-logged`}
               type="number"
               min={0}
@@ -900,6 +903,7 @@ const RequirementProgressRow: React.FC<{
                 Test score (%) · pass ≥ {passThreshold}%
               </label>
               <input
+                inputMode="decimal"
                 id={`${fieldId}-score`}
                 type="number"
                 min={0}
@@ -1309,7 +1313,9 @@ const EnrollmentProgressModal: React.FC<{
                 <span className="text-sm">Loading progress...</span>
               </div>
             ) : error ? (
-              <div className="p-3 text-sm text-red-600 dark:text-red-400">{error}</div>
+              <div role="alert" className="p-3 text-sm text-red-600 dark:text-red-400">
+                {error}
+              </div>
             ) : !data || data.requirement_progress.length === 0 ? (
               <div className="text-theme-text-muted py-10 text-center text-sm">
                 No requirements to track for this enrollment.
@@ -2359,7 +2365,7 @@ const PipelineDetailPage: React.FC = () => {
                         {!unmeasured && (
                           <div className="bg-theme-surface-secondary h-2 w-32 rounded-full">
                             <div
-                              className="h-2 rounded-full bg-red-500 transition-all"
+                              className="h-2 rounded-full bg-red-500"
                               style={{ width: `${enrollment.progress_percentage}%` }}
                             />
                           </div>

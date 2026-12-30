@@ -151,6 +151,7 @@ const CcEmailInput: React.FC<CcEmailInputProps> = ({ id, cc, emails, saving }) =
         <>
           <div className="mb-2 flex items-center gap-2">
             <input
+              spellCheck={false}
               {...field}
               ref={inputRef}
               type="email"

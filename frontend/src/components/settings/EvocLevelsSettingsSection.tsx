@@ -271,6 +271,7 @@ const EvocLevelsSettingsSection: React.FC = () => {
                 Level
               </label>
               <input
+                inputMode="decimal"
                 id="evoc-number"
                 type="number"
                 min={1}
@@ -300,6 +301,7 @@ const EvocLevelsSettingsSection: React.FC = () => {
                 Code
               </label>
               <input
+                spellCheck={false}
                 id="evoc-code"
                 type="text"
                 value={form.code}

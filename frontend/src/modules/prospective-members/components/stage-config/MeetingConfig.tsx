@@ -191,6 +191,7 @@ const MeetingConfig: React.FC<MeetingConfigProps> = ({
                 Cal.com Booking Link
               </label>
               <input
+                autoComplete="off"
                 id="stage-meeting-calcom-url"
                 type="url"
                 value={meetingConfig.calcom_booking_url ?? ''}

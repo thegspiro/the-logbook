@@ -516,6 +516,7 @@ const MedicalCategoriesPage: React.FC = () => {
           >
             {(field) => (
               <input
+                inputMode="numeric"
                 {...field}
                 type="number"
                 min="0"

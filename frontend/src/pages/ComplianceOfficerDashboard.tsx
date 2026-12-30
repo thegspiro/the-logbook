@@ -12,7 +12,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../stores/authStore';
 import { STANDING_TEXT_COLORS } from '../constants/enums';
@@ -101,7 +101,6 @@ const KNOWN_SECTIONS: ActiveSection[] = [
 ];
 
 const ComplianceOfficerDashboard: React.FC<ComplianceOfficerDashboardProps> = ({ activeTab }) => {
-  const navigate = useNavigate();
   // The hub admits `training.manage`; the configuration page does not, so a
   // training officer without either of these is not shown a way into it.
   const canConfigure = useAuthStore((s) => COMPLIANCE_CONFIG_PERMISSIONS.some((p) => s.checkPermission(p)));
@@ -113,14 +112,14 @@ const ComplianceOfficerDashboard: React.FC<ComplianceOfficerDashboardProps> = ({
       {/* Configure action — section selection is handled by the admin hub tabs */}
       {canConfigure && (
         <div className="mb-6 flex justify-end">
-          <button
-            onClick={() => void navigate(COMPLIANCE_CONFIG_HREF)}
+          <Link
+            to={COMPLIANCE_CONFIG_HREF}
             className="bg-theme-input-bg text-theme-text-secondary hover:bg-theme-surface-hover flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors"
             title="Compliance Settings"
           >
             <Settings className="h-4 w-4" />
             Configure
-          </button>
+          </Link>
         </div>
       )}
 
@@ -719,7 +718,7 @@ const ISOReadinessSection: React.FC = () => {
             </div>
             <div className="bg-theme-surface-secondary h-2 overflow-hidden rounded-full">
               <div
-                className={`h-full rounded-full transition-all ${cat.compliance_pct >= 80 ? 'bg-green-500' : cat.compliance_pct >= 50 ? 'bg-yellow-500' : 'bg-red-500'}`}
+                className={`h-full rounded-full ${cat.compliance_pct >= 80 ? 'bg-green-500' : cat.compliance_pct >= 50 ? 'bg-yellow-500' : 'bg-red-500'}`}
                 style={{ width: `${Math.min(100, cat.compliance_pct)}%` }}
               />
             </div>
@@ -940,6 +939,7 @@ const AttestationsSection: React.FC = () => {
               <input
                 id="attestation-year"
                 type="number"
+                inputMode="numeric"
                 name="period_year"
                 defaultValue={new Date().getFullYear()}
                 className={inputClass}

@@ -201,6 +201,7 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
               Number of Guests
             </label>
             <input
+              inputMode="decimal"
               type="number"
               id="guest_count"
               min="0"

@@ -1211,6 +1211,8 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                             Personal Email
                           </label>
                           <input
+                            autoComplete="off"
+                            spellCheck={false}
                             id="member-profile-personal-email"
                             type="email"
                             value={addressForm.personal_email}

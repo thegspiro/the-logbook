@@ -943,7 +943,9 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
                   {exchangeCandidates === null ? (
                     <p className="text-theme-text-muted text-sm">Loading who you can exchange with...</p>
                   ) : exchangeError ? (
-                    <p className="text-sm text-red-700 dark:text-red-300">{exchangeError}</p>
+                    <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+                      {exchangeError}
+                    </p>
                   ) : exchangeCandidates.length === 0 ? (
                     <p className="text-theme-text-muted text-sm">
                       No upcoming seat you could exchange for. Both members must be qualified for the seat they would

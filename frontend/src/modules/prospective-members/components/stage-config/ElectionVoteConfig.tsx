@@ -41,6 +41,7 @@ const ElectionVoteConfig: React.FC<ElectionVoteConfigProps> = ({ config, setConf
             Required Percentage
           </label>
           <input
+            inputMode="numeric"
             id="stage-victory-percentage"
             type="number"
             min={51}

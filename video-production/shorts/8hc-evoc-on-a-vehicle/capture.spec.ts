@@ -546,7 +546,7 @@ test('capture 8hc-evoc-on-a-vehicle', async ({ page }) => {
   await page.goto(`/apparatus/${APPARATUS_ID}`);
 
   const main = page.getByRole('main');
-  const edit = main.getByRole('button', { name: 'Edit', exact: true });
+  const edit = main.getByRole('link', { name: 'Edit', exact: true });
   await main
     .getByRole('heading', { name: /Engine 2/ })
     .first()

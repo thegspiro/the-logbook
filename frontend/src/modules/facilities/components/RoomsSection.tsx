@@ -674,6 +674,7 @@ export default function RoomsSection({ facilityId, canCreate, canEdit, canDelete
               >
                 {(field) => (
                   <input
+                    inputMode="numeric"
                     {...field}
                     type="number"
                     step={1}
@@ -692,6 +693,7 @@ export default function RoomsSection({ facilityId, canCreate, canEdit, canDelete
               >
                 {(field) => (
                   <input
+                    inputMode="numeric"
                     {...field}
                     type="number"
                     step={1}

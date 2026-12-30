@@ -174,7 +174,7 @@ describe('ComplianceOfficerDashboard', () => {
       window.history.replaceState({}, '', '/training/admin?page=compliance&tab=annual-report');
       renderWithRouter(<ComplianceOfficerDashboard activeTab="annual-report" />);
 
-      await userEvent.click(screen.getByRole('button', { name: 'Configure' }));
+      await userEvent.click(screen.getByRole('link', { name: 'Configure' }));
 
       expect(window.location.pathname).toBe('/training/compliance-config');
     });
@@ -183,7 +183,7 @@ describe('ComplianceOfficerDashboard', () => {
       useAuthStore.setState({ user: signedInWith(['training.manage', 'settings.manage']) });
       renderWithRouter(<ComplianceOfficerDashboard activeTab="annual-report" />);
 
-      expect(screen.queryByRole('button', { name: 'Configure' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Configure' })).not.toBeInTheDocument();
     });
 
     // The hub admits training.manage, but the configuration page and
@@ -192,14 +192,14 @@ describe('ComplianceOfficerDashboard', () => {
       useAuthStore.setState({ user: signedInWith(['training.manage']) });
       renderWithRouter(<ComplianceOfficerDashboard activeTab="annual-report" />);
 
-      expect(screen.queryByRole('button', { name: 'Configure' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Configure' })).not.toBeInTheDocument();
     });
 
     it('is not offered before the signed-in user has loaded', () => {
       useAuthStore.setState({ user: null });
       renderWithRouter(<ComplianceOfficerDashboard activeTab="annual-report" />);
 
-      expect(screen.queryByRole('button', { name: 'Configure' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Configure' })).not.toBeInTheDocument();
     });
   });
 

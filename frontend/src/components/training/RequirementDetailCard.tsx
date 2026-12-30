@@ -171,7 +171,7 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
       {!notYetHeld && !excused && (
         <div className="bg-theme-surface-hover mb-2 h-2 w-full rounded-full">
           <div
-            className={`h-2 rounded-full transition-all ${getProgressBarColor(req.progress_percentage, req.is_met, isOverdue)}`}
+            className={`h-2 rounded-full ${getProgressBarColor(req.progress_percentage, req.is_met, isOverdue)}`}
             style={{ width: `${Math.min(req.progress_percentage, 100)}%` }}
           />
         </div>

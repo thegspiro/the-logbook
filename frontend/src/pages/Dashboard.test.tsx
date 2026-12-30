@@ -503,7 +503,7 @@ describe('Dashboard', () => {
       renderWithRouter(<Dashboard />);
 
       expect(await screen.findByText('Dashboard content loaded.')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Clock In/ })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /Clock In/ })).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Next 30 Days' })).toBeInTheDocument();
       for (const name of [/Log Training/, /Take a Shift/, /All Shifts/, /Older Items/]) {
         expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
@@ -550,12 +550,12 @@ describe('Dashboard', () => {
 
         const card = await screen.findByRole('region', { name: /My hours,/ });
         await waitFor(() => {
-          expect(screen.queryByRole('button', { name: /Take a Shift/ })).not.toBeInTheDocument();
+          expect(screen.queryByRole('link', { name: /Take a Shift/ })).not.toBeInTheDocument();
         });
         expect(within(card).queryByText('Standby')).not.toBeInTheDocument();
         expect(within(card).getByText('Administrative')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /Log Training/ })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /Clock In/ })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /Log Training/ })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /Clock In/ })).toBeInTheDocument();
       });
 
       it('still offers Take a Shift while a seat on one shift is open to them', async () => {
@@ -575,7 +575,7 @@ describe('Dashboard', () => {
         await waitFor(() => {
           expect(within(card).queryByText('Standby')).not.toBeInTheDocument();
         });
-        expect(screen.getByRole('button', { name: /Take a Shift/ })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /Take a Shift/ })).toBeInTheDocument();
       });
 
       it('keeps Take a Shift for a scheduling manager, whose open list is the department gap view', async () => {
@@ -592,7 +592,7 @@ describe('Dashboard', () => {
         await waitFor(() => {
           expect(within(card).queryByText('Standby')).not.toBeInTheDocument();
         });
-        expect(screen.getByRole('button', { name: /Take a Shift/ })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /Take a Shift/ })).toBeInTheDocument();
       });
 
       it('keeps the Standby row when hours were credited to them anyway', async () => {
@@ -616,7 +616,7 @@ describe('Dashboard', () => {
 
         const card = await screen.findByRole('region', { name: /My hours,/ });
         expect(await within(card).findByText('Standby')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /Take a Shift/ })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /Take a Shift/ })).toBeInTheDocument();
       });
     });
 
@@ -1938,12 +1938,12 @@ describe('Dashboard', () => {
 
         renderWithRouter(<Dashboard />);
 
-        const takeAShift = await screen.findByRole('button', { name: /take a shift/i });
+        const takeAShift = await screen.findByRole('link', { name: /take a shift/i });
         // One open shift inside the window, not the two the fetch returned.
         await waitFor(() => expect(takeAShift).toHaveTextContent('1 open'));
         expect(takeAShift).not.toHaveTextContent('2 open');
         // The far one is still disclosed, as the reach exists to allow.
-        expect(await screen.findByRole('button', { name: /1 more open shift/ })).toBeInTheDocument();
+        expect(await screen.findByRole('link', { name: /1 more open shift/ })).toBeInTheDocument();
       });
 
       it('asks for the whole window rather than the five soonest events', async () => {
@@ -2016,7 +2016,7 @@ describe('Dashboard', () => {
 
       renderWithRouter(<Dashboard />);
 
-      const button = await screen.findByRole('button', { name: /Take a Shift/ });
+      const button = await screen.findByRole('link', { name: /Take a Shift/ });
       await waitFor(() => expect(button).toHaveTextContent(/2\s*open/));
       const count = within(button).getByText(/open/);
       // jsdom applies no stylesheet, so the class is what decides visibility.
@@ -2065,7 +2065,7 @@ describe('Dashboard', () => {
 
       renderWithRouter(<Dashboard />);
 
-      expect(await screen.findByRole('button', { name: /2 more open shifts/ })).toBeInTheDocument();
+      expect(await screen.findByRole('link', { name: /2 more open shifts/ })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Sign Up$/ })).not.toBeInTheDocument();
     });
 
@@ -2294,7 +2294,7 @@ describe('Dashboard', () => {
 
       renderWithRouter(<Dashboard />);
 
-      expect(await screen.findByRole('button', { name: /^open$/i })).toBeInTheDocument();
+      expect(await screen.findByRole('link', { name: /^open$/i })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^going$/i })).not.toBeInTheDocument();
     });
 
@@ -2318,7 +2318,7 @@ describe('Dashboard', () => {
 
       renderWithRouter(<Dashboard />);
 
-      expect(await screen.findByRole('button', { name: /^open$/i })).toBeInTheDocument();
+      expect(await screen.findByRole('link', { name: /^open$/i })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^going$/i })).not.toBeInTheDocument();
     });
 
@@ -2341,7 +2341,7 @@ describe('Dashboard', () => {
 
       renderWithRouter(<Dashboard />);
 
-      expect(await screen.findByRole('button', { name: /^open$/i })).toBeInTheDocument();
+      expect(await screen.findByRole('link', { name: /^open$/i })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^going$/i })).not.toBeInTheDocument();
     });
 

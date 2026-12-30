@@ -504,6 +504,7 @@ const StepInfo: React.FC<{
           Program Code
         </label>
         <input
+          spellCheck={false}
           id="prog-code"
           type="text"
           value={data.code}
@@ -557,6 +558,7 @@ const StepInfo: React.FC<{
           Time Limit (days)
         </label>
         <input
+          inputMode="decimal"
           id="prog-timelimit"
           type="number"
           value={data.time_limit_days}
@@ -573,6 +575,7 @@ const StepInfo: React.FC<{
           Warning (days before)
         </label>
         <input
+          inputMode="decimal"
           id="prog-warning"
           type="number"
           value={data.warning_days_before}
@@ -740,6 +743,7 @@ const StepPhases: React.FC<{
                     <input
                       id={`pipeline-phase-time-limit-${phase.id}`}
                       type="number"
+                      inputMode="numeric"
                       value={phase.time_limit_days}
                       onChange={(e) => onUpdate(phase.id, 'time_limit_days', e.target.value)}
                       className="form-input-sm"
@@ -1077,6 +1081,7 @@ const StepRequirements: React.FC<{
                         <input
                           id={`pipeline-required-hours-${req.id}`}
                           type="number"
+                          inputMode="decimal"
                           value={req.required_hours}
                           onChange={(e) => onUpdateRequirement(phase.key, req.id, 'required_hours', e.target.value)}
                           className="form-input-sm"
@@ -1098,6 +1103,7 @@ const StepRequirements: React.FC<{
                         <input
                           id={`pipeline-required-shifts-${req.id}`}
                           type="number"
+                          inputMode="numeric"
                           value={req.required_shifts}
                           onChange={(e) => onUpdateRequirement(phase.key, req.id, 'required_shifts', e.target.value)}
                           className="form-input-sm"
@@ -1135,6 +1141,7 @@ const StepRequirements: React.FC<{
                         <input
                           id={`pipeline-required-calls-${req.id}`}
                           type="number"
+                          inputMode="numeric"
                           value={req.required_calls}
                           onChange={(e) => onUpdateRequirement(phase.key, req.id, 'required_calls', e.target.value)}
                           className="form-input-sm"
@@ -1170,6 +1177,7 @@ const StepRequirements: React.FC<{
                           <input
                             id={`pipeline-passing-score-${req.id}`}
                             type="number"
+                            inputMode="decimal"
                             value={req.passing_score}
                             onChange={(e) => onUpdateRequirement(phase.key, req.id, 'passing_score', e.target.value)}
                             className="form-input-sm"
@@ -1189,6 +1197,7 @@ const StepRequirements: React.FC<{
                           <input
                             id={`pipeline-max-attempts-${req.id}`}
                             type="number"
+                            inputMode="numeric"
                             value={req.max_attempts}
                             onChange={(e) => onUpdateRequirement(phase.key, req.id, 'max_attempts', e.target.value)}
                             className="form-input-sm"
@@ -1298,6 +1307,7 @@ const StepMilestones: React.FC<{
                           <input
                             id={`pipeline-trigger-at-complete-${ms.id}`}
                             type="number"
+                            inputMode="numeric"
                             value={ms.completion_percentage_threshold}
                             onChange={(e) =>
                               onUpdateMilestone(phase.key, ms.id, 'completion_percentage_threshold', e.target.value)
@@ -2036,7 +2046,10 @@ const CreatePipelinePage: React.FC = () => {
         {/* Step content */}
         <div className="card-secondary mb-6 p-4 sm:p-6">
           {error && (
-            <div className="mb-4 rounded-sm border border-red-500 bg-red-500/10 px-4 py-3 text-red-700 dark:text-red-400">
+            <div
+              role="alert"
+              className="mb-4 rounded-sm border border-red-500 bg-red-500/10 px-4 py-3 text-red-700 dark:text-red-400"
+            >
               {error}
             </div>
           )}

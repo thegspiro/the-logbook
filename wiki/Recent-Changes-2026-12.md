@@ -5,6 +5,52 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 29 – 30, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-29--30-2026).
+Before upgrading, read
+[`docs/UPGRADING.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md):
+members no longer reach Life by themselves, and members on leave can no longer
+sign up for shifts.
+
+- **Cleared to staff.** An officer can mark a member not cleared, with a reason.
+  The member still signs in, but can't take a crew seat until an officer clears
+  them. They are emailed the reason; everyone else sees only that they are not
+  cleared. Each department chooses what else a reason stops, under **Members
+  Admin → Settings → Clearance to Staff**. See the
+  [membership guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/01-membership.md#cleared-to-staff-2026-12-27).
+- **Leave blocks shift sign-up** inside the leave dates, unless the department
+  allows it. Members are emailed which shifts they came off.
+- **Rigs out of service.** A shift on a rig that can't respond now says so, and
+  schedulers are emailed about its next 14 days. Nobody is stopped from signing
+  up. See [Scheduling](Module-Scheduling#a-shift-whose-rig-is-out-of-service).
+- **Failed equipment checks.** The alert opens the rig's **Findings** tab, where an
+  officer can open a repair or take the rig out of service. See
+  [Apparatus](Module-Apparatus#repairs-and-out-of-service).
+- **Life members are confirmed by an officer.** Members with the years wait under
+  **Members → Tier Confirmations**.
+- **No dues for a whole tier.** Tick it on the tier, and its members are recorded
+  as Exempt when dues are generated. See [Finance](Module-Finance).
+- **Earlier positions.** Officers and the historian can record offices a member
+  held before The Logbook. They carry into the member's
+  [history record](Module-History) when it is started.
+- **Physicals.** Medical staff can write what a member still has to send in, and
+  set a hard limit after which a physical no longer counts. See
+  [Medical Screening](Module-Medical-Screening).
+- **Member profiles have tabs** and open on an overview with what needs attention.
+- **Public website.** Forms, photos and buttons can go in the text of any page or
+  news post. See [Public Website](Public-Website).
+- **Signing in.** A computer left signed in no longer signs you out on your phone.
+  Changing a member's email cancels a password link already sent. See
+  [Authentication](Security-Authentication).
+- **Keyboard and screen readers.** Every field and button has a name, and every
+  list opens from the keyboard. Revoking a Chief override and going back to the
+  calculated quorum now ask first.
+
+**Screenshots:** 7 need replacing, 15 are needed and 2 need checking; see
+[`docs/training/SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
 ## Recent changes: December 28 – 29, 2026
 
 The engineering audit is

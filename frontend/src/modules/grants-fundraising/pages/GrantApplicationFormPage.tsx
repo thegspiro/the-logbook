@@ -6,7 +6,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArrowLeft, Plus, Save, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { grantsService } from '../services/api';
@@ -485,9 +485,12 @@ export const GrantApplicationFormPage: React.FC = () => {
         <div className="alert-danger text-sm" role="alert">
           This application could not be loaded, so it cannot be edited. Refresh the page to try again.
         </div>
-        <button type="button" className="btn-secondary text-sm" onClick={() => void navigate('/grants/applications')}>
+        <Link
+          className="btn-secondary inline-flex items-center justify-center text-center text-sm"
+          to="/grants/applications"
+        >
           Back to Applications
-        </button>
+        </Link>
       </div>
     );
   }
@@ -668,6 +671,7 @@ export const GrantApplicationFormPage: React.FC = () => {
             <FormField id="amountRequested" label="Amount Requested" error={fieldError('amountRequested')}>
               {(field) => (
                 <input
+                  inputMode="decimal"
                   {...field}
                   name="amountRequested"
                   type="number"
@@ -683,6 +687,7 @@ export const GrantApplicationFormPage: React.FC = () => {
             <FormField id="amountAwarded" label="Amount Awarded" error={fieldError('amountAwarded')}>
               {(field) => (
                 <input
+                  inputMode="decimal"
                   {...field}
                   name="amountAwarded"
                   type="number"
@@ -698,6 +703,7 @@ export const GrantApplicationFormPage: React.FC = () => {
             <FormField id="matchAmount" label="Match Amount" error={fieldError('matchAmount')}>
               {(field) => (
                 <input
+                  inputMode="decimal"
                   {...field}
                   name="matchAmount"
                   type="number"
@@ -822,6 +828,7 @@ export const GrantApplicationFormPage: React.FC = () => {
             >
               {(field) => (
                 <input
+                  inputMode="decimal"
                   {...field}
                   name="performancePeriodMonths"
                   type="number"
@@ -985,6 +992,7 @@ export const GrantApplicationFormPage: React.FC = () => {
                         className={inputClass}
                       />
                       <input
+                        autoComplete="off"
                         aria-label={`Contact ${index + 1} phone`}
                         placeholder="Phone"
                         type="tel"
@@ -993,6 +1001,8 @@ export const GrantApplicationFormPage: React.FC = () => {
                         className={inputClass}
                       />
                       <input
+                        autoComplete="off"
+                        spellCheck={false}
                         aria-label={`Contact ${index + 1} email`}
                         placeholder="Email"
                         type="email"

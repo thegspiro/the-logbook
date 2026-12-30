@@ -588,7 +588,9 @@ const MinutesPage: React.FC = () => {
           <div className="mb-6 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
             <div className="flex items-center space-x-2">
               <AlertCircle className="h-5 w-5 shrink-0 text-red-700" />
-              <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+              <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+                {error}
+              </p>
               <button
                 onClick={() => setError(null)}
                 className="ml-auto text-red-700 hover:text-red-600"

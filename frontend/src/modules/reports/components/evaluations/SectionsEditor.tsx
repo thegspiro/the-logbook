@@ -52,6 +52,7 @@ const BandInput: React.FC<{ id: string; value: number; onCommit: (value: number)
   }, [value]);
   return (
     <input
+      inputMode="decimal"
       id={id}
       type="number"
       min={1}

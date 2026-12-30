@@ -598,6 +598,7 @@ const LabelPrintersSection: React.FC = () => {
               <input
                 id="printer-port"
                 type="number"
+                inputMode="numeric"
                 value={form.port}
                 onChange={(e) => setForm({ ...form, port: e.target.value })}
                 className="form-input w-full"
@@ -681,6 +682,7 @@ const LabelPrintersSection: React.FC = () => {
                 <input
                   id="printer-cw"
                   type="number"
+                  inputMode="decimal"
                   step="0.05"
                   value={form.customWidth}
                   onChange={(e) => setForm({ ...form, customWidth: e.target.value })}
@@ -694,6 +696,7 @@ const LabelPrintersSection: React.FC = () => {
                 <input
                   id="printer-ch"
                   type="number"
+                  inputMode="decimal"
                   step="0.05"
                   value={form.customHeight}
                   onChange={(e) => setForm({ ...form, customHeight: e.target.value })}

@@ -71,7 +71,11 @@ export const NotificationPreviewModal: React.FC<NotificationPreviewModalProps> =
           </div>
         )}
 
-        {error && !loading && <div className="alert-danger text-sm">{error}</div>}
+        {error && !loading && (
+          <div role="alert" className="alert-danger text-sm">
+            {error}
+          </div>
+        )}
 
         {preview && !loading && (
           <>

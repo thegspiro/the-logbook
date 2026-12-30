@@ -302,6 +302,8 @@ const StationSetup: React.FC = () => {
                       </label>
                       <input
                         id={`phone-${row.id}`}
+                        type="tel"
+                        autoComplete="off"
                         className={inputClass}
                         value={row.phone}
                         onChange={(e) => updateRow(row.id, 'phone', e.target.value)}
@@ -312,6 +314,8 @@ const StationSetup: React.FC = () => {
                         Email
                       </label>
                       <input
+                        autoComplete="off"
+                        spellCheck={false}
                         id={`email-${row.id}`}
                         type="email"
                         className={inputClass}

@@ -167,7 +167,7 @@ export default function InspectionsListPage() {
           {filtered.map((insp) => (
             <div
               key={insp.id}
-              className="card hover:border-theme-surface-border group flex items-center gap-4 p-4 transition-all"
+              className="card hover:border-theme-surface-border group flex items-center gap-4 p-4 transition"
             >
               <div
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
