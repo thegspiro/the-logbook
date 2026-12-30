@@ -1,0 +1,49 @@
+{
+  "title": "It was on the sheet",
+  "bpm": 128,
+  "bars": 11,
+  "corner": true,
+  "shots": [
+    {
+      "beat": 0,
+      "beats": 6,
+      "kind": "deadTorch",
+      "word": "“Didn’t anyone report this?”"
+    },
+    {
+      "beat": 6,
+      "beats": 10,
+      "kind": "sheets",
+      "word": "March. April. May. June."
+    },
+    {
+      "beat": 16,
+      "beats": 4,
+      "kind": "stuffed",
+      "word": "It was on the sheet."
+    },
+    {
+      "beat": 20,
+      "beats": 8,
+      "kind": "phone",
+      "word": "Fail it|once.",
+      "screens": ["check-1", "check-2"],
+      "swap": 3
+    },
+    {
+      "beat": 28,
+      "beats": 8,
+      "kind": "phone",
+      "word": "The right person|hears about it.",
+      "screens": ["alert-1", "alert-2"],
+      "swap": 3
+    },
+    {
+      "beat": 36,
+      "beats": 8,
+      "kind": "close",
+      "word": "thelogbook.us",
+      "line": "Free for fire and EMS"
+    }
+  ]
+}

@@ -385,6 +385,8 @@ seconds of music, words and app screens, wide and tall.
 [`overviews/ad-60-seconds/`](./overviews/ad-60-seconds/README.md) is the funny one: a
 drawn paper binder retires and the app takes over. Both reuse the overview's filmed
 screens and are listed beside it.
+[`overviews/binder-shorts/`](./overviews/binder-shorts/README.md) holds eight tall
+20-second shorts with the same binder, and a 30-second cut of that ad.
 
 ## Recorded historian guides
 

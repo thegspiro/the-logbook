@@ -108,7 +108,8 @@ async function toTop(page, locator, gap = 24) {
     el.style.scrollMarginTop = `${g}px`;
     el.scrollIntoView({ block: 'start' });
   }, gap);
-  await page.waitForTimeout(150);
+  // A picture taken too soon after a long scroll shows the page half way there.
+  await page.waitForTimeout(900);
 }
 const api = (page, url) =>
   page.evaluate(async (u) => {
@@ -250,7 +251,10 @@ async function checkin(browser) {
     isMobile: true,
     hasTouch: true,
   });
-  await open(phone, `/events/${id}/check-in`, 3500);
+  // The page only checks in a member who arrived with the code on display, which
+  // changes every minute, so take it now and arrive the way a scan does.
+  const { check_in_code: code } = await api(page, `/events/${id}/qr-check-in-data`);
+  await open(phone, `/events/${id}/check-in?code=${encodeURIComponent(code)}`, 3500);
   const tap = phone.getByRole('button', { name: 'Check In to This Event' });
   await snap(phone, 'phone-1', { tap });
   await tap.click();
@@ -404,7 +408,226 @@ async function matrix(browser) {
   });
 }
 
+/** Calls the API as the page's member does, and gives back its answer. */
+const send = (page, method, url, body) =>
+  page.evaluate(
+    async ({ method, url, body }) => {
+      const csrf = document.cookie.match(/csrf_token=([^;]+)/)?.[1] ?? '';
+      const response = await fetch(`/api/v1${url}`, {
+        method,
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': decodeURIComponent(csrf) },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw new Error(`${method} ${url}: ${response.status} ${await response.text()}`);
+      return response.json();
+    },
+    { method, url, body }
+  );
+
+// ---- for the Binder shorts (../binder-shorts), after its demo.sql --------------
+
+const PHONE = { viewport: { width: 390, height: 780 }, deviceScaleFactor: 4, isMobile: true, hasTouch: true };
+
+/** What next year's budget lines are asking for, and who asks. */
+const REQUESTS = [
+  [
+    'Personal Protective Equipment',
+    'Quartermaster',
+    42500,
+    'Six sets of turnout gear are due for replacement.',
+    'Henrik Vance',
+  ],
+  [
+    'Apparatus Maintenance',
+    'Apparatus Officer',
+    51000,
+    'Pump test repairs, and tires for Engine 2.',
+    'Tobias Lindqvist',
+  ],
+  ['Training & Certification', 'Training Officer', 24800, 'Two members to Driver/Operator class.', 'Owen Kittredge'],
+  ['Station Utilities', 'Facilities Manager', 9600, 'Heating oil went up in both stations.', 'Marcus Bell'],
+  ['Communications', 'IT Manager', 15250, 'Batteries and two spare portable radios.', 'Sofia Marchetti'],
+];
+
+async function budget(browser) {
+  const page = await officer(browser);
+  const years = await api(page, '/finance/fiscal-years');
+  const name = `FY${new Date().getFullYear() + 1}`;
+  let year = years.find((one) => one.name === name);
+  if (!year) {
+    const next = Number(name.slice(2));
+    year = await send(page, 'POST', '/finance/fiscal-years', {
+      name,
+      startDate: `${next}-01-01T05:00:00Z`,
+      endDate: `${next}-12-31T05:00:00Z`,
+    });
+  }
+  const categories = await api(page, '/finance/budget-categories');
+  const positions = await api(page, '/roles');
+  const made = await api(page, `/finance/budget-requests?fiscal_year_id=${year.id}`);
+  for (const [category, position, requestedAmount, justification] of REQUESTS) {
+    if (made.some((one) => one.categoryName === category)) continue;
+    const request = await send(page, 'POST', '/finance/budget-requests', {
+      fiscalYearId: year.id,
+      categoryId: categories.find((one) => one.name === category).id,
+      ownerPositionId: positions.find((one) => one.name === position).id,
+      requestedAmount,
+      justification,
+    });
+    await send(page, 'POST', `/finance/budget-requests/${request.id}/submit`, {});
+  }
+  await open(page, '/finance/settings', 3000);
+  const deadline = page.getByLabel('Request deadline', { exact: true });
+  await deadline.fill('');
+  await toTop(page, page.getByRole('heading', { name: 'Fiscal Years' }), 30);
+  await snap(page, 'deadline-1', { deadline });
+  await deadline.fill(`${name.slice(2)}-01-31`);
+  await deadline.blur();
+  await page.getByRole('button', { name: 'Save deadline' }).click();
+  await page.waitForTimeout(6000); // until the notice is gone
+  await toTop(page, page.getByRole('heading', { name: 'Fiscal Years' }), 30);
+  await snap(page, 'deadline-2', { deadline });
+  // One sign-in made every request, so the list is told who asked for each. Narrow,
+  // so that a line's owner and amount stand close enough to be filmed together.
+  await page.route(/\/finance\/budget-requests\?/, async (route) => {
+    const response = await route.fetch();
+    const asked = await response.json();
+    const by = new Map(REQUESTS.map(([category, , , , member]) => [category, member]));
+    await route.fulfill({
+      response,
+      json: asked.map((one) => ({ ...one, submittedByName: by.get(one.categoryName) ?? one.submittedByName })),
+    });
+  });
+  await page.setViewportSize({ width: 620, height: 1000 });
+  await open(page, '/finance/budget-requests/review', 3000);
+  await toTop(page, page.getByLabel('Fiscal year'), 40);
+  await snap(page, 'budget-requests-1');
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.waitForTimeout(900);
+  await snap(page, 'budget-requests-2');
+}
+
+/** Nadia fails the flashlight on Engine 2's morning check; the shift's officer hears of it. */
+async function check(browser) {
+  const phone = await member(browser, PHONE);
+  await open(phone, '/inventory/checklists/my', 3500);
+  const today = phone.locator('main section, main div', { has: phone.getByText('Today', { exact: true }) }).last();
+  await today
+    .getByRole('button', { name: /Open checklist/ })
+    .first()
+    .click();
+  const answers = phone.getByRole('group', { name: 'Flashlight', exact: true });
+  await answers.waitFor();
+  const fail = answers.getByRole('button', { name: 'Fail' });
+  const before = phone.getByText('Spare cylinder', { exact: true });
+  await toTop(phone, before, 270);
+  await snap(phone, 'check-1', { tap: fail });
+  await fail.click();
+  // A failed item asks what is wrong with it, and will not be filed without an answer.
+  const words = phone.getByRole('textbox', { name: /wrong with Flashlight/ });
+  await words.fill('Dead. Changed the batteries, still dead.');
+  await words.blur();
+  await toTop(phone, before, 270);
+  await snap(phone, 'check-2', { note: words });
+  const passAll = phone.getByRole('button', { name: /^Mark all items in/ }); // each goes once it is used
+  while ((await passAll.count()) > 0) await passAll.first().click();
+  await phone.waitForTimeout(500);
+  await phone.screenshot({ path: path.join(OUT, 'check-truck.png') });
+  await phone.getByRole('button', { name: /Submit Report/ }).click();
+  await phone.waitForTimeout(3000);
+  await phone.screenshot({ path: path.join(OUT, 'check-submitted.png') });
+}
+
+/** What reaches the officer of that shift. */
+async function alert(browser) {
+  const phone = await officer(browser, PHONE);
+  await open(phone, '/notifications?tab=inbox', 3500);
+  const inbox = phone.getByRole('tab', { name: /My Notifications/ });
+  const subject = phone.getByText('Equipment Check Failed').first();
+  await subject.waitFor();
+  await toTop(phone, inbox, 80);
+  await snap(phone, 'alert-1', { tap: subject });
+  await subject.click();
+  await phone.waitForTimeout(1200);
+  await toTop(phone, inbox, 80);
+  await snap(phone, 'alert-2');
+}
+
+/** A school asks on the public form; the request joins the others and somebody takes it. */
+async function outreach(browser) {
+  const context = await browser.newContext({ ...PHONE, timezoneId: TZ, locale: 'en-US', colorScheme: 'light' });
+  const form = await context.newPage();
+  const page = await officer(browser, { viewport: { width: 620, height: 1000 } });
+  const forms = await api(page, '/forms?limit=100');
+  const { public_slug: slug } = (forms.forms ?? forms.items ?? forms).find(
+    (one) => one.name === 'Request a Public Event'
+  );
+  await open(form, `/f/${slug}`, 3500);
+  await form.getByLabel(/Your Name/).fill('Dana Whitmore');
+  await form.getByLabel(/Email Address/).fill('dwhitmore@example.org');
+  await form.getByLabel(/Your Organization/).fill('Oakville Elementary PTA');
+  await form.getByLabel(/^Type of Event/).selectOption({ label: 'Fire Safety Demo' });
+  await form.getByLabel(/^Description/).fill('Can you bring the truck to our school?');
+  await form.getByLabel(/^Description/).blur();
+  await toTop(form, form.getByText('Your Organization'), 20);
+  await snap(form, 'request-form');
+
+  await open(page, '/events/admin?tab=requests', 3500);
+  await toTop(page, page.getByPlaceholder(/Search requester/), 24);
+  const take = page.getByRole('button', { name: /Take it/ });
+  await snap(page, 'requests-1', { take, search: page.getByPlaceholder(/Search requester/) });
+  await take.first().click();
+  await page.waitForTimeout(2000);
+  await page.mouse.move(5, 5);
+  await toTop(page, page.getByPlaceholder(/Search requester/), 24);
+  await page.waitForTimeout(4000); // until the notice is gone
+  await snap(page, 'requests-2');
+}
+
+/** A year of smoke alarm visits, the next one being logged, and what they add up to. */
+async function alarms(browser) {
+  const page = await officer(browser, { viewport: { width: 1280, height: 1000 } });
+  await open(page, '/events/crr-activities', 3000);
+  const options = await api(page, '/crr/form-options');
+  const type = options.activity_types.find((one) => one.name === 'Smoke alarm install');
+  const measure = type.measures.find((one) => one.label === 'Alarms installed');
+  const year = new Date().getFullYear();
+  const logged = await api(page, '/crr/activities?limit=1');
+  if (logged.total === 0) {
+    for (let visit = 0; visit < 52; visit += 1) {
+      await send(page, 'POST', '/crr/activities', {
+        activity_type_id: type.id,
+        occurred_at: new Date(Date.UTC(year, 0, 9 + visit * 6, 15)).toISOString(),
+        counts: { [measure.id]: 2 + (visit % 5) },
+        city: 'Oakville',
+      });
+    }
+    await send(page, 'POST', '/outreach-goals', { year, target: 200, measure_id: measure.id });
+  }
+  await page.getByRole('button', { name: 'Log a CRR activity' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Log a CRR activity' });
+  await dialog.getByLabel(/Activity type/).selectOption({ label: type.name });
+  const count = dialog.getByLabel('Alarms installed', { exact: true });
+  await count.waitFor();
+  await snap(page, 'crr-log-1', { count, dialog });
+  await count.fill('3');
+  await count.blur();
+  await snap(page, 'crr-log-2', { count, dialog });
+
+  await page.setViewportSize({ width: 620, height: 1000 });
+  await open(page, '/events/admin?tab=community&period=year', 4500);
+  const goals = page.locator('[aria-labelledby="ce-goals-heading"]');
+  await toTop(page, goals, 60);
+  await snap(page, 'crr-total', { goals });
+}
+
 const STEPS = {
+  check,
+  alert,
+  outreach,
+  alarms,
+  budget,
   create,
   checkin,
   before,

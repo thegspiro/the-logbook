@@ -27,6 +27,11 @@ The app screens are the stills filmed for
 That video's rules about what never to say or show apply here too. `crop` is the
 part of a still to show: left, top and width in page pixels.
 
+A shot may also set `swap`, the beat its second screen appears on (2 unless set);
+`moved`, how many page pixels lower the second screen holds the same thing;
+`height`, for a shorter or taller picture on the tall ad; and, on a `claim`,
+`behind`, a still to dim behind the words. A `|` in a feature's name starts a new line.
+
 Only the logo and the closing address flash white, 22 seconds apart. More than three
 flashes in a second can harm a viewer with photosensitive epilepsy.
 
