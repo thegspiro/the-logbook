@@ -659,6 +659,17 @@
       { x: 80, y: 1500, scale: 1.34, who: { hair: '#7c2d12', skin: '#f1c9a5' } },
       { x: 1000, y: 1500, scale: 1.34, who: { hair: INK, skin: '#c68a5e' } },
     ];
+    /** The Logbook open on a laptop, the front edge of its keys centred on (0, 0). */
+    const LAPTOP =
+      rect(-192, -330, 384, 264, INK, 'rx="18"') +
+      rect(-174, -312, 348, 228, '#0f172a', 'rx="6"') +
+      rect(-174, -312, 348, 34, '#991b1b') +
+      rect(-174, -278, 76, 194, '#334155') +
+      [0, 1, 2, 3, 4].map((n) => rect(-162, -262 + n * 34, 50 - (n % 2) * 12, 10, '#94a3b8', 'rx="5"')).join('') +
+      `<image href="${window.AD.logo}" x="-68" y="-274" width="212" height="186" preserveAspectRatio="xMidYMid meet"/>` +
+      `<path d="M-192 -66 H192 L232 0 H-232Z" fill="#cbd5e1" ${line}/><path d="M-160 -52 H160 L176 -24 H-176Z" fill="#475569"/>` +
+      rect(-232, 0, 464, 14, '#94a3b8', `rx="6" ${thin}`);
+    // The committee is weighing up the laptop, and so is the Binder, from behind it.
     function meeting(t, squint, speaker) {
       const seat = ({ x, y, scale, who }, n) => {
         const inward = x < CX ? 1 : -1;
@@ -670,7 +681,7 @@
             ...who,
             open: talking ? Math.max(0, Math.sin(t * 17)) : 0,
             face: {
-              look: [inward * 0.8, squint ? 0 : -0.1],
+              look: [inward * 0.8, y < 1300 ? 0.6 : -0.1],
               lids: Math.max(squint * 0.58, blink(t + n * 0.4, 2.3, 0.8)),
               brow: -squint * 0.9,
             },
@@ -679,17 +690,16 @@
         );
       };
       const him = binder({
-        look: squint ? [Math.sin(t * 5), 0] : [-0.5, 0.2],
-        wide: squint ? 1.18 : 1,
-        brow: squint ? 0.8 : 0.2,
-        lids: blink(t, 1.5, 0.7),
-        mouth: squint ? -0.4 : 0.4,
+        look: [Math.sin(t * 2.2) * 0.25, 0.9],
+        brow: -squint * 0.9,
+        lids: Math.max(squint * 0.5, blink(t, 1.5, 0.1)),
+        mouth: squint ? -0.4 : 0.1,
         left: [-190, -60],
         right: [205, -60],
       });
       const table =
         `<path d="M330 1200 H750 L1000 ${H + 60} H80Z" fill="#7c4a21" ${line}/><path d="M330 1200 H750 L756 1222 H324Z" fill="#a16207"/>` +
-        at(480, 1420, rect(-80, -50, 160, 90, '#fffef5', thin) + scribble(-60, -30, 120, 3, 4, 22), { turn: -8 }) +
+        at(440, 1450, rect(-80, -50, 160, 90, '#fffef5', thin) + scribble(-60, -30, 120, 3, 4, 22), { turn: -8 }) +
         at(
           650,
           1560,
@@ -706,6 +716,7 @@
         seat(PEOPLE[0], 0) +
         seat(PEOPLE[1], 1) +
         table +
+        at(CX, 1330, LAPTOP) +
         seat(PEOPLE[2], 2) +
         seat(PEOPLE[3], 3)
       );
