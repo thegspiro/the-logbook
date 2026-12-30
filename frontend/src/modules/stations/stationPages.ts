@@ -140,7 +140,7 @@ export const STATION_PAGES: Record<string, StationPages> = {
     label: 'Scheduling',
     module: 'scheduling',
     prefix: '/scheduling',
-    closed: [/^\/scheduling\/admin\/(settings|history-import)(\/|$)/],
+    closed: [/^\/scheduling\/admin\/(settings|history-import|platoons|planning\/(templates|patterns))(\/|$)/],
     tiles: [
       {
         label: 'Schedule',
@@ -156,7 +156,7 @@ export const STATION_PAGES: Record<string, StationPages> = {
       },
       {
         label: 'Manage scheduling',
-        description: 'Planning, close-out and platoons',
+        description: 'Planning, close-out and reports',
         path: '/scheduling/admin',
         icon: Settings2,
         anyPermission: ['scheduling.manage'],

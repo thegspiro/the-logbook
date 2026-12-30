@@ -268,6 +268,28 @@ _TRAINING_CHANGES = (
     _call("PUT", rf"{_SKILL_TEST}/{_ID}"),
     _call("DELETE", rf"{_SKILL_TEST}/{_ID}/discard"),
 )
+# SEC: Scheduling is changed one shift at a time here: running it, staffing it and
+# closing it out, and a member's own sign-ups, time off, trades and hours. What
+# shapes many shifts to come waits for the manager's own device: which platoon
+# each member is in, the rotations that build months of shifts from it, the shift
+# templates and the department's vehicles.
+_SCHEDULING_CHANGES = (
+    *(
+        _everything_under(f"/scheduling/{kind}")
+        for kind in (
+            "assignments",
+            "attendance",
+            "calls",
+            "dashboard",
+            "external-hours",
+            "pre-shift-work",
+            "shifts",
+            "standing-shifts",
+            "swap-requests",
+            "time-off",
+        )
+    ),
+)
 # Writing up a shift and signing off what a trainee did on it, which Scheduling
 # opens too.
 _SHIFT_WRITE_UPS = (
@@ -363,7 +385,8 @@ STATION_AREAS: dict[str, StationArea] = {
             description="Shifts, sign-ups, time off, trades and shift reports",
             module="scheduling",
             rules=(
-                _everything_under("/scheduling"),
+                *_read(r"/scheduling(/.*)?"),
+                *_SCHEDULING_CHANGES,
                 _everything_under("/signup-reviews"),
                 *_SHIFT_WRITE_UPS,
                 *_ASK_FOR_A_DRIVER_EXCEPTION,

@@ -521,6 +521,43 @@ class TestAreas:
     @pytest.mark.parametrize(
         ("method", "path"),
         [
+            ("POST", "/scheduling/platoons/bulk-assign"),
+            ("POST", "/scheduling/patterns"),
+            ("PATCH", "/scheduling/patterns/p-1"),
+            ("POST", "/scheduling/patterns/p-1/generate"),
+            ("DELETE", "/scheduling/templates/t-1"),
+            ("POST", "/scheduling/apparatus"),
+            ("PATCH", "/scheduling/apparatus/a-1"),
+            ("POST", "/scheduling/something-added-later"),
+        ],
+    )
+    def test_what_shapes_many_shifts_stays_off_stations(self, method, path):
+        assert not station_allows(list(STATION_AREAS), method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("GET", "/scheduling/platoons/overview"),
+            ("GET", "/scheduling/templates"),
+            ("POST", "/scheduling/shifts"),
+            ("PATCH", "/scheduling/shifts/s-1"),
+            ("POST", "/scheduling/shifts/s-1/finalize"),
+            ("POST", "/scheduling/shifts/s-1/assignments"),
+            ("PATCH", "/scheduling/assignments/a-1"),
+            ("PATCH", "/scheduling/attendance/a-1"),
+            ("PATCH", "/scheduling/calls/c-1"),
+            ("PUT", "/scheduling/dashboard/widget-preferences"),
+            ("POST", "/scheduling/standing-shifts"),
+            ("POST", "/scheduling/swap-requests/r-1/respond"),
+            ("POST", "/scheduling/time-off"),
+        ],
+    )
+    def test_running_and_staffing_one_shift_stays_open(self, method, path):
+        assert station_allows(["scheduling"], method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
             ("GET", "/scheduling/pre-shift-work/eligible-shifts"),
             ("GET", "/scheduling/pre-shift-work/active"),
             ("POST", "/scheduling/pre-shift-work"),

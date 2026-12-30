@@ -145,6 +145,9 @@ the screen could make them in your name:
   marking a step done, finishing a program and leaving one. Progress still shows. A
   skills test can be run and scored at a station, but accepting, releasing or voiding
   the result waits.
+- What shapes many shifts at once: platoon assignments, shift patterns, shift
+  templates and the list of vehicles. One shift can still be added, staffed, changed
+  and closed out.
 - Approving time a member logged before a shift, and crediting past outreach
   sheets. Members can still start and end their own time.
 - Item allowances, the inventory setup and importing past training.

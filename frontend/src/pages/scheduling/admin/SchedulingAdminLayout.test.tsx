@@ -10,6 +10,7 @@ import { renderWithRouter } from '../../../test/utils';
 
 const mockCheckPermission = vi.fn();
 const mockGetAdminHubSummary = vi.fn();
+let mockStation: { areas: string[] } | null = null;
 
 vi.mock('../../../services/adminHubService', () => ({
   adminHubService: {
@@ -18,8 +19,11 @@ vi.mock('../../../services/adminHubService', () => ({
 }));
 
 vi.mock('../../../stores/authStore', () => ({
-  useAuthStore: (selector: (s: { checkPermission: (p: string) => boolean }) => unknown) =>
-    selector({ checkPermission: (...args: unknown[]) => mockCheckPermission(...args) as boolean }),
+  useAuthStore: (selector: (s: unknown) => unknown) =>
+    selector({
+      user: { station: mockStation },
+      checkPermission: (...args: unknown[]) => mockCheckPermission(...args) as boolean,
+    }),
 }));
 
 vi.mock('../../../hooks/useEnabledModules', () => ({
@@ -51,6 +55,7 @@ const renderAt = (url: string) => {
 describe('SchedulingAdminLayout', () => {
   beforeEach(() => {
     mockCheckPermission.mockReset();
+    mockStation = null;
     mockCheckPermission.mockImplementation((permission: string) => permission === 'scheduling.manage');
     storeState.platoonsEnabled = false;
     storeState.loadSettings.mockReset();
@@ -74,6 +79,15 @@ describe('SchedulingAdminLayout', () => {
     expect(within(strip).getByRole('link', { name: 'Shift Templates' })).toHaveAttribute('aria-current', 'page');
     expect(within(strip).getByRole('link', { name: 'Shift Planning' })).not.toHaveAttribute('aria-current');
     expect(screen.getByText('inside the admin header')).toBeInTheDocument();
+  });
+
+  it('lists only the pages a shared station opens', () => {
+    mockStation = { areas: ['scheduling'] };
+    renderAt('/scheduling/admin/closeout');
+
+    const strip = screen.getByRole('navigation', { name: 'Close-Out & History pages' });
+    expect(within(strip).getByRole('link', { name: 'Shift Close-Out' })).toBeInTheDocument();
+    expect(within(strip).queryByRole('link', { name: 'Shift History Import' })).not.toBeInTheDocument();
   });
 
   it('labels the page body as the selected area’s panel', () => {
