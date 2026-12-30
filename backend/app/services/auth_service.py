@@ -451,6 +451,20 @@ class AuthService:
                 self.last_auth_failure = AuthFailure(AUTH_FAILURE_UNKNOWN_USER)
                 return None, "Incorrect username or password"
 
+            # A lock that has run out starts the member's tries again. Left at
+            # five, the count locked them for another 15 minutes on their next
+            # typo. Not for a member with a second factor: wrong codes share
+            # the count, and a fresh five every 15 minutes is more guesses at
+            # a six-digit code than whoever holds the password should get.
+            if locked_user.locked_until and not await has_second_factor(
+                self.db, locked_user
+            ):
+                # Still locked is refused above, before the password is checked;
+                # one set since then, by a try that raced this one, stands.
+                if not locked_user.is_locked:
+                    locked_user.failed_login_attempts = 0
+                    locked_user.locked_until = None
+
             locked_user.failed_login_attempts = (
                 locked_user.failed_login_attempts or 0
             ) + 1
@@ -543,12 +557,15 @@ class AuthService:
         }
 
         # Create tokens
+        session_id = str(uuid4())
         access_token = create_access_token(token_data)
-        refresh_token = create_refresh_token(token_data)
+        # Names its session, so a token that no longer matches one can be told
+        # apart later: used already, or left over from a session that ended.
+        refresh_token = create_refresh_token({**token_data, "sid": session_id})
 
         # Store session — use str() for id/user_id to match String(36) columns
         session = UserSession(
-            id=str(uuid4()),
+            id=session_id,
             user_id=str(user.id),
             token=hash_data_sha256(access_token),
             refresh_token=hash_data_sha256(refresh_token),
@@ -586,8 +603,9 @@ class AuthService:
 
         Implements refresh token rotation (SEC-11): each use issues a new
         refresh token and invalidates the old one.  If a previously-used
-        refresh token is replayed, the entire session is revoked to limit
-        the damage of token theft.
+        refresh token is replayed while its session is still open, every
+        session the member has is revoked to limit the damage of token theft.
+        A token whose session has already ended is only refused.
 
         Args:
             refresh_token: Refresh token string
@@ -617,10 +635,21 @@ class AuthService:
             )
             session = result.scalar_one_or_none()
 
+            if not session and not await self._session_exists(
+                payload.get("sid"), str(user_id)
+            ):
+                # Signed out, timed out, or ended by a password change or an
+                # administrator. A browser left open on it still tries this
+                # token, and reading that as theft signed the member out
+                # everywhere else, including where they had just signed in.
+                # Nothing is left for the token to open.
+                logger.info(f"Refresh refused for user {user_id}: the session ended")
+                return None, None
+
             if not session:
-                # A token that no longer matches is a replay. Never return the
-                # current token pair to a caller presenting a previous token:
-                # that would let a token thief take over the rotated session.
+                # The session is open under a newer token, so this one has been
+                # used: a replay. Never return the current token pair to a
+                # caller presenting a previous token: that would let a token thief take over the rotated session.
                 logger.warning(
                     f"Refresh token replay detected for user {user_id}. "
                     "Revoking all sessions."
@@ -681,7 +710,9 @@ class AuthService:
             }
 
             new_access_token = create_access_token(token_data)
-            new_refresh_token = create_refresh_token(token_data)
+            new_refresh_token = create_refresh_token(
+                {**token_data, "sid": str(session.id)}
+            )
 
             # Rotate and immediately invalidate the token that was just used.
             # Conditional on the token still being the one presented: InnoDB
@@ -722,6 +753,16 @@ class AuthService:
 
         except InvalidTokenError:
             return None, None
+
+    async def _session_exists(self, session_id: object, user_id: str) -> bool:
+        if not isinstance(session_id, str):
+            return False
+        result = await self.db.execute(
+            select(UserSession.id).where(
+                UserSession.id == session_id, UserSession.user_id == user_id
+            )
+        )
+        return result.scalar_one_or_none() is not None
 
     async def _revoke_mcp_connections(self, user_id: str) -> int:
         """End the member's Claude (MCP) OAuth connections.

@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { markSignInPending, useAuthStore } from '../stores/authStore';
+import { providerReturnSearch, signInLanding } from '../utils/postLoginRedirect';
 
 /**
  * Landing page for the Google and Microsoft OAuth redirects.
@@ -19,6 +20,30 @@ export const OAuthCallbackPage: React.FC = () => {
   // StrictMode mounts effects twice in dev; guard so we only run once.
   const ran = useRef(false);
 
+  const finish = useCallback(async () => {
+    setFailed(false);
+    // A sign-in, not a refresh — and this page is the only place that can
+    // say so, because the provider redirect reloaded the whole app and took
+    // the store's own flag with it. The device-owner purge depends on the
+    // distinction: without this, an OAuth sign-in on a shared station
+    // silently inherits the previous member's drafts and queued work.
+    markSignInPending();
+    // The httpOnly cookies are set; tell loadUser a session may exist.
+    localStorage.setItem('has_session', '1');
+    try {
+      await loadUser();
+    } catch {
+      // loadUser clears has_session on failure; fall through to the check.
+    }
+    const { isAuthenticated, user } = useAuthStore.getState();
+    if (isAuthenticated) {
+      const landing = signInLanding(user, null, providerReturnSearch());
+      void navigate(landing.to, landing.state ? { replace: true, state: landing.state } : { replace: true });
+    } else {
+      setFailed(true);
+    }
+  }, [loadUser, navigate]);
+
   useEffect(() => {
     if (ran.current) return;
     ran.current = true;
@@ -36,33 +61,12 @@ export const OAuthCallbackPage: React.FC = () => {
         error: null,
         isLoading: false,
       });
-      void navigate('/login', { replace: true });
+      void navigate({ pathname: '/login', search: providerReturnSearch() }, { replace: true });
       return;
     }
 
-    const finish = async () => {
-      // A sign-in, not a refresh — and this page is the only place that can
-      // say so, because the provider redirect reloaded the whole app and took
-      // the store's own flag with it. The device-owner purge depends on the
-      // distinction: without this, an OAuth sign-in on a shared station
-      // silently inherits the previous member's drafts and queued work.
-      markSignInPending();
-      // The httpOnly cookies are set; tell loadUser a session may exist.
-      localStorage.setItem('has_session', '1');
-      try {
-        await loadUser();
-      } catch {
-        // loadUser clears has_session on failure; fall through to the check.
-      }
-      if (useAuthStore.getState().isAuthenticated) {
-        void navigate('/dashboard', { replace: true });
-      } else {
-        setFailed(true);
-      }
-    };
-
     void finish();
-  }, [loadUser, navigate]);
+  }, [finish, navigate]);
 
   return (
     <main
@@ -74,10 +78,22 @@ export const OAuthCallbackPage: React.FC = () => {
         {failed ? (
           <>
             <h1 className="text-theme-text-primary mb-3 text-2xl font-bold">Sign-in could not be completed</h1>
-            <p className="text-theme-text-secondary mb-6">We couldn&apos;t finish signing you in. Try again.</p>
-            <button onClick={() => void navigate('/login', { replace: true })} className="btn-primary">
-              Back to sign in
-            </button>
+            <p className="text-theme-text-secondary mb-6">
+              We couldn&apos;t finish signing you in. If the server was busy, trying again is enough. If not, go back
+              and sign in once more.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <button type="button" onClick={() => void finish()} className="btn-primary">
+                Try again
+              </button>
+              <button
+                type="button"
+                onClick={() => void navigate({ pathname: '/login', search: providerReturnSearch() }, { replace: true })}
+                className="btn-secondary"
+              >
+                Back to sign in
+              </button>
+            </div>
           </>
         ) : (
           <>

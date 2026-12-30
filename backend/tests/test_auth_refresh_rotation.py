@@ -29,14 +29,19 @@ from app.services.auth_service import AuthService, RefreshTokenSuperseded
 @pytest.mark.asyncio
 async def test_previous_refresh_token_is_rejected_as_replay():
     """A stale token must revoke sessions rather than receive rotated tokens."""
-    stale_token = create_refresh_token({"sub": "user-123"})
+    stale_token = create_refresh_token({"sub": "user-123", "sid": "session-1"})
 
     missing_session_result = MagicMock()
     missing_session_result.scalar_one_or_none.return_value = None
+    # Its session is still open, under a newer token.
+    open_session_result = MagicMock()
+    open_session_result.scalar_one_or_none.return_value = "session-1"
     revoke_result = MagicMock(spec=CursorResult, rowcount=1)
 
     db = MagicMock()
-    db.execute = AsyncMock(side_effect=[missing_session_result, revoke_result])
+    db.execute = AsyncMock(
+        side_effect=[missing_session_result, open_session_result, revoke_result]
+    )
     db.flush = AsyncMock()
     db.commit = AsyncMock()
 
@@ -45,7 +50,7 @@ async def test_previous_refresh_token_is_rejected_as_replay():
     )
 
     assert (access_token, refresh_token) == (None, None)
-    assert db.execute.await_count == 2
+    assert db.execute.await_count == 3
     db.flush.assert_awaited_once()
 
 
@@ -58,14 +63,19 @@ async def test_replay_revocation_is_committed_before_the_401():
     session rolls back on that exception, so a flush-only revocation would be
     silently undone and the stolen tokens would keep working.
     """
-    stale_token = create_refresh_token({"sub": "user-123"})
+    stale_token = create_refresh_token({"sub": "user-123", "sid": "session-1"})
 
     missing_session_result = MagicMock()
     missing_session_result.scalar_one_or_none.return_value = None
+    # Its session is still open, under a newer token.
+    open_session_result = MagicMock()
+    open_session_result.scalar_one_or_none.return_value = "session-1"
     revoke_result = MagicMock(spec=CursorResult, rowcount=1)
 
     db = MagicMock()
-    db.execute = AsyncMock(side_effect=[missing_session_result, revoke_result])
+    db.execute = AsyncMock(
+        side_effect=[missing_session_result, open_session_result, revoke_result]
+    )
     db.flush = AsyncMock()
     db.commit = AsyncMock()
 
@@ -416,3 +426,79 @@ async def test_losing_a_rotation_race_keeps_every_session(
         racing_id: hash_data_sha256("rotated-by-the-other-tab"),
         other_id: hash_data_sha256(f"refresh-{other_id}"),
     }
+
+
+async def _is_open(db_session, access_token):
+    return await AuthService(db_session).get_user_from_token(access_token) is not None
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("ended_by", ["sign_out", "idle"])
+async def test_a_dead_sessions_token_does_not_sign_out_other_devices(
+    db_session, setup_org_and_admin, ended_by
+):
+    """A laptop left open on a session that has since ended still tries its
+    refresh token. That is not theft, and must not cost the member their phone.
+    """
+    _org_id, user_id = setup_org_and_admin
+    user = await db_session.get(User, user_id)
+    service = AuthService(db_session)
+    laptop_access, laptop_refresh = await service.create_user_tokens(user)
+    phone_access, _ = await service.create_user_tokens(user)
+
+    if ended_by == "sign_out":
+        assert await service.logout_user(laptop_access)
+    else:
+        await db_session.execute(
+            text("UPDATE sessions SET last_activity = :then WHERE token = :token"),
+            {
+                "then": datetime.now(timezone.utc) - timedelta(days=2),
+                "token": hash_data_sha256(laptop_access),
+            },
+        )
+        # The first refresh finds the session over and removes it.
+        assert await service.refresh_access_token(laptop_refresh) == (None, None)
+
+    # Another tab of the same browser tries the same token.
+    assert await service.refresh_access_token(laptop_refresh) == (None, None)
+
+    assert await _is_open(db_session, phone_access)
+
+
+@pytest.mark.integration
+async def test_signing_in_after_a_password_change_survives_the_old_laptop(
+    db_session, setup_org_and_admin
+):
+    _org_id, user_id = setup_org_and_admin
+    user = await db_session.get(User, user_id)
+    service = AuthService(db_session)
+    _, laptop_refresh = await service.create_user_tokens(user)
+    # What a password change does to every session.
+    await service._revoke_all_user_sessions(user_id)
+    phone_access, _ = await service.create_user_tokens(user)
+
+    assert await service.refresh_access_token(laptop_refresh) == (None, None)
+
+    assert await _is_open(db_session, phone_access)
+
+
+@pytest.mark.integration
+async def test_a_used_token_still_signs_out_every_device(
+    db_session, setup_org_and_admin
+):
+    """The session it was issued for is still open, so somebody else holds the
+    newer token: that is the theft rotation exists to catch.
+    """
+    _org_id, user_id = setup_org_and_admin
+    user = await db_session.get(User, user_id)
+    service = AuthService(db_session)
+    _, stolen = await service.create_user_tokens(user)
+    phone_access, _ = await service.create_user_tokens(user)
+    second_access, second = await service.refresh_access_token(stolen)
+    third_access, _ = await service.refresh_access_token(second)
+
+    # Two rotations old: every token of the session names it, not only the first.
+    assert await service.refresh_access_token(second) == (None, None)
+
+    for token in (phone_access, second_access, third_access):
+        assert not await _is_open(db_session, token)

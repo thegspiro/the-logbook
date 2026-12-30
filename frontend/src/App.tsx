@@ -78,9 +78,11 @@ const PageLoadingFallback = () => (
 // Critical pages - loaded immediately for fast initial navigation
 import Dashboard from './pages/Dashboard';
 import { LoginPage } from './pages/LoginPage';
-import { OAuthCallbackPage } from './pages/OAuthCallbackPage';
 
 // Reached from a link, not on every visit, so they stay out of the first load.
+const OAuthCallbackPage = lazyWithRetry(() =>
+  import('./pages/OAuthCallbackPage').then((m) => ({ default: m.OAuthCallbackPage }))
+);
 const ForgotPasswordPage = lazyWithRetry(() =>
   import('./pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
 );

@@ -97,6 +97,24 @@ export function loginPathReturningTo(current: { pathname: string; search?: strin
   return `/login?${new URLSearchParams({ [RETURN_TO_PARAM]: target }).toString()}`;
 }
 
+// A provider sign-in leaves the site and comes back to a fixed address, so the
+// page the member was stopped at has to wait in this tab.
+const PROVIDER_RETURN_KEY = 'sign_in_return_to';
+
+/**
+ * Called as each provider sign-in starts. It replaces what an abandoned one
+ * left behind, so nobody is sent to the last person's page.
+ */
+export function rememberReturnForProvider(state: unknown, search: string): void {
+  sessionStorage.setItem(PROVIDER_RETURN_KEY, postLoginRedirect(state, search));
+}
+
+/** The remembered page as the login URL's query string, or `''` for none. */
+export function providerReturnSearch(): string {
+  const to = sessionStorage.getItem(PROVIDER_RETURN_KEY);
+  return to && to !== DEFAULT_POST_LOGIN_PATH ? `?${new URLSearchParams({ [RETURN_TO_PARAM]: to }).toString()}` : '';
+}
+
 /** The account flags that decide where a sign-in lands; a CurrentUser satisfies it. */
 export interface SignInFlags {
   must_change_password?: boolean | undefined;
