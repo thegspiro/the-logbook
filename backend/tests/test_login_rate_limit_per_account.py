@@ -19,9 +19,10 @@ import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from fastapi import HTTPException
 
 from app.core import security_middleware
-from app.core.security import create_mfa_pending_token
+from app.core.security import create_mfa_pending_token, create_refresh_token
 from app.core.security_middleware import RateLimiter
 
 pytestmark = pytest.mark.unit
@@ -333,3 +334,103 @@ class TestSecondFactorStep:
     ):
         codes = await self._mfa(_address(), [f"forged-{i}" for i in range(6)])
         assert codes == [401] * 5 + [429]
+
+
+class TestSessionRenewal:
+    """``/auth/refresh`` at a station: everyone opening the app at the start of
+    a drill renews within the same minute, from one address."""
+
+    async def _renew(self, ip: str, tokens: list[str]) -> list[int]:
+        from app.services.auth_service import AuthService
+
+        with patch.object(
+            AuthService, "refresh_access_token", AsyncMock(return_value=(None, None))
+        ):
+            async with _client(ip) as client:
+                return [
+                    (
+                        await client.post(
+                            "/auth/refresh", json={"refresh_token": token}
+                        )
+                    ).status_code
+                    for token in tokens
+                ]
+
+    async def test_thirty_members_can_renew_in_the_same_minute(self, limiter_state):
+        tokens = [create_refresh_token({"sub": str(uuid.uuid4())}) for _ in range(30)]
+        assert await self._renew(_address(), tokens) == [401] * 30
+
+    async def test_one_member_is_still_limited(self, limiter_state):
+        sub = str(uuid.uuid4())
+        tokens = [create_refresh_token({"sub": sub}) for _ in range(11)]
+        assert await self._renew(_address(), tokens) == [401] * 10 + [429]
+
+    async def test_forged_tokens_share_one_allowance(self, limiter_state):
+        codes = await self._renew(_address(), [f"forged-{i}" for i in range(11)])
+        assert codes == [401] * 10 + [429]
+
+    async def test_the_address_backstop_still_refuses(self, limiter_state):
+        limit = security_middleware.REFRESH_ADDRESS_MAX_ATTEMPTS
+        tokens = [
+            create_refresh_token({"sub": str(uuid.uuid4())}) for _ in range(limit + 1)
+        ]
+        codes = await self._renew(_address(), tokens)
+        assert codes == [401] * limit + [429]
+
+
+class TestPasswordLinks:
+    """A new class sets its passwords together, in one room."""
+
+    async def _open(self, ip: str, tokens: list[str]) -> list[int]:
+        from app.services.auth_service import AuthService
+
+        with patch.object(
+            AuthService, "validate_reset_token", AsyncMock(return_value=(False, None))
+        ):
+            async with _client(ip) as client:
+                return [
+                    (
+                        await client.post(
+                            "/auth/validate-reset-token", json={"token": token}
+                        )
+                    ).status_code
+                    for token in tokens
+                ]
+
+    async def test_a_room_of_new_members_can_open_their_links(self, limiter_state):
+        codes = await self._open(_address(), [uuid.uuid4().hex for _ in range(30)])
+        assert 429 not in codes
+
+    async def test_one_link_is_still_limited(self, limiter_state):
+        codes = await self._open(_address(), [uuid.uuid4().hex] * 11)
+        assert codes[9] != 429
+        assert codes[10] == 429
+
+    async def test_guessing_links_is_limited_per_address(self, limiter_state):
+        limit = security_middleware.RESET_LINK_ADDRESS_MAX_ATTEMPTS
+        codes = await self._open(
+            _address(), [uuid.uuid4().hex for _ in range(limit + 1)]
+        )
+        assert codes[-2] != 429
+        assert codes[-1] == 429
+
+    async def test_asking_for_a_link_does_not_spend_a_colleagues_turn(
+        self, limiter_state
+    ):
+        from app.api.v1.endpoints import auth as auth_endpoints
+
+        # Refused after the limiter, before any account is looked up.
+        async def refused():
+            raise HTTPException(status_code=418)
+
+        async with _client(_address()) as client:
+            app = client._transport.app
+            app.dependency_overrides[auth_endpoints.require_captcha] = refused
+            codes = [
+                (
+                    await client.post("/auth/forgot-password", json={"email": email})
+                ).status_code
+                for email in ["a@fd.example"] * 4 + ["b@fd.example"]
+            ]
+
+        assert codes == [418] * 3 + [429, 418]

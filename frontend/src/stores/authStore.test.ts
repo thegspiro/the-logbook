@@ -310,6 +310,25 @@ describe('authStore', () => {
       expect(lockedUntil - before).toBeLessThanOrEqual(61_000);
     });
 
+    it.each([
+      ['no connection', { isAxiosError: true, request: {}, code: 'ERR_NETWORK', message: 'Network Error' }],
+      ['a server fault', { response: { status: 503, data: { detail: 'Unavailable' } } }],
+      ['too many requests', { response: { status: 429, data: { detail: 'Too many requests.' } } }],
+    ])('does not count %s as a wrong password', async (_what, failure) => {
+      mockLogin.mockRejectedValue(failure);
+      for (let i = 0; i < 6; i++) {
+        await expect(
+          act(async () => {
+            await getState().login({ username: 'bad', password: 'right' });
+          })
+        ).rejects.toThrow();
+      }
+
+      expect(mockLogin).toHaveBeenCalledTimes(6);
+      expect(getState().loginLockouts.bad?.attempts ?? 0).toBe(0);
+      expect(lockedUntilFor(getState().loginLockouts, 'bad')).toBeNull();
+    });
+
     it('persists lockout state to sessionStorage on failure', async () => {
       mockLogin.mockRejectedValue(new Error('Invalid credentials'));
 

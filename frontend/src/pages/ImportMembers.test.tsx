@@ -297,6 +297,17 @@ describe('ImportMembers', () => {
     });
   });
 
+  it('names a username nobody could sign in with', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,username\nMary,Smith,mary@example.com,john@example.com');
+
+    expect(
+      await screen.findByText(
+        'username "john@example.com" can only have letters, numbers, dots, hyphens and underscores'
+      )
+    ).toBeInTheDocument();
+  });
+
   it('uses an explicit username column when present', async () => {
     renderWithRouter(<ImportMembers />);
     await uploadCsv('firstName,lastName,email,username\nJohn,Doe,john@example.com,jdoe');

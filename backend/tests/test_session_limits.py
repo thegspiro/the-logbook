@@ -127,17 +127,19 @@ class TestRefreshEnforcesTheLimits:
         assert db.execute.await_count == 1
 
     async def test_a_genuine_replay_still_revokes_every_session(self):
-        token = create_refresh_token({"sub": "user-123"})
+        token = create_refresh_token({"sub": "user-123", "sid": "session-1"})
         missing = MagicMock()
         missing.scalar_one_or_none.return_value = None
+        still_open = MagicMock()
+        still_open.scalar_one_or_none.return_value = "session-1"
         revoked = MagicMock(spec=CursorResult, rowcount=2)
         db = MagicMock()
-        db.execute = AsyncMock(side_effect=[missing, revoked])
+        db.execute = AsyncMock(side_effect=[missing, still_open, revoked])
         db.flush = AsyncMock()
         db.commit = AsyncMock()
 
         assert await AuthService(db).refresh_access_token(token) == (None, None)
-        assert db.execute.await_count == 2
+        assert db.execute.await_count == 3
 
 
 def _access_db(session):

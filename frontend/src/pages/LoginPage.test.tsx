@@ -23,6 +23,7 @@ const mockCompleteMfaLogin = vi.fn();
 const mockLogin = vi.fn();
 // The user the store holds once a sign-in completes; the page reads it through
 // getState to decide where to land (forms review F-10).
+let mockIsAuthenticated = false;
 let mockSignedInUser: Record<string, unknown> | null = null;
 vi.mock('../stores/authStore', () => ({
   useAuthStore: Object.assign(
@@ -33,7 +34,7 @@ vi.mock('../stores/authStore', () => ({
       mfaRequired: mockMfaRequired,
       mfaToken: mockMfaToken,
       isLoading: false,
-      isAuthenticated: false,
+      isAuthenticated: mockIsAuthenticated,
       error: null,
       clearError: vi.fn(),
       clearLogoutPurgeNotice: vi.fn(),
@@ -72,6 +73,7 @@ vi.mock('axios', () => ({
 
 // Import AFTER mocks are registered
 import { LoginPage } from './LoginPage';
+import { providerReturnSearch, rememberReturnForProvider } from '../utils/postLoginRedirect';
 
 const renderLogin = () =>
   render(
@@ -370,6 +372,21 @@ describe('LoginPage return after an expired session', () => {
     );
   });
 
+  it('returns an already signed-in member there too', async () => {
+    mockIsAuthenticated = true;
+    try {
+      render(
+        <MemoryRouter initialEntries={['/login?from=%2Fstation-sign-in']}>
+          <LoginPage />
+        </MemoryRouter>
+      );
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/station-sign-in', { replace: true }));
+      expect(mockNavigate).not.toHaveBeenCalledWith('/dashboard', expect.anything());
+    } finally {
+      mockIsAuthenticated = false;
+    }
+  });
+
   it('will not follow a from that leaves the app', async () => {
     await signInAt('/login?from=%2F%2Fevil.example%2Fphish');
 
@@ -460,6 +477,37 @@ describe('LoginPage single sign-on (W01-11)', () => {
 
     expect(await screen.findByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument();
     expect(screen.getByLabelText('Password')).toBeInTheDocument();
+  });
+
+  it('remembers where the member was going while the provider has the page', async () => {
+    mockGet.mockImplementation(answer({ googleEnabled: true, microsoftEnabled: false }));
+    render(
+      <MemoryRouter initialEntries={['/login?from=%2Fstation-sign-in']}>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign in with Google' }));
+
+    expect(providerReturnSearch()).toBe('?from=%2Fstation-sign-in');
+  });
+
+  it('still knows where the member was going after the provider refuses', async () => {
+    sessionStorage.clear();
+    rememberReturnForProvider(null, '?from=%2Fstation-sign-in');
+    mockGet.mockImplementation(answer({ googleEnabled: true, microsoftEnabled: false }));
+    render(
+      <MemoryRouter initialEntries={['/login?error=access_denied']}>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Sign-in was cancelled.')).toBeInTheDocument();
+    expect(mockNavigate).toHaveBeenCalledWith(
+      { pathname: '/login', search: '?from=%2Fstation-sign-in' },
+      { replace: true }
+    );
+    sessionStorage.clear();
   });
 
   it('explains a provider that could not be reached', async () => {
