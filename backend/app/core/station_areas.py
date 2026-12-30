@@ -238,6 +238,9 @@ _OFFICE_WORK = re.compile(
     # Whether the department accepts a loss, which a second manager decides, and
     # what a member is charged for one. Reporting a loss stays.
     r"|/inventory/(charges|issuances/[^/]+/charge|write-offs/[^/]+/review)"
+    # Putting recalled medical stock back into use. Recording a recall, which
+    # takes stock out of use, stays.
+    r"|/medical-supplies/recalls/[^/]+/lift"
 )
 # SEC: changes that reach a whole list or a whole group at once. One request from a
 # screen left signed in could fill the department's records with a file somebody

@@ -323,10 +323,16 @@ class TestAreas:
             ("medical_supplies", "/medical-supplies/items/i-1/retire"),
             ("medical_supplies", "/medical-supplies/lots/bulk"),
             ("events", "/events/e-1/bulk-add-attendees"),
+            ("medical_supplies", "/medical-supplies/recalls"),
         ],
     )
     def test_what_is_at_the_counter_still_works(self, area, path):
         assert station_allows([area], "POST", V1 + path)
+
+    def test_a_recall_is_not_lifted_there(self):
+        """Lifting one makes the held stock usable again."""
+        path = f"{V1}/medical-supplies/recalls/r-1/lift"
+        assert not station_allows(list(STATION_AREAS), "POST", path)
 
     @pytest.mark.parametrize(
         ("method", "path"),

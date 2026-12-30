@@ -132,6 +132,8 @@ the screen could make them in your name:
 
 - Approving a write-off, setting or waiving a member's charge, and forgiving gear a
   leaving member did not bring back. You can report a loss and take returns.
+- Lifting a medical recall, which puts the held stock back into use. You can record a
+  recall.
 - Who may drive a vehicle, who may teach, and what the department's qualifications
   are. The lists still show.
 - Outreach requests from the community, which show the requester's name, contact
