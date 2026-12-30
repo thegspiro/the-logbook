@@ -20,6 +20,7 @@ import { holdDuringPasswordChange } from './passwordChangeGate';
 import { purgeLocalMemberData } from '../utils/purgeLocalMemberData';
 import { writeSignedOutNotice } from '../utils/signedOutNotice';
 import { loginPathReturningTo } from '../utils/postLoginRedirect';
+import { withRefreshLock } from '../utils/refreshLock';
 import { isStepUpRequired, requestStepUp } from '../utils/stepUp';
 import {
   getCacheKey,
@@ -245,17 +246,19 @@ function isRefreshSuperseded(err: unknown): boolean {
  */
 export function performSharedRefresh(): Promise<void> {
   if (!refreshPromise) {
-    const csrfToken = getCookie('csrf_token');
-    const headers: Record<string, string> = {};
-    if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
-    // SEC: Refresh tokens are sent exclusively via httpOnly cookies.
-    // No token body is needed — the cookie is sent automatically
-    // via withCredentials: true.
-    refreshPromise = axios
-      .post(`${API_BASE_URL}/auth/refresh`, undefined, {
+    refreshPromise = withRefreshLock(() => {
+      // Read inside the lock: another tab's renewal replaces this cookie too.
+      const csrfToken = getCookie('csrf_token');
+      const headers: Record<string, string> = {};
+      if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+      // SEC: Refresh tokens are sent exclusively via httpOnly cookies.
+      // No token body is needed — the cookie is sent automatically
+      // via withCredentials: true.
+      return axios.post(`${API_BASE_URL}/auth/refresh`, undefined, {
         withCredentials: true,
         headers,
-      })
+      });
+    })
       .then(() => {
         // New tokens are set via httpOnly cookies by the backend.
         // No in-memory token storage needed.

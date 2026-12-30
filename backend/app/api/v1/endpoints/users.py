@@ -2217,6 +2217,11 @@ async def update_contact_info(
         # verified flag so it must be re-verified rather than inheriting trust.
         if contact_update.email != user.email:
             user.email_verified = False
+            # A link to set a password went to the old address and lasts days
+            # for a new member. Whoever reads that inbox must not be able to
+            # use it once the address is corrected.
+            user.password_reset_token = None
+            user.password_reset_expires_at = None
         user.email = contact_update.email
 
     # Keyed on what the caller sent, not on None: an explicit null (or a blank)
@@ -3195,6 +3200,7 @@ async def admin_reset_password(
     """
     from app.core.breached_password import check_password_not_breached
     from app.core.security import hash_password, validate_password_strength
+    from app.mcp.oauth import McpOAuthService
     from app.models.user import Session as UserSession
     from app.services.auth_service import _save_password_to_history
 
@@ -3262,6 +3268,10 @@ async def admin_reset_password(
     )
     for session in sessions_result.scalars().all():
         await db.delete(session)
+    # Their Claude connections too, as when the member changes it themselves.
+    await McpOAuthService(db).revoke_all_for_user(
+        str(user_id), reason="password_change"
+    )
 
     # Write audit log before commit so it's in the same transaction
     await log_audit_event(

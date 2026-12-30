@@ -34,6 +34,8 @@ def _person(user_id, permissions, email):
         organization_id="org-1",
         email=email,
         email_verified=True,
+        password_reset_token="link-digest",
+        password_reset_expires_at="later",
         phone="555-0100",
         mobile="555-0101",
         notification_preferences={},
@@ -127,6 +129,29 @@ class TestColleagueEmailChange:
         }
         result.notify.assert_awaited_once()
         assert result.notify.await_args.kwargs["to_email"] == "m@fd.example"
+
+    async def test_a_password_link_sent_to_the_old_address_stops_working(self):
+        """A new member's link lasts days. Correcting a mistyped address must
+        not leave whoever received it able to set the member's password."""
+        coordinator = _person(
+            uuid4(), ["members.manage", "members.view"], "mc@fd.example"
+        )
+        member = _person(uuid4(), ["members.view"], "typo@fd.example")
+
+        await _save(coordinator, member, {"email": "right@fd.example"})
+
+        assert member.password_reset_token is None
+        assert member.password_reset_expires_at is None
+
+    async def test_a_link_survives_a_save_that_keeps_the_address(self):
+        coordinator = _person(
+            uuid4(), ["members.manage", "members.view"], "mc@fd.example"
+        )
+        member = _person(uuid4(), ["members.view"], "m@fd.example")
+
+        await _save(coordinator, member, {"email": "m@fd.example", "phone": "555-0199"})
+
+        assert member.password_reset_token == "link-digest"
 
     async def test_a_phone_only_edit_does_not_ask_for_step_up(self):
         coordinator = _person(

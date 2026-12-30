@@ -31,7 +31,7 @@ vi.mock('./errorReporting', () => ({
 }));
 
 // Import AFTER the mocks are in place.
-import api from './apiClient';
+import api, { performSharedRefresh } from './apiClient';
 import { clearCache } from '../utils/apiCache';
 import { postLoginRedirect } from '../utils/postLoginRedirect';
 import { registerStepUpRequester } from '../utils/stepUp';
@@ -740,6 +740,41 @@ describe('apiClient — JSON error bodies on blob requests', () => {
 
     await expect(api.get('/reports/export', { responseType: 'blob' })).rejects.toMatchObject({
       response: { status: 502, data: page },
+    });
+  });
+});
+
+describe('apiClient: renewing the session in two tabs', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'locks');
+    document.cookie = 'csrf_token=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+  });
+
+  it('waits for the other tab, then sends the token that tab was given', async () => {
+    // The other tab holds the lock; its renewal replaces both cookies. Sending
+    // the replaced one looks like a stolen token and ends every session.
+    let releaseOtherTab: () => void = () => undefined;
+    const otherTab = new Promise<void>((resolve) => (releaseOtherTab = resolve));
+    Object.defineProperty(navigator, 'locks', {
+      value: { request: (_n: string, _o: unknown, fn: () => Promise<unknown>) => otherTab.then(fn) },
+      configurable: true,
+    });
+    mockAxiosPost.mockReset();
+    mockAxiosPost.mockResolvedValue({ data: {} });
+    document.cookie = 'csrf_token=before';
+
+    const refresh = performSharedRefresh();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mockAxiosPost).not.toHaveBeenCalled();
+
+    document.cookie = 'csrf_token=after';
+    releaseOtherTab();
+    await refresh;
+
+    expect(mockAxiosPost).toHaveBeenCalledTimes(1);
+    expect(mockAxiosPost).toHaveBeenCalledWith(expect.stringContaining('/auth/refresh'), undefined, {
+      withCredentials: true,
+      headers: { 'X-CSRF-Token': 'after' },
     });
   });
 });

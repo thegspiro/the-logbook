@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
+import { mockClearance } from '../../lib/clearance';
 import { NOTHING_WAITING } from '../../lib/dashboardWork';
 import { SCALE, ZONE, centre, dayKey, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
 import { json } from '../10-pipelines-01-progress/pipeline';
@@ -747,6 +748,7 @@ test('capture 03-admin-09-privacy', async ({ page }) => {
   }
   await prepare(page);
   await mockPrivacy(page);
+  await mockClearance(page);
 
   // Off camera: draw the logo on the app origin and plant the session.
   // The member profile's event attendance requirements. None are set up in

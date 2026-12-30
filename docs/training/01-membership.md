@@ -1262,6 +1262,7 @@ What is checked before anything is created:
 | Date format                                          | `dateOfBirth "31/12/1990" is not a recognized date — use YYYY-MM-DD or MM/DD/YYYY`                                                 |
 | Field lengths                                        | `rank is 104 characters long; the limit is 100`                                                                                    |
 | Username at least 3 characters                       | Includes a username made from a short email, even if your file has no username column                                              |
+| Username is one sign-in accepts _(2026-12-30)_       | `username "john@example.com" can only have letters, numbers, dots, hyphens and underscores`                                        |
 | Emergency contacts complete                          | Names the missing columns by number, even when the contact's name is the one missing                                               |
 | `role` matches a role that is set up                 | `role "Engine Operator" does not match any role configured under Roles — …`                                                        |
 | No rank on an administrative member _(2026-11-13)_   | `rank "Captain" is set on an administrative member, who holds no operational rank — clear the rank or make the member operational` |

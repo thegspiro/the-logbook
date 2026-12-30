@@ -117,7 +117,7 @@ def tables(engine: Any) -> None:
     from app.core.database import Base
     from app.models.event import Event
     from app.models.event_request import EventRequest
-    from app.models.forms import Form
+    from app.models.forms import Form, FormIntegration
     from app.models.grant import FundraisingCampaign
     from app.models.location import Location
     from app.models.minute import MinutesPublicCopy
@@ -131,6 +131,7 @@ def tables(engine: Any) -> None:
                 Event,
                 EventRequest,
                 Form,
+                FormIntegration,
                 FundraisingCampaign,
                 Location,
                 MinutesPublicCopy,
@@ -139,6 +140,24 @@ def tables(engine: Any) -> None:
             )
         ],
     )
+
+
+class NoPhotos:
+    """A website nobody has added a photo to, in place of
+    PublicSitePhotoService. Shared, so a page that starts asking for another
+    kind of photo is answered here once rather than in every short."""
+
+    def __init__(self, _db: Any) -> None:
+        pass
+
+    async def slot_photos(self, _org: str) -> dict[str, Any]:
+        return {}
+
+    async def post_photos(self, _org: str, _ids: Any) -> dict[str, Any]:
+        return {}
+
+    async def text_photos(self, _org: str, _ids: Any) -> dict[str, Any]:
+        return {}
 
 
 def empty_db() -> Any:

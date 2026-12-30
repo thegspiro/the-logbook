@@ -36,8 +36,16 @@ testingGuide(
       }
     );
     await shot('profile', async () => {
-      await beat(4);
+      await beat(3);
+      await tap(
+        page,
+        page
+          .getByRole('tablist', { name: 'Member profile sections' })
+          .getByRole('tab', { name: 'Training', exact: true })
+      );
       const card = heading('Qualifications');
+      await card.waitFor();
+      await settle(page);
       await centre(page, card);
       await ring(card.locator('xpath=../..'));
       await beat(9);

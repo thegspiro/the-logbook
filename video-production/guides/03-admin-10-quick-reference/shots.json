@@ -34,7 +34,7 @@
     },
     {
       "id": "status-open",
-      "say": "When a member leaves, change their status. Jordan Reyes has moved away. Open his profile, and on the Membership card, select the pencil beside Status, labelled Change status."
+      "say": "When a member leaves, change their status. Jordan Reyes has moved away. Open Jordan's profile, and select Change status, at the top."
     },
     {
       "id": "status-rule",

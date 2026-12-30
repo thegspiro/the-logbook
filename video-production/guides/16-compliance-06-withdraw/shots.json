@@ -10,12 +10,15 @@
     "sub": "Free & Open Source",
     "url": "TheLogbook.us/help"
   },
-  "screen": { "width": 1180, "height": 820 },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
   "shots": [
     {
       "id": "intro",
       "section": "Two kinds of card",
-      "say": "On a member's profile, the Qualifications card lists what they are cleared for on a shift, and whether each one is in force today."
+      "say": "On a member's profile, the Training tab has a Qualifications card. It lists what they are cleared for on a shift, and whether each one is in force today."
     },
     {
       "id": "kinds",

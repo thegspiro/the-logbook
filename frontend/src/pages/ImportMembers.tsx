@@ -490,6 +490,11 @@ const validateRow = (data: CSVMemberRow, statuses: ReadonlyMap<string, string>):
     );
   }
 
+  // What sign-in accepts, so the API refuses anything else.
+  if (data.username && !/^[a-zA-Z0-9._-]+$/.test(data.username)) {
+    add(['username'], `username "${data.username}" can only have letters, numbers, dots, hyphens and underscores`);
+  }
+
   // EmergencyContact requires name, relationship and phone together; a partial
   // contact is rejected by the API rather than saved with blanks.
   for (const [label, columns, name, relationship, phone, email] of [

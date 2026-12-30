@@ -34,7 +34,7 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  *   and Reset MFA when they apply; there is no "force 2FA" or "disable" there.
  *   Leave, retirement and dropping a member are status changes on the profile.
  *
- * The form's create and the four imports are asserted by body, the template
+ * The form's create and the six imports are asserted by body, the template
  * and the error report by the files downloaded. Any write this capture does
  * not expect, and any read none of its routes answers, fails the run at the
  * end. Every name is invented, every email is at example.com, and every phone
@@ -254,7 +254,7 @@ function created(body: Record<string, unknown>, n: number): Member {
     rank: rankCode(text('rank') ?? undefined),
     station: text('station'),
     platoon: text('platoon'),
-    roles: [MEMBER_ROLE, ...ROLES.filter((r) => roleIds.includes(r.id))],
+    roles: [MEMBER_ROLE, ...ROLES.filter((r) => r !== MEMBER_ROLE && roleIds.includes(r.id))],
   };
 }
 
@@ -292,7 +292,6 @@ const HEADER = [
   'secondaryPhone',
   'email',
   'joinDate',
-  'membershipType',
   'memberClass',
   'memberStatus',
   'rank',
@@ -312,7 +311,7 @@ type Column = (typeof HEADER)[number];
 
 const row = (cells: Partial<Record<Column, string>>) => HEADER.map((h) => cells[h] ?? '');
 
-/** The template's own example, left in at the top. */
+/** The first of the template's ten example rows, left in at the top. */
 const JOHN_DOE = row({
   firstName: 'John',
   lastName: 'Doe',
@@ -328,7 +327,6 @@ const JOHN_DOE = row({
   secondaryPhone: '(555) 987-6543',
   email: 'john.doe@example.com',
   joinDate: '2020-01-15',
-  membershipType: 'regular',
   memberClass: 'operational',
   memberStatus: 'regular',
   rank: 'Firefighter',
@@ -354,7 +352,8 @@ const JORDAN = row({
   primaryPhone: '(217) 555-0131',
   email: 'jordan.reyes@example.com',
   joinDate: '03/14/2018',
-  membershipType: 'regular',
+  memberClass: 'operational',
+  memberStatus: 'regular',
   rank: 'Firefighter',
   station: HEADQUARTERS,
   emergencyName1: 'Alex Reyes',
@@ -370,7 +369,8 @@ const CASEY = row({
   primaryPhone: '(217) 555-0133',
   email: 'casey.morgan@example.com',
   joinDate: '2009-09-14',
-  membershipType: 'regular',
+  memberClass: 'operational',
+  memberStatus: 'regular',
   rank: 'Captain',
   role: 'Training Officer',
   station: HEADQUARTERS,
@@ -378,6 +378,8 @@ const CASEY = row({
   emergencyRelationship1: 'Spouse',
   emergencyPhone1: '(217) 555-0134',
 });
+/** What Avery's row should have said. */
+const AVERY_FIXED = { joinDate: '2019-04-13', membershipNumber: 'OFD-0107' };
 /** Three things wrong at once: the date, the role, and Morgan's number. */
 const AVERY = row({
   firstName: 'Avery',
@@ -388,7 +390,8 @@ const AVERY = row({
   primaryPhone: '(217) 555-0135',
   email: 'avery.kim@example.com',
   joinDate: '13/45/2019',
-  membershipType: 'regular',
+  memberClass: 'operational',
+  memberStatus: 'regular',
   role: 'FF',
   station: MAPLE_RIDGE,
 });
@@ -401,7 +404,8 @@ const RILEY = row({
   primaryPhone: '(217) 555-0137',
   email: 'riley.park@example.com',
   joinDate: '2026-10-01',
-  membershipType: 'probationary',
+  memberClass: 'operational',
+  memberStatus: 'probationary',
   rank: 'Firefighter',
   station: MAPLE_RIDGE,
   emergencyName1: 'Quinn Park',
@@ -419,7 +423,8 @@ const TAYLOR = row({
   secondaryPhone: '(217) 555-0118',
   email: 'taylor.brooks@example.com',
   joinDate: '2021-06-01',
-  membershipType: 'regular',
+  memberClass: 'operational',
+  memberStatus: 'regular',
   rank: 'Firefighter',
   station: HEADQUARTERS,
 });
@@ -504,6 +509,16 @@ const IMPORTS = [
     }
   ),
   imported(
+    'Avery',
+    'Kim',
+    AVERY_FIXED.membershipNumber,
+    '31 Cedar Court',
+    '(217) 555-0135',
+    AVERY_FIXED.joinDate,
+    { member_class: 'operational', member_status: 'regular' },
+    { emergency_contacts: [], station: MAPLE_RIDGE, role_ids: [MEMBER_ROLE.id] }
+  ),
+  imported(
     'Riley',
     'Park',
     'OFD-0104',
@@ -516,6 +531,16 @@ const IMPORTS = [
       rank: 'firefighter',
       station: MAPLE_RIDGE,
     }
+  ),
+  imported(
+    'Taylor',
+    'Brooks',
+    'OFD-0106',
+    '12 Elm Street, Apt 3',
+    '(217) 555-0117',
+    '2021-06-01',
+    { member_class: 'operational', member_status: 'regular' },
+    { emergency_contacts: [], mobile: '(217) 555-0118', rank: 'firefighter', station: HEADQUARTERS }
   ),
   imported(
     'Sam',
@@ -861,6 +886,7 @@ test('capture 03-admin-02-members', async ({ page }) => {
   const pageTab = (area: string, name: string) =>
     main.getByRole('tablist', { name: `${area} pages` }).getByRole('tab', { name, exact: true });
   const field = (id: string) => page.locator(`#${id}`);
+  const previewNames = main.locator('td[data-label="Name"]');
   const card = (heading: string) =>
     main.locator('div.card').filter({ has: page.getByRole('heading', { name: heading, exact: true }) });
 
@@ -1017,9 +1043,10 @@ test('capture 03-admin-02-members', async ({ page }) => {
       const download = page.waitForEvent('download');
       await tap(page, main.getByRole('button', { name: 'Download CSV Template', exact: true }));
       const template = await readFile(await (await download).path(), 'utf8');
-      const [head = '', example = ''] = template.trim().split(/\r?\n/);
+      const [head = '', ...examples] = template.trim().split(/\r?\n/);
       expect(head.replace(/^﻿/, '')).toBe(HEADER.join(','));
-      expect(example.startsWith('John,Doe,Michael,FF-001,')).toBe(true);
+      expect(examples).toHaveLength(10);
+      expect(examples[0]).toMatch(/^John,Doe,Michael,FF-001,/);
       await expect(page.getByText('Template downloaded', { exact: true })).toBeVisible();
     });
 
@@ -1029,7 +1056,7 @@ test('capture 03-admin-02-members', async ({ page }) => {
       await expect(steps).toContainText(
         'Role must match a role name configured under Roles; Chief, Captain, Firefighter and the other ranks go in the rank column'
       );
-      await centre(page, steps.getByText(/^memberClass \(operational/));
+      await centre(page, steps.getByRole('listitem').filter({ hasText: 'memberClass' }));
     });
 
     await shot('upload', async () => {
@@ -1041,8 +1068,7 @@ test('capture 03-admin-02-members', async ({ page }) => {
       const preview = main.getByRole('heading', { name: 'Step 2: Preview Data' });
       await preview.waitFor();
       await expect(main.getByText('Showing the 4 members that will be imported')).toBeVisible();
-      const names = main.locator('td[data-label="Name"]');
-      await expect(names).toHaveText(['Jordan Reyes', 'Casey Morgan', 'Riley Park', 'Sam Okafor']);
+      await expect(previewNames).toHaveText(['Jordan Reyes', 'Casey Morgan', 'Riley Park', 'Sam Okafor']);
       await centre(page, preview);
     });
 
@@ -1059,10 +1085,41 @@ test('capture 03-admin-02-members', async ({ page }) => {
     });
 
     await shot('shifted', async () => {
-      const shift = main.getByText(/Row has 30 values but the header has 29 columns/);
+      const shift = main.getByText(/Row has 29 values but the header has 28 columns/);
       await expect(shift).toBeVisible();
       await expect(main.getByText(/that looks like a phone number/)).toBeVisible();
-      await centre(page, main.getByText('Line 7', { exact: true }));
+      const readings = main.getByRole('group', { name: 'Correct address for line 7' });
+      await centre(page, readings);
+      await page.waitForTimeout(8500);
+      await tap(page, readings.getByRole('button', { name: /^street “12 Elm Street, ?Apt 3”/ }));
+      await expect(main.getByText('2 rows will not be imported', { exact: true })).toBeVisible();
+      await expect(previewNames).toHaveCount(5);
+    });
+
+    await shot('fix', async () => {
+      const cell = (column: string) => main.getByLabel(`${column}, line 5`, { exact: true });
+      await centre(page, main.getByText('Line 5', { exact: true }));
+      await page.waitForTimeout(1200);
+      await tap(page, cell('joinDate'));
+      await cell('joinDate').fill('');
+      await cell('joinDate').pressSequentially(AVERY_FIXED.joinDate, { delay: 80 });
+      await tap(page, cell('membershipNumber'));
+      await cell('membershipNumber').fill('');
+      await cell('membershipNumber').pressSequentially(AVERY_FIXED.membershipNumber, { delay: 80 });
+      await choose(page, cell('role'), MEMBER_ROLE.name);
+      await page.waitForTimeout(800);
+      await tap(page, main.getByRole('button', { name: 'Check 3 Corrections', exact: true }));
+      await expect(main.getByText('1 row will not be imported', { exact: true })).toBeVisible();
+      // The preview lists five rows at most, in the file's order.
+      await expect(main.getByText('Showing the first 5 of 6 members that will be imported')).toBeVisible();
+      await expect(previewNames).toHaveText([
+        'Jordan Reyes',
+        'Casey Morgan',
+        'Avery Kim',
+        'Riley Park',
+        'Taylor Brooks',
+      ]);
+      await centre(page, main.getByRole('heading', { name: 'Step 2: Preview Data' }));
     });
 
     await shot('welcome', async () => {
@@ -1074,7 +1131,7 @@ test('capture 03-admin-02-members', async ({ page }) => {
 
     await shot('import-run', async () => {
       state.createDelay = 1400;
-      const start = main.getByRole('button', { name: 'Import 4 Members', exact: true });
+      const start = main.getByRole('button', { name: 'Import 6 Members', exact: true });
       await centre(page, start);
       await tap(page, start);
       await expect(main.getByRole('progressbar', { name: 'Import progress' })).toBeVisible();
@@ -1086,7 +1143,7 @@ test('capture 03-admin-02-members', async ({ page }) => {
 
     await shot('results', async () => {
       await centre(page, main.getByRole('heading', { name: 'Import Complete' }));
-      await expect(main.getByText('Imported 4 members', { exact: true })).toBeVisible();
+      await expect(main.getByText('Imported 6 members', { exact: true })).toBeVisible();
       const button = main.getByRole('button', { name: 'Download Error Report', exact: true });
       await centre(page, button);
       await page.waitForTimeout(800);
@@ -1094,20 +1151,22 @@ test('capture 03-admin-02-members', async ({ page }) => {
       await tap(page, button);
       const report = await readFile(await (await download).path(), 'utf8');
       const lines = report.trim().split(/\r?\n/);
-      expect(lines).toHaveLength(4);
+      expect(lines).toHaveLength(2);
       expect((lines[0] ?? '').replace(/^﻿/, '').startsWith('errorReason,firstName,lastName')).toBe(true);
-      expect(lines.some((l) => l.includes('13/45/2019') && l.includes(',FF,'))).toBe(true);
+      expect(lines[1]).toContain('John,Doe,Michael,FF-001,');
       await expect(page.getByText('Error report downloaded', { exact: true })).toBeVisible();
     });
 
     // ── The roster ──
 
     await shot('roster', async () => {
+      // An error notice stays until it's closed, and this one would cover the roster.
+      await tap(page, page.getByRole('button', { name: 'Close this notice' }));
       await tap(page, main.getByRole('button', { name: 'View Members', exact: true }));
       await page.waitForURL('**/members');
       await main.getByRole('heading', { name: 'Members', level: 1, exact: true }).waitFor();
       await settle(page);
-      await expect(main.locator('td[data-label="Member"]')).toHaveCount(6);
+      await expect(main.locator('td[data-label="Member"]')).toHaveCount(8);
       const search = main.getByRole('textbox', { name: 'Search by name or membership number...' });
       await expect(search).toBeVisible();
       await tap(page, search);
@@ -1116,7 +1175,7 @@ test('capture 03-admin-02-members', async ({ page }) => {
       await expect(main.locator('td[data-label="Member"]')).toContainText('Casey Morgan');
       await page.waitForTimeout(1500);
       await search.fill('');
-      await expect(main.locator('td[data-label="Member"]')).toHaveCount(6);
+      await expect(main.locator('td[data-label="Member"]')).toHaveCount(8);
     });
 
     await shot('filter', async () => {
@@ -1133,7 +1192,7 @@ test('capture 03-admin-02-members', async ({ page }) => {
     await shot('manage', async () => {
       await openHub();
       const rows = main.locator('tr').filter({ has: page.locator('td[data-label="Member"]') });
-      await expect(rows).toHaveCount(6);
+      await expect(rows).toHaveCount(8);
       const morgan = rows.filter({ hasText: 'Morgan Lee' });
       await expect(morgan.locator('td[data-label="Membership"]')).toContainText('Operational · Probationary member');
       await expect(morgan.getByRole('button', { name: 'Edit Morgan Lee', exact: true })).toBeVisible();

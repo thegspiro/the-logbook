@@ -32,11 +32,11 @@
     },
     {
       "id": "rights",
-      "say": "Show rights opens what a stage allows: whether its members can hold elected office, and whether they're exempt from training. Probationary members can't hold office, and Life Members aren't graded for training. Who may vote is set per member type in Election Settings, after setup."
+      "say": "Show rights opens what a stage allows: whether its members can hold elected office, and whether they're exempt from training. Probationary members can't hold office, and Life Members who no longer ride aren't graded for training. Who may vote is set per member type in Election Settings, after setup."
     },
     {
       "id": "advance",
-      "say": "Members move up on their own. On the first of each month, a scheduled job moves each member to the highest stage their years of service reach. If your department promotes by vote, by application, or on a date of its own, clear this box."
+      "say": "Members move up on their own. On the first of each month, a scheduled job moves each member to the highest stage their years of service reach. Life Member starts out different: an officer confirms each one. If your department promotes by vote, by application, or on a date of its own, clear this box."
     },
     {
       "id": "rejoin",

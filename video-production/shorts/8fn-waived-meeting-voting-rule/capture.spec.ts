@@ -16,6 +16,7 @@ import {
   settle,
   zoneDay,
 } from '../../lib/recorder';
+import { mockClearance } from '../../lib/clearance';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 
 /**
@@ -250,6 +251,7 @@ test(`capture ${ID}`, async ({ page }) => {
 
   await prepare(page);
   await signIn(page, { permissions: ['members.view'] });
+  await mockClearance(page);
   await mock(page);
   await page.goto(`/members/${TEST_USER.id}?tab=voting`);
 

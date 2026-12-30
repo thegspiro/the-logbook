@@ -57,12 +57,12 @@
     {
       "id": "import-open",
       "section": "Importing a roster",
-      "say": "For everyone else, go back to Members Administration, open Add and Import, and select Import Members. Download CSV Template gives a file with every column the import reads, and one example row.",
-      "speak": "For everyone else, go back to Members Administration, open Add and Import, and select Import Members. Download C.S.V. Template gives a file with every column the import reads, and one example row."
+      "say": "For everyone else, go back to Members Administration, open Add and Import, and select Import Members. Download CSV Template gives a file with every column the import reads, and ten example rows that use your own ranks, positions and stations. Delete them once your members are in.",
+      "speak": "For everyone else, go back to Members Administration, open Add and Import, and select Import Members. Download C.S.V. Template gives a file with every column the import reads, and ten example rows that use your own ranks, positions and stations. Delete them once your members are in."
     },
     {
       "id": "columns",
-      "say": "Only first name, last name and email are required on every row. Member class and member status set a member's standing directly. Role must match a position by name. Captain, Firefighter and the other ranks go in the rank column instead."
+      "say": "Only first name, last name and email are required on every row. Fill in member class and member status together, because they answer different questions. Role must match a position by name. Captain, Firefighter and the other ranks go in the rank column instead."
     },
     {
       "id": "upload",
@@ -70,11 +70,15 @@
     },
     {
       "id": "problems",
-      "say": "Three rows won't be imported, and each one lists every reason at once. The first is the template's example row, left in. Avery's row has a date it can't read, a role that matches no position, and Morgan's membership number."
+      "say": "Three rows won't be imported, and each one lists every reason at once. The first is one of the template's example rows, left in. Avery's row has a date it can't read, a role that matches no position, and Morgan's membership number."
     },
     {
       "id": "shifted",
-      "say": "Taylor's street address has a comma that isn't in quotes. Every column after it moves along one place, so a phone number lands in the email column. A row like that is refused, never guessed at."
+      "say": "Taylor's street address has a comma that isn't in quotes, so every value after it moved along one place. The page won't guess. It shows the ways the address could read, and you choose the right one."
+    },
+    {
+      "id": "fix",
+      "say": "Avery's row can be corrected right here too. Type the right date and membership number, pick the position from the list, and select Check Corrections. The row is checked again, passes, and joins the others. The example row can stay where it is."
     },
     {
       "id": "welcome",
@@ -82,16 +86,16 @@
     },
     {
       "id": "import-run",
-      "say": "Import four members. A counter shows the progress, and Stop importing ends it early. Anything it never reached is listed in the error report."
+      "say": "Import six members. A counter shows the progress, and Stop importing ends it early. Anything it never reached is listed in the error report."
     },
     {
       "id": "results",
-      "say": "Four imported, three failed. Download Error Report gives back only the failed rows, unchanged, with the reasons in a new first column. Fix them, delete that column, and upload the file again."
+      "say": "Six imported, one failed: the example, which nobody needs. For a long list, fix the rows in your spreadsheet instead. Download Error Report gives back only the failed rows, with the reasons in a new first column. Correct them, delete that column, and upload the file again."
     },
     {
       "id": "roster",
       "section": "The roster",
-      "say": "View Members opens the roster: six members. Search finds a name or a membership number. Email addresses aren't searchable here, because Oakville's roster doesn't show them."
+      "say": "View Members opens the roster: eight members. Search finds a name or a membership number. Email addresses aren't searchable here, because Oakville's roster doesn't show them."
     },
     {
       "id": "filter",

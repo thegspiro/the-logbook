@@ -18,7 +18,7 @@ import { markLoginComplete, clearTempAccessToken } from '../services/apiClient';
 import { setPasswordChangePending } from '../services/passwordChangeGate';
 import type { CurrentUser, LoginCredentials, RegisterData } from '../types/auth';
 import type { PasskeyAssertion } from '../utils/passkeys';
-import { toAppError, getErrorMessage } from '../utils/errorHandling';
+import { toAppError, getErrorMessage, isNetworkError } from '../utils/errorHandling';
 import { clearCache } from '../utils/apiCache';
 import { clearInFlight } from '../utils/inFlight';
 import { releaseDevicePushSubscription, resyncDevicePushSubscription } from '../utils/devicePushSubscription';
@@ -566,10 +566,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const appError = toAppError(err);
 
       // Track failed attempts for client-side progressive lockout
-      const attempts = (get().loginLockouts[accountKey]?.attempts ?? 0) + 1;
+      // Only a refusal counts. An outage says nothing about the password, and
+      // counting it held the member out after the server was back.
+      const unanswered = isNetworkError(err) || appError.status === 429 || (appError.status ?? 0) >= 500;
+      const attempts = (get().loginLockouts[accountKey]?.attempts ?? 0) + (unanswered ? 0 : 1);
       let newLockedUntil: number | null = null;
 
-      if (attempts >= LOGIN_LOCKOUT_THRESHOLD) {
+      if (!unanswered && attempts >= LOGIN_LOCKOUT_THRESHOLD) {
         const backoffMs = Math.min(
           LOGIN_BACKOFF_BASE_MS * Math.pow(2, attempts - LOGIN_LOCKOUT_THRESHOLD),
           LOGIN_MAX_LOCKOUT_MS

@@ -118,6 +118,18 @@ The ledger is keyed on IP address only and holds no account or member data.
 Redis-backed and shared across workers, with a capped, evicted per-process
 fallback.
 
+### Limits per Member and per Address
+
+Everyone at a station usually shares one internet address, so each limit counts
+the member first and the address second _(sign-in 2026-12, the rest
+2026-12-30)_:
+
+| Request                    | Per member or link | Per address |
+| -------------------------- | ------------------ | ----------- |
+| Renewing a session         | 10 a minute        | 120         |
+| Asking for a password link | 3 in 5 minutes     | 15          |
+| Opening or using a link    | 10 in 5 minutes    | 100         |
+
 ### Account Lockout, Unlock and the Sign-In Audit Trail
 
 After `MAX_LOGIN_ATTEMPTS` (5) consecutive failures, password or second
@@ -129,6 +141,13 @@ admin page shows "Sign-in locked until …" to `members.manage` holders, with an
 **Unlock** action (`POST /users/{id}/unlock`). Unlocking clears the failure
 count and is audited as `account_unlocked`. Resetting the password also clears
 the lock.
+
+Once a lock runs out, a member who signs in with a password alone starts again
+with a full set of tries _(2026-12-30)_. A member with a second factor does not:
+their count stays until a complete sign-in or an unlock, so somebody who has
+their password cannot get five more guesses at the code every 15 minutes. The
+code screen tells a locked member that the account is locked and for how long;
+only somebody who has passed the first step reaches it.
 
 For an account with MFA, a correct password does not reset the failure count
 or lift the lock — only a successful second factor does — so wrong
@@ -419,7 +438,12 @@ There is no grace window: handing the session's current token pair to anyone
 presenting the just-rotated previous token would let a token thief take over a
 session after every legitimate refresh. Presenting any stale refresh token is
 treated as replay/theft and **revokes all of that user's sessions** (logout
-everywhere). `REFRESH_ROTATION_GRACE_SECONDS` is not a setting; a `.env` that
+everywhere), as long as the session it came from is still open. A token left
+over from a session that has already ended (signed out, timed out, or ended by a
+password change) is refused and nothing else happens _(2026-12-30)_: a laptop
+left open somewhere cannot sign the member out of the phone they have just
+signed in on. Each refresh token names its session, which is how the two are
+told apart. `REFRESH_ROTATION_GRACE_SECONDS` is not a setting; a `.env` that
 still sets it boots and logs that the setting has no effect.
 
 **Two refreshes at the same instant revoke nothing.** Two tabs sharing one
@@ -428,7 +452,9 @@ cookie jar can refresh the same valid token at once. The rotation is an
 two overlapping refreshes exactly one wins; the other is answered with **409
 `LB-AUTH-012`** and revokes nothing. The client treats that answer as success —
 the shared cookie jar already holds the winner's tokens — and retries the
-original request. A refresh that starts _after_ the first has committed still
+original request. Open tabs also take turns, using a browser lock, so a
+second tab waits and then sends the new token _(2026-12-30)_. A refresh that
+presents the old token _after_ the first has committed still
 reads as replay, as above: telling it from theft would need the previous token
 on record, which is not kept. See
 [Error codes](https://github.com/thegspiro/the-logbook/blob/main/docs/ERROR_CODES.md).

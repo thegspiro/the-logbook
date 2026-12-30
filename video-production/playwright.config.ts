@@ -10,7 +10,7 @@ import { DEV_SERVER, SCALE } from './lib/recorder';
 export default defineConfig({
   testDir: '.',
   testMatch: ['shorts/**/capture.spec.ts', 'guides/**/capture.spec.ts'],
-  timeout: 120_000,
+  timeout: 180_000,
   workers: 1,
   retries: 0,
   reporter: 'list',
