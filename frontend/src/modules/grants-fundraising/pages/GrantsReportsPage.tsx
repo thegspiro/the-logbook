@@ -102,7 +102,7 @@ const HorizontalBarChart: React.FC<{
               <span className="text-theme-text-primary shrink-0 font-medium">{fmt(item.value)}</span>
             </div>
             <div className="bg-theme-surface-hover h-4 w-full overflow-hidden rounded">
-              <div className={`h-full rounded transition-all ${color}`} style={{ width: `${pct}%` }} />
+              <div className={`h-full rounded ${color}`} style={{ width: `${pct}%` }} />
             </div>
           </div>
         );

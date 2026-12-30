@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { Vote, Loader2, FileText } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { Applicant } from '../types';
@@ -35,7 +35,6 @@ interface ElectionPackageSectionProps {
 
 const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applicant, tz }) => {
   const access = useApplicantAccess();
-  const navigate = useNavigate();
 
   const {
     fetchElectionPackage,
@@ -419,15 +418,14 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
                   'This applicant was not elected by the membership vote.'}
               </p>
               {currentElectionPackage.election_id && currentElectionPackage.election_title && (
-                <button
-                  type="button"
-                  onClick={() => void navigate(`/elections/${currentElectionPackage.election_id}`)}
-                  className="text-primary-600 mt-1.5 text-xs hover:underline"
+                <Link
+                  to={`/elections/${currentElectionPackage.election_id}`}
+                  className="text-primary-600 mt-1.5 inline-flex items-center justify-center text-center text-xs hover:underline"
                 >
                   {currentElectionPackage.election_title}
                   {currentElectionPackage.election_status === 'open' && ' — Voting in progress'}
                   {currentElectionPackage.election_status === 'closed' && ' — Closed'}
-                </button>
+                </Link>
               )}
             </div>
           )}

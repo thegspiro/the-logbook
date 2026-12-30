@@ -130,7 +130,7 @@ test('capture 15-skills-01-sheet', async ({ page }) => {
       await page.waitForTimeout(1000);
     });
     await shot('new', async () => {
-      await tap(page, main.getByRole('button', { name: 'New Template' }));
+      await tap(page, main.getByRole('link', { name: 'New Template' }));
       await page.waitForURL('**/skills-testing/templates/new');
       await main.getByRole('heading', { name: 'New Template' }).waitFor();
       await typeInto(main.getByRole('textbox', { name: 'Template Name' }), NAME);

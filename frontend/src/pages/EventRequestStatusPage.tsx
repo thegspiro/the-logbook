@@ -268,7 +268,7 @@ const EventRequestStatusPage: React.FC = () => {
               </h3>
               <div className="bg-theme-surface-hover mb-3 h-2 w-full rounded-full">
                 <div
-                  className="h-2 rounded-full bg-green-500 transition-all"
+                  className="h-2 rounded-full bg-green-500"
                   style={{
                     width: `${data.task_progress.total > 0 ? (data.task_progress.completed / data.task_progress.total) * 100 : 0}%`,
                   }}

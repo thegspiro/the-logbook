@@ -15,7 +15,7 @@
  */
 
 import React, { Suspense } from 'react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { ExternalLink, Loader2 } from 'lucide-react';
 import { lazyWithRetry } from '../../../../utils/lazyWithRetry';
 import PlanningSettingsSummary from './PlanningSettingsSummary';
@@ -49,8 +49,6 @@ const SectionFallback = () => (
 );
 
 const SchedulingPlanningPage: React.FC<SchedulingPlanningPageProps> = ({ section }) => {
-  const navigate = useNavigate();
-
   return (
     <div className="min-h-screen">
       <div className="py-6">
@@ -71,14 +69,13 @@ const SchedulingPlanningPage: React.FC<SchedulingPlanningPageProps> = ({ section
         {section !== 'gaps' && (
           <p className="text-theme-text-muted mt-6 text-xs">
             Set the defaults for new shifts and templates in{' '}
-            <button
-              type="button"
+            <Link
               className="touch:min-h-11 inline-flex items-center gap-1 font-medium underline"
-              onClick={() => void navigate('/scheduling/admin/settings/general')}
+              to="/scheduling/admin/settings/general"
             >
               Scheduling settings
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </button>
+            </Link>
             .
           </p>
         )}

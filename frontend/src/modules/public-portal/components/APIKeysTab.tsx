@@ -133,6 +133,7 @@ const CreateKeyModal: React.FC<CreateKeyModalProps> = ({ isOpen, onClose, onCrea
               Rate Limit (requests/hour)
             </label>
             <input
+              inputMode="decimal"
               id="api-key-rate-limit"
               type="number"
               min="1"

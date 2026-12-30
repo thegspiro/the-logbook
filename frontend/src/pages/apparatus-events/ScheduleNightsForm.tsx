@@ -281,6 +281,7 @@ export const ScheduleNightsForm: React.FC<ScheduleNightsFormProps> = ({ template
                   More nights after the last one
                 </label>
                 <input
+                  inputMode="decimal"
                   id="sn-repeat"
                   type="number"
                   min={1}

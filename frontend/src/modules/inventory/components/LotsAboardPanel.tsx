@@ -140,6 +140,7 @@ const LotsAboardPanel: React.FC<LotsAboardPanelProps> = ({ lots, onSave, onRemov
                       Quantity
                     </label>
                     <input
+                      inputMode="numeric"
                       id={`lot-qty-${lot.id}`}
                       type="number"
                       min="0"

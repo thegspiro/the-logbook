@@ -174,7 +174,7 @@ describe('EventEditPage', () => {
       renderWithRouter(<EventEditPage />);
 
       await waitFor(() => {
-        const backButton = screen.getByRole('button', { name: /back to events/i });
+        const backButton = screen.getByRole('link', { name: /back to events/i });
         expect(backButton).toBeInTheDocument();
       });
     });

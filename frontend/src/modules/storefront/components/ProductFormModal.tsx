@@ -925,6 +925,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, prod
                       Stock
                     </label>
                     <input
+                      inputMode="decimal"
                       id={`variant-stock-${index}`}
                       type="number"
                       min="0"

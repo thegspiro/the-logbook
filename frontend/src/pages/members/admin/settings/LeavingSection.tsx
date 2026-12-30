@@ -185,6 +185,8 @@ const LeavingSection: React.FC<Props> = ({ save }) => {
           <form className="flex flex-wrap items-start gap-2" onSubmit={addEmail} noValidate>
             <div className="min-w-0 flex-1 basis-56">
               <input
+                autoComplete="off"
+                spellCheck={false}
                 type="email"
                 className="form-input"
                 aria-label="Email address to copy"

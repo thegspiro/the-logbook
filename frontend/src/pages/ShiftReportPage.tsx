@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { organizationService } from '../services/userServices';
 import {
@@ -118,7 +118,6 @@ interface SimpleUser {
 }
 
 const ShiftReportPage: React.FC = () => {
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'new' | 'filed' | 'received'>('new');
   const [filedReports, setFiledReports] = useState<ShiftCompletionReport[]>([]);
   const [receivedReports, setReceivedReports] = useState<ShiftCompletionReport[]>([]);
@@ -281,13 +280,13 @@ const ShiftReportPage: React.FC = () => {
                   File shift reports from Scheduling: pick a shift, confirm hours and calls for the crew, and evaluate
                   trainees in one form.
                 </p>
-                <button
-                  onClick={() => void navigate('/scheduling?tab=shift-reports&view=create')}
+                <Link
+                  to="/scheduling?tab=shift-reports&view=create"
                   className="btn-primary inline-flex items-center gap-2 px-6 py-2.5 text-sm font-medium"
                 >
                   <Send className="h-4 w-4" />
                   Go to Shift Reports
-                </button>
+                </Link>
               </>
             ) : (
               <>
@@ -295,13 +294,13 @@ const ShiftReportPage: React.FC = () => {
                   Log shift hours, calls, and evaluations for your crew members. Hours and calls will be credited to
                   each selected member.
                 </p>
-                <button
-                  onClick={() => void navigate('/training/log-shift')}
+                <Link
+                  to="/training/log-shift"
                   className="btn-primary inline-flex items-center gap-2 px-6 py-2.5 text-sm font-medium"
                 >
                   <Send className="h-4 w-4" />
                   Log Shift Report
-                </button>
+                </Link>
               </>
             )}
           </div>

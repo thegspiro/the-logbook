@@ -70,9 +70,9 @@ export const ProgressSteps: React.FC<ProgressStepsProps> = ({ steps, currentStep
           </span>
           <span className="text-theme-text-muted text-sm">{steps[currentStep]?.label}</span>
         </div>
-        <div className="bg-theme-surface-secondary h-2 w-full rounded-full">
+        <div className="bg-theme-surface-secondary h-2 w-full overflow-hidden rounded-full">
           <div
-            className="h-2 rounded-full bg-red-800 transition-all"
+            className="h-2 rounded-full bg-red-800 transition-[width]"
             style={{ width: `${((currentStep + 1) / steps.length) * 100}%` }}
           />
         </div>

@@ -701,6 +701,7 @@ export default function ApparatusBasicPage() {
                 >
                   {(field) => (
                     <input
+                      inputMode="numeric"
                       {...field}
                       type="number"
                       min={1}

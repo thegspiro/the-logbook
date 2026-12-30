@@ -79,7 +79,11 @@ export const MemberRequirementsSection: React.FC<MemberRequirementsSectionProps>
       </div>
 
       {loading && <p className="text-theme-text-muted text-sm">Loading requirements…</p>}
-      {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          {error}
+        </p>
+      )}
 
       {data && (
         <>

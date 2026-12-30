@@ -55,6 +55,7 @@ export function HotspotAnswer({
                 Marker {index + 1} {axis.toUpperCase()} %
               </span>
               <input
+                inputMode="decimal"
                 type="number"
                 className="form-input"
                 min={0}

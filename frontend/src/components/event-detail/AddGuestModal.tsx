@@ -152,6 +152,7 @@ export const AddGuestModal: React.FC<AddGuestModalProps> = ({
             Email
           </label>
           <input
+            spellCheck={false}
             id="add-guest-email"
             type="email"
             maxLength={255}

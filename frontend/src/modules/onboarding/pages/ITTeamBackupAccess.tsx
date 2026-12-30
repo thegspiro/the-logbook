@@ -359,7 +359,7 @@ const ITTeamBackupAccess: React.FC = () => {
                         type="text"
                         value={member.name}
                         onChange={(e) => updateITMember(member.id, 'name', e.target.value)}
-                        className={`bg-theme-input-bg text-theme-text-primary placeholder-theme-text-muted w-full rounded-lg border px-4 py-3 transition-all focus:ring-2 focus:outline-hidden ${
+                        className={`bg-theme-input-bg text-theme-text-primary placeholder-theme-text-muted w-full rounded-lg border px-4 py-3 transition focus:ring-2 focus:outline-hidden ${
                           errors[index === 0 ? 'primaryName' : `member${index}Name`]
                             ? 'border-theme-accent-red focus:ring-theme-focus-ring'
                             : 'border-theme-input-border focus:ring-theme-focus-ring'
@@ -386,16 +386,14 @@ const ITTeamBackupAccess: React.FC = () => {
                         type="text"
                         value={member.role}
                         onChange={(e) => updateITMember(member.id, 'role', e.target.value)}
-                        className="form-input placeholder-theme-text-muted py-3 transition-all"
+                        className="form-input placeholder-theme-text-muted py-3 transition"
                         placeholder="IT Manager"
                       />
                     </div>
 
                     {/* Operational rank */}
-                    <div>
-                      <label className="text-theme-text-secondary mb-2 block text-sm font-medium">
-                        Operational Rank
-                      </label>
+                    <div role="group" aria-label="Operational Rank">
+                      <span className="text-theme-text-secondary mb-2 block text-sm font-medium">Operational Rank</span>
                       {/* A failed read renders as an empty list, which is
                           indistinguishable from a department with no ranks —
                           and here that reads as a valid "No rank" choice, so
@@ -426,7 +424,7 @@ const ITTeamBackupAccess: React.FC = () => {
                           <select
                             value={member.rank ?? ''}
                             onChange={(e) => updateITMember(member.id, 'rank', e.target.value)}
-                            className="form-input py-3 transition-all"
+                            className="form-input py-3 transition"
                             disabled={ranksLoading}
                             aria-label={`Operational rank for IT contact ${index + 1}`}
                           >
@@ -449,11 +447,13 @@ const ITTeamBackupAccess: React.FC = () => {
                         Email {index === 0 && <span className="text-theme-accent-red">*</span>}
                       </label>
                       <input
+                        autoComplete="off"
+                        spellCheck={false}
                         id={`it-contact-${member.id}-email`}
                         type="email"
                         value={member.email}
                         onChange={(e) => updateITMember(member.id, 'email', e.target.value)}
-                        className={`bg-theme-input-bg text-theme-text-primary placeholder-theme-text-muted w-full rounded-lg border px-4 py-3 transition-all focus:ring-2 focus:outline-hidden ${
+                        className={`bg-theme-input-bg text-theme-text-primary placeholder-theme-text-muted w-full rounded-lg border px-4 py-3 transition focus:ring-2 focus:outline-hidden ${
                           errors[index === 0 ? 'primaryEmail' : `member${index}Email`]
                             ? 'border-theme-accent-red focus:ring-theme-focus-ring'
                             : 'border-theme-input-border focus:ring-theme-focus-ring'
@@ -476,11 +476,12 @@ const ITTeamBackupAccess: React.FC = () => {
                         Phone {index === 0 && <span className="text-theme-accent-red">*</span>}
                       </label>
                       <input
+                        autoComplete="off"
                         id={`it-contact-${member.id}-phone`}
                         type="tel"
                         value={member.phone}
                         onChange={(e) => updateITMember(member.id, 'phone', e.target.value)}
-                        className={`bg-theme-input-bg text-theme-text-primary placeholder-theme-text-muted w-full rounded-lg border px-4 py-3 transition-all focus:ring-2 focus:outline-hidden ${
+                        className={`bg-theme-input-bg text-theme-text-primary placeholder-theme-text-muted w-full rounded-lg border px-4 py-3 transition focus:ring-2 focus:outline-hidden ${
                           errors[index === 0 ? 'primaryPhone' : `member${index}Phone`]
                             ? 'border-theme-accent-red focus:ring-theme-focus-ring'
                             : 'border-theme-input-border focus:ring-theme-focus-ring'
@@ -531,11 +532,13 @@ const ITTeamBackupAccess: React.FC = () => {
                       className="text-theme-text-muted absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2"
                     />
                     <input
+                      autoComplete="off"
+                      spellCheck={false}
                       id="backup-email"
                       type="email"
                       value={backupEmail}
                       onChange={(e) => setBackupEmail(e.target.value)}
-                      className={`form-input placeholder-theme-text-muted py-3 pr-4 pl-12 transition-all ${errors.backupEmail ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
+                      className={`form-input placeholder-theme-text-muted py-3 pr-4 pl-12 transition ${errors.backupEmail ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
                       placeholder="backup-admin@example.com"
                     />
                   </div>
@@ -556,11 +559,12 @@ const ITTeamBackupAccess: React.FC = () => {
                       className="text-theme-text-muted absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2"
                     />
                     <input
+                      autoComplete="off"
                       id="backup-phone"
                       type="tel"
                       value={backupPhone}
                       onChange={(e) => setBackupPhone(e.target.value)}
-                      className={`form-input placeholder-theme-text-muted py-3 pr-4 pl-12 transition-all ${errors.backupPhone ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
+                      className={`form-input placeholder-theme-text-muted py-3 pr-4 pl-12 transition ${errors.backupPhone ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
                       placeholder="(555) 987-6543"
                     />
                   </div>
@@ -582,11 +586,13 @@ const ITTeamBackupAccess: React.FC = () => {
                       className="text-theme-text-muted absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2"
                     />
                     <input
+                      autoComplete="off"
+                      spellCheck={false}
                       id="secondary-admin-email"
                       type="email"
                       value={secondaryAdminEmail}
                       onChange={(e) => setSecondaryAdminEmail(e.target.value)}
-                      className={`form-input placeholder-theme-text-muted py-3 pr-4 pl-12 transition-all ${errors.secondaryAdminEmail ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
+                      className={`form-input placeholder-theme-text-muted py-3 pr-4 pl-12 transition ${errors.secondaryAdminEmail ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
                       placeholder="secondary-admin@example.com"
                     />
                   </div>
@@ -622,7 +628,7 @@ const ITTeamBackupAccess: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSaving}
-                className={`w-full rounded-lg px-8 py-4 text-lg font-semibold transition-all duration-300 ${
+                className={`w-full rounded-lg px-8 py-4 text-lg font-semibold transition duration-300 ${
                   isSaving
                     ? 'bg-theme-surface text-theme-text-muted cursor-not-allowed'
                     : 'transform bg-linear-to-r from-red-700 to-orange-700 text-white shadow-lg hover:scale-105 hover:from-red-800 hover:to-orange-800 hover:shadow-xl'

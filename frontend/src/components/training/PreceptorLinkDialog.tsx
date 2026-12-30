@@ -181,6 +181,7 @@ export const PreceptorLinkDialog: React.FC<PreceptorLinkDialogProps> = ({ isOpen
               </label>
               <div className="flex gap-2">
                 <input
+                  spellCheck={false}
                   id="pl-email"
                   type="email"
                   className="form-input min-w-0 flex-1"

@@ -143,7 +143,11 @@ const TrainingOfficerDashboard: React.FC = () => {
           </div>
         </section>
       )}
-      {error && <div className="alert-danger text-theme-alert-danger-text mb-6">{error}</div>}
+      {error && (
+        <div role="alert" className="alert-danger text-theme-alert-danger-text mb-6">
+          {error}
+        </div>
+      )}
       {loading && !data ? (
         <div role="status" className="text-theme-text-muted p-16 text-center">
           Loading training dashboard…

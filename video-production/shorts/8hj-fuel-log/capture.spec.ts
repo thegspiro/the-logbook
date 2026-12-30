@@ -409,7 +409,7 @@ test('capture 8hj-fuel-log', async ({ page }) => {
     await shot('edit', async () => {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
       await page.waitForTimeout(700);
-      await tap(page, main.getByRole('button', { name: 'Edit', exact: true }));
+      await tap(page, main.getByRole('link', { name: 'Edit', exact: true }));
       await page.waitForURL(`**/apparatus/${UNIT_ID}/edit`);
       await expect(current).toHaveValue('52000');
       await settle(page);

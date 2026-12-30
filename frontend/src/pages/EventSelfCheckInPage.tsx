@@ -229,7 +229,9 @@ const EventSelfCheckInPage: React.FC = () => {
 
             {error && (
               <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10">
-                <p className="text-red-800 dark:text-red-400">{error}</p>
+                <p role="alert" className="text-red-800 dark:text-red-400">
+                  {error}
+                </p>
               </div>
             )}
 
@@ -478,7 +480,9 @@ const EventSelfCheckInPage: React.FC = () => {
                       clipRule="evenodd"
                     />
                   </svg>
-                  <p className="text-red-800 dark:text-red-400">{error}</p>
+                  <p role="alert" className="text-red-800 dark:text-red-400">
+                    {error}
+                  </p>
                 </div>
               </div>
             )}

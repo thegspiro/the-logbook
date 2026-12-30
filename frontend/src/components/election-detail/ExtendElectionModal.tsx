@@ -103,7 +103,7 @@ const ExtendElectionModal: React.FC<ExtendElectionModalProps> = ({
 
           <div className="space-y-4">
             <div>
-              <label className="text-theme-text-secondary block text-sm font-medium">Current End Time</label>
+              <span className="text-theme-text-secondary block text-sm font-medium">Current End Time</span>
               <div className="text-theme-text-primary mt-1 text-sm">{formatDateTime(currentEndDate, timezone)}</div>
             </div>
 

@@ -1,5 +1,5 @@
 import { CheckCircle2 } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import type { OperationsDashboard, OperationsItem } from '../../services/api';
 
 const ageText = (days: number | null | undefined): string | undefined => {
@@ -15,16 +15,13 @@ interface ChiefOperationsDashboardProps {
 }
 
 export default function ChiefOperationsDashboard({ data, listed }: ChiefOperationsDashboardProps) {
-  const navigate = useNavigate();
-
   const rows = (items: OperationsItem[]) => (
     <ul className="mt-3 space-y-2">
       {items.map((item) => (
         <li key={item.key}>
-          <button
-            type="button"
+          <Link
             className="bg-theme-surface-secondary flex min-h-11 w-full items-center justify-between rounded-lg px-3 py-2 text-left"
-            onClick={() => void navigate(item.href)}
+            to={item.href}
           >
             <span>
               <span className="text-theme-text-primary block text-sm font-medium">{item.label}</span>
@@ -35,7 +32,7 @@ export default function ChiefOperationsDashboard({ data, listed }: ChiefOperatio
               </span>
             </span>
             <span className="text-theme-text-primary text-lg font-bold tabular-nums">{item.count}</span>
-          </button>
+          </Link>
         </li>
       ))}
     </ul>

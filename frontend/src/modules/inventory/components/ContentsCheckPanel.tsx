@@ -231,7 +231,11 @@ export const ContentsCheckPanel: React.FC<ContentsCheckPanelProps> = ({
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading what should be in here…
         </p>
       )}
-      {loadError && <p className="text-sm text-red-700 dark:text-red-400">{loadError}</p>}
+      {loadError && (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          {loadError}
+        </p>
+      )}
 
       {target && !loading && !loadError && (
         <div className="space-y-2 text-sm">

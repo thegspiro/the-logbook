@@ -116,6 +116,7 @@ const EmergencyContactsSection: React.FC<EmergencyContactsSectionProps> = ({
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <input
+                  autoComplete="off"
                   type="tel"
                   placeholder="Phone *"
                   aria-label={`Contact ${i + 1} phone`}
@@ -124,6 +125,8 @@ const EmergencyContactsSection: React.FC<EmergencyContactsSectionProps> = ({
                   className="border-theme-surface-border text-theme-text-primary bg-theme-surface-secondary focus:ring-theme-focus-ring rounded-sm border px-2 py-1.5 text-sm focus:ring-2 focus:outline-hidden"
                 />
                 <input
+                  autoComplete="off"
+                  spellCheck={false}
                   type="email"
                   placeholder="Email"
                   aria-label={`Contact ${i + 1} email`}

@@ -97,14 +97,13 @@ const CheckRequestsPage: React.FC = () => {
           <p className="text-theme-text-secondary mt-1 text-sm">{pageSubtitle}</p>
         </div>
         {access.canRaise && (
-          <button
-            type="button"
-            onClick={() => void navigate('/finance/check-requests/new')}
+          <Link
+            to="/finance/check-requests/new"
             className="touch:min-h-11 inline-flex items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-900"
           >
             <Plus className="h-4 w-4" />
             New Check Request
-          </button>
+          </Link>
         )}
       </div>
 

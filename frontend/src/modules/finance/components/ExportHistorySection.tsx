@@ -121,7 +121,11 @@ export const ExportHistorySection: React.FC = () => {
         Once you have imported a file into QuickBooks, mark it imported here. Sending its payments again is then refused
         unless you confirm the earlier entries were deleted in QuickBooks.
       </p>
-      {error && <p className="alert-danger rounded-lg p-4 text-sm">{error}</p>}
+      {error && (
+        <p role="alert" className="alert-danger rounded-lg p-4 text-sm">
+          {error}
+        </p>
+      )}
       {logs === null ? (
         !error && <p className="text-theme-text-secondary text-sm">Loading export history…</p>
       ) : logs.length === 0 ? (

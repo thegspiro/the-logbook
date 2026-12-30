@@ -125,7 +125,7 @@ const CategoriesSection: React.FC<CategoriesSectionProps> = ({
               >
                 <span
                   aria-hidden="true"
-                  className={`block h-5 w-5 rounded-full ${opt.preview} transition-all ${
+                  className={`block h-5 w-5 rounded-full ${opt.preview} transition ${
                     newCategoryColor === opt.value
                       ? 'ring-theme-focus-ring ring-2 ring-offset-2 dark:ring-offset-gray-800'
                       : 'opacity-60 group-hover:opacity-100'

@@ -109,12 +109,12 @@ const RollbackElectionModal: React.FC<RollbackElectionModalProps> = ({
 
           <div className="space-y-4">
             <div>
-              <label className="text-theme-text-secondary block text-sm font-medium">Current Status</label>
+              <span className="text-theme-text-secondary block text-sm font-medium">Current Status</span>
               <div className="text-theme-text-primary mt-1 text-sm font-semibold">{currentStatus.toUpperCase()}</div>
             </div>
 
             <div>
-              <label className="text-theme-text-secondary block text-sm font-medium">New Status After Rollback</label>
+              <span className="text-theme-text-secondary block text-sm font-medium">New Status After Rollback</span>
               <div className="mt-1 text-sm font-semibold text-green-700 dark:text-green-600">
                 {targetStatus.toUpperCase()}
               </div>

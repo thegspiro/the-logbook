@@ -449,6 +449,7 @@ const IPSecurityAdminPage: React.FC = () => {
                 Duration in days, 1–90 (optional)
               </label>
               <input
+                inputMode="decimal"
                 id="approved-days"
                 type="number"
                 value={approvedDays}
@@ -576,6 +577,7 @@ const IPSecurityAdminPage: React.FC = () => {
                   Country Code (2 letters)
                 </label>
                 <input
+                  spellCheck={false}
                   id="country-code"
                   type="text"
                   value={newCountry.countryCode}

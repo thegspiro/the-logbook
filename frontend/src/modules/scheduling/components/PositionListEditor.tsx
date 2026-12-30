@@ -92,8 +92,8 @@ export const PositionListEditor: React.FC<PositionListEditorProps> = (props) => 
     };
 
     return (
-      <div>
-        <label className="text-theme-text-secondary mb-1 block text-xs font-medium">{label}</label>
+      <div role="group" aria-label={label}>
+        <span className="text-theme-text-secondary mb-1 block text-xs font-medium">{label}</span>
         <div className="space-y-1.5">
           {positions.map((slot, i) => (
             <div key={i} className="flex items-center gap-2">
@@ -171,8 +171,8 @@ export const PositionListEditor: React.FC<PositionListEditorProps> = (props) => 
   };
 
   return (
-    <div>
-      <label className="text-theme-text-secondary mb-1 block text-xs font-medium">{label}</label>
+    <div role="group" aria-label={label}>
+      <span className="text-theme-text-secondary mb-1 block text-xs font-medium">{label}</span>
       <div className="space-y-1.5">
         {positions.map((pos, i) => (
           <div key={i} className="flex items-center gap-2">

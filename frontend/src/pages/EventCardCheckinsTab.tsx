@@ -160,7 +160,9 @@ const EventCardCheckinsTab: React.FC = () => {
       {error && (
         <div className="alert-danger flex items-start gap-2">
           <AlertTriangle className="text-theme-alert-danger-icon mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p className="text-theme-alert-danger-text text-sm">{error}</p>
+          <p role="alert" className="text-theme-alert-danger-text text-sm">
+            {error}
+          </p>
         </div>
       )}
 

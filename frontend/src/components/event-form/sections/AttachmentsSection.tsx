@@ -32,7 +32,7 @@ export const AttachmentsSection: React.FC<AttachmentsSectionProps> = ({ existing
       <div className="space-y-4">
         {/* Existing attachments (editing mode) */}
         <div className="space-y-2">
-          <label className={labelClass}>Current Attachments</label>
+          <span className={labelClass}>Current Attachments</span>
           <ul className="divide-theme-surface-border border-theme-surface-border divide-y overflow-hidden rounded-lg border">
             {existingAttachments.map((attachment) => (
               <li

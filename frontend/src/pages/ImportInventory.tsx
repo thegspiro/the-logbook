@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { Upload, Download, FileText, CheckCircle, ArrowRight, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { inventoryService } from '../services/api';
@@ -39,7 +39,6 @@ function isImportReport(value: unknown): value is InventoryImportResult {
 }
 
 const ImportInventory: React.FC = () => {
-  const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
@@ -417,7 +416,7 @@ const ImportInventory: React.FC = () => {
                   void handleImport();
                 }}
                 disabled={importing || importCount === 0}
-                className="flex items-center space-x-2 rounded-lg bg-gradient-to-r from-green-700 to-emerald-700 px-6 py-3 text-white shadow-lg transition-all hover:from-green-800 hover:to-emerald-800 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex items-center space-x-2 rounded-lg bg-gradient-to-r from-green-700 to-emerald-700 px-6 py-3 text-white shadow-lg transition hover:from-green-800 hover:to-emerald-800 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {importing ? (
                   <>
@@ -502,13 +501,13 @@ const ImportInventory: React.FC = () => {
                 <Upload className="h-4 w-4" />
                 <span>Import More</span>
               </button>
-              <button
-                onClick={() => void navigate('/inventory')}
+              <Link
+                to="/inventory"
                 className="flex items-center space-x-2 rounded-lg bg-red-800 px-6 py-3 text-white transition-colors hover:bg-red-900"
               >
                 <span>View Inventory</span>
                 <ArrowRight className="h-4 w-4" />
-              </button>
+              </Link>
             </div>
           </div>
         )}

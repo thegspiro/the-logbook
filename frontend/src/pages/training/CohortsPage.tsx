@@ -6,7 +6,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
 import { CalendarRange, GraduationCap, Plus, Users } from 'lucide-react';
 import { courseCohortService } from '../../services/api';
@@ -115,13 +115,11 @@ export const CohortsPage: React.FC<CohortsPageProps> = ({ embedded = false }) =>
         ) : (
           <div className="card-grid gap-4">
             {cohorts.map((cohort) => (
-              <button
+              <Link
                 key={cohort.id}
-                type="button"
-                onClick={() => {
-                  void navigate(`/training/cohorts/${cohort.id}`);
-                }}
-                className="card-secondary hover:bg-theme-surface-hover p-5 text-left"
+
+                to={`/training/cohorts/${cohort.id}`}
+                className="card-secondary hover:bg-theme-surface-hover flex flex-col justify-center p-5 text-left"
               >
                 <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
                   <h2 className="text-theme-text-primary font-semibold">{cohort.name}</h2>
@@ -147,7 +145,7 @@ export const CohortsPage: React.FC<CohortsPageProps> = ({ embedded = false }) =>
                     {cohort.member_count}
                   </span>
                 </div>
-              </button>
+              </Link>
             ))}
           </div>
         )}

@@ -283,10 +283,7 @@ const AnalyticsDashboardPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
                     </span>
                   </div>
                   <div className="bg-theme-surface-secondary h-2 w-full rounded-full">
-                    <div
-                      className="h-2 rounded-full bg-blue-600 transition-all duration-300"
-                      style={{ width: `${percentage}%` }}
-                    ></div>
+                    <div className="h-2 rounded-full bg-blue-600" style={{ width: `${percentage}%` }}></div>
                   </div>
                 </div>
               );
@@ -357,7 +354,7 @@ const AnalyticsDashboardPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
                   <div className="text-theme-text-secondary h-4 text-[10px] leading-4">{count > 0 ? count : ''}</div>
                   <div className="flex w-full flex-1 items-end">
                     <div
-                      className="w-full rounded-t bg-blue-600 transition-all"
+                      className="w-full rounded-t bg-blue-600"
                       style={{ height: `${count > 0 ? Math.max(heightPercent, 2) : 0}%` }}
                       title={`${hour}:00: ${count}`}
                     ></div>

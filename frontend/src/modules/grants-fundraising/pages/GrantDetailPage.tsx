@@ -21,7 +21,7 @@
 
 import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { isSafeExternalUrl } from '../../../utils/safeUrl';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import toast from 'react-hot-toast';
 import { useSubmitGuard } from '@/hooks/useSubmitGuard';
 import { DialogPanel } from '@/components/ux/DialogPanel';
@@ -404,7 +404,6 @@ const financeDocumentPath = (exp: GrantExpenditure): string | null =>
     : null;
 
 export const GrantDetailPage: React.FC = () => {
-  const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   // One guard per modal: the three Add buttons are independent, and a shared
   // flag would let an in-flight budget line block an unrelated expenditure.
@@ -917,13 +916,12 @@ export const GrantDetailPage: React.FC = () => {
           <p className="text-theme-text-muted mb-6">
             This grant application doesn&apos;t exist or couldn&apos;t be loaded.
           </p>
-          <button
-            type="button"
-            onClick={() => void navigate('/grants/applications')}
-            className="rounded-lg bg-red-800 px-6 py-3 text-sm font-medium text-white hover:bg-red-900"
+          <Link
+            to="/grants/applications"
+            className="inline-flex items-center justify-center rounded-lg bg-red-800 px-6 py-3 text-center text-sm font-medium text-white hover:bg-red-900"
           >
             Back to Applications
-          </button>
+          </Link>
         </div>
       </div>
     );
@@ -979,14 +977,13 @@ export const GrantDetailPage: React.FC = () => {
         <div className="mx-auto max-w-7xl px-6 py-6">
           <Breadcrumbs />
           {/* Back link */}
-          <button
-            type="button"
-            onClick={() => void navigate('/grants/applications')}
+          <Link
+            to="/grants/applications"
             className="text-theme-text-secondary hover:text-theme-text-primary touch:min-h-11 mb-4 inline-flex items-center gap-1.5 text-sm transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Applications
-          </button>
+          </Link>
 
           <div className="page-header gap-4 sm:items-start">
             <div className="page-header-title">
@@ -1007,14 +1004,13 @@ export const GrantDetailPage: React.FC = () => {
             </div>
 
             {canManage && (
-              <button
-                type="button"
-                onClick={() => void navigate(`/grants/applications/${application.id}/edit`)}
+              <Link
+                to={`/grants/applications/${application.id}/edit`}
                 className="touch:min-h-11 inline-flex items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-900"
               >
                 <Edit className="h-4 w-4" />
                 Edit
-              </button>
+              </Link>
             )}
           </div>
 
@@ -1080,7 +1076,9 @@ export const GrantDetailPage: React.FC = () => {
         <div className="mx-auto max-w-7xl px-6 pt-4">
           <div className="flex items-center gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3">
             <AlertTriangle className="h-5 w-5 text-red-700 dark:text-red-400" />
-            <span className="text-sm text-red-700 dark:text-red-300">{error}</span>
+            <span role="alert" className="text-sm text-red-700 dark:text-red-300">
+              {error}
+            </span>
           </div>
         </div>
       )}
@@ -1408,7 +1406,7 @@ export const GrantDetailPage: React.FC = () => {
                               <div className="flex items-center gap-2">
                                 <div className="bg-theme-surface-hover h-2 w-24 overflow-hidden rounded-full">
                                   <div
-                                    className={`h-full rounded-full transition-all ${isOver ? 'bg-red-500' : 'bg-green-500'}`}
+                                    className={`h-full rounded-full ${isOver ? 'bg-red-500' : 'bg-green-500'}`}
                                     style={{ width: `${Math.min(percent ?? 100, 100)}%` }}
                                   />
                                 </div>

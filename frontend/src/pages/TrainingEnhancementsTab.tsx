@@ -316,6 +316,7 @@ const AddPathwayModal: React.FC<AddPathwayModalProps> = ({ isOpen, onClose, onSa
           >
             {(field) => (
               <input
+                inputMode="decimal"
                 {...field}
                 className={inputClass}
                 type="number"
@@ -336,6 +337,7 @@ const AddPathwayModal: React.FC<AddPathwayModalProps> = ({ isOpen, onClose, onSa
           >
             {(field) => (
               <input
+                inputMode="decimal"
                 {...field}
                 className={inputClass}
                 type="number"
@@ -353,6 +355,7 @@ const AddPathwayModal: React.FC<AddPathwayModalProps> = ({ isOpen, onClose, onSa
           >
             {(field) => (
               <input
+                inputMode="decimal"
                 {...field}
                 className={inputClass}
                 type="number"
@@ -1082,6 +1085,7 @@ const AddExerciseModal: React.FC<AddExerciseModalProps> = ({ isOpen, onClose, on
           >
             {(field) => (
               <input
+                inputMode="numeric"
                 {...field}
                 className={inputClass}
                 type="number"

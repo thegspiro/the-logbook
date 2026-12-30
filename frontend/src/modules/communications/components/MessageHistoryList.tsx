@@ -179,6 +179,8 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
                 Recipient Email *
               </label>
               <input
+                autoComplete="off"
+                spellCheck={false}
                 id="test-email-recipient"
                 type="email"
                 value={testEmail}

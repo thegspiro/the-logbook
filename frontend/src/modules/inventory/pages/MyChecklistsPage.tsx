@@ -852,7 +852,7 @@ export const MyChecklistsPage: React.FC = () => {
                                   aria-label={`${completed} of ${total} items checked`}
                                 >
                                   <div
-                                    className="h-full rounded-full bg-blue-500 transition-all duration-300"
+                                    className="h-full rounded-full bg-blue-500"
                                     style={{ width: `${progressPct}%` }}
                                   />
                                 </div>

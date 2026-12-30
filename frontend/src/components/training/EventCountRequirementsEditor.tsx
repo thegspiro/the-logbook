@@ -75,6 +75,7 @@ const EventCountRequirementsEditor: React.FC<Props> = ({ value, onChange, catego
                   Events
                 </label>
                 <input
+                  inputMode="numeric"
                   id={`${base}-count`}
                   type="number"
                   className="form-input w-24"
@@ -182,6 +183,7 @@ const EventCountRequirementsEditor: React.FC<Props> = ({ value, onChange, catego
                     Percentage owed
                   </label>
                   <input
+                    inputMode="numeric"
                     id={`${base}-percent`}
                     type="number"
                     className="form-input w-24"

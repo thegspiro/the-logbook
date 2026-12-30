@@ -163,7 +163,7 @@ test('capture 10-pipelines-01-progress', async ({ page }) => {
       await centre(page, main.getByText('Recruit Academy, Spring Class').first());
     });
     await shot('open', async () => {
-      await tap(page, main.getByRole('button', { name: /View full progress/ }).first());
+      await tap(page, main.getByRole('link', { name: /View full progress/ }).first());
       await page.waitForURL(`**/training/my-progress/${ENROLLMENT_ID}`);
       await settle(page);
       await main.getByText('4/9 requirements complete').waitFor();

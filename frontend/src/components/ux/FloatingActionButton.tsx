@@ -98,7 +98,7 @@ export const FloatingActionButton: React.FC<FloatingActionButtonProps> = ({ acti
                 {action.label}
               </span>
               <span
-                className={`flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg transition-all duration-150 hover:scale-105 hover:shadow-xl active:scale-95 ${action.color ?? 'bg-theme-surface-hover text-theme-text-primary'}`}
+                className={`flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg transition duration-150 hover:scale-105 hover:shadow-xl active:scale-95 ${action.color ?? 'bg-theme-surface-hover text-theme-text-primary'}`}
               >
                 {action.icon}
               </span>
@@ -111,7 +111,7 @@ export const FloatingActionButton: React.FC<FloatingActionButtonProps> = ({ acti
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className={`flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg transition-all duration-200 hover:shadow-xl active:scale-90 ${color} ${
+        className={`flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg transition duration-200 hover:shadow-xl active:scale-90 ${color} ${
           open ? 'rotate-45 shadow-xl' : ''
         }`}
         aria-label={open ? 'Close quick actions' : 'Open quick actions'}

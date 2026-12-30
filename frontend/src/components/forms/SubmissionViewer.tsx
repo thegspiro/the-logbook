@@ -324,7 +324,9 @@ const SubmissionViewer = ({
     return (
       <div className="flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
         <AlertCircle className="h-4 w-4 shrink-0 text-red-700 dark:text-red-400" />
-        <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          {error}
+        </p>
         {formId && (
           <button
             onClick={() => {

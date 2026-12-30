@@ -243,6 +243,7 @@ export const ManualEntrySettingsPanel: React.FC = () => {
                   Default Shift Duration (hours)
                 </label>
                 <input
+                  inputMode="decimal"
                   id="manual-entry-duration"
                   type="number"
                   min="0.5"

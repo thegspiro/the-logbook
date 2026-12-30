@@ -405,7 +405,7 @@ test('capture 8hn-award-creates-tasks', async ({ page }) => {
 
     await shot('edit', async () => {
       await centre(page, heading);
-      await tap(page, main.getByRole('button', { name: 'Edit', exact: true }));
+      await tap(page, main.getByRole('link', { name: 'Edit', exact: true }));
       await page.waitForURL(`**/grants/applications/${APP_ID}/edit`);
       const opportunity = main.getByRole('combobox', { name: 'Grant Opportunity' });
       await expect(opportunity).toHaveValue(OPP_ID);

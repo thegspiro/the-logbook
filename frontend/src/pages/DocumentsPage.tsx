@@ -667,7 +667,9 @@ const DocumentsPage: React.FC = () => {
           <div className="mb-6 flex items-start space-x-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-700 dark:text-red-400" />
             <div className="flex-1">
-              <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+              <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+                {error}
+              </p>
             </div>
             <button
               onClick={() => setError(null)}
@@ -803,7 +805,7 @@ const DocumentsPage: React.FC = () => {
               <div className="mb-4">
                 <button
                   onClick={() => setShowAllDocuments(true)}
-                  className="stat-card group hover:bg-theme-surface-hover w-full text-left transition-all hover:border-amber-500/30 md:max-w-xs"
+                  className="stat-card group hover:bg-theme-surface-hover w-full text-left transition hover:border-amber-500/30 md:max-w-xs"
                 >
                   <div className="flex items-start space-x-3">
                     <FileText className="h-8 w-8 text-amber-700 transition-transform group-hover:scale-110 dark:text-amber-400" />
@@ -830,7 +832,7 @@ const DocumentsPage: React.FC = () => {
                   <div key={folder.id} className="relative">
                     <button
                       onClick={() => handleFolderSelect(folder)}
-                      className="stat-card group hover:bg-theme-surface-hover h-full w-full text-left transition-all hover:border-amber-500/30"
+                      className="stat-card group hover:bg-theme-surface-hover h-full w-full text-left transition hover:border-amber-500/30"
                     >
                       <div className="flex items-start space-x-3">
                         <FolderOpen
@@ -913,7 +915,7 @@ const DocumentsPage: React.FC = () => {
                     <div
                       key={doc.id}
                       data-testid={`document-card-${doc.id}`}
-                      className="stat-card group hover:bg-theme-surface-hover transition-all"
+                      className="stat-card group hover:bg-theme-surface-hover transition"
                     >
                       <div className="flex items-start space-x-3">
                         <File className="h-8 w-8 shrink-0 text-amber-700 dark:text-amber-400" />
@@ -946,7 +948,7 @@ const DocumentsPage: React.FC = () => {
                                     e.stopPropagation();
                                     void handleDownloadDocument(doc);
                                   }}
-                                  className="text-theme-text-muted touch-target-phone p-1 transition-all hover:text-amber-700 dark:hover:text-amber-400 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
+                                  className="text-theme-text-muted touch-target-phone p-1 transition hover:text-amber-700 dark:hover:text-amber-400 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
                                   title="Download document"
                                 >
                                   <Download className="h-4 w-4" />
@@ -969,7 +971,7 @@ const DocumentsPage: React.FC = () => {
                                     setDeleteError(null);
                                     setDeleteConfirm(doc.id);
                                   }}
-                                  className="text-theme-text-muted touch-target-phone p-1 transition-all hover:text-red-800 dark:hover:text-red-400 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
+                                  className="text-theme-text-muted touch-target-phone p-1 transition hover:text-red-800 dark:hover:text-red-400 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
                                   title="Delete document"
                                 >
                                   <Trash2 className="h-4 w-4" />

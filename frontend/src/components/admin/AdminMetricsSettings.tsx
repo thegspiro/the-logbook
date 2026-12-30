@@ -154,7 +154,9 @@ export const AdminMetricsSettings: React.FC<AdminMetricsSettingsProps> = ({
     return (
       <div key="error" className="alert-danger">
         <p className="text-theme-alert-danger-title text-sm font-semibold">Headline metrics unavailable</p>
-        <p className="text-theme-alert-danger-text mt-1 text-sm">{loadError}</p>
+        <p role="alert" className="text-theme-alert-danger-text mt-1 text-sm">
+          {loadError}
+        </p>
         <button type="button" onClick={() => void load()} className="btn-secondary btn-md mt-3 text-sm">
           Try again
         </button>

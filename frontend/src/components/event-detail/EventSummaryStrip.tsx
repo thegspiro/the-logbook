@@ -90,7 +90,7 @@ export const EventSummaryStrip: React.FC<EventSummaryStripProps> = ({
             <dd className="mt-1">
               <div className="bg-theme-surface h-2 w-full rounded-full">
                 <div
-                  className={`h-2 rounded-full transition-all ${barColor}`}
+                  className={`h-2 rounded-full ${barColor}`}
                   style={{ width: `${Math.min(capacityPct, 100)}%` }}
                 ></div>
               </div>

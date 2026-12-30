@@ -1578,11 +1578,11 @@ const FormsPage: React.FC = () => {
                             </div>
 
                             {/* QR Code */}
-                            <div>
-                              <label className="text-theme-text-secondary mb-2 block flex items-center space-x-2 text-sm font-medium">
+                            <div role="group" aria-label="QR Code">
+                              <span className="text-theme-text-secondary mb-2 block flex items-center space-x-2 text-sm font-medium">
                                 <QrCode className="h-4 w-4" aria-hidden="true" />
                                 <span>QR Code</span>
-                              </label>
+                              </span>
                               {/* White background regardless of theme — a QR on
                                   a dark surface can fail to scan. */}
                               <div className="border-theme-surface-border flex flex-col items-center rounded-lg border bg-white p-4">

@@ -484,6 +484,8 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                             />
                           </div>
                           <input
+                            autoComplete="off"
+                            spellCheck={false}
                             type="email"
                             value={editFields.email}
                             onChange={(e) => setEditFields((f) => ({ ...f, email: e.target.value }))}
@@ -492,7 +494,8 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                             className="form-input-sm"
                           />
                           <input
-                            type="text"
+                            type="tel"
+                            autoComplete="off"
                             value={editFields.phone}
                             onChange={(e) => setEditFields((f) => ({ ...f, phone: e.target.value }))}
                             placeholder="Phone"
@@ -500,7 +503,8 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                             className="form-input-sm"
                           />
                           <input
-                            type="text"
+                            type="tel"
+                            autoComplete="off"
                             value={editFields.mobile}
                             onChange={(e) => setEditFields((f) => ({ ...f, mobile: e.target.value }))}
                             placeholder="Mobile"
@@ -634,7 +638,7 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                                     toast.error(getErrorMessage(err, 'Failed to update membership type'));
                                   });
                               }}
-                              className={`flex-1 rounded-lg border p-2.5 text-left transition-all ${
+                              className={`flex-1 rounded-lg border p-2.5 text-left transition ${
                                 isSelected
                                   ? 'border-red-500 bg-red-500/10'
                                   : 'border-theme-surface-border bg-theme-surface-hover hover:border-theme-surface-border cursor-pointer disabled:cursor-not-allowed disabled:opacity-60'

@@ -15,7 +15,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { Calendar, ClipboardCheck, FileText, Printer, Timer, Trash2, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -94,9 +94,12 @@ export const MySkillTestResultPage: React.FC = () => {
                 if (testId) void loadTest(testId);
               }}
             />
-            <button type="button" onClick={() => void navigate('/training/my-training')} className="btn-secondary">
+            <Link
+              to="/training/my-training"
+              className="btn-secondary inline-flex items-center justify-center text-center"
+            >
               Back to My Training
-            </button>
+            </Link>
           </div>
         ) : (
           <EmptyState

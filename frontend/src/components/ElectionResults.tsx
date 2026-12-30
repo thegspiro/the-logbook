@@ -91,9 +91,7 @@ const CandidateResultCard: React.FC<{ candidate: CandidateResult }> = ({ candida
     {/* Vote percentage progress bar */}
     <div className="bg-theme-surface h-2.5 w-full overflow-hidden rounded-full">
       <div
-        className={`h-2.5 rounded-full transition-all duration-500 ${
-          candidate.is_winner ? 'bg-green-500' : 'bg-blue-500'
-        }`}
+        className={`h-2.5 rounded-full ${candidate.is_winner ? 'bg-green-500' : 'bg-blue-500'}`}
         style={{ width: `${Math.min(100, candidate.percentage)}%` }}
         role="progressbar"
         aria-label={`${candidate.candidate_name} share of the votes`}
