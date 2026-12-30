@@ -502,3 +502,23 @@ async def test_a_used_token_still_signs_out_every_device(
 
     for token in (phone_access, second_access, third_access):
         assert not await _is_open(db_session, token)
+
+
+@pytest.mark.unit
+async def test_a_token_that_names_no_session_is_read_as_a_replay():
+    """Without a session id a stolen token cannot be told from a stale one, so
+    the careful answer stands: a token issued before the id was added, or by a
+    path that forgets it."""
+    no_match = MagicMock()
+    no_match.scalar_one_or_none.return_value = None
+    revoked = MagicMock(spec=CursorResult, rowcount=2)
+    db = MagicMock()
+    db.execute = AsyncMock(side_effect=[no_match, revoked])
+    db.flush = AsyncMock()
+    db.commit = AsyncMock()
+    token = create_refresh_token({"sub": "user-123"})
+
+    assert await AuthService(db).refresh_access_token(token) == (None, None)
+
+    assert db.execute.await_count == 2
+    db.commit.assert_awaited()

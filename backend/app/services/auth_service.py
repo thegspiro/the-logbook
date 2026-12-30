@@ -635,8 +635,11 @@ class AuthService:
             )
             session = result.scalar_one_or_none()
 
-            if not session and not await self._session_exists(
-                payload.get("sid"), str(user_id)
+            session_id = payload.get("sid")
+            if (
+                not session
+                and isinstance(session_id, str)
+                and not await self._session_exists(session_id, str(user_id))
             ):
                 # Signed out, timed out, or ended by a password change or an
                 # administrator. A browser left open on it still tries this
@@ -647,9 +650,10 @@ class AuthService:
                 return None, None
 
             if not session:
-                # The session is open under a newer token, so this one has been
-                # used: a replay. Never return the current token pair to a
-                # caller presenting a previous token: that would let a token thief take over the rotated session.
+                # The session is open under a newer token, or the token names no
+                # session. Read it as used: a replay. Never return the current
+                # token pair to a caller presenting a previous token: that would
+                # let a token thief take over the rotated session.
                 logger.warning(
                     f"Refresh token replay detected for user {user_id}. "
                     "Revoking all sessions."
@@ -754,9 +758,7 @@ class AuthService:
         except InvalidTokenError:
             return None, None
 
-    async def _session_exists(self, session_id: object, user_id: str) -> bool:
-        if not isinstance(session_id, str):
-            return False
+    async def _session_exists(self, session_id: str, user_id: str) -> bool:
         result = await self.db.execute(
             select(UserSession.id).where(
                 UserSession.id == session_id, UserSession.user_id == user_id
