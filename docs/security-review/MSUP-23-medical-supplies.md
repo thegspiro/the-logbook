@@ -10,7 +10,220 @@
 2026-11-11 (pass 20, PR #4228), 2026-11-21 (pass 21, PR #4504),
 2026-11-25 (pass 22, PR #4698), 2026-11-30 (pass 23, PR #4799),
 2026-12-03 (pass 24, PR #4901), 2026-12-06 (pass 25, PR #5002),
-2026-12-15 (pass 26, PR #5253)
+2026-12-15 (pass 26, PR #5253), 2026-12-30 (pass 27, PR #PENDING)
+
+## Pass 27 (2026-12-30) — 0 fixed, 0 new findings (watchdog pickup)
+
+**Watchdog pickup.** `ListAgents` found no reachable agents — the dedicated
+loop session for this rotation is not running. `gh api
+repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100` returned zero
+PRs with a `claude/security-review-` head; PR #5930 (Feature 21, Admin hours,
+pass 21) had merged into `main` at `2026-12-30T05:56:21Z`, touching only
+`docs/security-review/AH-21-admin-hours.md` and `PROGRESS.md` (2 files
+changed, confirmed via `gh api .../pulls/5930`), so nothing further to record
+from it beyond clearing the Open PR row. Row 23 (Medical supplies) confirmed
+as the next `⬜` row against a freshly fetched `origin/main` (`56fb8f327`).
+`alembic heads` (run before starting): a single head, `b7d2c49e61a8` — no
+forked chain to fix first.
+
+**Scope check — re-enumerated by AST, not diffed.** Walked every `@router.`
+decorator in `medical_supplies.py` with a standalone AST script: **30 routes,
+up from 29 at pass 26** — the new `GET /items/{item_id}/stock-movements`
+(an item's on-hand-count ledger, newest first). Printed each route's method,
+path and `require_permission(...)` arguments individually, not just counted:
+every route still carries `Depends(require_permission(...))`, the new one
+included — gated `inventory.manage_medical`/`inventory.manage` (the stricter
+pair; this router gates every other `GET` on `.view_medical`/`.view`, so the
+new route is over-gated relative to the house pattern, never under-gated).
+`backend/tests/permissionless_route_baseline.txt`: 0 entries for
+`medical_supplies.py` (grepped directly).
+
+**Unlike every pass since 24, this one's own files actually changed.**
+`git diff --stat 456c0fa8e..HEAD` (pass 26's merge commit, 50 commits in
+range) touching this feature's own files and the shared service methods its
+router calls: `medical_supplies.py` (+94/−?), `app/mcp/tools/
+medical_supplies.py` (+12/−?), `models/inventory.py` (+100/−?),
+`schemas/inventory.py` (+173/−?), `inventory_service.py` (+3299/−?,
+mostly general-inventory hunks not reachable from this router — see below),
+`equipment_check_service.py` (+2277/−?, same caveat), `scheduled_tasks.py`
+(+1638/−?, same caveat), and 10 files under
+`frontend/src/modules/medical-supplies/`. The real, reachable delta:
+
+- **New stock ledger (INV2-12, owner decision 2026-12-16).**
+  `InventoryStockMovement` (`models/inventory_stock_movement.py`, new file) is
+  written by a `before_flush`/`after_flush` session-hook pair that diffs every
+  touched `InventoryItem`/`InventoryLot`'s `quantity` against its pre-flush
+  value and inserts a row for the difference — not by any individual
+  write path, so a future caller that changes a count cannot forget to log
+  it; `tests/test_stock_movement_ledger.py` fails if a raw Core `UPDATE` of
+  either quantity column is ever added (there is none in the tree today).
+  `InventoryService.list_stock_movements` (`inventory_service.py:11153`)
+  backs the new route: filters `item_id` **and** `organization_id` on both
+  the count and the page query (XC-3), and the route validates `item_id` is
+  a medical item in this org first via `_require_medical_item` (line 2118 of
+  the endpoint file, confirmed present) before calling it (XC-1 on the
+  path id). Response schema (`StockMovementResponse`) carries only display
+  names (`member_name`/`actor_name`, resolved server-side, empty once the
+  user is deleted) and ledger facts — no PHI, no raw ids beyond the row's
+  own. Migration `20261222_1600_7c1e5b92d0a4_inventory_stock_movements.py`:
+  guarded on `has_table` (Pitfall #26), both `member_id`/`actor_id`
+  `ondelete="SET NULL"` columns are `nullable=True` (Pitfall #2). **No
+  finding; verified good**, mechanism and guard test named.
+- **Idempotency keys threaded onto this router's two stock-adding routes
+  (INV2-13, owner decision).** `add_medical_item_lot`
+  (`POST /items/{item_id}/lots`) and `receive_medical_delivery`
+  (`POST /lots/bulk`) now accept `idempotency_key` and pass it to
+  `InventoryService.add_lot`/`add_lots_bulk`, which claim it through
+  `_claim_stock_request` (`inventory_service.py:5283`) — an insert into the
+  new `inventory_stock_requests` table, unique on
+  `(organization_id, kind, idempotency_key)`
+  (`uq_inventory_stock_request_key`, confirmed in both the model and its
+  migration), with the `IntegrityError` path falling back to a **locking**
+  re-read (`with_for_update()`) rather than a plain `SELECT`, so a second
+  request that loses the insert race still sees the first one's committed
+  `result_ids` once it is unblocked — the exact Pitfall #27/#36 shape (lock,
+  then a locking read, not a snapshot read). A key reused against a
+  different target raises `StockRequestKeyReusedError`, caught at the route
+  and turned into a 400. The frontend half
+  (`frontend/src/utils/retryKey.ts`'s `withRetryKey`, called from
+  `medicalSuppliesService.ts`'s `postOnce`) is itself a bounded, evicting
+  cache (`MAX_KEYS = 50`, a 10-minute `KEY_LIFETIME_MS`, satisfying Pitfall
+  #9) keyed on `${url} ${JSON.stringify(payload)}` and cleared once an
+  outcome is known, with a secure-random key (`crypto.randomUUID`/
+  `crypto.getRandomValues`, `requestId.ts`) — not something a client could
+  make collide on purpose. **No finding; verified good**, both halves read
+  directly and a guard test (`tests/test_stock_request_keys.py`) confirmed
+  present.
+- **Optimistic concurrency on quantity edits (INV2-11).**
+  `InventoryItemUpdate`/`InventoryLotUpdate` gained an `expected_quantity`
+  field; `update_item` and `update_lot` (both in `inventory_service.py`)
+  re-read the row **under its row lock** before comparing it to what the
+  client loaded, and raise `LotQuantityChangedError`/return a descriptive
+  `ValueError` — turned into a 409 at both routes
+  (`update_medical_item`/`update_medical_lot`) — rather than silently
+  overwriting a count a crew drew down while the form was open. The
+  comparison happens after the lock is taken (`_get_item_locked`/
+  `get_lot_locked`), not before, so this is the Pitfall #27 shape and not a
+  read-then-write race dressed up as one. The frontend sends
+  `expected_quantity` only when `quantity` is actually being changed
+  (`MedicalItemFormModal.tsx`, `MedicalItemLotsModal.tsx`) and re-syncs the
+  form from a fresh read on a 409. **No finding; verified good.**
+- **Lot deletion now refuses one that still holds units (INV2-14), both
+  server-side (`LotHoldsUnitsError`, caught at `delete_medical_lot` and
+  turned into 409) and client-side (`MedicalItemLotsModal.tsx`'s `remove`
+  short-circuits before even opening the confirm dialog) — a correctness
+  fix, not a security boundary, since the server enforces it regardless of
+  what the client checks first. No finding.**
+- **A recalled lot is now excluded from `InventoryLotResponse`/
+  `ExpiringLotResponse`'s on-hand totals** (`recalled: bool`, stamped by
+  `InventoryService.list_lots` from `recalled_lot_keys`, which filters
+  `organization_id` — confirmed at `inventory_service.py:2766`). Additive
+  and org-scoped; does not change who can call any route. No finding.
+- **The low-stock alert task (`run_inventory_low_stock_alerts`,
+  `scheduled_tasks.py`) now splits its audience by stock domain before
+  rendering, rather than mailing one mixed table to everyone who owns
+  either gear or medical stock** (`_stock_alert_audiences`,
+  `scheduled_tasks.py:1178`) — "mailing a copy of the data is the same
+  disclosure as serving it" per its own docstring. Reachable from this
+  feature because the alert covers medical items (`MEDICAL_STOCK_PERMISSIONS`
+  includes `inventory.manage_medical`), so a department that splits gear and
+  medical stock ownership no longer has a medical-only officer's daily email
+  carry gear item names and counts the API itself would refuse them. This is
+  Feature 31 (Scheduled tasks)/Feature 11 (Inventory)'s file, not newly
+  declared into this row's scope, but checked here since it is this
+  feature's own data being disclosed. **No finding; a disclosure
+  improvement, verified good** by reading `_stock_alert_audiences` and its
+  caller in full.
+- **`app/mcp/tools/medical_supplies.py`'s `quantity`/`counted_from_lots`
+  fix** is a correctness change (a lot-stocked item's MCP-reported quantity
+  now matches what the page shows, rather than the stale item-level column)
+  to an already-reviewed, unchanged-permission tool
+  (`VIEW_PERMISSIONS`/`MEDICAL_ITEM_TYPES` domain pin both confirmed
+  unchanged). No finding.
+- **The bulk of `inventory_service.py`/`equipment_check_service.py`/
+  `scheduled_tasks.py`'s diffs are general-inventory and equipment-check
+  robustness fixes not reachable from this router** — confirmed by checking
+  every method this router actually calls on each service (`grep` for every
+  call site in `medical_supplies.py`, then checked whether that method's own
+  line range falls inside a changed hunk). `apparatus_expiring_stock` and
+  `get_item_deployments` (both called by this router) **did** change this
+  pass and were read in full at their current lines (checked above and
+  below); every other hunk in those two files sits outside both methods'
+  line ranges, confirmed by cross-referencing hunk `@@` new-file line
+  numbers against each method's declared range, not assumed from pass 26's
+  "unreachable" conclusion.
+
+**`apparatus_expiring_stock` and `get_item_deployments`, re-read in full at
+their current lines (both changed this pass):**
+
+- Every query in both filters `organization_id` directly
+  (`EquipmentCheckTemplate.organization_id`, `InventoryItem.organization_id`,
+  `CheckItemDeployedLot.organization_id`, `Apparatus.organization_id`) —
+  XC-3 holds on every branch, including the lot-number search branch.
+- `apparatus_expiring_stock`'s `lot_number` filter uses
+  `like_pattern(needle)` with `escape=LIKE_ESCAPE_CHAR` on all three
+  `ilike()` calls (Pitfall #25) — unchanged shape, re-confirmed at the
+  current lines (`inventory_service.py` lines ~5894–5912 of this file).
+  `search_medical_lots`'s own `find_lots_by_number` (unchanged by this
+  pass's diff) does the same. **No finding.**
+- `catalog` (the item-id → name/size map both methods build) is filtered by
+  both `organization_id` and the caller's `item_types`
+  (`MEDICAL_ITEM_TYPES`), so a recall/expiry/placement lookup cannot be
+  made to resolve a gear item or another org's item through either method.
+  **No finding.**
+
+**Re-verified directly against current code, not re-cited from pass 26's
+prose:**
+
+- **MSUP-4 and MSUP-11, re-read at their current lines.** `list_lots`
+  (`inventory_service.py:11130`) and `get_expiring_lots` still have no
+  `limit`/pagination and both still filter `organization_id` — unchanged,
+  both still owner-accepted (2026-10-05) and recorded in
+  `docs/KNOWN_LIMITATIONS.md`.
+- **CSV safety (§4):** `grep -c "SafeCsvWriter" medical_supplies.py`: 4,
+  unchanged; the two bare-StreamingResponse export routes now additionally
+  wrap their output in `for_excel`/`stream_for_excel`
+  (`app/utils/csv_export.py`) — a formula-injection-safety helper used
+  alongside `SafeCsvWriter`, not instead of it (`export_medical_items_csv`
+  still writes through `SafeCsvWriter`; the other two routes build their
+  rows by hand and wrap the finished buffer).
+- **Frontend (HIPAA/PII, §5):** `UNCACHEABLE_PREFIXES`
+  (`frontend/src/utils/apiCache.ts`) still excludes `/medical-screening/`
+  and not `/medical-supplies/` — unchanged, still the correct split. `grep
+-rn "window\.\(confirm\|alert\|prompt\)("` and `dangerouslySetInnerHTML`
+  over `frontend/src/modules/medical-supplies/`: 0 hits for both. The new
+  stock-movements UI (`StockMovementsSection`, shared with general
+  inventory) is shown only `canManage && lots` — a UI-only gate; the route
+  itself requires `inventory.manage_medical`/`.manage` regardless.
+
+**0 new findings.** MSUP-1 through MSUP-27 all re-verified intact or not
+reachable from this feature. MSUP-4 and MSUP-11 remain the only open items,
+both owner-accepted and unchanged. The scope reviewed above (stock ledger,
+idempotency keys, optimistic concurrency, lot-delete refusal, recall
+exclusion from totals, and the low-stock audience split) is new since pass
+26 and was read end to end rather than assumed safe because it landed
+elsewhere in the rotation.
+
+### Completion gate (pass 27)
+
+| Check                                                                                                                  | Result                                                           |
+| ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (flake8 7.4.1, reinstalled at CI's pin)                                                  | ✅ clean                                                         |
+| `black --check app/ tests/ alembic/` (black 26.10.1, CI's pinned version)                                              | ✅ clean — 4563 files unchanged                                  |
+| `isort --check-only app/ tests/ alembic/` (isort 9.0.2, CI's pinned version)                                           | ✅ clean                                                         |
+| `python3 scripts/validate_migrations.py --strict`                                                                      | ✅ 991 revisions, single head `b7d2c49e61a8`                     |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                      | ✅ 374 routes, 0 errors, 0 warnings                              |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                                                   | ✅ 2,620 documented handlers, 0 errors, 0 warnings               |
+| `python3 scripts/generate_schema_docs.py --check`                                                                      | ✅ `DATABASE_SCHEMA.md` up to date                               |
+| `python3 -m pytest tests/ -q -k "medical_supplies or medical_supply or lot_recall or stock_movement or stock_request"` | ✅ 260 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `cd frontend && npm run typecheck`                                                                                     | ✅ 0 errors                                                      |
+| `cd frontend && npm run lint`                                                                                          | ✅ exit 0, 0 warnings                                            |
+| `npx vitest run src/modules/medical-supplies`                                                                          | ✅ 219 passed (10 files, up from 211 at pass 26)                 |
+
+The worktree had no `node_modules` installed at the start of this pass (a
+fresh checkout, not a defect in the diff); `npm ci` from the repo root — the
+documented, lockfile-trusting install, never `rm package-lock.json && npm
+install` — fixed it before `typecheck`/`lint`/`vitest` were run.
 
 ## Pass 26 (2026-12-15) — 0 fixed, 0 new findings (watchdog pickup)
 
