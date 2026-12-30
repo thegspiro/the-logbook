@@ -15,7 +15,7 @@ from app.models.training import (
     RequirementType,
     TrainingRequirement,
 )
-from app.models.user import Organization, User
+from app.models.user import Organization, Position, User
 from app.schemas.clearance_lapses import ClearanceLapseSettings
 from app.services.clearance_lapses import LapseKind, LapseSettings
 
@@ -110,3 +110,43 @@ class TestSaving:
                 _picked(LapseKind.ACTIVITY, requirement_id), db_session, admin
             )
         assert refused.value.status_code == 400
+
+    async def test_only_who_confirms_clearance_may_make_returns_automatic(
+        self, db_session
+    ):
+        """Otherwise a member the app marked not cleared, who manages members
+        but may not confirm clearance, could clear themselves with it."""
+        org, admin, _ = await _department(db_session)
+        position = Position(
+            organization_id=org.id,
+            name="Records",
+            slug="records",
+            permissions=["members.manage"],
+        )
+        db_session.add(position)
+        await db_session.refresh(admin, ["positions"])
+        admin.positions.append(position)
+        await db_session.commit()
+        on = ClearanceLapseSettings(automatic_return=True)
+
+        with pytest.raises(HTTPException) as refused:
+            await update_clearance_lapse_settings(on, db_session, admin)
+        assert refused.value.status_code == 403
+        assert "confirms clearance" in refused.value.detail
+        await db_session.refresh(org)
+        assert LapseSettings.from_settings(org.settings).automatic_return is False
+
+        position.permissions = ["members.manage", "members.confirm_clearance"]
+        await db_session.commit()
+        await update_clearance_lapse_settings(on, db_session, admin)
+
+        # Once it is on, the rest of the section stays theirs to change, and
+        # so does turning it off.
+        position.permissions = ["members.manage"]
+        await db_session.commit()
+        later = on.model_copy(update={"minimum_notice_days": 21})
+        await update_clearance_lapse_settings(later, db_session, admin)
+        assert await get_clearance_lapse_settings(db_session, admin) == later
+        off = ClearanceLapseSettings()
+        await update_clearance_lapse_settings(off, db_session, admin)
+        assert await get_clearance_lapse_settings(db_session, admin) == off

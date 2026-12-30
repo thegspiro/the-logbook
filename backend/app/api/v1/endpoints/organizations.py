@@ -1157,7 +1157,8 @@ async def update_clearance_lapse_settings(
     The whole section is written on every save. Turning a lapse off withdraws
     its warnings and proposals with the next daily run; a member an officer
     already marked not cleared stays so. A date a member was already given is
-    never brought forward.
+    never brought forward. Turning automatic return on also needs
+    `members.confirm_clearance`, since it takes the place of that officer.
 
     This endpoint requires any of:
     - settings.manage
@@ -1167,6 +1168,21 @@ async def update_clearance_lapse_settings(
     **Authentication and permission required**
     """
     org_id = str(current_user.organization_id)
+    if lapse_settings.automatic_return:
+        org = await db.get(Organization, org_id)
+        already_on = LapseSettings.from_settings(
+            org.settings if org else None
+        ).automatic_return
+        # Otherwise a member held for something they have since fixed could
+        # clear themselves by turning this on.
+        if not already_on and not user_has_permission(
+            current_user, "members.confirm_clearance"
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only someone who confirms clearance can have members "
+                "cleared as soon as everything is fixed.",
+            )
     stored = lapse_settings.model_dump(mode="json")
     async with handle_service_errors("Failed to update clearance settings"):
         await assert_lapse_requirements(

@@ -17,6 +17,7 @@ import { ClearanceLapseKind } from '../../../../constants/clearance';
 import { useEnabledModules } from '../../../../hooks/useEnabledModules';
 import { staffingClearanceService } from '../../../../services/staffingClearanceService';
 import { trainingService } from '../../../../services/api';
+import { useAuthStore } from '../../../../stores/authStore';
 import type { ClearanceLapseSettings } from '../../../../types/staffingClearance';
 import type { RequirementType, TrainingRequirement } from '../../../../types/training';
 
@@ -141,6 +142,7 @@ interface Props {
 
 const ClearanceLapsesSettings: React.FC<Props> = ({ save, saveDebounced }) => {
   const { isModuleOn } = useEnabledModules();
+  const mayConfirm = useAuthStore((state) => state.checkPermission('members.confirm_clearance'));
   const [settings, setSettings] = useState<ClearanceLapseSettings | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -382,10 +384,14 @@ const ClearanceLapsesSettings: React.FC<Props> = ({ save, saveDebounced }) => {
               Off, an officer who confirms clearance is told it is fixed and confirms the return. A reason an officer
               wrote themselves always needs an officer.
             </p>
+            {!mayConfirm && !settings.automatic_return && (
+              <p className="text-theme-text-muted text-xs">Only someone who confirms clearance can turn this on.</p>
+            )}
           </div>
           <Toggle
             label="Clear a member as soon as everything is fixed"
             checked={settings.automatic_return}
+            disabled={!mayConfirm && !settings.automatic_return}
             onChange={() => {
               if (ref.current) update({ ...ref.current, automatic_return: !ref.current.automatic_return });
             }}

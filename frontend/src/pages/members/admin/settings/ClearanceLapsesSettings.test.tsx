@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   updateLapseSettings: vi.fn(),
   getRequirements: vi.fn(),
   isModuleOn: vi.fn(),
+  checkPermission: vi.fn(),
 }));
 
 vi.mock('../../../../services/staffingClearanceService', () => ({
@@ -22,6 +23,9 @@ vi.mock('../../../../services/staffingClearanceService', () => ({
 vi.mock('../../../../services/api', () => ({ trainingService: { getRequirements: mocks.getRequirements } }));
 vi.mock('../../../../hooks/useEnabledModules', () => ({
   useEnabledModules: () => ({ enabledModules: null, isLoading: false, isModuleOn: mocks.isModuleOn }),
+}));
+vi.mock('../../../../stores/authStore', () => ({
+  useAuthStore: (select: (state: unknown) => unknown) => select({ checkPermission: mocks.checkPermission }),
 }));
 
 import ClearanceLapsesSettings from './ClearanceLapsesSettings';
@@ -56,6 +60,7 @@ describe('ClearanceLapsesSettings', () => {
     mocks.updateLapseSettings.mockResolvedValue({});
     mocks.getRequirements.mockResolvedValue(structuredClone(REQUIREMENTS));
     mocks.isModuleOn.mockReturnValue(true);
+    mocks.checkPermission.mockReturnValue(true);
     save.mockClear();
     saveDebounced.mockClear();
   });
@@ -84,6 +89,21 @@ describe('ClearanceLapsesSettings', () => {
       ...SETTINGS,
       certification: { ...SETTINGS.certification, requirement_ids: ['cpr', 'emt'] },
     });
+  });
+
+  it('lets only someone who confirms clearance make returns automatic, and anyone here stop it', async () => {
+    mocks.checkPermission.mockImplementation((permission: string) => permission !== 'members.confirm_clearance');
+    const user = userEvent.setup();
+    const { unmount } = show();
+    const name = 'Clear a member as soon as everything is fixed';
+    expect(await screen.findByRole('switch', { name })).toBeDisabled();
+    expect(screen.getByText('Only someone who confirms clearance can turn this on.')).toBeInTheDocument();
+    unmount();
+
+    mocks.getLapseSettings.mockResolvedValue({ ...SETTINGS, automatic_return: true });
+    show();
+    await user.click(await screen.findByRole('switch', { name }));
+    expect(mocks.updateLapseSettings).toHaveBeenLastCalledWith(SETTINGS);
   });
 
   it('saves a typed number only while it is one the server accepts', async () => {
