@@ -20,7 +20,7 @@
     },
     {
       "id": "anonymize",
-      "say": "The message tells you what to do instead. Archive them, then open their profile and choose Anonymize member.",
+      "say": "The message tells you what to do instead. Archive them, then open the Membership tab on their profile and choose Anonymize member.",
       "caption": "Archive, then anonymize"
     },
     {

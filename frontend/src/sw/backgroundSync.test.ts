@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 
 import { BackgroundSyncRetryLater, runBackgroundSync, type BackgroundSyncEnv } from './backgroundSync';
+import { REFRESH_LOCK } from '../utils/refreshLock';
 import { BACKGROUND_SYNC_MESSAGE, type BackgroundSyncSummary } from './backgroundSyncProtocol';
 import {
   GENERIC_QUEUE_MAX_RETRIES,
@@ -235,6 +236,24 @@ describe('runBackgroundSync', () => {
       'POST /training/submissions',
     ]);
     expect(await getGenericItem('g1')).toBeNull();
+  });
+
+  it('renews the session under the lock the open tabs use', async () => {
+    const request = vi.fn((_name: string, _options: unknown, fn: () => Promise<unknown>) => fn());
+    Object.defineProperty(navigator, 'locks', { value: { request }, configurable: true });
+    const { env } = makeEnv({
+      'GET /auth/me': [() => json(401), meOk],
+      'POST /auth/refresh': () => json(200, {}),
+    });
+
+    try {
+      await runBackgroundSync(env);
+    } finally {
+      Reflect.deleteProperty(navigator, 'locks');
+    }
+
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledWith(REFRESH_LOCK, expect.anything(), expect.any(Function));
   });
 
   it('treats a refresh another context won as success, not as signed out', async () => {

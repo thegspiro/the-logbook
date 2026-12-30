@@ -23,12 +23,14 @@ import {
   shiftEndInstant,
   shiftStatusInfo,
   memberUnavailableReason,
+  DEFAULT_LEAVE_STOPS,
   leaveSeatReason,
   seatUnavailableReason,
   toDateKey,
   weekDates,
   type BoardFilter,
   type LeaveSpan,
+  type LeaveStops,
   type TimeOffSpan,
 } from '../../../modules/scheduling/utils/shiftBoard';
 import {
@@ -37,7 +39,7 @@ import {
   useSignupWindow,
 } from '../../../modules/scheduling/hooks/useSignupWindow';
 import { shiftMatchesTileFilter, type StaffingTileFilter } from '../../../modules/scheduling/utils/staffingTileFilter';
-import { apparatusEventService, memberStatusService } from '../../../services/api';
+import { apparatusEventService, memberStatusService, organizationService } from '../../../services/api';
 import { useAuthStore } from '../../../stores/authStore';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatCalendarDate, localToUTC, toLocalDateString } from '../../../utils/dateFormatting';
@@ -153,6 +155,7 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
   const [myOffers, setMyOffers] = useState<SwapRequest[]>([]);
   const [myTimeOff, setMyTimeOff] = useState<TimeOffSpan[]>([]);
   const [myLeaves, setMyLeaves] = useState<LeaveSpan[]>([]);
+  const [leaveStops, setLeaveStops] = useState<LeaveStops>(DEFAULT_LEAVE_STOPS);
   const [nextScheduled, setNextScheduled] = useState<ShiftRecord | null>(null);
   const [outreach, setOutreach] = useState<CalendarOutreachItem[]>([]);
 
@@ -247,11 +250,11 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
   const unavailableByShift = useMemo(() => {
     const map: Record<string, string> = {};
     for (const shift of loadedShifts) {
-      const reason = seatUnavailableReason(shift, myLeaves, myTimeOff);
+      const reason = seatUnavailableReason(shift, myLeaves, myTimeOff, leaveStops);
       if (reason) map[shift.id] = reason;
     }
     return map;
-  }, [loadedShifts, myLeaves, myTimeOff]);
+  }, [loadedShifts, myLeaves, myTimeOff, leaveStops]);
   // Accepting a trade offer is not the member's own signup, so the server
   // still refuses it during leave as well as on a day off.
   const offerBlockedByShift = useMemo(() => {
@@ -404,6 +407,28 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
   useEffect(() => {
     void fetchShifts();
   }, [fetchShifts, refreshKey]);
+
+  // What the department lets a member on leave sign up for. Asked only of a
+  // member who has a leave; a failure keeps the default and the server decides.
+  const hasLeave = myLeaves.length > 0;
+  useEffect(() => {
+    if (!hasLeave) return;
+    let cancelled = false;
+    organizationService
+      .getSettings()
+      .then((settings) => {
+        const chosen = settings.clearance?.stops.on_leave;
+        if (cancelled || !chosen) return;
+        setLeaveStops({
+          shifts: chosen.shift_signup ?? DEFAULT_LEAVE_STOPS.shifts,
+          events: chosen.events ?? DEFAULT_LEAVE_STOPS.events,
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [hasLeave]);
 
   /**
    * The first shift after an empty range, so the empty state can point at it.

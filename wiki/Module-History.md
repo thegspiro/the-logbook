@@ -72,7 +72,10 @@ corrects every record. **Honor Roll** lists the line-of-duty deaths.
 
 **Members who leave** _(2026-12-21)_. When a member is dropped or retires,
 History starts a draft record for them, linked to their account, with their
-name, badge number, rank and dates of service. It never says why they left. The
+name, badge number, rank and dates of service, and _(2026-12-26)_ the offices
+and committees under **Earlier positions** on their profile, with the dates each
+was held. A second spell in the same office, or one whose title you have
+retired, goes in the period's notes. It never says why they left. The
 Past Members list marks it **Added when they left** until you work on it, and
 nobody but the archive's keepers sees it until you publish it. If a record is
 already linked to that account, its service period is ended instead of a second

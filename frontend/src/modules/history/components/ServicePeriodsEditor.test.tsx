@@ -17,6 +17,7 @@ import { ServicePeriodsEditor } from './ServicePeriodsEditor';
 
 const person = {
   id: 'p1',
+  revision_number: 4,
   publication_level: 'draft',
   service_periods: [
     {
@@ -70,6 +71,12 @@ describe('ServicePeriodsEditor', () => {
     expect(periods[0]?.titles).toEqual([
       expect.objectContaining({ title_id: 't1', held_from_date: '1975-01-01', held_to_date: '1980-01-01' }),
     ]);
+  });
+
+  it('says which revision of the record the form was opened on', async () => {
+    renderEditor();
+    await userEvent.click(screen.getByRole('button', { name: 'Save service' }));
+    expect(mockReplacePeriods).toHaveBeenCalledWith('p1', expect.any(Array), 4, 'substantial', undefined);
   });
 
   it('keeps a title’s dates when another title is added to the period', async () => {

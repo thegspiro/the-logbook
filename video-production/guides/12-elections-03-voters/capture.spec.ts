@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
+import { mockClearance } from '../../lib/clearance';
 import {
   SCALE,
   ZONE,
@@ -1127,6 +1128,7 @@ test('capture 12-elections-03-voters', async ({ page }) => {
   // Meeting night, twenty minutes before the scheduled start. Timers still run.
   await page.clock.setFixedTime(NOW);
   await mockElections(page);
+  await mockClearance(page);
 
   // Off camera: draw the logo on the app origin and plant the session.
   await page.goto('/privacy');

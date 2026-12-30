@@ -61,9 +61,11 @@ from app.models.storefront import (
     StoreWindowStatus,
 )
 from app.models.user import Organization, User
+from app.services.clearance_policy import ClearanceActivity
 from app.services.integration_services.paypal_service import redact_payer
 from app.services.notifications_service import NotificationsService
 from app.services.separation_of_duties import assert_different_person
+from app.services.staffing_clearance_service import StaffingClearanceService
 from app.services.storefront_notification_service import (
     StorefrontNotificationService,
     payment_method_label,
@@ -1958,6 +1960,12 @@ class StorefrontService:
             if placed is not None:
                 self.answered_repeat = True
                 return placed
+
+        stopped = await StaffingClearanceService(self.db).refusal(
+            organization_id, user, ClearanceActivity.STORE_ORDERS
+        )
+        if stopped:
+            raise ValueError(stopped)
 
         settings = await self.get_settings(organization_id)
         if not settings.is_enabled:

@@ -127,7 +127,7 @@ shift the detail route refuses. `_member_visible_shifts` and
 ### Signup, assignments and standing shifts
 
 ```
-POST   /shifts/{id}/signup              # Self-signup (allowed during a leave of absence; approved time off refuses)
+POST   /shifts/{id}/signup              # Self-signup (refused during a leave of absence unless settings.clearance allows it; approved time off refuses)
 DELETE /shifts/{id}/signup              # Withdraw
 POST   /shifts/{id}/waitlist            # Join an outreach signup sheet's waiting list
 DELETE /shifts/{id}/waitlist            # Leave it

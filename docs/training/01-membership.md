@@ -1262,6 +1262,7 @@ What is checked before anything is created:
 | Date format                                          | `dateOfBirth "31/12/1990" is not a recognized date — use YYYY-MM-DD or MM/DD/YYYY`                                                 |
 | Field lengths                                        | `rank is 104 characters long; the limit is 100`                                                                                    |
 | Username at least 3 characters                       | Includes a username made from a short email, even if your file has no username column                                              |
+| Username is one sign-in accepts _(2026-12-30)_       | `username "john@example.com" can only have letters, numbers, dots, hyphens and underscores`                                        |
 | Emergency contacts complete                          | Names the missing columns by number, even when the contact's name is the one missing                                               |
 | `role` matches a role that is set up                 | `role "Engine Operator" does not match any role configured under Roles — …`                                                        |
 | No rank on an administrative member _(2026-11-13)_   | `rank "Captain" is set on an administrative member, who holds no operational rank — clear the rank or make the member operational` |
@@ -2894,8 +2895,10 @@ A member is not cleared for one or more of these reasons:
 | **An officer's decision** | An officer marks it             | An officer confirms it is resolved      | Not allowed    |
 | **On a leave of absence** | By itself, on the leave's dates | By itself, the day after the leave ends | Not allowed    |
 
-They are cleared once no reason is left. Community outreach sign-up sheets are
-events, so a member who is not cleared can still join one. Only operational
+The last column is where a department starts; it can
+[change that](#what-each-reason-stops-2026-12-27). They are cleared once no
+reason is left. Community outreach sign-up sheets are events, so a member who
+is not cleared can still join one unless your department stops events. Only operational
 members have a clearance; administrative and social members never staff a shift.
 Moving a member out of the operational class does not end a reason they already
 have: it stays until an officer confirms it is resolved.
@@ -2915,10 +2918,10 @@ can change their own clearance.
 4. Select **Mark not cleared and email them**.
 
 They are taken off every shift that has not started, and those seats open
-again. Outreach seats stay, and a member who is still in training keeps their
-training seats. Standing shifts are kept but seat nobody until the member is
-cleared. A shift already under way keeps its crew, but it can't be moved to a
-later time or another day until the member is taken off it.
+again. Outreach seats stay. Training seats stay too, when your department
+allows them for that reason. Standing shifts are kept but seat nobody until the
+member is cleared. A shift already under way keeps its crew, but it can't be
+moved to a later time or another day until the member is taken off it.
 
 **To clear a member:** select **This is resolved** under the reason, add a
 message if you like, and confirm. When it was the only reason, the member is
@@ -2937,6 +2940,45 @@ assign list leaves the member out, or offers them only for a training seat when
 that is all they may take. The platoon roster on a shift marks them **Not
 cleared to staff**. Each change is recorded in the audit log without the reason
 or the message.
+
+**On the member list**, a member who is not cleared has a **Not cleared** badge
+beside their status. It never says why.
+
+### What Each Reason Stops _(2026-12-27)_
+
+A department decides what being not cleared costs a member, separately for each
+reason. A lapsed physical might stop training seats while a member still in
+training rides in one every week.
+
+**To set it, or change it later:**
+
+1. Open **Members Admin → Settings → Clearance to Staff**
+   (`/members/admin/settings/clearance`). You need to be able to manage members
+   or the department's settings.
+2. Find the reason. Each has its own switches.
+3. Turn on what that reason should stop. Each switch saves when you change it.
+
+| Switch                                  | What it stops when it is on                                                                              | Starts                                                       |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Stop training seats**                 | Riding as a trainee, by signing up or by being assigned                                                  | On for out of compliance and an officer's decision, else off |
+| **Stop shift sign-up during the leave** | A member on leave signing themselves up inside the leave dates. Only **On a leave of absence** has this  | On                                                           |
+| **Stop events**                         | The member's own RSVP and check-in for events, and community outreach sign-up. Training is never stopped | Off                                                          |
+| **Stop reimbursement requests**         | Starting or submitting a request. Shown while the Finance module is on                                   | Off                                                          |
+| **Stop department store orders**        | Placing an order. Shown while the Department Store module is on                                          | Off                                                          |
+
+**What you can't change here.** Crew seats are always stopped, because that is
+what "not cleared to staff" means. An officer can never assign a member during
+their leave. Signing in, signing up for training and answering **Not Going** are
+never stopped.
+
+**What a change does.** It applies from then on. Seats, RSVPs and orders a
+member already has are kept, and nobody is emailed about the setting itself.
+When a member has more than one reason, anything either reason stops is
+stopped. The member's profile and the email about their clearance both list
+what is stopped. Changes to these settings are recorded in the audit log.
+
+**Events and officers.** With **Stop events** on, an officer can still add the
+member to an event and check them in.
 
 ---
 
@@ -4241,16 +4283,21 @@ name, nickname or badge number. Narrow the list with **Decade served**,
 **Title** and **Memorials only**. Each row shows the person's years of
 service and titles, and **Line of duty** where it applies.
 
-**Nobody is added automatically.** Dropping, retiring or archiving a member
-does not create a History record. The historian adds each person by hand.
+**Members who leave are added for you.** Dropping or retiring a member starts
+a draft record with their name, badge number, rank, dates of service and
+_(2026-12-26)_ the offices and committees they held. Nobody outside the
+archive's keepers sees it until you publish it. Add anyone who left before
+December 21, 2026 by hand. To have a member's earlier offices on the record,
+enter them under [Earlier Positions](#earlier-positions-2026-12-26) before the
+record is started. Offices entered later are not added to it.
 
 **To add a person** (needs `history.manage`):
 
 1. Open **Past Members** and select **Add person**.
-2. To copy someone's name from their account, use **Start from the member
+2. To copy someone's details from their account, use **Start from the member
    list**. Choose them under **Current or former member** and select **Start
-   record**. The name, nickname and badge number are copied once. After that
-   the record keeps its own copy.
+   record**. The name, nickname, badge number, dates of service, rank and
+   offices are copied once. After that the record keeps its own copy.
 3. Otherwise, fill in the **Name** fields. Only **Last name (required)** must
    be filled in.
 4. Add a **Biography** if you have one. It is written in Markdown. Select

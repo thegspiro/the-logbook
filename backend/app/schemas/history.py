@@ -32,6 +32,7 @@ from app.models.history import (
     StationFate,
     TitleSource,
 )
+from app.schemas.column_bounds import INT32_MAX
 from app.utils.partial_dates import ends_before_it_starts
 
 EditKind = Literal["minor", "substantial"]
@@ -126,6 +127,9 @@ class ServicePeriodWrite(BaseModel):
 
 class ServicePeriodsReplace(BaseModel):
     periods: list[ServicePeriodWrite] = Field(default_factory=list, max_length=50)
+    #: The record's revision_number when the form was opened. The whole list is
+    #: replaced, so a form opened before a later change would undo it.
+    expected_revision_number: int = Field(ge=1, le=INT32_MAX)
     edit_kind: EditKind
     edit_note: Optional[str] = Field(default=None, max_length=2000)
 

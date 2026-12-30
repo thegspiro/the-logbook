@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
+import { dashboardWork, workRow } from '../../lib/dashboardWork';
 import { SCALE, ZONE, centre, dayKey, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
@@ -631,6 +632,44 @@ function operations() {
   };
 }
 
+/**
+ * GET /dashboard/work for the Secretary. Without it the shared default answers,
+ * which is another member's work under another member's positions.
+ */
+function secretaryWork() {
+  const waiting = operations().sections[0]?.items.find((i) => i.key === 'minutes_action_items');
+  const overdue = waiting?.count ?? 0;
+  const urgent = { severity: 'critical' } as const;
+  return dashboardWork(
+    ['Secretary'],
+    ['events', 'members'],
+    [
+      ...(waiting && overdue
+        ? [
+            workRow(
+              waiting.key,
+              'events',
+              overdue,
+              overdue === 1 ? 'minutes action item overdue' : 'minutes action items overdue',
+              'Review items',
+              waiting.href,
+              { ...urgent, detail: `Oldest has waited ${String(waiting.oldest_age_days)} days` }
+            ),
+          ]
+        : []),
+      workRow(
+        'events:pending_event_requests',
+        'events',
+        1,
+        'public event request awaiting a reply',
+        'Open requests',
+        '/events/admin?tab=requests',
+        { ...urgent, detail: EVENTS_HUB.attention[0]?.detail ?? '' }
+      ),
+    ]
+  );
+}
+
 // ── Elections ────────────────────────────────────────────────────────────────
 
 const ATTEND_3_OF_6 = { mode: 'count', min_meetings: 3, of_last_meetings: 6, meeting_types: null };
@@ -845,6 +884,7 @@ async function mock(page: Page) {
       community: { public_events: 2, member_attendees: 31, external_attendees: 140, pending_public_requests: 1 },
     })
   );
+  await page.route('**/api/v1/dashboard/work', (route) => json(route, secretaryWork()));
   await page.route('**/api/v1/dashboard/operations**', (route) => json(route, operations()));
   await page.route('**/api/v1/dashboard/action-items/page**', (route) =>
     json(route, itemPage(new URL(route.request().url()).searchParams))
@@ -1063,7 +1103,7 @@ test('capture 07-secretary-00-intro', async ({ page }) => {
     await settle(page);
   };
 
-  await main.getByRole('heading', { name: 'Department pulse' }).waitFor({ timeout: 15_000 });
+  await main.getByRole('heading', { name: 'Your work as Secretary' }).waitFor({ timeout: 15_000 });
   await section('upcoming_command_dates').waitFor();
   await settle(page);
 
@@ -1073,8 +1113,10 @@ test('capture 07-secretary-00-intro', async ({ page }) => {
       await expect(tabs.getByRole('tab', { name: 'My Department' })).toHaveAttribute('aria-selected', 'true');
       await expect(section('membership_health')).toContainText(String(ACTIVE_COUNT));
       await page.waitForTimeout(1500);
-      await centre(page, section('critical_exceptions'));
-      await expect(section('critical_exceptions').getByRole('button', { name: /^Minutes action items/ })).toBeVisible();
+      const work = main.getByRole('region', { name: 'Your work as Secretary' });
+      await expect(work.getByText(/minutes action items overdue/)).toBeVisible();
+      await expect(work.getByText('1 public event request awaiting a reply')).toBeVisible();
+      await centre(page, work);
     });
 
     await shot('sidebar', async () => {

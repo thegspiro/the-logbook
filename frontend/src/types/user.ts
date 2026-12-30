@@ -2,7 +2,9 @@
  * User type definitions
  */
 
+import type { ClearanceActivity } from '../constants/clearance';
 import type {
+  ClearanceReason,
   ConsentStatus,
   MemberClass,
   MemberStatus,
@@ -38,6 +40,8 @@ export interface User {
   rank?: string | undefined;
   station?: string | undefined;
   platoon?: string | undefined;
+  /** Null or absent when nobody has to clear the member. Lists never say why. */
+  cleared_to_staff?: boolean | null | undefined;
   status: UserStatus;
   membership_type?: string | undefined;
   /** The pair `membership_type` fuses; see `UserProfileUpdate`. */
@@ -299,6 +303,13 @@ export interface SuspensionSettings {
   may_attend_events: boolean;
   /** Suspended members may sign up for and be assigned to shifts. */
   may_work_shifts: boolean;
+}
+
+/** Which activities each reason for being not cleared to staff stops. */
+export type ClearanceStops = Partial<Record<ClearanceReason, Partial<Record<ClearanceActivity, boolean>>>>;
+
+export interface ClearanceSettings {
+  stops: ClearanceStops;
 }
 
 /** One IT contact, emailed whenever a member asks to reset their password. */

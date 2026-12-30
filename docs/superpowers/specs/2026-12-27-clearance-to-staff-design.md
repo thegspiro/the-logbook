@@ -53,3 +53,6 @@ leave ends); a row per reason (chosen).
 - A retired member who returns must be in compliance before being cleared.
 - Suspended, Dropped (voluntary) and Dropped (involuntary) stay as statuses.
 - Who may confirm clearance is a permission the department can move.
+- What each reason stops is a department setting (`settings.clearance.stops`,
+  read by `clearance_policy.py`). Crew seats are not a choice. Voting is not
+  offered until the election rules read it.

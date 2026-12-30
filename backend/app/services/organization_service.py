@@ -19,6 +19,7 @@ from app.models.user import Organization, Position, User
 from app.schemas.attendance_waiver import POLICY_LOCATIONS as WAIVER_POLICY_LOCATIONS
 from app.schemas.organization import (
     _LEGACY_EMAIL_OAUTH_FIELDS,
+    ClearanceSettings,
     ContactInfoSettings,
     DepartmentEmailSettings,
     EmailServiceSettings,
@@ -38,6 +39,7 @@ from app.schemas.organization import (
     decrypt_settings_secrets,
     encrypt_settings_secrets,
 )
+from app.services.clearance_policy import ClearancePolicy
 from app.services.file_storage_service import (
     ACTIVATION_KEY as FILE_STORAGE_ACTIVATION_KEY,
 )
@@ -535,6 +537,7 @@ class OrganizationService:
             "equipment_check_alerts",
             "forms",
             "suspension",
+            "clearance",
         }
         extra_settings = {k: v for k, v in settings_dict.items() if k not in known_keys}
 
@@ -555,6 +558,9 @@ class OrganizationService:
             equipment_check_alerts=equipment_alert_settings,
             forms=forms_settings,
             suspension=suspension_settings,
+            clearance=ClearanceSettings.model_validate(
+                {"stops": ClearancePolicy.from_settings(settings_dict).as_stops()}
+            ),
             **extra_settings,
         )
 

@@ -384,26 +384,45 @@ export const leaveSeatReason = (shift: ShiftRecord, leaves: readonly LeaveSpan[]
     : null;
 
 /**
- * Shown above the signup button of a community outreach sheet the member is on
- * leave for. A sheet is an event, which leave does not stop; a shift is
- * refused (owner decision 2026-12-27).
+ * Shown above a signup button on a day the member is on leave, where the
+ * department lets them sign up anyway: by default only for a community
+ * outreach sheet (owner decision 2026-12-27).
  */
 export const LEAVE_SIGNUP_NOTE = 'You are on a leave of absence on this day. You can still sign up.';
+
+/** Shown in place of an outreach sheet's signup, where the department stops events during leave. */
+export const LEAVE_EVENTS_REFUSED = `${LEAVE_SEAT_REASON} Your department does not take sign-ups for events during a leave.`;
+
+/** What a leave of absence stops a member from signing themselves up for. */
+export interface LeaveStops {
+  shifts: boolean;
+  events: boolean;
+}
+
+/** What a department that has chosen nothing stops (clearance_policy.py). */
+export const DEFAULT_LEAVE_STOPS: LeaveStops = { shifts: true, events: false };
 
 /** Shown in place of a shift's signup button on a day the member is on leave. */
 export const LEAVE_SIGNUP_REFUSED = `${LEAVE_SEAT_REASON} You can sign up for shifts before or after your leave.`;
 
 /**
  * Why the member cannot take a seat on this shift by their own signup, or
- * null. Leave is checked before time off, as the backend does, and only for a
- * shift: an outreach sheet stays open to a member on leave.
+ * null. Leave is checked before time off, as the backend does. Whether it stops
+ * a shift, and an outreach sheet (which is an event), is the department's
+ * choice under Members Settings, Clearance to Staff.
  */
 export const seatUnavailableReason = (
   shift: ShiftRecord,
   leaves: readonly LeaveSpan[],
-  timeOff: readonly TimeOffSpan[]
-): string | null =>
-  !shift.is_outreach && leaveSeatReason(shift, leaves) ? LEAVE_SIGNUP_REFUSED : timeOffSeatReason(shift, timeOff);
+  timeOff: readonly TimeOffSpan[],
+  leaveStops: LeaveStops = DEFAULT_LEAVE_STOPS
+): string | null => {
+  const stopped = shift.is_outreach ? leaveStops.events : leaveStops.shifts;
+  if (stopped && leaveSeatReason(shift, leaves)) {
+    return shift.is_outreach ? LEAVE_EVENTS_REFUSED : LEAVE_SIGNUP_REFUSED;
+  }
+  return timeOffSeatReason(shift, timeOff);
+};
 
 /**
  * The member's own reason they cannot be seated on this shift by any path

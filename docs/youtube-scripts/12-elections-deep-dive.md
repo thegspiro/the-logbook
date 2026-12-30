@@ -401,12 +401,12 @@ ballot. An election with offices only shows a dash in the Items column, not
 "0/0". Footage of a mixed election's roster taken before 2026-12-13 may show
 the old count; check the Items column before using it.]**
 
-**[SCREEN: A member's profile → Voting eligibility card: the member type and
+**[SCREEN: A member's profile → Voting tab, Voting eligibility card: the member type and
 when it started, a box for each kind of meeting; then Override for this member
 with Count the wait from and Waive the waiting period]**
 
 > "One member held back by a waiting period they've already served? On their
-> profile, the **Voting eligibility** card shows their member type and when they
+> profile, the **Voting** tab has a **Voting eligibility** card. It shows their member type and when they
 > became it. If the date is a best guess from an upgrade, set **Count the wait
 > from**, or tick **Waive the waiting period** for that one member. It reaches
 > every election whose voter roll isn't frozen yet."

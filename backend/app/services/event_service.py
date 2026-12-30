@@ -112,6 +112,7 @@ from app.services.attendance_correction import (
     CORRECTION_CONFIRM_PREFIX,
     correction_warning,
 )
+from app.services.clearance_policy import ClearanceActivity
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -131,6 +132,7 @@ from app.services.location_service import LocationService
 from app.services.module_documents import rename_record_folder
 from app.services.notifications_service import NotificationsService
 from app.services.public_events import PUBLIC_OUTREACH_TITLE, private_outreach_event
+from app.services.staffing_clearance_service import StaffingClearanceService
 from app.services.suspension_policy import (
     SUSPENDED_FROM_EVENTS,
     load_suspension_policy,
@@ -4684,6 +4686,27 @@ class EventService:
         )
         return int(getattr(result, "rowcount", 0) or 0)
 
+    async def _clearance_stops(
+        self, event: Event, member: Optional[User], organization_id: UUID | str
+    ) -> Optional[str]:
+        """Why a member who is not cleared to staff may not attend, or None.
+
+        Training is never stopped, whatever the department chose: a class is
+        often how the member gets cleared again (owner decision 2026-12-27).
+        An officer adding somebody to an event decides that themselves, so
+        only a member's own answer and check-in are asked here.
+        """
+        if member is None:
+            return None
+        # getattr, as in rsvp_seats: callers in tests hand in plain stand-ins.
+        if getattr(event, "event_type", None) == EventType.TRAINING:
+            return None
+        if str(member.organization_id) != str(organization_id):
+            return None
+        return await StaffingClearanceService(self.db).refusal(
+            str(organization_id), member, ClearanceActivity.EVENTS
+        )
+
     async def create_or_update_rsvp(
         self,
         event_id: UUID | str,
@@ -4740,6 +4763,9 @@ class EventService:
                 and not await may_attend_events(self.db, member)
             ):
                 return None, SUSPENDED_FROM_EVENTS
+            stopped = await self._clearance_stops(event, member, organization_id)
+            if stopped:
+                return None, stopped
 
         rsvp_data = self._without_unasked_needs(event, rsvp_data)
 
@@ -8598,6 +8624,10 @@ class EventService:
         # recorded and their hours being measured from it.
         if not is_checkout and not await may_attend_events(self.db, user):
             return None, SUSPENDED_FROM_EVENTS, None
+        if not is_checkout:
+            stopped = await self._clearance_stops(event, user, organization_id)
+            if stopped:
+                return None, stopped, None
 
         # Soft pipeline phase gate — warn (overridable) when checking in to a
         # session ahead of the member's current phase. Not applied on checkout.

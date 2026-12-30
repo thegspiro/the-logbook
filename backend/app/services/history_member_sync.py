@@ -3,7 +3,8 @@
 A member who leaves gets a past-member record, linked to their account, without
 anyone having to remember to start one (owner decision, 2026-12-21). It is a
 draft: the Historian decides what is published. It carries the name, badge
-number, rank and dates of service, and nothing about why they left.
+number, rank, dates of service, and the offices and committees they held, and
+nothing about why they left.
 
 The account is untouched. Whoever manages the membership brings the person back
 through Reactivate, a status change or Undo drop, and the record follows: a
@@ -16,10 +17,11 @@ changes from each starting a record (pitfall #27). The Historian's edits do not
 take that lock, so what a decision here rests on is read with locking reads.
 """
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Optional
 
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.history import (
@@ -28,6 +30,7 @@ from app.models.history import (
     HistoricalMemberRelation,
     HistoricalMemberServicePeriod,
     HistoryRevision,
+    HistoryTitle,
     PublicationLevel,
 )
 from app.models.operational_rank import OperationalRank
@@ -39,12 +42,19 @@ from app.services.history_service import (
     title_dates,
     title_key,
 )
+from app.services.member_position_term_service import position_history_for
+from app.services.member_service_history_service import (
+    implicit_separation_date,
+    is_separated,
+)
 from app.services.organization_service import OrganizationService
-from app.utils.partial_dates import ends_before_it_starts
+from app.utils.org_timezone import resolve_scheduling_timezone, today_in
+from app.utils.partial_dates import ends_before_it_starts, last_day, partial_date_text
 
 HISTORY_MODULE = "history"
 
 NOTE_LEFT = "Left the department"
+NOTE_STARTED = "Started from the member list"
 NOTE_RETURNED = "Returned to the department"
 NOTE_DROP_UNDONE = "Drop undone"
 
@@ -60,8 +70,19 @@ def _period_values(period: HistoricalMemberServicePeriod) -> dict[str, Any]:
         "end_circa": period.end_circa,
         "is_ongoing": period.is_ongoing,
         "notes": period.notes,
-        "titles": [{"title_id": t.title_id, **title_dates(t)} for t in period.titles],
+        "titles": [
+            {
+                "title_id": t.title_id,
+                "position_term_id": t.position_term_id,
+                **title_dates(t),
+            }
+            for t in period.titles
+        ],
     }
+
+
+# The importer stamps the status before the database stamps the row.
+_CREATED_TOGETHER = timedelta(minutes=5)
 
 
 def _stint_values(start: Optional[date], end: Optional[date]) -> dict[str, Any]:
@@ -110,6 +131,31 @@ def _covers(period: dict[str, Any], day: date) -> bool:
     return (start is None or start <= settled_start) and end >= settled_end
 
 
+def _period_of(periods: list[dict[str, Any]], office: dict[str, Any]) -> int:
+    """The period an office began in, or the last one begun before it. A year
+    counts from its last day, so an office of the year somebody joined belongs
+    to that stint."""
+    began = last_day(office["started_on"], office["started_precision"])
+    index = 0
+    for position, period in enumerate(periods):
+        start: Optional[date] = period["start_date"]
+        if start is None or start <= began:
+            index = position
+    return index
+
+
+def _office_note(name: str, held: dict[str, Any]) -> str:
+    began = partial_date_text(
+        held["held_from_date"], held["held_from_precision"], held["held_from_circa"]
+    )
+    if held["held_to_date"] is None:
+        return f"{name}, from {began}"
+    ended = partial_date_text(
+        held["held_to_date"], held["held_to_precision"], held["held_to_circa"]
+    )
+    return f"{name}, {began} to {ended}"
+
+
 class HistoryMemberSync:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -135,7 +181,7 @@ class HistoryMemberSync:
         if person is not None:
             if stints:
                 start, end = stints[-1]
-                await self._close(person, start, end, actor_id)
+                await self._close(member, person, start, end, actor_id)
             return None
         if not (member.last_name or "").strip():
             return None
@@ -146,25 +192,47 @@ class HistoryMemberSync:
         if HISTORY_MODULE not in enabled.enabled_modules:
             return None
 
-        person = await self.history.create_from_member(
-            organization_id, str(member.id), actor_id
+        person = await self._start(
+            member, [_stint_values(s, e) for s, e in stints], NOTE_LEFT, actor_id
         )
-        periods = [_stint_values(start, end) for start, end in stints]
-        title_id = await self._rank_title_id(member)
-        if periods and title_id:
-            periods[-1]["titles"] = [{"title_id": title_id}]
-        if periods:
-            person = await self.history.replace_periods(
-                person,
-                periods,
-                edit_kind="minor",
-                edit_note=NOTE_LEFT,
-                actor_id=actor_id,
-            )
         person.departure_revision_number = person.revision_number
-        person.departure_closed_on = stints[-1][1] if stints else None
+        left_on = stints[-1][1] if stints else None
+        person.departure_closed_on = left_on
+        if left_on is not None:
+            person.departure_closed_offices = {
+                office["id"]: left_on.isoformat()
+                for held, office in await self._office_titles(
+                    member, [_period_values(p) for p in person.service_periods]
+                )
+                if office["ended_on"] is None and held["held_to_date"] == left_on
+            }
         await self.db.flush()
         return str(person.id)
+
+    async def start_record(
+        self, organization_id: str, user_id: str, actor_id: str
+    ) -> HistoricalMember:
+        """The Historian's own start of a record from a member's account."""
+        member = await self.db.scalar(
+            select(User)
+            .where(
+                User.id == str(user_id),
+                User.organization_id == str(organization_id),
+                User.deleted_at.is_(None),
+            )
+            # Before the stints, the order the service editor and every status
+            # change lock them in.
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if member is None:
+            raise ValueError("Member not found")
+        periods = [_stint_values(s, e) for s, e in await self._stints(member)]
+        if not is_separated(member.status):
+            periods.append(_stint_values(await self._current_start(member), None))
+        elif not periods:
+            periods = await self._estimated_service(member)
+        return await self._start(member, periods, NOTE_STARTED, actor_id)
 
     async def member_returned(
         self, member: User, rejoin_date: date, actor_id: str
@@ -192,13 +260,13 @@ class HistoryMemberSync:
             await self.history.delete_person(person)
             return
         dropped_on = person.departure_closed_on
-        if dropped_on is None:
-            # The Historian had already written this service down, so the drop
-            # changed nothing here.
-            return
+        ended = person.departure_closed_offices or {}
         person.departure_closed_on = None
+        person.departure_closed_offices = None
         periods = [_period_values(p) for p in person.service_periods]
-        for period in reversed(periods):
+        reopened = await self._reopen_offices(member, periods, ended)
+        # None where the Historian had already written the service down.
+        for period in reversed(periods) if dropped_on is not None else ():
             # Only the end the drop wrote, to the day. A date the Historian
             # corrected since is theirs.
             if (
@@ -206,12 +274,233 @@ class HistoryMemberSync:
                 and period["end_precision"] == DatePrecision.DAY
             ):
                 period.update(end_date=None, end_circa=False, is_ongoing=True)
-                await self._save(person, periods, NOTE_DROP_UNDONE, actor_id)
-                return
+                reopened = True
+                break
+        if reopened:
+            await self._save(person, periods, NOTE_DROP_UNDONE, actor_id)
 
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
+
+    async def _start(
+        self,
+        member: User,
+        periods: list[dict[str, Any]],
+        note: str,
+        actor_id: str,
+    ) -> HistoricalMember:
+        """A draft with the member's name, service, rank and offices."""
+        person = await self.history.create_from_member(
+            str(member.organization_id), str(member.id), actor_id
+        )
+        if not periods:
+            return person
+        title_id = await self._rank_title_id(member)
+        if title_id:
+            periods[-1]["titles"] = [{"title_id": title_id}]
+        await self._add_offices(member, periods, actor_id)
+        return await self.history.replace_periods(
+            person, periods, edit_kind="minor", edit_note=note, actor_id=actor_id
+        )
+
+    async def _estimated_service(self, member: User) -> list[dict[str, Any]]:
+        """Service for a former member with no stints on file: from the hire
+        date to the day the member's profile estimates they left. With no hire
+        date the start is left blank, so what they held still has a period to
+        sit on. An account created for somebody who had already left, as the
+        shift history import does, says nothing about when that was, and its
+        end is left blank."""
+        start = member.hire_date
+        changed, created = member.status_changed_at, member.created_at
+        if changed is None or (created and abs(changed - created) <= _CREATED_TOGETHER):
+            return [{**_stint_values(start, None), "is_ongoing": False}]
+        tz = await resolve_scheduling_timezone(self.db, member.organization_id)
+        left = implicit_separation_date(member, today_in(tz), tz)
+        period = _stint_values(start if start and start <= left else None, left)
+        return [{**period, "end_circa": True}]
+
+    async def _office_titles(
+        self, member: User, periods: list[dict[str, Any]]
+    ) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+        """Each title on the record that is one of the member's offices, with
+        that office. One copied from the office is linked to it. One the
+        Historian wrote is matched on the title and the day it was taken up.
+        """
+        organization_id = str(member.organization_id)
+        history = await position_history_for(
+            self.db, str(member.id), organization_id, for_update=True
+        )
+        held_titles = [held for period in periods for held in period["titles"]]
+        matched: list[tuple[dict[str, Any], dict[str, Any]]] = []
+        for office in history:
+            # The Historian may list one office under two periods of service.
+            linked = [h for h in held_titles if h["position_term_id"] == office["id"]]
+            if linked:
+                matched.extend((held, office) for held in linked)
+                continue
+            title = await self.history._title_by_key(
+                organization_id, title_key(office["name"])[:150]
+            )
+            began = normalize_partial_date(
+                office["started_on"], office["started_precision"]
+            )
+            matched.extend(
+                (held, office)
+                for held in held_titles
+                if title is not None
+                and not held["position_term_id"]
+                and str(held["title_id"]) == str(title.id)
+                and held["held_from_date"] == began
+            )
+        return matched
+
+    async def _close_offices(
+        self,
+        member: User,
+        periods: list[dict[str, Any]],
+        left_on: date,
+    ) -> dict[str, str]:
+        """End the offices copied while they were still held. Returns the end
+        written for each, as ``departure_closed_offices`` keeps them."""
+        closed: dict[str, str] = {}
+        for held, office in await self._office_titles(member, periods):
+            if held["held_to_date"] is not None:
+                continue
+            ended, precision = office["ended_on"], office["ended_precision"]
+            if ended is None:
+                ended, precision = left_on, DatePrecision.DAY
+            if not ends_before_it_starts(
+                held["held_from_date"], held["held_from_precision"], ended, precision
+            ):
+                held.update(
+                    held_to_date=ended,
+                    held_to_precision=precision,
+                    held_to_circa=office["ended_circa"],
+                )
+                closed[office["id"]] = ended.isoformat()
+        return closed
+
+    async def _reopen_offices(
+        self,
+        member: User,
+        periods: list[dict[str, Any]],
+        ended: dict[str, str],
+    ) -> bool:
+        """Take back the ends the drop gave offices the member still holds."""
+        reopened = False
+        for held, office in await self._office_titles(member, periods):
+            if (
+                office["ended_on"] is None
+                and held["held_to_date"] is not None
+                and held["held_to_date"].isoformat() == ended.get(office["id"])
+                and held["held_to_precision"] == DatePrecision.DAY
+            ):
+                held.update(held_to_date=None, held_to_circa=False)
+                reopened = True
+        return reopened
+
+    async def _current_start(self, member: User) -> Optional[date]:
+        """When the service still running began; the hire date unless a stint
+        for it is on file."""
+        started: Optional[date] = await self.db.scalar(
+            select(MemberServicePeriod.start_date)
+            .where(
+                MemberServicePeriod.organization_id == str(member.organization_id),
+                MemberServicePeriod.user_id == str(member.id),
+                MemberServicePeriod.end_date.is_(None),
+            )
+            .order_by(MemberServicePeriod.start_date.desc())
+            .limit(1)
+            # A plain read would miss a stint begun while the member's row was
+            # waited for, which the locking read of the closed ones sees.
+            .with_for_update()
+        )
+        return started or member.hire_date
+
+    async def _add_offices(
+        self, member: User, periods: list[dict[str, Any]], actor_id: str
+    ) -> None:
+        """Put each office and committee held on the period it began in.
+
+        A period carries a title once, so the latest term is the title and an
+        earlier spell in the same office goes in the period's notes. So does
+        an office whose title the Historian has retired.
+
+        An office still held ends with the last period, whichever period it
+        began in: a member who came back may have kept it all along.
+        """
+        left_on: Optional[date] = periods[-1]["end_date"]
+        organization_id = str(member.organization_id)
+        history = await position_history_for(
+            self.db, str(member.id), organization_id, for_update=True
+        )
+        asides: dict[int, list[str]] = {}
+        for office in history:
+            index = _period_of(periods, office)
+            period = periods[index]
+            title_id = await self._office_title_id(
+                organization_id, office["name"], actor_id
+            )
+            held = {
+                "title_id": title_id,
+                "position_term_id": office["id"],
+                "held_from_date": office["started_on"],
+                "held_from_precision": office["started_precision"],
+                "held_from_circa": office["started_circa"],
+                # Held to the day they left, where nobody took them off it.
+                "held_to_date": office["ended_on"] or left_on,
+                "held_to_precision": office["ended_precision"],
+                "held_to_circa": office["ended_circa"],
+            }
+            if ends_before_it_starts(
+                held["held_from_date"],
+                held["held_from_precision"],
+                held["held_to_date"],
+                held["held_to_precision"],
+            ):
+                # Assigned after a leaving date the officer set in the past.
+                held["held_to_date"] = None
+            on_file = next(
+                (t for t in period["titles"] if t["title_id"] == title_id), None
+            )
+            if title_id is None or (on_file and "held_from_date" in on_file):
+                asides.setdefault(index, []).append(_office_note(office["name"], held))
+            elif on_file:
+                on_file.update(held)
+            else:
+                period["titles"].append(held)
+        for index, lines in asides.items():
+            periods[index]["notes"] = "Also held: " + "; ".join(lines) + "."
+
+    async def _office_title_id(
+        self, organization_id: str, name: str, actor_id: str
+    ) -> Optional[str]:
+        """The department's title for an office, added to its list if it is not
+        there yet; None where the Historian has retired it."""
+        await self.history.ensure_titles_seeded(organization_id)
+        key = title_key(name)[:150]
+        title = await self.history._title_by_key(organization_id, key)
+        if title is None:
+            try:
+                async with self.db.begin_nested():
+                    title = await self.history.create_title(
+                        organization_id, name, actor_id
+                    )
+            except IntegrityError:
+                # Another member's record added it first. A locking read,
+                # because this transaction's snapshot predates that one.
+                title = await self.db.scalar(
+                    select(HistoryTitle)
+                    .where(
+                        HistoryTitle.organization_id == organization_id,
+                        HistoryTitle.name_key == key,
+                    )
+                    .with_for_update(read=True)
+                )
+                if title is None:
+                    raise
+        return None if title.is_retired else str(title.id)
 
     async def _linked_person(self, member: User) -> Optional[HistoricalMember]:
         """The record linked to this account; the oldest, should there be two."""
@@ -255,6 +544,7 @@ class HistoryMemberSync:
 
     async def _close(
         self,
+        member: User,
         person: HistoricalMember,
         start: Optional[date],
         end: date,
@@ -262,6 +552,7 @@ class HistoryMemberSync:
     ) -> None:
         # Undo drop may only take back an end this departure wrote.
         person.departure_closed_on = None
+        person.departure_closed_offices = None
         periods = [_period_values(p) for p in person.service_periods]
         current = _open_period(periods, start)
         if current is not None:
@@ -281,11 +572,20 @@ class HistoryMemberSync:
                 is_ongoing=False,
             )
         elif any(_covers(period, end) for period in periods):
-            # The Historian has already written this service down.
+            # The Historian has already written this service down, but an office
+            # copied while it was held may still be open.
+            person.departure_closed_offices = await self._close_offices(
+                member, periods, end
+            )
+            if person.departure_closed_offices:
+                await self._save(person, periods, NOTE_LEFT, actor_id)
             return
         else:
             periods.append(_stint_values(start, end))
         person.departure_closed_on = end
+        person.departure_closed_offices = await self._close_offices(
+            member, periods, end
+        )
         await self._save(person, periods, NOTE_LEFT, actor_id)
 
     async def _save(
