@@ -13,8 +13,7 @@ feature. The rotation cannot outrun its own review queue.
 **Legend:** ⬜ pending · 🔄 in progress · ⏳ awaiting PR merge · ✅ done
 
 **Outside the rotation:** row 01 (Auth & session lifecycle) had an extra pass
-on 2026-12-30 at the owner's request: 11 fixed, 2 open (AUTH-36, AUTH-37) until
-#5931 merges. It does not move the rotation. See
+on 2026-12-30 at the owner's request: 13 fixed (AUTH-25 to AUTH-37). It does not move the rotation. See
 [`AUTH-01-auth-session.md`](./AUTH-01-auth-session.md), **Pass 23**.
 
 ---

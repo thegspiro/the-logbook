@@ -35,15 +35,16 @@ def _google_settings(monkeypatch):
     monkeypatch.setattr(settings, "GOOGLE_ALLOWED_DOMAINS", "")
 
 
-def _db_returning(user):
+def _db_returning(user, provider="google"):
     """Build a mock AsyncSession whose scalar_one_or_none yields *user*.
 
     Two execute() calls happen in resolve_user: the org lookup and the user
-    lookup. Returning the same object for org is harmless; we only assert on
-    the user resolution outcome.
+    lookup. The org uses *provider*; we only assert on the user resolution.
     """
     org_result = MagicMock()
-    org_result.scalar_one_or_none.return_value = SimpleNamespace(id="org-1")
+    org_result.scalar_one_or_none.return_value = SimpleNamespace(
+        id="org-1", settings={"auth": {"provider": provider}}
+    )
     user_result = MagicMock()
     user_result.scalar_one_or_none.return_value = user
     db = MagicMock()
@@ -241,7 +242,7 @@ def test_ms_authorization_url_is_tenant_scoped():
 @pytest.mark.usefixtures("_ms_settings")
 async def test_ms_resolve_user_uses_email_claim():
     user = _user()
-    svc = MicrosoftOAuthService(_db_returning(user))
+    svc = MicrosoftOAuthService(_db_returning(user, "microsoft"))
     resolved, reason = await svc.resolve_user(
         {"email": "alice@dept.org", "sub": "ms-1"}
     )
@@ -254,7 +255,7 @@ async def test_ms_resolve_user_uses_email_claim():
 @pytest.mark.usefixtures("_ms_settings")
 async def test_ms_resolve_user_falls_back_to_preferred_username():
     user = _user()
-    svc = MicrosoftOAuthService(_db_returning(user))
+    svc = MicrosoftOAuthService(_db_returning(user, "microsoft"))
     resolved, reason = await svc.resolve_user(
         {"preferred_username": "alice@dept.org", "sub": "ms-1"}
     )
@@ -264,7 +265,7 @@ async def test_ms_resolve_user_falls_back_to_preferred_username():
 
 @pytest.mark.usefixtures("_ms_settings")
 async def test_ms_resolve_user_requires_some_email():
-    svc = MicrosoftOAuthService(_db_returning(_user()))
+    svc = MicrosoftOAuthService(_db_returning(_user(), "microsoft"))
     resolved, reason = await svc.resolve_user({"sub": "ms-1"})
     assert resolved is None
     assert reason == "no_email"
@@ -273,7 +274,9 @@ async def test_ms_resolve_user_requires_some_email():
 @pytest.mark.usefixtures("_ms_settings")
 async def test_ms_resolve_user_enforces_domain_allowlist(monkeypatch):
     monkeypatch.setattr(settings, "AZURE_AD_ALLOWED_DOMAINS", "dept.org")
-    svc = MicrosoftOAuthService(_db_returning(_user(email="x@outlook.com")))
+    svc = MicrosoftOAuthService(
+        _db_returning(_user(email="x@outlook.com"), "microsoft")
+    )
     resolved, reason = await svc.resolve_user({"email": "x@outlook.com", "sub": "ms-1"})
     assert resolved is None
     assert reason == "domain_not_allowed"
@@ -281,12 +284,11 @@ async def test_ms_resolve_user_enforces_domain_allowlist(monkeypatch):
 
 @pytest.mark.usefixtures("_ms_settings")
 async def test_ms_resolve_user_conflicts_with_other_provider():
-    # A user already linked to Google cannot sign in via Microsoft.
+    # Linked to Google, in a department now on Microsoft: the link moves only
+    # to an account that names itself.
     user = _user(oauth_provider="google", oauth_subject="g-sub")
-    svc = MicrosoftOAuthService(_db_returning(user))
-    resolved, reason = await svc.resolve_user(
-        {"email": "alice@dept.org", "sub": "ms-1"}
-    )
+    svc = MicrosoftOAuthService(_db_returning(user, "microsoft"))
+    resolved, reason = await svc.resolve_user({"email": "alice@dept.org"})
     assert resolved is None
     assert reason == "account_conflict"
 

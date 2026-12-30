@@ -239,6 +239,8 @@ export const LoginPage: React.FC = () => {
       account_conflict:
         'Your member record is linked to a different sign-in account. Sign in with your password, or contact your administrator.',
       unverified_email: 'Your sign-in provider has not verified your email address.',
+      provider_off:
+        'Your department does not use that way of signing in. Use the options below, or contact your administrator.',
       provider_unavailable: 'The sign-in service could not be reached. Try again, or contact your administrator.',
       provider_misconfigured: 'Single sign-on is not set up correctly. Contact your administrator.',
     };
