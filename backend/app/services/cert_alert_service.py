@@ -403,7 +403,7 @@ class CertAlertService:
         today = org_today(org)
         expiring = await self.get_expiring_certifications(organization_id, today=today)
 
-        warned = await WarnedToday.load(self.db, org) if expiring else WarnedToday()
+        warned = await WarnedToday.load(self.db, org)
         for record in expiring:
             # get_expiring_certifications selects only dated records.
             expiration_date = record.expiration_date
@@ -685,10 +685,11 @@ class CertAlertService:
                 # The personal address is a second copy for the member, so it
                 # follows the member's own choice; it used to be added even
                 # when they had turned these emails off. The officers' CC is
-                # the escalation and is unaffected.
+                # the escalation and is unaffected, by that or by a clearance
+                # warning that told the member about this card today.
                 if self._member_has_email_enabled(
                     member, department_required_kinds(org)
-                ):
+                ) and not warned.covers_card(record):
                     if member.email:
                         to_emails.append(member.email)
                     if include_personal_email and member.personal_email:

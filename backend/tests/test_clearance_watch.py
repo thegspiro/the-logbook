@@ -1004,6 +1004,25 @@ class TestWhatEachLapseReads:
         await dept.run(date(2027, 1, 2))
         assert (await dept.rows())[0].state is HoldState.ENDED
 
+    async def test_a_missed_catch_up_date_is_not_put_off_to_the_year_end(self, dept):
+        deadline = date(2026, 6, 30)
+        await _hours(
+            dept,
+            RequirementFrequency.ANNUAL,
+            new_member_cutoff_date=date(2026, 1, 1),
+            existing_member_deadline=deadline,
+        )
+        await dept.run(deadline - timedelta(days=10))
+        await dept.run(deadline + timedelta(days=1))
+        [row] = await dept.rows()
+        assert (row.state, row.lapses_on) == (HoldState.WARNED, deadline)
+        await dept.run(deadline + timedelta(days=8))
+        assert (await dept.rows())[0].state is HoldState.PROPOSED
+        # Doing the hours late still settles it.
+        await _class(dept, deadline + timedelta(days=8))
+        await dept.run(deadline + timedelta(days=9))
+        assert (await dept.rows())[0].state is HoldState.ENDED
+
     async def test_a_date_that_ends_nothing_is_not_warned_about(self, dept):
         # Yearly hours still count after the class's own date has passed.
         await self._expiring(
@@ -1143,6 +1162,33 @@ class TestOneEmailAboutOneThing:
             row.warned_at = row.warned_at - timedelta(days=1)
         await dept.db.commit()
         assert await self._older_reminders(dept) == 0
+
+    async def test_a_card_already_expired_is_one_email_too(self, dept):
+        """Officers still get theirs: the warning went only to the member."""
+        today = datetime.now(timezone.utc).date()
+        requirement = await dept.cpr(today - timedelta(days=5))
+        officer = Position(
+            organization_id=dept.org_id,
+            name="Training Officer",
+            slug="training_officer",
+            permissions=[],
+        )
+        bob = await dept.db.get(User, dept.ids["bob"])
+        await dept.db.refresh(bob, ["positions"])
+        bob.positions.append(officer)
+        await dept.db.commit()
+        await dept.configure(**_cert(requirement))
+        org = await dept.db.get(Organization, dept.org_id)
+        await watch_lapses(dept.db, org)
+        assert len(dept.mail("alice")) == 1
+        assert await self._older_reminders(dept) == 0
+        assert ["EXPIRED" in m["subject"] for m in dept.mail("bob")] == [True]
+
+    async def test_an_expired_card_nobody_warned_about_is_still_sent(self, dept):
+        today = datetime.now(timezone.utc).date()
+        await dept.cpr(today - timedelta(days=5))
+        await dept.configure()
+        assert await self._older_reminders(dept) == 1
 
     async def test_the_warning_replaces_a_not_met_notice_too(self, dept):
         """The card ran out before the department turned this on."""

@@ -435,7 +435,12 @@ async def _ended_periods(
                     continue
                 if ev.status == TrainingStatus.COMPLETED.value:
                     met.add((key, day))
-                elif ev.status not in UNGRADED_STATUSES:
+                elif (
+                    ev.status not in UNGRADED_STATUSES
+                    # The last day an existing member had to catch up, and
+                    # they did not. The next day they are given the year's end.
+                    or _iso(ev.catch_up_deadline) == day
+                ):
                     unmet[(key, day)] = req
     for key, last_day in missed.items():
         period = periodic[key]
