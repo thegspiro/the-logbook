@@ -521,6 +521,7 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
             "Shift drafts finalized",
             "Attendance to validate after a shift",
             "Seats automatic shift generation could not fill",
+            "A rig with upcoming shifts going out of service",
             "An outside-department shift waiting for approval",
             "Members in seats that need medical clearance who will not be "
             "cleared on the day (medical screening viewers)",

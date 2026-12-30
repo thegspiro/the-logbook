@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 from uuid import UUID
 
+from loguru import logger
 from sqlalchemy import and_, desc, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -59,6 +60,10 @@ from app.schemas.apparatus import (
     ApparatusTypeCreate,
     ApparatusTypeUpdate,
     ApparatusUpdate,
+)
+from app.services.apparatus_unavailable_notice import (
+    notify_schedulers_rig_unavailable,
+    went_unavailable,
 )
 from app.services.module_documents import rename_record_folder
 from app.utils.apparatus_ref import apparatus_in_use
@@ -597,7 +602,8 @@ class ApparatusService:
         await self.db.commit()
         await self.db.refresh(apparatus)
 
-        # Create initial status history entry
+        # Create initial status history entry. No out-of-service notice, even
+        # for an unavailable starting status: a new rig has no shifts.
         status_history = ApparatusStatusHistory(
             organization_id=organization_id,
             apparatus_id=apparatus.id,
@@ -781,8 +787,12 @@ class ApparatusService:
         # may have raised a meter, and a lower reading is judged against that
         # one (AP2-13). Taken first because the history rows below lock this
         # row through their foreign key.
+        # status_id with them, so two saves of one new status cannot both see
+        # the old one and notify twice.
         await self.db.refresh(
-            apparatus, ["current_mileage", "current_hours"], with_for_update=True
+            apparatus,
+            ["current_mileage", "current_hours", "status_id"],
+            with_for_update=True,
         )
 
         # XC-1: validate every client-supplied FK is in-org before it is written
@@ -850,7 +860,11 @@ class ApparatusService:
                 )
 
         # Track status change
+        previous_status: Optional[ApparatusStatus] = None
+        status_changed = False
         if new_status and str(new_status.id) != str(apparatus.status_id):
+            previous_status = await self._current_status(apparatus, organization_id)
+            status_changed = True
             self._refuse_archived_return(apparatus, new_status)
             # The rule change_apparatus_status holds: this path writes the same
             # history row, so it cannot be the way around it.
@@ -922,6 +936,11 @@ class ApparatusService:
         )
 
         await self.db.commit()
+
+        if new_status and status_changed:
+            await self._notify_if_gone_unavailable(
+                apparatus, previous_status, new_status, organization_id
+            )
 
         # Re-read with relationships rather than refresh(), which repopulates
         # columns and leaves relationships unloaded — see get_apparatus above.
@@ -1002,6 +1021,10 @@ class ApparatusService:
         if not status:
             raise ValueError("Invalid status")
         self._refuse_archived_return(apparatus, status)
+        # Locked to the commit, so a double-submit reads the status the first
+        # one wrote and does not notify again.
+        await self.db.refresh(apparatus, ["status_id"], with_for_update=True)
+        previous_status = await self._current_status(apparatus, organization_id)
 
         # Check if reason required
         if status.requires_reason and not status_change.reason:
@@ -1046,9 +1069,47 @@ class ApparatusService:
             apparatus.hours_updated_at = datetime.now(timezone.utc)
 
         await self.db.commit()
+        await self._notify_if_gone_unavailable(
+            apparatus, previous_status, status, organization_id
+        )
         await self.db.refresh(apparatus)
 
         return apparatus
+
+    async def _current_status(
+        self, apparatus: Apparatus, organization_id: str
+    ) -> Optional[ApparatusStatus]:
+        if not apparatus.status_id:
+            return None
+        return await self.get_apparatus_status(apparatus.status_id, organization_id)
+
+    async def _notify_if_gone_unavailable(
+        self,
+        apparatus: Apparatus,
+        previous: Optional[ApparatusStatus],
+        new: ApparatusStatus,
+        organization_id: str,
+    ) -> None:
+        """Email the schedulers when the committed change took the rig down.
+
+        The status change is the record, so a notice that fails is logged and
+        swallowed. The rollback that follows expires every object in the
+        session: callers re-read what they use afterwards.
+        """
+        if not went_unavailable(previous, new):
+            return
+        apparatus_id = str(apparatus.id)
+        try:
+            await notify_schedulers_rig_unavailable(
+                self.db, organization_id, apparatus, new
+            )
+        except Exception:
+            logger.exception(
+                "Out-of-service notice failed for apparatus {} in org {}",
+                apparatus_id,
+                organization_id,
+            )
+            await self.db.rollback()
 
     @staticmethod
     def _refuse_archived_return(apparatus: Apparatus, status: ApparatusStatus) -> None:
@@ -1135,7 +1196,8 @@ class ApparatusService:
         if archive_data.sold_to_contact:
             apparatus.sold_to_contact = archive_data.sold_to_contact
 
-        # Create status history
+        # Create status history. No out-of-service notice: archiving retires
+        # the unit from the fleet, which is not an outage.
         status_history = ApparatusStatusHistory(
             organization_id=organization_id,
             apparatus_id=apparatus_id,
