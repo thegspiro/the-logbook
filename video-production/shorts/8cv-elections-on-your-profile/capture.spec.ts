@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
+import { mockClearance } from '../../lib/clearance';
 import { SCALE, SCREEN, ZONE, centre, dayKey, prepare, recordShots, settle, zoneDay, tap } from '../../lib/recorder';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 
@@ -220,6 +221,7 @@ test('capture 8cv-elections-on-your-profile', async ({ page }) => {
   await prepare(page);
   await signIn(page, { permissions: ['members.view'] });
   await mock(page);
+  await mockClearance(page);
   await page.goto(`/members/${TEST_USER.id}`);
 
   const main = page.getByRole('main');

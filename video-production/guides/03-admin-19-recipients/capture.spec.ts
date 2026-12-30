@@ -279,7 +279,7 @@ test('capture 03-admin-19-recipients', async ({ page }) => {
 
     await shot('sensitive', async () => {
       const note = main.getByText(
-        'Recipients are not shown for evaluation, medical screening, leave and waiver messages.'
+        'Recipients are not shown for evaluation, medical screening, leave, waiver and staffing clearance messages.'
       );
       await centre(page, note);
       await page.waitForTimeout(2500);
