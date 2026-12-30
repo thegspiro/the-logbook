@@ -10,6 +10,7 @@ import { ExcuseRequestFields } from './ExcuseRequestFields';
 import type { ExcuseRequestForm } from '../../hooks/useExcuseRequestForm';
 import type { RsvpExcuseSeries } from '../../hooks/useRSVPForm';
 import { useTimezone } from '../../hooks/useTimezone';
+import { useAuthStore } from '../../stores/authStore';
 import { formatDate } from '../../utils/dateFormatting';
 
 /** What the form needs to offer a request to be excused. */
@@ -135,6 +136,7 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
   const declining = !attending;
   const sessionWord = event.event_type === EventType.BUSINESS_MEETING ? 'meeting' : 'session';
   const tz = useTimezone();
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
   const storedGuests = event.user_rsvp?.guest_count ?? 0;
   const series = excuse?.series ?? null;
   return (
@@ -331,12 +333,18 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
               maxLength={500}
             />
             <p id="rsvp-needs-saved" className="text-theme-text-muted mt-1 text-xs">
-              The people running this event will see what you enter here, to help them plan. Saved to your profile, so
-              your next RSVP starts with it. Change it any time in{' '}
-              <Link to="/account?tab=events" className="underline">
-                your profile
-              </Link>
-              .
+              {atStation ? (
+                'Anything saved to your profile is not shown at a station, but goes with this RSVP. What you type here is sent and saved instead.'
+              ) : (
+                <>
+                  The people running this event will see what you enter here, to help them plan. Saved to your profile,
+                  so your next RSVP starts with it. Change it any time in{' '}
+                  <Link to="/account?tab=events" className="underline">
+                    your profile
+                  </Link>
+                  .
+                </>
+              )}
             </p>
           </div>
         )}

@@ -2882,6 +2882,30 @@ async def cancel_event_series(
 # ============================================
 
 
+def _with_saved_needs(rsvp_data: RSVPCreate, member: User) -> RSVPCreate:
+    """*rsvp_data* with the member's saved needs where it says nothing of them.
+
+    The reply form starts with them everywhere but a shared station, whose
+    screen does not show them: without this the event's hosts would not hear of
+    an allergy the member had already saved. An answer that was sent wins, and a
+    member who is not going is not asked.
+    """
+    if rsvp_data.status == RSVPStatus.NOT_GOING.value:
+        return rsvp_data
+    saved = {
+        "dietary_restrictions": member.event_dietary_restrictions,
+        "accessibility_needs": member.event_accessibility_needs,
+    }
+    # model_copy marks what it adds as sent, which the service goes by.
+    return rsvp_data.model_copy(
+        update={
+            field: value
+            for field, value in saved.items()
+            if value and field not in rsvp_data.model_fields_set
+        }
+    )
+
+
 @router.post("/{event_id}/rsvp", response_model=RSVPResponse)
 async def create_or_update_rsvp(
     event_id: UUID,
@@ -2891,12 +2915,15 @@ async def create_or_update_rsvp(
     ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Create or update an RSVP for an event
 
     **Authentication required**
     """
+    if at_station:
+        rsvp_data = _with_saved_needs(rsvp_data, current_user)
     service = EventService(db)
     rsvp, error = await service.create_or_update_rsvp(
         event_id=event_id,
@@ -2917,7 +2944,7 @@ async def create_or_update_rsvp(
             )
         raise _event_error(error)
 
-    return _build_rsvp_response(rsvp, user=current_user)
+    return _build_rsvp_response(rsvp, user=current_user, at_station=at_station)
 
 
 @router.post("/{event_id}/rsvp-series", response_model=RSVPToSeriesResponse)
@@ -2930,6 +2957,7 @@ async def rsvp_to_series(
     ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     RSVP to all future events in a recurring series
@@ -2941,6 +2969,8 @@ async def rsvp_to_series(
 
     **Authentication required**
     """
+    if at_station:
+        rsvp_data = _with_saved_needs(rsvp_data, current_user)
     service = EventService(db)
 
     # Resolve the parent event id — if this is a child, use its parent.
@@ -4488,6 +4518,7 @@ async def self_check_in(
     ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Allow a user to check themselves in or out of an event via QR code
@@ -4557,7 +4588,9 @@ async def self_check_in(
             )
         # Special case: already checked in - return success with message
         if error == "ALREADY_CHECKED_IN":
-            response = _build_rsvp_response(rsvp, user=current_user)
+            response = _build_rsvp_response(
+                rsvp, user=current_user, at_station=at_station
+            )
             from fastapi.responses import JSONResponse
 
             return JSONResponse(
@@ -4581,7 +4614,7 @@ async def self_check_in(
         username=current_user.username,
     )
 
-    response = _build_rsvp_response(rsvp, user=current_user)
+    response = _build_rsvp_response(rsvp, user=current_user, at_station=at_station)
     if notice:
         # Early check-in succeeded; return the response with a non-blocking
         # notice telling the member when the official window opens.

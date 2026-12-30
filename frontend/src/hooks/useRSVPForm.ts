@@ -17,6 +17,7 @@ import {
 } from '../utils/errorHandling';
 import { acceptedRsvpStatuses } from '../utils/eventHelpers';
 import { useTimezone } from './useTimezone';
+import { useAuthStore } from '../stores/authStore';
 import { formatDateTime } from '../utils/dateFormatting';
 
 import { useConfirm } from '../contexts/ConfirmContext';
@@ -250,8 +251,12 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
    * A box the member already typed in while this loaded keeps their text. On
    * a failed load the boxes stay blank and untouched, so submitting leaves
    * whatever is stored alone, as before.
+   * At a shared station they are not read, because an accessibility need can be
+   * medical. The server adds the saved ones to a reply that leaves them out.
    */
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
   const loadSavedNeeds = useCallback(async () => {
+    if (atStation) return;
     try {
       const needs = await userService.getMyEventNeeds();
       // Only a saved value counts as touched. An empty profile (every member
@@ -271,7 +276,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
     } catch {
       // Non-critical: the member can still type them.
     }
-  }, []);
+  }, [atStation]);
 
   const openModal = useCallback(() => {
     const existing = event?.user_rsvp;

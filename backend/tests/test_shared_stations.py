@@ -37,6 +37,7 @@ from app.models.training import Shift, ShiftTimeOff
 from app.models.user import Organization, Role
 from app.models.user import Session as UserSession
 from app.models.user import User, UserStatus
+from app.services import event_check_in_code
 from app.services.auth_service import AuthService
 from app.services.member_supervisor_service import MemberSupervisorService
 from app.services.station_service import (
@@ -69,7 +70,6 @@ class TestAreas:
     @pytest.mark.parametrize(
         ("method", "path"),
         [
-            ("GET", "/users/me/event-needs"),
             ("GET", "/meetings/waiver-requests/series-eligibility"),
             ("POST", "/meetings/waiver-requests"),
             ("POST", "/meetings/waiver-requests/series"),
@@ -82,6 +82,8 @@ class TestAreas:
     @pytest.mark.parametrize(
         ("method", "path"),
         [
+            # Saved needs can be medical; a reply sends them without showing them.
+            ("GET", "/users/me/event-needs"),
             ("PUT", "/users/me/event-needs"),
             ("PUT", "/meetings/waiver-requests/policy"),
             ("GET", "/meetings/waiver-requests"),
@@ -1185,6 +1187,60 @@ class TestAtTheStation:
         away = await office.get(roster[1])
         assert "Celiac" in away.text
         assert "surgery" in away.text
+
+    @pytest.mark.parametrize("typed", [None, "Shellfish"])
+    async def test_a_reply_sends_saved_needs_without_showing_them(
+        self, client, db_session, department, manager, typed
+    ):
+        now = datetime.now(timezone.utc)
+        event = Event(
+            id=str(uuid.uuid4()),
+            organization_id=department.id,
+            title="Pancake breakfast",
+            event_type=EventType.PUBLIC_EDUCATION,
+            start_datetime=now + timedelta(days=1),
+            end_datetime=now + timedelta(days=1, hours=2),
+            requires_rsvp=True,
+            allowed_rsvp_statuses=["going", "not_going"],
+            ask_dietary_restrictions=True,
+            created_by=manager.id,
+        )
+        db_session.add(event)
+        diner = await _member(
+            db_session,
+            department,
+            "events.view",
+            event_dietary_restrictions="Celiac disease",
+            event_accessibility_needs="Recovering from knee surgery",
+        )
+        await db_session.flush()
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["events"]
+        )
+        await _opened(client, db_session, screen, diner)
+        assert (await screen.get("/users/me/event-needs")).status_code == 403
+
+        body = {"status": "going"}
+        if typed:
+            body["dietary_restrictions"] = typed
+        sent = await screen.post(f"/events/{event.id}/rsvp", json=body)
+        assert sent.status_code == 200, sent.text
+        assert "Celiac" not in sent.text
+        assert "surgery" not in sent.text
+
+        [reply] = (await office.get(f"/events/{event.id}/rsvps")).json()
+        assert reply["dietary_restrictions"] == (typed or "Celiac disease")
+        assert reply["accessibility_needs"] == "Recovering from knee surgery"
+
+        event.start_datetime = now - timedelta(minutes=5)
+        await db_session.flush()
+        arrived = await screen.post(
+            f"/events/{event.id}/self-check-in",
+            json={"check_in_pass": event_check_in_code.issue_pass(event.id, diner.id)},
+        )
+        assert arrived.status_code == 200, arrived.text
+        assert arrived.json()["checked_in"] is True
+        assert "surgery" not in arrived.text
 
     @pytest.mark.parametrize(
         "areas", [["inventory"], ["inventory", "medical_supplies"]]

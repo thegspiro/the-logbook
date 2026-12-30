@@ -223,8 +223,6 @@ STATION_AREAS: dict[str, StationArea] = {
                     rf"/scheduling/shifts/{_UUID}"
                     r"(/(standing-claim|trade-candidates))?",
                     r"/training/(categories|courses|requirements)/?",
-                    # What a reply starts from: the member's own saved needs.
-                    r"/users/me/event-needs",
                     rf"/training/programs/programs(/{_ID}/phases)?",
                     rf"/training/sessions/by-event/{_ID}(/approval)?",
                 ),
