@@ -426,6 +426,11 @@ def _held_to(
     )
 
 
+def _sooner(first: Optional[date], second: Optional[date]) -> Optional[date]:
+    """The earlier of two dates, either of which may be missing."""
+    return min((day for day in (first, second) if day is not None), default=None)
+
+
 def follow_up_open(record: ScreeningRecord) -> bool:
     """Whether the member still owes something on this record.
 
@@ -526,6 +531,9 @@ def current_result(
     linked.sort(key=_recency)
     current = CurrentResult(None, False, _NO_DEADLINE, None)
     limited = positive_months(getattr(requirement, "hard_limit_months", None))
+    # The last clearance's own limit, and that limit with the waiver in force
+    # now, if any: a waiver's extension ends when another result replaces it.
+    cleared_limit: Optional[date] = None
     limit_on: Optional[date] = None
     for record in linked:
         follow_up = record if follow_up_open(record) else None
@@ -533,7 +541,8 @@ def current_result(
             satisfying = record.status in _SATISFYING_STATUSES
             waived = record.status == ScreeningStatus.WAIVED.value
             if satisfying and not waived:
-                limit_on = hard_limit_day(record.completed_date, requirement)
+                cleared_limit = hard_limit_day(record.completed_date, requirement)
+            limit_on = cleared_limit
             deadline = (
                 screening_deadline(record, requirement, birth_month)
                 if satisfying
@@ -544,7 +553,9 @@ def current_result(
                 # limit of the last clearance, unless the waiver itself runs on.
                 runs_to = deadline.lapses_on
                 limit_on = (
-                    max(runs_to, limit_on or runs_to) if runs_to is not None else None
+                    max(runs_to, cleared_limit or runs_to)
+                    if runs_to is not None
+                    else None
                 )
             current = CurrentResult(
                 record,
@@ -2717,18 +2728,20 @@ class MedicalScreeningService:
             """When the visit after one on ``day`` is due; None for never.
 
             A member with no birthday on file is still going to be screened,
-            so the forecast counts the frequency from the visit.
+            so the forecast counts the frequency from the visit. A hard limit
+            that ends the clearance sooner calls for the visit sooner.
             """
             try:
                 answer = next_due(
                     day, requirement, birth_months.get(("user", member_id))
                 )
-                if not answer.missing_birthday:
-                    return answer.due
-                months = positive_months(requirement.frequency_months)
-                return day + relativedelta(months=months) if months else None
+                due = answer.due
+                if answer.missing_birthday:
+                    months = positive_months(requirement.frequency_months)
+                    due = day + relativedelta(months=months) if months else None
             except (OverflowError, ValueError):
-                return None
+                due = None
+            return _sooner(due, hard_limit_day(day, requirement))
 
         for member_id in sorted(members):
             held = held_by_member.get(member_id, set())
@@ -2751,8 +2764,12 @@ class MedicalScreeningService:
                     following = (
                         # A waiting visit cut short by the hard limit has been
                         # had: its answer is owed, not another visit.
+                        # The limit then runs from that visit.
                         (
-                            current.deadline.due_before_limit
+                            _sooner(
+                                current.deadline.due_before_limit,
+                                hard_limit_day(had.completed_date, requirement),
+                            )
                             if current.waiting is not None
                             and current.deadline.limit_on is not None
                             else current.deadline.due

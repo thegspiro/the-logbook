@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from dateutil.relativedelta import relativedelta
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy import select, text
 
@@ -151,6 +152,19 @@ class TestClearance:
         )
         # The coordinator's own, never had: due now. None for the one waiting.
         assert [v.visit_on for v in visits] == [_today()]
+
+    async def test_the_forecast_keeps_to_the_limit_after_each_visit(self, dept):
+        # Asked for once, but void a year after each clearance.
+        dept.requirement.frequency_months = None
+        dept.requirement.hard_limit_months = 12
+        cleared = await dept.cleared(300)
+        await dept.db.flush()
+        visits = await dept.service.expected_visits(
+            dept.org_id, _today() + timedelta(days=1), _today() + timedelta(days=700)
+        )
+        first = cleared.completed_date + relativedelta(months=12)
+        due = {v.visit_on for v in visits}
+        assert {first, first + relativedelta(months=12)} <= due
 
 
 class TestWhoSeesWhat:

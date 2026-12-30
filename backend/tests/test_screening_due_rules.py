@@ -294,6 +294,18 @@ class TestTheHardLimit:
         assert now.is_compliant(self.LAST_DAY)
         assert not now.is_compliant(date(2026, 9, 2))
 
+    def test_a_replaced_waiver_leaves_nothing_behind(self):
+        cleared = _record("passed", self.CLEARED, id="cleared")
+        longer = _record(
+            "waived", date(2026, 1, 5), id="long", expiration_date=date(2026, 12, 1)
+        )
+        shorter = _record(
+            "waived", date(2026, 2, 5), id="short", expiration_date=date(2026, 8, 1)
+        )
+        visit = _record("pending_review", date(2026, 7, 1), id="visit")
+        now = self._result([cleared, longer, shorter, visit], date(2026, 7, 5), grace=0)
+        assert now.deadline.lapses_on == self.LAST_DAY
+
     def test_one_shorter_than_the_frequency_is_refused_on_its_field(self):
         with pytest.raises(DueRuleError) as refused:
             settle_hard_limit(11, 12)
