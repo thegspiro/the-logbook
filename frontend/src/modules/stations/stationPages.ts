@@ -117,6 +117,7 @@ export const STATION_PAGES: Record<string, StationPages> = {
     prefix: '/events',
     closed: [
       /^\/events\/admin\/requests(\/|$)/,
+      /^\/events\/attendance-requests$/,
       /^\/events\/youth-firesetter$/,
       /^\/events\/analytics$/,
       /^\/events\/[^/]+\/analytics$/,
@@ -141,7 +142,9 @@ export const STATION_PAGES: Record<string, StationPages> = {
     label: 'Scheduling',
     module: 'scheduling',
     prefix: '/scheduling',
-    closed: [/^\/scheduling\/admin\/(settings|history-import|platoons|planning\/(templates|patterns))(\/|$)/],
+    closed: [
+      /^\/scheduling\/admin\/(settings|history-import|platoons|signup-reviews|planning\/(templates|patterns))(\/|$)/,
+    ],
     tiles: [
       {
         label: 'Schedule',

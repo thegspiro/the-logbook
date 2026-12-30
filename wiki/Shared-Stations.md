@@ -151,6 +151,9 @@ the screen could make them in your name:
   and closed out.
 - Approving time a member logged before a shift, and crediting past outreach
   sheets. Members can still start and end their own time.
+- Deciding a member's request to be marked present at an event, and settling
+  imported sign-ups. Members can still ask at a station, and attendance can still be
+  taken there.
 - What changes a whole list at once: importing items, supplies or events from a file,
   pasting a list of new items, retiring several medical supplies together, the impact
   planner and merging vendors. Adding one item, receiving a delivery and handing out or

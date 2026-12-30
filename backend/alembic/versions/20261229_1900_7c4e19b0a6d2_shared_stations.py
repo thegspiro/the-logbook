@@ -10,7 +10,7 @@ without the column it would carry on as an ordinary one, able to reach
 everything the member can, on a shared screen.
 
 Revision ID: 7c4e19b0a6d2
-Revises: b7d2c49e61a8
+Revises: 7be2c94d1f60
 Create Date: 2026-12-29 19:00:00.000000
 
 """
@@ -22,7 +22,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "7c4e19b0a6d2"
-down_revision: Union[str, None] = "b7d2c49e61a8"
+down_revision: Union[str, None] = "7be2c94d1f60"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -95,6 +95,7 @@ def upgrade() -> None:
             sa.Column("collector_hash", sa.String(64), nullable=True),
             _reference("user_id", "users", "CASCADE", True),
             sa.Column("proof_method", sa.String(20), nullable=True),
+            sa.Column("sign_in_provider", sa.String(50), nullable=True),
             sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
             _timestamp("created_at"),
         )

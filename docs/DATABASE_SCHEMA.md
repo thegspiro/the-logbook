@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**487 tables · 7413 columns · 1622 foreign keys**
+**487 tables · 7415 columns · 1622 foreign keys**
 
 ---
 
@@ -894,7 +894,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`station_codes`](#station_codes) | `StationCode` | 11 | A code on a station's screen, from being shown to being used once. |
+| [`station_codes`](#station_codes) | `StationCode` | 12 | A code on a station's screen, from being shown to being used once. |
 | [`station_return_points`](#station_return_points) | `StationReturnPoint` | 5 | The page a member was on when a station signed them out for being idle. |
 | [`stations`](#stations) | `Station` | 12 |  |
 
@@ -1040,7 +1040,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`password_history`](#password_history) | `PasswordHistory` | 4 | Password history for HIPAA compliance (§164.312(d)) |
 | [`positions`](#positions) | `Position` | 12 | Corporate Position model for permission-based access control. |
 | [`prospects`](#prospects) | `Prospect` | 17 | Prospective member – someone who has expressed interest in joining |
-| [`sessions`](#sessions) | `Session` | 13 | User session model for tracking active sessions |
+| [`sessions`](#sessions) | `Session` | 14 | User session model for tracking active sessions |
 | [`user_positions`](#user_positions) | _(association table)_ | 4 |  |
 | [`users`](#users) | `User` | 75 | User model with comprehensive authentication and profile support. |
 
@@ -12864,6 +12864,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `collector_hash` | VARCHAR(64) | yes |  |  |  |
 | `user_id` | VARCHAR(36) | yes | FK, IDX |  | → `users.id` ON DELETE CASCADE |
 | `proof_method` | VARCHAR(20) | yes |  |  |  |
+| `sign_in_provider` | VARCHAR(50) | yes |  |  |  |
 | `expires_at` | DATETIME | no | IDX |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 
@@ -16039,6 +16040,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `last_activity` | DATETIME | yes |  | `now()` |  |
 | `is_kiosk` | BOOL | no |  | `0` |  |
+| `sign_in_provider` | VARCHAR(50) | yes |  |  |  |
 | `stepup_verified_at` | DATETIME | yes |  |  |  |
 | `station_id` | VARCHAR(36) | yes | FK, IDX |  | → `stations.id` ON DELETE CASCADE |
 

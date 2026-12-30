@@ -199,8 +199,10 @@ export const EVENTS_ADMIN_TAB_PERMISSIONS: Readonly<Partial<Record<EventsAdminTa
  * Pages the server refuses at a shared station
  * (backend/app/core/station_areas.py): the community's requests name the person
  * asking, with their contact details, and the overview lists those requests.
+ * Settling an imported sign-up records hours for a member, beside notes that may
+ * be medical.
  */
-const CLOSED_AT_STATION: readonly EventsAdminTab[] = ['requests', 'overview'];
+const CLOSED_AT_STATION: readonly EventsAdminTab[] = ['requests', 'overview', 'signup_reviews'];
 
 /** The areas this viewer sees: each one's pages, less those it may not open. */
 export const eventsAdminAreasFor = (

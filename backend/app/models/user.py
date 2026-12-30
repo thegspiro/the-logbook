@@ -1469,6 +1469,11 @@ class Session(Base):
     is_kiosk: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
     )
+    # The provider this session signed in through ("google", "microsoft",
+    # "authentik"), NULL for a password. A provider sign-in proves nothing
+    # about the member's password, so the forced-change and expiry gates in
+    # get_current_user leave such a session alone.
+    sign_in_provider: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     # Set by POST /auth/step-up. Server-side and per session, so a step-up on
     # one device or tab never unlocks another.
     stepup_verified_at: Mapped[Optional[datetime]] = mapped_column(

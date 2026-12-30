@@ -330,8 +330,11 @@ export const EventsPage: React.FC = () => {
   // Requests sent to the viewer: their own events and any a fallback step
   // routed to them. Most members get an empty list, so the link appears only
   // for someone with something to decide; a failed load simply leaves it out.
+  // A shared station does not open them.
+  const atStation = Boolean(user?.station);
   const [pendingRequestCount, setPendingRequestCount] = useState(0);
   useEffect(() => {
+    if (atStation) return;
     let cancelled = false;
     eventService
       .getPendingAttendancePetitions('mine')
@@ -344,7 +347,7 @@ export const EventsPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [atStation]);
 
   /**
    * Non-critical: the band simply renders without "missed" rows if this fails,

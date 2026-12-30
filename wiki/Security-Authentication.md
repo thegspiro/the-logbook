@@ -157,7 +157,8 @@ attempts. Try again in N seconds.").
 
 Every sign-in event is written to the tamper-evident audit log under category
 `authentication`: `login` (with `method`: `password`, `password+totp`,
-`password+passkey` or `password+recovery_code`), `login_failed` (with `reason` and `stage`),
+`password+passkey` or `password+recovery_code`, with the provider's name in place
+of `password` after a provider sign-in, such as `google+totp`), `login_failed` (with `reason` and `stage`),
 `account_locked` on the attempt that sets the lock, and `logout`. A failure
 against an identifier that matches no account is recorded with no member and
 no organization, and the identifier itself is not stored, because members
@@ -179,8 +180,22 @@ offers and shows whether this server is set up for it _(2026-12-24)_; the client
 ID, secret and server URL boxes it used to have were read by nothing and are
 gone. A provider shows a button only when
 the department chose it **and** the server is configured for it. Until then,
-members keep signing in with passwords and can reset them: forgot-password
-refers people to a provider only when that provider is actually live.
+members keep signing in with passwords.
+
+**The password rules follow the session** _(2026-12-30)_. The forced change on
+first use and the 90-day expiry apply to a session opened with a password, and
+not to one opened through a provider: that member may never have known the
+password they would be asked for. `sessions.sign_in_provider` records which it
+was. Sign in with the password instead and both rules apply. The daily
+expired-password notice skips members linked to a live provider. The app's own
+second factor is unaffected: it is asked for after a provider sign-in, and
+privileged members must still set one up.
+
+**A backup password needs no old one** _(2026-12-30)_. **My Account → Password**
+offers members on a provider **Email me a link to set a password**
+(`POST /auth/password-link`), and **Forgot your password?** works whichever
+sign-in the department uses. Welcome emails name the provider's button when the
+new member's address can use it.
 
 While a provider is live, the sign-in page opens with its button, and **Sign in
 with a password** underneath opens the username and password boxes
@@ -218,7 +233,10 @@ whose email has no account there.
    verified IdP email must match an existing, **active** local user in the
    organization. On first use the provider/subject is bound to that user
    (`users.oauth_provider`, `users.oauth_subject`); later logins reject a
-   subject or provider mismatch (identity-takeover guard)
+   subject or provider mismatch (identity-takeover guard). The exception is a
+   department that changed provider in Settings: a member's first sign-in
+   through the new one moves the link, audited as `oauth_link_moved`
+   _(2026-12-30)_
 5. On success the backend issues the normal session cookies, logs an
    `oauth_login` audit event (category `authentication`), and redirects to the
    SPA landing page `/auth/callback` (`OAUTH_SUCCESS_REDIRECT`). On failure it
@@ -521,7 +539,7 @@ deactivated, and expire naturally.
 
 - **Forgot password** reports the link lifetime the server returns
   (`expires_in_minutes`, 30), and shows **No Reset Link Was Sent** with the
-  server's message when the organization uses an SSO provider, instead of
+  server's message when the department's email is off, instead of
   "Check Your Email". A rate-limited reset link reads **Too Many Attempts**
   with the wait, rather than "invalid". A server that does not answer reads
   **Could Not Check This Link**, with **Try again** _(2026-12-23)_.
@@ -549,6 +567,7 @@ POST   /api/v1/auth/login                   # Username/password login
 POST   /api/v1/auth/refresh                  # Refresh access token
 POST   /api/v1/auth/logout                   # Invalidate session
 POST   /api/v1/auth/forgot-password          # Request password reset
+POST   /api/v1/auth/password-link            # Email the signed-in member a set-password link
 POST   /api/v1/auth/reset-password           # Reset password with token
 POST   /api/v1/auth/mfa/setup                # Begin MFA enrollment (secret + QR URI)
 POST   /api/v1/auth/mfa/verify-setup         # Confirm code, enable MFA, return recovery codes

@@ -997,6 +997,17 @@ describe('EventsPage', () => {
       expect(screen.queryByRole('link', { name: /attendance request/ })).not.toBeInTheDocument();
     });
 
+    it('does not ask for them at a shared station', async () => {
+      vi.mocked(eventService.getPendingAttendancePetitions).mockClear();
+      mockAuthState.user = { station: { id: 's1', name: 'Bay desk', areas: ['events'] } };
+
+      renderWithRouter(<EventsPage />);
+
+      await screen.findByText('Monthly Business Meeting');
+      expect(eventService.getPendingAttendancePetitions).not.toHaveBeenCalled();
+      expect(screen.queryByRole('link', { name: 'Attendance Requests' })).not.toBeInTheDocument();
+    });
+
     it('counts the requests waiting and links to the list', async () => {
       vi.mocked(eventService.getPendingAttendancePetitions).mockResolvedValue([
         {} as PendingAttendancePetition,

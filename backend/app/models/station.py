@@ -120,6 +120,9 @@ class StationCode(Base):
         index=True,
     )
     proof_method: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    # How the approving phone's own session signed in, for the session the
+    # station then collects (see ``Session.sign_in_provider``).
+    sign_in_provider: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, index=True
     )

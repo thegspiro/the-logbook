@@ -92,4 +92,9 @@ describe('at a shared station', () => {
       'apparatus_events',
     ]);
   });
+
+  it('leaves out imported sign-ups, which record hours for a member', () => {
+    const checkIns = eventsAdminAreasFor(() => true, true).find((area) => area.id === 'check_ins');
+    expect(checkIns?.destinations.map((tab) => tab.id)).toEqual(['analytics', 'card_checkins']);
+  });
 });

@@ -48,6 +48,7 @@ def _session(idle_minutes=1, age_hours=1, now=None, **extra):
         "user_id": "user-123",
         "is_kiosk": False,
         "station_id": None,
+        "sign_in_provider": None,
         "last_activity": now - timedelta(minutes=idle_minutes),
         "created_at": now - timedelta(hours=age_hours),
     }

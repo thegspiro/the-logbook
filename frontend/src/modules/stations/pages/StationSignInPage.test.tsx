@@ -120,6 +120,12 @@ describe('StationSignInPage', () => {
     expect(phone.approve).toHaveBeenCalledWith({ password: ' spaced pass ' });
   });
 
+  it('says which password to a member who signed in with Google', async () => {
+    auth.state.user = { id: 'me', mfa_enabled: false, passkey_count: 0, sign_in_provider: 'google' };
+    show('#one-use');
+    expect(await screen.findByLabelText('Password')).toHaveAccessibleDescription(/This is your Logbook password/);
+  });
+
   it('uses the passkey, and offers no password beside it', async () => {
     auth.state.user = { id: 'me', mfa_enabled: false, passkey_count: 1 };
     passkeys.getPasskeyAssertion.mockResolvedValue({ id: 'assertion' });

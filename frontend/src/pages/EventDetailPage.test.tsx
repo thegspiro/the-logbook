@@ -3518,6 +3518,20 @@ describe('EventDetailPage', () => {
       expect(await screen.findByRole('heading', { name: 'Attendance Requests' })).toBeInTheDocument();
       expect(screen.getByText('Phone died at the door')).toBeInTheDocument();
     });
+    it('keeps the requests off a shared station', async () => {
+      mockAuthState.user = {
+        id: 'organizer-1',
+        permissions: [],
+        station: { id: 's-1', name: 'Meeting hall', areas: ['events'] },
+      } as unknown as CurrentUser;
+      vi.mocked(eventService.getEvent).mockResolvedValue({ ...pastEvent, can_manage_organizers: true });
+
+      renderWithRouter(<EventDetailPage />);
+
+      await waitFor(() => expect(eventService.getMyAttendancePetition).toHaveBeenCalled());
+      expect(eventService.getAttendancePetitions).not.toHaveBeenCalled();
+    });
+
     it('shows a fallback holder the request they were sent', async () => {
       mockAuthState.user = { id: 'secretary-1', permissions: [] } as unknown as CurrentUser;
       // The Secretary was sent the request because the organizer has left.

@@ -82,12 +82,17 @@ describe('SchedulingAdminLayout', () => {
   });
 
   it('lists only the pages a shared station opens', () => {
+    const { unmount } = renderAt('/scheduling/admin/closeout');
+    expect(screen.getByRole('link', { name: 'Shift History Import' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Imported Sign-ups' })).toBeInTheDocument();
+    unmount();
+
     mockStation = { areas: ['scheduling'] };
     renderAt('/scheduling/admin/closeout');
-
-    const strip = screen.getByRole('navigation', { name: 'Close-Out & History pages' });
-    expect(within(strip).getByRole('link', { name: 'Shift Close-Out' })).toBeInTheDocument();
-    expect(within(strip).queryByRole('link', { name: 'Shift History Import' })).not.toBeInTheDocument();
+    // Close-Out is the one page left there, and one page needs no strip.
+    expect(screen.getByRole('tab', { name: 'Close-Out & History' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Shift History Import' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Imported Sign-ups' })).not.toBeInTheDocument();
   });
 
   it('labels the page body as the selected area’s panel', () => {

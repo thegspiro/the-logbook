@@ -224,6 +224,10 @@ _OFFICE_WORK = re.compile(
     r"|/scheduling/pre-shift-work/(pending|[^/]+/review)"
     r"|/scheduling/shifts/[^/]+/pre-shift-work|/scheduling/outreach-credit"
     r"|/compliance/(attestations|reports|monthly-emails)(/.*)?"
+    # Members who say they were at an event: their reasons, and times that count
+    # as attendance once approved. Asking, and taking it back, stay.
+    r"|/events/attendance-petitions/pending"
+    r"|/events/[^/]+/attendance-petitions/[^/]+/(approve|reject)"
     # The register of every tag, where one can be pointed at another item, marked
     # lost or unlinked. Reading a tag and adding one to an item stay. So does the
     # list of one item's tags, which names what is on the item in hand.
@@ -245,8 +249,10 @@ _MANY_AT_ONCE = re.compile(
     r"|/inventory/items/bulk|/medical-supplies/items/bulk-retire"
     r"|/inventory/impact-planner(/.*)?|/inventory/vendors/[^/]+/merge"
 )
-# Everybody's outside shifts share an address with logging one's own.
-_EVERYBODYS_OUTSIDE_SHIFTS = _read(r"/scheduling/external-hours/?")
+# Lists of everybody's that share an address with adding one's own.
+_EVERYBODYS_LISTS = _read(
+    r"/scheduling/external-hours/?", rf"/events/{_ID}/attendance-petitions"
+)
 
 # SEC: Training is read widely but changed narrowly. Most of its changes are an
 # officer deciding about somebody else (enrolling them in a program, marking a
@@ -352,7 +358,6 @@ STATION_AREAS: dict[str, StationArea] = {
             rules=(
                 _everything_under("/events"),
                 _everything_under("/apparatus-events"),
-                _everything_under("/signup-reviews"),
                 _everything_under("/member-audience"),
                 _everything_under("/crr"),
                 *_MEMBERS,
@@ -396,7 +401,6 @@ STATION_AREAS: dict[str, StationArea] = {
             rules=(
                 *_read(r"/scheduling(/.*)?"),
                 *_SCHEDULING_CHANGES,
-                _everything_under("/signup-reviews"),
                 *_SHIFT_WRITE_UPS,
                 *_ASK_FOR_A_DRIVER_EXCEPTION,
                 *_MEMBERS,
@@ -497,7 +501,7 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
         for closed in (_NEVER, _FILES, _OFFICE_WORK, _MANY_AT_ONCE)
     ):
         return False
-    if _matches(_EVERYBODYS_OUTSIDE_SHIFTS, method, rest):
+    if _matches(_EVERYBODYS_LISTS, method, rest):
         return False
     if _MAY_BE_MEDICAL.fullmatch(rest) and not _matches(
         _OWN_WAIVER_REQUESTS, method, rest

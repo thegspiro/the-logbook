@@ -8,6 +8,7 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Fingerprint, Loader2 } from 'lucide-react';
+import { StepUpPasswordHelp } from '../../../components/StepUpPasswordHelp';
 import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage, toAppError } from '../../../utils/errorHandling';
 import {
@@ -29,6 +30,7 @@ interface StationApprovalProps {
 export const StationApproval: React.FC<StationApprovalProps> = ({ stationName, onApproved, onExpired }) => {
   const mfaEnabled = useAuthStore((s) => Boolean(s.user?.mfa_enabled));
   const hasPasskey = useAuthStore((s) => (s.user?.passkey_count ?? 0) > 0);
+  const viaProvider = useAuthStore((s) => Boolean(s.user?.sign_in_provider));
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,6 +42,7 @@ export const StationApproval: React.FC<StationApprovalProps> = ({ stationName, o
 
   const offerPasskey = hasPasskey && passkeysSupported();
   const typed: 'code' | 'password' | null = mfaEnabled ? 'code' : hasPasskey ? null : 'password';
+  const explainPassword = typed === 'password' && viaProvider;
 
   const loadPasskeyOptions = useCallback(async () => {
     setPasskeyFailed(false);
@@ -146,8 +149,12 @@ export const StationApproval: React.FC<StationApprovalProps> = ({ stationName, o
               value={value}
               onChange={(e) => setValue(e.target.value)}
               aria-invalid={error ? true : undefined}
-              aria-describedby={error ? 'station-proof-error' : undefined}
+              aria-describedby={
+                [error && 'station-proof-error', explainPassword && 'station-proof-help'].filter(Boolean).join(' ') ||
+                undefined
+              }
             />
+            {explainPassword && <StepUpPasswordHelp id="station-proof-help" />}
           </div>
           <button
             type="submit"

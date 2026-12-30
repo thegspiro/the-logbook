@@ -28,7 +28,6 @@ from app.models.apparatus import (
 from app.models.apparatus_event import EventApparatusPlan
 from app.models.audit import AuditLog
 from app.models.event import Event, EventRSVP, EventType, RSVPStatus
-from app.models.historical_import import ImportedSignupReview, SignupReviewKind
 from app.models.inventory import InventoryCategory, InventoryItem
 from app.models.location import Location
 from app.models.skills_testing import SkillTemplate, SkillTest
@@ -327,6 +326,36 @@ class TestAreas:
     )
     def test_what_is_at_the_counter_still_works(self, area, path):
         assert station_allows([area], "POST", V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("GET", "/events/attendance-petitions/pending"),
+            ("GET", "/events/e-1/attendance-petitions"),
+            ("POST", "/events/e-1/attendance-petitions/p-1/approve"),
+            ("POST", "/events/e-1/attendance-petitions/p-1/reject"),
+            ("GET", "/signup-reviews"),
+            ("GET", "/signup-reviews/members"),
+            ("POST", "/signup-reviews/bulk"),
+            ("POST", "/signup-reviews/r-1/record"),
+            ("POST", "/signup-reviews/r-1/covered"),
+            ("POST", "/signup-reviews/r-1/reopen"),
+        ],
+    )
+    def test_settling_who_was_there_waits_for_the_officers_device(self, method, path):
+        """The next person at the screen could settle their own."""
+        assert not station_allows(list(STATION_AREAS), method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("POST", "/events/e-1/attendance-petitions"),
+            ("GET", "/events/e-1/attendance-petitions/mine"),
+            ("DELETE", "/events/e-1/attendance-petitions/mine"),
+        ],
+    )
+    def test_a_member_can_still_say_they_were_there(self, method, path):
+        assert station_allows(["events"], method, V1 + path)
 
     @pytest.mark.parametrize(
         ("method", "path"),
@@ -1801,45 +1830,32 @@ class TestAtTheStation:
                 assert (detail in answer.text) == (len(areas) == 2), (url, detail)
         assert "PO-9981" in (await office.get(path)).text
 
-    @pytest.mark.parametrize(
-        ("area", "own", "other"),
-        [("events", "event", "shift"), ("scheduling", "shift", "event")],
-    )
-    async def test_imported_sign_ups_keep_to_the_stations_area(
-        self, client, db_session, department, manager, member, area, own, other
+    async def test_a_google_member_is_not_asked_for_a_password_at_a_station(
+        self, client, db_session, manager
     ):
-        """One address serves both kinds, whose notes may be medical."""
-        begins = datetime.now(timezone.utc) - timedelta(days=30)
-        rows = {
-            kind.value: ImportedSignupReview(
-                id=str(uuid.uuid4()),
-                organization_id=department.id,
-                source_system="roster",
-                seat_key=f"seat-{kind.value}",
-                kind=kind.value,
-                user_id=member.id,
-                activity="Engine crew",
-                title=f"An old {kind.value}",
-                starts_at=begins,
-                ends_at=begins + timedelta(hours=1),
-                has_times=True,
-            )
-            for kind in SignupReviewKind
-        }
-        db_session.add_all(rows.values())
+        """The station's session stands in for the phone's own sign-in."""
+        screen, _, _ = await _registered(client, db_session, manager)
+        phone, _ = await _claimed(client, db_session, screen, manager)
+        manager.must_change_password = True
         await db_session.flush()
-        screen, _, _ = await _registered(client, db_session, manager, areas=[area])
-        await _opened(client, db_session, screen, manager)
+        access, _ = await AuthService(db_session).create_user_tokens(
+            manager, sign_in_provider="google"
+        )
+        phone.cookies.set("access_token", access)
+        proof = {"password": PASSWORD}
+        approved = await phone.post("/station-sign-in/approve", json=proof)
+        assert approved.status_code == 200, approved.text
 
-        listed = await screen.get(f"/signup-reviews?kind={own}")
-        assert listed.status_code == 200, listed.text
-        assert rows[own].id in listed.text
-        refused = await screen.get(f"/signup-reviews?kind={other}")
-        assert refused.status_code == 403, refused.text
-        settle = {"action": "dismiss", "ids": [rows[other].id], "note": "Not needed"}
-        await screen.post("/signup-reviews/bulk", json=settle)
-        await db_session.refresh(rows[other])
-        assert rows[other].status == "open"
+        opened = await screen.post("/station-device/open")
+
+        assert opened.status_code == 200, opened.text
+        assert opened.json()["user"]["must_change_password"] is False
+        # Which account they sign in with is not for the next person to read.
+        assert opened.json()["user"]["sign_in_provider"] is None
+        me = await screen.get("/auth/me")
+        assert me.json()["must_change_password"] is False
+        page = await screen.get("/inventory/categories")
+        assert page.status_code == 200, page.text
 
     async def test_an_events_guests_are_listed_without_contact_details(
         self, client, db_session, department, manager

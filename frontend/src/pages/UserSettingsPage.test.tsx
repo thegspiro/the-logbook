@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link } from 'react-router';
@@ -24,6 +24,7 @@ vi.mock('../utils/browserNavigation', async (importOriginal) => ({
 vi.mock('../services/api', () => ({
   authService: {
     changePassword: vi.fn().mockResolvedValue(undefined),
+    emailPasswordLink: () => mockEmailPasswordLink() as unknown,
   },
   organizationService: { getEnabledModules: mockGetEnabledModules },
   userService: {
@@ -88,6 +89,8 @@ const emailChoices: MemberEmailChoices = {
 // Mock auth store
 const mockEndSessionLocally = vi.fn().mockResolvedValue(undefined);
 const mockLoadUser = vi.hoisted(() => vi.fn());
+const mockEmailPasswordLink = vi.hoisted(() => vi.fn());
+const session = vi.hoisted(() => ({ provider: null as string | null }));
 vi.mock('../stores/authStore', () => {
   const state = () => ({
     user: {
@@ -106,6 +109,7 @@ vi.mock('../stores/authStore', () => {
       mfa_enabled: false,
       password_expired: false,
       must_change_password: false,
+      sign_in_provider: session.provider,
     },
     loadUser: mockLoadUser,
     signOutUnconfirmed: false,
@@ -280,6 +284,45 @@ describe('UserSettingsPage', () => {
       await waitFor(() => expect(mockLoadPage).toHaveBeenCalledWith('/login'));
       expect(mockEndSessionLocally).toHaveBeenCalled();
       expect(readSignedOutNotice().reason).toBe('password_changed');
+    });
+
+    describe('for a member who signed in with Google', () => {
+      beforeEach(() => {
+        session.provider = 'google';
+        mockEmailPasswordLink.mockReset();
+        mockEmailPasswordLink.mockResolvedValue({ sent: true, expires_in_minutes: 30 });
+      });
+      afterEach(() => {
+        session.provider = null;
+      });
+
+      it('emails a link to set a backup password without the old one', async () => {
+        const user = userEvent.setup();
+        await openPasswordTab(user);
+        expect(screen.getByText(/you don.t need to know an old password/i)).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: /email me a link to set a password/i }));
+
+        expect(await screen.findByRole('status')).toHaveTextContent(
+          'We emailed a link to jdoe@example.com. It works for 30 minutes.'
+        );
+      });
+
+      it('says when no second link was sent', async () => {
+        mockEmailPasswordLink.mockResolvedValue({ sent: false, expires_in_minutes: 30 });
+        const user = userEvent.setup();
+        await openPasswordTab(user);
+
+        await user.click(screen.getByRole('button', { name: /email me a link to set a password/i }));
+
+        expect(await screen.findByRole('status')).toHaveTextContent(/already emailed you a link/i);
+      });
+    });
+
+    it('offers no backup link to a member who signed in with a password', async () => {
+      const user = userEvent.setup();
+      await openPasswordTab(user);
+      expect(screen.queryByText('Backup Password')).not.toBeInTheDocument();
     });
   });
 

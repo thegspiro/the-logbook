@@ -1180,7 +1180,9 @@ export const EventDetailPage: React.FC = () => {
   const attendancePetitionsOpen = checkInClosed && !event.is_cancelled && !event.is_draft;
   // Adds a fallback position holder a request was sent to, who need not run
   // the event; the server decides who that is, as for the pair above.
-  const canReviewAttendancePetitions = canManageOrganizers || Boolean(event.can_review_attendance_requests);
+  // Deciding them waits for the reviewer's own device (station_areas.py).
+  const canReviewAttendancePetitions =
+    !currentUser?.station && (canManageOrganizers || Boolean(event.can_review_attendance_requests));
   const checkInMembersButton =
     canManageAttendance && !isAttendanceFinalized ? (
       <button

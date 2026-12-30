@@ -4,8 +4,7 @@ Sign in with Authentik (W01-11).
 Authentik was offered as a sign-in method with nothing behind it, and choosing
 it turned password reset off for every member. It is now an OpenID Connect
 provider configured like Google and Microsoft, from the server's environment,
-and a provider the server cannot sign anyone in through no longer takes reset
-away.
+and password reset works whether or not the server can use it.
 
 The ID-token checks run against a real RS256 token signed by a key generated
 here; only the network is faked.
@@ -331,10 +330,12 @@ async def _forgot(provider):
 
 
 class TestPasswordResetFallback:
-    async def test_a_live_provider_sends_members_to_it(self):
+    async def test_a_live_provider_keeps_reset(self):
+        # Owner decision 2026-12-30: a password is the backup behind a
+        # provider, and this link is how a member creates one.
         body, create_token = await _forgot("authentik")
-        assert body["auth_provider"] == "authentik"
-        create_token.assert_not_awaited()
+        assert "auth_provider" not in body
+        create_token.assert_awaited_once()
 
     async def test_a_provider_the_server_cannot_use_keeps_reset(self, monkeypatch):
         # W01-11: choosing Authentik during setup turned reset off for every

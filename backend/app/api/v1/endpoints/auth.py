@@ -94,6 +94,7 @@ from app.schemas.auth import (
     PasskeyRegisterResponse,
     PasskeyResponse,
     PasswordChange,
+    PasswordLinkResponse,
     PasswordReset,
     PasswordResetRequest,
     StepUpRequest,
@@ -102,7 +103,7 @@ from app.schemas.auth import (
     UserRegister,
     ValidateResetToken,
 )
-from app.schemas.organization import AppearanceSettings, AuthSettings
+from app.schemas.organization import AppearanceSettings
 from app.schemas.user import normalize_bottom_nav_slots
 from app.services import mfa_service, passkey_service
 from app.services.auth_service import (
@@ -116,7 +117,10 @@ from app.services.auth_service import (
     session_limits,
 )
 from app.services.branding_service import get_primary_branding
-from app.services.oauth_service import sso_provider_is_live
+from app.services.oauth_service import (
+    link_after_second_factor,
+    sso_provider_is_live,
+)
 from app.services.organization_service import OrganizationService
 from app.services.security_monitoring import security_monitor
 from app.services.station_service import (
@@ -235,7 +239,10 @@ def _current_station(station: SignInStation | None) -> CurrentStation | None:
 
 
 async def _build_current_user_dict(
-    user: User, db: AsyncSession, station: SignInStation | None = None
+    user: User,
+    db: AsyncSession,
+    sign_in_provider: str | None = None,
+    station: SignInStation | None = None,
 ) -> dict:
     """Build a CurrentUser-compatible dict for *user*.
 
@@ -258,7 +265,7 @@ async def _build_current_user_dict(
     all_permissions = collect_user_permissions(user)
 
     # HIPAA password age check
-    password_expired = is_password_expired(user)
+    password_expired = sign_in_provider is None and is_password_expired(user)
 
     # Organization timezone
     org_result = await db.execute(
@@ -307,7 +314,10 @@ async def _build_current_user_dict(
         mfa_enrollment_required=mfa_enrollment_required,
         mfa_grace_ends_at=mfa_grace_ends_at,
         password_expired=password_expired,
-        must_change_password=bool(user.must_change_password),
+        must_change_password=(
+            sign_in_provider is None and bool(user.must_change_password)
+        ),
+        sign_in_provider=sign_in_provider,
         bottom_nav_slots=normalize_bottom_nav_slots(user.bottom_nav_slots),
         station=_current_station(station),
     ).model_dump(mode="json")
@@ -320,6 +330,7 @@ async def _build_current_user_dict(
             email_verified=False,
             mfa_enabled=False,
             passkey_count=0,
+            sign_in_provider=None,
             mfa_enrollment_required=False,
             mfa_grace_ends_at=None,
         )
@@ -506,7 +517,11 @@ def _start_oauth(authorization_url_for_state) -> RedirectResponse:
 
 
 async def _finish_oauth_login(
-    db: AsyncSession, user: User, request: Request, provider: str
+    db: AsyncSession,
+    user: User,
+    request: Request,
+    provider: str,
+    subject: str | None = None,
 ) -> RedirectResponse:
     """Issue session cookies, audit the login, and redirect into the SPA."""
     if await passkey_service.has_second_factor(db, user):
@@ -523,7 +538,13 @@ async def _finish_oauth_login(
             username=user.username,
             ip_address=get_client_ip(request),
         )
-        fragment = urlencode({"mfa_token": create_mfa_pending_token(str(user.id))})
+        fragment = urlencode(
+            {
+                "mfa_token": create_mfa_pending_token(
+                    str(user.id), provider=provider, subject=subject
+                )
+            }
+        )
         response = RedirectResponse(
             url=f"{settings.OAUTH_SUCCESS_REDIRECT}#{fragment}",
             status_code=status.HTTP_302_FOUND,
@@ -536,6 +557,7 @@ async def _finish_oauth_login(
         user=user,
         ip_address=get_client_ip(request),
         user_agent=request.headers.get("user-agent"),
+        sign_in_provider=provider,
     )
     await log_audit_event(
         db=db,
@@ -617,7 +639,7 @@ async def oauth_google_callback(
     if not user:
         return _oauth_fail_redirect(reason or "login_failed")
 
-    return await _finish_oauth_login(db, user, request, "google")
+    return await _finish_oauth_login(db, user, request, "google", idinfo.get("sub"))
 
 
 @router.get("/oauth/microsoft", dependencies=[Depends(refuse_at_station)])
@@ -678,7 +700,7 @@ async def oauth_microsoft_callback(
     if not user:
         return _oauth_fail_redirect(reason or "login_failed")
 
-    return await _finish_oauth_login(db, user, request, "microsoft")
+    return await _finish_oauth_login(db, user, request, "microsoft", claims.get("sub"))
 
 
 @router.get("/oauth/authentik", dependencies=[Depends(refuse_at_station)])
@@ -745,7 +767,7 @@ async def oauth_authentik_callback(
     if not user:
         return _oauth_fail_redirect(reason or "login_failed")
 
-    return await _finish_oauth_login(db, user, request, "authentik")
+    return await _finish_oauth_login(db, user, request, "authentik", claims.get("sub"))
 
 
 @router.post(
@@ -1437,14 +1459,19 @@ async def mfa_login(
             error_code=ErrorCode.AUTH_INVALID_CREDENTIALS,
         )
 
+    # What the first factor was. The token is signed, and was read above.
+    challenge = decode_token(data.temp_token)
+    provider = challenge.get("provider")
+    first_factor = provider or "password"
+
     verified = False
     method = None
     if data.code:
         verified = await _verify_and_consume_totp(db, user, data.code)
-        method = "password+totp" if verified else None
+        method = f"{first_factor}+totp" if verified else None
     if not verified and data.recovery_code:
         verified = await _verify_and_consume_recovery_code(db, user, data.recovery_code)
-        method = "password+recovery_code" if verified else None
+        method = f"{first_factor}+recovery_code" if verified else None
     if not verified and data.passkey_credential:
         rp = passkey_service.relying_party()
         if rp is not None:
@@ -1458,7 +1485,7 @@ async def mfa_login(
                 )
                 is not None
             )
-        method = "password+passkey" if verified else None
+        method = f"{first_factor}+passkey" if verified else None
 
     if not verified:
         # Count the failed second factor toward the account lockout, mirroring
@@ -1499,6 +1526,13 @@ async def mfa_login(
     user.locked_until = None
     await db.commit()
 
+    subject = challenge.get("provider_subject")
+    if provider and subject:
+        # Refused only if the link or the department's provider changed since
+        # the provider vouched for the member.
+        if await link_after_second_factor(db, user, subject, provider):
+            raise invalid
+
     # Full authentication just completed (password + second factor), so
     # reset this account/IP's brute-force tally the same way `login` does on
     # an outright success.
@@ -1518,6 +1552,7 @@ async def mfa_login(
         user=user,
         ip_address=get_client_ip(request),
         user_agent=request.headers.get("user-agent"),
+        sign_in_provider=provider,
     )
     await _audit_sign_in(
         db,
@@ -1535,7 +1570,7 @@ async def mfa_login(
         "expires_in": settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
     }
     try:
-        body["user"] = await _build_current_user_dict(user, db)
+        body["user"] = await _build_current_user_dict(user, db, provider)
     except Exception:
         logger.debug("Could not include user data in mfa login response")
 
@@ -2525,7 +2560,10 @@ async def get_current_user_info(
     """
     sign_in = getattr(request.state, "sign_in", None)
     return await _build_current_user_dict(
-        current_user, db, sign_in.station if sign_in else None
+        current_user,
+        db,
+        sign_in.provider if sign_in else None,
+        sign_in.station if sign_in else None,
     )
 
 
@@ -2744,6 +2782,93 @@ _RESET_REQUESTED_MESSAGE = (
 )
 
 
+def _queue_reset_emails(
+    background_tasks: BackgroundTasks,
+    organization: Organization,
+    user: User,
+    raw_token: str,
+    ip_address: str,
+) -> None:
+    """Email a reset link to the member, and tell the IT team it was asked for.
+
+    The caller commits the token first. Background tasks run after the response,
+    so they open their own session and capture only primitives here,
+    never the request ``db`` or detached ORM objects.
+    """
+    from app.services.email_service import EmailService
+
+    org_id = str(organization.id)
+    org_settings = organization.settings or {}
+    # Use URL fragment (#) instead of query param so the token is
+    # never sent to the server in Referer headers or logged in access logs.
+    reset_url = f"{settings.FRONTEND_URL}/reset-password#token={raw_token}"
+    org_name = organization.name
+    expiry_minutes = RESET_TOKEN_EXPIRY_MINUTES
+    recipient_id = str(user.id)
+    recipient_email = user.email
+    recipient_first_name = user.preferred_name or user.first_name or user.username
+    recipient_full_name = user.display_name or user.username
+    it_team = org_settings.get("it_team", {})
+    it_emails = [m["email"] for m in it_team.get("members", []) if m.get("email")]
+
+    async def _send_reset():
+        sent = False
+        try:
+            async for session in database_manager.get_session():
+                org = (
+                    await session.execute(
+                        select(Organization).where(Organization.id == org_id)
+                    )
+                ).scalar_one_or_none()
+                email_svc = EmailService(org)
+                sent = await email_svc.send_password_reset_email(
+                    to_email=recipient_email,
+                    first_name=recipient_first_name,
+                    reset_url=reset_url,
+                    organization_name=org_name,
+                    expiry_minutes=expiry_minutes,
+                    db=session,
+                    organization_id=org_id,
+                )
+        except Exception as e:
+            logger.error(f"Failed to send password reset email: {e}")
+        if sent:
+            return
+        try:
+            async for session in database_manager.get_session():
+                await AuthService(session).discard_reset_token(recipient_id, raw_token)
+        except Exception as e:
+            logger.error("Failed to withdraw an unsent reset link: {}", e)
+
+    background_tasks.add_task(_send_reset)
+
+    # Notify IT team in background
+    async def _notify_it_team():
+        if not it_emails:
+            return
+        try:
+            async for session in database_manager.get_session():
+                org = (
+                    await session.execute(
+                        select(Organization).where(Organization.id == org_id)
+                    )
+                ).scalar_one_or_none()
+                email_svc = EmailService(org)
+                await email_svc.send_it_password_reset_notification(
+                    to_emails=it_emails,
+                    user_email=recipient_email,
+                    user_name=recipient_full_name,
+                    organization_name=org_name,
+                    ip_address=ip_address,
+                    db=session,
+                    organization_id=org_id,
+                )
+        except Exception as e:
+            logger.error(f"Failed to send IT team notification: {e}")
+
+    background_tasks.add_task(_notify_it_team)
+
+
 @router.post(
     "/forgot-password",
     dependencies=[
@@ -2760,9 +2885,9 @@ async def forgot_password(
     """
     Request a password reset email.
 
-    Only works when local authentication is enabled for the organization.
-    If the org uses Google, Microsoft, or another OAuth provider, the user
-    is directed to reset via that provider instead.
+    Works whatever the organization signs in with: a password stays the
+    backup behind Google, Microsoft and Authentik, and this is how a member
+    whose department switched to one of them creates it.
 
     Rate limited to prevent abuse. Always returns 200 to avoid email enumeration.
     """
@@ -2782,26 +2907,6 @@ async def forgot_password(
         return {
             "message": _RESET_REQUESTED_MESSAGE,
             "expires_in_minutes": RESET_TOKEN_EXPIRY_MINUTES,
-        }
-
-    # Check auth provider
-    org_settings = organization.settings or {}
-    auth_config = AuthSettings(**org_settings.get("auth", {}))
-
-    # A provider the department chose but the server cannot sign anyone in
-    # through leaves members with only their passwords, so they keep reset
-    # (W01-11): refusing it there locked every member out of recovery.
-    if not auth_config.is_local_auth() and sso_provider_is_live(auth_config.provider):
-        provider_names = {
-            "google": "Google",
-            "microsoft": "Microsoft",
-            "authentik": "Authentik",
-        }
-        provider_label = provider_names.get(auth_config.provider, auth_config.provider)
-        return {
-            "message": f"This organization uses {provider_label} for authentication. "
-            f"Please reset your password through {provider_label}.",
-            "auth_provider": auth_config.provider,
         }
 
     org_id = str(organization.id)
@@ -2873,82 +2978,12 @@ async def forgot_password(
         user_agent=request.headers.get("user-agent"),
     )
 
-    # Send emails in background (even if user not found, we don't reveal that).
-    # Background tasks run AFTER the response, once this request's DB session has
-    # closed — so they must open their own session and capture only primitives
-    # here, never the request `db` or detached ORM objects (`user`,
-    # `organization`).
     if user and raw_token:
-        # Use URL fragment (#) instead of query param so the token is
-        # never sent to the server in Referer headers or logged in access logs.
-        reset_url = f"{settings.FRONTEND_URL}/reset-password#token={raw_token}"
-        org_name = organization.name
-        expiry_minutes = RESET_TOKEN_EXPIRY_MINUTES
-        recipient_id = str(user.id)
-        recipient_email = user.email
-        recipient_first_name = user.preferred_name or user.first_name or user.username
-        recipient_full_name = user.display_name or user.username
-        it_team = org_settings.get("it_team", {})
-        it_emails = [m["email"] for m in it_team.get("members", []) if m.get("email")]
-
-        async def _send_reset():
-            sent = False
-            try:
-                async for session in database_manager.get_session():
-                    org = (
-                        await session.execute(
-                            select(Organization).where(Organization.id == org_id)
-                        )
-                    ).scalar_one_or_none()
-                    email_svc = EmailService(org)
-                    sent = await email_svc.send_password_reset_email(
-                        to_email=recipient_email,
-                        first_name=recipient_first_name,
-                        reset_url=reset_url,
-                        organization_name=org_name,
-                        expiry_minutes=expiry_minutes,
-                        db=session,
-                        organization_id=org_id,
-                    )
-            except Exception as e:
-                logger.error(f"Failed to send password reset email: {e}")
-            if sent:
-                return
-            try:
-                async for session in database_manager.get_session():
-                    await AuthService(session).discard_reset_token(
-                        recipient_id, raw_token
-                    )
-            except Exception as e:
-                logger.error("Failed to withdraw an unsent reset link: {}", e)
-
-        background_tasks.add_task(_send_reset)
-
-        # Notify IT team in background
-        async def _notify_it_team():
-            if not it_emails:
-                return
-            try:
-                async for session in database_manager.get_session():
-                    org = (
-                        await session.execute(
-                            select(Organization).where(Organization.id == org_id)
-                        )
-                    ).scalar_one_or_none()
-                    email_svc = EmailService(org)
-                    await email_svc.send_it_password_reset_notification(
-                        to_emails=it_emails,
-                        user_email=recipient_email,
-                        user_name=recipient_full_name,
-                        organization_name=org_name,
-                        ip_address=ip_address,
-                        db=session,
-                        organization_id=org_id,
-                    )
-            except Exception as e:
-                logger.error(f"Failed to send IT team notification: {e}")
-
-        background_tasks.add_task(_notify_it_team)
+        # Background tasks run before get_db commits. Uncommitted, the emailed
+        # link would not open yet, and withdrawing one that failed to send
+        # would wait on this request's own lock.
+        await db.commit()
+        _queue_reset_emails(background_tasks, organization, user, raw_token, ip_address)
 
     # Always return the same message to prevent email enumeration
     # The expiry is the same for every address, so reporting it reveals nothing
@@ -2958,6 +2993,67 @@ async def forgot_password(
         "message": _RESET_REQUESTED_MESSAGE,
         "expires_in_minutes": RESET_TOKEN_EXPIRY_MINUTES,
     }
+
+
+@router.post(
+    "/password-link",
+    response_model=PasswordLinkResponse,
+    dependencies=[rate_limit_password_reset(_session_account)],
+)
+async def email_password_link(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Email the signed-in member a link to set a password
+
+    For a member who signs in through Google, Microsoft or Authentik and wants
+    a backup password without knowing the one on file. The link goes only to
+    the address on their own account, so holding the session is not enough to
+    set a password with it.
+    """
+    from app.services.email_service import EmailService
+
+    organization = (
+        await db.execute(
+            select(Organization).where(Organization.id == current_user.organization_id)
+        )
+    ).scalar_one()
+    if not EmailService(organization).can_send:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password emails are turned off for this department. "
+            "Ask an administrator to set your password.",
+        )
+
+    ip_address = get_client_ip(request)
+    user, raw_token = await AuthService(db).create_password_reset_token(
+        email=current_user.email,
+        organization_id=str(organization.id),
+        ip_address=ip_address,
+    )
+    sent = bool(user and raw_token)
+    await _audit_sign_in(
+        db,
+        request,
+        "auth.password_reset_requested",
+        "info",
+        {"token_issued": sent, "source": "my_account"},
+        user_id=str(current_user.id),
+        username=current_user.username,
+        organization_id=str(organization.id),
+    )
+    if user and raw_token:
+        # Background tasks run before get_db commits. Uncommitted, the emailed
+        # link would not open yet, and withdrawing one that failed to send
+        # would wait on this request's own lock.
+        await db.commit()
+        _queue_reset_emails(background_tasks, organization, user, raw_token, ip_address)
+    return PasswordLinkResponse(
+        sent=sent, expires_in_minutes=RESET_TOKEN_EXPIRY_MINUTES
+    )
 
 
 @router.post(

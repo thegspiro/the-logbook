@@ -93,6 +93,7 @@ class OpenedStation(NamedTuple):
     user: User
     station: Station
     proof_method: Optional[str]
+    sign_in_provider: Optional[str]
     return_path: Optional[str]
 
 
@@ -462,7 +463,7 @@ class StationService:
                 .options(selectinload(User.roles))
             )
         ).scalar_one_or_none()
-        method = code.proof_method
+        method, provider = code.proof_method, code.sign_in_provider
         await self._drop_codes(station)
         if user is None or not await may_sign_in(self.db, user):
             await self.db.commit()
@@ -480,9 +481,15 @@ class StationService:
         await self.end_sessions(station)
         station.last_used_at = _now()
         access, refresh = await AuthService(self.db).create_user_tokens(
-            user, ip_address, user_agent, station_id=station.id
+            user,
+            ip_address,
+            user_agent,
+            station_id=station.id,
+            sign_in_provider=provider,
         )
-        return OpenedStation(access, refresh, user, station, method, return_path)
+        return OpenedStation(
+            access, refresh, user, station, method, provider, return_path
+        )
 
     # -- The member's phone ------------------------------------------------
 
@@ -538,8 +545,19 @@ class StationService:
         """The station this phone holds a code for, while it still can approve."""
         return await self._active_station(await self._claim_held_by(holder))
 
-    async def approve(self, holder: Optional[str], user: User, method: str) -> Station:
-        """Let the station collect a session for ``user``."""
+    async def approve(
+        self,
+        holder: Optional[str],
+        user: User,
+        method: str,
+        sign_in_provider: Optional[str] = None,
+    ) -> Station:
+        """Let the station collect a session for ``user``.
+
+        ``sign_in_provider`` is the approving session's. The station's session
+        stands in for it, so a member who signs in with Google is not asked at
+        the station for a new Logbook password.
+        """
         row = await self._claim_held_by(holder, lock=True)
         station = await self._active_station(row)
         if row is None or station is None:
@@ -549,6 +567,7 @@ class StationService:
         row.status = APPROVED
         row.user_id = str(user.id)
         row.proof_method = method
+        row.sign_in_provider = sign_in_provider
         row.expires_at = _now() + timedelta(seconds=COLLECT_SECONDS)
         await self.db.flush()
         return station

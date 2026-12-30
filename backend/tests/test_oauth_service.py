@@ -18,6 +18,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 from app.core.config import settings
+from app.services import oauth_service
 from app.services.oauth_service import GoogleOAuthService, MicrosoftOAuthService
 
 
@@ -49,6 +50,14 @@ def _db_returning(user):
     db.execute = AsyncMock(side_effect=[org_result, user_result])
     db.commit = AsyncMock()
     return db
+
+
+@pytest.fixture(autouse=True)
+def _no_second_factor(monkeypatch):
+    """These members have none, so a link is stored at once."""
+    monkeypatch.setattr(
+        oauth_service, "has_second_factor", AsyncMock(return_value=False)
+    )
 
 
 def _user(**kw):

@@ -641,6 +641,7 @@ async def open_station(
         "user": await _build_current_user_dict(
             opened.user,
             db,
+            opened.sign_in_provider,
             SignInStation(str(station.id), station.name, tuple(station.areas)),
         ),
         "return_path": opened.return_path,
@@ -758,7 +759,10 @@ async def approve_station_sign_in(
     )
     await clear_stepup_failures(str(current_user.id))
     try:
-        station = await service.approve(holder, current_user, method)
+        sign_in = getattr(request.state, "sign_in", None)
+        station = await service.approve(
+            holder, current_user, method, sign_in.provider if sign_in else None
+        )
     except ValueError as e:
         # The proof is spent either way.
         await db.commit()

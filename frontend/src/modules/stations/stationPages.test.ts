@@ -49,6 +49,8 @@ describe('station pages', () => {
     [['events'], '/events/admin/requests/r-1', false],
     [['events'], '/events/admin', true],
     [['events'], '/events/abc/analytics', false],
+    [['events'], '/events/attendance-requests', false],
+    [['scheduling'], '/scheduling/admin/signup-reviews', false],
     [['scheduling'], '/scheduling/admin/settings/general', false],
     [['scheduling'], '/scheduling/admin/history-import/import-1', false],
     [['scheduling'], '/scheduling/admin/platoons', false],

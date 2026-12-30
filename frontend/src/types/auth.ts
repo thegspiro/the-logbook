@@ -63,6 +63,12 @@ export interface CurrentUser {
   password_expired: boolean;
   must_change_password: boolean;
   /**
+   * The outside provider this session signed in through; null for a password.
+   * Such a session is never made to change a password, so the two flags above
+   * are always false on it.
+   */
+  sign_in_provider?: 'google' | 'microsoft' | 'authentik' | null;
+  /**
    * The member's chosen phone bottom-bar tabs, left then right of Quick Add.
    * Null or absent when they have never chosen, which leaves the bar on its
    * role-based defaults.
@@ -95,10 +101,15 @@ export interface PasswordResetRequestResponse {
   message: string;
   /** How long an emailed link lasts; absent from older backends. */
   expires_in_minutes?: number | undefined;
-  /** Set when the department signs in through an outside provider, and no link is sent. */
-  auth_provider?: string | undefined;
   /** Set when the department's email is off, and no link is sent. */
   email_disabled?: boolean | undefined;
+}
+
+/** What `POST /auth/password-link` answers. */
+export interface PasswordLinkResponse {
+  /** False when the last link still works, in which case no second one is sent. */
+  sent: boolean;
+  expires_in_minutes: number;
 }
 
 export interface PasswordResetConfirm {

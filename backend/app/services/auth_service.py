@@ -84,6 +84,25 @@ def set_password_block_text(link: str) -> str:
     )
 
 
+def provider_sign_in_block_html(button: str, email: str) -> str:
+    """The "you don't need a password" card for a department on a provider."""
+    return callout(
+        "info",
+        "How to sign in",
+        f"On the sign-in page, choose <strong>{html.escape(button)}</strong> and "
+        f"use {html.escape(email)}. You do not need a password for that: one is "
+        "only a backup.",
+    )
+
+
+def provider_sign_in_block_text(button: str, email: str) -> str:
+    return (
+        "\n\nHow to sign in\n"
+        f'On the sign-in page, choose "{button}" and use {email}. You do not '
+        "need a password for that: one is only a backup.\n"
+    )
+
+
 @dataclass(frozen=True)
 class AuthFailure:
     """Why the last password sign-in failed, for the audit trail (W02-3).
@@ -273,6 +292,8 @@ class SignIn(NamedTuple):
     id: str
     ip_address: Optional[str]
     user_agent: Optional[str]
+    # The outside provider signed in through; None for a password.
+    provider: Optional[str] = None
     station: Optional[SignInStation] = None
 
 
@@ -580,6 +601,7 @@ class AuthService:
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None,
         station_id: Optional[str] = None,
+        sign_in_provider: Optional[str] = None,
     ) -> Tuple[str, str]:
         """
         Create access and refresh tokens for a user
@@ -589,6 +611,8 @@ class AuthService:
             ip_address: Client IP address
             user_agent: Client user agent
             station_id: The shared station the member is signing in at
+            sign_in_provider: The outside provider signed in through; None for
+                a password
 
         Returns:
             Tuple of (access_token, refresh_token)
@@ -618,6 +642,7 @@ class AuthService:
             ip_address=ip_address,
             user_agent=user_agent,
             station_id=station_id,
+            sign_in_provider=sign_in_provider,
             expires_at=datetime.now(timezone.utc)
             + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
             # Set last_activity explicitly in Python (UTC) instead of relying
@@ -1228,7 +1253,11 @@ class AuthService:
             if not await may_sign_in(self.db, user):
                 return None
             self.sign_in = SignIn(
-                str(session.id), session.ip_address, session.user_agent, station
+                str(session.id),
+                session.ip_address,
+                session.user_agent,
+                session.sign_in_provider,
+                station,
             )
             return user
 
@@ -1274,9 +1303,10 @@ class AuthService:
         if not user:
             return None, None
 
-        if not user.password_hash:
-            # User has no local password (OAuth-only) — shouldn't happen
-            # with the auth_provider gate, but just in case
+        if not user.password_hash and not user.oauth_provider:
+            # Neither a password nor a provider sign-in: a record imported from
+            # old history, which nobody has ever signed in to. A member linked
+            # to a provider may set a first password this way.
             return None, None
 
         # Cooldown: reject if an active (non-expired) reset token already
