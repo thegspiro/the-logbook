@@ -43,7 +43,20 @@ _MIRRORS_A_RANK = and_(
 async def past_positions_for(
     db: AsyncSession, user_id: str, organization_id: str
 ) -> list[dict[str, Any]]:
-    """The member's closed terms, newest first, for the profile.
+    """The member's closed terms, newest first, for the profile."""
+    history = await position_history_for(db, user_id, organization_id)
+    return [entry for entry in history if entry["ended_on"] is not None]
+
+
+async def position_history_for(
+    db: AsyncSession, user_id: str, organization_id: str, *, for_update: bool = False
+) -> list[dict[str, Any]]:
+    """Every office and committee term, newest first; one still held has no
+    end.
+
+    ``for_update`` is for a caller that stores what it reads here and already
+    holds the member's row: a plain read answers from before the wait for that
+    row, and so returns a term deleted or corrected in the meantime.
 
     A rank-mirroring system position is left out for the reason the profile
     leaves it out of the current list (``withoutRankMirrors``): the rank
@@ -51,7 +64,7 @@ async def past_positions_for(
     cannot be deleted.
     """
     kind = func.coalesce(Position.kind, MemberPositionTerm.position_kind)
-    rows = await db.execute(
+    query = (
         select(
             MemberPositionTerm,
             func.coalesce(Position.name, MemberPositionTerm.position_name),
@@ -62,7 +75,6 @@ async def past_positions_for(
         .where(
             MemberPositionTerm.user_id == str(user_id),
             MemberPositionTerm.organization_id == str(organization_id),
-            MemberPositionTerm.ended_at.is_not(None),
             kind.in_(_LISTED_KINDS),
             # MariaDB drops the row of a deleted position from the outer join
             # on the second test alone, because the columns it reads are NOT
@@ -70,10 +82,16 @@ async def past_positions_for(
             or_(Position.id.is_(None), not_(_MIRRORS_A_RANK)),
         )
         .order_by(
-            MemberPositionTerm.ended_at.desc(), MemberPositionTerm.started_at.desc()
+            MemberPositionTerm.ended_at.is_not(None),
+            MemberPositionTerm.ended_at.desc(),
+            MemberPositionTerm.started_at.desc(),
         )
     )
-    listed = rows.all()
+    if for_update:
+        query = query.with_for_update(of=MemberPositionTerm).execution_options(
+            populate_existing=True
+        )
+    listed = (await db.execute(query)).all()
     if not listed:
         return []
     tz = await resolve_scheduling_timezone(db, organization_id)
@@ -86,12 +104,11 @@ async def past_positions_for(
             "started_on": local_date(term.started_at, tz),
             "started_precision": term.started_precision,
             "started_circa": term.started_circa,
-            "ended_on": local_date(term.ended_at, tz),
+            "ended_on": local_date(term.ended_at, tz) if term.ended_at else None,
             "ended_precision": term.ended_precision,
             "ended_circa": term.ended_circa,
         }
         for term, name, kind_value in listed
-        if term.ended_at is not None
     ]
 
 

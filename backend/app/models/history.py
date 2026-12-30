@@ -382,6 +382,11 @@ class HistoricalMember(Base):
     # NULL when it changed none. Undoing the drop reopens only that period, not
     # one the Historian had already ended on the same day.
     departure_closed_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # The offices that departure ended, as {position term id: ISO date}, so
+    # that undoing the drop gives back those and no others.
+    departure_closed_offices: Mapped[Optional[dict[str, str]]] = mapped_column(
+        JSON, nullable=True
+    )
 
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
@@ -515,6 +520,17 @@ class HistoricalMemberPeriodTitle(Base):
     )
     held_to_circa: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
+    )
+    # The office this was copied from, so that it can be ended when the member
+    # leaves even if either side's name or end date was corrected since.
+    position_term_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "member_position_terms.id",
+            ondelete="SET NULL",
+            name="fk_history_period_titles_position_term",
+        ),
+        nullable=True,
     )
 
     period: Mapped["HistoricalMemberServicePeriod"] = relationship(
