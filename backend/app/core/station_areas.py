@@ -241,6 +241,10 @@ _OFFICE_WORK = re.compile(
     # Putting recalled medical stock back into use. Recording a recall, which
     # takes stock out of use, stays.
     r"|/medical-supplies/recalls/[^/]+/lift"
+    # Messages somebody writes, which reach the crew or the whole membership under
+    # the signed-in member's name. Reminders, whose wording is fixed, stay.
+    r"|/events/[^/]+/(notify|volunteer-call)"
+    r"|/apparatus-events/events/[^/]+/(crew-message|seat-call)"
 )
 # SEC: changes that reach a whole list or a whole group at once. One request from a
 # screen left signed in could fill the department's records with a file somebody

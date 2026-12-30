@@ -2456,8 +2456,9 @@ export const EventDetailPage: React.FC = () => {
                   {/* Still offered once attendance is closed, for the notices
                       that follow an event: End Event closes attendance in the
                       same step, and a missed-event notice is refused before
-                      the event has ended. */}
-                  {canManage && !event.is_cancelled && (
+                      the event has ended. Not at a shared station, where the
+                      next person could write to everybody in this member's name. */}
+                  {canManage && !currentUser?.station && !event.is_cancelled && (
                     <EventNotificationPanel
                       attendanceClosed={isAttendanceFinalized}
                       notificationType={notifications.notificationType}

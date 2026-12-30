@@ -3169,6 +3169,20 @@ describe('EventDetailPage', () => {
       expect(screen.queryByRole('button', { name: 'Attach file' })).not.toBeInTheDocument();
     });
 
+    it('offers no message to members at a shared station', async () => {
+      mockAuthState.user = {
+        id: 'manager-1',
+        permissions: ['events.manage'],
+        station: { id: 's-1', name: 'Meeting hall', areas: ['events'] },
+      } as unknown as CurrentUser;
+      vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByRole('tab', { name: 'Overview' })).toBeInTheDocument();
+      expect(screen.queryByRole('tab', { name: 'Messages' })).not.toBeInTheDocument();
+    });
+
     it('keeps the notification composer on its own Messages tab', async () => {
       vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
 

@@ -329,6 +329,23 @@ class TestAreas:
     def test_what_is_at_the_counter_still_works(self, area, path):
         assert station_allows([area], "POST", V1 + path)
 
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "/events/e-1/notify",
+            "/events/e-1/volunteer-call",
+            "/apparatus-events/events/e-1/crew-message",
+            "/apparatus-events/events/e-1/seat-call",
+        ],
+    )
+    def test_nothing_is_written_to_the_membership_there(self, path):
+        """The next person's words would go out under the officer's name."""
+        assert not station_allows(list(STATION_AREAS), "POST", V1 + path)
+
+    def test_a_reminder_in_set_words_still_goes_out(self):
+        path = f"{V1}/events/e-1/send-reminders"
+        assert station_allows(["events"], "POST", path)
+
     def test_a_recall_is_not_lifted_there(self):
         """Lifting one makes the held stock usable again."""
         path = f"{V1}/medical-supplies/recalls/r-1/lift"

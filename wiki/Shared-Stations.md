@@ -134,6 +134,9 @@ the screen could make them in your name:
   leaving member did not bring back. You can report a loss and take returns.
 - Lifting a medical recall, which puts the held stock back into use. You can record a
   recall.
+- Writing to members about an event: a notification, a message to the crew, or an email
+  asking for help or for open seats. It would go out in your name. The standard
+  reminder can still be sent.
 - Who may drive a vehicle, who may teach, and what the department's qualifications
   are. The lists still show.
 - Outreach requests from the community, which show the requester's name, contact
