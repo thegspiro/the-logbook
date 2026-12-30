@@ -7871,24 +7871,38 @@ class EquipmentCheckService:
         if existing is not None:
             return existing, False
 
-        org = await self.db.get(Organization, str(organization_id))
-        if not maintenance_type_id:
-            maintenance_type_id = EquipmentCheckAlertSettings.from_stored(
-                ((org.settings if org else None) or {}).get("equipment_check_alerts")
-            ).repair_maintenance_type_id
-        if not maintenance_type_id:
-            raise ValueError("Choose a repair type.")
-        type_id = await self.db.scalar(
-            select(ApparatusMaintenanceType.id).where(
-                ApparatusMaintenanceType.id == str(maintenance_type_id),
-                or_(
-                    ApparatusMaintenanceType.organization_id == str(organization_id),
-                    ApparatusMaintenanceType.organization_id.is_(None),
-                ),
+        async def usable_type(candidate: Optional[str]) -> Optional[str]:
+            if not candidate:
+                return None
+            return await self.db.scalar(
+                select(ApparatusMaintenanceType.id).where(
+                    ApparatusMaintenanceType.id == str(candidate),
+                    or_(
+                        ApparatusMaintenanceType.organization_id
+                        == str(organization_id),
+                        ApparatusMaintenanceType.organization_id.is_(None),
+                    ),
+                )
             )
-        )
-        if type_id is None:
-            raise ValueError("That maintenance type is not available.")
+
+        org = await self.db.get(Organization, str(organization_id))
+        if maintenance_type_id:
+            type_id = await usable_type(maintenance_type_id)
+            if type_id is None:
+                raise ValueError("That maintenance type is not available.")
+        else:
+            # A default whose type has since been deleted asks, like no default:
+            # refusing it as unavailable answered every tap the same way and
+            # the picker the "Choose" answer opens never appeared.
+            type_id = await usable_type(
+                EquipmentCheckAlertSettings.from_stored(
+                    ((org.settings if org else None) or {}).get(
+                        "equipment_check_alerts"
+                    )
+                ).repair_maintenance_type_id
+            )
+            if type_id is None:
+                raise ValueError("Choose a repair type.")
 
         template_name = "equipment"
         if check.template_id:

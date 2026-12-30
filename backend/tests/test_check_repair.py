@@ -268,6 +268,31 @@ class TestOpenRepair:
         assert response.json()["detail"] == "Choose a repair type."
         assert await dept.records(check_id) == []
 
+    async def test_a_deleted_default_type_asks_for_one(self, dept):
+        # The setting still names a type that has since been deleted. Refusing
+        # it as unavailable would answer every tap the same way and never
+        # open the picker.
+        await dept.set_repair_type(_uid())
+        check_id = await dept.check(FAILED)
+
+        response = await dept.post(dept.mechanic, check_id)
+
+        assert response.status_code == 400
+        assert response.json()["detail"] == "Choose a repair type."
+        assert await dept.records(check_id) == []
+
+    async def test_a_picked_type_still_overrides_a_deleted_default(self, dept):
+        await dept.set_repair_type(_uid())
+        check_id = await dept.check(FAILED)
+
+        response = await dept.post(
+            dept.mechanic, check_id, {"maintenanceTypeId": dept.other_type.id}
+        )
+
+        assert response.status_code == 201, response.text
+        [record] = await dept.records(check_id)
+        assert record.maintenance_type_id == dept.other_type.id
+
     async def test_passing_check_is_400(self, dept):
         check_id = await dept.check([("Radio", "pass")])
 

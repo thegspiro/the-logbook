@@ -424,8 +424,8 @@ check that failed nothing is refused with a 400.
 
 The record's type is the **Repair type** setting under
 `/scheduling/admin/settings/notifications` (equipment check alerts,
-`equipment_check_alerts.repair_maintenance_type_id`). With no setting, the
-button asks for one.
+`equipment_check_alerts.repair_maintenance_type_id`). With no setting, or one
+naming a type that has since been deleted, the button asks for one.
 
 ### EVOC driver eligibility
 
