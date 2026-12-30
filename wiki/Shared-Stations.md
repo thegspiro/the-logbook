@@ -143,8 +143,9 @@ the screen could make them in your name:
 - What members must complete and an officer's decisions about them: requirements,
   categories, course cohorts and training programs, including enrolling a member,
   marking a step done, finishing a program and leaving one. Progress still shows. A
-  skills test can be run and scored at a station, but accepting, releasing or voiding
-  the result waits.
+  skills test can be run and scored at a station, but its result does not count until
+  an officer accepts it on their own device, even when an officer ran it. Releasing or
+  voiding a result and signing off a skill from a shift report wait too.
 - What shapes many shifts at once: platoon assignments, shift patterns, shift
   templates and the list of vehicles. One shift can still be added, staffed, changed
   and closed out.

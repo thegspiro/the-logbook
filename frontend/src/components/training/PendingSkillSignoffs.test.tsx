@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import toast from 'react-hot-toast';
+import { useAuthStore } from '../../stores/authStore';
 import { createMockApiError, renderWithRouter } from '../../test/utils';
 import type { PendingSkillSignoff } from '../../types/skillEvaluation';
 
@@ -44,6 +45,17 @@ describe('PendingSkillSignoffs', () => {
     renderWithRouter(<PendingSkillSignoffs />);
     await waitFor(() => expect(listPendingSignoffs).toHaveBeenCalled());
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
+
+  it('neither asks for nor shows them at a shared station', () => {
+    useAuthStore.setState({ user: { id: 'u1', station: { id: 's1', name: 'Hall', areas: ['training'] } } as never });
+    try {
+      renderWithRouter(<PendingSkillSignoffs />);
+      expect(listPendingSignoffs).not.toHaveBeenCalled();
+      expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    } finally {
+      useAuthStore.setState({ user: null });
+    }
   });
 
   it('signs a skill off and takes it from the list', async () => {

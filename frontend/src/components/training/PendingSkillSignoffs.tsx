@@ -3,13 +3,15 @@
  *
  * A skill can name who may sign it off. A report filed by anyone else records
  * the skill as pending: it counts for nothing until a named evaluator answers
- * here. Renders nothing when nothing is waiting for this member.
+ * here. Renders nothing when nothing is waiting for this member, and nothing at
+ * a shared station, where the server refuses the decision (station_areas.py).
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { useAuthStore } from '../../stores/authStore';
 import { useTimezone } from '../../hooks/useTimezone';
 import { skillEvaluationService } from '../../services/skillEvaluationService';
 import type { PendingSkillSignoff } from '../../types/skillEvaluation';
@@ -18,6 +20,7 @@ import { getErrorMessage } from '../../utils/errorHandling';
 
 export const PendingSkillSignoffs: React.FC = () => {
   const { confirm } = useConfirm();
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const tz = useTimezone();
   const [rows, setRows] = useState<PendingSkillSignoff[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -33,8 +36,8 @@ export const PendingSkillSignoffs: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!atStation) void load();
+  }, [load, atStation]);
 
   const decide = async (row: PendingSkillSignoff, passed: boolean) => {
     if (!passed) {

@@ -244,7 +244,8 @@ _EVERYBODYS_OUTSIDE_SHIFTS = _read(r"/scheduling/external-hours/?")
 # step or the whole of it done, accepting a test), and finishing a program can
 # make a member an operator. So each change a station may make is named here: a
 # member's own, the paperwork of a class, and scoring a test as it is run.
-# Accepting, releasing or voiding that test is not here.
+# Accepting, releasing or voiding that test is not here, and an official test
+# finished at a station waits for that whoever ran it (``complete_test``).
 _TRAINING_SUBMISSION = rf"/training/submissions/{_ID}"
 _SKILL_TEST = r"/training/skills-testing/tests"
 _TRAINING_CHANGES = (
@@ -290,12 +291,11 @@ _SCHEDULING_CHANGES = (
         )
     ),
 )
-# Writing up a shift and signing off what a trainee did on it, which Scheduling
-# opens too.
+# Writing up a shift, which Scheduling opens too. Signing off a skill a report
+# recorded is an evaluator's decision, and counts toward the trainee's program.
 _SHIFT_WRITE_UPS = (
     _everything_under("/training/shift-reports"),
     _everything_under("/training/shift-evaluations"),
-    _everything_under("/training/skill-evaluations/pending-signoffs"),
 )
 
 STATION_AREAS: dict[str, StationArea] = {

@@ -31,6 +31,7 @@ from app.models.event import Event, EventRSVP, EventType, RSVPStatus
 from app.models.historical_import import ImportedSignupReview, SignupReviewKind
 from app.models.inventory import InventoryCategory, InventoryItem
 from app.models.location import Location
+from app.models.skills_testing import SkillTemplate, SkillTest
 from app.models.station import Station, StationCode, StationReturnPoint
 from app.models.training import (
     Shift,
@@ -465,7 +466,6 @@ class TestAreas:
             ("POST", "/training/skills-testing/tests/t-1/complete"),
             ("DELETE", "/training/skills-testing/tests/t-1/discard"),
             ("POST", "/training/shift-reports"),
-            ("POST", "/training/skill-evaluations/pending-signoffs/k-1"),
         ],
     )
     def test_training_that_certifies_nobody_stays_open(self, method, path):
@@ -492,6 +492,7 @@ class TestAreas:
             ("POST", "/training/recertification/generate-tasks"),
             ("PATCH", "/training/competency/matrices/m-1"),
             ("POST", "/training/skill-evaluations"),
+            ("POST", "/training/skill-evaluations/pending-signoffs/k-1"),
             ("PUT", "/training/skills-testing/templates/t-1"),
             ("POST", "/training/skills-testing/tests/bulk-validate"),
             ("POST", "/training/skills-testing/tests/t-1/validate"),
@@ -2063,6 +2064,70 @@ class TestAtTheStation:
             for address in (path, f"{path}/attachments"):
                 assert (await screen.get(address)).status_code == status
                 assert (await office.get(address)).status_code == 200
+
+    async def test_a_skills_test_finished_at_a_station_waits_for_an_officer(
+        self, client, db_session, department, manager, member
+    ):
+        """Whoever finds the officer's screen could pass themselves otherwise."""
+        criterion = {
+            "id": "c-1",
+            "label": "Checks the seal",
+            "type": "pass_fail",
+            "required": True,
+            "sort_order": 0,
+        }
+        template = SkillTemplate(
+            organization_id=department.id,
+            name="SCBA donning",
+            sections=[
+                {
+                    "id": "s-1",
+                    "name": "Donning",
+                    "sort_order": 0,
+                    "criteria": [criterion],
+                }
+            ],
+            status="published",
+        )
+        db_session.add(template)
+        await db_session.flush()
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["training"]
+        )
+        await _opened(client, db_session, screen, manager)
+
+        for browser, waits in ((screen, True), (office, False)):
+            test = SkillTest(
+                organization_id=department.id,
+                template_id=template.id,
+                candidate_id=member.id,
+                examiner_id=manager.id,
+                status="in_progress",
+                started_at=datetime.now(timezone.utc),
+                section_results=[
+                    {
+                        "section_id": "section-0",
+                        "section_name": "Donning",
+                        "criteria_results": [
+                            {
+                                "criterion_id": "criterion-0-0",
+                                "criterion_label": "Checks the seal",
+                                "passed": True,
+                            }
+                        ],
+                    }
+                ],
+            )
+            db_session.add(test)
+            await db_session.flush()
+            done = await browser.post(
+                f"/training/skills-testing/tests/{test.id}/complete"
+            )
+            assert done.status_code == 200, done.text
+            assert done.json()["result"] == "pass"
+            assert done.json()["pending_validation"] is waits
+            await db_session.refresh(test)
+            assert (test.validated_at is None) is waits
 
     async def test_an_officer_opens_only_their_own_shift_reports(
         self, client, db_session, department, manager, member
