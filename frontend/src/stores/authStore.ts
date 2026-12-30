@@ -422,12 +422,14 @@ const initialLockouts = loadLockoutState();
 
 /**
  * Survives a reload: the store is in memory, and a refreshed tab would
- * otherwise show the login screen over a session that is still live.
+ * otherwise show the login screen over a session that is still live. Holds
+ * which kind of sign-out it was, so a retry does not turn the idle timer's
+ * into one that forgets the page a station is keeping.
  */
 const SIGN_OUT_UNCONFIRMED_KEY = 'sign_out_unconfirmed';
 
-function setSignOutUnconfirmedFlag(unconfirmed: boolean): void {
-  if (unconfirmed) localStorage.setItem(SIGN_OUT_UNCONFIRMED_KEY, '1');
+function setSignOutUnconfirmedFlag(unconfirmed: boolean, automatic = false): void {
+  if (unconfirmed) localStorage.setItem(SIGN_OUT_UNCONFIRMED_KEY, automatic ? 'automatic' : '1');
   else localStorage.removeItem(SIGN_OUT_UNCONFIRMED_KEY);
 }
 
@@ -510,7 +512,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   mfaRequired: false,
   mfaToken: null,
   lastLogoutPurge: null,
-  signOutUnconfirmed: localStorage.getItem(SIGN_OUT_UNCONFIRMED_KEY) === '1',
+  signOutUnconfirmed: localStorage.getItem(SIGN_OUT_UNCONFIRMED_KEY) !== null,
 
   login: async (credentials: LoginCredentials) => {
     // Client-side lockout check (defense-in-depth; backend enforces the real limit)
@@ -683,13 +685,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // down anyway and the screen says so rather than pretending it is over.
     const confirmed = await confirmServerSignOut(options?.automatic);
     const purge = await get().endSessionLocally({ discardSkillsFor });
-    setSignOutUnconfirmedFlag(!confirmed);
+    setSignOutUnconfirmedFlag(!confirmed, options?.automatic);
     set({ signOutUnconfirmed: !confirmed });
     return purge;
   },
 
   retrySignOut: async () => {
-    if (await confirmServerSignOut()) {
+    if (await confirmServerSignOut(localStorage.getItem(SIGN_OUT_UNCONFIRMED_KEY) === 'automatic')) {
       setSignOutUnconfirmedFlag(false);
       set({ signOutUnconfirmed: false });
     }
