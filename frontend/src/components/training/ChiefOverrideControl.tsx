@@ -3,6 +3,7 @@ import { ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { trainingService } from '../../services/api';
 import type { RequirementOverride } from '../../types/training';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatDate } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
@@ -36,6 +37,7 @@ const ChiefOverrideControl: React.FC<ChiefOverrideControlProps> = ({
   onChanged,
 }) => {
   const tz = useTimezone();
+  const { confirm } = useConfirm();
   const [open, setOpen] = useState(false);
   const [overrides, setOverrides] = useState<RequirementOverride[]>([]);
   const [startDate, setStartDate] = useState(windowStart ?? '');
@@ -76,6 +78,14 @@ const ChiefOverrideControl: React.FC<ChiefOverrideControlProps> = ({
   };
 
   const revoke = async (overrideId: string) => {
+    const ok = await confirm({
+      title: 'Revoke this override?',
+      message: `${memberName} is graded on this requirement again, without the override. To put it back you would record a new one.`,
+      confirmLabel: 'Revoke override',
+      cancelLabel: 'Keep it',
+      variant: 'danger',
+    });
+    if (!ok) return;
     setBusy(true);
     setError(null);
     try {

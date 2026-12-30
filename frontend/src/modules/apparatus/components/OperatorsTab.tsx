@@ -135,6 +135,7 @@ export const OperatorsTab: React.FC<OperatorsTabProps> = ({
                   {canManage && (
                     <>
                       <button
+                        aria-label="Edit operator"
                         onClick={() => handleEdit(op)}
                         className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-secondary rounded-md p-1.5 transition-colors"
                         title="Edit operator"
@@ -142,6 +143,7 @@ export const OperatorsTab: React.FC<OperatorsTabProps> = ({
                         <Pencil className="h-4 w-4" />
                       </button>
                       <button
+                        aria-label="Remove operator"
                         onClick={() => setDeleteTarget(op)}
                         className="text-theme-text-muted hover:bg-theme-surface-secondary rounded-md p-1.5 transition-colors hover:text-red-600"
                         title="Remove operator"

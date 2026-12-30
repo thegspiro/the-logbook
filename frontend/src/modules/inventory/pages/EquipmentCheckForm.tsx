@@ -2878,16 +2878,20 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
             )}
             {item.imageUrl && (
               <div className="mt-2">
-                <img
-                  src={item.imageUrl}
-                  alt={`Reference: ${item.name}`}
-                  className="border-theme-surface-border max-h-28 w-auto cursor-pointer rounded-md border object-contain transition-opacity hover:opacity-80"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    window.open(item.imageUrl, '_blank', 'noopener');
-                  }}
-                  loading="lazy"
-                />
+                <a
+                  href={item.imageUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="inline-block"
+                >
+                  <img
+                    src={item.imageUrl}
+                    alt={`Reference: ${item.name}`}
+                    className="border-theme-surface-border max-h-28 w-auto rounded-md border object-contain transition-opacity hover:opacity-80"
+                    loading="lazy"
+                  />
+                </a>
               </div>
             )}
           </div>

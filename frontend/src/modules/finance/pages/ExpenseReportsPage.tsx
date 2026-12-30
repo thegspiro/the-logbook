@@ -234,7 +234,13 @@ const ExpenseReportsPage: React.FC = () => {
                       data-label="Report #"
                       className="px-4 py-3 text-sm font-medium whitespace-nowrap text-red-800 dark:text-red-300"
                     >
-                      {er.reportNumber}
+                      <Link
+                        to={`/finance/expenses/${er.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="touch:-my-3 touch:inline-flex touch:min-h-11 touch:items-center hover:underline"
+                      >
+                        {er.reportNumber}
+                      </Link>
                     </td>
                     <td data-label="Title" className="text-theme-text-primary px-4 py-3 text-sm">
                       {er.title}

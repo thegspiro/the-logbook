@@ -1102,6 +1102,8 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
                   </div>
                   <button
                     type="submit"
+                    aria-label="Add"
+                    aria-busy={lookupLoading}
                     disabled={!manualCode.trim() || lookupLoading}
                     className="btn-primary text-sm disabled:cursor-not-allowed"
                   >
