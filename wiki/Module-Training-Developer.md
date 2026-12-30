@@ -13,6 +13,7 @@ training module. What the module does and how departments use it is on
 | `/training/submit`                              | Submit Training                              | Authenticated                                                                                  |
 | `/training/record-crew`                         | Record Crew Training                         | Authenticated; recording requires `training.manage` or eligibility to serve as a shift officer |
 | `/training/courses`                             | Course Library                               | Authenticated                                                                                  |
+| `/training/member-visibility`                   | Training Visibility                          | `training.configure` or `training.manage`                                                      |
 | `/training/programs`                            | Training Programs                            | Authenticated                                                                                  |
 | `/training/programs/:programId`                 | Program Detail                               | Authenticated                                                                                  |
 | `/training/my-progress/:enrollmentId`           | My Program Progress (read-only student view) | Authenticated                                                                                  |

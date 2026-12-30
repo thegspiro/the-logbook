@@ -138,6 +138,7 @@ const PATH_LABELS: Record<string, string> = {
   programs: 'Programs',
   'skills-testing': 'Skills Testing',
   'compliance-config': 'Compliance Settings',
+  'member-visibility': 'Training Visibility',
   templates: 'Templates',
 
   // Events module

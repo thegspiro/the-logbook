@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { Link } from 'react-router';
 import { DialogPanel } from '../components/ux/DialogPanel';
 import toast from 'react-hot-toast';
 import {
@@ -14,6 +15,7 @@ import {
   ChevronDown,
   ListOrdered,
   RotateCcw,
+  Settings,
 } from 'lucide-react';
 import { qualificationCatalogueService, trainingService } from '../services/api';
 import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
@@ -27,6 +29,7 @@ import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../constants/config';
 import { COURSE_QUALIFICATIONS } from '../constants/enums';
 import { formCoercions } from '../utils/formValues';
 import type { TrainingCourse, TrainingCourseCreate, TrainingCategory, TrainingType } from '../types/training';
+import { MANAGE_COURSES_HREF } from '../components/training/trainingAdminAreas';
 import { TrainingPageHeader } from '../components/training/TrainingPageHeader';
 import { ErrorSummary } from '../components/ux/ErrorSummary';
 import { FIELD_ERROR_CLASS, FormField } from '../components/ux/FormField';
@@ -683,7 +686,11 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
   // on the backend, so the controls for them are gated on the same permission
   // rather than left visible to fail with a 403.
   const checkPermission = useAuthStore((s) => s.checkPermission);
-  const canManage = checkPermission('training.manage');
+  // Only the hub's tab edits the catalog. The Training menu's own page is
+  // read-only for everyone, with a link to the tab for an officer (owner
+  // decision, 2026-12-30).
+  const isManager = checkPermission('training.manage');
+  const canManage = isManager && embedded;
   // The department's own qualifications, for the Certifies field and the
   // badge on each card. Only a manager may read the list; anyone else sees a
   // department qualification named as such. A failed read leaves the built-in
@@ -867,7 +874,14 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
             icon={BookOpen}
             title="Course Library"
             subtitle={`The classes your department runs or recognizes (${courses.length} course${courses.length !== 1 ? 's' : ''})`}
-            actions={addCourseButton}
+            actions={
+              isManager ? (
+                <Link to={MANAGE_COURSES_HREF} className="btn-secondary flex items-center gap-2">
+                  <Settings className="h-4 w-4" aria-hidden="true" />
+                  Manage courses
+                </Link>
+              ) : undefined
+            }
           />
         )}
 
