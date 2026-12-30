@@ -117,7 +117,7 @@ def tables(engine: Any) -> None:
     from app.core.database import Base
     from app.models.event import Event
     from app.models.event_request import EventRequest
-    from app.models.forms import Form
+    from app.models.forms import Form, FormIntegration
     from app.models.grant import FundraisingCampaign
     from app.models.location import Location
     from app.models.minute import MinutesPublicCopy
@@ -131,6 +131,7 @@ def tables(engine: Any) -> None:
                 Event,
                 EventRequest,
                 Form,
+                FormIntegration,
                 FundraisingCampaign,
                 Location,
                 MinutesPublicCopy,

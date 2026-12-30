@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
-import { SCALE, SCREEN, ZONE, centre, dayKey, prepare, recordShots, settle, zoneDay } from '../../lib/recorder';
+import { SCALE, SCREEN, ZONE, centre, dayKey, prepare, recordShots, settle, zoneDay, tap } from '../../lib/recorder';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 
 /**
@@ -220,7 +220,7 @@ test('capture 8cv-elections-on-your-profile', async ({ page }) => {
   await prepare(page);
   await signIn(page, { permissions: ['members.view'] });
   await mock(page);
-  await page.goto(`/members/${TEST_USER.id}?tab=voting`);
+  await page.goto(`/members/${TEST_USER.id}`);
 
   const main = page.getByRole('main');
   const card = main.getByRole('region', { name: 'Election eligibility' });
@@ -228,12 +228,17 @@ test('capture 8cv-elections-on-your-profile', async ({ page }) => {
   const regular = kind('Regular business meeting');
   const bylaws = kind('Bylaws amendment');
   await main.getByRole('heading', { level: 1 }).first().waitFor();
-  await regular.waitFor();
+  const votingTab = main
+    .getByRole('tablist', { name: 'Member profile sections' })
+    .getByRole('tab', { name: 'Voting', exact: true });
+  await votingTab.waitFor();
   await settle(page);
 
   await recordShots(page, '8cv-elections-on-your-profile', async (shot) => {
     await shot('hook', async () => {
       await page.waitForTimeout(1500);
+      await tap(page, votingTab);
+      await regular.waitFor();
       await centre(page, card.getByRole('heading', { name: 'Election eligibility' }));
       await page.waitForTimeout(600);
     });
