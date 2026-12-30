@@ -8,8 +8,8 @@ import {
   isPermittedDestination,
   REQUIREMENTS_HREF,
   resolveTrainingAdminLocation,
-  trainingAdminAreasFor,
 } from './trainingAdminAreas';
+import { trainingAdminAreasFor } from './trainingAdminAreasFor';
 
 const grantsAll = () => true;
 const grantsOnly =

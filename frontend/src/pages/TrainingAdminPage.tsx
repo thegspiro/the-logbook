@@ -26,11 +26,11 @@ import {
   getTrainingAdminArea,
   PROGRAM_WIZARD_VIEW,
   resolveTrainingAdminLocation,
-  trainingAdminAreasFor,
   tabId,
   tabPanelId,
   type TrainingAdminAreaId,
 } from '../components/training/trainingAdminAreas';
+import { trainingAdminAreasFor } from '../components/training/trainingAdminAreasFor';
 import type { AdminHubSummary } from '../types/adminHub';
 import { attendanceWaiverService } from '../services/attendanceWaiverService';
 import { AttendanceWaiverStatus } from '../constants/enums';
