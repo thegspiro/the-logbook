@@ -1349,6 +1349,19 @@ describe('ActiveSkillTestPage', () => {
       expect(mockSaveTestOnExit).not.toHaveBeenCalled();
     });
 
+    it('says at a sign-out that review notes not yet submitted would be lost', async () => {
+      const user = userEvent.setup();
+      currentMockTest = mockFullyScoredTest;
+      mockUpdateTest.mockResolvedValueOnce(mockFullyScoredTest);
+      renderWithRouter(<ActiveSkillTestPage />);
+      await user.click(screen.getByRole('button', { name: /finish/i }));
+      const [notes] = await screen.findAllByPlaceholderText('Add notes for this section...');
+      await expect(saveBeforeSignOut()).resolves.toBe(true);
+
+      await user.type(notes as HTMLElement, 'Repeat the ladder setup');
+      await expect(saveBeforeSignOut()).resolves.toBe(false);
+    });
+
     it('holds nothing behind a submission, whose review notes it would take off', async () => {
       const user = userEvent.setup();
       currentMockTest = mockFullyScoredTest;

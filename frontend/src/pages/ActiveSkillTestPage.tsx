@@ -1818,8 +1818,13 @@ export const ActiveSkillTestPage: React.FC = () => {
   );
 
   // Signing out ends the session before this page closes, so the save on
-  // leaving would be refused. A concurrent edit has already stopped saving.
-  useEffect(() => onSignOut(async () => !conflict && (await saveOnExit(false))), [conflict, saveOnExit]);
+  // leaving would be refused. A concurrent edit has already stopped saving, and
+  // the review screen's notes are kept only once the scorecard is submitted.
+  const notesUnsaved = isTestLive(currentTest?.status) && Object.values(reviewNotes).some((note) => note.trim());
+  useEffect(
+    () => onSignOut(async () => (await saveOnExit(false)) && !conflict && !notesUnsaved),
+    [conflict, notesUnsaved, saveOnExit]
+  );
 
   useEffect(() => {
     // Hiding the page is the last event a phone reliably delivers before the
