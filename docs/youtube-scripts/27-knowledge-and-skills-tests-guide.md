@@ -358,7 +358,7 @@ The state asks whether the person driving Engine 1 is qualified. Renee Castillo 
 
 **[SCREEN: Ring the Driver / Operator qualification.]**
 
-> "Walt Brennan drives Engine 1. Open Walt's profile, and go to Qualifications. Driver operator. In force. It shows the day it was granted, the day it runs out, and that it came from a training record."
+> "Walt Brennan drives Engine 1. Open Walt's profile, and on the Training tab, find Qualifications. Driver operator. In force. It shows the day it was granted, the day it runs out, and that it came from a training record."
 
 ### THE PAPER TRAIL (0:21 – 0:32)
 

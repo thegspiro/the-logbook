@@ -1,7 +1,7 @@
 {
   "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8T",
   "title": "Fix the Whole CSV Before You Import",
-  "callout": "Delete the example row from the template.",
+  "callout": "Delete the example rows.",
   "endCard": {
     "headline": "Try The Logbook",
     "sub": "Free & Open Source",
@@ -24,14 +24,14 @@
       "caption": "Every reason, at once"
     },
     {
-      "id": "download",
-      "say": "Download the rejects. Your original rows, with the reasons in the first column, and only the failures. Fix them, and upload that same file.",
-      "caption": "Download Error Report"
+      "id": "fix",
+      "say": "Fix them right here on the page, and select Check Corrections. The same mistake on other rows? Fix them all at once.",
+      "caption": "Check Corrections"
     },
     {
       "id": "johndoe",
-      "say": "One more thing. Delete the template's John Doe. Left in, that row is rejected. It used to create him, with a live password link.",
-      "caption": "Delete the example row"
+      "say": "One more thing. Delete the template's example rows. Left in, they're rejected.",
+      "caption": "Delete the example rows"
     }
   ]
 }
