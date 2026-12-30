@@ -240,7 +240,7 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
     const data: Record<string, unknown> = { ...values };
     if (flagged) {
       // The words and their date are checked as a pair, so they stay stored as one.
-      for (const field of [...Object.keys(refusedHere), 'follow_up_needed', 'follow_up_due', 'notify_follow_up']) {
+      for (const field of [...Object.keys(refusedHere), 'follow_up_needed', 'follow_up_due']) {
         delete data[field];
       }
     }
@@ -335,13 +335,21 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
       FOLLOW_UP_STATUSES.includes(record.status) &&
       (!record.requirement_id || dateMissing(record.status, record.completed_date ?? ''));
     if (alreadyUnseen) return {};
+    const found: Partial<Record<RecordField, string>> = {};
     if (!requirementId) {
-      return { requirement_id: 'Choose the requirement, so the follow-up can be shown and reminded about.' };
+      found.requirement_id = 'Choose the requirement, so the follow-up can be shown and reminded about.';
     }
     if (dateMissing(recordStatus, completedDate)) {
-      return { completed_date: 'Enter the day of the visit, so the follow-up can be shown and reminded about.' };
+      found.completed_date = 'Enter the day of the visit, so the follow-up can be shown and reminded about.';
     }
-    return {};
+    // The stored values stay when these are refused. With none stored, the new
+    // status alone would open the stored follow-up out of sight, so it waits too.
+    const storedCannotHold =
+      (found.requirement_id && !record?.requirement_id) || (found.completed_date && !record?.completed_date);
+    if (record?.follow_up_needed && storedCannotHold && recordStatus !== record.status) {
+      found.status = 'Not changed yet. Fix the field flagged below first.';
+    }
+    return found;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

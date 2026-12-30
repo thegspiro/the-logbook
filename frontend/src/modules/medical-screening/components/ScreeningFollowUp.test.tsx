@@ -127,6 +127,38 @@ describe('follow-up on a screening record', () => {
     expect(onSave.mock.calls[1]?.[0]).not.toHaveProperty('completed_date');
   });
 
+  it('saves an unrelated change when both are cleared', async () => {
+    const user = userEvent.setup();
+    const onSave = open(record);
+    await user.selectOptions(screen.getByLabelText(/Linked Requirement/), '');
+    await user.clear(screen.getByLabelText('Completed Date'));
+    await user.type(screen.getByLabelText(/^Notes/), 'Called the clinic');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(payload(onSave)).toMatchObject({ notes: 'Called the clinic' });
+    expect(payload(onSave)).not.toHaveProperty('requirement_id');
+    expect(payload(onSave)).not.toHaveProperty('completed_date');
+  });
+
+  it('keeps the email off when part of the edit is refused', async () => {
+    const user = userEvent.setup();
+    const onSave = open({ ...record, status: 'passed' });
+    await user.selectOptions(screen.getByLabelText('Status'), 'pending_review');
+    await user.selectOptions(screen.getByLabelText(/Linked Requirement/), '');
+    await user.click(screen.getByLabelText(EMAIL_BOX));
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(payload(onSave)).toMatchObject({ status: 'pending_review', notify_follow_up: false });
+  });
+
+  it('holds the status back when the stored record could not carry the follow-up', async () => {
+    const user = userEvent.setup();
+    const onSave = open({ ...record, status: 'failed', completed_date: null });
+    await user.selectOptions(screen.getByLabelText('Status'), 'pending_review');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(screen.getByLabelText('Status')).toHaveAccessibleDescription(/Not changed yet/);
+    expect(payload(onSave)).not.toHaveProperty('status');
+    expect(payload(onSave)).toMatchObject({ requirement_id: 'req-1' });
+  });
+
   it('leaves a record alone whose requirement was deleted', async () => {
     const user = userEvent.setup();
     const onSave = open({ ...record, requirement_id: null });
