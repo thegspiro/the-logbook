@@ -52,10 +52,13 @@ remain the only open items, both owner-accepted (2026-10-05) and unchanged.
 Full write-up: [`MSUP-23-medical-supplies.md`](./MSUP-23-medical-supplies.md),
 Pass 27.
 
-**PR (this pass, pass 27):** opened as `claude/security-review-medical-
-supplies-p27` (`-p27` suffix per Pitfall #24 — `claude/security-review-
-medical-supplies` and every prior `-p2`–`-p26` suffix have each already been
-used and merged; checked `git branch -r` before naming this one).
+**PR (this pass, pass 27):**
+[#5947](https://github.com/thegspiro/the-logbook/pull/5947), branch
+`claude/security-review-medical-supplies-p27` (`-p27` suffix per Pitfall
+#24 — `claude/security-review-medical-supplies` and every prior `-p2`–`-p26`
+suffix have each already been merged and their refs deleted; checked `git
+branch -r`/`git fetch --prune` before naming this one, which found no
+matching remote branch at all).
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 21, Admin hours, pass 21,
