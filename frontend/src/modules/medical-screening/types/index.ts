@@ -227,7 +227,7 @@ export interface ScreeningChargeUpdate {
 export interface ScreeningRecord {
   id: string;
   organization_id: string;
-  requirement_id?: string | undefined;
+  requirement_id?: string | null | undefined;
   user_id?: string | undefined;
   prospect_id?: string | undefined;
   screening_type: ScreeningType;
@@ -235,7 +235,7 @@ export interface ScreeningRecord {
   scheduled_date?: string | undefined;
   /** Wall-clock "HH:MM" (or "HH:MM:SS") in the department's timezone. */
   scheduled_time?: string | undefined;
-  completed_date?: string | undefined;
+  completed_date?: string | null | undefined;
   expiration_date?: string | undefined;
   provider_name?: string | undefined;
   result_summary?: string | undefined;
