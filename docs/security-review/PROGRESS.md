@@ -16,6 +16,22 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**[PR #5930](https://github.com/thegspiro/the-logbook/pull/5930)** —
+`claude/security-review-admin-hours-p21`, open, not a draft,
+findings-only (`docs/security-review/AH-21-admin-hours.md` and
+`docs/security-review/PROGRESS.md` only). Feature 21 (Admin hours, pass
+21): 0 fixed by this rotation's own scope (the real delta arrived
+already-merged via PR #5855, traced directly against all seven
+`CHECKLIST.md` dimensions), 0 new findings; AH2-4 (UI half), AH2-28 and
+AH2-29 closed, AH2-3 narrowed but left open, AH2-2 and AH2-27 re-verified
+still open. Row 21 is already ✅ in the table below (set by this PR's own
+commit). Subscribed to PR activity.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 20, Compliance, pass
+21, PR #5837, merged after a GitHub Actions capacity backlog and a long
+wait for a maintainer's direct merge), preserved for history</summary>
+
 **None.** PR #5837 (Feature 20, Compliance, pass 21) merged into `main`
 at 2026-12-30T00:41:10Z (confirmed via `gh api
 repos/thegspiro/the-logbook/pulls/5837` showing `merged: true`), after
@@ -33,6 +49,8 @@ confirmed directly against the rotation table on a freshly-fetched
 `origin/main` (and via `gh api .../pulls?state=open&per_page=100`
 returning zero `claude/security-review-*` heads) before this pass
 started.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 20, Compliance, pass
