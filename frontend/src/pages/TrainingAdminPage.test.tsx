@@ -336,6 +336,21 @@ describe('TrainingAdminPage', () => {
     expect(mockListWaivers).toHaveBeenCalledWith({ status: 'pending', limit: 1 });
   });
 
+  it('asks for no waiver requests at a shared station, which is refused them', async () => {
+    useAuthStore.setState({
+      user: {
+        ...signedInWith(['training.manage']),
+        station: { id: 's1', name: 'Bay desk', areas: ['training'] },
+      },
+    });
+    window.history.replaceState({}, '', '/training/admin?page=records&tab=submissions');
+    renderWithRouter(<TrainingAdminPage />);
+
+    expect(await screen.findByTestId('lazy-component')).toHaveTextContent('Review');
+    expect(screen.queryByRole('tab', { name: 'Waiver Requests' })).not.toBeInTheDocument();
+    expect(mockListWaivers).not.toHaveBeenCalled();
+  });
+
   it('opens the waiver queue and the waiver settings as hub destinations', async () => {
     window.history.replaceState({}, '', '/training/admin?page=records&tab=waiver-requests');
     const { unmount } = renderWithRouter(<TrainingAdminPage />);

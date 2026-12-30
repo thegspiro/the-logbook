@@ -146,10 +146,43 @@ class TestAreas:
             "/scheduling/history-import/i-1",
             "/training/external/providers",
             "/training/external/providers/p-1/user-mappings",
+            # A reason that can name a diagnosis or treatment.
+            "/training/waivers",
+            "/training/waivers/w-1",
+            "/training/waivers/requests/r-1",
+            "/training/waivers/requests/r-1/attachments/a-1",
+            "/training/waivers/requests/r-1/approve",
+            "/training/waivers/requests/report",
+            "/training/waivers/requests/report/export",
+            "/training/requirements/r-1/overrides",
+            "/training/requirements/r-1/overrides/o-1/revoke",
+            "/users/leaves-of-absence",
         ],
     )
     def test_some_pages_of_an_area_stay_closed(self, method, path):
         assert not station_allows(list(STATION_AREAS), method, V1 + path)
+
+    def test_everybodys_waiver_requests_stay_closed(self):
+        assert not station_allows(
+            ["training"], "GET", f"{V1}/training/waivers/requests"
+        )
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("GET", "/training/waivers/requests/mine"),
+            ("GET", "/training/waivers/requests/eligibility"),
+            ("GET", "/training/waivers/requests/attention"),
+            ("POST", "/training/waivers/requests"),
+            ("POST", "/training/waivers/requests/r-1/respond"),
+            ("POST", "/training/waivers/requests/r-1/withdraw"),
+            ("POST", "/training/waivers/requests/r-1/confirm"),
+            ("POST", "/training/waivers/requests/series/b-1/withdraw"),
+        ],
+    )
+    def test_a_members_own_waiver_requests_stay_open(self, method, path):
+        """My Training lists them, and answers the officer's question there."""
+        assert station_allows(["training"], method, V1 + path)
 
     def test_what_an_area_prints_exists(self):
         from app.services.label_service import MODULE_LABELS
@@ -930,6 +963,48 @@ class TestAtTheStation:
 
         eligible = (await screen.get(reads[0][1])).json()
         assert {m["id"]: m for m in eligible}[member.id]["membership_number"] == "42"
+
+    async def test_attendees_medical_answers_stay_off_the_roster(
+        self, client, db_session, department, manager, member
+    ):
+        now = datetime.now(timezone.utc)
+        event = Event(
+            id=str(uuid.uuid4()),
+            organization_id=department.id,
+            title="Pancake breakfast",
+            event_type=EventType.PUBLIC_EDUCATION,
+            start_datetime=now - timedelta(hours=1),
+            end_datetime=now + timedelta(hours=1),
+            created_by=manager.id,
+        )
+        db_session.add(event)
+        await db_session.flush()
+        db_session.add(
+            EventRSVP(
+                organization_id=department.id,
+                event_id=event.id,
+                user_id=member.id,
+                status=RSVPStatus.GOING,
+                dietary_restrictions="Celiac disease",
+                accessibility_needs="Recovering from knee surgery",
+            )
+        )
+        await db_session.flush()
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["events"]
+        )
+        await _opened(client, db_session, screen, manager)
+        roster = ("GET", f"/events/{event.id}/rsvps", None)
+        check_in = ("POST", f"/events/{event.id}/check-in", {"user_id": member.id})
+        for method, path, body in (roster, check_in):
+            here = await screen.request(method, path, json=body)
+            assert here.status_code == 200, here.text
+            assert member.id in here.text
+            assert "Celiac" not in here.text, path
+            assert "surgery" not in here.text, path
+        away = await office.get(roster[1])
+        assert "Celiac" in away.text
+        assert "surgery" in away.text
 
     async def test_a_training_approval_names_attendees_without_their_email(
         self, client, db_session, manager, member, monkeypatch

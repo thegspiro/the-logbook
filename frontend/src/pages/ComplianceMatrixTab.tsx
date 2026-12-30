@@ -59,6 +59,7 @@ import {
 } from './training/complianceMatrixModel';
 import type { ClassFilter, EvaluatedCell, EvaluatedMember, RequirementRollup } from './training/complianceMatrixModel';
 import { useTablist } from '../hooks/useTablist';
+import { useAuthStore } from '../stores/authStore';
 
 type Axis = 'members' | 'requirements';
 type Sort = 'worst' | 'az';
@@ -200,6 +201,8 @@ const StatTile: React.FC<{ label: string; value: string; note: string }> = ({ la
 const ComplianceMatrixTab: React.FC = () => {
   const tablist = useTablist();
   const tz = useTimezone();
+  // An override's reason may be medical, so a shared station is refused it.
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
   const [searchParams, setSearchParams] = useSearchParams();
   const [matrix, setMatrix] = useState<ComplianceMatrix | null>(null);
   const [loading, setLoading] = useState(true);
@@ -942,7 +945,7 @@ const ComplianceMatrixTab: React.FC = () => {
                             {row.cell.overrideNote}
                           </p>
                         )}
-                        {row.cell.requirement?.can_override && (
+                        {row.cell.requirement?.can_override && !atStation && (
                           <ChiefOverrideControl
                             requirementId={row.cell.cell.requirement_id}
                             memberId={row.memberId}

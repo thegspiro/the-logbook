@@ -102,6 +102,12 @@ training providers and the shift history import stay off it too. So do links and
 tags that keep working after you leave: an outside preceptor's evaluation link, a
 requester's status link (you can still email it) and writing an event's NFC tag.
 
+Reasons that may be medical stay off a shared screen as well. Training waivers,
+other members' requests to be excused, Chief overrides and leaves of absence do
+not open there, and an event's roster leaves out dietary and accessibility
+answers and says so. A member can still ask to be excused and follow their own
+requests.
+
 ## Wi-Fi with a sign-in page
 
 Some guest networks make every device accept terms on a web page first. A station

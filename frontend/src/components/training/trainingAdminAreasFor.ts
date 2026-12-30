@@ -19,8 +19,9 @@ const EVALUATIONS_DESCRIPTION: Record<PracticalSkillsMethod, string> = {
 };
 
 /**
- * Destinations that only change department settings, which the server refuses
- * from a shared station (backend/app/core/station_areas.py).
+ * What the server refuses from a shared station
+ * (backend/app/core/station_areas.py): department settings, and the reasons
+ * members gave for being excused, which can be medical.
  */
 const CLOSED_AT_STATION: readonly string[] = [
   'manual-entry',
@@ -29,6 +30,9 @@ const CLOSED_AT_STATION: readonly string[] = [
   'compliance-settings',
   'integrations',
   'metrics',
+  'waivers',
+  'waiver-requests',
+  'waiver-report',
 ];
 
 /** The hub as this department and this viewer see it, at a shared station or not. */

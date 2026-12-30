@@ -225,8 +225,11 @@ export const TrainingAdminPage: React.FC = () => {
   // The badge is the caller's own pending queue, as the list endpoint scopes
   // it; it is re-read on each move between destinations so a decision made
   // in the queue clears it.
+  const atStation = Boolean(user?.station);
   const [pendingWaivers, setPendingWaivers] = useState(0);
   useEffect(() => {
+    // A shared station leaves the queue out, and is refused it.
+    if (atStation) return undefined;
     let cancelled = false;
     attendanceWaiverService
       .list({ status: AttendanceWaiverStatus.PENDING, limit: 1 })
@@ -240,7 +243,7 @@ export const TrainingAdminPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [activeTab]);
+  }, [activeTab, atStation]);
   const navCounts = useMemo(
     () => (pendingWaivers > 0 ? { ...attentionCounts, 'waiver-requests': pendingWaivers } : attentionCounts),
     [attentionCounts, pendingWaivers]

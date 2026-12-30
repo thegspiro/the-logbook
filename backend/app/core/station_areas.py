@@ -93,6 +93,18 @@ _ASK_TO_BE_EXCUSED = tuple(
     )
 )
 
+# What My Training offers on a member's own request once it is sent.
+_OWN_WAIVER_REQUESTS = (
+    *_ASK_TO_BE_EXCUSED,
+    # Whether the member decides any requests, and how many wait. Counts only.
+    *_read(r"/training/waivers/requests/attention"),
+    _call(
+        "POST",
+        rf"/training/waivers/requests/({_ID}/(withdraw|confirm|respond)"
+        rf"|series/{_ID}/withdraw)",
+    ),
+)
+
 # How the department is set up. Pages read some of it, but nobody changes it
 # from a screen in a shared room, whichever area it falls under.
 _DEPARTMENT_SETTINGS = re.compile(
@@ -116,6 +128,11 @@ _NEVER = re.compile(
     r"/(scheduling/(calendar-feed|history-import)"
     r"|training/(external|shift-evaluations/preceptor-links))(/.*)?"
 )
+
+# Why a member was excused can be a diagnosis or a treatment, so nobody reads or
+# decides it from a screen in a shared room. A member's own requests
+# (``_OWN_WAIVER_REQUESTS``) are the exception.
+_MAY_BE_MEDICAL = re.compile(r"/training/(waivers|requirements/[^/]+/overrides)(/.*)?")
 
 STATION_AREAS: dict[str, StationArea] = {
     area.key: area
@@ -258,7 +275,6 @@ STATION_AREAS: dict[str, StationArea] = {
                     r"/inventory/members-summary",
                     r"/roles/?",
                     r"/scheduling/(apparatus-options|settings|shift-settings)",
-                    r"/users/leaves-of-absence",
                     r"/users/membership-tiers/names",
                 ),
                 _call("POST", r"/events/?"),
@@ -279,6 +295,10 @@ def normalize_areas(areas: Iterable[str]) -> list[str]:
     return [key for key in STATION_AREAS if key in wanted]
 
 
+def _matches(rules: Iterable[Rule], method: str, rest: str) -> bool:
+    return any(method in rule.methods and rule.path.fullmatch(rest) for rule in rules)
+
+
 def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
     """Whether a station with ``areas`` may make this request.
 
@@ -289,6 +309,10 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
     rest = path[len(_API) :]
     if _NEVER.fullmatch(rest):
         return False
+    if _MAY_BE_MEDICAL.fullmatch(rest) and not _matches(
+        _OWN_WAIVER_REQUESTS, method, rest
+    ):
+        return False
     if method not in _READ and _DEPARTMENT_SETTINGS.fullmatch(rest):
         return False
     rules = [*ALWAYS]
@@ -296,7 +320,7 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
         area = STATION_AREAS.get(key)
         if area is not None:
             rules.extend(area.rules)
-    return any(method in rule.methods and rule.path.fullmatch(rest) for rule in rules)
+    return _matches(rules, method, rest)
 
 
 def station_prints(areas: Iterable[str], name: str) -> bool:

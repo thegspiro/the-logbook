@@ -781,12 +781,15 @@ def _names_to_resolve(event, current_user) -> Dict[str, str]:
     return wanted
 
 
-def _build_rsvp_response(rsvp, user=None, event=None) -> RSVPResponse:
+def _build_rsvp_response(
+    rsvp, user=None, event=None, *, at_station: bool = False
+) -> RSVPResponse:
     """Build an RSVPResponse from an EventRSVP model and optional User.
 
     ``credited_check_in_at``, ``credited_check_out_at`` and
     ``credited_duration_minutes`` need the event's schedule, so they are
-    reported only when the caller passes the event.
+    reported only when the caller passes the event. A shared station's screen
+    gets neither the email nor the two answers that can be medical.
     """
     status_val = rsvp.status.value if hasattr(rsvp.status, "value") else rsvp.status
     return RSVPResponse(
@@ -796,8 +799,8 @@ def _build_rsvp_response(rsvp, user=None, event=None) -> RSVPResponse:
         status=status_val,
         guest_count=rsvp.guest_count,
         notes=rsvp.notes,
-        dietary_restrictions=rsvp.dietary_restrictions,
-        accessibility_needs=rsvp.accessibility_needs,
+        dietary_restrictions=None if at_station else rsvp.dietary_restrictions,
+        accessibility_needs=None if at_station else rsvp.accessibility_needs,
         responded_at=rsvp.responded_at,
         updated_at=rsvp.updated_at,
         checked_in=rsvp.checked_in,
@@ -3021,7 +3024,10 @@ async def list_event_rsvps(
     )
 
     responses = [
-        _build_rsvp_response(rsvp, user=rsvp.user, event=rsvp.event) for rsvp in rsvps
+        _build_rsvp_response(
+            rsvp, user=rsvp.user, event=rsvp.event, at_station=at_station
+        )
+        for rsvp in rsvps
     ]
     imported = await imported_record_ids(
         db,
@@ -3309,6 +3315,7 @@ async def check_in_attendee(
     check_in_data: CheckInRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Check in an attendee at the event
@@ -3348,7 +3355,7 @@ async def check_in_attendee(
         username=current_user.username,
     )
 
-    return _build_rsvp_response(rsvp, user=user)
+    return _build_rsvp_response(rsvp, user=user, at_station=at_station)
 
 
 @router.post("/{event_id}/add-attendee", response_model=RSVPResponse)
@@ -3357,6 +3364,7 @@ async def manager_add_attendee(
     attendee_data: ManagerAddAttendee,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Add an attendee to an event (manager action)
@@ -3407,7 +3415,7 @@ async def manager_add_attendee(
         username=current_user.username,
     )
 
-    return _build_rsvp_response(rsvp, user=user)
+    return _build_rsvp_response(rsvp, user=user, at_station=at_station)
 
 
 @router.post("/{event_id}/bulk-add-attendees", response_model=BulkAddAttendeesResponse)
@@ -3524,6 +3532,7 @@ async def override_rsvp_attendance(
     override_data: RSVPOverride,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Override attendance details for an RSVP (manager action)
@@ -3574,7 +3583,7 @@ async def override_rsvp_attendance(
         username=current_user.username,
     )
 
-    return _build_rsvp_response(rsvp, user=user)
+    return _build_rsvp_response(rsvp, user=user, at_station=at_station)
 
 
 @router.delete("/{event_id}/rsvps/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -3625,6 +3634,7 @@ async def promote_from_waitlist(
     event_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
+    at_station: AtStation = False,
 ):
     """
     Promote the next waitlisted user to 'going' status (manager action)
@@ -3677,7 +3687,7 @@ async def promote_from_waitlist(
         username=current_user.username,
     )
 
-    return _build_rsvp_response(rsvp, user=user)
+    return _build_rsvp_response(rsvp, user=user, at_station=at_station)
 
 
 @router.get("/{event_id}/stats", response_model=EventStats)
