@@ -317,6 +317,7 @@ NFC tags, email templates) are not gated this way.
 | `/api/v1/public-site`                                                   | Public Website settings (`GET`/`PUT /settings`) and news posts (`GET`/`POST /posts`, `GET`/`PATCH`/`DELETE /posts/{id}`); Public Information module | `settings.manage`                                                                                                                         |
 | `/api/v1/public-site/preview/…`, `…/post-preview/{id}`                  | The Public Website as a visitor would see it, published or not, and one draft or scheduled news post; HTML for a browser tab                        | `settings.manage`                                                                                                                         |
 | `POST /api/v1/public-site/draft-page`, `GET …/draft-look`               | One website page, or the Fire station stylesheet, drawn from settings that are not saved; the editor's live preview                                 | `settings.manage`                                                                                                                         |
+| `POST /api/v1/public-site/text-photos` _(2026-12-29)_                   | Upload a photo for a page's text or a news post                                                                                                     | `settings.manage`                                                                                                                         |
 | `/api/v1/email-templates`                                               | Email templates                                                                                                                                     | `settings.manage` or `organization.update_settings`                                                                                       |
 | `/api/v1/member-badges`                                                 | Member badge codes                                                                                                                                  | `members.manage` or `members.manage_id_cards`                                                                                             |
 | `/api/v1/member-id-cards`                                               | ID card printing                                                                                                                                    | `members.manage` or `members.manage_id_cards`                                                                                             |
@@ -608,6 +609,22 @@ PUT    /api/v1/users/me/consents/{consent_type}?granted= # Record a consent choi
 
 # Administrative (members.manage)
 POST   /api/v1/users/{user_id}/anonymize                 # Irreversibly scrub a DEPARTED member's PII
+GET    /api/v1/users/membership-tiers/advancements       # Members waiting for an officer to confirm a tier, or set aside
+POST   /api/v1/users/{user_id}/tier-advancement          # Confirm, with granted_on and an optional note
+POST   /api/v1/users/{user_id}/tier-advancement/deferral # "Not now"; DELETE .../deferral/{tier_id} puts them back
+
+# Earlier positions (members.manage, or history.manage while History is on)
+GET    /api/v1/users/{user_id}/past-positions/options    # Positions to choose from
+POST   /api/v1/users/{user_id}/past-positions            # Add; PUT and DELETE .../{term_id} correct and remove
+
+# Clearance to staff (the reason goes to the member, clearance confirmers and members.manage only)
+GET    /api/v1/users/{user_id}/clearance                 # Cleared or not
+POST   /api/v1/users/{user_id}/clearance/holds           # Mark not cleared (members.confirm_clearance; never oneself)
+POST   /api/v1/users/{user_id}/clearance/holds/{hold_id}/end  # Resolved (members.confirm_clearance)
+PATCH  /api/v1/organization/settings/clearance           # What each reason stops (members.manage, settings.manage or organization.update_settings)
+
+# Repair from a failed equipment check (apparatus.maintenance, .edit or .manage)
+POST   /api/v1/equipment-checks/checks/{check_id}/repair # 201 new, 200 when one is already open
 
 # Records retention (settings.manage OR organization.update_settings)
 GET    /api/v1/organization/settings/auth/server-status  # Which SSO providers the server is set up for (settings.manage)

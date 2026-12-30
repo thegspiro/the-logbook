@@ -686,6 +686,17 @@ your schedule."_
 2. Select **Sign Up** on a shift.
 3. Choose the **Position**, then select **Confirm Sign Up**.
 
+**When the rig is out of service** _(2026-12-30)_. A shift on a vehicle that
+cannot respond to calls carries a yellow warning, for example _"Engine 1 is Out
+of Service since Dec 28: pump leak"_. You see it on Shift Details, on the day's
+list, here on **Open Shifts** and in the sign-up window. The month and your
+next-shift card show a small warning icon instead. The reason after the colon
+shows only to members who can view the Apparatus module.
+
+It is a warning only. You can still sign up, and officers can still assign,
+because the shift may run on another rig. Vehicles on the simpler **Apparatus &
+Vehicles** list have no status, so they never show it.
+
 **An outreach sheet asks for a role, not a seat** _(2026-11-22)_. Opening an
 outreach sheet from the calendar shows "Sign yourself up for this event"
 (worded "this outreach event" before 2026-12-12): pick the role you will do (tour guide, educator) and sign up. It
@@ -1278,6 +1289,22 @@ but only assigned or confirmed members can submit the shift's checks.
 > **What if a shift link doesn't open the shift?** The schedule says _"That
 > shift could not be opened. The full schedule is shown below instead."_
 > Select **Retry** to try again, or **Dismiss** to close the notice.
+
+### When a rig goes out of service _(2026-12-30)_
+
+**Who gets this:** everyone who can manage schedules.
+
+When a rig's status changes to one that cannot respond to calls, The Logbook
+looks for shifts on it that start in the next 14 days. If there are any, you get
+one email and one notice in the app, listing up to 20 of them. Decide whether to
+move those shifts to another rig or cancel them. Nothing is changed for you.
+
+- A shift put on the rig **later** shows the on-screen warning but sends no
+  email.
+- One rig sends at most one of these in 30 minutes. If it goes back in service
+  and out again inside that time, no second notice is sent.
+- No text message is sent. The email follows your scheduling email preference,
+  unless your department requires it.
 
 ## Attendance Tracking
 
@@ -3760,6 +3787,11 @@ Logging a repair does not clear it.
 
 
 
+**After a failed check** _(2026-12-30)_. The alert links to the rig's
+**Findings** tab, where an officer can open a repair or take the rig out of
+service. See
+[After a Failed Check](./06-apparatus-facilities.md#after-a-failed-check-repair-or-out-of-service-2026-12-30).
+
 #### Equipment Check Edge Cases
 
 | What happened                                  | What it means / what to do                                                                                       |
@@ -4814,6 +4846,12 @@ Chief**; former members are never told. A department that has never saved this
 group gets the boxes the screen already shows ticked (**Chief**, **Deputy
 Chief** and **Captain**). Before, those departments told nobody. Equipment
 Check Alerts match ranks the same way.
+
+**Repair type** _(2026-12-30)_, under Equipment Check Alerts, is what a repair
+opened from a failed check is filed under. Leave it at **Ask each time** and
+the officer picks a type for each repair. Saving anything in this section takes
+permission to change the department's settings; **Manage schedules** alone opens
+the section but cannot save it.
 
 **The section shows what is saved** _(2026-11-18)_. Before this date the
 Notifications section never received the department's saved choices: it

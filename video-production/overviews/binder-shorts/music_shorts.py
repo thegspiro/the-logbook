@@ -95,18 +95,25 @@ def driver(score: Score) -> None:
 def linda(score: Score) -> None:
     tiptoe(score, 0, 6, "Bm")
     joke(score, 0, (0.1, TRIANGLE, 100), (1.7, TRIANGLE, 70), (3.3, TRIANGLE, 48))
-    tiptoe(score, 6, 8, "A")
+    # The list comes out: a page, then one eye down the names, and the smudge.
+    joke(score, 6, (0, line.HAT, 110), (0.12, SHAKER, 118))
+    tiptoe(score, 6, 6, "G")
+    for n in range(4):
+        score.play("marimba", 0, 8 + n * 0.75, 0.2, SCALE[4 + n * 2], 104)
+    wah(score, 12)
+    tiptoe(score, 14, 4, "Bm")
+    joke(score, 14.5, (0, WOOD_HIGH, 116))
+    tiptoe(score, 18, 8, "A")
     for n, note in enumerate((57, 61, 64, 69)):
-        score.play("plucked", 0, 6.7 + n / 12, 0.3, note, 112)
-    joke(score, 8.6, (0, WOOD_HIGH, 116))
-    score.play("sea", 0, 14, 6, 60, 100)
-    for at in (14, 16, 18):
+        score.play("plucked", 0, 18.7 + n / 12, 0.3, note, 112)
+    score.play("sea", 0, 26, 6, 60, 100)
+    for at in (26, 28, 30):
         for n in range(9):
             score.play("telephone", 0, at + n / 8, 0.1, 88 if n % 2 else 91, 84)
-    for at in (14, 15.5, 16):
+    for at in (26, 27.5, 28):
         for string, note in enumerate(line.CHORDS["D"][1]):
             score.play("ukulele", 0, at + string * 0.03, 0.5, note, 104)
-    phrase(score, "steel drums", 14, ((0, 0.5, 74), (0.5, 0.5, 78), (1, 1, 81)), 108)
+    phrase(score, "steel drums", 26, ((0, 0.5, 74), (0.5, 0.5, 78), (1, 1, 81)), 108)
 
 
 def sheet(score: Score) -> None:

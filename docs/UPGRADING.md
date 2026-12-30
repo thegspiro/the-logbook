@@ -161,6 +161,35 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Physicals can carry a hard limit and a follow-up (2026-12-30)
+
+Nothing blocks a restart and nobody's clearance changes. Migration
+`b7d2c49e61a8` adds an optional hard limit to each screening requirement, blank
+until you set it, and a follow-up note to each record. If your jurisdiction
+voids a physical after a fixed time, set **Hard limit** on that requirement. The
+downgrade drops every limit and follow-up note.
+
+### Schedulers are emailed when a rig goes out of service (2026-12-30)
+
+Nothing blocks a restart. Migrations `5449776f37e4` and `e512cc4b37ce` add one
+nullable column each. From now on, taking a rig with shifts in the next 14 days
+out of service emails everyone who holds `scheduling.manage`. Choose a **Repair
+type** under **Scheduling → Settings → Notifications**, or officers are asked
+for one each time they open a repair from a failed check.
+
+### An officer confirms each new life member (2026-12-29)
+
+Nothing blocks a restart, but **members stop reaching Life by themselves**.
+Migration `b6e1a94d7c30` turns on **An officer confirms each member** for a saved
+Life tier. Members who already hold Life keep it.
+
+- **Check Members → Tier Confirmations each month,** and confirm those your
+  department has granted Life.
+- **To advance them automatically as before,** untick the box on the Life tier
+  under **Members Admin → Settings → Membership Tiers**.
+
+The downgrade removes the setting and the list of members set aside.
+
 ### Life members who still ride are graded on training (2026-12-29)
 
 Nothing blocks a restart, but **compliance figures can drop**. Migration
