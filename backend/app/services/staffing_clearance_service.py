@@ -99,6 +99,10 @@ class Clearance:
 
 #: Says nothing about why: whoever is seating the member may not be someone who
 #: may see the reason, which can be medical.
+NOT_OPERATIONAL = (
+    "Only operational members staff apparatus, so this member has "
+    "no clearance to change."
+)
 STILL_IN_GRACE = "This member is still inside the time they were given to fix it."
 NOT_CLEARED = "Member is not cleared to staff on this date"
 NOT_CLEARED_SELF = (
@@ -446,10 +450,7 @@ class StaffingClearanceService:
             raise ValueError("Say why, so the member can be told.")
         member = await self._member_to_change(organization_id, user_id, may_manage)
         if not self._applies(member):
-            raise ValueError(
-                "Only operational members staff apparatus, so this member has "
-                "no clearance to change."
-            )
+            raise ValueError(NOT_OPERATIONAL)
         key = StaffingHold.open_key_for(str(member.id), reason, cause)
         # A locking read: the member's lock was waited for, and a plain read
         # would not show the hold another officer placed meanwhile.
@@ -489,6 +490,11 @@ class StaffingClearanceService:
         hold = await self.undecided(organization_id, user_id, hold_id, officer)
         if hold.state is not HoldState.PROPOSED:
             raise ValueError(STILL_IN_GRACE)
+        member = await self._member_to_change(organization_id, user_id, False)
+        if not self._applies(member):
+            # Moved to another class since it was proposed. The next daily run
+            # takes it off the list.
+            raise ValueError(NOT_OPERATIONAL)
         hold.state = HoldState.IN_EFFECT
         hold.note = (note or "").strip() or None
         hold.effective_at = datetime.now(timezone.utc)

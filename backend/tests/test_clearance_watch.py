@@ -466,6 +466,40 @@ class TestWhatEndsIt:
         [row] = await dept.rows()
         assert row.state is HoldState.DISMISSED
 
+    async def test_a_later_card_entered_already_expired_is_not_dismissed_too(
+        self, dept
+    ):
+        await dept.configure(**_cert(await dept.cpr()))
+        await dept.run(EXPIRES - timedelta(days=30))
+        await dept.run(EXPIRES + timedelta(days=1))
+        [row] = await dept.rows()
+        chief = await dept.db.get(User, dept.ids["chief"])
+        await StaffingClearanceService(dept.db).dismiss_proposal(
+            dept.org_id, dept.ids["alice"], row.id, "Let this one go", chief
+        )
+        await dept.db.commit()
+        dept.sent.clear()
+        later = EXPIRES + timedelta(days=60)
+        await dept.renew(later)
+        await dept.run(later + timedelta(days=1))
+        states = {r.state: r for r in await dept.rows()}
+        assert set(states) == {HoldState.ENDED, HoldState.WARNED}
+        # Told only now, so they get the shortest notice anyone gets.
+        assert states[HoldState.WARNED].grace_ends_on == later + timedelta(days=15)
+        assert len(dept.mail("alice")) == 1
+
+    async def test_a_member_who_stopped_staffing_is_not_confirmed(self, dept):
+        await dept.configure(**_cert(await dept.cpr()))
+        await dept.run(EXPIRES - timedelta(days=30))
+        await dept.run(EXPIRES + timedelta(days=1))
+        alice = await dept.db.get(User, dept.ids["alice"])
+        alice.member_class = "administrative"
+        await dept.db.commit()
+        with pytest.raises(ValueError, match="Only operational members"):
+            await dept.confirm()
+        await dept.db.rollback()
+        assert (await dept.rows())[0].state is HoldState.PROPOSED
+
 
 @pytest.mark.integration
 class TestOnceItIsFixed:

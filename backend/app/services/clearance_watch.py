@@ -423,9 +423,11 @@ def _new_period(row: StaffingHold, lapse: Lapse) -> bool:
     if lapse.period_end is None:
         return False
     if row.state is HoldState.DISMISSED:
-        return not lapse.lapsed and (
-            row.lapses_on is None or lapse.period_end > row.lapses_on
-        )
+        if row.lapses_on is None:
+            return not lapse.lapsed
+        # Even one already lapsed when it was first seen, as a card entered
+        # late can be: the officer let the earlier one go, not this.
+        return lapse.period_end > row.lapses_on
     return (
         row.warned_at is not None
         and row.lapses_on is not None
