@@ -1199,6 +1199,10 @@ export const ActiveSkillTestPage: React.FC = () => {
   const online = useOnlineStatus();
 
   const isOfficer = useAuthStore((state) => state.checkPermission('training.manage'));
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
+  // A test is scored at a shared station; what the department does with the
+  // result is decided on the officer's own device (station_areas.py).
+  const canDecide = isOfficer && !atStation;
   const viewerId = useAuthStore((state) => state.user?.id);
 
   const tz = useTimezone();
@@ -2438,7 +2442,7 @@ export const ActiveSkillTestPage: React.FC = () => {
               training.manage, so a member examiner would see a panel whose every
               call 403s. Not on a cancelled test either: it never produced a
               result, so there is nothing for a named viewer to be shown. */}
-          {!currentTest.is_practice && isOfficer && currentTest.status !== 'cancelled' && (
+          {!currentTest.is_practice && canDecide && currentTest.status !== 'cancelled' && (
             <div className="mt-4">
               <TestViewersPanel
                 testId={currentTest.id}
@@ -2453,7 +2457,7 @@ export const ActiveSkillTestPage: React.FC = () => {
               having read it. Officers only — accept, release and void all
               require training.manage, so a member examiner would be shown
               buttons that 403. */}
-          {!currentTest.is_practice && isOfficer && (
+          {!currentTest.is_practice && canDecide && (
             <div className="mt-4">
               <SkillTestOfficerActions test={currentTest} />
             </div>
@@ -2466,7 +2470,7 @@ export const ActiveSkillTestPage: React.FC = () => {
             <div className="space-y-2">
               {/* Officers only — the email endpoint requires training.manage,
                   so for a member examiner this button could only ever 403. */}
-              {isOfficer && (
+              {canDecide && (
                 <button
                   onClick={() => void handleEmailResults()}
                   disabled={emailing}

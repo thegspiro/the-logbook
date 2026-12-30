@@ -90,6 +90,8 @@ const TestCard: React.FC<{
    *  validating, returning or voiding it (separation of duties, CS-8), so the
    *  row offers none of those. */
   ownResult?: boolean;
+  /** Cancelling an unfinished test is the only action offered. */
+  atStation: boolean;
 }> = ({
   test,
   onClick,
@@ -103,6 +105,7 @@ const TestCard: React.FC<{
   selected,
   onToggleSelected,
   ownResult,
+  atStation,
 }) => {
   const tz = useTimezone();
   return (
@@ -193,7 +196,7 @@ const TestCard: React.FC<{
               unscored  → cancel. Abandoned mid-session, so there is no result
                           to withdraw and nothing to release from the pipeline.
             Already-closed rows (voided/cancelled) offer no action. */}
-          {test.is_practice ? (
+          {atStation && (test.is_practice || test.status === 'completed') ? null : test.is_practice ? (
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -280,6 +283,9 @@ const TestCard: React.FC<{
 const SkillsTestingTestRecordsTab: React.FC = () => {
   const navigate = useNavigate();
   const tz = useTimezone();
+  // The server refuses accepting, releasing, voiding and deleting a test at a
+  // shared station (station_areas.py).
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const {
     tests,
     testsTotal,
@@ -619,7 +625,7 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
       {/* Review-queue controls. Only in the pending view: elsewhere the list
           mixes drafts, practice runs and closed records, and there is no single
           action a selection across those could mean. */}
-      {pendingOnly && selectableTests.length > 0 && (
+      {pendingOnly && !atStation && selectableTests.length > 0 && (
         <div className="card mb-3 flex flex-wrap items-center justify-between gap-3 p-3">
           <label className="mobile-touch-target flex cursor-pointer items-center justify-start gap-2 text-sm">
             <input
@@ -699,8 +705,9 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
               onRelease={() => void handleRelease(test)}
               releasing={releasingIds.has(test.id)}
               onValidate={() => setValidateTarget(test)}
-              selectable={!!(pendingOnly && test.pending_validation) && !isOwn(test)}
+              selectable={!!(pendingOnly && test.pending_validation) && !isOwn(test) && !atStation}
               ownResult={isOwn(test)}
+              atStation={atStation}
               selected={selectedIds.has(test.id)}
               onToggleSelected={() => toggleSelected(test.id)}
             />

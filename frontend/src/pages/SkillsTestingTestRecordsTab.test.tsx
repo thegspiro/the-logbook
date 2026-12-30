@@ -316,6 +316,36 @@ describe('SkillsTestingTestRecordsTab', () => {
     });
   });
 
+  describe('At a shared station', () => {
+    beforeEach(() => {
+      useAuthStore.setState({
+        user: {
+          id: 'officer-9',
+          permissions: ['training.manage'],
+          station: { id: 's1', name: 'Hall', areas: ['training'] },
+        } as never,
+      });
+    });
+    afterEach(() => {
+      useAuthStore.setState({ user: null });
+    });
+
+    it('offers no decision on a result, and still cancels an unfinished test', async () => {
+      mockTests = [pendingTest, completedTest, { ...practiceTest, id: 'test-9' }, unfinishedTest];
+      const user = userEvent.setup();
+      renderWithRouter(<SkillsTestingTestRecordsTab />);
+
+      expect(
+        screen.queryByRole('button', { name: /^(Validate result|Release results|Void test|Delete practice)/ })
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Cancel unfinished test/ })).toBeInTheDocument();
+
+      await user.selectOptions(screen.getByLabelText(/filter by status/i), 'pending_validation');
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Accept/ })).not.toBeInTheDocument();
+    });
+  });
+
   describe('Releasing a result', () => {
     beforeEach(() => {
       mockReleaseTest.mockReset();

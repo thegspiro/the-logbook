@@ -450,14 +450,85 @@ class TestAreas:
             ("GET", "/training/course-links"),
             ("POST", "/training/records/r-1/attachments"),
             ("POST", "/training/submissions"),
-            (
-                "POST",
-                "/training/cohorts/c-1/members/m-1/missed-classes/k-1/makeup",
-            ),
+            ("POST", "/training/submissions/crew"),
+            ("PATCH", "/training/submissions/s-1"),
+            ("POST", "/training/submissions/s-1/submit"),
+            ("DELETE", "/training/submissions/s-1/attachments/a-1"),
+            ("GET", "/training/programs/enrollments/me"),
+            ("GET", "/training/cohorts/c-1"),
+            ("POST", "/training/sessions"),
+            ("POST", "/training/sessions/by-event/e-1"),
+            ("PATCH", "/training/sessions/t-1"),
+            ("POST", "/training/sessions/t-1/finalize"),
+            ("POST", "/training/skills-testing/tests"),
+            ("PUT", "/training/skills-testing/tests/t-1"),
+            ("POST", "/training/skills-testing/tests/t-1/complete"),
+            ("DELETE", "/training/skills-testing/tests/t-1/discard"),
+            ("POST", "/training/shift-reports"),
+            ("POST", "/training/skill-evaluations/pending-signoffs/k-1"),
         ],
     )
     def test_training_that_certifies_nobody_stays_open(self, method, path):
         assert station_allows(["training"], method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("POST", "/training/programs/enrollments"),
+            ("POST", "/training/programs/enrollments/e-1/complete"),
+            ("POST", "/training/programs/enrollments/e-1/advance-phase"),
+            ("POST", "/training/programs/enrollments/e-1/withdraw"),
+            ("PATCH", "/training/programs/progress/p-1"),
+            ("POST", "/training/programs/apply-training-record"),
+            ("POST", "/training/programs/programs/p-1/bulk-enroll"),
+            ("PATCH", "/training/programs/programs/p-1"),
+            ("POST", "/training/requirements"),
+            ("POST", "/training/categories"),
+            ("POST", "/training/cohorts/c-1/members"),
+            (
+                "POST",
+                "/training/cohorts/c-1/members/m-1/missed-classes/k-1/makeup",
+            ),
+            ("POST", "/training/recertification/generate-tasks"),
+            ("PATCH", "/training/competency/matrices/m-1"),
+            ("POST", "/training/skill-evaluations"),
+            ("PUT", "/training/skills-testing/templates/t-1"),
+            ("POST", "/training/skills-testing/tests/bulk-validate"),
+            ("POST", "/training/skills-testing/tests/t-1/validate"),
+            ("POST", "/training/skills-testing/tests/t-1/release"),
+            ("POST", "/training/skills-testing/tests/t-1/void"),
+            ("DELETE", "/training/skills-testing/tests/t-1"),
+            ("POST", "/training/something-added-later"),
+        ],
+    )
+    def test_officers_training_decisions_stay_off_stations(self, method, path):
+        """Completing a program can make a member an operator."""
+        assert not station_allows(list(STATION_AREAS), method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("GET", "/scheduling/pre-shift-work/pending"),
+            ("GET", "/scheduling/shifts/s-1/pre-shift-work"),
+            ("POST", "/scheduling/pre-shift-work/w-1/review"),
+            ("GET", "/scheduling/outreach-credit"),
+            ("POST", "/scheduling/outreach-credit"),
+        ],
+    )
+    def test_crediting_other_members_hours_stays_off_stations(self, method, path):
+        assert not station_allows(list(STATION_AREAS), method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("GET", "/scheduling/pre-shift-work/eligible-shifts"),
+            ("GET", "/scheduling/pre-shift-work/active"),
+            ("POST", "/scheduling/pre-shift-work"),
+            ("POST", "/scheduling/pre-shift-work/w-1/end"),
+        ],
+    )
+    def test_timing_ones_own_pre_shift_work_stays_open(self, method, path):
+        assert station_allows(["scheduling"], method, V1 + path)
 
     @pytest.mark.parametrize(
         ("method", "path"),

@@ -140,6 +140,13 @@ the screen could make them in your name:
   voiding a training record, approving a class's attendance and crediting a missed
   class. A course can certify a qualification, such as driver or EMT. Members can
   still send in training for review.
+- What members must complete and an officer's decisions about them: requirements,
+  categories, course cohorts and training programs, including enrolling a member,
+  marking a step done, finishing a program and leaving one. Progress still shows. A
+  skills test can be run and scored at a station, but accepting, releasing or voiding
+  the result waits.
+- Approving time a member logged before a shift, and crediting past outreach
+  sheets. Members can still start and end their own time.
 - Item allowances, the inventory setup and importing past training.
 
 Reasons that may be medical stay off a shared screen as well. Training waivers,

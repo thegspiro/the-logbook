@@ -22,6 +22,7 @@ import {
   Circle,
   Lock,
 } from 'lucide-react';
+import { useAuthStore } from '../stores/authStore';
 import { trainingProgramService } from '../services/api';
 import { ConfirmDialog } from '../components/ux/ConfirmDialog';
 import { Breadcrumbs } from '../components/ux/Breadcrumbs';
@@ -60,7 +61,9 @@ const RequirementRow: React.FC<{
   lockedBy?: string[] | undefined;
   saving: boolean;
   onClaim: (record: RequirementProgressRecord, itemId: string) => Promise<void>;
-}> = ({ record, lockedBy, saving, onClaim }) => {
+  /** False at a shared station, where the server refuses every change to a program. */
+  canReport: boolean;
+}> = ({ record, lockedBy, saving, onClaim, canReport }) => {
   const meta = STATUS_META[record.status];
   const done = record.status === 'completed' || record.status === 'verified' || record.status === 'waived';
   const score = record.progress_notes?.latest_score;
@@ -130,7 +133,7 @@ const RequirementRow: React.FC<{
                 const stepDone = doneIds.includes(item.id);
                 return (
                   <li key={item.id} className="flex items-start gap-1.5 text-xs">
-                    {item.member_can_complete && !stepDone && !record.reads_compliance ? (
+                    {canReport && item.member_can_complete && !stepDone && !record.reads_compliance ? (
                       <input
                         type="checkbox"
                         checked={claimedIds.includes(item.id)}
@@ -187,6 +190,7 @@ const RequirementRow: React.FC<{
 const MyProgramProgressPage: React.FC = () => {
   const { enrollmentId } = useParams<{ enrollmentId: string }>();
   const navigate = useNavigate();
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const tz = useTimezone();
 
   const [data, setData] = useState<MemberProgramProgress | null>(null);
@@ -337,7 +341,7 @@ const MyProgramProgressPage: React.FC = () => {
             ) : undefined
           }
           actions={
-            data.enrollment.status === 'active' || data.enrollment.status === 'on_hold' ? (
+            !atStation && (data.enrollment.status === 'active' || data.enrollment.status === 'on_hold') ? (
               <button
                 onClick={() => setShowLeave(true)}
                 className="btn-secondary inline-flex items-center gap-1.5 text-sm"
@@ -487,6 +491,7 @@ const MyProgramProgressPage: React.FC = () => {
                           lockedBy={data.locked_requirements?.[record.requirement_id]}
                           saving={savingProgressId === record.id}
                           onClaim={handleClaim}
+                          canReport={!atStation}
                         />
                       ))}
                     </div>

@@ -143,7 +143,6 @@ _QUALIFYING = re.compile(
     # member sending in their own training, which waits for a review.
     r"|/training/records(/[^/]+)?/?"
     r"|/training/(courses|course-links|double-credit|sessions/approve)(/.*)?"
-    r"|/training/cohorts/[^/]+/members/[^/]+/missed-classes/[^/]+/credit"
 )
 
 # Never opened at a station, though an area covers the address. A member's
@@ -220,7 +219,11 @@ _OFFICE_WORK = re.compile(
     r"|/training/submissions/(all|pending|crew/[^/]+/approve"
     r"|[^/]+/(review|reverse-approval))"
     r"|/scheduling/external-hours/[^/]+/(approve|reject|restore)"
-    r"|/scheduling/members/.+|/scheduling/pre-shift-work/pending"
+    r"|/scheduling/members/.+"
+    # Time members logged before a shift, which counts once an officer approves it.
+    # Starting and ending one's own stays. So is crediting past outreach sheets.
+    r"|/scheduling/pre-shift-work/(pending|[^/]+/review)"
+    r"|/scheduling/shifts/[^/]+/pre-shift-work|/scheduling/outreach-credit"
     r"|/compliance/(attestations|reports|monthly-emails)(/.*)?"
     # The register of every tag, where one can be pointed at another item, marked
     # lost or unlinked. Reading a tag and adding one to an item stay. So does the
@@ -235,6 +238,43 @@ _OFFICE_WORK = re.compile(
 )
 # Everybody's outside shifts share an address with logging one's own.
 _EVERYBODYS_OUTSIDE_SHIFTS = _read(r"/scheduling/external-hours/?")
+
+# SEC: Training is read widely but changed narrowly. Most of its changes are an
+# officer deciding about somebody else (enrolling them in a program, marking a
+# step or the whole of it done, accepting a test), and finishing a program can
+# make a member an operator. So each change a station may make is named here: a
+# member's own, the paperwork of a class, and scoring a test as it is run.
+# Accepting, releasing or voiding that test is not here.
+_TRAINING_SUBMISSION = rf"/training/submissions/{_ID}"
+_SKILL_TEST = r"/training/skills-testing/tests"
+_TRAINING_CHANGES = (
+    _call("POST", r"/training/submissions(/(crew|with-attachment))?"),
+    _call("PATCH", _TRAINING_SUBMISSION),
+    _call("DELETE", rf"{_TRAINING_SUBMISSION}(/attachments/{_ID})?"),
+    _call("POST", rf"{_TRAINING_SUBMISSION}/(attachments|submit)"),
+    # ``_MAY_BE_MEDICAL`` narrows this to the member's own.
+    _everything_under("/training/waivers/requests"),
+    *_SIT_A_KNOWLEDGE_TEST,
+    # A member's own view of a course they took.
+    _call("POST", r"/training/effectiveness/evaluations"),
+    # Attaching the paperwork to a record. The record itself is ``_QUALIFYING``.
+    _call("POST", rf"/training/records/{_ID}/attachments"),
+    _call("DELETE", rf"/training/records/{_ID}/attachments/{_ID}"),
+    _call("POST", r"/training/sessions(/(recurring|mandatory-tiers))?"),
+    _call("POST", rf"/training/sessions/(by-event/{_ID}|{_ID}/(finalize|reopen))"),
+    _call("PATCH", rf"/training/sessions/{_ID}"),
+    _call("PUT", rf"/training/sessions/{_ID}/attendance-requirements"),
+    _call("POST", rf"{_SKILL_TEST}(/{_ID}/(complete|cancel))?"),
+    _call("PUT", rf"{_SKILL_TEST}/{_ID}"),
+    _call("DELETE", rf"{_SKILL_TEST}/{_ID}/discard"),
+)
+# Writing up a shift and signing off what a trainee did on it, which Scheduling
+# opens too.
+_SHIFT_WRITE_UPS = (
+    _everything_under("/training/shift-reports"),
+    _everything_under("/training/shift-evaluations"),
+    _everything_under("/training/skill-evaluations/pending-signoffs"),
+)
 
 STATION_AREAS: dict[str, StationArea] = {
     area.key: area
@@ -325,9 +365,7 @@ STATION_AREAS: dict[str, StationArea] = {
             rules=(
                 _everything_under("/scheduling"),
                 _everything_under("/signup-reviews"),
-                _everything_under("/training/shift-reports"),
-                _everything_under("/training/shift-evaluations"),
-                _everything_under("/training/skill-evaluations/pending-signoffs"),
+                *_SHIFT_WRITE_UPS,
                 *_ASK_FOR_A_DRIVER_EXCEPTION,
                 *_MEMBERS,
                 *_PRINTING,
@@ -365,9 +403,9 @@ STATION_AREAS: dict[str, StationArea] = {
             description="Courses, records, programs, skills tests and submissions",
             module="training",
             rules=(
-                _everything_under("/training"),
-                _everything_under("/compliance"),
-                _everything_under("/qualifications"),
+                *_read(r"/(training|compliance|qualifications)(/.*)?"),
+                *_TRAINING_CHANGES,
+                *_SHIFT_WRITE_UPS,
                 *_MEMBERS,
                 *_ROOMS,
                 *_SCAN_A_MEMBER,

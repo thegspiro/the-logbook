@@ -228,11 +228,7 @@ describe('at a shared station', () => {
   // The server refuses department settings there, whoever is signed in.
   it('leaves out settings, knowledge test answers and other members’ waivers, and keeps the rest', () => {
     const areas = trainingAdminAreasFor(null, grantsAll, true);
-    expect(areas.find((area) => area.id === 'settings')?.destinations.map((d) => d.id)).toEqual([
-      'shift-evaluations',
-      'categories',
-      'requirements-link',
-    ]);
+    expect(areas.find((area) => area.id === 'settings')?.destinations.map((d) => d.id)).toEqual(['shift-evaluations']);
     const closed = [
       'knowledge-tests',
       'waivers',
@@ -245,6 +241,15 @@ describe('at a shared station', () => {
       // Credit for a course can grant a qualification.
       'course-links',
       'double-credit',
+      // What members must do, and an officer's decisions about them.
+      'cohorts',
+      'requirements',
+      'pipelines',
+      'skill-evaluations',
+      'templates',
+      'recertification',
+      'competency',
+      'multi-agency',
     ];
     const others = (list: typeof areas) =>
       list

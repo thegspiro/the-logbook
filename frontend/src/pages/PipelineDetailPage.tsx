@@ -709,7 +709,9 @@ const RequirementProgressRow: React.FC<{
   onUpdate: (progressId: string, updates: RequirementProgressUpdate) => Promise<boolean>;
   onReset: (progressId: string, requirementName: string) => Promise<void>;
   saving: boolean;
-}> = ({ record, onUpdate, onReset, saving }) => {
+  /** Shows where the member stands, with nothing to change. */
+  readOnly: boolean;
+}> = ({ record, onUpdate, onReset, saving, readOnly }) => {
   const req = record.requirement;
   const numeric = req ? NUMERIC_TYPES.has(req.requirement_type) : false;
   const scored = req ? SCORED_TYPES.has(req.requirement_type) : false;
@@ -788,193 +790,204 @@ const RequirementProgressRow: React.FC<{
         </div>
       </div>
 
-      {/* A linked department requirement is the member's compliance result.
+      {!readOnly && (
+        <>
+          {/* A linked department requirement is the member's compliance result.
           Nothing here changes it but a waiver; offering the editors would
           offer controls the server refuses. */}
-      {record.reads_compliance && (
-        <div className="mt-3 space-y-2">
-          <p className="text-theme-text-muted text-xs">
-            {record.status === 'waived'
-              ? 'Waived for this program.'
-              : `Read from the member's training record, as the compliance screens grade it${
-                  target ? ` (${record.progress_value} of ${target.value} ${target.label})` : ''
-                }. Record the training to move it.`}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              void onUpdate(record.id, { status: record.status === 'waived' ? 'not_started' : 'waived' });
-            }}
-            disabled={saving}
-            className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-md border px-2 py-1 text-xs disabled:opacity-40"
-          >
-            {record.status === 'waived' ? 'Lift waiver' : 'Waive for this program'}
-          </button>
-        </div>
-      )}
+          {record.reads_compliance && (
+            <div className="mt-3 space-y-2">
+              <p className="text-theme-text-muted text-xs">
+                {record.status === 'waived'
+                  ? 'Waived for this program.'
+                  : `Read from the member's training record, as the compliance screens grade it${
+                      target ? ` (${record.progress_value} of ${target.value} ${target.label})` : ''
+                    }. Record the training to move it.`}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  void onUpdate(record.id, { status: record.status === 'waived' ? 'not_started' : 'waived' });
+                }}
+                disabled={saving}
+                className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-md border px-2 py-1 text-xs disabled:opacity-40"
+              >
+                {record.status === 'waived' ? 'Lift waiver' : 'Waive for this program'}
+              </button>
+            </div>
+          )}
 
-      {/* Numeric value editor (hours / shifts / calls) */}
-      {numeric && !record.reads_compliance && (
-        <div className="mt-3 flex items-end gap-2">
-          <div className="flex-1">
-            <label htmlFor={`${fieldId}-logged`} className="text-theme-text-muted mb-1 block text-xs">
-              Logged {target?.label ?? 'value'}
-            </label>
-            <input
-              inputMode="decimal"
-              id={`${fieldId}-logged`}
-              type="number"
-              min={0}
-              step={req?.requirement_type === 'hours' ? 0.5 : 1}
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              className="form-input-sm"
-              disabled={saving}
-            />
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              void onUpdate(record.id, { progress_value: value ? parseFloat(value) : 0 });
-            }}
-            disabled={saving}
-            className="btn-primary flex items-center gap-1 px-3 text-xs disabled:opacity-50"
-          >
-            <Save className="h-3.5 w-3.5" /> Save
-          </button>
-        </div>
-      )}
-
-      {/* Checklist steps: signed off one at a time, so the member watches the
-          requirement fill up instead of waiting on a single all-or-nothing tick. */}
-      {checklistItems.length > 0 && !record.reads_compliance && (
-        <div className="mt-3 space-y-1.5">
-          {checklistItems.map((item) => {
-            const checked = doneIds.includes(item.id);
-            return (
-              <label key={item.id} className="text-theme-text-secondary flex cursor-pointer items-start gap-2 text-xs">
+          {/* Numeric value editor (hours / shifts / calls) */}
+          {numeric && !record.reads_compliance && (
+            <div className="mt-3 flex items-end gap-2">
+              <div className="flex-1">
+                <label htmlFor={`${fieldId}-logged`} className="text-theme-text-muted mb-1 block text-xs">
+                  Logged {target?.label ?? 'value'}
+                </label>
                 <input
-                  type="checkbox"
-                  checked={checked}
+                  inputMode="decimal"
+                  id={`${fieldId}-logged`}
+                  type="number"
+                  min={0}
+                  step={req?.requirement_type === 'hours' ? 0.5 : 1}
+                  value={value}
+                  onChange={(e) => setValue(e.target.value)}
+                  className="form-input-sm"
                   disabled={saving}
-                  onChange={() => toggleChecklistItem(item.id)}
-                  className="form-checkbox mt-0.5 shrink-0"
                 />
-                <span className={checked ? 'text-theme-text-muted line-through' : ''}>{item.text}</span>
-                {!checked && claimedIds.includes(item.id) && (
-                  <span className="rounded-sm bg-blue-500/10 px-1.5 py-0.5 text-[10px] text-blue-700 dark:text-blue-400">
-                    Member reported complete — validate
-                  </span>
-                )}
-                {!item.member_visible && (
-                  <span
-                    title="Officer-only — the member does not see this step"
-                    className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-800 dark:text-amber-400"
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  void onUpdate(record.id, { progress_value: value ? parseFloat(value) : 0 });
+                }}
+                disabled={saving}
+                className="btn-primary flex items-center gap-1 px-3 text-xs disabled:opacity-50"
+              >
+                <Save className="h-3.5 w-3.5" /> Save
+              </button>
+            </div>
+          )}
+
+          {/* Checklist steps: signed off one at a time, so the member watches the
+          requirement fill up instead of waiting on a single all-or-nothing tick. */}
+          {checklistItems.length > 0 && !record.reads_compliance && (
+            <div className="mt-3 space-y-1.5">
+              {checklistItems.map((item) => {
+                const checked = doneIds.includes(item.id);
+                return (
+                  <label
+                    key={item.id}
+                    className="text-theme-text-secondary flex cursor-pointer items-start gap-2 text-xs"
                   >
-                    <EyeOff className="h-3 w-3" aria-hidden="true" /> Officer only
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={saving}
+                      onChange={() => toggleChecklistItem(item.id)}
+                      className="form-checkbox mt-0.5 shrink-0"
+                    />
+                    <span className={checked ? 'text-theme-text-muted line-through' : ''}>{item.text}</span>
+                    {!checked && claimedIds.includes(item.id) && (
+                      <span className="rounded-sm bg-blue-500/10 px-1.5 py-0.5 text-[10px] text-blue-700 dark:text-blue-400">
+                        Member reported complete — validate
+                      </span>
+                    )}
+                    {!item.member_visible && (
+                      <span
+                        title="Officer-only — the member does not see this step"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-800 dark:text-amber-400"
+                      >
+                        <EyeOff className="h-3 w-3" aria-hidden="true" /> Officer only
+                      </span>
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Test score entry (knowledge test): officer enters a %, pass/fail derived */}
+          {scored && !record.reads_compliance && (
+            <div className="mt-3 space-y-2">
+              {typeof latestScore === 'number' && (
+                <div className="text-theme-text-muted text-xs">
+                  Last score:{' '}
+                  <span
+                    className={latestPassed ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}
+                  >
+                    {latestScore}% ({latestPassed ? 'pass' : 'fail'})
                   </span>
-                )}
-              </label>
-            );
-          })}
-        </div>
-      )}
+                </div>
+              )}
+              {maxAttempts && (
+                <div className="text-theme-text-muted text-xs">
+                  Attempts: {attemptsUsed} / {maxAttempts}
+                  {attemptsExhausted && (
+                    <span className="text-red-700 dark:text-red-400"> · no attempts remaining</span>
+                  )}
+                </div>
+              )}
+              <div className="flex items-end gap-2">
+                <div className="flex-1">
+                  <label htmlFor={`${fieldId}-score`} className="text-theme-text-muted mb-1 block text-xs">
+                    Test score (%) · pass ≥ {passThreshold}%
+                  </label>
+                  <input
+                    inputMode="decimal"
+                    id={`${fieldId}-score`}
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={score}
+                    onChange={(e) => setScore(e.target.value)}
+                    className="form-input-sm"
+                    disabled={saving || attemptsExhausted}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={recordScore}
+                  disabled={saving || attemptsExhausted}
+                  className="btn-primary flex items-center gap-1 px-3 text-xs disabled:opacity-50"
+                >
+                  <Save className="h-3.5 w-3.5" /> Record
+                </button>
+              </div>
+            </div>
+          )}
 
-      {/* Test score entry (knowledge test): officer enters a %, pass/fail derived */}
-      {scored && !record.reads_compliance && (
-        <div className="mt-3 space-y-2">
-          {typeof latestScore === 'number' && (
-            <div className="text-theme-text-muted text-xs">
-              Last score:{' '}
-              <span className={latestPassed ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}>
-                {latestScore}% ({latestPassed ? 'pass' : 'fail'})
-              </span>
+          {/* Status quick actions — simple pass (Mark complete) / reopen */}
+          {!record.reads_compliance && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  void onUpdate(record.id, { status: 'in_progress' });
+                }}
+                disabled={saving || record.status === 'in_progress'}
+                className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-md border px-2 py-1 text-xs disabled:opacity-40"
+              >
+                <Clock className="mr-1 inline h-3.5 w-3.5" /> In progress
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void onUpdate(record.id, { status: 'completed' });
+                }}
+                disabled={saving || isDone}
+                className="rounded-md border border-green-600/40 px-2 py-1 text-xs text-green-700 hover:bg-green-500/10 disabled:opacity-40 dark:text-green-400"
+              >
+                <CheckCircle2 className="mr-1 inline h-3.5 w-3.5" /> Mark complete
+              </button>
+              {isDone && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void onUpdate(record.id, { status: 'not_started' });
+                  }}
+                  disabled={saving}
+                  className="border-theme-surface-border text-theme-text-muted hover:bg-theme-surface-hover rounded-md border px-2 py-1 text-xs disabled:opacity-40"
+                >
+                  <Circle className="mr-1 inline h-3.5 w-3.5" /> Reopen
+                </button>
+              )}
+              {record.status !== 'not_started' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void onReset(record.id, req?.name ?? 'this requirement');
+                  }}
+                  disabled={saving}
+                  title="Reset accumulated progress for a new cycle"
+                  className="border-theme-surface-border text-theme-text-muted hover:bg-theme-surface-hover rounded-md border px-2 py-1 text-xs disabled:opacity-40"
+                >
+                  <RotateCcw className="mr-1 inline h-3.5 w-3.5" /> Reset
+                </button>
+              )}
             </div>
           )}
-          {maxAttempts && (
-            <div className="text-theme-text-muted text-xs">
-              Attempts: {attemptsUsed} / {maxAttempts}
-              {attemptsExhausted && <span className="text-red-700 dark:text-red-400"> · no attempts remaining</span>}
-            </div>
-          )}
-          <div className="flex items-end gap-2">
-            <div className="flex-1">
-              <label htmlFor={`${fieldId}-score`} className="text-theme-text-muted mb-1 block text-xs">
-                Test score (%) · pass ≥ {passThreshold}%
-              </label>
-              <input
-                inputMode="decimal"
-                id={`${fieldId}-score`}
-                type="number"
-                min={0}
-                max={100}
-                value={score}
-                onChange={(e) => setScore(e.target.value)}
-                className="form-input-sm"
-                disabled={saving || attemptsExhausted}
-              />
-            </div>
-            <button
-              type="button"
-              onClick={recordScore}
-              disabled={saving || attemptsExhausted}
-              className="btn-primary flex items-center gap-1 px-3 text-xs disabled:opacity-50"
-            >
-              <Save className="h-3.5 w-3.5" /> Record
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Status quick actions — simple pass (Mark complete) / reopen */}
-      {!record.reads_compliance && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              void onUpdate(record.id, { status: 'in_progress' });
-            }}
-            disabled={saving || record.status === 'in_progress'}
-            className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-md border px-2 py-1 text-xs disabled:opacity-40"
-          >
-            <Clock className="mr-1 inline h-3.5 w-3.5" /> In progress
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              void onUpdate(record.id, { status: 'completed' });
-            }}
-            disabled={saving || isDone}
-            className="rounded-md border border-green-600/40 px-2 py-1 text-xs text-green-700 hover:bg-green-500/10 disabled:opacity-40 dark:text-green-400"
-          >
-            <CheckCircle2 className="mr-1 inline h-3.5 w-3.5" /> Mark complete
-          </button>
-          {isDone && (
-            <button
-              type="button"
-              onClick={() => {
-                void onUpdate(record.id, { status: 'not_started' });
-              }}
-              disabled={saving}
-              className="border-theme-surface-border text-theme-text-muted hover:bg-theme-surface-hover rounded-md border px-2 py-1 text-xs disabled:opacity-40"
-            >
-              <Circle className="mr-1 inline h-3.5 w-3.5" /> Reopen
-            </button>
-          )}
-          {record.status !== 'not_started' && (
-            <button
-              type="button"
-              onClick={() => {
-                void onReset(record.id, req?.name ?? 'this requirement');
-              }}
-              disabled={saving}
-              title="Reset accumulated progress for a new cycle"
-              className="border-theme-surface-border text-theme-text-muted hover:bg-theme-surface-hover rounded-md border px-2 py-1 text-xs disabled:opacity-40"
-            >
-              <RotateCcw className="mr-1 inline h-3.5 w-3.5" /> Reset
-            </button>
-          )}
-        </div>
+        </>
       )}
     </div>
   );
@@ -1357,6 +1370,7 @@ const EnrollmentProgressModal: React.FC<{
                           onUpdate={handleUpdate}
                           onReset={handleReset}
                           saving={savingId === record.id}
+                          readOnly={!canManage}
                         />
                       ))}
                     </div>
@@ -1371,6 +1385,7 @@ const EnrollmentProgressModal: React.FC<{
                   onUpdate={handleUpdate}
                   onReset={handleReset}
                   saving={savingId === record.id}
+                  readOnly={!canManage}
                 />
               ))
             )}
@@ -1431,7 +1446,8 @@ const PipelineDetailPage: React.FC = () => {
   const [isDuplicating, setIsDuplicating] = useState(false);
   const [savingReqId, setSavingReqId] = useState<string | null>(null);
   const [milestones, setMilestones] = useState<ProgramMilestone[]>([]);
-  const canManage = useAuthStore((s) => s.checkPermission('training.manage'));
+  // The server refuses these changes at a shared station (station_areas.py).
+  const canManage = useAuthStore((s) => s.checkPermission('training.manage') && !s.user?.station);
   // The enrollment list answers only to training.view_all or training.manage.
   // A member without either was sent it anyway, twice, took the 403 as an
   // empty list, and read "Enrolled 0" on a program people were enrolled in.
@@ -2331,7 +2347,9 @@ const PipelineDetailPage: React.FC = () => {
             ) : (
               <div className="space-y-3">
                 <p className="text-theme-text-muted text-xs">
-                  Select a member to view and update their requirement progress.
+                  {canManage
+                    ? 'Select a member to view and update their requirement progress.'
+                    : 'Select a member to view their requirement progress.'}
                 </p>
                 {enrollments.map((enrollment) => {
                   // A finished enrollment keeps the figure it finished with; a

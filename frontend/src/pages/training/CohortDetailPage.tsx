@@ -119,7 +119,8 @@ export const CohortDetailPage: React.FC = () => {
   const { cohortId } = useParams<{ cohortId: string }>();
   const navigate = useNavigate();
   const tz = useTimezone();
-  const canManage = useAuthStore((state) => state.checkPermission('training.manage'));
+  // The server refuses these changes at a shared station (station_areas.py).
+  const canManage = useAuthStore((state) => state.checkPermission('training.manage') && !state.user?.station);
 
   const [cohort, setCohort] = useState<CourseCohortDetail | null>(null);
   const [loading, setLoading] = useState(true);

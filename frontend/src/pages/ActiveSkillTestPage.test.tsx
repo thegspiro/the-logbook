@@ -9,10 +9,14 @@ import type { SkillTest } from '../types/skillsTesting';
 // Officer-only controls are gated on training.manage. Selector-aware, because
 // useTimezone also reads this store with a selector.
 let mockIsOfficer = false;
+let mockStation: object | null = null;
 let mockViewerId: string | null = 'user-2';
 vi.mock('../stores/authStore', () => ({
   useAuthStore: vi.fn((selector?: (s: unknown) => unknown) => {
-    const state = { user: mockViewerId ? { id: mockViewerId } : null, checkPermission: () => mockIsOfficer };
+    const state = {
+      user: mockViewerId ? { id: mockViewerId, station: mockStation } : null,
+      checkPermission: () => mockIsOfficer,
+    };
     return typeof selector === 'function' ? selector(state) : state;
   }),
 }));
@@ -297,6 +301,7 @@ describe('ActiveSkillTestPage', () => {
     mockTimerRunning = false;
     mockSectionIndex = 0;
     mockIsOfficer = false;
+    mockStation = null;
     mockOfflineState = null;
     mockStoreError = null;
     mockSetActiveTestRunning.mockImplementation((running: boolean) => {
@@ -1521,6 +1526,17 @@ describe('ActiveSkillTestPage', () => {
       renderWithRouter(<ActiveSkillTestPage />);
 
       expect(screen.getByRole('button', { name: /email results to candidate/i })).toBeInTheDocument();
+    });
+
+    it('should not offer it at a shared station', () => {
+      mockIsOfficer = true;
+      mockViewerId = 'officer-1';
+      mockStation = { id: 's1', name: 'Hall', areas: ['training'] };
+      currentMockTest = mockCompletedPracticeTest;
+      renderWithRouter(<ActiveSkillTestPage />);
+
+      expect(screen.queryByRole('button', { name: /email results to candidate/i })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /retake/i })).toBeInTheDocument();
     });
 
     it('should not offer it to a member examiner', () => {

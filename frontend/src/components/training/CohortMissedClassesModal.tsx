@@ -16,7 +16,6 @@ import DateTimeQuarterHour from '../ux/DateTimeQuarterHour';
 import { courseCohortService } from '../../services/api';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useTimezone } from '../../hooks/useTimezone';
-import { useAuthStore } from '../../stores/authStore';
 import { formatShortDateTime, localToUTC } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
 import type { CohortMissedClass } from '../../types/training';
@@ -41,8 +40,6 @@ export const CohortMissedClassesModal: React.FC<CohortMissedClassesModalProps> =
 }) => {
   const tz = useTimezone();
   const { confirm } = useConfirm();
-  // Credit can grant a qualification, so a shared station is refused it.
-  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const [classes, setClasses] = useState<CohortMissedClass[]>([]);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -131,10 +128,8 @@ export const CohortMissedClassesModal: React.FC<CohortMissedClassesModalProps> =
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Classes ${memberName} missed`} size="lg">
       <p className="text-theme-text-secondary mb-4 text-sm">
-        These classes were held before {memberName} joined the cohort. For each one,{' '}
-        {atStation
-          ? 'schedule a make-up session they attend on their own, or credit them for it from your own phone or computer.'
-          : 'credit them for it or schedule a make-up session they attend on their own.'}
+        These classes were held before {memberName} joined the cohort. For each one, credit them for it or schedule a
+        make-up session they attend on their own.
       </p>
       {loading && <p className="text-theme-text-muted text-sm">Loading…</p>}
       {!loading && classes.length === 0 && (
@@ -158,17 +153,15 @@ export const CohortMissedClassesModal: React.FC<CohortMissedClassesModalProps> =
                 </div>
                 {item.pending && (
                   <div className="flex flex-wrap gap-2">
-                    {!atStation && (
-                      <button
-                        type="button"
-                        disabled={busyId !== null}
-                        onClick={() => void handleCredit(item)}
-                        className="btn-primary flex items-center gap-1 text-sm"
-                      >
-                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                        Credit as completed
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      disabled={busyId !== null}
+                      onClick={() => void handleCredit(item)}
+                      className="btn-primary flex items-center gap-1 text-sm"
+                    >
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      Credit as completed
+                    </button>
                     <button
                       type="button"
                       disabled={busyId !== null}
