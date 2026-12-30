@@ -58,6 +58,8 @@ async function signIn(browser, user, password, options = {}) {
     colorScheme: 'light',
     ...options,
   });
+  // The demo stack has no virus scanner, and every officer's page says so.
+  await context.route(/\/api\/v1\/system-notices$/, (route) => route.fulfill({ json: [] }));
   const page = await context.newPage();
   // The server may be running on a set clock (README.md), so the page follows it.
   const answer = await context.request.get(`${BASE}/api/v1/auth/branding`);

@@ -67,14 +67,14 @@
       "line": "Not under a seat.",
       "screens": [
         "dashboard",
-        "finalize-1",
+        "coat-1",
         "schedule-1",
         "matrix-2",
-        "coat-1",
-        "qr",
+        "deadline-2",
         "engine",
         "requirements-after",
-        "records-after"
+        "records-after",
+        "matrix-1"
       ]
     },
     {
