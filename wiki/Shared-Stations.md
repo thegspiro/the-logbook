@@ -124,7 +124,8 @@ An officer can write shift reports at a station and see the ones they wrote.
 Reviewing other officers' reports, reading a member's shift evaluations, approving or
 turning down training or outside shifts that members logged, signing a compliance
 attestation and sending compliance reports wait for the officer's own phone or
-computer.
+computer. So does the NFC tag register: at an Inventory station you can tap a tag,
+put things away and add a tag to an item, but not move, unlink or mark one lost.
 
 Reasons that may be medical stay off a shared screen as well. Training waivers,
 other members' requests to be excused, Chief overrides and leaves of absence do

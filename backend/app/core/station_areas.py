@@ -193,8 +193,8 @@ _ASK_FOR_A_DRIVER_EXCEPTION = (
 # SEC: officers' work about everybody, which an officer who walks away would leave
 # open: every member's shift reports and evaluations with their comments, the
 # review of a report, deciding whether training or outside shifts members logged
-# count (with their notes and why one was turned down), and the compliance records signed in the officer's name or
-# emailed to an address typed in. What stays is writing a report, the officer's
+# count (with their notes and why one was turned down), the compliance records signed
+# in the officer's name or emailed to an address typed in, and the NFC tag register. What stays is writing a report, the officer's
 # own, and those about the member. ``at_station`` in shift_completion.py,
 # shift_evaluations.py and training_submissions.py holds one record to the same.
 _OFFICE_WORK = re.compile(
@@ -206,6 +206,13 @@ _OFFICE_WORK = re.compile(
     r"|/scheduling/external-hours/[^/]+/(approve|reject|restore)"
     r"|/scheduling/members/.+|/scheduling/pre-shift-work/pending"
     r"|/compliance/(attestations|reports|monthly-emails)(/.*)?"
+    # The register of every tag, where one can be pointed at another item, marked
+    # lost or unlinked. Reading a tag and adding one to an item stay. So does the
+    # list of one item's tags, which names what is on the item in hand.
+    r"|/inventory/nfc-tags(/.*)?"
+    # The self-service kiosk acts for whoever's card is tapped, not for the member
+    # signed in, and is a screen of its own.
+    r"|/inventory/kiosk/.+"
 )
 # Everybody's outside shifts share an address with logging one's own.
 _EVERYBODYS_OUTSIDE_SHIFTS = _read(r"/scheduling/external-hours/?")

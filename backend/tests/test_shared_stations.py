@@ -400,6 +400,35 @@ class TestAreas:
         """My Training lists them, and answers the officer's question there."""
         assert station_allows(["training"], method, V1 + path)
 
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("GET", "/inventory/nfc-tags"),
+            ("GET", "/inventory/nfc-tags/move-targets"),
+            ("POST", "/inventory/nfc-tags/bulk-status"),
+            ("POST", "/inventory/nfc-tags/t-1/move"),
+            ("PATCH", "/inventory/nfc-tags/t-1"),
+            ("DELETE", "/inventory/nfc-tags/t-1"),
+            ("POST", "/inventory/kiosk/identify"),
+            ("POST", "/inventory/kiosk/checkout"),
+            ("POST", "/inventory/kiosk/return"),
+        ],
+    )
+    def test_the_tag_register_and_the_kiosk_stay_off_stations(self, method, path):
+        assert not station_allows(list(STATION_AREAS), method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("POST", "/inventory/nfc/resolve"),
+            ("POST", "/inventory/nfc/put-away"),
+            ("GET", "/inventory/items/i-1/nfc-tags"),
+            ("POST", "/inventory/items/i-1/nfc-tags"),
+        ],
+    )
+    def test_using_a_tag_and_adding_one_stay_open(self, method, path):
+        assert station_allows(["inventory"], method, V1 + path)
+
     def test_what_an_area_prints_exists(self):
         from app.services.label_service import MODULE_LABELS
         from app.services.print_document_service import MODULE_DOCUMENTS

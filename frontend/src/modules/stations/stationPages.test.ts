@@ -37,6 +37,8 @@ describe('station pages', () => {
     [['inventory'], '/inventory/admin/checklists/catalog-links', false],
     [['inventory'], '/inventory/admin/checklists/templates/new', false],
     [['inventory'], '/inventory/admin/checklists/templates/t-1', false],
+    [['inventory'], '/inventory/admin/nfc/tags', false],
+    [['inventory'], '/inventory/admin/nfc/enroll', true],
     [['events'], '/events/abc/analytics', false],
     [['scheduling'], '/scheduling/admin/settings/general', false],
     [['scheduling'], '/scheduling/admin/history-import/import-1', false],
