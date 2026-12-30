@@ -238,13 +238,47 @@ describe('ApparatusDetailPage findings actions', () => {
     expect(screen.queryByRole('button', { name: 'Take the rig out of service' })).not.toBeInTheDocument();
   });
 
-  it('hides the status change when the rig status cannot be read', async () => {
+  it('hides the status change, without a word, when reading the rig status is refused', async () => {
     grant('apparatus.manage');
-    mockGetApparatus.mockRejectedValue(new Error('Forbidden'));
+    mockGetApparatus.mockRejectedValue(
+      Object.assign(new Error('Forbidden'), {
+        isAxiosError: true,
+        response: { status: 403, data: { detail: 'Forbidden' } },
+      })
+    );
     renderPage();
     expect(await screen.findByRole('button', { name: 'Open a repair' })).toBeInTheDocument();
     await waitFor(() => expect(mockGetApparatus).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: 'Take the rig out of service' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/current status could not be loaded/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+  });
+
+  it('says when the rig status failed to load, and loads it again on Retry', async () => {
+    grant('apparatus.manage');
+    mockGetApparatus
+      .mockRejectedValueOnce(
+        Object.assign(new Error('Server error'), {
+          isAxiosError: true,
+          response: { status: 500, data: { detail: 'An unexpected error occurred' } },
+        })
+      )
+      .mockResolvedValueOnce({ id: 'a-1', statusId: 'st-in' });
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(
+      await screen.findByText(
+        "The rig's current status could not be loaded, so it cannot be taken out of service from here."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Take the rig out of service' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByRole('button', { name: 'Take the rig out of service' })).toBeInTheDocument();
+    expect(mockGetApparatus).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/current status could not be loaded/)).not.toBeInTheDocument();
   });
 
   it('opens the repair on the latest check with findings and links to the maintenance list', async () => {

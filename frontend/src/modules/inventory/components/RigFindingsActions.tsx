@@ -59,11 +59,14 @@ export const RigFindingsActions: React.FC<RigFindingsActionsProps> = ({
   // Null until read. A status that could not be read hides the button rather
   // than offering to take down a rig that may already be down.
   const [currentStatus, setCurrentStatus] = useState<ApparatusStatus | null>(null);
+  const [statusLoadFailed, setStatusLoadFailed] = useState(false);
+  const [statusReloadKey, setStatusReloadKey] = useState(0);
 
   useEffect(() => {
     if (!canChangeStatus) return undefined;
     let current = true;
     setCurrentStatus(null);
+    setStatusLoadFailed(false);
     void (async () => {
       try {
         const [rig, list] = await Promise.all([
@@ -73,15 +76,19 @@ export const RigFindingsActions: React.FC<RigFindingsActionsProps> = ({
         if (!current) return;
         setStatuses(list);
         setCurrentStatus(rig.statusRecord ?? list.find((s) => s.id === rig.statusId) ?? null);
-      } catch {
-        // Nothing to report: the button stays hidden, and the rest of the tab
-        // does not depend on this.
+      } catch (err: unknown) {
+        if (!current) return;
+        // A refusal means the member may not read the rig (a custom position
+        // with apparatus.edit but not apparatus.view): the button stays
+        // hidden, as it would be without the permission. Anything else is a
+        // failure the member should hear about, not a button quietly missing.
+        if (toAppError(err).status !== 403) setStatusLoadFailed(true);
       }
     })();
     return () => {
       current = false;
     };
-  }, [apparatusId, canChangeStatus]);
+  }, [apparatusId, canChangeStatus, statusReloadKey]);
 
   // --- Open a repair ------------------------------------------------------
 
@@ -175,7 +182,8 @@ export const RigFindingsActions: React.FC<RigFindingsActionsProps> = ({
   };
 
   const showStatusChange = canChangeStatus && currentStatus?.isAvailable === true && unavailable.length > 0;
-  if (!canOpenRepair && !showStatusChange) return null;
+  const showStatusLoadFailed = canChangeStatus && statusLoadFailed;
+  if (!canOpenRepair && !showStatusChange && !showStatusLoadFailed) return null;
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -203,6 +211,16 @@ export const RigFindingsActions: React.FC<RigFindingsActionsProps> = ({
           <PowerOff className="h-4 w-4" aria-hidden="true" />
           Take the rig out of service
         </button>
+      )}
+      {showStatusLoadFailed && (
+        <div className="alert-warning flex w-full flex-wrap items-center gap-2 text-sm" role="alert">
+          <span>
+            The rig&apos;s current status could not be loaded, so it cannot be taken out of service from here.
+          </span>
+          <button type="button" className="btn-secondary text-sm" onClick={() => setStatusReloadKey((key) => key + 1)}>
+            Retry
+          </button>
+        </div>
       )}
 
       <Modal
