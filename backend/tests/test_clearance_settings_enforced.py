@@ -20,7 +20,7 @@ from app.api.v1.endpoints import organizations, reimbursement_requests, scheduli
 from app.core.database import get_db
 from app.models.event import Event, EventType
 from app.models.staffing_hold import HoldReason
-from app.models.user import MemberLeaveOfAbsence, Organization, Position
+from app.models.user import MemberLeaveOfAbsence, Organization, Position, UserStatus
 from app.schemas.event import RSVPCreate
 from app.services.clearance_policy import ClearanceActivity
 from app.services.event_service import EventService
@@ -122,6 +122,18 @@ class TestEvents:
             db_session, org_id, sheet, alice, alice, self_signup=True
         )
         assert error == NOT_CLEARED_EVENTS
+
+    async def test_an_officer_can_still_put_them_on_an_outreach_sheet(
+        self, db_session, dept  # noqa: F811
+    ):
+        """As with an event, the choice is about the member's own answer."""
+        org_id, chief, alice, _ = dept
+        await _choose(db_session, org_id, "officer_decision", events=True)
+        await _hold(db_session, org_id, alice, chief)
+        sheet = await _shift(db_session, org_id, outreach=True)
+        seat, error = await _seat(db_session, org_id, sheet, alice, chief)
+        assert error is None
+        assert seat.user_id == alice.id
 
 
 class TestTrainingSeats:
@@ -260,6 +272,20 @@ class TestRoster:
                 "Alice": False,
                 "Bob": None,
             }
+
+    @pytest.mark.parametrize("may_work", [True, False])
+    async def test_a_suspended_member_is_named_where_they_may_work_shifts(
+        self, db_session, dept, may_work  # noqa: F811
+    ):
+        org_id, chief, alice, _ = dept
+        org = await db_session.get(Organization, org_id)
+        org.settings = {**org.settings, "suspension": {"may_work_shifts": may_work}}
+        await _hold(db_session, org_id, alice, chief)
+        alice.status = UserStatus.SUSPENDED
+        await db_session.flush()
+        rows = await UserService(db_session).get_users_for_organization(org_id)
+        cleared = {row.first_name: row.cleared_to_staff for row in rows}
+        assert cleared["Alice"] is (False if may_work else None)
 
 
 class TestSavingThePage:

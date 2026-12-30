@@ -3469,6 +3469,7 @@ class SchedulingService:
                         shift_id,
                         as_of=shift.shift_date,
                         past_record=past_record,
+                        self_service=False,
                     ),
                     position,
                 ):
@@ -7355,6 +7356,7 @@ class SchedulingService:
                 str(organization_id),
                 str(shift.id),
                 past_record=past_record,
+                self_service=self_service,
             )
             # Checked on a shift with no named seats too. There, any built-in
             # seat resolves and the eligibility answer is the member's whole

@@ -31,6 +31,7 @@ from app.services.clearance_policy import (
     ClearanceReason,
     load_clearance_policy,
 )
+from app.services.suspension_policy import load_suspension_policy
 from app.utils.membership import effective_member_class, is_operational
 from app.utils.org_timezone import (
     local_date,
@@ -211,9 +212,14 @@ class StaffingClearanceService:
     ) -> Dict[str, bool]:
         """Whether each current member who staffs, or whom a hold still keeps
         off, is cleared today, for a roster. Anybody else is left out: they
-        have nothing to be cleared for.
+        have nothing to be cleared for. A suspended member counts as current
+        only where the department lets them work shifts.
         """
-        current = [user for user in users if user.is_active]
+        policy = await load_suspension_policy(self.db, organization_id)
+        statuses = policy.shift_statuses()
+        current = [
+            user for user in users if user.status in statuses and not user.deleted_at
+        ]
         if not current:
             return {}
         today = await resolve_org_today(self.db, organization_id)
