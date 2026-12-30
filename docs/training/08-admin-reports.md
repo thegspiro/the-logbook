@@ -1899,7 +1899,7 @@ sign or a social post. You then see how often it is used. Nothing is sent to
 an outside shortening service, and the address is on your own domain, so
 people can see who it belongs to.
 
-Open **Short Links** in the menu (`/links`).
+Open **Administration → Forms & Comms → Short Links** in the menu (`/links`).
 
 ### Making a link
 
@@ -4491,7 +4491,7 @@ hours from that moment, so a restart at 15:00 moved the morning reminders to
 
 ## Governance: Legal Documents
 
-**Where:** **Governance → Legal Documents**.
+**Where:** **Administration → Organization Settings → Legal Documents**.
 **Who:** officers with **legal.propose** ("View legal documents and propose
 revisions") or **legal.publish** ("Publish legal document revisions to the
 public pages"), or **settings.manage**.

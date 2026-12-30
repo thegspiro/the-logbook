@@ -43,12 +43,11 @@ describe('GovernancePageHeader', () => {
     expect(screen.getByRole('link', { name: 'Elections' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('adds Legal Documents for a viewer who can review them', () => {
+  it('leaves Legal Documents to the Administration menu, even for a viewer who can review them', () => {
     mockCheckPermission.mockImplementation((permission) => permission === 'legal.propose');
-    renderAt('/governance/legal', <GovernancePageHeader icon={Vote} title="Legal Documents" />);
+    renderAt('/elections', <GovernancePageHeader icon={Vote} title="Elections" />);
 
-    expect(stripLinks()).toContain('Legal Documents');
-    expect(screen.getByRole('link', { name: 'Legal Documents' })).toHaveAttribute('aria-current', 'page');
+    expect(stripLinks()).not.toContain('Legal Documents');
   });
 
   it('drops a section whose module is switched off', () => {

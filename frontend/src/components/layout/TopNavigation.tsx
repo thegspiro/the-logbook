@@ -27,6 +27,8 @@ import { OPEN_MOBILE_NAV_EVENT } from './BottomNavigation';
 import {
   EVENTS_OWNED_ELSEWHERE,
   INVENTORY_ADMIN_OWNED_ELSEWHERE,
+  INVENTORY_ADMIN_PREFIXES,
+  LINKS_ENTRY_PERMISSIONS,
   QUARTERMASTER_PATH,
   QUARTERMASTER_PATHS,
   SCHEDULING_OWNED_ELSEWHERE,
@@ -42,10 +44,12 @@ import { fitNavItems } from './topNavigationOverflow';
 import { GRANTS_NAV_ITEMS } from './grantsNavigation';
 import { operationsNavItems } from './operationsNavigation';
 import { governanceNavItems } from './governanceNavigation';
+import { isEntryCurrent } from './sectionNavigation';
+import { LEGAL_DOCUMENTS_PERMISSIONS } from '../../modules/governance/routes';
 import { MEMBER_VISIBILITY_PAGE_PATH } from '../training/trainingAdminAreas';
 import { trainingNavItems } from './trainingNavigation';
 import { EVALUATIONS_AREA_PREFIX, EVALUATIONS_HOME_PATH } from './evaluationsNavigation';
-import { FINANCE_NAV_PERMISSIONS, financeNavItems, financeNavPath } from './financeNavigation';
+import { FINANCE_NAV_PERMISSIONS, financeAdminNavEntry, financeNavItems } from './financeNavigation';
 import { useOwnsBudgets, usePlansNextYear } from '../../modules/finance/hooks/useOwnsBudgets';
 import { useHasAssignedApplicants } from '../../modules/prospective-members/hooks/useHasAssignedApplicants';
 import { useHasCrew } from '../../hooks/useHasCrew';
@@ -200,6 +204,9 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
     checkInStationOn: isNfcCardsOn,
     integrationsOn: isModuleOn('integrations'),
     trainingOn: isModuleOn('training'),
+    financeOn: isModuleOn('finance'),
+    grantsOn: isModuleOn('grants'),
+    linksOn: isModuleOn('links'),
   });
 
   // Build the divider sentinel used between Admin sub-groups
@@ -257,7 +264,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
       : []),
     {
       label: 'Operations',
-      path: '/inventory',
+      path: '#',
       // One list with SideNavigation and the section strip on every
       // Operations page; the reasoning behind each row's gate lives there.
       subItems: operationsNavItems(isModuleOn, isAdministrativeMember(undefined, currentUser?.membership_type)).map(
@@ -271,11 +278,9 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
       ),
     },
     ...(isModuleOn('facilities') ? [] : [{ label: 'Locations', path: '/locations' } as NavItem]),
-    // Neither the org chart nor Legal Documents is behind a module flag: every
-    // deployment publishes /privacy and /terms, and the org chart is the one
-    // governance screen written for the general membership, so the group is
-    // unconditional — which is also why its own path cannot assume /elections
-    // exists.
+    // The org chart is behind no module flag: it is the one governance screen
+    // written for the general membership, so the group is unconditional, which
+    // is also why its own path cannot assume /elections exists.
     {
       label: 'Governance',
       path: '/governance/org-chart',
@@ -293,19 +298,9 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
       ? [
           {
             label: 'Finance',
-            path: financeNavPath(checkPermission),
+            path: '#',
             anyPermission: [...FINANCE_NAV_PERMISSIONS],
             subItems: financeNavItems(checkPermission, { ownsBudgets, plansNextYear }),
-          } as NavItem,
-        ]
-      : []),
-    ...(isModuleOn('grants')
-      ? [
-          {
-            label: 'Grants & Fundraising',
-            path: '/grants',
-            permission: 'fundraising.view',
-            subItems: GRANTS_NAV_ITEMS.map((item) => ({ ...item, permission: 'fundraising.view' })),
           } as NavItem,
         ]
       : []),
@@ -319,15 +314,6 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
               { label: 'Past Members', path: '/history/people' },
               { label: 'Honor Roll', path: '/history/honor-roll' },
             ],
-          } as NavItem,
-        ]
-      : []),
-    ...(isModuleOn('links')
-      ? [
-          {
-            label: 'Short Links',
-            path: '/links',
-            anyPermission: ['links.view', 'links.manage'],
           } as NavItem,
         ]
       : []),
@@ -420,6 +406,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                       label: 'Inventory Administration',
                       path: '/inventory/admin',
                       anyPermission: ['inventory.manage', 'inventory.check_manage'],
+                      activePrefixes: INVENTORY_ADMIN_PREFIXES,
                       excludePrefixes: INVENTORY_ADMIN_OWNED_ELSEWHERE,
                     },
                   ]
@@ -427,7 +414,18 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
               ...(isModuleOn('storefront')
                 ? [{ label: 'Department Store', path: '/inventory/admin/store', permission: 'storefront.manage' }]
                 : []),
+              ...(isModuleOn('finance') ? [financeAdminNavEntry(checkPermission)] : []),
               { label: 'Admin Hours', path: '/admin-hours/manage', permission: 'admin_hours.manage' },
+              ...(isModuleOn('grants')
+                ? [
+                    DIV,
+                    ...GRANTS_NAV_ITEMS.map(({ fullLabel, path }) => ({
+                      label: fullLabel,
+                      path,
+                      permission: 'fundraising.view',
+                    })),
+                  ]
+                : []),
               DIV,
               // The Forms & Comms group from SideNavigation, with the same gates.
               {
@@ -448,6 +446,9 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                 anyPermission: ['users.view_consents', 'notifications.manage', 'members.manage', 'users.edit'],
               },
               ...(isModuleOn('forms') ? [{ label: 'Forms', path: '/forms', permission: 'forms.manage' }] : []),
+              ...(isModuleOn('links')
+                ? [{ label: 'Short Links', path: '/links', anyPermission: [...LINKS_ENTRY_PERMISSIONS] }]
+                : []),
               ...(isModuleOn('integrations')
                 ? [{ label: 'Integrations', path: '/integrations', anyPermission: [...INTEGRATIONS_ENTRY_PERMISSIONS] }]
                 : []),
@@ -464,6 +465,11 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
               DIV,
               { label: 'Organization', path: '/settings', permission: 'settings.manage' },
               { label: 'Role Management', path: '/settings/roles', permission: 'positions.manage_permissions' },
+              {
+                label: 'Legal Documents',
+                path: '/governance/legal',
+                anyPermission: [...LEGAL_DOCUMENTS_PERMISSIONS],
+              },
               ...(isModuleOn('public_info')
                 ? [
                     { label: 'Public Portal', path: '/admin/public-portal', permission: 'settings.manage' },
@@ -497,12 +503,12 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
     path: string;
     activePrefixes?: string[] | undefined;
     excludePrefixes?: string[] | undefined;
-  }) => (entry.activePrefixes ?? [entry.path]).some(isActive) && !isExcluded(entry);
+  }) => isEntryCurrent(location.pathname, entry.activePrefixes ?? [entry.path], entry.excludePrefixes);
 
   const isSubItemActive = (subItem: SubNavItem, siblings: { path: string }[]) => {
     const { path } = subItem;
-    if (isExcluded(subItem)) return false;
     if (subItem.activePrefixes) return isEntryActive(subItem);
+    if (isExcluded(subItem)) return false;
     if (location.pathname === path) return true;
     if (!location.pathname.startsWith(path + '/')) return false;
     // Don't prefix-match if a sibling is a more specific match

@@ -49,6 +49,7 @@ import {
   HandCoins,
   Landmark,
   Link2,
+  Scale,
   Wallet,
 } from 'lucide-react';
 import { Sun, Moon, Monitor, Contrast, WifiOff, RefreshCw, Loader2, CalendarOff, Trophy } from 'lucide-react';
@@ -65,6 +66,8 @@ import { OPEN_MOBILE_NAV_EVENT } from './BottomNavigation';
 import {
   EVENTS_OWNED_ELSEWHERE,
   INVENTORY_ADMIN_OWNED_ELSEWHERE,
+  INVENTORY_ADMIN_PREFIXES,
+  LINKS_ENTRY_PERMISSIONS,
   QUARTERMASTER_PATH,
   QUARTERMASTER_PATHS,
   SCHEDULING_OWNED_ELSEWHERE,
@@ -81,10 +84,12 @@ import { triggerAllOfflineDrains } from '../../hooks/useOfflineSyncEngine';
 import { GRANTS_NAV_ITEMS } from './grantsNavigation';
 import { operationsNavItems } from './operationsNavigation';
 import { governanceNavItems } from './governanceNavigation';
+import { isEntryCurrent } from './sectionNavigation';
+import { LEGAL_DOCUMENTS_PERMISSIONS } from '../../modules/governance/routes';
 import { MEMBER_VISIBILITY_PAGE_PATH } from '../training/trainingAdminAreas';
 import { trainingNavItems } from './trainingNavigation';
 import { EVALUATIONS_AREA_PREFIX, EVALUATIONS_HOME_PATH } from './evaluationsNavigation';
-import { FINANCE_NAV_PERMISSIONS, financeNavItems, financeNavPath } from './financeNavigation';
+import { FINANCE_NAV_PERMISSIONS, financeAdminNavEntry, financeNavItems } from './financeNavigation';
 import { useOwnsBudgets, usePlansNextYear } from '../../modules/finance/hooks/useOwnsBudgets';
 import { useHasAssignedApplicants } from '../../modules/prospective-members/hooks/useHasAssignedApplicants';
 import { useHasCrew } from '../../hooks/useHasCrew';
@@ -291,6 +296,9 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
     checkInStationOn: isNfcCardsOn,
     integrationsOn: isModuleOn('integrations'),
     trainingOn: isModuleOn('training'),
+    financeOn: isModuleOn('finance'),
+    grantsOn: isModuleOn('grants'),
+    linksOn: isModuleOn('links'),
   });
 
   const navItems: NavItem[] = [
@@ -371,10 +379,9 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
     },
     // When Facilities module is off, show a lightweight Locations page
     ...(isModuleOn('facilities') ? [] : [{ label: 'Locations', path: '/locations', icon: MapPin } as NavItem]),
-    // Neither the org chart nor Legal Documents is behind a module flag: every
-    // deployment publishes /privacy and /terms, and the org chart is the one
-    // governance screen written for the general membership, so the group is
-    // unconditional rather than following elections or minutes.
+    // The org chart is behind no module flag: it is the one governance screen
+    // written for the general membership, so the group is unconditional rather
+    // than following elections or minutes.
     {
       label: 'Governance',
       path: '/governance/org-chart',
@@ -389,26 +396,13 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
       ? [
           {
             label: 'Finance',
-            path: financeNavPath(checkPermission),
+            path: '#',
             icon: Wallet,
             anyPermission: [...FINANCE_NAV_PERMISSIONS],
             subItems: financeNavItems(checkPermission, { ownsBudgets, plansNextYear }).map((item) => ({
               ...item,
               icon: Wallet,
             })),
-          } as NavItem,
-        ]
-      : []),
-    // Every grants route requires `fundraising.view` as well as the module, so
-    // the entry carries the same gate (a nav gate is a subset of its route's).
-    ...(isModuleOn('grants')
-      ? [
-          {
-            label: 'Grants & Fundraising',
-            path: '/grants',
-            icon: HandCoins,
-            permission: 'fundraising.view',
-            subItems: GRANTS_NAV_ITEMS.map((item) => ({ ...item, icon: HandCoins, permission: 'fundraising.view' })),
           } as NavItem,
         ]
       : []),
@@ -425,18 +419,6 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
               { label: 'Past Members', path: '/history/people', icon: Landmark },
               { label: 'Honor Roll', path: '/history/honor-roll', icon: Landmark },
             ],
-          } as NavItem,
-        ]
-      : []),
-    // The public redirect needs no sign-in; this is the screen that manages
-    // the links, which only their managers and readers have a use for.
-    ...(isModuleOn('links')
-      ? [
-          {
-            label: 'Short Links',
-            path: '/links',
-            icon: Link2,
-            anyPermission: ['links.view', 'links.manage'],
           } as NavItem,
         ]
       : []),
@@ -665,6 +647,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                   path: '/inventory/admin',
                   icon: Package,
                   anyPermission: ['inventory.manage', 'inventory.check_manage'],
+                  activePrefixes: INVENTORY_ADMIN_PREFIXES,
                   excludePrefixes: INVENTORY_ADMIN_OWNED_ELSEWHERE,
                 } as NavItem,
               ]
@@ -676,6 +659,25 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                   path: '/inventory/admin/store',
                   icon: Store,
                   permission: 'storefront.manage',
+                } as NavItem,
+              ]
+            : []),
+          ...(isModuleOn('finance') ? [{ ...financeAdminNavEntry(checkPermission), icon: Wallet } as NavItem] : []),
+          // Every grants route requires `fundraising.view` as well as the module,
+          // so the group carries the same gate.
+          ...(isModuleOn('grants')
+            ? [
+                {
+                  label: 'Grants & Fundraising',
+                  path: '#',
+                  icon: HandCoins,
+                  permission: 'fundraising.view',
+                  subItems: GRANTS_NAV_ITEMS.map(({ label, path }) => ({
+                    label,
+                    path,
+                    icon: HandCoins,
+                    permission: 'fundraising.view',
+                  })),
                 } as NavItem,
               ]
             : []),
@@ -725,6 +727,11 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
               ...(isModuleOn('forms')
                 ? [{ label: 'Forms', path: '/forms', icon: FormInput, permission: 'forms.manage' }]
                 : []),
+              // The public redirect needs no sign-in; this is the screen that
+              // manages the links.
+              ...(isModuleOn('links')
+                ? [{ label: 'Short Links', path: '/links', icon: Link2, anyPermission: [...LINKS_ENTRY_PERMISSIONS] }]
+                : []),
               ...(isModuleOn('integrations')
                 ? [
                     {
@@ -764,6 +771,13 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                 path: '/settings/roles',
                 icon: Shield,
                 permission: 'positions.manage_permissions',
+              },
+              // Behind no module: every deployment publishes /privacy and /terms.
+              {
+                label: 'Legal Documents',
+                path: '/governance/legal',
+                icon: Scale,
+                anyPermission: [...LEGAL_DOCUMENTS_PERMISSIONS],
               },
               ...(isModuleOn('public_info')
                 ? [
@@ -856,7 +870,12 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
   };
 
   const matchedPaths = (item: ActiveMatch) => item.activePrefixes ?? [item.activePrefix ?? item.path];
-  const isItemActive = (item: ActiveMatch) => matchedPaths(item).some(isActive) && !isExcluded(item);
+  const isItemActive = (item: ActiveMatch) =>
+    isEntryCurrent(
+      location.pathname,
+      matchedPaths(item).map((path) => path.split('?')[0] ?? path),
+      item.excludePrefixes
+    );
 
   /** How specific the match is: the longest of the entry's paths that covers this page. */
   const matchLength = (item: ActiveMatch) =>

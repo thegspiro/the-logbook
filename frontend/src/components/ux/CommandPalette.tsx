@@ -119,7 +119,7 @@ const COMMANDS: CommandItem[] = [
     id: 'inventory',
     requiresModule: 'inventory',
     label: 'Inventory',
-    path: '/inventory',
+    path: '/inventory/admin/items',
     icon: Package,
     section: 'Navigation',
     // The catalogue is manager-only; without this the palette stays the one

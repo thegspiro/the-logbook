@@ -92,7 +92,7 @@ training guide says, and the options endpoint numbers them apart.
 **Station** filter, and **Station** and **Owner** columns ("Training Officer
 (from category)" when inherited). The budget detail page shows station and
 owner and offers **Edit** to a manager; both open `BudgetFormDialog`.
-_Finance › Settings_ gives each category an owner-position picker on create and
+_Finance Administration › Settings_ gives each category an owner-position picker on create and
 a new edit dialog.
 
 ## Budget amendments _(2026-10-08)_
@@ -322,9 +322,9 @@ or `finance.manage`, the confirm gate) lists every pending amendment and
 reversal across the department's lines, oldest first: the amendment row plus
 `categoryName`, `stationName`, `fiscalYearId`, `fiscalYearName`, `yearLocked`,
 and on a reversal `reversedAmendmentAmount` and `reversedAmendmentApprovedOn`.
-Every join is in-org. **Finance › Budget amendments**
-(`/finance/budget-amendments`, `PendingAmendmentsPage`, in the Finance
-navigation for the same two permissions) shows them with a link to each line,
+Every join is in-org. **Finance Administration › Budgets › Amendments**
+(`/finance/budget-amendments`, `PendingAmendmentsPage`, in
+Finance Administration for the same two permissions) shows them with a link to each line,
 and offers **Confirm** and **Reject** on the row — a reviewer holding only
 `finance.budget_review` cannot open the line, so the queue is where they act.
 Confirm is hidden on the viewer's own entry, where Reject reads **Withdraw**; a
@@ -557,7 +557,7 @@ null) and the same comparison, plus the year's `requestDeadline` and
    line then inherits its category's owner).
 7. The deadline day is inclusive, and "today" is the department's.
 
-**Screens (3a).** _Finance › Settings_: a draft year's row shows _"Requests close
+**Screens (3a).** _Finance Administration › Settings_: a draft year's row shows _"Requests close
 {date}"_ (or _"No request deadline"_) and a **Requests open / Requests closed**
 badge, and below it **Start from last year** (choose the year, defaulting to
 the active one, then **Copy lines**; a confirmation names both years; the toast
@@ -609,8 +609,8 @@ nests under it.
   session alongside `ownsAny`).
 
 **Budget requests (review)** — `/finance/budget-requests/review`,
-`finance.manage` (the decide endpoint's gate). Linked from the Finance
-navigation for managers and from a draft year's row in Finance Settings
+`finance.manage` (the decide endpoint's gate). Linked from
+Finance Administration for managers and from a draft year's row in Finance Settings
 (**Review requests**).
 
 - Year picker (draft years), the deadline and **Owners can still change
@@ -678,7 +678,7 @@ sent it again, and a member sent the requests-open email inside a reminder's
 window is not sent that reminder. Moving the deadline starts a fresh set.
 
 **The schedule is the department's** _(owner decision 2026-11-01, built
-2026-11-06)_. **Budget request reminders** on _Finance › Settings_
+2026-11-06)_. **Budget request reminders** on _Finance Administration › Settings_
 (`GET`/`PUT /finance/settings/budget-request-reminders`, `finance.manage` to
 change) sets the reminder days — up to five, 0 (the deadline day) to 60 —
 and whether each reminder also puts an entry in the owner's notification
@@ -747,11 +747,11 @@ adoption — recorded — is what activates it. Migration `5c8be05f2f0f`.
   longer moves. Starting the year is a separate step — see the next section.
 - **Lock** refuses a draft year (400).
 
-**Screens.** _Finance › Settings_: a draft row shows its stage badge and the
+**Screens.** _Finance Administration › Settings_: a draft row shows its stage badge and the
 buttons to move it (each confirmed), with **Record adoption** in board review
 opening `BudgetAdoptionDialog` and **Start the year** once adopted; the start-from and deadline controls show only
 while taking requests; an adopted year shows _"Adopted by the board {date} ·
-{reference}"_. _Finance › Budget requests_ (`/finance/budget-requests/review`)
+{reference}"_. _Finance Administration › Budgets › Budget Requests_ (`/finance/budget-requests/review`)
 now admits `finance.budget_review`: a **Leadership** column, and **Change
 amount** (`BudgetRequestLeadershipDialog`) on approved/adjusted rows for
 leadership in leadership review; the Treasurer's decision buttons show only
@@ -807,10 +807,10 @@ takes (`finance.manage`), each audited. Migration `af92f1496c43`.
   and a return can be recorded after the lock, so the Treasurer is shown what
   is owed at year end without the close waiting on it.
 - **`closeDue`** on the year response: active, not locked, and the
-  department's today is after its end date. _Finance › Settings_ shows a
+  department's today is after its end date. _Finance Administration › Settings_ shows a
   banner for it.
 
-**Screens.** _Finance › Settings_ labels a closed, unlocked year **Closing**
+**Screens.** _Finance Administration › Settings_ labels a closed, unlocked year **Closing**
 and a locked one **Closed**. The active year offers **Begin year-end close**; a
 closing year offers **Reopen** and **Lock**, which opens
 `FiscalYearLockDialog`: the open items (each linked to its request), the
@@ -883,7 +883,7 @@ Receipts: What the Requirement Does Not Cover").
   was priced at; a new log is priced at today's rate; emptying it leaves the
   amount and the line needs a receipt again. Only a mileage line takes a log.
 - **The rate.** `finance.mileage_rate` in the organization settings, dollars a
-  mile to three places (0.001–5), set on **Finance › Settings › Approval
+  mile to three places (0.001–5), set on **Finance Administration › Settings › Approval
   chains** beside the expense deadline (`settings.manage`) and reported as
   `mileageRate` by `GET /finance/settings`. There is no built-in figure: until
   a department sets one, a trip log is refused with a message saying so, and
@@ -964,7 +964,7 @@ gear bought with donations is program.
 `390fa30d0200`):
 
 - `budget_categories.functional_class` — the default for payments against the
-  category's lines. Set on **Finance › Settings**' category dialog
+  category's lines. Set on **Finance Administration › Settings**' category dialog
   (`functionalClass` on `POST`/`PUT /finance/budget-categories`); null inherits.
 - `purchase_requests`, `check_requests`, `expense_line_items`
   `.functional_class` — an override for one payment, set by `finance.manage`
@@ -985,7 +985,7 @@ payment is reported as unclassified rather than guessed.
 
 **Functional expenses report** —
 `GET /finance/reports/functional-expenses?start&end&format` (`finance.view`),
-**Finance › Reports › Functional expenses**. The period's payments — the same
+**Finance Administration › Reports › Functional expenses**. The period's payments — the same
 set as the payments register: paid purchase requests, issued checks less those
 voided in the period, paid expense reports line by line — grouped by class,
 then by budget category, with subtotals. The three classes are always listed;
@@ -1103,7 +1103,8 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   line's owner may hold only the request permission; the page shows each user
   only the rows they may act on, and an empty state when there are none. The
   **Approvals** menu item is offered to a `finance.request`-only member only
-  when their position owns a budget line (`useOwnsBudgets`); a
+  when their position owns a budget line (`useOwnsBudgets`), and is in Finance
+  Administration for `finance.approve`; a
   `finance.request`-only viewer gets the **Cover approvals** section alone, and
   the step list is fetched only for `finance.approve`. Approving re-runs
   submit's checks (year open, charges still open, no overdue advance for an
@@ -1532,7 +1533,7 @@ as locking reads (Pitfall #27). An expense report's lines are summed per fund.
   payment under `block` still names the amount: it goes to whoever is deciding
   the payment, not to the requester.
 - `GET /finance/reports/fund-balances?format` (`finance.view`) —
-  **Finance › Reports › Restricted funds**: every restricted fund, closed ones
+  **Finance Administration › Reports › Restricted funds**: every restricted fund, closed ones
   included, with the five figures and totals. CSV via `SafeCsvWriter`.
 
 ## The deadline for claiming expenses _(2026-10-12)_
@@ -1588,7 +1589,7 @@ only).
 report's page marks each late line and says whether an approver has confirmed
 them. Approving asks _"Approve late expenses?"_ first, on the Approvals list, the
 report's page and the manual panel alike; the emailed-link page needs a tick.
-**Finance › Reports › Outside the accountable plan**
+**Finance Administration › Reports › Outside the accountable plan**
 (`GET /finance/reports/late-substantiation?start&end&format`, `finance.view`)
 lists every late line on a report paid in the period — member, incurred and
 submitted dates, days taken, who confirmed it, amount — with a CSV, for payroll.
@@ -1750,7 +1751,7 @@ advance deadline** card for the method. An issued advance's page
 shows **Accounting for this advance** — the balance, due date, the reports and
 the returns — with **Record returned cash** for the finance office. The expense
 report form offers **Accounts for a cash advance** when the member has an open
-one, and the report's page links back to it. **Finance › Reports › Cash
+one, and the report's page links back to it. **Finance Administration › Reports › Cash
 advances** lists what is still owed.
 
 **Board reports.** The payments register shows cash as it moved: an advance's
@@ -1841,7 +1842,7 @@ the report it pays and offers no expense classification of its own.
 
 ## Board reports _(2026-10-12)_
 
-**Finance › Reports** (`/finance/reports`, `finance.view`) holds the reports a
+**Finance Administration › Reports** (`/finance/reports`, `finance.view`) holds the reports a
 treasurer takes to a board meeting. Each is a JSON endpoint for the
 screen and the same endpoint with `format=csv` for the download, built from one
 query, so the file matches what was shown. The page formats what the server
@@ -2503,7 +2504,7 @@ Enums:
 > **The dues screen calls every write endpoint.** `duesService` in
 > `modules/finance/services/api.ts` wraps schedule create and update, dues
 > generation, payment recording, the payment ledger, waive and unwaive, and
-> **Finance › Dues** (`DuesManagementPage`) offers each to a `finance.manage`
+> **Finance Administration › Dues** (`DuesManagementPage`) offers each to a `finance.manage`
 > holder: **New schedule** / **Edit schedule**, **Generate dues**, **Record
 > payment**, **Waive**, **Reverse waiver**, **Mark exempt**, **Remove exemption**
 > and **Payment history**. The schedule

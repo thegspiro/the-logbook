@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ExternalLink, FileText, Pencil, Scale, Send, Trash2, Undo2 } from 'lucide-react';
+import { ExternalLink, FileText, Pencil, Send, ShieldCheck, Trash2, Undo2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 import { EmptyState } from '../../../components/ux/EmptyState';
@@ -16,8 +16,9 @@ import { RevisionEditorModal, type RevisionSaveOptions } from '../components/Rev
 import { mapServerFieldErrors } from '../../../utils/serverFieldErrors';
 import { useLegalDocumentsStore } from '../store/legalDocumentsStore';
 import { LEGAL_DOCUMENT_LABEL, LegalDocumentType, type LegalDocumentState, type LegalRevision } from '../types/legal';
-import { useTablist } from '../../../hooks/useTablist';
-import { GovernancePageHeader } from '../../../components/governance/GovernancePageHeader';
+import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
+import { AdminPageTabs } from '../../../components/admin/AdminPageTabs';
+import { adminTabPanelProps } from '../../../components/admin/adminTabPanel';
 
 /**
  * Governance -> Legal Documents.
@@ -126,8 +127,19 @@ const LoadMore: React.FC<{
     </div>
   ) : null;
 
+const TAB_ID_PREFIX = 'legal';
+
+const DOCUMENT_TABS = DOCUMENT_ORDER.map((documentType) => ({
+  id: documentType,
+  label: LEGAL_DOCUMENT_LABEL[documentType],
+  description:
+    documentType === LegalDocumentType.PRIVACY_POLICY
+      ? 'What your department collects and how it is used, shown on the public /privacy page'
+      : 'The rules for using your public pages, shown on the public /terms page',
+  icon: documentType === LegalDocumentType.PRIVACY_POLICY ? ShieldCheck : FileText,
+}));
+
 const LegalDocumentsPage: React.FC = () => {
-  const tablist = useTablist();
   const timezone = useTimezone();
   const { confirm } = useConfirm();
   const currentUser = useAuthStore((s) => s.user);
@@ -294,10 +306,10 @@ const LegalDocumentsPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <GovernancePageHeader
-        icon={Scale}
+      <AdminPageHeader
+        className="mb-8"
         title="Legal Documents"
-        subtitle={
+        description={
           <>
             The privacy policy and terms of service on {orgName}&rsquo;s public pages. Read what is published now, and
             propose wording that matches your bylaws, SOPs, and local law. A proposal is a draft — it changes nothing
@@ -312,34 +324,16 @@ const LegalDocumentsPage: React.FC = () => {
         </p>
       ) : null}
 
-      <div className="tab-scroll" role="tablist" {...tablist} aria-label="Legal documents">
-        {DOCUMENT_ORDER.map((documentType) => (
-          <button
-            key={documentType}
-            type="button"
-            role="tab"
-            id={`legal-tab-${documentType}`}
-            aria-controls="legal-document-panel"
-            aria-selected={activeType === documentType}
-            className={`mobile-touch-target px-4 py-2 text-sm font-medium whitespace-nowrap ${
-              activeType === documentType
-                ? 'border-theme-accent-red text-theme-accent-red border-b-2'
-                : 'text-theme-text-secondary'
-            }`}
-            onClick={() => setActiveType(documentType)}
-          >
-            {LEGAL_DOCUMENT_LABEL[documentType]}
-          </button>
-        ))}
-      </div>
+      <AdminPageTabs<LegalDocumentType>
+        tabs={DOCUMENT_TABS}
+        activeTab={activeType}
+        onTabChange={setActiveType}
+        label="Legal documents"
+        idPrefix={TAB_ID_PREFIX}
+      />
 
       {active ? (
-        <div
-          className="space-y-6"
-          role="tabpanel"
-          id="legal-document-panel"
-          aria-labelledby={`legal-tab-${active.documentType}`}
-        >
+        <div className="space-y-6" {...adminTabPanelProps(TAB_ID_PREFIX, active.documentType)}>
           <section className="card space-y-3 p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-theme-text-primary text-lg font-semibold">What members see now</h2>

@@ -6531,7 +6531,7 @@ now accepts both spellings. Re-make any edit that "saved" without effect.
 **Cause:** No approval chain matched it, or the chain has no steps.
 **Solution (2026-09-30):** a `finance.approve` holder other than the requester
 opens the request and uses the **"No approval chain applies to this request"**
-panel's **Approve** or **Deny**. Add steps to the chain (Finance → Settings →
+panel's **Approve** or **Deny**. Add steps to the chain (Finance Administration → Settings →
 Approval Chains → **Add step**, built 2026-09-29) to route future requests.
 
 ### Problem: IP Security — New Request, Reject, Revoke or Add Country fails with 422
@@ -6571,7 +6571,7 @@ environment with `TRUSTED_HOSTS` set). Make health checks and proxies send the r
 position nobody active holds, a member who has left, a permission nobody has, or
 a mistyped email leaves its requests waiting with nobody able to act.
 
-**Fix:** Open **Finance → Settings → Approval Chains**: a step nobody can act on
+**Fix:** Open **Finance Administration → Settings → Approval Chains**: a step nobody can act on
 carries a warning chip ("No active member can act on this step", "That position
 no longer exists", …) with "N requests waiting", and the page banner counts them.
 Rename the step's approver. In the meantime a holder of

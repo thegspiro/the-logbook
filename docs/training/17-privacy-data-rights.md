@@ -373,7 +373,7 @@ your information is never sold and never used for advertising.
 > and propose; "Publish legal document revisions to the public pages" to
 > publish.
 
-Go to **Governance → Legal Documents**. For each of the two documents, the
+Go to **Administration → Organization Settings → Legal Documents**. For each of the two documents, the
 screen shows what members see right now, any proposals open against it, and
 what it said before.
 

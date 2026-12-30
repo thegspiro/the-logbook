@@ -10,7 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
 import { TopNavigation } from './TopNavigation';
 import { OPEN_MOBILE_NAV_EVENT } from './BottomNavigation';
-import { financeNavItems } from './financeNavigation';
+import { financeAdminNavEntry, financeNavItems } from './financeNavigation';
 
 let granted = new Set<string>();
 let financeModuleOn = true;
@@ -152,18 +152,37 @@ describe('Finance navigation', () => {
     expect(screen.queryByRole('link', { name: 'My Budgets' })).not.toBeInTheDocument();
   });
 
-  it('shows the treasurer the department’s queues', () => {
-    expect(visible(['finance.request', 'finance.view', 'finance.manage', 'finance.approve'])).toEqual([
-      'Dashboard',
+  it('shows the treasurer the request lists, and none of the administration pages', () => {
+    expect(visible(['finance.request', 'finance.view', 'finance.manage', 'finance.approve'], true)).toEqual([
+      'My Budgets',
       'My Dues',
-      'Budget requests',
-      'Budget amendments',
       'Purchase Requests',
       'Expense Reports',
       'Check Requests',
       'Reimbursement Requests',
-      'Approvals',
     ]);
+  });
+
+  it.each([
+    [['finance.view'], '/finance'],
+    [['finance.view', 'finance.manage', 'finance.approve'], '/finance'],
+    [['finance.manage'], '/finance/budget-requests/review'],
+    [['finance.budget_review'], '/finance/budget-requests/review'],
+    [['finance.approve'], '/finance/approvals'],
+    [['finance.configure_approvals'], '/finance/settings/approval-chains'],
+  ])('opens Finance Administration for %j on a page they may open', (permissions, path) => {
+    const has = (p: string) => permissions.includes(p);
+    const entry = financeAdminNavEntry(has);
+    expect(entry.anyPermission.some(has)).toBe(true);
+    expect(entry.path).toBe(path);
+  });
+
+  it('does not offer Finance Administration to a member who only raises requests', () => {
+    expect(financeAdminNavEntry((p) => p === 'finance.request').anyPermission).not.toContain('finance.request');
+    granted = new Set(['finance.request']);
+    openMobileMenu();
+    expect(screen.queryByText('Finance Administration')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Admin/ })).not.toBeInTheDocument();
   });
 
   it("offers Next year's budget only to a member planning one", () => {
@@ -178,18 +197,6 @@ describe('Finance navigation', () => {
       'My Reimbursement Requests',
       'Approvals',
     ]);
-  });
-
-  it('offers the pending-amendment queue to whoever may confirm an amendment', () => {
-    // Owner decision, 2026-11-01: pending amendments listed in one place.
-    expect(visible(['finance.budget_review'])).toEqual(['Budget requests', 'Budget amendments']);
-    expect(visible(['finance.manage'])).toContain('Budget amendments');
-    expect(visible(['finance.request', 'finance.view'])).not.toContain('Budget amendments');
-  });
-
-  it('offers the budget request review only to finance.manage', () => {
-    expect(visible(['finance.request', 'finance.view'])).not.toContain('Budget requests');
-    expect(visible(['finance.manage'])).toContain('Budget requests');
   });
 
   it("links a planning owner to next year's budget from the menu", async () => {

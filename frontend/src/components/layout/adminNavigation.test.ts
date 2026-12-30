@@ -71,6 +71,23 @@ describe('canOpenAdministrationSection', () => {
     );
   });
 
+  it.each([
+    ['finance.approve', 'financeOn'],
+    ['fundraising.view', 'grantsOn'],
+    ['links.view', 'linksOn'],
+  ] as const)('opens for %s only while its module is on', (permission, option) => {
+    expect(canOpenAdministrationSection(checkerFor(permission), { [option]: true })).toBe(true);
+    expect(canOpenAdministrationSection(checkerFor(permission), { [option]: false })).toBe(false);
+  });
+
+  it('opens for the legal documents grants, which no module gates', () => {
+    expect(canOpenAdministrationSection(checkerFor('legal.propose'))).toBe(true);
+  });
+
+  it('stays shut for a member who only raises finance requests', () => {
+    expect(canOpenAdministrationSection(checkerFor('finance.request'), { financeOn: true })).toBe(false);
+  });
+
   it('stays closed with no relevant grants', () => {
     expect(canOpenAdministrationSection(checkerFor('forms.view'))).toBe(false);
     expect(canOpenAdministrationSection(checkerFor())).toBe(false);

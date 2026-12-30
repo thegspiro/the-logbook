@@ -46,13 +46,12 @@ describe('OperationsPageHeader', () => {
       expect(within(strip).queryByRole('link', { name: 'Inventory' })).not.toBeInTheDocument();
     });
 
-    it('picks the longest matching section, so a checklist page is not Inventory', () => {
+    it('picks the longest matching section, so the check log is Fleet Readiness', () => {
       grant('inventory.manage', 'inventory.check_view');
       renderAt('/inventory/checklists/log', <OperationsPageHeader icon={Truck} title="Check log" />);
 
       const strip = screen.getByRole('navigation', { name: 'Operations sections' });
       expect(within(strip).getByRole('link', { name: 'Fleet Readiness' })).toHaveAttribute('aria-current', 'page');
-      expect(within(strip).getByRole('link', { name: 'Inventory' })).not.toHaveAttribute('aria-current');
     });
   });
 
@@ -82,7 +81,7 @@ describe('OperationsPageHeader', () => {
       expect(trail).toHaveTextContent('Edit');
     });
 
-    it('puts the administration hub after the section for a hub card outside its URL space', () => {
+    it('names the administration hub for a hub card outside its URL space', () => {
       grant('inventory.manage');
       renderAt(
         '/inventory/storage-areas',
@@ -90,11 +89,7 @@ describe('OperationsPageHeader', () => {
       );
 
       const crumbs = within(screen.getByRole('navigation', { name: /breadcrumb/i })).getAllByRole('link');
-      // After, not before: Inventory Administration sits inside Inventory.
-      expect(crumbs.map((crumb) => crumb.textContent).filter(Boolean)).toEqual([
-        'Inventory',
-        'Inventory Administration',
-      ]);
+      expect(crumbs.map((crumb) => crumb.textContent).filter(Boolean)).toEqual(['Inventory Administration']);
       const hub = crumbs.find((crumb) => crumb.textContent === 'Inventory Administration');
       expect(hub).toHaveAttribute('href', '/inventory/admin');
     });
@@ -154,7 +149,7 @@ describe('OperationsPageHeader', () => {
       );
 
       // Ends at the parent: the heading names the page.
-      expect(crumbLabels()).toEqual(['Administration', 'Inventory', 'Inventory Administration']);
+      expect(crumbLabels()).toEqual(['Administration', 'Inventory Administration']);
       expect(screen.getByRole('link', { name: 'Inventory Administration' })).toHaveAttribute(
         'href',
         '/inventory/admin'
