@@ -30,6 +30,7 @@ import { FilteredToChip } from '../../modules/scheduling/components/FilteredToCh
 import { useStaffingTileFilter } from '../../modules/scheduling/hooks/useStaffingTileFilter';
 import { staffingTileParams, staffingTileLastDay } from '../../modules/scheduling/utils/staffingTileFilter';
 import { useSignupWindow } from '../../modules/scheduling/hooks/useSignupWindow';
+import ApparatusUnavailableNotice from '../../modules/scheduling/components/ApparatusUnavailableNotice';
 
 interface OpenShiftsTabProps {
   onViewShift?: (shift: ShiftRecord) => void;
@@ -403,6 +404,14 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
                             )}
                           </div>
                         </div>
+                        {shift.apparatus_unavailable && (
+                          <div className="mt-3">
+                            <ApparatusUnavailableNotice
+                              unitLabel={shift.apparatus_unit_number || shift.apparatus_name || 'This apparatus'}
+                              unavailable={shift.apparatus_unavailable}
+                            />
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -441,6 +450,12 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
                   )}
                 </div>
                 <div className="space-y-4 p-5">
+                  {targetShift?.apparatus_unavailable && (
+                    <ApparatusUnavailableNotice
+                      unitLabel={targetShift.apparatus_unit_number || targetShift.apparatus_name || 'This apparatus'}
+                      unavailable={targetShift.apparatus_unavailable}
+                    />
+                  )}
                   {eligibilityLoading ? (
                     <div className="flex items-center justify-center py-4">
                       <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />

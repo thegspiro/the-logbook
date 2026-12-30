@@ -340,7 +340,7 @@ describe('VariantGroupsPage — a failed load', () => {
     mockGetVariantGroups.mockResolvedValue([makeGroup({ base_price: 40 })]);
     renderWithRouter(<VariantGroupsPage />);
     const price = await screen.findByText('$40.00');
-    expect(price.querySelector('.lucide-dollar-sign')).toBeNull();
+    expect(price.outerHTML).not.toContain('lucide-dollar-sign');
   });
 
   it('says the groups failed to load instead of offering to add one, and retries', async () => {

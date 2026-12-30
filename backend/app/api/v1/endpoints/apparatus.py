@@ -660,12 +660,15 @@ async def change_apparatus_status(
     **Permissions required:** apparatus.edit or apparatus.manage
     """
     service = ApparatusService(db)
+    # Read before the call: a failed out-of-service notice rolls the session
+    # back, which expires current_user.
+    organization_id = current_user.organization_id
 
     try:
         apparatus = await service.change_apparatus_status(
             apparatus_id=apparatus_id,
             status_change=status_change,
-            organization_id=current_user.organization_id,
+            organization_id=organization_id,
             changed_by=current_user.id,
         )
     except ValueError as e:
@@ -681,7 +684,7 @@ async def change_apparatus_status(
     # Reload with relations
     apparatus = await service.get_apparatus(
         apparatus_id=apparatus.id,
-        organization_id=current_user.organization_id,
+        organization_id=organization_id,
     )
 
     return apparatus
@@ -3686,12 +3689,15 @@ async def update_apparatus(
     **Permissions required:** apparatus.edit or apparatus.manage
     """
     service = ApparatusService(db)
+    # Read before the call: a failed out-of-service notice rolls the session
+    # back, which expires current_user.
+    organization_id = current_user.organization_id
 
     try:
         apparatus = await service.update_apparatus(
             apparatus_id=apparatus_id,
             apparatus_data=apparatus_data,
-            organization_id=current_user.organization_id,
+            organization_id=organization_id,
             updated_by=current_user.id,
         )
     except ValueError as e:
@@ -3707,7 +3713,7 @@ async def update_apparatus(
     # Reload with relations
     apparatus = await service.get_apparatus(
         apparatus_id=apparatus.id,
-        organization_id=current_user.organization_id,
+        organization_id=organization_id,
     )
 
     return apparatus

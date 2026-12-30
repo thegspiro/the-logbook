@@ -1378,6 +1378,8 @@ export interface CheckLogEntry {
   shiftId: string | null;
   shiftDate: string;
   apparatusId: string;
+  /** The Apparatus the check was made on; `apparatusId` is the rig its shift is on now. */
+  checkedApparatusId?: string | null;
   unitLabel: string;
   templateId: string;
   templateName: string;
@@ -1393,6 +1395,14 @@ export interface CheckLogEntry {
   failedItems?: number;
   findingCount: number;
   findings: string[];
+}
+
+/** `POST /equipment-checks/checks/{id}/repair`: the check's open repair. */
+export interface CheckRepairResponse {
+  maintenanceId: string;
+  apparatusId: string;
+  /** False when the check already had an open repair, which is returned instead. */
+  created: boolean;
 }
 
 export interface CheckLogSummary {

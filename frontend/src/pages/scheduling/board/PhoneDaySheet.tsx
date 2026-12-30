@@ -11,6 +11,7 @@ import { Calendar, Check, ChevronLeft, Info, Repeat } from 'lucide-react';
 import type { ShiftRecord } from '../../../modules/scheduling';
 import type { CalendarOutreachItem } from '../../../types/apparatusEvent';
 import OutreachDayCard from './OutreachDayCard';
+import ApparatusUnavailableNotice from '../../../modules/scheduling/components/ApparatusUnavailableNotice';
 import type { SwapRequest } from '../../../types/scheduling';
 import {
   buildSeats,
@@ -117,6 +118,15 @@ export const PhoneDaySheet: React.FC<PhoneDaySheetProps> = ({
             .filter(Boolean)
             .join(' · ')}
         </p>
+
+        {confirmedShift.apparatus_unavailable && (
+          <div className="mt-4 text-left">
+            <ApparatusUnavailableNotice
+              unitLabel={confirmedShift.apparatus_unit_number || confirmedShift.apparatus_name || 'This apparatus'}
+              unavailable={confirmedShift.apparatus_unavailable}
+            />
+          </div>
+        )}
 
         <section className="card mt-5 p-3 text-left">
           <p className="text-theme-text-muted mb-2 text-[10px] font-bold tracking-[0.12em] uppercase">
@@ -227,6 +237,14 @@ export const PhoneDaySheet: React.FC<PhoneDaySheetProps> = ({
               <p className="text-theme-text-muted mb-2 text-[10px] font-bold tracking-[0.12em] uppercase">
                 {outreachTitle(shift) ? OUTREACH_TAG : shiftCrewName(shift, timezone)}
               </p>
+              {shift.apparatus_unavailable && (
+                <div className="mb-2.5">
+                  <ApparatusUnavailableNotice
+                    unitLabel={shift.apparatus_unit_number || shift.apparatus_name || 'This apparatus'}
+                    unavailable={shift.apparatus_unavailable}
+                  />
+                </div>
+              )}
               <ShiftSeatList
                 shift={shift}
                 currentUserId={currentUserId}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import toast from 'react-hot-toast';
 import { nth, renderWithRouter } from '../../test/utils';
@@ -108,6 +108,22 @@ describe('OpenShiftsTab', () => {
     renderWithRouter(<OpenShiftsTab onViewShift={mockOnViewShift} />);
     expect(screen.getByText('Refresh')).toBeInTheDocument();
     expect(screen.getByText(/Shifts with open seats/)).toBeInTheDocument();
+  });
+
+  it('warns on the list and in the signup dialog when the rig cannot respond', async () => {
+    const down = {
+      ...mockShifts[0],
+      apparatus_unavailable: { status_name: 'Out of Service', since: null, reason: 'pump leak' },
+    };
+    mockGetOpenShifts.mockResolvedValue([down, mockShifts[1]]);
+    mockGetShifts.mockResolvedValue({ shifts: [down, mockShifts[1]], total: 2 });
+    const user = userEvent.setup();
+    renderWithRouter(<OpenShiftsTab onViewShift={mockOnViewShift} />);
+
+    expect(await screen.findByRole('note')).toHaveTextContent('E1 is Out of Service: pump leak');
+
+    await user.click(nth(screen.getAllByRole('button', { name: /sign up for/i }), 0));
+    expect(within(screen.getByRole('dialog')).getByRole('note')).toHaveTextContent('E1 is Out of Service: pump leak');
   });
 
   it('should render shifts after loading', async () => {
