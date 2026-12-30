@@ -37,6 +37,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
+    AtStation,
     get_current_user,
     require_permission,
     user_has_permission,
@@ -272,8 +273,10 @@ def _utc(dt: datetime | None) -> datetime | None:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
-def _is_officer(user: User) -> bool:
-    return user_has_permission(user, "training.manage")
+def _is_officer(user: User, at_station: bool = False) -> bool:
+    """SEC: an officer's view carries the answers, so at a shared station, which
+    can be left signed in, an officer is answered as any other member."""
+    return not at_station and user_has_permission(user, "training.manage")
 
 
 def _bad(detail: str) -> HTTPException:
@@ -291,7 +294,12 @@ def _not_found(what: str) -> HTTPException:
 
 
 async def _get_test(
-    db: AsyncSession, test_id: UUID | str, user: User, *, for_update: bool = False
+    db: AsyncSession,
+    test_id: UUID | str,
+    user: User,
+    *,
+    for_update: bool = False,
+    at_station: bool = False,
 ) -> KnowledgeTest:
     """The test, org-scoped. A member sees only a published one (404 otherwise)."""
     query = (
@@ -303,7 +311,8 @@ async def _get_test(
         query = query.with_for_update()
     test: KnowledgeTest | None = (await db.execute(query)).scalar_one_or_none()
     if test is None or (
-        not _is_officer(user) and test.status != KnowledgeTestStatus.PUBLISHED.value
+        not _is_officer(user, at_station)
+        and test.status != KnowledgeTestStatus.PUBLISHED.value
     ):
         raise _not_found("Knowledge test")
     return test
@@ -1109,6 +1118,7 @@ def _attempt_response(
     viewer: User,
     owner_name: str | None,
     evidence: Sequence[KnowledgeTestEvidence] = (),
+    at_station: bool = False,
 ) -> AttemptResponse:
     snapshot = attempt.questions_snapshot or []
     answers = attempt.answers or {}
@@ -1127,8 +1137,11 @@ def _attempt_response(
     review = None
     # SEC: answers and explanations leave the server only after submission:
     # to the member once the attempt is final and only when the test was set
-    # to show them; to an officer as soon as it is submitted, to grade it.
-    if (finalized and attempt.show_correct_answers) or (officer and not in_progress):
+    # to show them; to an officer as soon as it is submitted, to grade it. Never
+    # at a shared station, where the next person could read them.
+    if not at_station and (
+        (finalized and attempt.show_correct_answers) or (officer and not in_progress)
+    ):
         review = []
         for d, q in zip(delivered_questions, snapshot):
             result = results.get(q["id"])
@@ -1194,9 +1207,15 @@ async def _respond(
     test: KnowledgeTest,
     viewer: User,
     owner_name: str | None,
+    at_station: bool = False,
 ) -> AttemptResponse:
     return _attempt_response(
-        attempt, test, viewer, owner_name, await _evidence(db, attempt)
+        attempt,
+        test,
+        viewer,
+        owner_name,
+        await _evidence(db, attempt),
+        at_station=at_station,
     )
 
 
@@ -1417,6 +1436,7 @@ async def get_attempt(
     attempt_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Get an attempt: the questions while it is open, the result once submitted.
@@ -1426,7 +1446,9 @@ async def get_attempt(
 
     **Authentication required**
     """
-    attempt, test = await _load_attempt(db, attempt_id, current_user, owner_only=False)
+    attempt, test = await _load_attempt(
+        db, attempt_id, current_user, owner_only=at_station
+    )
     if attempt.status == KnowledgeAttemptStatus.IN_PROGRESS.value and _expired(attempt):
         await _finalize(db, attempt, str(current_user.organization_id))
     return await _respond(
@@ -1435,6 +1457,7 @@ async def get_attempt(
         test,
         current_user,
         await _owner_name(db, attempt.user_id, str(current_user.organization_id)),
+        at_station,
     )
 
 
@@ -1444,6 +1467,7 @@ async def save_answers(
     data: AnswersUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Save answers on an open attempt (replaces the saved set).
@@ -1459,7 +1483,9 @@ async def save_answers(
     attempt.answers = _clean_answers(attempt, data.answers)
     await db.commit()
     await db.refresh(attempt)
-    return await _respond(db, attempt, test, current_user, current_user.display_name)
+    return await _respond(
+        db, attempt, test, current_user, current_user.display_name, at_station
+    )
 
 
 @router.post(
@@ -1723,6 +1749,7 @@ async def leave_attempt(
     data: AttemptLeave,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Record that the member left an open test, and submit it when that reaches
@@ -1773,7 +1800,9 @@ async def leave_attempt(
         else:
             await db.commit()
         await db.refresh(attempt)
-    return await _respond(db, attempt, test, current_user, current_user.display_name)
+    return await _respond(
+        db, attempt, test, current_user, current_user.display_name, at_station
+    )
 
 
 @router.post("/attempts/{attempt_id}/return", response_model=AttemptResponse)
@@ -1782,6 +1811,7 @@ async def return_to_attempt(
     data: AttemptReturn,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Record that the member came back to an open test after leaving it. Only the
@@ -1798,7 +1828,9 @@ async def return_to_attempt(
             _end_leave(attempt, _now())
             await db.commit()
             await db.refresh(attempt)
-    return await _respond(db, attempt, test, current_user, current_user.display_name)
+    return await _respond(
+        db, attempt, test, current_user, current_user.display_name, at_station
+    )
 
 
 @router.post("/attempts/{attempt_id}/submit", response_model=AttemptResponse)
@@ -1806,6 +1838,7 @@ async def submit_attempt(
     attempt_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Submit an attempt for grading. Idempotent: a submitted attempt is returned.
@@ -1820,7 +1853,9 @@ async def submit_attempt(
     if attempt.status == KnowledgeAttemptStatus.IN_PROGRESS.value:
         await _finalize(db, attempt, str(current_user.organization_id))
         await _log_submitted(db, attempt, current_user)
-    return await _respond(db, attempt, test, current_user, current_user.display_name)
+    return await _respond(
+        db, attempt, test, current_user, current_user.display_name, at_station
+    )
 
 
 @router.post("/attempts/{attempt_id}/review", response_model=AttemptResponse)
@@ -1956,6 +1991,7 @@ async def list_knowledge_tests(
     status_filter: str | None = Query(None, alias="status"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     List knowledge tests. Officers see every status; members see published
@@ -1963,7 +1999,7 @@ async def list_knowledge_tests(
 
     **Authentication required**
     """
-    officer = _is_officer(current_user)
+    officer = _is_officer(current_user, at_station)
     query = select(KnowledgeTest).where(
         KnowledgeTest.organization_id == str(current_user.organization_id)
     )
@@ -2124,6 +2160,7 @@ async def get_knowledge_test(
     test_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Get a knowledge test. Officers receive its questions with their answers,
@@ -2132,8 +2169,8 @@ async def get_knowledge_test(
 
     **Authentication required**
     """
-    test = await _get_test(db, test_id, current_user)
-    if _is_officer(current_user):
+    test = await _get_test(db, test_id, current_user, at_station=at_station)
+    if _is_officer(current_user, at_station):
         return await _detail(db, test, current_user)
     return (await _test_responses(db, [test], current_user, officer=False))[0]
 
@@ -2985,6 +3022,7 @@ async def list_attempts(
     test_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Attempts at a test, newest first. Officers see everyone's; a member sees
@@ -2992,7 +3030,7 @@ async def list_attempts(
 
     **Authentication required**
     """
-    test = await _get_test(db, test_id, current_user)
+    test = await _get_test(db, test_id, current_user, at_station=at_station)
     query = (
         select(KnowledgeTestAttempt, User)
         .join(User, User.id == KnowledgeTestAttempt.user_id)
@@ -3001,7 +3039,7 @@ async def list_attempts(
             KnowledgeTestAttempt.organization_id == str(current_user.organization_id)
         )
     )
-    if not _is_officer(current_user):
+    if not _is_officer(current_user, at_station):
         query = query.where(KnowledgeTestAttempt.user_id == str(current_user.id))
     rows = (
         await db.execute(

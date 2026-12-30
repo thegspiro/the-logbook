@@ -116,6 +116,10 @@ training certificate, an event's attachment or a vehicle's document. Use your ow
 phone or computer for them. Labels and check sheets still print, and vehicle photos
 still show.
 
+A knowledge test can be taken at a station, but its answers never show there, even to
+a training officer or after the test is handed in. See them, and write or grade
+tests, on your own phone or computer.
+
 Reasons that may be medical stay off a shared screen as well. Training waivers,
 other members' requests to be excused, Chief overrides and leaves of absence do
 not open there. Time off lists only your own requests, so an officer or

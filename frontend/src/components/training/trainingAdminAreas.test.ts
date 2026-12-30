@@ -226,7 +226,7 @@ describe('destinations needing more than training.manage', () => {
 
 describe('at a shared station', () => {
   // The server refuses department settings there, whoever is signed in.
-  it('leaves out settings and other members’ waivers, and keeps the rest', () => {
+  it('leaves out settings, knowledge test answers and other members’ waivers, and keeps the rest', () => {
     const areas = trainingAdminAreasFor(null, grantsAll, true);
     expect(areas.find((area) => area.id === 'settings')?.destinations.map((d) => d.id)).toEqual([
       'shift-evaluations',
@@ -234,12 +234,12 @@ describe('at a shared station', () => {
       'requirements-link',
       'import',
     ]);
-    const waivers = ['waivers', 'waiver-requests', 'waiver-report'];
+    const closed = ['knowledge-tests', 'waivers', 'waiver-requests', 'waiver-report'];
     const others = (list: typeof areas) =>
       list
         .filter((area) => area.id !== 'settings')
         .flatMap((area) => area.destinations.map((destination) => destination.id));
-    expect(others(areas)).toEqual(others(trainingAdminAreasFor(null, grantsAll)).filter((id) => !waivers.includes(id)));
+    expect(others(areas)).toEqual(others(trainingAdminAreasFor(null, grantsAll)).filter((id) => !closed.includes(id)));
   });
 });
 

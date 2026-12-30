@@ -20,12 +20,14 @@ const EVALUATIONS_DESCRIPTION: Record<PracticalSkillsMethod, string> = {
 
 /**
  * What the server refuses from a shared station
- * (backend/app/core/station_areas.py): department settings, and the reasons
- * members gave for being excused, which can be medical.
+ * (backend/app/core/station_areas.py): department settings, the answers to
+ * knowledge tests, and the reasons members gave for being excused, which can be
+ * medical.
  */
 const CLOSED_AT_STATION: readonly string[] = [
   'manual-entry',
   'practical-skills',
+  'knowledge-tests',
   'session-waivers',
   'compliance-settings',
   'integrations',

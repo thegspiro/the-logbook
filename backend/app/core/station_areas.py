@@ -151,6 +151,23 @@ _MAY_BE_MEDICAL = re.compile(
     r"|/scheduling/time-off/[^/]+/review"
 )
 
+# SEC: an officer's view of a knowledge test carries its answers, and so does the
+# question library, so a station opens only what sitting a test needs. Writing
+# and grading tests wait for the officer's own phone or computer. What is left
+# answers an officer as it does any member (``at_station`` in knowledge_tests.py).
+_KNOWLEDGE_TESTS = re.compile(r"/training/knowledge-test(s|-library)(/.*)?")
+_ATTEMPT = rf"/training/knowledge-tests/attempts/{_UUID}"
+_SIT_A_KNOWLEDGE_TEST = (
+    *_read(
+        rf"/training/knowledge-tests(/{_UUID}(/attempts)?)?",
+        _ATTEMPT,
+    ),
+    _call("POST", rf"/training/knowledge-tests/{_UUID}/attempts"),
+    _call("PUT", rf"{_ATTEMPT}/answers"),
+    _call("POST", rf"{_ATTEMPT}/(leave|return|submit|evidence/{_ID})"),
+    _call("DELETE", rf"{_ATTEMPT}/evidence/{_ID}"),
+)
+
 # SEC: a file stays on the screen's computer after the member signs out, for the
 # next person to open: a whole exported list, or an attached certificate. The
 # Pi's browser is set to save nothing, but a station can be any browser. Labels
@@ -360,6 +377,10 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
         return False
     if _MAY_BE_MEDICAL.fullmatch(rest) and not _matches(
         _OWN_WAIVER_REQUESTS, method, rest
+    ):
+        return False
+    if _KNOWLEDGE_TESTS.fullmatch(rest) and not _matches(
+        _SIT_A_KNOWLEDGE_TEST, method, rest
     ):
         return False
     if _DRIVER_EXCEPTIONS.fullmatch(rest) and not _matches(

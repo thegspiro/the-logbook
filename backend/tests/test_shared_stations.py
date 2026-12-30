@@ -58,6 +58,10 @@ V1 = "/api/v1"
 # ---------------------------------------------------------------------------
 
 
+# Fixed, so a parametrized test keeps its name from run to run.
+A_TEST = "3f1c9a52-7f0e-4c1b-9b59-6d2a8f0c1e11"
+
+
 @pytest.mark.unit
 class TestAreas:
     def test_an_area_opens_its_own_endpoints(self):
@@ -278,6 +282,25 @@ class TestAreas:
     )
     def test_file_lists_and_photos_still_show(self, area, path):
         assert station_allows([area], "GET", V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("GET", "/training/knowledge-test-library/categories"),
+            ("GET", f"/training/knowledge-test-library/banks/{A_TEST}"),
+            ("GET", "/training/knowledge-tests/review-queue"),
+            ("GET", f"/training/knowledge-tests/{A_TEST}/usage"),
+            ("POST", "/training/knowledge-tests"),
+            ("PATCH", f"/training/knowledge-tests/{A_TEST}"),
+            ("DELETE", f"/training/knowledge-tests/{A_TEST}"),
+            ("POST", f"/training/knowledge-tests/{A_TEST}/questions"),
+            ("POST", f"/training/knowledge-tests/{A_TEST}/retake-unlocks"),
+            ("POST", f"/training/knowledge-tests/attempts/{A_TEST}/review"),
+        ],
+    )
+    def test_writing_and_grading_knowledge_tests_stay_closed(self, method, path):
+        """Both show the answers."""
+        assert not station_allows(["training"], method, V1 + path)
 
     def test_everybodys_waiver_requests_stay_closed(self):
         assert not station_allows(
@@ -1607,6 +1630,91 @@ class TestAtTheStation:
         assert session.status_code == 201, session.text
         away = await office.post(path, json={**event, "event_type": "fundraiser"})
         assert away.status_code == 201, away.text
+
+    async def test_an_officer_sits_a_knowledge_test_and_sees_no_answers(
+        self, client, db_session, manager
+    ):
+        """An officer's own view of a test, and of an attempt, holds the key."""
+        tests = "/training/knowledge-tests"
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["training"]
+        )
+        ids = []
+        for name in ("Hazmat Awareness", "Draft"):
+            made = await office.post(
+                tests, json={"name": name, "show_correct_answers": True}
+            )
+            assert made.status_code == 201, made.text
+            ids.append(made.json()["id"])
+        test_id, draft_id = ids
+        question = {
+            "prompt": "Placard colour for flammable liquids?",
+            "question_type": "single_choice",
+            "options": [
+                {"text": "Red", "correct": True},
+                {"text": "Green", "correct": False},
+            ],
+            "explanation": "Class 3 placards are red.",
+        }
+        added = await office.post(f"{tests}/{test_id}/questions", json=question)
+        assert added.status_code == 201, added.text
+        live = await office.patch(f"{tests}/{test_id}", json={"status": "published"})
+        assert live.status_code == 200, live.text
+        await _opened(client, db_session, screen, manager)
+
+        shown = await screen.get(f"{tests}/{test_id}")
+        assert shown.status_code == 200, shown.text
+        assert "questions" not in shown.json()
+        assert [t["id"] for t in (await screen.get(tests)).json()] == [test_id]
+        assert (await screen.get(f"{tests}/{draft_id}")).status_code == 404
+
+        started = await screen.post(f"{tests}/{test_id}/attempts")
+        assert started.status_code == 201, started.text
+        attempt = f"{tests}/attempts/{started.json()['id']}"
+        [asked] = started.json()["questions"]
+        saved = await screen.put(
+            f"{attempt}/answers",
+            json={"answers": {asked["id"]: [asked["options"][0]["id"]]}},
+        )
+        assert saved.status_code == 200, saved.text
+        for reply in (
+            await screen.post(f"{attempt}/submit"),
+            await screen.get(attempt),
+        ):
+            assert reply.status_code == 200, reply.text
+            assert reply.json()["status"] == "submitted"
+            assert reply.json()["review"] is None
+            assert "Class 3" not in reply.text
+        assert (await office.get(attempt)).json()["review"]
+
+    async def test_a_station_opens_no_other_members_attempt(
+        self, client, db_session, manager, member
+    ):
+        tests = "/training/knowledge-tests"
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["training"]
+        )
+        test_id = (await office.post(tests, json={"name": "Ladders"})).json()["id"]
+        question = {
+            "prompt": "Ladders lean at 75 degrees.",
+            "question_type": "true_false",
+            "options": [
+                {"text": "True", "correct": True},
+                {"text": "False", "correct": False},
+            ],
+        }
+        await office.post(f"{tests}/{test_id}/questions", json=question)
+        await office.patch(f"{tests}/{test_id}", json={"status": "published"})
+        phone = client()
+        await _sign_in(db_session, phone, member)
+        theirs = await phone.post(f"{tests}/{test_id}/attempts")
+        assert theirs.status_code == 201, theirs.text
+        attempt = f"{tests}/attempts/{theirs.json()['id']}"
+        await _opened(client, db_session, screen, manager)
+
+        assert (await screen.get(attempt)).status_code == 404
+        assert (await screen.get(f"{tests}/{test_id}/attempts")).json() == []
+        assert (await office.get(attempt)).status_code == 200
 
     async def test_a_training_approval_names_attendees_without_their_email(
         self, client, db_session, manager, member, monkeypatch
