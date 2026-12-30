@@ -4285,6 +4285,7 @@ async def get_qr_check_in_data(
     ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Get QR code check-in data for an event
@@ -4295,7 +4296,8 @@ async def get_qr_check_in_data(
     This endpoint is accessible to all authenticated members. `check_in_code`
     is filled in only for those who may run the event's attendance, and
     `nfc_tag_key` only for holders of events.manage: a member who could read
-    either could check in without being there (EV2-10).
+    either could check in without being there (EV2-10). The tag key does not
+    expire, so a shared station is never given it.
 
     **Authentication required**
     """
@@ -4316,7 +4318,7 @@ async def get_qr_check_in_data(
         data["check_in_code"] = event_check_in_code.display_code(
             organization_id, str(event.id)
         )
-    if access == ACCESS_EVENTS_MANAGER:
+    if access == ACCESS_EVENTS_MANAGER and not at_station:
         data["nfc_tag_key"] = event_check_in_code.event_tag_key(
             organization_id, str(event.id)
         )

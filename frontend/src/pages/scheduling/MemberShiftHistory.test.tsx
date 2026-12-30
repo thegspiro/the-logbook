@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
+import { useAuthStore } from '../../stores/authStore';
+import type { CurrentUser } from '../../types/auth';
 import { MemberShiftHistory } from './MemberShiftHistory';
 import type {
   ExternalAgency,
@@ -481,6 +483,19 @@ describe('MemberShiftHistory: outside shifts on My Hours', () => {
     renderList();
 
     expect(await screen.findAllByRole('button', { name: /Preceptor link/ })).toHaveLength(1);
+  });
+
+  // The link works without a sign-in for whoever copied it.
+  it('offers no preceptor link at a shared station', async () => {
+    useAuthStore.setState({
+      user: { id: 'user-1', station: { id: 'st-1', name: 'Hall', areas: ['scheduling'] } } as CurrentUser,
+    });
+    mockGetMine.mockResolvedValue({ items: [entry({ id: 'e-needed', evaluation_status: 'needed' })], total: 1 });
+    renderList();
+
+    expect(await screen.findByRole('button', { name: /Edit shift/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Preceptor link/ })).not.toBeInTheDocument();
+    useAuthStore.setState({ user: null });
   });
 });
 

@@ -108,11 +108,13 @@ _DEPARTMENT_SETTINGS = re.compile(
 )
 
 # Never opened at a station, though an area covers the address. A member's
-# private calendar link works without a sign-in until it is reset. The other two
-# are office work whose lists show members' email addresses: matching people to
+# private calendar link works without a sign-in until it is reset, and so does an
+# outside preceptor's evaluation link until it expires. The other two are office
+# work whose lists show members' email addresses: matching people to
 # an outside training provider, and importing past shifts from a spreadsheet.
 _NEVER = re.compile(
-    r"/(scheduling/(calendar-feed|history-import)|training/external)(/.*)?"
+    r"/(scheduling/(calendar-feed|history-import)"
+    r"|training/(external|shift-evaluations/preceptor-links))(/.*)?"
 )
 
 STATION_AREAS: dict[str, StationArea] = {

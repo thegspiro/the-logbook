@@ -21,16 +21,13 @@ from app.core.security import hash_password
 from app.core.station_areas import STATION_AREAS, normalize_areas, station_allows
 from app.models.audit import AuditLog
 from app.models.event import Event, EventRSVP, EventType, RSVPStatus
-from app.models.external_shift_hours import ExternalShiftHours
+from app.models.event_request import EventRequest, EventRequestStatus
 from app.models.location import Location
-from app.models.shift_evaluation import ShiftEvaluationLink
 from app.models.station import Station, StationCode, StationReturnPoint
 from app.models.user import Organization, Role
 from app.models.user import Session as UserSession
 from app.models.user import User, UserStatus
 from app.services.auth_service import AuthService
-from app.services.shift_evaluation_link_service import ShiftEvaluationLinkService
-from app.services.shift_evaluation_service import ShiftEvaluationService
 from app.services.station_service import (
     MAX_PENDING_SETUPS,
     StationError,
@@ -142,6 +139,8 @@ class TestAreas:
             # Opens without a sign-in, from anywhere, until it is reset.
             "/scheduling/calendar-feed",
             "/scheduling/calendar-feed/rotate",
+            "/training/shift-evaluations/preceptor-links/e-1",
+            "/training/shift-evaluations/preceptor-links/e-1/send",
             # Lists of members' email addresses.
             "/scheduling/history-import",
             "/scheduling/history-import/i-1",
@@ -932,7 +931,7 @@ class TestAtTheStation:
         eligible = (await screen.get(reads[0][1])).json()
         assert {m["id"]: m for m in eligible}[member.id]["membership_number"] == "42"
 
-    async def test_training_reviews_leave_out_the_addresses_behind_them(
+    async def test_a_training_approval_names_attendees_without_their_email(
         self, client, db_session, manager, member, monkeypatch
     ):
         now = datetime.now(timezone.utc)
@@ -967,46 +966,62 @@ class TestAtTheStation:
                 "created_at": now,
             }, None
 
-        async def entry(self, entry_id, organization_id):
-            return ExternalShiftHours(id=str(entry_id), user_id=member.id)
-
-        async def scope(self, *args):
-            return "shift"
-
-        async def link(self, *args):
-            return ShiftEvaluationLink(
-                id=str(uuid.uuid4()),
-                scope_key="shift",
-                token="t" * 43,
-                expires_at=now,
-                created_at=now,
-                preceptor_email="preceptor@elsewhere.example",
-            )
-
         monkeypatch.setattr(
             TrainingSessionService, "get_training_approval_by_token", approval
         )
-        monkeypatch.setattr(ShiftEvaluationService, "get_entry", entry)
-        monkeypatch.setattr(ShiftEvaluationLinkService, "open_scope", scope)
-        monkeypatch.setattr(ShiftEvaluationLinkService, "active_link", link)
 
         screen, _, office = await _registered(
             client, db_session, manager, areas=["training"]
         )
         await _opened(client, db_session, screen, manager)
-        for path, kept, private in [
-            ("/training/sessions/approve/some-token", "Robin Vale", member.email),
-            (
-                f"/training/shift-evaluations/preceptor-links/{uuid.uuid4()}",
-                "expires_at",
-                "preceptor@elsewhere.example",
-            ),
+        path = "/training/sessions/approve/some-token"
+        here, away = await screen.get(path), await office.get(path)
+        assert here.status_code == away.status_code == 200, (here.text, away.text)
+        assert "Robin Vale" in here.text
+        assert member.email not in here.text
+        assert member.email in away.text
+
+    async def test_event_codes_that_outlive_the_visit_stay_off_it(
+        self, client, db_session, department, manager
+    ):
+        """Either one works later, from anywhere, for whoever copied it."""
+        now = datetime.now(timezone.utc)
+        event = Event(
+            id=str(uuid.uuid4()),
+            organization_id=department.id,
+            title="Drill night",
+            event_type=EventType.TRAINING,
+            start_datetime=now - timedelta(minutes=5),
+            end_datetime=now + timedelta(hours=1),
+            created_by=manager.id,
+        )
+        asked = EventRequest(
+            id=str(uuid.uuid4()),
+            organization_id=department.id,
+            contact_name="Pat Lee",
+            contact_email="pat@school.example",
+            outreach_type="fire_safety_demo",
+            description="A visit to the school",
+            status=EventRequestStatus.SUBMITTED,
+            status_token="s" * 32,
+        )
+        db_session.add_all([event, asked])
+        await db_session.flush()
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["events"]
+        )
+        await _opened(client, db_session, screen, manager)
+        for path, key in [
+            (f"/events/{event.id}/qr-check-in-data", "nfc_tag_key"),
+            (f"/event-requests/{asked.id}", "status_token"),
         ]:
             here, away = await screen.get(path), await office.get(path)
             assert here.status_code == away.status_code == 200, (here.text, away.text)
-            assert kept in here.text
-            assert private not in here.text, path
-            assert private in away.text, path
+            assert here.json()[key] is None, path
+            assert away.json()[key], path
+        # The door code changes by itself, so a screen in the room may show it.
+        shown = (await screen.get(f"/events/{event.id}/qr-check-in-data")).json()
+        assert shown["check_in_code"]
 
     async def test_an_administrator_brings_no_room_codes_or_server_names(
         self, client, db_session, department, manager

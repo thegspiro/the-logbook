@@ -98,7 +98,9 @@ be changed from your own phone or computer, so a station leaves those pages out.
 Member lists at a station show names, numbers and ranks, without phone numbers,
 email addresses, hire dates or former members. Room display codes, mail and
 storage server settings, your private calendar link, connections to outside
-training providers and the shift history import stay off it too.
+training providers and the shift history import stay off it too. So do links and
+tags that keep working after you leave: an outside preceptor's evaluation link, a
+requester's status link (you can still email it) and writing an event's NFC tag.
 
 ## Wi-Fi with a sign-in page
 

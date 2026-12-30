@@ -861,6 +861,24 @@ describe('EventRequestsTab emailing the status link', () => {
     expect(within(drawer).getByRole('button', { name: 'Copy status link' })).toBeInTheDocument();
     expect(within(drawer).queryByRole('button', { name: 'Email status link' })).not.toBeInTheDocument();
   });
+
+  // The server withholds the link there: it cancels the request without a sign-in.
+  it('can be emailed from a shared station, but not copied', async () => {
+    const before = useAuthStore.getState().user;
+    useAuthStore.setState({
+      user: { id: 'user-1', station: { id: 'st-1', name: 'Hall', areas: ['events'] } } as CurrentUser,
+    });
+    getRequest.mockResolvedValue({ ...request, status_token: null, activity_log: [] });
+    const user = userEvent.setup();
+    renderBoard();
+
+    await user.click(await screen.findByRole('button', { name: /Pat Requester/ }));
+    const drawer = await screen.findByRole('article', { name: 'Pat Requester' });
+
+    expect(within(drawer).getByRole('button', { name: 'Email status link' })).toBeInTheDocument();
+    expect(within(drawer).queryByRole('button', { name: 'Copy status link' })).not.toBeInTheDocument();
+    useAuthStore.setState({ user: before });
+  });
 });
 
 describe('EventRequestsTab completing a scheduled request', () => {
