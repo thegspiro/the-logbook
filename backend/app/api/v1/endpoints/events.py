@@ -834,7 +834,7 @@ def _build_rsvp_response(
         overridden_by=rsvp.overridden_by,
         overridden_at=rsvp.overridden_at,
         user_name=user.display_name if user else None,
-        user_email=user.email if user else None,
+        user_email=user.email if user and not at_station else None,
     )
 
 
@@ -5307,6 +5307,32 @@ class ExternalAttendeeResponse(BaseModel):
     created_at: str
 
 
+def _external_attendee_response(
+    attendee: EventExternalAttendee, *, at_station: bool
+) -> ExternalAttendeeResponse:
+    """A guest as the API returns them.
+
+    A shared station shows who came, without how to reach them or what an
+    officer wrote about them: anybody in the room can read its screen.
+    """
+    return ExternalAttendeeResponse(
+        id=attendee.id,
+        event_id=attendee.event_id,
+        name=attendee.name,
+        email=None if at_station else attendee.email,
+        phone=None if at_station else attendee.phone,
+        organization_name=attendee.organization_name,
+        checked_in=attendee.checked_in,
+        checked_in_at=(
+            attendee.checked_in_at.isoformat() if attendee.checked_in_at else None
+        ),
+        source=attendee.source,
+        notes=None if at_station else attendee.notes,
+        prospect_id=attendee.prospect_id,
+        created_at=attendee.created_at.isoformat() if attendee.created_at else "",
+    )
+
+
 @router.get(
     "/{event_id}/external-attendees", response_model=list[ExternalAttendeeResponse]
 )
@@ -5314,6 +5340,7 @@ async def list_external_attendees(
     event_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
+    at_station: AtStation = False,
 ):
     """List all external (non-member) attendees for an event."""
     result = await db.execute(
@@ -5326,21 +5353,8 @@ async def list_external_attendees(
     )
     attendees = result.scalars().all()
     return [
-        ExternalAttendeeResponse(
-            id=a.id,
-            event_id=a.event_id,
-            name=a.name,
-            email=a.email,
-            phone=a.phone,
-            organization_name=a.organization_name,
-            checked_in=a.checked_in,
-            checked_in_at=a.checked_in_at.isoformat() if a.checked_in_at else None,
-            source=a.source,
-            notes=a.notes,
-            prospect_id=a.prospect_id,
-            created_at=a.created_at.isoformat() if a.created_at else "",
-        )
-        for a in attendees
+        _external_attendee_response(attendee, at_station=at_station)
+        for attendee in attendees
     ]
 
 
@@ -5354,6 +5368,7 @@ async def add_external_attendee(
     data: ExternalAttendeeCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
+    at_station: AtStation = False,
 ):
     """Add an external (non-member) attendee to an event."""
     # Verify event exists
@@ -5385,20 +5400,7 @@ async def add_external_attendee(
     await db.commit()
     await db.refresh(attendee)
 
-    return ExternalAttendeeResponse(
-        id=attendee.id,
-        event_id=attendee.event_id,
-        name=attendee.name,
-        email=attendee.email,
-        phone=attendee.phone,
-        organization_name=attendee.organization_name,
-        checked_in=attendee.checked_in,
-        checked_in_at=None,
-        source=attendee.source,
-        notes=attendee.notes,
-        prospect_id=attendee.prospect_id,
-        created_at=attendee.created_at.isoformat() if attendee.created_at else "",
-    )
+    return _external_attendee_response(attendee, at_station=at_station)
 
 
 class ExternalAttendeeUpdate(_GuestDetails):
@@ -5415,6 +5417,7 @@ async def update_external_attendee(
     data: ExternalAttendeeUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
+    at_station: AtStation = False,
 ):
     """Update an external attendee's information."""
     await _assert_attendance_open(
@@ -5445,22 +5448,7 @@ async def update_external_attendee(
     await db.commit()
     await db.refresh(attendee)
 
-    return ExternalAttendeeResponse(
-        id=attendee.id,
-        event_id=attendee.event_id,
-        name=attendee.name,
-        email=attendee.email,
-        phone=attendee.phone,
-        organization_name=attendee.organization_name,
-        checked_in=attendee.checked_in,
-        checked_in_at=(
-            attendee.checked_in_at.isoformat() if attendee.checked_in_at else None
-        ),
-        source=attendee.source,
-        notes=attendee.notes,
-        prospect_id=attendee.prospect_id,
-        created_at=attendee.created_at.isoformat() if attendee.created_at else "",
-    )
+    return _external_attendee_response(attendee, at_station=at_station)
 
 
 @router.patch(

@@ -1082,6 +1082,7 @@ class TestAtTheStation:
             assert member.id in here.text
             assert "Celiac" not in here.text, path
             assert "surgery" not in here.text, path
+            assert member.email not in here.text, path
         away = await office.get(roster[1])
         assert "Celiac" in away.text
         assert "surgery" in away.text
@@ -1171,6 +1172,42 @@ class TestAtTheStation:
         await screen.post("/signup-reviews/bulk", json=settle)
         await db_session.refresh(rows[other])
         assert rows[other].status == "open"
+
+    async def test_an_events_guests_are_listed_without_contact_details(
+        self, client, db_session, department, manager
+    ):
+        begins = datetime.now(timezone.utc).replace(microsecond=0)
+        event = Event(
+            organization_id=department.id,
+            title="Open house",
+            event_type=EventType.OTHER,
+            start_datetime=begins,
+            end_datetime=begins + timedelta(hours=2),
+            created_by=manager.id,
+        )
+        db_session.add(event)
+        await db_session.flush()
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["events"]
+        )
+        await _opened(client, db_session, screen, manager)
+        path = f"/events/{event.id}/external-attendees"
+        details = {
+            "email": "visitor@example.org",
+            "phone": "555-0100",
+            "notes": "Uses a wheelchair",
+        }
+        added = await screen.post(path, json={"name": "Robin Vale", **details})
+        assert added.status_code == 201, added.text
+        guest = f"{path}/{added.json()['id']}"
+        renamed = await screen.patch(guest, json={"name": "Robin Vance"})
+        assert renamed.status_code == 200, renamed.text
+        listed = await screen.get(path)
+        assert listed.json()[0]["name"] == "Robin Vance"
+        for answer in (added.json(), renamed.json(), listed.json()[0]):
+            assert {key: answer[key] for key in details} == dict.fromkeys(details)
+        kept = (await office.get(path)).json()[0]
+        assert {key: kept[key] for key in details} == details
 
     @pytest.mark.parametrize("areas", [["events"], ["events", "scheduling"]])
     async def test_an_events_station_reaches_only_sign_up_sheets(
