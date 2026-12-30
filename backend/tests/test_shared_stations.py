@@ -23,6 +23,7 @@ from app.models.audit import AuditLog
 from app.models.event import Event, EventRSVP, EventType, RSVPStatus
 from app.models.event_request import EventRequest, EventRequestStatus
 from app.models.historical_import import ImportedSignupReview, SignupReviewKind
+from app.models.inventory import InventoryCategory, InventoryItem
 from app.models.location import Location
 from app.models.station import Station, StationCode, StationReturnPoint
 from app.models.user import Organization, Role
@@ -1042,6 +1043,52 @@ class TestAtTheStation:
         away = await office.get(roster[1])
         assert "Celiac" in away.text
         assert "surgery" in away.text
+
+    @pytest.mark.parametrize(
+        "areas", [["inventory"], ["inventory", "medical_supplies"]]
+    )
+    async def test_an_inventory_station_only_names_medical_supplies(
+        self, client, db_session, department, manager, areas
+    ):
+        """A checklist needs the name; the rest is the other area's."""
+        department.settings = {"modules": {"medical_supplies": True}}
+        category = InventoryCategory(
+            organization_id=department.id, name="Airway", item_type="medical"
+        )
+        db_session.add(category)
+        await db_session.flush()
+        item = InventoryItem(
+            organization_id=department.id,
+            category_id=category.id,
+            name="BVM",
+            size="Adult",
+            tracking_type="pool",
+            quantity=7,
+            purchase_price=1234.56,
+            purchase_order="PO-9981",
+            vendor="Acme Medical",
+            notes="Locked cabinet",
+        )
+        db_session.add(item)
+        await db_session.flush()
+        screen, _, office = await _registered(client, db_session, manager, areas=areas)
+        await _opened(client, db_session, screen, manager)
+        path = "/medical-supplies/items"
+        again = {"name": "BVM", "category_id": category.id, "tracking_type": "pool"}
+        headers = {"X-CSRF-Token": screen.cookies["csrf_token"]}
+
+        for method, url, body in (
+            ("GET", path, None),
+            ("GET", f"{path}/{item.id}", None),
+            ("POST", f"{path}/create-if-absent", again),
+        ):
+            answer = await screen.request(method, url, json=body, headers=headers)
+            assert answer.status_code == 200, answer.text
+            for named in (item.id, "BVM", "Adult", "pool"):
+                assert named in answer.text, url
+            for detail in ("1234.56", "PO-9981", "Acme Medical", "Locked cabinet"):
+                assert (detail in answer.text) == (len(areas) == 2), (url, detail)
+        assert "PO-9981" in (await office.get(path)).text
 
     @pytest.mark.parametrize(
         ("area", "own", "other"),
