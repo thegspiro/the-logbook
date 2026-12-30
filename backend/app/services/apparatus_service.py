@@ -38,6 +38,7 @@ from app.models.inventory import InventoryItem
 from app.models.location import Location
 from app.models.user import User
 from app.schemas.apparatus import (
+    STATUS_REASON_MAX_LENGTH,
     ApparatusArchive,
     ApparatusCreate,
     ApparatusDocumentCreate,
@@ -858,6 +859,17 @@ class ApparatusService:
                 raise ValueError(
                     f"Apparatus with unit number '{apparatus_data.unit_number}' already exists"
                 )
+
+        # The edit form sends the stored reason back with every save, so one
+        # written before the limit passes unchanged; only a new one is held to it.
+        if (
+            apparatus_data.status_reason is not None
+            and len(apparatus_data.status_reason) > STATUS_REASON_MAX_LENGTH
+            and apparatus_data.status_reason != apparatus.status_reason
+        ):
+            raise ValueError(
+                f"Keep the status reason to {STATUS_REASON_MAX_LENGTH:,} characters"
+            )
 
         # Track status change
         previous_status: Optional[ApparatusStatus] = None

@@ -445,6 +445,31 @@ describe('ApparatusDetailPage findings actions', () => {
     expect(screen.queryByRole('button', { name: 'Take the rig out of service' })).not.toBeInTheDocument();
   });
 
+  it('cuts a prefilled reason to the length the server accepts', async () => {
+    grant('apparatus.manage');
+    mockGetCheckLog.mockResolvedValue({
+      entries: [
+        entry({
+          checkId: 'c-long',
+          templateName: 'Daily Engine',
+          status: 'fail',
+          findingCount: 5,
+          findings: ['A', 'B', 'C', 'D', 'E'].map((letter) => letter.repeat(300)),
+        }),
+      ],
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Take the rig out of service' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take the rig out of service' });
+
+    const reason = within(dialog).getByRole<HTMLTextAreaElement>('textbox', { name: 'Reason' });
+    expect(reason.value).toHaveLength(1000);
+    expect(reason.value).toMatch(/^Out of service after the Daily Engine check: A+.*…$/);
+    expect(reason).toHaveAttribute('maxlength', '1000');
+  });
+
   it('says when the check found more items than the reason could name', async () => {
     grant('apparatus.manage');
     mockGetCheckLog.mockResolvedValue({

@@ -387,8 +387,10 @@ whatever the status is named. Only a full `Apparatus` has a status; a
   (`status_name`, `since`, `reason`), and the screens read
   "{unit} is {status} since {date}: {reason}". `reason` is filled only for a
   viewer holding `apparatus.view`, `apparatus.edit`, `apparatus.manage` or
-  `apparatus.maintenance`. The warning blocks nothing: sign-up, assignment and
-  seat rules are unchanged.
+  `apparatus.maintenance`. A new reason is limited to 1,000 characters, since
+  every shift on the rig repeats it; a longer one already stored is kept and
+  shown. The warning blocks nothing: sign-up, assignment and seat rules are
+  unchanged.
 - **Email to schedulers.** When a status change (`POST /{apparatus_id}/status`
   or `PATCH /{apparatus_id}`) takes a rig from available, or no status, to
   unavailable, and it has a shift that is not cancelled starting in the next

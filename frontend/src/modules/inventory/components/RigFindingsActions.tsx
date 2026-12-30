@@ -18,7 +18,7 @@ import {
   apparatusService,
   apparatusStatusService,
 } from '@/modules/apparatus/services/api';
-import type { ApparatusMaintenanceType, ApparatusStatus } from '@/modules/apparatus/types';
+import { STATUS_REASON_MAX, type ApparatusMaintenanceType, type ApparatusStatus } from '@/modules/apparatus/types';
 import type { CheckLogEntry } from '../types/equipmentCheck';
 import { Modal } from '../../../components/Modal';
 import { useAuthStore } from '../../../stores/authStore';
@@ -141,7 +141,10 @@ export const RigFindingsActions: React.FC<RigFindingsActionsProps> = ({
   // --- Take the rig out of service ---------------------------------------
 
   const unavailable = statuses.filter((s) => s.isAvailable === false);
-  const defaultReason = `Out of service after the ${check.templateName} check: ${check.findings.join(', ')}`;
+  const fullReason = `Out of service after the ${check.templateName} check: ${check.findings.join(', ')}`;
+  // Five long findings can pass the limit, and the server would refuse a reason nobody typed.
+  const defaultReason =
+    fullReason.length > STATUS_REASON_MAX ? `${fullReason.slice(0, STATUS_REASON_MAX - 1)}…` : fullReason;
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
   const [chosenStatus, setChosenStatus] = useState('');
   const [reason, setReason] = useState('');
@@ -339,6 +342,7 @@ export const RigFindingsActions: React.FC<RigFindingsActionsProps> = ({
               id={reasonId}
               className="form-input"
               rows={3}
+              maxLength={STATUS_REASON_MAX}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               {...(unlistedFindings ? { 'aria-describedby': reasonHintId } : {})}
