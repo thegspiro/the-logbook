@@ -446,7 +446,7 @@ describe('TrainingProgramsPage', () => {
       '/training/admin?page=curriculum&tab=pipelines'
     );
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /New Pipeline/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /New Pipeline/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Import$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Export/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'Show inactive' })).not.toBeInTheDocument();
