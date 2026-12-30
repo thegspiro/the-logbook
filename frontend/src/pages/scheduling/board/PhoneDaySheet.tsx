@@ -54,7 +54,8 @@ export interface PhoneDaySheetProps {
   offersFromMe: Record<string, SwapRequest>;
   onAnswerOffer: (offer: SwapRequest, accept: boolean) => void;
   onCancelOffer: (offer: SwapRequest) => void;
-  onAddToCalendar: () => void;
+  /** Absent at a shared station, which never shows a member's private calendar link. */
+  onAddToCalendar?: (() => void) | undefined;
   onDismissConfirmation: () => void;
   /** Open the full shift detail panel — editing, attendance, finalizing. */
   onViewShift?: ((shift: ShiftRecord) => void) | undefined;
@@ -152,14 +153,16 @@ export const PhoneDaySheet: React.FC<PhoneDaySheetProps> = ({
         </section>
 
         <div className="mt-5 flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={onAddToCalendar}
-            className="btn-primary min-h-[48px] justify-center rounded-lg"
-          >
-            <Calendar className="mr-2 inline h-4 w-4" aria-hidden="true" />
-            Add to my calendar
-          </button>
+          {onAddToCalendar && (
+            <button
+              type="button"
+              onClick={onAddToCalendar}
+              className="btn-primary min-h-[48px] justify-center rounded-lg"
+            >
+              <Calendar className="mr-2 inline h-4 w-4" aria-hidden="true" />
+              Add to my calendar
+            </button>
+          )}
           {/* A training seat exists shift by shift, as an officer adds it,
               so there is no recurring seat to claim: the standing-shift
               form would be refused for one. */}

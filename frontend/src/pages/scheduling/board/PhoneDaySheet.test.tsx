@@ -25,7 +25,7 @@ const confirmed = (myPosition: string): ShiftRecord => ({
   roster: [{ assignment_id: 'a1', user_id: ME, user_name: 'Cody Park', position: myPosition, status: 'confirmed' }],
 });
 
-const renderConfirmation = (shift: ShiftRecord) =>
+const renderConfirmation = (shift: ShiftRecord, atStation = false) =>
   render(
     <PhoneDaySheet
       selectedDate={START}
@@ -43,7 +43,7 @@ const renderConfirmation = (shift: ShiftRecord) =>
       offersFromMe={{}}
       onAnswerOffer={vi.fn()}
       onCancelOffer={vi.fn()}
-      onAddToCalendar={vi.fn()}
+      onAddToCalendar={atStation ? undefined : vi.fn()}
       onDismissConfirmation={vi.fn()}
     />
   );
@@ -53,6 +53,15 @@ describe('PhoneDaySheet confirmation', () => {
     renderConfirmation(confirmed('firefighter'));
 
     expect(screen.getByRole('button', { name: /make this a standing shift/i })).toBeInTheDocument();
+  });
+
+  it('offers the calendar link, except at a shared station', () => {
+    const view = renderConfirmation(confirmed('firefighter'));
+    expect(screen.getByRole('button', { name: 'Add to my calendar' })).toBeInTheDocument();
+    view.unmount();
+
+    renderConfirmation(confirmed('firefighter'), true);
+    expect(screen.queryByRole('button', { name: 'Add to my calendar' })).not.toBeInTheDocument();
   });
 
   it('does not offer a standing shift for a training seat, which the server would refuse', () => {

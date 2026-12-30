@@ -68,6 +68,7 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
   const tz = useTimezone();
   const { confirm } = useConfirm();
   const platoon = useAuthStore((s) => s.user?.platoon);
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const platoonsEnabled = useSchedulingStore((s) => s.platoonsEnabled);
   const loadSettings = useSchedulingStore((s) => s.loadSettings);
   useEffect(() => {
@@ -526,7 +527,7 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
 
   return (
     <div className="space-y-6">
-      <CalendarSubscribeCard />
+      {!atStation && <CalendarSubscribeCard />}
       {/* Actions Bar */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">

@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import (
+    AtStation,
     _collect_user_permissions,
     _has_permission,
     access_token_from,
@@ -176,6 +177,7 @@ def _with_stored_sections(
 async def get_organization_settings(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Get organization settings
@@ -199,9 +201,10 @@ async def get_organization_settings(
     # SEC (ORU-8): this endpoint is open to every authenticated member, so
     # also strip the infrastructure identifiers those secrets authenticate to
     # (mail host, S3 bucket/endpoint, SSO issuer, OAuth tenant/client IDs)
-    # unless the caller actually administers settings.
+    # unless the caller actually administers settings, and does so from their
+    # own device rather than a screen in a shared room.
     user_permissions = _collect_user_permissions(current_user)
-    if not _administers_settings(user_permissions):
+    if at_station or not _administers_settings(user_permissions):
         redacted = redacted.without_infrastructure()
 
     # Returned as a dict, which FastAPI's response_model validation keeps the

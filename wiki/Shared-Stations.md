@@ -96,7 +96,8 @@ do. A module switched off for the department does not open at a station either.
 Department settings, such as scheduling rules and compliance thresholds, can only
 be changed from your own phone or computer, so a station leaves those pages out.
 Member lists at a station show names, numbers and ranks, without phone numbers,
-email addresses, hire dates or former members.
+email addresses, hire dates or former members. Room display codes, mail and
+storage server settings and your private calendar link stay off it too.
 
 ## Wi-Fi with a sign-in page
 

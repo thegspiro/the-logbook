@@ -131,6 +131,13 @@ class TestAreas:
         for method in ("POST", "PUT", "PATCH", "DELETE"):
             assert not station_allows(areas, method, V1 + path)
 
+    @pytest.mark.parametrize("method", ["GET", "POST"])
+    @pytest.mark.parametrize("path", ["", "/rotate"])
+    def test_a_members_private_calendar_link_stays_closed(self, method, path):
+        """It opens without a sign-in, from anywhere, until it is reset."""
+        path = f"{V1}/scheduling/calendar-feed{path}"
+        assert not station_allows(list(STATION_AREAS), method, path)
+
     def test_what_an_area_prints_exists(self):
         from app.services.label_service import MODULE_LABELS
         from app.services.print_document_service import MODULE_DOCUMENTS
@@ -903,6 +910,38 @@ class TestAtTheStation:
 
         eligible = (await screen.get(reads[0][1])).json()
         assert {m["id"]: m for m in eligible}[member.id]["membership_number"] == "42"
+
+    async def test_an_administrator_brings_no_room_codes_or_server_names(
+        self, client, db_session, department, manager
+    ):
+        """A room's display code opens its public pages without a sign-in."""
+        room = Location(
+            id=str(uuid.uuid4()),
+            organization_id=department.id,
+            name="Meeting hall",
+            display_code="HALL2345",
+        )
+        db_session.add(room)
+        department.settings = {
+            "email_service": {
+                "enabled": True,
+                "platform": "selfhosted",
+                "smtp_host": "mail.internal.example",
+                "smtp_user": "mailer",
+            }
+        }
+        await db_session.flush()
+        screen, _, office = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, manager)
+        for path, name, private in [
+            ("/locations", "Meeting hall", "HALL2345"),
+            ("/organization/settings", "email_service", "mail.internal.example"),
+        ]:
+            here, away = await screen.get(path), await office.get(path)
+            assert here.status_code == away.status_code == 200, here.text
+            assert name in here.text
+            assert private not in here.text, path
+            assert private in away.text, path
 
     async def test_the_station_does_not_add_to_what_a_member_may_do(
         self, client, db_session, manager, member

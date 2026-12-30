@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.attendance_lock import attendance_lock_http_error
 from app.api.dependencies import (
+    AtStation,
     get_current_user,
     require_permission,
     user_has_permission,
@@ -453,6 +454,7 @@ async def get_cohort(
     cohort_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Get one cohort with its class timeline
@@ -476,12 +478,16 @@ async def get_cohort(
         )
 
     try:
-        return await _build_detail(
+        detail = await _build_detail(
             service,
             cohort_id,
             current_user.organization_id,
             include_member_data=is_officer,
         )
+        if at_station:
+            for entry in detail.members:
+                entry.email = None
+        return detail
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=safe_error_detail(e)

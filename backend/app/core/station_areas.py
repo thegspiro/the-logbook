@@ -107,6 +107,10 @@ _DEPARTMENT_SETTINGS = re.compile(
     r"|waivers/requests/policy))(/.*)?"
 )
 
+# A member's private calendar link opens without a sign-in until it is reset, so
+# it is never shown where somebody else could copy it.
+_PERSONAL_LINKS = re.compile(r"/scheduling/calendar-feed(/.*)?")
+
 STATION_AREAS: dict[str, StationArea] = {
     area.key: area
     for area in (
@@ -277,6 +281,8 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
     if not path.startswith(_API + "/"):
         return False
     rest = path[len(_API) :]
+    if _PERSONAL_LINKS.fullmatch(rest):
+        return False
     if method not in _READ and _DEPARTMENT_SETTINGS.fullmatch(rest):
         return False
     rules = [*ALWAYS]
