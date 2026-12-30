@@ -356,8 +356,11 @@ const InterviewForm: React.FC<InterviewFormProps> = ({
 
       {/* Interview notes */}
       <div>
-        <label className={labelClass}>Interview Notes & Comments</label>
+        <label htmlFor="interview-interview-notes-comments" className={labelClass}>
+          Interview Notes & Comments
+        </label>
         <textarea
+          id="interview-interview-notes-comments"
           className={`${inputClass} min-h-[120px]`}
           placeholder="Record your observations, questions asked, and the applicant's responses..."
           value={notes}
@@ -368,8 +371,11 @@ const InterviewForm: React.FC<InterviewFormProps> = ({
 
       {/* Recommendation */}
       <div>
-        <label className={labelClass}>Recommendation</label>
+        <label htmlFor="interview-recommendation" className={labelClass}>
+          Recommendation
+        </label>
         <select
+          id="interview-recommendation"
           className={selectClass}
           value={recommendation}
           onChange={(e) => setRecommendation(e.target.value as InterviewRecommendation | '')}
@@ -386,8 +392,11 @@ const InterviewForm: React.FC<InterviewFormProps> = ({
       {/* Recommendation notes */}
       {recommendation && (
         <div>
-          <label className={labelClass}>Recommendation Details</label>
+          <label htmlFor="interview-recommendation-details" className={labelClass}>
+            Recommendation Details
+          </label>
           <textarea
+            id="interview-recommendation-details"
             className={`${inputClass} min-h-[80px]`}
             placeholder="Provide additional context for your recommendation..."
             value={recommendationNotes}
@@ -502,6 +511,7 @@ const InterviewCard: React.FC<InterviewCardProps> = ({ interview, applicantId, i
           {isOwn && (
             <>
               <button
+                aria-label="Edit interview"
                 type="button"
                 onClick={() => setIsEditing(true)}
                 className="text-theme-text-muted hover:bg-theme-surface-secondary hover:text-theme-text-secondary ml-2 rounded p-1"
@@ -510,6 +520,7 @@ const InterviewCard: React.FC<InterviewCardProps> = ({ interview, applicantId, i
                 <Pencil className="h-3.5 w-3.5" />
               </button>
               <button
+                aria-label="Delete interview"
                 type="button"
                 onClick={() => void handleDelete()}
                 disabled={isDeleting}

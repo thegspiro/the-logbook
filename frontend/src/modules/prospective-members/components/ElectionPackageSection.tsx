@@ -243,8 +243,14 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
           {currentElectionPackage.status === ElectionStatus.DRAFT && access.can_manage && (
             <>
               <div>
-                <label className="text-theme-text-muted mb-1 block text-xs">Coordinator Notes</label>
+                <label
+                  htmlFor="election-package-coordinator-notes"
+                  className="text-theme-text-muted mb-1 block text-xs"
+                >
+                  Coordinator Notes
+                </label>
                 <textarea
+                  id="election-package-coordinator-notes"
                   value={pkgNotes}
                   onChange={(e) => setPkgNotes(e.target.value)}
                   placeholder="Internal notes about this applicant..."
@@ -253,8 +259,14 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
                 />
               </div>
               <div>
-                <label className="text-theme-text-muted mb-1 block text-xs">Supporting Statement</label>
+                <label
+                  htmlFor="election-package-supporting-statement"
+                  className="text-theme-text-muted mb-1 block text-xs"
+                >
+                  Supporting Statement
+                </label>
                 <textarea
+                  id="election-package-supporting-statement"
                   value={pkgStatement}
                   onChange={(e) => setPkgStatement(e.target.value)}
                   placeholder="Statement shown to voters on the ballot..."
@@ -337,6 +349,7 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
                   ) : (
                     <>
                       <select
+                        aria-label="Draft election"
                         value={selectedElectionId}
                         onChange={(e) => setSelectedElectionId(e.target.value)}
                         className="form-input px-2 py-1.5 text-xs"

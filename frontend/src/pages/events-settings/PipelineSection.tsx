@@ -52,6 +52,7 @@ const PipelineSection: React.FC<PipelineSectionProps> = ({
         </div>
         <p className="text-theme-text-muted mb-3 text-xs">Every new public request is assigned to this person.</p>
         <select
+          aria-label="Default assignee"
           value={pipeline.default_assignee_id || ''}
           onChange={(e) => onUpdateDefaultAssignee(e.target.value || null)}
           disabled={saving}
@@ -139,6 +140,7 @@ const PipelineSection: React.FC<PipelineSectionProps> = ({
                 </div>
               </div>
               <button
+                aria-label={`Remove "${task.label}"`}
                 type="button"
                 onClick={() => onRemoveTask(task.id)}
                 disabled={saving}

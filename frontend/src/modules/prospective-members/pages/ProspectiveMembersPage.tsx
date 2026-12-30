@@ -779,6 +779,7 @@ export const ProspectiveMembersPage: React.FC = () => {
 
             {/* Refresh */}
             <button
+              aria-label="Refresh"
               onClick={() => {
                 // The whole screen, not just the rows: a coordinator pressing
                 // Refresh is most often doing it because the header and the
@@ -939,6 +940,7 @@ export const ProspectiveMembersPage: React.FC = () => {
                         </button>
                       )}
                       <button
+                        aria-label="Clear selection"
                         onClick={() => setSelectedApplicants(new Set())}
                         className="text-theme-text-muted hover:text-theme-text-primary p-1.5 transition-colors"
                         title="Clear selection"

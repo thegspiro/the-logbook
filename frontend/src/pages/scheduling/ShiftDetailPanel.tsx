@@ -1705,7 +1705,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               disabled={pending.savingNotes}
               className="rounded-sm bg-violet-700 px-2 py-1 text-xs text-white hover:bg-violet-800 disabled:opacity-50"
             >
-              {pending.savingNotes ? '...' : 'Save'}
+              {pending.savingNotes ? 'Saving…' : 'Save'}
             </button>
             <button
               onClick={() => setEditingNotesId(null)}
@@ -2461,6 +2461,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   {showReopenConfirm && (
                     <div className="space-y-2">
                       <input
+                        aria-label="Reason for reopening"
                         type="text"
                         value={reopenReason}
                         onChange={(e) => setReopenReason(e.target.value)}
@@ -3432,6 +3433,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                     ) : (
                       <div className="flex items-center gap-2">
                         <select
+                          aria-label="Position to sign up for"
                           value={signupPosition}
                           onChange={(e) => setSignupPosition(e.target.value)}
                           className={'flex-1 ' + inputCls}

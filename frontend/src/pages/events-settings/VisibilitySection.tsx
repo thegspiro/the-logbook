@@ -55,6 +55,7 @@ const VisibilitySection: React.FC<VisibilitySectionProps> = ({
               </div>
               {eventType !== 'other' && (
                 <button
+                  aria-label={`Move "${getEventTypeLabel(eventType)}" to Other`}
                   type="button"
                   onClick={() => onToggleVisibility(eventType)}
                   disabled={saving}
@@ -92,6 +93,7 @@ const VisibilitySection: React.FC<VisibilitySectionProps> = ({
                   </span>
                 </div>
                 <button
+                  aria-label={`Show "${getEventTypeLabel(eventType)}" as primary category`}
                   type="button"
                   onClick={() => onToggleVisibility(eventType)}
                   disabled={saving}
@@ -140,6 +142,7 @@ const VisibilitySection: React.FC<VisibilitySectionProps> = ({
                     </span>
                   </div>
                   <button
+                    aria-label={isVisible ? `Hide "${cat.label}"` : `Show "${cat.label}" as primary filter`}
                     type="button"
                     onClick={() => onToggleCategoryVisibility(cat.value)}
                     disabled={saving}

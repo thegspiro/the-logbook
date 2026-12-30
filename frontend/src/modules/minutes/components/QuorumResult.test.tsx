@@ -1,6 +1,6 @@
 /** Owner decision MM6-20: an officer can set the quorum result by hand. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 
@@ -73,6 +73,11 @@ describe('QuorumResult', () => {
     expect(screen.getByText(/Set by Pat Reyes/)).toHaveTextContent('Two members were missed on the roll.');
 
     await user.click(screen.getByRole('button', { name: 'Use the calculated result' }));
+
+    // The typed reason goes with the result, so it asks first.
+    expect(clearQuorumOverride).not.toHaveBeenCalled();
+    const question = await screen.findByRole('dialog', { name: 'Use the calculated result?' });
+    await user.click(within(question).getByRole('button', { name: 'Use the calculated result' }));
 
     await waitFor(() => expect(clearQuorumOverride).toHaveBeenCalledWith('m-1'));
   });

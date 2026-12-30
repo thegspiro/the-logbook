@@ -901,8 +901,14 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
 
               {trainingConfig.report_review_required && (
                 <div>
-                  <label className="text-theme-text-primary mb-1 block text-sm font-medium">Reviewer role</label>
+                  <label
+                    htmlFor="shift-reports-settings-panel-reviewer-role"
+                    className="text-theme-text-primary mb-1 block text-sm font-medium"
+                  >
+                    Reviewer role
+                  </label>
                   <select
+                    id="shift-reports-settings-panel-reviewer-role"
                     value={trainingConfig.report_review_role}
                     onChange={(e) => {
                       const role = e.target.value;
@@ -972,8 +978,14 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
 
             {/* Custom label */}
             <div className="mb-4">
-              <label className="text-theme-text-primary mb-1 block text-sm font-medium">Field label</label>
+              <label
+                htmlFor="shift-reports-settings-panel-field-label"
+                className="text-theme-text-primary mb-1 block text-sm font-medium"
+              >
+                Field label
+              </label>
               <input
+                id="shift-reports-settings-panel-field-label"
                 type="text"
                 value={trainingConfig.rating_label}
                 onChange={(e) => {
@@ -1009,6 +1021,7 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
                           {key}
                         </span>
                         <input
+                          aria-label={`Label for rating ${key}`}
                           type="text"
                           value={ratingLabels[key] ?? ''}
                           onChange={(e) =>
@@ -1274,6 +1287,7 @@ const TagListEditor: React.FC<TagListEditorProps> = ({
 
       <div className="flex gap-2">
         <input
+          aria-label={`Add to ${label}`}
           type="text"
           value={inputValue}
           onChange={(e) => onInputChange(e.target.value)}

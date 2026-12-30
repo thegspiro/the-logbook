@@ -848,6 +848,7 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
                                   </label>
                                   <button
                                     type="button"
+                                    aria-label={`Remove ${positionLabel(resourcePositionName(pos))}`}
                                     onClick={() => {
                                       const newPos = res.positions.filter((_, idx) => idx !== pi);
                                       updateResourcePositions(ri, newPos);
@@ -859,6 +860,7 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
                                 </span>
                               ))}
                               <select
+                                aria-label="Add a position to this resource"
                                 value=""
                                 onChange={(e) => {
                                   if (e.target.value) {

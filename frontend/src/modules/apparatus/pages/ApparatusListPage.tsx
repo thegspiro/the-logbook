@@ -305,8 +305,11 @@ export const ApparatusListPage: React.FC = () => {
             <div className="border-theme-surface-border mt-4 grid grid-cols-1 gap-4 border-t pt-4 sm:grid-cols-2 md:grid-cols-4">
               {/* Type Filter */}
               <div>
-                <label className="text-theme-text-muted mb-1 block text-sm">Type</label>
+                <label htmlFor="apparatus-list-type" className="text-theme-text-muted mb-1 block text-sm">
+                  Type
+                </label>
                 <select
+                  id="apparatus-list-type"
                   value={filterType}
                   onChange={(e) => setFilterType(e.target.value)}
                   disabled={isLoadingTypes}
@@ -323,8 +326,11 @@ export const ApparatusListPage: React.FC = () => {
 
               {/* Status Filter */}
               <div>
-                <label className="text-theme-text-muted mb-1 block text-sm">Status</label>
+                <label htmlFor="apparatus-list-status" className="text-theme-text-muted mb-1 block text-sm">
+                  Status
+                </label>
                 <select
+                  id="apparatus-list-status"
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
                   disabled={isLoadingStatuses}

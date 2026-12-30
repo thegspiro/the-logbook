@@ -34,6 +34,7 @@ export const PositionEditor: React.FC<PositionEditorProps> = ({
   if (editable && isEditing) {
     return (
       <select
+        aria-label="Position"
         value={currentPosition}
         onChange={(e) => {
           onSave(assignmentId, e.target.value, currentPosition);

@@ -13,7 +13,7 @@
  * - High contrast, minimal scrolling per section
  */
 
-import React, { useEffect, useRef, useCallback, useMemo, useState } from 'react';
+import React, { useEffect, useRef, useCallback, useMemo, useState, useId } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
   ChevronLeft,
@@ -970,6 +970,7 @@ const ReviewSection: React.FC<{
   scorePassFailCriteria?: boolean | undefined;
   requireAllCritical?: boolean | undefined;
 }> = ({ section, sectionResult, sectionNotes, onNotesChange, scorePassFailCriteria, requireAllCritical }) => {
+  const notesId = useId();
   const criteriaResults = sectionResult?.criteria_results ?? [];
   const tally = computeSectionTally(section.criteria, criteriaResults, scorePassFailCriteria ?? false);
 
@@ -1002,11 +1003,12 @@ const ReviewSection: React.FC<{
 
       {/* Section notes */}
       <div className="border-theme-surface-border border-t px-4 py-3">
-        <label className="text-theme-text-muted mb-1.5 flex items-center gap-1.5 text-xs font-medium">
+        <label htmlFor={notesId} className="text-theme-text-muted mb-1.5 flex items-center gap-1.5 text-xs font-medium">
           <FileText className="h-3 w-3" />
           Section Notes
         </label>
         <textarea
+          id={notesId}
           value={sectionNotes}
           onChange={(e) => onNotesChange(e.target.value)}
           placeholder="Add notes for this section..."

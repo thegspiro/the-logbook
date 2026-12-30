@@ -266,7 +266,13 @@ const PurchaseRequestsPage: React.FC = () => {
                       data-label="Request #"
                       className="px-4 py-3 text-sm font-medium whitespace-nowrap text-red-800 dark:text-red-300"
                     >
-                      {pr.requestNumber}
+                      <Link
+                        to={`/finance/purchase-requests/${pr.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="hover:underline"
+                      >
+                        {pr.requestNumber}
+                      </Link>
                     </td>
                     <td data-label="Title" className="text-theme-text-primary px-4 py-3 text-sm">
                       {pr.title}

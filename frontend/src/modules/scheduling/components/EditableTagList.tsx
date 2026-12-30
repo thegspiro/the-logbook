@@ -81,6 +81,7 @@ const EditableTagList: React.FC<EditableTagListProps> = ({
           if (editing?.index === i) {
             return (
               <input
+                aria-label={`Rename ${item}`}
                 key={keys[i]}
                 autoFocus
                 type="text"
@@ -148,6 +149,7 @@ const EditableTagList: React.FC<EditableTagListProps> = ({
 
       <div className="flex gap-2">
         <input
+          aria-label="New item"
           type="text"
           value={newValue}
           onChange={(e) => setNewValue(e.target.value)}
