@@ -778,6 +778,10 @@ class TestAtTheStation:
                 assert "shared station" in refused.json()["detail"]
             refused = await screen.get(f"/label-preset/{module}")
             assert refused.status_code == 403, module
+            refused = await screen.put(
+                f"/label-preset/{module}", json={"preset": "dymo_30252"}
+            )
+            assert refused.status_code == 403, module
         for action in ("preview", "print"):
             refused = await screen.post(
                 f"/station-documents/{action}",
@@ -788,6 +792,11 @@ class TestAtTheStation:
         # The rule is the station's, not the member's.
         own = {"module": "inventory", "ids": ["x"]}
         assert (await screen.post("/labels/preview", json=own)).status_code != 403
+        kept = {"preset": "dymo_30252"}
+        saved = await screen.put("/label-preset/inventory", json=kept)
+        assert saved.status_code == 200, saved.text
+        again = await screen.get("/label-preset/inventory")
+        assert again.json()["preset"] == "dymo_30252"
         badge = {"module": "membership", "ids": [manager.id]}
         assert (await office.post("/labels/preview", json=badge)).status_code == 200
 

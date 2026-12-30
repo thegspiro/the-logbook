@@ -72,6 +72,8 @@ _MEMBERS = _read(r"/users/?")
 _ROOMS = _read(r"/locations/?")
 _PRINTING = (
     *_read(r"/label-printers/?", rf"/label-preset/{_ID}"),
+    # The printer and label size last chosen, which the page puts back next time.
+    _call("PUT", rf"/label-preset/{_ID}"),
     _call("POST", r"/labels/(preview|generate|print)"),
     _call("POST", r"/station-documents/(preview|print)"),
 )
