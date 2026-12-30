@@ -16,6 +16,12 @@ import ts from 'typescript';
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
 
+/** No JSDoc and no parent links: neither is read here, and both cost time. */
+const PARSE: ts.CreateSourceFileOptions = {
+  languageVersion: ts.ScriptTarget.Latest,
+  jsDocParsingMode: ts.JSDocParsingMode.ParseNone,
+};
+
 const collect = (dir: string): string[] =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
@@ -23,8 +29,19 @@ const collect = (dir: string): string[] =>
     return entry.name.endsWith('.tsx') && !/\.(test|spec)\.tsx$/.test(entry.name) ? [full] : [];
   });
 
+/**
+ * The components in batches, one test each. Parsing all of them takes a few
+ * seconds, but several times that under coverage on a busy CI runner, where a
+ * single test for the lot ran past its 30 seconds.
+ */
+const BATCH = 100;
+const FILES = collect(SRC).sort();
+const BATCHES = Array.from({ length: Math.ceil(FILES.length / BATCH) }, (_, i) =>
+  FILES.slice(i * BATCH, (i + 1) * BATCH)
+);
+
 const review = (source: string): string[] => {
-  const file = ts.createSourceFile('x.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const file = ts.createSourceFile('x.tsx', source, PARSE, false, ts.ScriptKind.TSX);
   const problems: string[] = [];
   const report = (node: ts.Node, what: string) => {
     problems.push(`${file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1}: ${what}`);
@@ -39,7 +56,9 @@ const review = (source: string): string[] => {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText(file);
       const props = new Set(
-        node.attributes.properties.filter(ts.isJsxAttribute).map((attribute) => attribute.name.getText(file))
+        tag === 'th' || tag === 'svg'
+          ? node.attributes.properties.filter(ts.isJsxAttribute).map((attribute) => attribute.name.getText(file))
+          : []
       );
       const spread = node.attributes.properties.some(ts.isJsxSpreadAttribute);
       if (tag === 'th' && !props.has('scope') && !spread) report(node, '<th> has no scope');
@@ -86,11 +105,19 @@ describe('interface markup', () => {
     ).toEqual([]);
   });
 
-  it('holds in every component', () => {
-    const problems = collect(SRC).flatMap((full) => {
-      const name = path.relative(SRC, full).split(path.sep).join('/');
-      return review(fs.readFileSync(full, 'utf8')).map((problem) => `${name}:${problem}`);
-    });
-    expect(problems).toEqual([]);
-  }, 60_000);
+  it('has components to read', () => {
+    expect(FILES.length).toBeGreaterThan(1000);
+  });
+
+  it.each(BATCHES.map((files, i) => [i + 1, files] as const))(
+    'holds in batch %i of the components',
+    (_, files) => {
+      const problems = files.flatMap((full) => {
+        const name = path.relative(SRC, full).split(path.sep).join('/');
+        return review(fs.readFileSync(full, 'utf8')).map((problem) => `${name}:${problem}`);
+      });
+      expect(problems).toEqual([]);
+    },
+    30_000
+  );
 });
