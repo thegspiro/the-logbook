@@ -376,6 +376,7 @@ export const MedicalScreeningPage: React.FC = () => {
                         ? ` — Every ${req.frequency_months} month${req.frequency_months === 1 ? '' : 's'}`
                         : ' — One-time'}
                       {dueRuleText(req) ? `, ${dueRuleText(req)}` : ''}
+                      {req.hard_limit_months ? `, hard limit ${req.hard_limit_months} months` : ''}
                       {req.applies_to_positions?.length
                         ? ` — ${req.applies_to_positions
                             .map((p) => (p.removed ? `${p.name} (no longer a position)` : p.name))

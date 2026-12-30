@@ -111,6 +111,36 @@ def settle_due_rule(
     return DueRule(basis, month, day)
 
 
+def settle_hard_limit(
+    hard_limit_months: Optional[int], frequency_months: Optional[int]
+) -> Optional[int]:
+    """The hard limit to store, or ``DueRuleError``.
+
+    One shorter than the frequency would end a clearance before the next visit
+    is asked for.
+    """
+    months = positive_months(frequency_months)
+    if hard_limit_months is not None and months and hard_limit_months < months:
+        raise DueRuleError(
+            "hard_limit_months",
+            f"The hard limit can't be shorter than the frequency ({months} months).",
+        )
+    return hard_limit_months
+
+
+def hard_limit_day(cleared_on: Optional[date], requirement: Any) -> Optional[date]:
+    """The last day a physical that ended in clearance on ``cleared_on`` can
+    count, or None when the requirement sets no limit or it is past the
+    calendar's end."""
+    months = positive_months(getattr(requirement, "hard_limit_months", None))
+    if months is None or cleared_on is None:
+        return None
+    try:
+        return cleared_on + relativedelta(months=months)
+    except (OverflowError, ValueError):
+        return None
+
+
 def _on(year: int, month: int, day: Optional[int]) -> date:
     last = calendar.monthrange(year, month)[1]
     return date(year, month, min(day, last) if day else last)

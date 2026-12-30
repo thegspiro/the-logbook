@@ -54,12 +54,13 @@ class TestThePermissionIsRegistered:
         # It reads PHI, like the other two medical screening grants.
         assert is_privileged([VIEW_DETAILS])
 
-    def test_the_narrative_is_the_four_clinical_fields(self):
+    def test_the_narrative_is_the_clinical_fields_and_the_follow_up(self):
         assert set(NARRATIVE_FIELDS) == {
             "provider_name",
             "result_summary",
             "result_data",
             "notes",
+            "follow_up_needed",
         }
 
 

@@ -180,6 +180,7 @@ describe('MedicalScreeningPage — per-tab load state', () => {
       not_compliant: 0,
       expiring_soon: 0,
       awaiting_result: 0,
+      follow_up: 0,
       missing_birthday: 0,
       rows: [],
     });

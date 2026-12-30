@@ -336,6 +336,8 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
             "A medical screening due within 90 days",
             "A medical screening scheduled for you or moved to a new date, "
             "and a reminder the day before or the morning of the appointment",
+            "Your medical office needs something more after a screening, or "
+            "your clearance is about to end while you wait on the doctor",
             "Training requirement due soon",
             "Training requirements not met",
             "Training pipeline milestones you reach",
@@ -524,6 +526,9 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
         includes=(
             "Physicals still without the doctor's answer after 30 days, and "
             "every 30 days after that",
+            "Follow-up a member still owes once its date has come",
+            "A clearance about to reach your hard limit while the member "
+            "waits on the doctor",
         ),
         rationale="Compliance shows who is waiting on the doctor at any time.",
     ),
