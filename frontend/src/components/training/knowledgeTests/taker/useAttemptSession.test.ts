@@ -4,10 +4,12 @@ import type { KnowledgeAttempt } from '@/types/knowledgeTest';
 
 const getAttempt = vi.fn();
 const saveAnswers = vi.fn();
+const uploadEvidence = vi.fn();
 vi.mock('@/services/knowledgeTestService', () => ({
   knowledgeTestService: {
     getAttempt: (...args: unknown[]) => getAttempt(...args) as unknown,
     saveAnswers: (...args: unknown[]) => saveAnswers(...args) as unknown,
+    uploadEvidence: (...args: unknown[]) => uploadEvidence(...args) as unknown,
   },
 }));
 
@@ -25,6 +27,7 @@ describe('useAttemptSession', () => {
   beforeEach(() => {
     getAttempt.mockReset();
     saveAnswers.mockReset();
+    uploadEvidence.mockReset();
     getAttempt.mockResolvedValue(open);
   });
 
@@ -48,5 +51,33 @@ describe('useAttemptSession', () => {
 
     await waitFor(() => expect(result.current.operation).toBeNull());
     expect(result.current.attempt?.status).toBe('submitted');
+  });
+
+  it.each([
+    ['arrives', true],
+    ['fails', false],
+  ])('says when an upload in progress %s, and holds nothing back afterwards', async (_how, ok) => {
+    let settle: () => void = () => undefined;
+    uploadEvidence.mockReturnValue(
+      new Promise<KnowledgeAttempt>((resolve, reject) => {
+        settle = () => (ok ? resolve(open) : reject(new Error('Network Error')));
+      })
+    );
+    const { result } = renderHook(() => useAttemptSession('attempt-1'));
+    await waitFor(() => expect(result.current.attempt?.status).toBe('in_progress'));
+    await expect(result.current.pending()).resolves.toBe(true);
+
+    act(() => void result.current.upload('q1', new File(['x'], 'drill.mp4')));
+    await waitFor(() => expect(uploadEvidence).toHaveBeenCalled());
+    const finished = vi.fn();
+    const waiting = result.current.pending().then(finished);
+    await act(() => Promise.resolve());
+    expect(finished).not.toHaveBeenCalled();
+    await act(async () => {
+      settle();
+      await waiting;
+    });
+    expect(finished).toHaveBeenCalledWith(ok);
+    await expect(result.current.pending()).resolves.toBe(true);
   });
 });

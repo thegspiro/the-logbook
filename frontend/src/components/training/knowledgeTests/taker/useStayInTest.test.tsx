@@ -36,6 +36,7 @@ const attempt = (over: Partial<KnowledgeAttempt> = {}) =>
 
 let unsaved: KnowledgeAnswers | undefined;
 const getUnsaved = () => unsaved;
+const pending = vi.fn<() => Promise<boolean>>();
 
 const signedOut = vi.fn<() => void>();
 function SignOut() {
@@ -49,7 +50,13 @@ function SignOut() {
 
 function Harness({ start }: { start: KnowledgeAttempt }) {
   const [current, adopt] = useState(start);
-  const stay = useStayInTest({ attempt: current, adopt, unsaved: getUnsaved, mayBeSaved: () => [current.answers] });
+  const stay = useStayInTest({
+    attempt: current,
+    adopt,
+    unsaved: getUnsaved,
+    mayBeSaved: () => [current.answers],
+    pending,
+  });
   return (
     <>
       <p>{current.status}</p>
@@ -87,6 +94,8 @@ describe('useStayInTest', () => {
     // that land before the mocks are reset.
     await new Promise((resolve) => setTimeout(resolve, 5));
     unsaved = undefined;
+    pending.mockReset();
+    pending.mockResolvedValue(true);
     sessionStorage.clear();
     window.history.replaceState(null, '', '/');
     reportLeave.mockReset();
@@ -267,6 +276,34 @@ describe('useStayInTest', () => {
       });
       // Asked once: the answers went with the report.
       await waitFor(() => expect(signedOut).toHaveBeenCalledTimes(1));
+    });
+
+    it('waits for an upload before a leave that may submit the test', async () => {
+      let uploaded: (ok: boolean) => void = () => undefined;
+      pending.mockImplementation(() => new Promise((resolve) => (uploaded = resolve)));
+      reportLeave.mockResolvedValue(attempt({ status: 'submitted', leave_count: 3 }));
+      renderTest(attempt({ leave_count: 2 }));
+      await press('Done');
+      await press('Leave the test');
+      await waitFor(() => expect(pending).toHaveBeenCalled());
+      expect(reportLeave).not.toHaveBeenCalled();
+      await act(async () => {
+        uploaded(true);
+        await Promise.resolve();
+      });
+      await waitFor(() => expect(signedOut).toHaveBeenCalledTimes(1));
+      expect(reportLeave).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays in the test when the upload fails, to try again', async () => {
+      pending.mockResolvedValue(false);
+      renderTest(attempt({ leave_count: 2 }));
+      await press('Done');
+      await press('Leave the test');
+      await waitFor(() => expect(pending).toHaveBeenCalled());
+      await waitFor(() => expect(screen.queryByText(/This counts as leaving/)).toBeNull());
+      expect(reportLeave).not.toHaveBeenCalled();
+      expect(signedOut).not.toHaveBeenCalled();
     });
 
     it('counts nothing when they choose to stay', async () => {

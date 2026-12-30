@@ -99,12 +99,15 @@ export function useStayInTest({
   adopt,
   unsaved,
   mayBeSaved,
+  pending,
 }: {
   attempt: KnowledgeAttempt | null;
   adopt: (next: KnowledgeAttempt) => void;
   unsaved: () => KnowledgeAnswers | undefined;
   /** Every set of answers the server may hold because of this page. */
   mayBeSaved: () => KnowledgeAnswers[];
+  /** Resolves once an upload or other change in progress is done; false if it failed. */
+  pending: () => Promise<boolean>;
 }) {
   const navigate = useNavigate();
   const { confirm } = useConfirm();
@@ -119,9 +122,9 @@ export function useStayInTest({
   const [error, setError] = useState('');
   const leave = useRef<Leave | null>(null);
   const pickerSince = useRef<number | null>(null);
-  const latest = useRef({ attempt, unsaved, mayBeSaved });
+  const latest = useRef({ attempt, unsaved, mayBeSaved, pending });
   useEffect(() => {
-    latest.current = { attempt, unsaved, mayBeSaved };
+    latest.current = { attempt, unsaved, mayBeSaved, pending };
   });
 
   /** Leaving, `ago` ms before now. Resolves with the attempt as the server then
@@ -257,9 +260,11 @@ export function useStayInTest({
     };
   }, [active, recordLeave, reportAgain]);
 
-  const askToLeave = useCallback(() => {
+  /** True once the member has chosen to leave and nothing is on its way. This
+   *  leave may submit the test, which would refuse a file still uploading. */
+  const askToLeave = useCallback(async () => {
     const now = latest.current.attempt;
-    return confirm({
+    const yes = await confirm({
       title: 'Leave the test?',
       message: `This counts as leaving. ${
         now?.leave_limit != null && now.leave_count + 1 >= now.leave_limit
@@ -270,6 +275,8 @@ export function useStayInTest({
       cancelLabel: 'Stay in the test',
       variant: 'warning',
     });
+    // One that failed is shown on the page, for the member to try again.
+    return yes && latest.current.pending();
   }, [confirm]);
 
   // The app uses <BrowserRouter>, which has no way to block a navigation. A
@@ -305,9 +312,10 @@ export function useStayInTest({
   useEffect(() => {
     if (!active) return;
     return onSignOut(async () => {
-      if (leave.current) return (await reportAgain()) !== null;
-      if (!(await askToLeave())) return 'stay';
-      return (await recordLeave()) !== null;
+      if (!leave.current && !(await askToLeave())) return 'stay';
+      // The wait can outlast the test, or the screen can go off during it.
+      if (latest.current.attempt?.status !== 'in_progress') return true;
+      return (await (leave.current ? reportAgain() : recordLeave())) !== null;
     });
   }, [active, askToLeave, recordLeave, reportAgain]);
 
