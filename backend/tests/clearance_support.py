@@ -22,6 +22,10 @@ def _everyone_cleared(monkeypatch):
     async def for_members(self, organization_id, users, day):
         return {str(user.id): Clearance(applies=True) for user in users}
 
+    async def cleared_today(self, organization_id, users):
+        return {}
+
+    monkeypatch.setattr(StaffingClearanceService, "cleared_today", cleared_today)
     monkeypatch.setattr(StaffingClearanceService, "on_days", on_days)
     monkeypatch.setattr(StaffingClearanceService, "for_members", for_members)
 

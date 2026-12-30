@@ -2591,8 +2591,7 @@ name → **Anonymize** enabled (do not confirm).]**
 **[SCREEN: Quick demo of the flow]**
 
 > "**Disabling an account:** When someone leaves the department, open their
-> profile and press the pencil beside Status on the Membership card — its
-> tooltip reads **Change status**. Only
+> profile and select **Change status**, at the top. Only
 > an active member can sign in, so any other status stops login and keeps their
 > historical data."
 

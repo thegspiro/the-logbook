@@ -226,6 +226,25 @@ class TestPastShiftsKeepTheirChecklist:
 
 
 @pytest.mark.integration
+class TestAShiftMovedToAnotherTruck:
+    async def test_the_log_names_the_truck_that_was_checked(self, db_session, fleet):
+        checked, moved_to = fleet.trucks
+        shift = await _shift(db_session, fleet)
+        check = await _file(db_session, fleet, shift, fleet.shared, status="fail")
+        check.apparatus_id = checked.id
+        shift.apparatus_id = moved_to.id
+        await db_session.flush()
+
+        log = await EquipmentReadinessService(db_session).get_check_log(
+            str(fleet.org.id)
+        )
+
+        entry = next(e for e in log["entries"] if e["check_id"] == check.id)
+        assert entry["apparatus_id"] == moved_to.id
+        assert entry["checked_apparatus_id"] == checked.id
+
+
+@pytest.mark.integration
 class TestRecording:
     async def _rows(self, db, shift):
         return list(

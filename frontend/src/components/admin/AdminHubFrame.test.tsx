@@ -110,7 +110,10 @@ describe('AdminHubFrame', () => {
     renderFrame({ showAttentionQueue: false });
 
     const metrics = await screen.findByRole('list', { name: 'Headline metrics' });
-    expect(within(metrics).getByText('2').closest('li')).toHaveTextContent('Needs attention 2');
+    const tile = within(metrics)
+      .getAllByRole('listitem')
+      .find((item) => within(item).queryByText('2'));
+    expect(tile).toHaveTextContent('Needs attention 2');
     expect(screen.queryByRole('button', { name: /needs? attention$/ })).not.toBeInTheDocument();
   });
 

@@ -182,7 +182,9 @@ An empty department's board says shifts have not been published yet.
   2026-12-02)_. Every path refuses, the member's own signup included; shifts
   before and after the leave stay open. Only a community outreach sheet, which
   is an event, still takes a member on leave: `POST /shifts/{id}/signup` passes
-  `allow_on_leave` for `is_outreach` sheets alone. An officer's refusal gives the
+  `allow_on_leave` for `is_outreach` sheets. A department can change both under
+  **Members Admin → Settings → Clearance to Staff** (`clearance_policy.py`:
+  `on_leave.shift_signup` and `on_leave.events`). An officer's refusal gives the
   leave's dates. A leave created or extended cancels the member's seats on the
   days it adds and emails them the dates (`EmailKind.STAFFING_CLEARANCE`, which
   cannot be switched off). Seats held from before an edit stay, and the crew
@@ -643,6 +645,23 @@ _(2026-11-21, #4531)_.
   told _(2026-12-22, SCH2-70)_.
 - **Writing an apparatus NFC tag** from the panel needs
   `apparatus.manage_nfc_tags`.
+
+### A shift whose rig is out of service
+
+When the shift's apparatus has a status that cannot respond to calls, the shift
+says "{unit} is {status} since {date}: {reason}". The reason is shown only to
+members with `apparatus.view`, `apparatus.edit`, `apparatus.manage` or
+`apparatus.maintenance`. The warning appears on:
+
+- the shift detail panel and the board's day panel
+- the phone day sheet
+- Open Shifts, and its sign-up dialog
+
+The next-shift card and the month grid's chips show a warning icon carrying the
+same sentence. It is a warning only: signing up and assigning work as before. A
+shift on a unit from the basic apparatus list has no warning, because that unit
+has no status. See
+[Apparatus Module](https://github.com/thegspiro/the-logbook/blob/main/docs/APPARATUS_MODULE.md#out-of-service-shifts-and-the-schedulers-email).
 
 ### Hold-over roster
 
@@ -1223,10 +1242,22 @@ officer and training officers. A **low-rating alert** goes to training officers
 when a report's `performance_rating` is at or below `low_rating_threshold`
 (default `2`; `0` disables) or it has non-empty `areas_for_improvement`.
 
+**A rig going out of service.** When a rig's status changes from one that can
+respond to calls to one that cannot, and it has a shift that is not cancelled
+starting in the next 14 days, every active member with `scheduling.manage` is
+emailed, with an in-app copy. The message lists up to 20 of those shifts. It is
+sent when the status changes, not by a scheduled task, so a shift added to the
+rig afterwards shows the on-screen warning but sends nothing. A rig that goes
+back into service and out again within 30 minutes of the last message does not
+send another.
+
 **Settings → Notifications** holds the settings each sender reads:
 decline/drop alerts (`org.settings["scheduling"]`), assignment notifications
 (`org.settings["scheduling_assignment"]`, in-app plus optional email), shift
 reminders, and equipment-check failure alerts.
+The equipment-check section also holds **Repair type**, the maintenance type
+that **Open a repair** files a failed check under; left at **Ask each time**, the
+button asks.
 
 `GET /organization/settings` (and the PATCH response) now return those four
 sections to settings administrators and `scheduling.manage` holders, and

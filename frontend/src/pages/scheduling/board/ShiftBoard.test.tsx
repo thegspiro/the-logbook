@@ -7,6 +7,7 @@ const mockRespond = vi.fn();
 const mockCancelSwap = vi.fn();
 const mockGetShifts = vi.fn();
 const mockTimeOff = vi.fn();
+const mockOrgSettings = vi.fn();
 const mockMyLeaves = vi.fn();
 const mockOutreach = vi.fn();
 const mockCheckPermission = vi.fn();
@@ -34,6 +35,9 @@ vi.mock('../../../services/api', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('../../../services/api');
   return {
     ...actual,
+    organizationService: {
+      getSettings: (...args: unknown[]) => mockOrgSettings(...args) as unknown,
+    },
     memberStatusService: {
       getMyLeaves: (...args: unknown[]) => mockMyLeaves(...args) as unknown,
     },
@@ -619,6 +623,10 @@ describe('a day the member is on leave', () => {
   beforeEach(() => {
     mockMyLeaves.mockReset();
     mockMyLeaves.mockResolvedValue([LEAVE]);
+    mockOrgSettings.mockReset();
+    mockOrgSettings.mockResolvedValue({
+      clearance: { stops: { on_leave: { shift_signup: true, events: false } } },
+    });
   });
 
   it("asks for the member's own leaves with the month", async () => {
@@ -642,6 +650,19 @@ describe('a day the member is on leave', () => {
     ).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: /take a seat on this shift/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/You can still sign up/)).not.toBeInTheDocument();
+  });
+
+  it('offers the seat, with a note, where the department allows sign-up during a leave', async () => {
+    mockOrgSettings.mockResolvedValue({
+      clearance: { stops: { on_leave: { shift_signup: false, events: false } } },
+    });
+    const user = userEvent.setup();
+    renderBoard();
+    await screen.findByText(/open seats this month/i);
+    await user.click(grid().getByRole('gridcell', { name: /Tuesday, August 25/ }));
+
+    expect((await screen.findAllByRole('button', { name: /take a seat on this shift/i })).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/You can still sign up/).length).toBeGreaterThan(0);
   });
 
   it('treats a leave with no end date as covering every day from its start', async () => {
@@ -1047,5 +1068,40 @@ describe('ShiftBoard opened by a dashboard staffing tile', () => {
       />
     );
     await waitFor(() => expect(grid().getAllByText(/You \+ 3\/4/).length).toBeGreaterThan(0));
+  });
+});
+
+describe('ShiftBoard on a rig that cannot respond', () => {
+  const sentence = 'Engine 1 is Out of Service: pump leak';
+  const down = shift({
+    id: 'day-25',
+    apparatus_unit_number: 'Engine 1',
+    apparatus_unavailable: { status_name: 'Out of Service', since: null, reason: 'pump leak' },
+  });
+
+  it('marks the calendar chip and warns in the day panel', async () => {
+    mockGetMonth.mockResolvedValue([down, MINE]);
+    const user = userEvent.setup();
+    renderBoard();
+    await screen.findByTestId('month-open-seats');
+
+    const cell = grid().getByRole('gridcell', { name: /Tuesday, August 25/ });
+    expect(within(cell).getByRole('img', { name: sentence })).toBeInTheDocument();
+
+    await user.click(cell);
+    // The desktop day panel and the phone sheet are both in the document.
+    const notes = await screen.findAllByRole('note');
+    expect(notes).toHaveLength(2);
+    for (const note of notes) expect(note).toHaveTextContent(sentence);
+  });
+
+  it('marks the next-shift card when that rig is down', async () => {
+    const mineDown = { ...MINE, apparatus_unit_number: 'Engine 1', apparatus_unavailable: down.apparatus_unavailable };
+    mockGetMonth.mockResolvedValue([mineDown]);
+    renderBoard();
+
+    await screen.findByText(/your next shift/i);
+    // Two markers: the calendar chip, and the card for the shift the member holds.
+    expect(screen.getAllByRole('img', { name: sentence })).toHaveLength(2);
   });
 });

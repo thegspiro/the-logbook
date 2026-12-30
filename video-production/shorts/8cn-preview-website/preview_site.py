@@ -70,23 +70,15 @@ def _row(settings: dict[str, Any]) -> Any:
 
 
 def _plain(site: Any) -> None:
+    import website_draft
+
     """A department with no logo and no photos on its website."""
-
-    class NoPhotos:
-        def __init__(self, _db: Any) -> None:
-            pass
-
-        async def slot_photos(self, _org: str) -> dict[str, Any]:
-            return {}
-
-        async def post_photos(self, _org: str, _ids: Any) -> dict[str, Any]:
-            return {}
 
     async def no_logo(_db: Any) -> None:
         return None
 
     site._logo_version = no_logo
-    site.PublicSitePhotoService = NoPhotos
+    site.PublicSitePhotoService = website_draft.NoPhotos
 
 
 async def _page(path: str, settings: dict[str, Any]) -> Any:

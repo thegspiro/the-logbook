@@ -35,6 +35,7 @@ from app.models.user import (
     User,
     user_positions,
 )
+from app.services.clearance_policy import ClearanceActivity
 from app.services.driver_exception_service import DriverExceptionService
 from app.services.evoc_level_service import EvocLevelService
 from app.services.operational_rank_service import DEFAULT_RANKS
@@ -53,7 +54,6 @@ from app.services.scheduling_module_config_service import (
 )
 from app.services.staffing_clearance_service import (
     Clearance,
-    ClearanceReason,
     StaffingClearanceService,
 )
 from app.services.suspension_policy import SuspensionPolicy
@@ -382,14 +382,21 @@ class ShiftEligibilityService:
 
     @staticmethod
     def _seats_cleared_for(
-        clearance: Clearance, shift: Optional[Shift], positions: List[str]
+        clearance: Clearance,
+        shift: Optional[Shift],
+        positions: List[str],
+        *,
+        self_service: bool = True,
     ) -> List[str]:
         """``positions`` less the seats this clearance keeps the member out of.
 
         Mirrors ``SchedulingService._clearance_refusal``, so no screen offers
         a seat the signup then refuses.
         """
-        if clearance.cleared or getattr(shift, "is_outreach", False) is True:
+        if getattr(shift, "is_outreach", False) is True:
+            stopped = self_service and clearance.stops(ClearanceActivity.EVENTS)
+            return [] if stopped else positions
+        if not clearance.stops_crew_seat:
             return positions
         if clearance.stops_training_seat:
             return []
@@ -404,9 +411,14 @@ class ShiftEligibilityService:
         as_of: Optional[date] = None,
         *,
         past_record: bool = False,
+        self_service: bool = True,
     ) -> List[str]:
         """The shift positions the user may sign up for: those they qualify
         for, less any their clearance to staff keeps them out of that day.
+
+        ``self_service`` is False when an officer is seating the member: the
+        department's choice about events stops a member's own signup for an
+        outreach sheet, not an officer's.
 
         ``past_record`` is described on ``_qualified_positions``.
         """
@@ -427,7 +439,9 @@ class ShiftEligibilityService:
         clearance = await StaffingClearanceService(self.db).on_day(
             organization_id, user, day, holds_on=self._holds_day(shift, day, org)
         )
-        return self._seats_cleared_for(clearance, shift, positions)
+        return self._seats_cleared_for(
+            clearance, shift, positions, self_service=self_service
+        )
 
     async def _qualified_positions(
         self,
@@ -807,12 +821,7 @@ class ShiftEligibilityService:
             clearances = await StaffingClearanceService(self.db).for_members(
                 organization_id, users, org_today(org)
             )
-            users = [
-                user
-                for user in users
-                if not set(clearances[str(user.id)].reasons)
-                - {ClearanceReason.ON_LEAVE}
-            ]
+            users = [user for user in users if not clearances[str(user.id)].held]
 
         rank_map = await self._get_rank_map(organization_id)
         slug_map = await self._get_slug_eligibility_map(organization_id)

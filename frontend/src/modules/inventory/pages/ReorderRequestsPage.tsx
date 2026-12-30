@@ -1101,7 +1101,7 @@ export const ReorderRequestsPage: React.FC = () => {
             <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">{stats.ordered}</p>
             <p className="text-theme-text-muted text-xs">On Order</p>
           </div>
-          <div className="card-secondary p-3 text-center">
+          <div role="group" aria-label="Est. Outstanding" className="card-secondary p-3 text-center">
             <p className="text-theme-text-primary text-2xl font-bold">
               {stats.totalEstCost > 0 ? formatCurrency(stats.totalEstCost) : '—'}
             </p>

@@ -121,7 +121,8 @@ const SHIPPED_LADDER: TierConfig = {
       name: 'Life Member',
       years_required: 20,
       sort_order: 3,
-      benefits: benefits({ training_exempt: true }),
+      benefits: benefits({ training_exempt: true, training_exempt_non_riding_only: true }),
+      requires_confirmation: true,
       ranks_as: null,
     },
   ],
@@ -481,6 +482,7 @@ test('capture 02-setup-03-positions', async ({ page }) => {
       await tap(page, show.last());
       const exempt = ladder.getByRole('checkbox', { name: /Exempt from training requirements/ });
       await expect(exempt).toBeChecked();
+      await expect(ladder.getByRole('checkbox', { name: /Only members who don't ride/ })).toBeChecked();
       await centre(page, exempt);
       await page.waitForTimeout(1200);
       await centre(page, ladder.getByRole('link', { name: 'Election Settings' }));
@@ -493,6 +495,12 @@ test('capture 02-setup-03-positions', async ({ page }) => {
       await expect(
         ladder.getByText('On the first of each month, a scheduled job promotes', { exact: false })
       ).toBeVisible();
+      await page.waitForTimeout(8000);
+      const confirms = ladder.getByRole('checkbox', { name: /An officer confirms each member/ }).last();
+      await expect(confirms).toBeChecked();
+      await centre(page, confirms);
+      await page.waitForTimeout(3500);
+      await centre(page, advance);
     });
 
     await shot('rejoin', async () => {

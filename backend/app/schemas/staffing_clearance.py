@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.models.staffing_hold import HoldReason, HoldState
 from app.schemas.base import UTCResponseBase
-from app.services.staffing_clearance_service import ClearanceReason
+from app.services.clearance_policy import ClearanceActivity, ClearanceReason
 
 NOTE_MAX_LENGTH = 2000
 
@@ -56,6 +56,8 @@ class ClearanceResponse(BaseModel):
     can_change: bool
     can_add: bool
     reasons: List[ClearanceReason] = Field(default_factory=list)
+    #: What the department stops for these reasons, crew seats aside.
+    stops: List[ClearanceActivity] = Field(default_factory=list)
     leave_start: Optional[date] = None
     #: Null with ``leave_start`` set means the leave has no end date.
     leave_end: Optional[date] = None

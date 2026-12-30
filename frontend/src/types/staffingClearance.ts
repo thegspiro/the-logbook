@@ -1,3 +1,4 @@
+import type { ClearanceActivity } from '../constants/clearance';
 import type { ClearanceReason } from '../constants/enums';
 
 /** Why an officer may mark a member not cleared. Leave is read from the leave record. */
@@ -26,6 +27,8 @@ export interface MemberClearance {
   /** Whether they may give a new one, which only an operational member can have. */
   can_add: boolean;
   reasons: ClearanceReason[];
+  /** What the department stops for these reasons, crew seats aside. */
+  stops: ClearanceActivity[];
   leave_start?: string | null;
   /** Null with `leave_start` set means the leave has no end date. */
   leave_end?: string | null;

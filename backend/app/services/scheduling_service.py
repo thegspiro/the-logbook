@@ -79,6 +79,7 @@ from app.models.user import (
 )
 from app.schemas.organization import SchedulingNotificationSettings
 from app.services.call_tracking_service import CallTrackingService
+from app.services.clearance_policy import ClearanceActivity
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -108,6 +109,7 @@ from app.services.shift_scope import BoundShiftScope
 from app.services.shift_wording import shift_wording
 from app.services.staffing_clearance_service import (
     NOT_CLEARED,
+    NOT_CLEARED_EVENTS,
     NOT_CLEARED_SELF,
     StaffingClearanceService,
 )
@@ -647,6 +649,10 @@ class SchedulingService:
 
     def __init__(self, db: AsyncSession):
         self.db = db
+        # An unavailable rig's status reason is for apparatus permission
+        # holders. Off until the caller has checked its viewer, so a path that
+        # forgets to set it withholds the reason.
+        self.show_apparatus_status_reason = False
         # Advisories produced by the last write, for the endpoint to attach to
         # its response. Initialised here so a caller that reads them after a
         # path which sets nothing gets an empty list rather than AttributeError.
@@ -1347,10 +1353,23 @@ class SchedulingService:
             )
             if shift_dict.get("min_staffing") is None:
                 shift_dict["min_staffing"] = a.min_staffing
+            down = a.unavailable
+            shift_dict["apparatus_unavailable"] = (
+                {
+                    "status_name": down.status_name,
+                    "since": down.since,
+                    "reason": (
+                        down.reason if self.show_apparatus_status_reason else None
+                    ),
+                }
+                if down
+                else None
+            )
         else:
             shift_dict["apparatus_name"] = None
             shift_dict["apparatus_unit_number"] = None
             shift_dict["apparatus_type"] = None
+            shift_dict["apparatus_unavailable"] = None
             shift_dict["apparatus_positions"] = shift_slots or None
             if shift_dict.get("min_staffing") is None:
                 shift_dict["min_staffing"] = None
@@ -2641,8 +2660,9 @@ class SchedulingService:
 
         A member on leave is not asked to sign up (owner decision
         2026-12-01), so the open-shift list that drives the Dashboard's
-        prompts does not offer those days, and signup refuses a shift on
-        them (owner decision 2026-12-27).
+        prompts does not offer those days. That holds even where the
+        department lets a member on leave sign up: they can, from the board,
+        but nothing asks them to (owner decision 2026-12-27).
         """
         days = [s.shift_date for s in shifts if s.shift_date is not None]
         if not days:
@@ -3466,6 +3486,7 @@ class SchedulingService:
                         shift_id,
                         as_of=shift.shift_date,
                         past_record=past_record,
+                        self_service=False,
                     ),
                     position,
                 ):
@@ -3506,12 +3527,15 @@ class SchedulingService:
     ) -> Optional[str]:
         """Why this member's clearance to staff keeps them out of this seat.
 
-        A community outreach sheet is an event, and clearance does not stop
-        events. Everything else is a crew seat, or a training seat, which a
-        member still in training may take. The caller holds the member's row
-        lock where a hold placed meanwhile must not be missed.
+        A community outreach sheet is an event, so only the department's
+        choice about events can keep the member off one, and only when they
+        sign themselves up. Everything else is a crew seat, or a training
+        seat, which a member still in training may usually take. The caller
+        holds the member's row lock where a hold placed meanwhile must not be
+        missed.
         """
-        if getattr(shift, "is_outreach", False) is True or not shift.shift_date:
+        outreach = getattr(shift, "is_outreach", False) is True
+        if not shift.shift_date or (outreach and not self_service):
             return None
         member = await self.db.scalar(
             select(User).where(
@@ -3528,6 +3552,12 @@ class SchedulingService:
             holds_on=await self._holds_day(shift, organization_id),
             lock=True,
         )
+        if outreach:
+            return (
+                NOT_CLEARED_EVENTS
+                if clearance.stops(ClearanceActivity.EVENTS)
+                else None
+            )
         stopped = (
             clearance.stops_training_seat
             if training_seat
@@ -7343,6 +7373,7 @@ class SchedulingService:
                 str(organization_id),
                 str(shift.id),
                 past_record=past_record,
+                self_service=self_service,
             )
             # Checked on a shift with no named seats too. There, any built-in
             # seat resolves and the eligibility answer is the member's whole

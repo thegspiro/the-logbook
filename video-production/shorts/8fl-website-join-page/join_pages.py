@@ -72,10 +72,9 @@ _STATE: dict[str, Any] = {}
 
 def _db() -> _Db:
     if "db" not in _STATE:
+        import website_draft
         from sqlalchemy import create_engine
         from sqlalchemy.orm import Session
-
-        import website_draft
 
         engine = create_engine("sqlite://")
         website_draft.tables(engine)
@@ -153,6 +152,8 @@ def site_update(body: dict[str, Any]) -> dict[str, Any]:
 
 
 def _patch(settings: dict[str, Any]) -> Any:
+    import website_draft
+
     import app.api.public.site as site
     import app.services.public_site_service as site_service
     from app.models.public_site import PublicSiteSettings
@@ -176,22 +177,12 @@ def _patch(settings: dict[str, Any]) -> Any:
     async def found_site(_db: Any) -> Any:
         return the_site
 
-    class NoPhotos:
-        def __init__(self, _db: Any) -> None:
-            pass
-
-        async def slot_photos(self, _org: str) -> dict[str, Any]:
-            return {}
-
-        async def post_photos(self, _org: str, _ids: Any) -> dict[str, Any]:
-            return {}
-
     async def no_logo(_db: Any) -> None:
         return None
 
     site._site = found_site
     site._logo_version = no_logo
-    site.PublicSitePhotoService = NoPhotos
+    site.PublicSitePhotoService = website_draft.NoPhotos
     site_service.app_settings.FRONTEND_URL = SHOWN_ORIGIN
     return site
 

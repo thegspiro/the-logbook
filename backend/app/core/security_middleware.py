@@ -1284,23 +1284,72 @@ def rate_limit_register():
     return Depends(_dependency)
 
 
-def rate_limit_password_reset():
-    """Strict rate limit for password reset: 3 attempts per 5 minutes."""
+# The same split as sign-in, for the other requests a room of people makes at
+# once: opening the app at the start of a drill (each renews a session that
+# lapsed), and a class of new members setting passwords. Counted per address
+# alone, the eleventh to renew, the sixth to use a link and the fourth to ask
+# for one were turned away. The address limits are plain sliding windows.
+REFRESH_ADDRESS_MAX_ATTEMPTS = 120
+RESET_REQUEST_ADDRESS_MAX_ATTEMPTS = 15
+RESET_LINK_ADDRESS_MAX_ATTEMPTS = 100
 
-    async def _dependency(request: Request) -> None:
-        await check_rate_limit(
+
+async def _check_account_and_address(
+    request: Request,
+    account_key: str | None,
+    *,
+    scope: str,
+    max_requests: int,
+    address_max: int,
+    window_seconds: int,
+    lockout_seconds: int,
+) -> None:
+    # The address first, so an attempt it refuses is not also counted
+    # against the account.
+    await check_rate_limit(
+        request,
+        max_requests=address_max,
+        window_seconds=window_seconds,
+        lockout_seconds=0,
+        scope=f"{scope}_address",
+    )
+    await check_rate_limit(
+        request,
+        max_requests=max_requests,
+        window_seconds=window_seconds,
+        lockout_seconds=lockout_seconds,
+        scope=scope,
+        account=account_key or "-",
+    )
+
+
+def rate_limit_password_reset(account=None):
+    """Asking for a reset link: 3 per address asked about, 15 per network
+    address, in 5 minutes.
+
+    ``account`` is a dependency returning whose link is asked for, as in
+    ``rate_limit_login``.
+    """
+
+    async def _dependency(
+        request: Request, account_key: str | None = Depends(account or _unattributed)
+    ) -> None:
+        await _check_account_and_address(
             request,
+            account_key,
+            scope="password_reset",
             max_requests=3,
+            address_max=RESET_REQUEST_ADDRESS_MAX_ATTEMPTS,
             window_seconds=300,
             lockout_seconds=1800,
-            scope="password_reset",
         )
 
     return Depends(_dependency)
 
 
-def rate_limit_password_reset_token():
-    """Rate limit for opening and submitting a reset link: 10 per 5 minutes.
+def rate_limit_password_reset_token(link=None):
+    """Rate limit for opening and submitting a reset link: 10 per link and 100
+    per network address, in 5 minutes.
 
     A separate scope from the request budget above. Requesting, opening and
     submitting used to share three requests, so one reload of the link or one
@@ -1308,28 +1357,36 @@ def rate_limit_password_reset_token():
     384 random bits, so this budget guards against noise, not guessing.
     """
 
-    async def _dependency(request: Request) -> None:
-        await check_rate_limit(
+    async def _dependency(
+        request: Request, link_key: str | None = Depends(link or _unattributed)
+    ) -> None:
+        await _check_account_and_address(
             request,
+            link_key,
+            scope="password_reset_token",
             max_requests=10,
+            address_max=RESET_LINK_ADDRESS_MAX_ATTEMPTS,
             window_seconds=300,
             lockout_seconds=1800,
-            scope="password_reset_token",
         )
 
     return Depends(_dependency)
 
 
-def rate_limit_token_refresh():
-    """More lenient rate limit for token refresh: 10 per 60 seconds."""
+def rate_limit_token_refresh(account=None):
+    """Token refresh: 10 per member at an address and 120 per address a minute."""
 
-    async def _dependency(request: Request) -> None:
-        await check_rate_limit(
+    async def _dependency(
+        request: Request, account_key: str | None = Depends(account or _unattributed)
+    ) -> None:
+        await _check_account_and_address(
             request,
+            account_key,
+            scope="token_refresh",
             max_requests=10,
+            address_max=REFRESH_ADDRESS_MAX_ATTEMPTS,
             window_seconds=60,
             lockout_seconds=600,
-            scope="token_refresh",
         )
 
     return Depends(_dependency)

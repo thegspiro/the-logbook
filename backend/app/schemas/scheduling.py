@@ -299,6 +299,15 @@ class OutreachRoleSlot(UTCResponseBase):
     model_config = _response_config
 
 
+class ShiftApparatusUnavailable(UTCResponseBase):
+    """The shift's rig cannot respond to calls."""
+
+    status_name: str
+    since: Optional[datetime] = None
+    # Only for a viewer with an apparatus permission.
+    reason: Optional[str] = None
+
+
 class ShiftResponse(UTCResponseBase):
     """Schema for shift response"""
 
@@ -317,6 +326,7 @@ class ShiftResponse(UTCResponseBase):
     # it, so those mappings could never apply to any shift in any department:
     # "+ Add" appended a blank task row on an engine and a ladder alike.
     apparatus_type: Optional[str] = None
+    apparatus_unavailable: Optional[ShiftApparatusUnavailable] = None
     platoon: Optional[str] = None
     positions: Optional[List[PositionSlot | str]] = None
     apparatus_positions: Optional[List[PositionSlot | str]] = None

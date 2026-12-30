@@ -377,6 +377,60 @@ Maintenance type defined (with default intervals)
   → Appears in /maintenance/due until completed
 ```
 
+### Out of service: shifts and the schedulers' email
+
+A rig "cannot respond to calls" when its status has `is_available = false`,
+whatever the status is named. Only a full `Apparatus` has a status; a
+`basic_apparatus` unit never warns.
+
+- **On shifts.** Shift responses carry `apparatus_unavailable`
+  (`status_name`, `since`, `reason`), and the screens read
+  "{unit} is {status} since {date}: {reason}". `reason` is filled only for a
+  viewer holding `apparatus.view`, `apparatus.edit`, `apparatus.manage` or
+  `apparatus.maintenance`. A new reason is limited to 1,000 characters, since
+  every shift on the rig repeats it; a longer one already stored is kept and
+  shown. The warning blocks nothing: sign-up, assignment and seat rules are
+  unchanged.
+- **Email to schedulers.** When a status change (`POST /{apparatus_id}/status`
+  or `PATCH /{apparatus_id}`) takes a rig from available, or no status, to
+  unavailable, and it has a shift that is not cancelled starting in the next
+  14 days, every active member with `scheduling.manage` is emailed and gets an
+  in-app copy. A move between two unavailable statuses, a return to service,
+  creating a rig and archiving one send nothing. After one notice, the same
+  rig sends no other for 30 minutes, email or in-app, however often its status
+  changes (`apparatus.unavailable_notice_sent_at`); each rig has its own wait.
+  No text message is sent. The email follows the member's scheduling-duties email preference unless the
+  department requires it.
+
+### Repairs from a failed equipment check
+
+The rig's **Findings** tab
+(`/inventory/checklists/apparatus/{id}?tab=findings`) offers two actions for
+the newest check in the last 14 duty days that has findings. The in-app alert
+and email for a failed check link there. Neither action happens on its own,
+and neither is offered on a `basic_apparatus` unit. The alert says to open a
+repair or take the rig out of service only for a shift's check on an
+Apparatus-module rig; for a `basic_apparatus` unit or a check run on demand it
+keeps the link and leaves that sentence out.
+
+| Button                          | Who sees it                                   | What it does                                                                                                                              |
+| ------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Open a repair**               | `apparatus.maintenance` / `.edit` / `.manage` | Opens one maintenance record listing the failed and out-of-service items                                                                  |
+| **Take the rig out of service** | `apparatus.edit` / `.manage`                  | Sets an unavailable status, with a prefilled, editable reason; only on a rig that is available now, and only for a check made on that rig |
+
+`POST /api/v1/equipment-checks/checks/{check_id}/repair` answers `201` with the
+new record, or `200` with the check's repair that is still open, so a second
+tap does not make a second record. Once that repair is completed, a new one can
+be opened. The record stores the check in
+`apparatus_maintenance.equipment_check_id` (set to NULL if the check is
+deleted), and the audit log records `apparatus.repair_opened_from_check`. A
+check that failed nothing is refused with a 400.
+
+The record's type is the **Repair type** setting under
+`/scheduling/admin/settings/notifications` (equipment check alerts,
+`equipment_check_alerts.repair_maintenance_type_id`). With no setting, or one
+naming a type that has since been deleted, the button asks for one.
+
 ### EVOC driver eligibility
 
 ```

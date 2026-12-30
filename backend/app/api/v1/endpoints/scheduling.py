@@ -146,6 +146,11 @@ from app.schemas.scheduling import (
     TraineeReportRequirementResponse,
 )
 from app.services.call_tracking_service import CallTrackingService
+from app.services.clearance_policy import (
+    ClearanceActivity,
+    ClearanceReason,
+    load_clearance_policy,
+)
 from app.services.event_request_service import (
     OUTREACH_SEAT_POSITION,
     outreach_role_label,
@@ -242,6 +247,24 @@ def _safe_detail(prefix: str, error: str | None) -> str:
     if not error:
         return f"{prefix} An unexpected error occurred."
     return f"{prefix} {safe_error_detail(ValueError(error))}"
+
+
+# Who may read why a rig is out of service: anyone who may open the apparatus
+# record the reason is kept on.
+_APPARATUS_REASON_PERMISSIONS = (
+    "apparatus.view",
+    "apparatus.edit",
+    "apparatus.manage",
+    "apparatus.maintenance",
+)
+
+
+def viewer_sees_apparatus_status_reason(user: User) -> bool:
+    """Whether shift responses to ``user`` carry the rig's status reason."""
+    return any(
+        user_has_permission(user, permission)
+        for permission in _APPARATUS_REASON_PERMISSIONS
+    )
 
 
 def _is_shift_officer(shift, user: User) -> bool:
@@ -999,6 +1022,9 @@ async def list_shifts(
     Readable with either scheduling grant; see the note on the dependency.
     """
     service = SchedulingService(db)
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
+    )
 
     try:
         start = date.fromisoformat(start_date) if start_date else None
@@ -1049,6 +1075,9 @@ async def create_shift(
 ):
     """Create a new shift"""
     service = SchedulingService(db)
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
+    )
     shift_data = shift.model_dump(exclude_none=True)
     result, error = await service.create_shift(
         current_user.organization_id, shift_data, current_user.id
@@ -1097,6 +1126,9 @@ async def get_open_shifts(
     Must be registered before /shifts/{shift_id} to avoid route shadowing.
     """
     service = SchedulingService(db)
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
+    )
     try:
         start = (
             date.fromisoformat(start_date)
@@ -1181,6 +1213,9 @@ async def list_shifts_needing_closeout(
     Must be registered before /shifts/{shift_id} to avoid route shadowing.
     """
     service = SchedulingService(db)
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
+    )
     shifts, total = await service.get_closeout_backlog(
         current_user.organization_id,
         skip=pagination.skip,
@@ -1207,6 +1242,9 @@ async def get_shift(
 ):
     """Get a shift by ID with attendance"""
     service = SchedulingService(db)
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
+    )
     shift = ensure_found(
         await service.get_shift_by_id(shift_id, current_user.organization_id),
         "Shift",
@@ -1326,6 +1364,9 @@ async def update_shift(
 ):
     """Update a shift"""
     service = SchedulingService(db)
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
+    )
     update_data = shift.model_dump(exclude_unset=True)
     result, error = await service.update_shift(
         shift_id,
@@ -1385,6 +1426,9 @@ async def finalize_shift(
     **Permissions required:** scheduling.manage, or being the shift's officer.
     """
     service = SchedulingService(db)
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
+    )
     await _authorize_shift_management(
         service, current_user, shift_id, "scheduling.manage"
     )
@@ -1643,6 +1687,9 @@ async def reopen_shift(
     **Permissions required:** scheduling.manage, or being the shift's officer.
     """
     service = SchedulingService(db)
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
+    )
     await _authorize_shift_management(
         service, current_user, shift_id, "scheduling.manage"
     )
@@ -1701,6 +1748,9 @@ async def cancel_shift(
     **Permissions required:** scheduling.manage, or being the shift's officer.
     """
     service = SchedulingService(db)
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
+    )
     await _authorize_shift_management(
         service, current_user, shift_id, "scheduling.manage"
     )
@@ -1747,6 +1797,9 @@ async def open_late_signup(
     allows it.
     """
     service = SchedulingService(db)
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
+    )
     await _authorize_shift_management(
         service, current_user, shift_id, "scheduling.assign", on_sheet=True
     )
@@ -1805,6 +1858,9 @@ async def set_shift_training_seats(
     **Permissions required:** scheduling.assign, or being the shift's officer.
     """
     service = SchedulingService(db)
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
+    )
     await _authorize_shift_management(
         service, current_user, shift_id, "scheduling.assign"
     )
@@ -1858,6 +1914,9 @@ async def close_late_signup(
     allows it.
     """
     service = SchedulingService(db)
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
+    )
     await _authorize_shift_management(
         service, current_user, shift_id, "scheduling.assign", on_sheet=True
     )
@@ -2236,6 +2295,9 @@ async def get_active_shift_for_apparatus(
 ):
     """Find the active or next upcoming shift for an apparatus."""
     service = SchedulingService(db)
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
+    )
     shift = await service.get_active_shift_for_apparatus(
         apparatus_id=apparatus_id,
         organization_id=current_user.organization_id,
@@ -2378,6 +2440,9 @@ async def get_week_calendar(
 ):
     """Get shifts for a specific week"""
     service = SchedulingService(db)
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
+    )
     try:
         if week_start:
             start = date.fromisoformat(week_start)
@@ -2404,6 +2469,9 @@ async def get_month_calendar(
 ):
     """Get shifts for a specific month"""
     service = SchedulingService(db)
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
+    )
     today = await resolve_org_today(db, current_user.organization_id)
     y = year or today.year
     m = month or today.month
@@ -2979,6 +3047,9 @@ async def generate_shifts_from_pattern(
             ),
         )
     service = SchedulingService(db)
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
+    )
     # A pattern held by an inactive template is a state the officer has to
     # change, not a bad request: 409, with what to do about it.
     pattern = await service.get_pattern_by_id(pattern_id, current_user.organization_id)
@@ -4217,6 +4288,9 @@ async def get_my_shifts(
 ):
     """Get current user's shifts"""
     service = SchedulingService(db)
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
+    )
     try:
         start = date.fromisoformat(start_date) if start_date else None
         end = date.fromisoformat(end_date) if end_date else None
@@ -4695,9 +4769,12 @@ async def _sign_up_for_shift(
             self_signup=True,
             # A shift inside the member's leave dates is refused; one before
             # or after them is not (owner decision 2026-12-27, replacing
-            # 2026-12-01). An outreach sheet is an event, which leave does
-            # not stop.
-            allow_on_leave=bool(shift.is_outreach),
+            # 2026-12-01), unless the department chose to allow it. An
+            # outreach sheet is an event, which this choice does not cover.
+            allow_on_leave=bool(shift.is_outreach)
+            or not (
+                await load_clearance_policy(db, current_user.organization_id)
+            ).stops([ClearanceReason.ON_LEAVE], ClearanceActivity.SHIFT_SIGNUP),
         )
     except CodedValueError as e:
         raise _curated_refusal(e)

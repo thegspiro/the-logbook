@@ -9,7 +9,7 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * IT Manager Guide, Chapter 4 — "Position & Permission Management", on a
  * landscape tablet.
  *
- * Oakville Fire Department as 03-admin-02-members left it: six members, the
+ * Oakville Fire Department as 03-admin-02-members left it: eight members, the
  * 36 positions setup kept (the seeded ones less Meeting Hall Coordinator,
  * plus Chaplain), Casey Morgan a captain by rank and the Training Officer.
  * Dana Whitfield, the System Owner, holds IT Manager and signs in with an
@@ -952,6 +952,19 @@ const ROSTER: Member[] = [
     HEADQUARTERS,
     [TREASURER]
   ),
+  member('member-7', 'Avery', 'Kim', 'OFD-0107', '(217) 555-0135', '2019-04-13', REGULAR, null, MAPLE_RIDGE, []),
+  member(
+    'member-8',
+    'Taylor',
+    'Brooks',
+    'OFD-0106',
+    '(217) 555-0117',
+    '2021-06-01',
+    REGULAR,
+    'firefighter',
+    HEADQUARTERS,
+    []
+  ),
 ];
 
 // ── State ──
@@ -1603,10 +1616,10 @@ test('capture 03-admin-03-positions', async ({ page }) => {
       await centre(page, permission(regular, 'links.view'));
       await tap(page, permission(regular, 'links.view'));
       await tap(page, regular.getByRole('button', { name: 'Save Changes', exact: true }));
-      const ask = page.getByRole('dialog', { name: 'Change permissions for every member (6 members)', exact: true });
+      const ask = page.getByRole('dialog', { name: 'Change permissions for every member (8 members)', exact: true });
       await ask.waitFor();
-      await expect(ask.getByText(/Saving grants links\.view for every member \(6 members\) at once\./)).toBeVisible();
-      await expect(ask.getByRole('button', { name: 'Apply to 6 members', exact: true })).toBeVisible();
+      await expect(ask.getByText(/Saving grants links\.view for every member \(8 members\) at once\./)).toBeVisible();
+      await expect(ask.getByRole('button', { name: 'Apply to 8 members', exact: true })).toBeVisible();
       await page.waitForTimeout(3500);
       await tap(page, ask.getByRole('button', { name: 'Keep editing', exact: true }));
       await expect(ask).toHaveCount(0);

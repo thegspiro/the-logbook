@@ -53,6 +53,7 @@ from app.schemas.organization import (
     AppearanceSettings,
     AuthServerStatus,
     AuthSettings,
+    ClearanceSettings,
     ContactInfoSettings,
     EmailConnectionTestResponse,
     EmailLinkDomainResponse,
@@ -1100,6 +1101,50 @@ async def update_suspension_settings(
         )
 
         return suspension_settings
+
+
+@router.patch("/settings/clearance", response_model=ClearanceSettings)
+async def update_clearance_settings(
+    clearance_settings: ClearanceSettings,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission(
+            "settings.manage", "organization.update_settings", "members.manage"
+        )
+    ),
+):
+    """
+    Update what each reason for being not cleared to staff stops
+
+    One switch for each reason and activity. The whole section is written on
+    every save. A crew seat is not a switch: every reason but leave always
+    stops one. A change applies to what members do from then on; seats and
+    replies they already hold are left alone.
+
+    This endpoint requires any of:
+    - settings.manage
+    - organization.update_settings
+    - members.manage
+
+    **Authentication and permission required**
+    """
+    org_service = OrganizationService(db)
+    stored = clearance_settings.model_dump(mode="json")
+
+    async with handle_service_errors("Failed to update clearance settings"):
+        await org_service.update_organization_settings(
+            current_user.organization_id, {"clearance": stored}
+        )
+        await log_audit_event(
+            db=db,
+            event_type="organization_settings_updated",
+            event_category="administration",
+            severity="warning",
+            event_data={"settings_changed": ["clearance"], **stored},
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        return clearance_settings
 
 
 @router.get(

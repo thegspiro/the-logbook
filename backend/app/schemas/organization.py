@@ -23,6 +23,12 @@ from pydantic import (
 from app.core.constants import ADMIN_NOTIFY_ROLE_SLUGS
 from app.schemas.base import UTCResponseBase
 from app.schemas.column_bounds import INT32_MAX, INT32_MIN
+from app.services.clearance_policy import (
+    CHOICES,
+    ClearanceActivity,
+    ClearancePolicy,
+    ClearanceReason,
+)
 from app.utils import membership_numbers
 from app.utils.embed_origins import MAX_EMBED_ORIGINS, normalize_embed_origin
 from app.utils.mileage_rate import parse_mileage_rate
@@ -684,6 +690,10 @@ class EquipmentCheckAlertSettings(BaseModel):
     notify_shift_officer: bool = True
     send_email: bool = False
     cc_emails: List[EmailStr] = Field(default_factory=list)
+    # The maintenance type "Open a repair" files a failed check under. None
+    # means the repair form asks for one. Checked against the department's
+    # types (and the system ones) on save, in OrganizationService.
+    repair_maintenance_type_id: Optional[str] = None
 
     @classmethod
     def from_stored(cls, stored: Any) -> "EquipmentCheckAlertSettings":
@@ -707,6 +717,9 @@ class EquipmentCheckAlertSettings(BaseModel):
         emails = stored.get("cc_emails")
         if isinstance(emails, list):
             fields["cc_emails"] = [e for e in emails if _is_email(e)]
+        repair_type = stored.get("repair_maintenance_type_id")
+        if isinstance(repair_type, str) and repair_type:
+            fields["repair_maintenance_type_id"] = repair_type
         return cls(**fields)
 
 
@@ -1288,6 +1301,31 @@ class AppearanceSettings(BaseModel):
     )
 
 
+class ClearanceSettings(BaseModel):
+    """What each reason for being not cleared to staff stops.
+
+    Read by ``app/services/clearance_policy.py``, which owns the choices and
+    their defaults. A reason or activity left out keeps its default; one that
+    is not a choice is refused rather than stored and ignored.
+    """
+
+    stops: Dict[ClearanceReason, Dict[ClearanceActivity, bool]] = Field(
+        default_factory=lambda: ClearancePolicy().as_stops()
+    )
+
+    @field_validator("stops")
+    @classmethod
+    def _only_real_choices(
+        cls, value: Dict[ClearanceReason, Dict[ClearanceActivity, bool]]
+    ) -> Dict[ClearanceReason, Dict[ClearanceActivity, bool]]:
+        for reason, chosen in value.items():
+            extra = set(chosen) - CHOICES[reason]
+            if extra:
+                names = ", ".join(sorted(activity.value for activity in extra))
+                raise ValueError(f"{reason.value} has no choice for: {names}")
+        return value
+
+
 class SuspensionSettings(BaseModel):
     """What a suspension stops a member from doing.
 
@@ -1557,6 +1595,10 @@ class OrganizationSettings(BaseModel):
     suspension: SuspensionSettings = Field(
         default_factory=SuspensionSettings,
         description="What a suspension stops a member from doing",
+    )
+    clearance: ClearanceSettings = Field(
+        default_factory=ClearanceSettings,
+        description="What being not cleared to staff stops, for each reason",
     )
 
     # Allow additional settings
@@ -1895,6 +1937,7 @@ class OrganizationSettingsUpdate(BaseModel):
     appearance: Optional[AppearanceSettings] = None
     forms: Optional[FormsSettings] = None
     suspension: Optional[SuspensionSettings] = None
+    clearance: Optional[ClearanceSettings] = None
     inventory: Optional[InventorySettingsUpdate] = None
     apparatus: Optional[ApparatusSettingsUpdate] = None
     admin_hours: Optional[AdminHoursSettingsUpdate] = None
@@ -1982,6 +2025,7 @@ class OrganizationSettingsResponse(BaseModel):
     appearance: AppearanceSettings = Field(default_factory=AppearanceSettings)
     forms: FormsSettings = Field(default_factory=FormsSettings)
     suspension: SuspensionSettings = Field(default_factory=SuspensionSettings)
+    clearance: ClearanceSettings = Field(default_factory=ClearanceSettings)
 
     model_config = ConfigDict(from_attributes=True, extra="allow")
 

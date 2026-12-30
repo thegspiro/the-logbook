@@ -14,6 +14,7 @@ export { useSchedulingStore } from './store/schedulingStore';
 export { schedulingService } from './services/api';
 export type {
   ShiftRecord,
+  ShiftApparatusUnavailable,
   ShiftAttendanceRecord,
   SchedulingSummary,
   ShiftTemplateRecord,

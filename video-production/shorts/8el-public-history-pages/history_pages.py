@@ -256,6 +256,8 @@ def _website(
     records: list[dict[str, Any]],
     today: str,
 ) -> Any:
+    import website_draft
+
     import app.api.public.site as site
     from app.models.public_site import PublicSiteSettings
     from app.models.user import Organization
@@ -278,16 +280,6 @@ def _website(
         )
         return site._Site(org=org, row=row, modules=modules, history=history)
 
-    class NoPhotos:
-        def __init__(self, _db: Any) -> None:
-            pass
-
-        async def slot_photos(self, _org: str) -> dict[str, Any]:
-            return {}
-
-        async def post_photos(self, _org: str, _ids: Any) -> dict[str, Any]:
-            return {}
-
     async def no_logo(_db: Any) -> None:
         return None
 
@@ -296,7 +288,7 @@ def _website(
 
     site._site = found_site
     site._logo_version = no_logo
-    site.PublicSitePhotoService = NoPhotos
+    site.PublicSitePhotoService = website_draft.NoPhotos
     site.resolve_org_today = org_today
     return site
 

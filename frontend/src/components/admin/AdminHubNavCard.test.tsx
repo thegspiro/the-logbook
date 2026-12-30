@@ -29,7 +29,8 @@ describe('AdminHubNavCard', () => {
     // A tab carries its own description for a screen reader.
     expect(line()).toHaveAttribute('aria-live', 'off');
 
-    fireEvent.pointerLeave(screen.getByRole('button').parentElement as HTMLElement);
+    // Out to nowhere, so the pointer leaves the card as well as the button.
+    fireEvent.pointerOut(screen.getByRole('button'), { pointerType: 'mouse' });
     expect(line()).toHaveTextContent('Roster: Everyone in the department');
   });
 

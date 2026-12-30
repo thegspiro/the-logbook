@@ -1,9 +1,7 @@
-import { readFile } from 'node:fs/promises';
-
 import { test, type Locator, type Page, type Route } from '@playwright/test';
 
 import { signIn, TEST_USER } from '../../../frontend/src/e2e/helpers';
-import { SCALE, SCREEN, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { SCALE, SCREEN, ZONE, centre, choose, prepare, recordShots, settle, tap } from '../../lib/recorder';
 
 /**
  * Short 8T — "Fix the Whole CSV Before You Import Anyone".
@@ -12,10 +10,11 @@ import { SCALE, SCREEN, ZONE, centre, prepare, recordShots, settle, tap } from '
  * Members. A 24-row roster is chosen; the page checks every row before
  * creating anyone and lists 3 that will not import. Line 10 carries three
  * reasons at once — a date it cannot read, a role that matches none
- * configured, and an email already on the roster. Download Error Report hands
- * back only the failed rows, unchanged, with `errorReason` first (the capture
- * reads the file and asserts both). The template's John Doe, left in, is one
- * of the three. Nothing is created: the capture asserts no create request.
+ * configured, and an email already on the roster. All three are corrected on
+ * the page, and the same wrong role on line 18 with them; Check Corrections
+ * then passes line 10, which the capture asserts. The template's John Doe, left
+ * in, is one of the three. Nothing is created: the capture asserts no create
+ * request.
  */
 
 const json = (route: Route, body: unknown, status = 200) =>
@@ -54,7 +53,7 @@ const good = (first: string, last: string, i: number) => [
   'Member',
 ];
 const BAD_THREE = ['Sam', 'Delgado', 'jordan.lee@example.org', '(555) 0199-0000', '13/45/2019', 'Captian'];
-const BAD_DATE = ['Robin', 'Marsh', 'robin.marsh@example.org', '(555) 0198-0000', 'March 2nd', 'Member'];
+const BAD_DATE = ['Robin', 'Marsh', 'robin.marsh@example.org', '(555) 0198-0000', 'March 2nd', 'Captian'];
 const JOHN_DOE = ['John', 'Doe', 'john.doe@example.com', '(555) 123-4567', '2020-01-15', 'Member'];
 
 const ROWS = NAMES.map(([f, l], i) => good(f ?? '', l ?? '', i));
@@ -100,7 +99,7 @@ async function mockImport(page: Page) {
   });
 }
 
-test.use({ viewport: SCREEN, deviceScaleFactor: SCALE, timezoneId: ZONE, acceptDownloads: true });
+test.use({ viewport: SCREEN, deviceScaleFactor: SCALE, timezoneId: ZONE });
 
 test('capture 8t-csv-import', async ({ page }) => {
   page.setDefaultTimeout(15_000);
@@ -140,20 +139,24 @@ test('capture 8t-csv-import', async ({ page }) => {
       const line = seen(page.getByText('Line 10', { exact: true }));
       await centre(page, line);
     });
-    await shot('download', async () => {
-      const button = seen(page.getByRole('button', { name: 'Download Error Report' }));
-      await centre(page, button);
-      await page.waitForTimeout(600);
-      const download = page.waitForEvent('download');
-      await tap(page, button);
-      const file = await (await download).path();
-      const report = await readFile(file, 'utf8');
-      const lines = report.trim().split(/\r?\n/);
-      if (!lines[0]?.startsWith('errorReason,firstName') || lines.length !== 4)
-        throw new Error(`unexpected error report:\n${report}`);
-      if (!lines.some((l) => l.includes('13/45/2019') && l.includes('Captian')))
-        throw new Error(`the report lost the original row:\n${report}`);
-      await page.waitForTimeout(800);
+    await shot('fix', async () => {
+      const cell = (column: string) => page.getByLabel(`${column}, line 10`, { exact: true });
+      await centre(page, cell('joinDate'));
+      await tap(page, cell('joinDate'));
+      await cell('joinDate').fill('2019-04-13');
+      await tap(page, cell('email'));
+      await cell('email').fill('sam.delgado@example.org');
+      await choose(page, cell('role'), 'Member');
+      await page.waitForTimeout(500);
+      await tap(page, page.getByRole('button', { name: 'Do the same for 1 other row with “Captian”' }));
+      await page.waitForTimeout(500);
+      await tap(page, page.getByRole('button', { name: 'Check 4 Corrections' }));
+      await seen(page.getByText('2 rows will not be imported')).waitFor();
+      await page.getByLabel('joinDate, line 18', { exact: true }).waitFor();
+      if ((await page.getByLabel('role, line 18', { exact: true }).count()) !== 0)
+        throw new Error('line 18 still has the wrong role');
+      if ((await page.getByText('Line 10', { exact: true }).count()) !== 0)
+        throw new Error('line 10 did not pass the second check');
     });
     await shot('johndoe', async () => {
       const example = seen(page.getByText(/This is the template's example row/));

@@ -400,7 +400,11 @@ class TestShiftCRUD:
                 ShiftUpdate(**payload)
             return
 
-        current_user = await db_session.get(User, user_id)
+        # Positions loaded, as get_current_user provides them: the endpoint
+        # reads the viewer's permissions, and a lazy load raises in async.
+        current_user = await db_session.get(
+            User, user_id, options=[selectinload(User.positions)]
+        )
         request = ShiftUpdate(**payload)
         if expected_status == 400:
             with pytest.raises(HTTPException) as exc_info:

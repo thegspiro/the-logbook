@@ -14,11 +14,13 @@ from pydantic import EmailStr, TypeAdapter
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.apparatus import ApparatusMaintenanceType
 from app.models.onboarding import OnboardingStatus
 from app.models.user import Organization, Position, User
 from app.schemas.attendance_waiver import POLICY_LOCATIONS as WAIVER_POLICY_LOCATIONS
 from app.schemas.organization import (
     _LEGACY_EMAIL_OAUTH_FIELDS,
+    ClearanceSettings,
     ContactInfoSettings,
     DepartmentEmailSettings,
     EmailServiceSettings,
@@ -38,6 +40,7 @@ from app.schemas.organization import (
     decrypt_settings_secrets,
     encrypt_settings_secrets,
 )
+from app.services.clearance_policy import ClearancePolicy
 from app.services.file_storage_service import (
     ACTIVATION_KEY as FILE_STORAGE_ACTIVATION_KEY,
 )
@@ -535,6 +538,7 @@ class OrganizationService:
             "equipment_check_alerts",
             "forms",
             "suspension",
+            "clearance",
         }
         extra_settings = {k: v for k, v in settings_dict.items() if k not in known_keys}
 
@@ -555,6 +559,9 @@ class OrganizationService:
             equipment_check_alerts=equipment_alert_settings,
             forms=forms_settings,
             suspension=suspension_settings,
+            clearance=ClearanceSettings.model_validate(
+                {"stops": ClearancePolicy.from_settings(settings_dict).as_stops()}
+            ),
             **extra_settings,
         )
 
@@ -781,6 +788,12 @@ class OrganizationService:
                 organization_id, finance_incoming, updated_settings
             )
 
+        await self._check_repair_maintenance_type(
+            organization_id,
+            settings_update.get("equipment_check_alerts"),
+            current_settings.get("equipment_check_alerts"),
+        )
+
         # SEC: Encrypt secret fields before persisting to the database
         updated_settings = encrypt_settings_secrets(updated_settings)
 
@@ -792,6 +805,40 @@ class OrganizationService:
 
         # Return updated settings
         return await self.get_organization_settings(organization_id)
+
+    async def _check_repair_maintenance_type(
+        self, organization_id: UUID | str, incoming: Any, stored: Any
+    ) -> None:
+        """Refuse a repair type that is not this department's or a system one.
+
+        Only a changed value is judged. The scheduling notifications panel
+        sends the whole section back on every save, so a type chosen earlier
+        and deleted since would otherwise stop that panel saving anything;
+        opening a repair checks the stored id again before using it.
+        """
+        if not isinstance(incoming, dict):
+            return
+        type_id = incoming.get("repair_maintenance_type_id")
+        if not type_id:
+            return
+        previous = (
+            stored.get("repair_maintenance_type_id")
+            if isinstance(stored, dict)
+            else None
+        )
+        if type_id == previous:
+            return
+        found = await self.db.scalar(
+            select(ApparatusMaintenanceType.id).where(
+                ApparatusMaintenanceType.id == str(type_id),
+                or_(
+                    ApparatusMaintenanceType.organization_id == str(organization_id),
+                    ApparatusMaintenanceType.organization_id.is_(None),
+                ),
+            )
+        )
+        if found is None:
+            raise ValueError("That maintenance type is not available.")
 
     async def _settle_second_approver_position(
         self,

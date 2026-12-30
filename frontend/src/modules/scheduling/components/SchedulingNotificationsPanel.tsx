@@ -21,6 +21,8 @@ import { organizationService } from '../../../services/api';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { useEmailListInput } from '../../../hooks/useEmailListInput';
 import { FormField } from '../../../components/ux/FormField';
+import { apparatusMaintenanceTypeService } from '@/modules/apparatus/services/api';
+import type { ApparatusMaintenanceType } from '@/modules/apparatus/types';
 
 interface DeclineSettings {
   notify_on_decline: boolean;
@@ -49,6 +51,8 @@ interface EquipmentCheckAlertSettings {
   notify_shift_officer: boolean;
   send_email: boolean;
   cc_emails: string[];
+  /** The maintenance type "Open a repair" files a failed check under; null asks each time. */
+  repair_maintenance_type_id: string | null;
 }
 
 const DEFAULT_DECLINE_SETTINGS: DeclineSettings = {
@@ -86,6 +90,7 @@ const DEFAULT_EQUIPMENT_ALERT_SETTINGS: EquipmentCheckAlertSettings = {
   notify_shift_officer: true,
   send_email: false,
   cc_emails: [],
+  repair_maintenance_type_id: null,
 };
 
 const AVAILABLE_ROLES = [
@@ -219,6 +224,27 @@ export const SchedulingNotificationsPanel: React.FC = () => {
   const [savingEquipAlerts, setSavingEquipAlerts] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  // The repair type select's choices. Listing them takes apparatus.view or
+  // apparatus.manage, which the settings.manage or
+  // organization.update_settings holder saving this panel may not hold.
+  const [maintenanceTypes, setMaintenanceTypes] = useState<ApparatusMaintenanceType[] | null>(null);
+  const [maintenanceTypesFailed, setMaintenanceTypesFailed] = useState(false);
+  const repairTypeId = useId();
+
+  useEffect(() => {
+    let current = true;
+    void (async () => {
+      try {
+        const types = await apparatusMaintenanceTypeService.getMaintenanceTypes();
+        if (current) setMaintenanceTypes(types);
+      } catch {
+        if (current) setMaintenanceTypesFailed(true);
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, []);
 
   // Load org settings (decline + equipment alerts)
   useEffect(() => {
@@ -749,6 +775,53 @@ export const SchedulingNotificationsPanel: React.FC = () => {
                 )}
               </>
             )}
+
+            {/* Read by "Open a repair" whether or not the alert is on, so it
+                sits outside the alert's own options. */}
+            <div>
+              {maintenanceTypesFailed ? (
+                <p className="text-theme-text-muted text-xs">
+                  The maintenance types could not be loaded, so the repair type cannot be changed here.
+                </p>
+              ) : maintenanceTypes === null ? (
+                <p className="text-theme-text-muted text-xs" role="status">
+                  Loading the maintenance types…
+                </p>
+              ) : (
+                <>
+                  <label htmlFor={repairTypeId} className="form-label">
+                    Repair type
+                  </label>
+                  <select
+                    id={repairTypeId}
+                    className="form-input max-w-sm"
+                    value={equipAlertSettings.repair_maintenance_type_id ?? ''}
+                    onChange={(e) => {
+                      void saveEquipAlertSettings({
+                        ...equipAlertSettings,
+                        // An explicit null clears the stored type (Pitfall #1).
+                        repair_maintenance_type_id: e.target.value || null,
+                      });
+                    }}
+                  >
+                    <option value="">Ask each time</option>
+                    {maintenanceTypes.map((type) => (
+                      <option key={type.id} value={type.id}>
+                        {type.name}
+                      </option>
+                    ))}
+                    {/* A stored type no longer listed (made inactive) still shows as chosen. */}
+                    {equipAlertSettings.repair_maintenance_type_id &&
+                      !maintenanceTypes.some((t) => t.id === equipAlertSettings.repair_maintenance_type_id) && (
+                        <option value={equipAlertSettings.repair_maintenance_type_id}>A type no longer offered</option>
+                      )}
+                  </select>
+                  <p className="text-theme-text-muted mt-1 text-xs">
+                    What a repair opened from a failed check is filed under.
+                  </p>
+                </>
+              )}
+            </div>
           </fieldset>
         )}
       </div>

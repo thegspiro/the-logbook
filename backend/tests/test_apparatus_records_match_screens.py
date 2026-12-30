@@ -6,6 +6,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy import select
 
 from app.api.dependencies import PaginationParams
@@ -26,7 +27,9 @@ from app.models.location import Location
 from app.models.user import Organization, User
 from app.schemas.apparatus import (
     ApparatusArchive,
+    ApparatusCreate,
     ApparatusMaintenanceUpdate,
+    ApparatusResponse,
     ApparatusStatusChange,
     ApparatusUpdate,
 )
@@ -115,6 +118,37 @@ class Fleet:
 @pytest.fixture
 async def fleet(db_session):
     return await Fleet().build(db_session)
+
+
+class TestStatusReasonLimit:
+    """A reason is repeated on every shift of the rig, so it is capped at 1,000."""
+
+    def test_a_status_change_is_limited(self):
+        ApparatusStatusChange(status_id="s", reason="x" * 1000)
+        with pytest.raises(ValidationError, match="at most 1000"):
+            ApparatusStatusChange(status_id="s", reason="x" * 1001)
+
+    def test_a_new_rig_is_limited(self):
+        new = {"unit_number": "E1", "apparatus_type_id": "t", "status_id": "s"}
+        ApparatusCreate(**new, status_reason="x" * 1000)
+        with pytest.raises(ValidationError, match="at most 1000"):
+            ApparatusCreate(**new, status_reason="x" * 1001)
+
+    async def test_an_edit_is_limited(self, fleet):
+        with pytest.raises(ValueError, match="1,000 characters"):
+            await fleet.update(status_id=fleet.out.id, status_reason="x" * 1001)
+        unit = await fleet.update(status_id=fleet.out.id, status_reason="x" * 1000)
+        assert unit.status_reason == "x" * 1000
+
+    async def test_a_longer_one_already_stored_is_kept_and_served(self, fleet):
+        stored = "x" * 1500
+        fleet.unit.status_reason = stored
+        await fleet.db.flush()
+
+        unit = await fleet.update(name="Old Reliable", status_reason=stored)
+
+        assert unit.name == "Old Reliable"
+        assert ApparatusResponse.model_validate(unit).status_reason == stored
 
 
 class TestStatusChangedByAnEdit:

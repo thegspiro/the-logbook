@@ -63,6 +63,7 @@ from app.models.training import (
     ShiftStatus,
 )
 from app.models.user import Organization, User, UserStatus
+from app.schemas.auth import SIGN_IN_USERNAME_PATTERN
 from app.services import shift_history_import_engine as engine
 from app.services.call_tracking_service import CallTrackingService
 from app.services.imported_signup_service import ImportedSignupService
@@ -1419,7 +1420,8 @@ class ShiftHistoryImportService:
             # blocking issue, and a commit with issues is refused.
             first, last = engine.new_member_name(resolution) or ("", "")
             username = identity.username
-            if not username:
+            # A name sign-in would refuse, or read as someone's email, is replaced.
+            if not username or not SIGN_IN_USERNAME_PATTERN.fullmatch(username):
                 base = _slug(f"{first} {last}") or "former.member"
                 username = f"{base[:80]}.{secrets.token_hex(3)}"
                 while username.casefold() in taken_usernames:

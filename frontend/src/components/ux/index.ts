@@ -33,7 +33,7 @@ export { Tooltip } from './Tooltip';
 export { Avatar } from './Avatar';
 
 // Data & Interaction
-export { CommandPalette } from './CommandPalette';
+export { CommandPaletteHost } from './CommandPaletteHost';
 export { SortableHeader } from './SortableHeader';
 export { sortItems } from '../../utils/sortItems';
 export type { SortDirection } from './SortableHeader';

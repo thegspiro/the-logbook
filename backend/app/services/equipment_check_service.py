@@ -24,11 +24,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
+from app.core.config import settings
 from app.core.database import async_session_factory
 from app.core.utils import generate_uuid, list_within_detail_limit
 from app.models.apparatus import (
     Apparatus,
     ApparatusEquipment,
+    ApparatusMaintenance,
+    ApparatusMaintenanceType,
     CheckItemDeployedLot,
     CheckItemTruckStock,
     CheckTemplateCompartment,
@@ -101,6 +104,7 @@ from app.utils.org_timezone import (
     local_day_start_utc,
     resolve_org_today,
     resolve_scheduling_timezone,
+    scheduling_timezone,
     today_in,
 )
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
@@ -7800,6 +7804,147 @@ class EquipmentCheckService:
         return {str(u.id): u.display_name for u in users}
 
     # ============================================
+    # Repair From a Failed Check
+    # ============================================
+
+    async def open_repair_from_check(
+        self,
+        check_id: str,
+        organization_id: str,
+        created_by: str,
+        maintenance_type_id: Optional[str],
+    ) -> Tuple[ApparatusMaintenance, bool]:
+        """Open a maintenance record on the check's rig listing what failed.
+
+        Returns the record and whether this call made it. A check with an open
+        (not completed) repair already gets that one back, so two taps on
+        "Open a repair" make one record; a completed repair does not count,
+        since a later tap means the fault is back.
+
+        Nothing is committed; the caller commits, which also releases the lock
+        on the check. Raises ``LookupError`` for a check outside the organization and
+        ``ValueError`` for a request that cannot be filed.
+        """
+        # Lock the check first: it is the parent both taps contend on, and
+        # holding it serializes the look-for-an-open-repair-then-insert below
+        # (pitfall #27, #36).
+        locked = await self.db.scalar(
+            select(ShiftEquipmentCheck.id)
+            .where(
+                ShiftEquipmentCheck.id == str(check_id),
+                ShiftEquipmentCheck.organization_id == str(organization_id),
+            )
+            .with_for_update()
+        )
+        if locked is None:
+            raise LookupError("Check not found")
+        check = await self.get_check(str(check_id), str(organization_id))
+        if check is None:
+            raise LookupError("Check not found")
+
+        failed = [i for i in check.items if i.status in ("fail", "out_of_service")]
+        if not failed:
+            raise ValueError("This check found nothing to repair.")
+
+        ref = await resolve_apparatus_ref(self.db, check.apparatus_id, organization_id)
+        if ref.full is None:
+            # Only the Apparatus module keeps maintenance records; a
+            # BasicApparatus (or no rig at all) has nowhere to file one.
+            raise ValueError(
+                "Repairs are recorded on apparatus in the Apparatus module."
+            )
+
+        # A locking read as well: under REPEATABLE READ a plain SELECT answers
+        # from the snapshot taken before the lock was granted, and would miss
+        # the record the other tap just committed.
+        existing = await self.db.scalar(
+            select(ApparatusMaintenance)
+            .where(
+                ApparatusMaintenance.organization_id == str(organization_id),
+                ApparatusMaintenance.equipment_check_id == str(check.id),
+                ApparatusMaintenance.is_completed.is_(False),
+            )
+            .order_by(ApparatusMaintenance.created_at)
+            .limit(1)
+            .with_for_update()
+        )
+        if existing is not None:
+            return existing, False
+
+        async def usable_type(candidate: Optional[str]) -> Optional[str]:
+            if not candidate:
+                return None
+            return await self.db.scalar(
+                select(ApparatusMaintenanceType.id).where(
+                    ApparatusMaintenanceType.id == str(candidate),
+                    or_(
+                        ApparatusMaintenanceType.organization_id
+                        == str(organization_id),
+                        ApparatusMaintenanceType.organization_id.is_(None),
+                    ),
+                )
+            )
+
+        org = await self.db.get(Organization, str(organization_id))
+        if maintenance_type_id:
+            type_id = await usable_type(maintenance_type_id)
+            if type_id is None:
+                raise ValueError("That maintenance type is not available.")
+        else:
+            # A default whose type has since been deleted asks, like no default:
+            # refusing it as unavailable answered every tap the same way and
+            # the picker the "Choose" answer opens never appeared.
+            type_id = await usable_type(
+                EquipmentCheckAlertSettings.from_stored(
+                    ((org.settings if org else None) or {}).get(
+                        "equipment_check_alerts"
+                    )
+                ).repair_maintenance_type_id
+            )
+            if type_id is None:
+                raise ValueError("Choose a repair type.")
+
+        template_name = "equipment"
+        if check.template_id:
+            template_name = (
+                await self.db.scalar(
+                    select(EquipmentCheckTemplate.name).where(
+                        EquipmentCheckTemplate.id == check.template_id,
+                        EquipmentCheckTemplate.organization_id == str(organization_id),
+                    )
+                )
+            ) or template_name
+        checked_at = check.checked_at or check.created_at or datetime.now(timezone.utc)
+        # Day without zero padding ("Dec 5"), as the shift notice writes it.
+        # MySQL can hand the timestamp back naive; it is stored as UTC.
+        if checked_at.tzinfo is None:
+            checked_at = checked_at.replace(tzinfo=timezone.utc)
+        local_day = checked_at.astimezone(scheduling_timezone(org))
+        lines = [
+            f"Found on the {template_name} check, "
+            f"{local_day:%b} {local_day.day}, {local_day.year}:"
+        ]
+        for item in failed:
+            suffix = " (out of service)" if item.status == "out_of_service" else ""
+            lines.append(f"- {item.item_name}{suffix}")
+
+        record = ApparatusMaintenance(
+            organization_id=str(organization_id),
+            apparatus_id=str(ref.full.id),
+            maintenance_type_id=str(type_id),
+            equipment_check_id=str(check.id),
+            description="\n".join(lines),
+            created_by=str(created_by),
+        )
+        # Flushed, not committed: the caller writes the audit row and commits
+        # both together, so when the audit write succeeds the record and its
+        # audit row land in one commit. AuditLogger.create_log_entry swallows
+        # its own errors, so a failed audit write does not hold the record back.
+        self.db.add(record)
+        await self.db.flush()
+        return record, True
+
+    # ============================================
     # Failure Notifications
     # ============================================
 
@@ -7884,11 +8029,10 @@ class EquipmentCheckService:
             # so a BasicApparatus department gets its unit number in the alert
             # instead of a blank. Also org-scopes a lookup that previously did
             # not (XC-1).
-            apparatus_name = (
-                await resolve_apparatus_ref(
-                    self.db, shift.apparatus_id, organization_id
-                )
-            ).unit_label
+            apparatus_ref = await resolve_apparatus_ref(
+                self.db, shift.apparatus_id, organization_id
+            )
+            apparatus_name = apparatus_ref.unit_label
 
             # Collect recipients
             recipient_ids: set[str] = set()
@@ -7958,6 +8102,25 @@ class EquipmentCheckService:
                     f"• {ln}" for ln in item_lines
                 )
 
+            # The rig's Findings tab is where a reader opens a repair or takes
+            # the rig out of service; a check on no rig has only the log.
+            action_url = "/inventory/checklists/log"
+            # The tab offers both buttons only for an Apparatus-module rig, and
+            # only from a shift's check: a BasicApparatus has no maintenance
+            # records or status, and the tab's check log is built from shifts,
+            # so a check run on demand is not there to open a repair from.
+            offers_actions = apparatus_ref.full is not None and isinstance(shift, Shift)
+            if shift.apparatus_id:
+                action_url = (
+                    f"/inventory/checklists/apparatus/{shift.apparatus_id}"
+                    "?tab=findings"
+                )
+                if offers_actions:
+                    message += (
+                        "\n\nOpen a repair or take the rig out of service from "
+                        "its Findings tab."
+                    )
+
             notif_subject = (
                 "CRITICAL: Equipment Check Failed"
                 if has_critical
@@ -7972,7 +8135,7 @@ class EquipmentCheckService:
                     category="equipment_check",
                     subject=notif_subject,
                     message=message,
-                    action_url="/inventory/checklists/log",
+                    action_url=action_url,
                     delivered=True,
                 )
                 self.db.add(notif)
@@ -8096,14 +8259,30 @@ class EquipmentCheckService:
                             f"on {_esc(str(shift_date_str))}."
                             f"{' Some items were not checked.' if unfinished else ''}"
                         )
+                        next_step_html = (
+                            "<p>Please log in to review "
+                            "the failed items and take "
+                            "corrective action.</p>"
+                        )
+                        if shift.apparatus_id:
+                            findings_url = _esc(settings.FRONTEND_URL + action_url)
+                            next_step_html = (
+                                (
+                                    "<p>Open a repair or take the rig out of "
+                                    "service from its Findings tab.</p>"
+                                    if offers_actions
+                                    else "<p>Please log in to review the failed "
+                                    "items and take corrective action.</p>"
+                                )
+                                + f'<p><a href="{findings_url}">'
+                                "Open the Findings tab</a></p>"
+                            )
                         html_body = wrap_email_body(
                             org,
                             "Equipment Check Failed",
                             f"<p>{summary_line}</p>"
                             f"{items_table}"
-                            "<p>Please log in to review "
-                            "the failed items and take "
-                            "corrective action.</p>",
+                            f"{next_step_html}",
                             header_color=(ACCENT_RED if has_critical else ACCENT_AMBER),
                             chip="Critical" if has_critical else "Check failed",
                             subtitle=f"{template_name}{apparatus_label}",

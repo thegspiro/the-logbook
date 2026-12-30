@@ -792,6 +792,30 @@ class TestCommit:
         ).scalar_one()
         assert created.username == "dformer"
 
+    async def test_a_former_member_is_not_named_after_another_members_email(
+        self, db_session, world
+    ):
+        """Sign-in reads a name with an "@" as an email, so it must be one."""
+        service, draft = await _draft(
+            db_session,
+            world,
+            "Member,Email,Username,Unit,Date,Start,End\n"
+            "Dana Former,dana@old.test,alice@dept.test,A106E,2019-06-01,0700,0700\n",
+        )
+        await service.update_mappings(
+            draft, members={"email:dana@old.test": {"action": "create"}}
+        )
+        await service.commit(world.org_id, draft.id, world.admin)
+        created = (
+            await db_session.execute(
+                select(User).where(
+                    User.email_hash == email_fingerprint("dana@old.test")
+                )
+            )
+        ).scalar_one()
+        assert created.username.startswith("dana")
+        assert "@" not in created.username
+
     async def test_cancelled_and_no_show_rows_are_not_written(self, db_session, world):
         _, draft = await self._committed(
             db_session,

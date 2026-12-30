@@ -19,7 +19,7 @@ The downgrade deletes the reminder rows of the new kinds, which the narrower
 key could not hold, and loses the limits and the follow-up text.
 
 Revision ID: b7d2c49e61a8
-Revises: e2f60b8a37d5
+Revises: e512cc4b37ce
 Create Date: 2026-12-30 01:00:00.000000
 """
 
@@ -29,7 +29,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "b7d2c49e61a8"
-down_revision: Union[str, Sequence[str], None] = "e2f60b8a37d5"
+down_revision: Union[str, Sequence[str], None] = "e512cc4b37ce"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

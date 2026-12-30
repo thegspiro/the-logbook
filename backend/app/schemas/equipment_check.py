@@ -1552,6 +1552,9 @@ class CheckLogEntry(UTCResponseBase):
     shift_id: Optional[str] = None
     shift_date: str
     apparatus_id: str
+    # The full Apparatus the check was made on. ``apparatus_id`` is the rig the
+    # shift is on now, which differs once a checked shift is moved to another.
+    checked_apparatus_id: Optional[str] = None
     unit_label: str
     template_id: str
     template_name: str
@@ -1598,3 +1601,31 @@ class CheckLogResponse(BaseModel):
     rows: List[CheckLogRow] = []
     entries: List[CheckLogEntry] = []
     summary: CheckLogSummary
+
+
+# ============================================
+# Repair From a Failed Check
+# ============================================
+
+
+class CheckRepairRequest(BaseModel):
+    """Open a repair (a maintenance record) from a failed check.
+
+    ``maintenance_type_id`` overrides the department's configured repair type
+    (``equipment_check_alerts.repair_maintenance_type_id``); with neither, the
+    request is refused so the form can ask for one.
+    """
+
+    model_config = _camel_config
+
+    maintenance_type_id: Optional[str] = Field(None, max_length=36)
+
+
+class CheckRepairResponse(BaseModel):
+    """The check's open repair, and whether this request made it."""
+
+    model_config = _camel_config
+
+    maintenance_id: str
+    apparatus_id: str
+    created: bool

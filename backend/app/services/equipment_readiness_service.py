@@ -1232,6 +1232,7 @@ class EquipmentReadinessService:
                     "shift_id": occ.shift_id,
                     "shift_date": occ.shift_date.isoformat(),
                     "apparatus_id": occ.unit_key,
+                    "checked_apparatus_id": check.apparatus_id if check else None,
                     "unit_label": unit.label if unit else "",
                     "template_id": occ.template_id,
                     "template_name": occ.template_name,

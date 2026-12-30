@@ -32,6 +32,7 @@ from typing import Any, Iterable, Optional
 
 # Run with -I, so the backend is put on the path here rather than by PYTHONPATH.
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "backend"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 
 def validate(body: dict[str, Any]) -> dict[str, Any]:
@@ -79,6 +80,8 @@ def _listed(campaigns: list[dict[str, Any]]) -> list[Any]:
 
 
 def _patch(settings: dict[str, Any], campaigns: list[dict[str, Any]]) -> Any:
+    import website_draft
+
     import app.api.public.site as site
     from app.services.public_site_fundraising import goal_view
 
@@ -86,13 +89,6 @@ def _patch(settings: dict[str, Any], campaigns: list[dict[str, Any]]) -> Any:
 
     async def found_site(_db: Any) -> Any:
         return the_site
-
-    class NoPhotos:
-        def __init__(self, _db: Any) -> None:
-            pass
-
-        async def slot_photos(self, _org: str) -> dict[str, Any]:
-            return {}
 
     async def no_logo(_db: Any) -> None:
         return None
@@ -112,7 +108,7 @@ def _patch(settings: dict[str, Any], campaigns: list[dict[str, Any]]) -> Any:
 
     site._site = found_site
     site._logo_version = no_logo
-    site.PublicSitePhotoService = NoPhotos
+    site.PublicSitePhotoService = website_draft.NoPhotos
     site.website_goals = goals
     site.website_goal = goal
     return site

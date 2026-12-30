@@ -61,7 +61,7 @@ vi.mock('../ux/ConfirmDialog', () => ({ ConfirmDialog: () => null }));
 vi.mock('../HeldOfflineItemsNotice', () => ({ HeldOfflineItemsNotice: () => null }));
 vi.mock('../ux', () => ({
   TopProgressBar: () => null,
-  CommandPalette: () => null,
+  CommandPaletteHost: () => null,
   PageTransition: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
 
