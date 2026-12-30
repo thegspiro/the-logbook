@@ -60,6 +60,30 @@ suffix have each already been merged and their refs deleted; checked `git
 branch -r`/`git fetch --prune` before naming this one, which found no
 matching remote branch at all).
 
+**Watchdog tend (2026-12-30, ~19:49 UTC):** picked up by the 30-minute
+check-in routine; the dedicated loop session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+was unreachable via `ListAgents` (no reachable agents). `gh api
+repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100` confirmed
+PR #5947 is still the only open `claude/security-review-` PR — no fork, no
+duplicate. `mergeable: true`, `mergeable_state: blocked` (required checks
+pending, not a conflict), and `ccr/review_threads` returns `[]` — nothing to
+resolve. All 13 check-runs on the current head (`1e424dbac3`, which already
+carries a same-day CI fix from an earlier tend — batching
+`controlNameIntegrity.test.ts` so it fits CI's 30s-under-coverage limit) have
+sat `queued`, `started_at: 2026-12-30T19:13:31Z`, for ~36 minutes with no job
+actually starting. Checked whether this is specific to this PR before
+assuming so: five unrelated, concurrently open PRs (#5948, #5946, #5945,
+#5944, #5938) each carry queued check-runs too, one (#5944) queued since
+`17:04:21Z` — nearly 3 hours — and a repo-wide scan
+(`actions/runs?status=in_progress`) found **zero** workflow runs actually
+running anywhere in the repository, against 21 queued and 1 pending. This is
+the same repo-wide GitHub Actions capacity backlog this file has recorded
+repeatedly before (PR #5930, PR #5939), not a defect in this PR or its fix.
+Nothing pushed — there is no CI failure to root-cause and no empty commit to
+kick a queue that isn't scheduling anyone's jobs. **PR #5947 is waiting on
+GitHub Actions capacity to clear; re-check once it has, then arm auto-merge
+per Step 0 bullet 5 if the head is still `1e424dbac3` and still green.**
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 21, Admin hours, pass 21,
 PR #5930, merged after a GitHub Actions capacity backlog and a maintainer's
