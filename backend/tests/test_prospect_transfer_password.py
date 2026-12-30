@@ -278,6 +278,28 @@ class TestWelcomeEmailCarriesALink:
             assert await result["_send_welcome_email"]() is True
         return result, send.await_args.kwargs
 
+    async def test_a_department_on_a_provider_says_which_button_to_use(
+        self, db_session: AsyncSession, setup_org_and_admin
+    ):
+        org_id, admin_id = setup_org_and_admin
+        with patch(
+            "app.services.oauth_service.sign_in_button_for",
+            return_value="Sign in with Google",
+        ) as button:
+            result, email = await self._convert(db_session, org_id, admin_id)
+
+        address = (
+            await db_session.execute(
+                text("SELECT email FROM users WHERE id = :id"),
+                {"id": result["user_id"]},
+            )
+        ).scalar_one()
+        assert '"Sign in with Google"' in email["appended_text"]
+        assert button.call_args.args[1] in email["appended_text"]
+        assert address
+        # The backup password is still offered.
+        assert "/reset-password#token=" in email["appended_text"]
+
     async def test_the_link_sets_the_password_and_works_once(
         self, db_session: AsyncSession, setup_org_and_admin
     ):

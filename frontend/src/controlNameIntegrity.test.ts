@@ -157,8 +157,9 @@ const review = (source: string): string[] => {
 };
 
 describe('control names and keyboard access', () => {
-  // Parses every component in the app, which takes a few seconds on a busy runner.
-  it('finds nothing unnamed or mouse-only in the source', { timeout: 30_000 }, () => {
+  // Parses all of the app's components: under 4 s alone, but CI collects
+  // coverage, which makes it four times slower, on a shared runner. It took 31 s there.
+  it('finds nothing unnamed or mouse-only in the source', { timeout: 120_000 }, () => {
     const problems = collect(SRC).flatMap((full) =>
       review(fs.readFileSync(full, 'utf8')).map((problem) => `${path.relative(SRC, full)}:${problem}`)
     );

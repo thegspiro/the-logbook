@@ -2283,6 +2283,22 @@ managed by the directory anyway), or let a fresh SSO sign-in count as step-up.
 
 ✅ **Owner decision 2026-12-16: accepted as is.** An SSO-only member sets up two-step sign-in first, or an officer changes the address.
 
+**Since 2026-12-30** such a member has a second way: **My Account → Password**
+emails a link to set a password, which step-up then accepts.
+
+## Provider Sign-In — A Replaced Account at the Same Provider Is Refused (2026-12-30)
+
+A member's first Google, Microsoft or Authentik sign-in ties their record to
+that account's id. If the account is deleted and made again at the same
+address, or the department registers a new Microsoft application (which gives
+every member a new id), sign-in fails with "Your member record is linked to a
+different sign-in account" and nothing in the app clears the tie. The member
+can still sign in with a password. Moving to a different provider is handled:
+the tie moves on the first sign-in.
+
+**For the owner:** add an administrator action that clears the tie, or accept
+this.
+
 ## Attendance Waiver Emails and Template Copies — Choices Made Without a Ruling (2026-11-11)
 
 The waiver emails and the template-CC fix (defect D1) follow the owner

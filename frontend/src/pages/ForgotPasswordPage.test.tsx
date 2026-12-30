@@ -3,8 +3,7 @@
  *
  * It used to discard the response and always show "Check Your Email" with
  * "The link will expire in 1 hour": the link lasts 30 minutes, and when the
- * department signs in through Google or Microsoft the server sends no link at
- * all and says so (workflow review W03-1, W03-2).
+ * department's email is off the server sends no link at all and says so (workflow review W03-1, W03-2).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
@@ -71,19 +70,6 @@ describe('ForgotPasswordPage', () => {
 
     expect(await screen.findByText(/check your email/i)).toBeInTheDocument();
     expect(screen.queryByText(/will expire/i)).not.toBeInTheDocument();
-  });
-
-  it('does not claim an email is coming when the department uses an outside sign-in', async () => {
-    requestPasswordReset.mockResolvedValue({
-      message: 'This organization uses Google for authentication. Please reset your password through Google.',
-      auth_provider: 'google',
-    });
-
-    await submit();
-
-    expect(await screen.findByText(/no reset link was sent/i)).toBeInTheDocument();
-    expect(screen.getByText(/reset your password through google/i)).toBeInTheDocument();
-    expect(screen.queryByText(/check your email/i)).not.toBeInTheDocument();
   });
 
   it('sends the member to an administrator when the department has email off', async () => {
