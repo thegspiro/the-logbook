@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { organizationService } from '../services/userServices';
+import { useAuthStore } from '../stores/authStore';
+import { isStationPage } from '../modules/stations/stationPages';
 import {
   ClipboardList,
   Clock,
@@ -125,6 +127,11 @@ const ShiftReportPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [memberMap, setMemberMap] = useState<Record<string, string>>({});
   const [schedulingEnabled, setSchedulingEnabled] = useState(true);
+  // A shared station set up without Scheduling refuses the page the filing
+  // form is on.
+  const schedulingClosed = useAuthStore((s) =>
+    Boolean(s.user?.station && !isStationPage(s.user.station.areas, '/scheduling'))
+  );
   // A failed load is said, not shown as "No reports filed yet".
   const [loadError, setLoadError] = useState<string | null>(null);
   const [acknowledging, setAcknowledging] = useState<Set<string>>(() => new Set());
@@ -274,7 +281,12 @@ const ShiftReportPage: React.FC = () => {
           <div className="card space-y-4 p-8 text-center">
             <ClipboardList className="mx-auto h-12 w-12 text-red-500" />
             <h2 className="text-theme-text-primary text-lg font-semibold">File Shift Completion Report</h2>
-            {schedulingEnabled ? (
+            {schedulingEnabled && schedulingClosed ? (
+              <p className="text-theme-text-secondary mx-auto max-w-md text-sm">
+                Shift reports are filed from Scheduling, which this station does not open. File it from your own phone
+                or computer, or at a station that has Scheduling.
+              </p>
+            ) : schedulingEnabled ? (
               <>
                 <p className="text-theme-text-secondary mx-auto max-w-md text-sm">
                   File shift reports from Scheduling: pick a shift, confirm hours and calls for the crew, and evaluate
