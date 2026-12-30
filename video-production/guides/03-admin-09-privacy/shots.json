@@ -70,7 +70,7 @@
     },
     {
       "id": "anon-dialog",
-      "say": "Anonymize member, under Status, separates the two. It removes the identity. Name, contact details, address, date of birth, photo, emergency contacts, medical screening details, and their original application."
+      "say": "On the Membership tab, Anonymize member, under Account status, separates the two. It removes the identity. Name, contact details, address, date of birth, photo, emergency contacts, medical screening details, and their original application."
     },
     {
       "id": "anon-kept",

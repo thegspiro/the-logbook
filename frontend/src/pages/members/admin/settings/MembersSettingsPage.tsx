@@ -30,6 +30,7 @@ import RanksSection from './RanksSection';
 import TiersSection from './TiersSection';
 import EvocSection from './EvocSection';
 import LeaveSection from './LeaveSection';
+import ClearanceSettingsSection from './ClearanceSettingsSection';
 import SuspensionSection from './SuspensionSection';
 import LeavingSection from './LeavingSection';
 import HoursBoardSection from './HoursBoardSection';
@@ -126,6 +127,8 @@ const MembersSettingsPage: React.FC<MembersSettingsPageProps> = ({ section }) =>
         return <TiersSection />;
       case 'leave':
         return <LeaveSection save={saveVoid} saveDebounced={saveDebouncedVoid} />;
+      case 'clearance':
+        return <ClearanceSettingsSection save={saveVoid} />;
       case 'suspension':
         return <SuspensionSection save={saveVoid} />;
       case 'leaving':
@@ -147,7 +150,7 @@ const MembersSettingsPage: React.FC<MembersSettingsPageProps> = ({ section }) =>
       navLabel="Members settings sections"
       adminHeader
       title="Members Settings"
-      subtitle="Contact visibility, membership numbers, ranks, tiers, leave, suspension, leaving members, the hours board and EVOC levels"
+      subtitle="Contact visibility, membership numbers, ranks, tiers, leave, clearance to staff, suspension, leaving members, the hours board and EVOC levels"
       saveState={saveState}
       onRetrySave={retry}
       showBreadcrumbs

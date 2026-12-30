@@ -73,34 +73,72 @@ export function buildDir(shortId: string): string {
   return join(VIDEO_ROOT, 'build', shortId);
 }
 
-/** A finger-sized marker, since a headless browser draws no pointer. */
+/** Seconds the pointer takes to reach a control, and rests there before tap() goes on. */
+const POINTER_GLIDE = 0.5;
+const POINTER_REST = 0.62;
+
+/**
+ * The pointer, since a headless browser draws none: a large arrow that glides
+ * to the control inside a yellow highlight, rests there so the viewer can find
+ * it, then clicks. On a phone-width screen the highlight comes alone, as a
+ * phone has no arrow. Yellow with a dark edge shows on white, on the red
+ * buttons and in dark mode, and the label under it stays readable.
+ *
+ * `__videoTap` resolves once the pointer has rested, and page.evaluate waits
+ * for that, so a capture that calls it directly gets the pause too. It runs on
+ * the Web Animations API because a capture that installs Playwright's clock
+ * replaces the page's timers and requestAnimationFrame.
+ */
 const TAP_SCRIPT = `
-  window.__videoTap = (x, y) => {
-    const d = document.createElement('div');
-    d.dataset.videoTap = '1';
-    d.style.cssText = 'position:fixed;left:' + (x - 22) + 'px;top:' + (y - 22) + 'px;width:44px;height:44px;' +
-      'border-radius:50%;background:rgba(255,255,255,.55);border:3px solid rgba(17,24,39,.75);' +
-      'box-shadow:0 2px 10px rgba(0,0,0,.35);z-index:2147483647;pointer-events:none;' +
-      'transform:scale(.4);opacity:0;transition:transform .18s ease-out,opacity .18s ease-out';
-    document.body.appendChild(d);
-    requestAnimationFrame(() => { d.style.transform = 'scale(1)'; d.style.opacity = '1'; });
-  };
-  window.__videoRelease = () => {
-    document.querySelectorAll('[data-video-tap]').forEach((d) => {
-      d.style.transition = 'transform .35s ease-out,opacity .35s ease-out';
-      d.style.transform = 'scale(1.8)';
-      d.style.opacity = '0';
-      setTimeout(() => d.remove(), 400);
-    });
-  };
+  (() => {
+    const GLIDE = ${POINTER_GLIDE * 1000};
+    const REST = ${POINTER_REST * 1000};
+    const ARROW = '<svg width="36" height="36" viewBox="0 0 24 24" style="position:absolute;left:-4px;top:-3px;' +
+      'overflow:visible;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))"><path d="M3 2v17.5l4.6-4.3 2.9 6.6 3.3-1.4-2.9-6.5h6.3z" ' +
+      'fill="#111827" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    let at = null;
+    let pointer = null;
+    let halo = null;
+    const spot = (p) => 'translate(' + p.x + 'px,' + p.y + 'px)';
+    const animate = (el, frames, duration) => el.animate(frames, { duration, easing: 'ease-in-out', fill: 'forwards' });
+    window.__videoTap = async (x, y) => {
+      const phone = innerWidth < 600;
+      const to = { x, y };
+      // A page load or setContent takes the drawn pointer with it.
+      if (!pointer || !pointer.isConnected) {
+        at = phone ? to : { x: innerWidth / 2, y: innerHeight / 2 };
+        pointer = document.createElement('div');
+        pointer.dataset.videoTap = '1';
+        pointer.setAttribute('aria-hidden', 'true');
+        pointer.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:2147483647;pointer-events:none';
+        halo = document.createElement('div');
+        halo.style.cssText = 'position:absolute;box-sizing:border-box;left:-29px;top:-29px;width:58px;height:58px;border-radius:50%;' +
+          'background:rgba(250,204,21,.2);border:4px solid #facc15;opacity:0;' +
+          'box-shadow:0 0 0 2px rgba(17,24,39,.8),inset 0 0 0 1px rgba(17,24,39,.55)';
+        pointer.appendChild(halo);
+        if (!phone) pointer.insertAdjacentHTML('beforeend', ARROW);
+        document.body.appendChild(pointer);
+      }
+      // A finger lands where it taps; only an arrow travels there.
+      if (phone) at = to;
+      animate(halo, { opacity: [0, 1], transform: ['scale(1.7)', 'scale(1)'] }, GLIDE);
+      const glide = animate(pointer, { transform: [spot(at), spot(to)] }, GLIDE);
+      glide.effect.updateTiming({ endDelay: REST });
+      at = to;
+      await glide.finished;
+    };
+    window.__videoRelease = () => {
+      if (halo) animate(halo, { opacity: [1, 1, 0], transform: ['scale(1)', 'scale(.7)', 'scale(1.5)'] }, 450);
+    };
+  })();
 `;
 
 interface TapWindow {
-  __videoTap: (x: number, y: number) => void;
+  __videoTap: (x: number, y: number) => Promise<void>;
   __videoRelease: () => void;
 }
 
-/** Install the tap marker and the QR guard. Call before the first navigation. */
+/** Install the pointer and the QR guard. Call before the first navigation. */
 export async function prepare(page: Page): Promise<void> {
   await page.addInitScript(TAP_SCRIPT);
   // A real QR code is never painted, even for the frames before decoyQr()
@@ -129,7 +167,7 @@ export async function settle(page: Page): Promise<void> {
   await page.waitForTimeout(500);
 }
 
-/** Tap a control the way a viewer should see it: marker, press, release. */
+/** Tap a control the way a viewer should see it: the pointer arrives, rests, then presses. */
 export async function tap(page: Page, target: Locator): Promise<void> {
   await target.waitFor({ state: 'visible', timeout: 8000 });
   // Leave a field just typed in before measuring. Otherwise the press itself
@@ -143,7 +181,7 @@ export async function tap(page: Page, target: Locator): Promise<void> {
     return true;
   });
   if (blurred) await page.waitForTimeout(250);
-  // The click goes to raw coordinates (so the marker and the press land on
+  // The click goes to raw coordinates (so the pointer and the press land on
   // the same spot), which, unlike locator.click(), does not scroll anything.
   // So scroll first when the target sits under the sticky header or bottom
   // tab bar, or when something else would take the press: an item below the
@@ -194,7 +232,7 @@ export async function tap(page: Page, target: Locator): Promise<void> {
   const y = box.y + box.height / 2;
   await page.evaluate(([px, py]) => (window as unknown as TapWindow).__videoTap(px ?? 0, py ?? 0), [x, y]);
   await page.waitForTimeout(380);
-  // The marker's pause is long enough for the page to move under it, and a
+  // The pointer's pause is long enough for the page to move under it, and a
   // press at the old spot then lands beside the control with nothing to say
   // so (12-elections-05's Deny, missed one run in four). Measure again and
   // press where the target is now.
@@ -209,7 +247,7 @@ export async function tap(page: Page, target: Locator): Promise<void> {
 /**
  * Choose an option in a native <select>. A click would open the browser's own
  * popup, which the screencast never shows and which swallows the next tap, so
- * this shows the marker on the control and sets the value directly.
+ * this shows the pointer on the control and sets the value directly.
  */
 export async function choose(page: Page, select: Locator, value: string | { label: string }): Promise<void> {
   await select.waitFor({ state: 'visible', timeout: 8000 });

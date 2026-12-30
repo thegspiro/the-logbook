@@ -6,7 +6,7 @@ import { ConfirmDialog } from '../ux/ConfirmDialog';
 import { dashboardService } from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
 import { useIdleTimer } from '../../hooks/useIdleTimer';
-import { TopProgressBar, CommandPalette, PageTransition } from '../ux';
+import { TopProgressBar, CommandPaletteHost, PageTransition } from '../ux';
 import { useNavigationShortcuts } from '../../hooks/useKeyboardShortcuts';
 import { useNotificationPoller } from '../../hooks/useNotificationCount';
 import { useOfflineSyncEngine } from '../../hooks/useOfflineSyncEngine';
@@ -224,7 +224,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
       >
         <TopProgressBar />
         <PullToRefreshIndicator pulling={pulling} refreshing={refreshing} pullDistance={pullDistance} />
-        {!focused && <CommandPalette />}
+        {!focused && <CommandPaletteHost />}
         {!focused && (
           <SideNavigation
             departmentName={departmentName}
@@ -278,7 +278,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     >
       <TopProgressBar />
       <PullToRefreshIndicator pulling={pulling} refreshing={refreshing} pullDistance={pullDistance} />
-      {!focused && <CommandPalette />}
+      {!focused && <CommandPaletteHost />}
       {!focused && (
         <TopNavigation departmentName={departmentName} logoPreview={logoPreview} onLogout={handleLogoutClick} />
       )}

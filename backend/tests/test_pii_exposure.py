@@ -36,9 +36,12 @@ from app.schemas.user import (
     resolve_profile_visibility,
 )
 from app.services.user_service import UserService
+from tests.clearance_support import _everyone_cleared
 from tests.fake_request import fake_request
 
-pytestmark = [pytest.mark.unit]
+__all__ = ["_everyone_cleared"]
+
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("_everyone_cleared")]
 
 
 def _member(profile_visibility: dict | None = None) -> User:

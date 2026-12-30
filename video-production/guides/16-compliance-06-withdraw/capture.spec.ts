@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
+import { mockClearance } from '../../lib/clearance';
 import { SCALE, ZONE, centre, decoyOrigin, prepare, recordShots, settle, tap } from '../../lib/recorder';
 import { DRIVER, EMT, MEMBER, MEMBER_NAME, PERMISSIONS, REASON, SCREEN, mock, state } from './withdraw';
 
@@ -47,6 +48,7 @@ test('capture 16-compliance-06-withdraw', async ({ page }) => {
   await signIn(page, { permissions: PERMISSIONS });
   await page.waitForLoadState('networkidle');
   await mock(page);
+  await mockClearance(page);
   await page.goto(`/members/${MEMBER.id}?tab=training`);
 
   const main = page.getByRole('main');

@@ -87,7 +87,7 @@ def _service(results):
 
 
 ORG = SimpleNamespace(timezone="UTC")
-MEMBER = SimpleNamespace(id="user-1")
+MEMBER = SimpleNamespace(id="user-1", organization_id="another-org")
 
 ANSWERS_OTHER_THAN_GOING = [
     RSVPStatus.MAYBE,

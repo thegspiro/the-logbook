@@ -18,6 +18,11 @@ from uuid import uuid4
 import pytest
 
 from app.services.user_service import UserService
+from tests.clearance_support import _everyone_cleared
+
+__all__ = ["_everyone_cleared"]
+
+pytestmark = pytest.mark.usefixtures("_everyone_cleared")
 
 
 def _user(**overrides):
