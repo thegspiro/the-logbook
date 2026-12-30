@@ -304,6 +304,10 @@ STATION_AREAS: dict[str, StationArea] = {
 _SHIFT = re.compile(rf"{_API}/scheduling/shifts/({_UUID})(?:/|$)")
 
 
+# Under the checklists' address, but filed on the rig's record in Apparatus.
+_REPAIR = re.compile(rf"/equipment-checks/checks/{_ID}/repair")
+
+
 def normalize_areas(areas: Iterable[str]) -> list[str]:
     """The canonical stored shape: known keys, once each, in this file's order."""
     wanted = set(areas)
@@ -334,6 +338,8 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
     ):
         return False
     if method not in _READ and _DEPARTMENT_SETTINGS.fullmatch(rest):
+        return False
+    if _REPAIR.fullmatch(rest) and "apparatus" not in areas:
         return False
     rules = [*ALWAYS]
     for key in areas:

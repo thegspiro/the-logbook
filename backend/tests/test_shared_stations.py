@@ -142,6 +142,12 @@ class TestAreas:
         for method in ("POST", "PUT", "PATCH", "DELETE"):
             assert not station_allows(areas, method, V1 + path)
 
+    def test_a_repair_needs_a_station_with_apparatus(self):
+        """It is filed on the rig's own record, whatever check it came from."""
+        path = f"{V1}/equipment-checks/checks/c-1/repair"
+        assert not station_allows(["inventory"], "POST", path)
+        assert station_allows(["inventory", "apparatus"], "POST", path)
+
     def test_a_rule_for_one_record_does_not_open_the_lists_beside_it(self):
         for area, path in (
             ("events", "/scheduling/shifts/open"),
