@@ -45,6 +45,7 @@ import { Modal } from '../../../components/Modal';
 import { SignatureLinesOption } from '../../../components/SignatureLinesOption';
 import { dayHeading } from '../utils/dayHeading';
 import { lastCheckLabel } from '../utils/lastCheckLabel';
+import { refuseFileAtStation } from '@/utils/stationFiles';
 
 type ReportTab = 'compliance' | 'failures' | 'trends';
 
@@ -325,6 +326,7 @@ const ComplianceTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl
   }, [startDate, endDate, attempt]);
 
   const handleExportCsv = () => {
+    if (refuseFileAtStation()) return;
     const url = equipmentCheckService.getReportExportUrl({
       report_type: 'compliance',
       date_from: startDate,
@@ -334,6 +336,7 @@ const ComplianceTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl
   };
 
   const handleExportPdf = () => {
+    if (refuseFileAtStation()) return;
     const url = equipmentCheckService.getReportPdfExportUrl({
       report_type: 'compliance',
       date_from: startDate,
@@ -583,6 +586,7 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
   }, [loadData]);
 
   const handleExportCsv = () => {
+    if (refuseFileAtStation()) return;
     const url = equipmentCheckService.getReportExportUrl({
       report_type: 'failures',
       date_from: startDate,
@@ -593,6 +597,7 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
   };
 
   const handleExportPdf = () => {
+    if (refuseFileAtStation()) return;
     const url = equipmentCheckService.getReportPdfExportUrl({
       report_type: 'failures',
       date_from: startDate,
@@ -810,6 +815,7 @@ const TrendsTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }) 
 
   const handleExport = () => {
     if (!selectedItemId) return;
+    if (refuseFileAtStation()) return;
     const url = equipmentCheckService.getReportExportUrl({
       report_type: 'item-trends',
       template_item_id: selectedItemId,

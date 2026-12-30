@@ -49,6 +49,7 @@ import type {
   ComplianceForecastAverage,
   ComplianceForecastReport,
 } from '../types/training';
+import { refuseFileAtStation } from '@/utils/stationFiles';
 
 /*
  * Every section on this dashboard reports a figure an officer acts on — a
@@ -169,6 +170,7 @@ const AnnualReportSection: React.FC = () => {
 
   const handleExport = async () => {
     if (exporting) return;
+    if (refuseFileAtStation()) return;
 
     try {
       setExporting(true);

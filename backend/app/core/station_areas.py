@@ -151,6 +151,15 @@ _MAY_BE_MEDICAL = re.compile(
     r"|/scheduling/time-off/[^/]+/review"
 )
 
+# SEC: an exported file stays on the screen's computer after the member signs
+# out, for the next person to open, and holds a whole list at once. The Pi's
+# browser is set to save nothing, but a station can be any browser. Labels and
+# check sheets are printed, and are not here.
+_EXPORTS = re.compile(
+    r"/.+/export(/.*)?|/events/[^/]+/rsvps/export-record"
+    r"|/inventory/impact-planner/pdf"
+)
+
 # An exception lets a member drive without the certification their rig requires,
 # and the list gives everyone's reasons and restrictions. Asking for one grants
 # nothing, so an officer refused a driver can still do that; the list and every
@@ -344,7 +353,7 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
     if not path.startswith(_API + "/"):
         return False
     rest = path[len(_API) :]
-    if _NEVER.fullmatch(rest):
+    if _NEVER.fullmatch(rest) or _EXPORTS.fullmatch(rest):
         return False
     if _MAY_BE_MEDICAL.fullmatch(rest) and not _matches(
         _OWN_WAIVER_REQUESTS, method, rest

@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
+import { STATION_DEVICE_KEY } from '../utils/stationDevice';
+import { NO_FILES_AT_STATIONS } from '../utils/stationFiles';
 
 const mockToastError = vi.fn();
 
@@ -411,6 +413,22 @@ describe('ComplianceOfficerDashboard', () => {
       expect(mockToastError).toHaveBeenCalledWith('Failed to export annual compliance report');
     });
     expect(screen.getByRole('button', { name: 'Export CSV' })).toBeEnabled();
+  });
+
+  it('asks for no annual report file at a shared station, and says why', async () => {
+    localStorage.setItem(STATION_DEVICE_KEY, '1');
+    try {
+      mockExportAnnualReport.mockReset();
+      const user = userEvent.setup();
+      renderWithRouter(<ComplianceOfficerDashboard activeTab="annual-report" />);
+
+      await user.click(await screen.findByRole('button', { name: 'Export CSV' }));
+
+      expect(mockToastError).toHaveBeenCalledWith(NO_FILES_AT_STATIONS);
+      expect(mockExportAnnualReport).not.toHaveBeenCalled();
+    } finally {
+      localStorage.removeItem(STATION_DEVICE_KEY);
+    }
   });
 
   // A failed year replaced the whole section — year picker included — with a

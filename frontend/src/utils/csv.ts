@@ -11,6 +11,8 @@
  * and both CRLF and LF line endings.
  */
 
+import { refuseFileAtStation } from './stationFiles';
+
 /**
  * Split CSV text into rows of fields.
  *
@@ -191,6 +193,7 @@ export function buildCsv(rows: readonly (readonly CsvValue[])[]): string {
  * import that takes one of these files back skips the mark.
  */
 export function downloadCsv(contents: string, filename: string): void {
+  if (refuseFileAtStation()) return;
   const blob = new Blob(['\uFEFF', contents], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');

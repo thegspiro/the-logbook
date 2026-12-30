@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 import { useAuthStore } from '../stores/authStore';
+import { STATION_DEVICE_KEY } from '../utils/stationDevice';
 import SkillsTestingTestRecordsTab from './SkillsTestingTestRecordsTab';
 import { calendarDaysBetween } from '../utils/dateFormatting';
 import type { SkillTestListItem, SkillTestListParams } from '../types/skillsTesting';
@@ -512,6 +513,19 @@ describe('SkillsTestingTestRecordsTab', () => {
       // Paging is the list's business; the file is the whole filtered set.
       expect(query.has('limit')).toBe(false);
       expect(query.has('offset')).toBe(false);
+    });
+
+    it('offers no export link at a shared station, and says why', async () => {
+      localStorage.setItem(STATION_DEVICE_KEY, '1');
+      try {
+        renderWithRouter(<SkillsTestingTestRecordsTab />);
+
+        expect(await screen.findByRole('button', { name: /export unavailable/i })).toBeDisabled();
+        expect(screen.queryByRole('link', { name: /export/i })).not.toBeInTheDocument();
+        expect(screen.getByText(/not available at a shared station/i)).toBeInTheDocument();
+      } finally {
+        localStorage.removeItem(STATION_DEVICE_KEY);
+      }
     });
 
     it('cannot export once the range is cleared, and says why', async () => {

@@ -85,6 +85,7 @@ import { OperationsPageHeader } from '../../../components/operations/OperationsP
 import { useInventoryAdminShell } from '../components/inventoryAdminShell';
 import { LabelPrintMenu } from '../components/LabelPrintMenu';
 import { countOf } from '@/utils/countOf';
+import { refuseFileAtStation } from '@/utils/stationFiles';
 
 const PAGE_SIZE = 50;
 /** The most rows the list endpoint returns at once (its `limit` cap). */
@@ -1687,6 +1688,7 @@ const InventoryItemsPage: React.FC = () => {
       // stamps this, so the guard below is for TypeScript, not for a state a
       // member can reach.
       if (!loadedParams) return;
+      if (refuseFileAtStation()) return;
       const { group_by: _groupBy, ...exportParams } = loadedParams;
       const blob = await inventoryService.exportItemsCsv(exportParams);
       const url = URL.createObjectURL(blob);

@@ -8,6 +8,7 @@
  */
 
 import type { AxiosInstance } from 'axios';
+import { refuseFileAtStation } from './stationFiles';
 
 export interface DownloadedFile {
   blob: Blob;
@@ -40,6 +41,7 @@ export function filenameFromContentDisposition(header: string | undefined): stri
 }
 
 export function saveFile({ blob, filename }: DownloadedFile): void {
+  if (refuseFileAtStation()) return;
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;

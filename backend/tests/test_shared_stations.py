@@ -236,6 +236,29 @@ class TestAreas:
     def test_some_pages_of_an_area_stay_closed(self, method, path):
         assert not station_allows(list(STATION_AREAS), method, V1 + path)
 
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("POST", "/training/reports/export"),
+            ("POST", "/compliance/annual-report/export"),
+            ("GET", "/training/module-config/my-training/export"),
+            ("GET", "/training/programs/programs/p-1/export"),
+            ("GET", "/training/skills-testing/tests/export/csv"),
+            ("GET", "/equipment-checks/reports/export/csv"),
+            ("GET", "/equipment-checks/reports/export/pdf"),
+            ("GET", "/inventory/items/export"),
+            ("GET", "/inventory/nfc-tags/export"),
+            ("GET", "/inventory/not-seen/export"),
+            ("POST", "/inventory/impact-planner/pdf"),
+            ("GET", "/medical-supplies/items/export"),
+            ("GET", "/medical-supplies/lots/export"),
+            ("POST", "/events/e-1/rsvps/export-record"),
+        ],
+    )
+    def test_no_area_exports_a_file(self, method, path):
+        """A saved file would outlive the sign-out."""
+        assert not station_allows(list(STATION_AREAS), method, V1 + path)
+
     def test_everybodys_waiver_requests_stay_closed(self):
         assert not station_allows(
             ["training"], "GET", f"{V1}/training/waivers/requests"

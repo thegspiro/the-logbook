@@ -110,6 +110,10 @@ training providers and the shift history import stay off it too. So do links and
 tags that keep working after you leave: an outside preceptor's evaluation link, a
 requester's status link (you can still email it) and writing an event's NFC tag.
 
+Nothing is saved to a file at a station, because the file would still be there after
+you sign out. Exports and calendar downloads say so; use your own phone or computer
+for them. Labels and check sheets still print.
+
 Reasons that may be medical stay off a shared screen as well. Training waivers,
 other members' requests to be excused, Chief overrides and leaves of absence do
 not open there. Time off lists only your own requests, so an officer or
@@ -172,8 +176,8 @@ These depend on the real screen, reader and network:
 - A USB barcode reader types into the inventory search box.
 - **Connect to Wi-Fi** opens the network's page, and the station returns
   afterwards.
-- Buttons that download or print a file. The setup script stops files from being
-  saved on the Pi, so print from another device if the station refuses.
+- Buttons that print. The setup script stops files from being saved on the Pi, so
+  print from another device if the station refuses.
 
 ## Not included yet
 

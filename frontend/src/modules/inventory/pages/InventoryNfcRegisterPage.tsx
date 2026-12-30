@@ -32,6 +32,7 @@ import { updateInBatches } from '../../../utils/bulkUpdate';
 import { useInventoryNfcEnabled } from '../hooks/useInventoryNfcEnabled';
 import { MoveNfcTagDialog } from '../components/MoveNfcTagDialog';
 import type { InventoryNfcRegisterFilters, InventoryNfcRegisterTag } from '../types/nfc';
+import { refuseFileAtStation } from '@/utils/stationFiles';
 
 const PAGE_SIZE = 50;
 
@@ -194,6 +195,7 @@ export const InventoryNfcRegisterPage: React.FC = () => {
   };
 
   const exportCsv = async () => {
+    if (refuseFileAtStation()) return;
     setExporting(true);
     try {
       const blob = await inventoryService.exportNfcRegister(filters());

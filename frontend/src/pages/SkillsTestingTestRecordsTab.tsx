@@ -24,6 +24,7 @@ import { skillTestStatusLabel } from '../utils/skillTestStatus';
 import { ClipboardList } from 'lucide-react';
 import { attributionName } from '../utils/memberName';
 import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
+import { isStationDevice } from '../utils/stationDevice';
 
 /** Sentinel for the status dropdown. Not a SkillTestStatus — pending validation
  *  is a property of a *completed* test, so it maps to its own query param. */
@@ -394,13 +395,17 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
   const narrowed = !!debouncedSearch || hasRange;
 
   const rangeDays = hasRange ? calendarDaysBetween(rangeEnd, rangeStart) : null;
-  const exportBlockedReason = !rangeComplete
-    ? 'Choose a date range to export'
-    : !hasRange || rangeDays === null
-      ? 'The start date must be on or before the end date'
-      : rangeDays > EXPORT_MAX_SPAN_DAYS
-        ? 'An export can cover at most a year — narrow the date range'
-        : null;
+  // The link opens the file's own address, which a station refuses with a bare
+  // error page that a full-screen browser has no way back from.
+  const exportBlockedReason = isStationDevice()
+    ? 'Exports are not available at a shared station'
+    : !rangeComplete
+      ? 'Choose a date range to export'
+      : !hasRange || rangeDays === null
+        ? 'The start date must be on or before the end date'
+        : rangeDays > EXPORT_MAX_SPAN_DAYS
+          ? 'An export can cover at most a year — narrow the date range'
+          : null;
   const exportHref = `/api/v1/training/skills-testing/tests/export/csv?${new URLSearchParams({
     detail: 'criteria',
     ...Object.fromEntries(Object.entries(filters).map(([key, value]) => [key, String(value)])),
