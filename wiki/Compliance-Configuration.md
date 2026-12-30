@@ -98,8 +98,7 @@ mid-month for a drill that has not happened yet.
 | Off                                               | The last day of the previous month  |
 
 This is the department default. Each requirement can override it in the
-requirement editor (Training Administration requirements page, or the Requirements tab
-on `/training/programs`): **Use department default**, include, or exclude.
+requirement editor (Training Administration → Curriculum → Requirements): **Use department default**, include, or exclude.
 Registry-imported requirements are read-only there.
 
 ### Training done in an excluded month

@@ -31,6 +31,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   CopyCheck,
+  Eye,
   FileBarChart,
   FileCheck2,
   FileSpreadsheet,
@@ -252,6 +253,13 @@ export const TRAINING_ADMIN_AREAS: TrainingAdminArea[] = [
         icon: Award,
       },
       {
+        id: 'member-visibility',
+        label: 'Member Visibility',
+        hint: 'What members see of their own training, and how shift reports are rated',
+        icon: Eye,
+        keywords: ['member visibility settings', 'rating scale', 'report review'],
+      },
+      {
         id: 'session-waivers',
         label: 'Session Waivers',
         hint: 'Whether members may ask to be excused from a session',
@@ -356,10 +364,23 @@ export const tabPanelId = (area: string, tab: string) => `training-admin-tabpane
  * the hub nav still names one Programs tab and a tap on it returns to the list.
  */
 export const PROGRAM_WIZARD_VIEW = 'new';
-export const NEW_PROGRAM_HREF = `/training/admin?page=curriculum&tab=pipelines&view=${PROGRAM_WIZARD_VIEW}`;
+export const MANAGE_PROGRAMS_HREF = '/training/admin?page=curriculum&tab=pipelines';
+export const NEW_PROGRAM_HREF = `${MANAGE_PROGRAMS_HREF}&view=${PROGRAM_WIZARD_VIEW}`;
+
+/** Curriculum's Course Library, where courses are added and edited. */
+export const MANAGE_COURSES_HREF = '/training/admin?page=curriculum&tab=courses';
 
 /** Curriculum's Requirements destination, which Settings & Data links to. */
 export const REQUIREMENTS_HREF = '/training/admin?page=curriculum&tab=requirements';
+
+/** Settings & Data's Member Visibility destination. */
+export const MEMBER_VISIBILITY_HREF = '/training/admin?page=settings&tab=member-visibility';
+
+/**
+ * The same settings on a page of their own, for someone who may change them
+ * (`training.configure`) but cannot open the hub (`training.manage`).
+ */
+export const MEMBER_VISIBILITY_PAGE_PATH = '/training/member-visibility';
 
 /** The compliance configuration screen, a route of its own outside the hub. */
 export const COMPLIANCE_CONFIG_HREF = '/training/compliance-config';

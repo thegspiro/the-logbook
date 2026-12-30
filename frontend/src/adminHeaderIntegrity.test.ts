@@ -48,6 +48,7 @@ const ADMIN_ROOTS = [
   '/events/admin',
   '/training/admin',
   '/training/compliance-config',
+  '/training/member-visibility',
   '/scheduling/admin',
   '/inventory/admin',
   '/admin-hours/manage',

@@ -419,11 +419,11 @@ The `ComplianceRequirementsConfigPage` provides:
 - Stored report history
 
 The per-requirement override (`inherit` / `include` / `exclude`) is set in the
-shared `components/training/RequirementModal` — reachable from the Training
-Admin requirements page and, since 2026-08-08, from the **Requirements tab on
-`/training/programs`** as well (each requirement card there has an Edit
-button; registry-imported requirements stay read-only because the backend
-refuses to update them).
+shared `components/training/RequirementModal`, opened from Training
+Administration → Curriculum → Requirements. Registry-imported requirements stay
+read-only there because the backend refuses to update them. (The Requirements
+tab on `/training/programs`, added 2026-08-08, was removed on 2026-12-30: that
+page is the same read-only list for everyone.)
 
 Linked from the compliance officer dashboard navigation.
 

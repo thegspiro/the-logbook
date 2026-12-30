@@ -42,6 +42,7 @@ import { fitNavItems } from './topNavigationOverflow';
 import { GRANTS_NAV_ITEMS } from './grantsNavigation';
 import { operationsNavItems } from './operationsNavigation';
 import { governanceNavItems } from './governanceNavigation';
+import { MEMBER_VISIBILITY_PAGE_PATH } from '../training/trainingAdminAreas';
 import { trainingNavItems } from './trainingNavigation';
 import { EVALUATIONS_AREA_PREFIX, EVALUATIONS_HOME_PATH } from './evaluationsNavigation';
 import { FINANCE_NAV_PERMISSIONS, financeNavItems, financeNavPath } from './financeNavigation';
@@ -198,6 +199,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
   const hasAnyAdminPermission = canOpenAdministrationSection(checkPermission, {
     checkInStationOn: isNfcCardsOn,
     integrationsOn: isModuleOn('integrations'),
+    trainingOn: isModuleOn('training'),
   });
 
   // Build the divider sentinel used between Admin sub-groups
@@ -384,7 +386,19 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
               DIV,
               { label: 'Events Administration', path: '/events/admin', permission: 'events.manage' },
               ...(isModuleOn('training')
-                ? [{ label: 'Training Administration', path: '/training/admin', permission: 'training.manage' }]
+                ? [
+                    { label: 'Training Administration', path: '/training/admin', permission: 'training.manage' },
+                    // As in SideNavigation: only for someone who cannot open the hub.
+                    ...(checkPermission('training.manage')
+                      ? []
+                      : [
+                          {
+                            label: 'Training Visibility',
+                            path: MEMBER_VISIBILITY_PAGE_PATH,
+                            permission: 'training.configure',
+                          },
+                        ]),
+                  ]
                 : []),
               ...(isModuleOn('scheduling')
                 ? // Gate mirrors SideNavigation; the reasoning is documented there.
