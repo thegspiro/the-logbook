@@ -66,6 +66,16 @@ describe('StationsAdminPage refreshing itself', () => {
 });
 
 describe('StationsAdminPage', () => {
+  it('takes the code of the next station scanned with this page still open', async () => {
+    show('#setup=ABCD-2345');
+    await screen.findByRole('dialog', { name: 'Add a station' });
+    window.history.replaceState(null, '', '/admin/stations#setup=WXYZ-6789');
+    act(() => void window.dispatchEvent(new HashChangeEvent('hashchange')));
+    const form = within(await screen.findByRole('dialog', { name: 'Add a station' }));
+    expect(form.getByLabelText(/Setup code/)).toHaveValue('WXYZ-6789');
+    expect(window.location.hash).toBe('');
+  });
+
   it('opens the form with the code a scan brought, once', async () => {
     show('#setup=ABCD-2345');
     const form = within(await screen.findByRole('dialog', { name: 'Add a station' }));

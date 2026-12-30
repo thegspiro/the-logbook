@@ -41,15 +41,22 @@ const StationsAdminPage: React.FC = () => {
   const [areas, setAreas] = useState<StationArea[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  // Scanned from the station's screen: straight to the form, code filled in.
-  const [dialog, setDialog] = useState<Dialog | null>(() => {
-    const code = setupCodeFromLink();
-    return code ? { kind: 'add', code } : null;
-  });
+  const [dialog, setDialog] = useState<Dialog | null>(null);
 
+  // Scanned from the station's screen: straight to the form, code filled in.
   useEffect(() => {
-    // The code works once, so a reload must not offer it again.
-    if (setupCodeFromLink()) window.history.replaceState(window.history.state, '', window.location.pathname);
+    const takeCode = () => {
+      const code = setupCodeFromLink();
+      if (!code) return;
+      setDialog({ kind: 'add', code });
+      // The code works once, so a reload must not offer it again.
+      window.history.replaceState(window.history.state, '', window.location.pathname);
+    };
+    takeCode();
+    // The next station's link, opened in the same tab, changes only the part of
+    // the address after the #, which does not load the page again.
+    window.addEventListener('hashchange', takeCode);
+    return () => window.removeEventListener('hashchange', takeCode);
   }, []);
 
   const load = useCallback(async ({ background = false } = {}) => {
@@ -235,6 +242,7 @@ const StationsAdminPage: React.FC = () => {
 
       {(dialog?.kind === 'add' || dialog?.kind === 'edit') && (
         <StationFormModal
+          key={dialog.kind === 'edit' ? dialog.station.id : dialog.code}
           station={dialog.kind === 'edit' ? dialog.station : null}
           setupCode={dialog.kind === 'add' ? dialog.code : ''}
           areas={areas}

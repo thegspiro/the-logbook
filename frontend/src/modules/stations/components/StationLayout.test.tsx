@@ -25,10 +25,15 @@ vi.mock('../../../hooks/useSessionCheckRetry', () => ({ useSessionCheckRetry: vi
 vi.mock('../../../hooks/useKeyboardInset', () => ({ useKeyboardInset: () => 0 }));
 vi.mock('../../../hooks/useEnabledModules', () => ({ useEnabledModules: () => ({ isModuleOn }) }));
 
+import { useFocusedTask } from '../../../hooks/useFocusedTask';
 import { StationLayout } from './StationLayout';
 import StationHomePage from '../pages/StationHomePage';
 
 const station = { id: 's', name: 'Bay desk', areas: ['inventory', 'medical_supplies'] };
+const OpenTest = () => {
+  useFocusedTask(true);
+  return <p>test questions</p>;
+};
 const show = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -37,6 +42,7 @@ const show = (path: string) =>
           <Route path="/station/home" element={<StationHomePage />} />
           <Route path="/dashboard" element={<p>dashboard</p>} />
           <Route path="/inventory/items" element={<p>items page</p>} />
+          <Route path="/inventory/test" element={<OpenTest />} />
           <Route path="/finance" element={<p>finance page</p>} />
         </Route>
       </Routes>
@@ -61,6 +67,16 @@ describe('StationLayout', () => {
     expect(screen.getByText('Sam Ortiz')).toBeInTheDocument();
     expect(screen.getByText('signed in at Bay desk')).toBeInTheDocument();
     expect(screen.getByText('items page')).toBeInTheDocument();
+  });
+
+  it('offers no way home from an open test, which leaving may submit', () => {
+    const { unmount } = show('/inventory/items');
+    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
+    unmount();
+    show('/inventory/test');
+    expect(screen.getByText('test questions')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Home' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
   });
 
   it('does not open a page of another area', () => {

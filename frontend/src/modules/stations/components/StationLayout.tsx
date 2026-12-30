@@ -11,6 +11,7 @@ import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { Home, LogOut, MonitorX, WifiOff } from 'lucide-react';
 import { PageTransition } from '../../../components/ux/PageTransition';
 import { useAuthStore } from '../../../stores/authStore';
+import { useIsFocusedTask } from '../../../hooks/useFocusedTask';
 import { useIdleTimer } from '../../../hooks/useIdleTimer';
 import { useKeyboardInset } from '../../../hooks/useKeyboardInset';
 import { useOfflineSyncEngine } from '../../../hooks/useOfflineSyncEngine';
@@ -64,6 +65,8 @@ export const StationLayout: React.FC<{ station: CurrentStation }> = ({ station }
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const mayLogOut = useSignOutGuard();
+  // An open knowledge test counts leaving it, and may be submitted for it.
+  const focused = useIsFocusedTask();
   const [leaving, setLeaving] = useState(false);
   const [cutOff, setCutOff] = useState(false);
 
@@ -121,13 +124,15 @@ export const StationLayout: React.FC<{ station: CurrentStation }> = ({ station }
     <div className="flex min-h-dvh flex-col bg-linear-to-br from-(--bg-gradient-from) via-(--bg-gradient-via) to-(--bg-gradient-to)">
       <header className="no-print surface-opaque border-theme-surface-border sticky top-0 z-40 border-b">
         <div className="flex items-center gap-3 px-4 py-2">
-          <Link
-            to={STATION_HOME_PATH}
-            className="btn-secondary inline-flex min-h-12 shrink-0 items-center gap-2 px-4 font-semibold"
-          >
-            <Home className="h-5 w-5" aria-hidden="true" />
-            Home
-          </Link>
+          {!focused && (
+            <Link
+              to={STATION_HOME_PATH}
+              className="btn-secondary inline-flex min-h-12 shrink-0 items-center gap-2 px-4 font-semibold"
+            >
+              <Home className="h-5 w-5" aria-hidden="true" />
+              Home
+            </Link>
+          )}
           <div className="min-w-0 flex-1 text-center">
             <p className="text-theme-text-primary truncate text-base font-bold">
               {user?.display_name || user?.username}
