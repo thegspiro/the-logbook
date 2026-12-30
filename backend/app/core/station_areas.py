@@ -277,7 +277,10 @@ _TRAINING_CHANGES = (
     _call("POST", rf"/training/records/{_ID}/attachments"),
     _call("DELETE", rf"/training/records/{_ID}/attachments/{_ID}"),
     _call("POST", r"/training/sessions(/(recurring|mandatory-tiers))?"),
-    _call("POST", rf"/training/sessions/(by-event/{_ID}|{_ID}/(finalize|reopen))"),
+    # Finalizing or reopening one writes or withdraws its attendees' records, so
+    # neither is here, nor on the event it belongs to
+    # (``_refuse_training_credit_at_station``).
+    _call("POST", rf"/training/sessions/by-event/{_ID}"),
     _call("PATCH", rf"/training/sessions/{_ID}"),
     _call("PUT", rf"/training/sessions/{_ID}/attendance-requirements"),
     _call("POST", rf"{_SKILL_TEST}(/{_ID}/(complete|cancel))?"),

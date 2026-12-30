@@ -501,6 +501,8 @@ class TestAreas:
             ("POST", "/training/course-links/l-1/undo"),
             ("POST", "/training/double-credit/f-1/keep-both"),
             ("POST", "/training/sessions/approve/some-token"),
+            ("POST", "/training/sessions/t-1/finalize"),
+            ("POST", "/training/sessions/t-1/reopen"),
             (
                 "POST",
                 "/training/cohorts/c-1/members/m-1/missed-classes/k-1/credit",
@@ -528,7 +530,6 @@ class TestAreas:
             ("POST", "/training/sessions"),
             ("POST", "/training/sessions/by-event/e-1"),
             ("PATCH", "/training/sessions/t-1"),
-            ("POST", "/training/sessions/t-1/finalize"),
             ("POST", "/training/skills-testing/tests"),
             ("PUT", "/training/skills-testing/tests/t-1"),
             ("POST", "/training/skills-testing/tests/t-1/complete"),
