@@ -68,11 +68,16 @@ describe('StationsAdminPage refreshing itself', () => {
 describe('StationsAdminPage', () => {
   it('takes the code of the next station scanned with this page still open', async () => {
     show('#setup=ABCD-2345');
-    await screen.findByRole('dialog', { name: 'Add a station' });
+    const open = within(await screen.findByRole('dialog', { name: 'Add a station' }));
+    await userEvent.type(open.getByLabelText(/^Name/), 'Bay desk');
+    await userEvent.click(await open.findByRole('checkbox', { name: /Events/ }));
     window.history.replaceState(null, '', '/admin/stations#setup=WXYZ-6789');
     act(() => void window.dispatchEvent(new HashChangeEvent('hashchange')));
     const form = within(await screen.findByRole('dialog', { name: 'Add a station' }));
     expect(form.getByLabelText(/Setup code/)).toHaveValue('WXYZ-6789');
+    // A code runs out in minutes, so the second scan is often for the same station.
+    expect(form.getByLabelText(/^Name/)).toHaveValue('Bay desk');
+    expect(form.getByRole('checkbox', { name: /Events/ })).toBeChecked();
     expect(window.location.hash).toBe('');
   });
 

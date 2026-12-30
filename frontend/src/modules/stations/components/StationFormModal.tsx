@@ -27,6 +27,13 @@ export const StationFormModal: React.FC<StationFormModalProps> = ({
   onSaved,
 }) => {
   const [code, setCode] = useState(initialCode);
+  // A code runs out in minutes, so the manager may scan a new one part-way
+  // through: only the code changes, and what they have filled in stays.
+  const [scannedCode, setScannedCode] = useState(initialCode);
+  if (initialCode !== scannedCode) {
+    setScannedCode(initialCode);
+    setCode(initialCode);
+  }
   const [name, setName] = useState(station?.name ?? '');
   const [chosen, setChosen] = useState<string[]>(station?.areas ?? []);
   const [locationId, setLocationId] = useState(station?.location_id ?? '');

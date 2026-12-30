@@ -242,7 +242,7 @@ const StationsAdminPage: React.FC = () => {
 
       {(dialog?.kind === 'add' || dialog?.kind === 'edit') && (
         <StationFormModal
-          key={dialog.kind === 'edit' ? dialog.station.id : dialog.code}
+          key={dialog.kind === 'edit' ? dialog.station.id : 'add'}
           station={dialog.kind === 'edit' ? dialog.station : null}
           setupCode={dialog.kind === 'add' ? dialog.code : ''}
           areas={areas}
