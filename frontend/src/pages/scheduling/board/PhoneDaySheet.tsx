@@ -41,7 +41,7 @@ export interface PhoneDaySheetProps {
   unavailableByShift?: Record<string, string>;
   /** Shifts where accepting a trade offer is refused: leave or time off. */
   offerBlockedByShift?: Record<string, string>;
-  /** Shifts the member is on leave for: a note, not a refusal (2026-12-01). */
+  /** Days the member is on leave: a note on an outreach sheet, which stays open (2026-12-27). */
   onLeaveByShift?: Record<string, boolean>;
   pendingShiftId: string | null;
   /** Set once a claim lands, switching the sheet to the confirmation. */

@@ -36,6 +36,7 @@ vi.mock('../../modules/scheduling/services/api', () => ({
     getEligiblePositions: vi.fn().mockResolvedValue({ positions: ['firefighter'], is_excluded: false }),
     getUnavailableMembers: vi.fn().mockResolvedValue([]),
     getLeaveRequestedMembers: vi.fn().mockResolvedValue([]),
+    getTrainingSeatOnlyMembers: vi.fn().mockResolvedValue([]),
     signupForShift: vi.fn().mockResolvedValue({}),
     openLateSignup: vi.fn().mockResolvedValue({}),
     closeLateSignup: vi.fn().mockResolvedValue({}),
@@ -1570,6 +1571,87 @@ describe('ShiftDetailPanel — a member with an undecided leave request', () => 
     expect(screen.getByText(/has asked for leave covering this date/)).toBeInTheDocument();
     await user.selectOptions(picker, 'member-7');
     expect(screen.queryByText(/has asked for leave covering this date/)).not.toBeInTheDocument();
+  });
+});
+
+describe('ShiftDetailPanel — members not cleared to staff', () => {
+  const clearanceShift = {
+    ...shift,
+    shift_date: '2099-03-01',
+    start_time: '2099-03-01T08:00:00Z',
+    end_time: '2099-03-01T16:00:00Z',
+    platoon: 'A',
+    positions: [
+      { position: 'firefighter', required: true },
+      { position: 'officer', required: true },
+    ],
+    apparatus_positions: [
+      { position: 'firefighter', required: true },
+      { position: 'officer', required: true },
+    ],
+    training_positions: [{ position: 'firefighter', seat: 'training:firefighter', in_place_of: null }],
+  };
+  const mockTrainingOnly = vi.mocked(schedulingService.getTrainingSeatOnlyMembers);
+
+  beforeEach(() => {
+    mockTrainingOnly.mockReset();
+    mockTrainingOnly.mockResolvedValue(['member-9']);
+    schedulingStoreState.platoonsEnabled = true;
+    schedulingStoreState.members = [
+      { id: 'member-9', label: 'Pat Doe' },
+      { id: 'member-7', label: 'Sam Roe' },
+    ] as never;
+  });
+
+  afterEach(() => {
+    mockTrainingOnly.mockReset();
+    mockTrainingOnly.mockResolvedValue([]);
+    schedulingStoreState.platoonsEnabled = false;
+    schedulingStoreState.members = [];
+    vi.mocked(schedulingService.getShift).mockReset();
+    vi.mocked(schedulingService.getShift).mockResolvedValue(null as never);
+  });
+
+  it('offers a member in training for the training seat only', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftDetailPanel shift={clearanceShift as never} onClose={vi.fn()} />);
+    await user.click(await screen.findByRole('button', { name: /Assign someone/ }));
+
+    const picker = screen.getByRole('listbox', { name: 'Select a member' });
+    const position = screen.getByRole('combobox', { name: 'Position' });
+    await waitFor(() => expect(within(picker).queryByRole('option', { name: 'Pat Doe' })).not.toBeInTheDocument());
+    expect(within(picker).getByRole('option', { name: 'Sam Roe' })).toBeInTheDocument();
+
+    await user.selectOptions(position, 'training:firefighter');
+    await user.selectOptions(picker, 'member-9');
+    expect(picker).toHaveValue('member-9');
+
+    // Back to a crew seat: the choice is dropped, not left to be sent unseen.
+    await user.selectOptions(position, 'officer');
+    expect(picker).toHaveValue('');
+    expect(within(picker).queryByRole('option', { name: 'Pat Doe' })).not.toBeInTheDocument();
+  });
+
+  it('leaves them out of the crew seats filled together', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftDetailPanel shift={clearanceShift as never} onClose={vi.fn()} />);
+    await user.click(await screen.findByRole('button', { name: /Fill All Open/ }));
+
+    const seat = await screen.findByRole('combobox', { name: /Member for Firefighter/i });
+    await waitFor(() => expect(within(seat).queryByRole('option', { name: 'Pat Doe' })).not.toBeInTheDocument());
+    expect(within(seat).getByRole('option', { name: 'Sam Roe' })).toBeInTheDocument();
+  });
+
+  it('marks them on the platoon roster and offers no Assign button', async () => {
+    vi.mocked(schedulingService.getShift).mockResolvedValue({
+      ...clearanceShift,
+      platoon_roster: [{ user_id: 'member-9', user_name: 'Pat Doe', status: 'not_cleared' }],
+    } as never);
+    renderWithRouter(<ShiftDetailPanel shift={clearanceShift as never} onClose={vi.fn()} />);
+
+    expect(await screen.findByText('Not cleared to staff')).toBeInTheDocument();
+    expect(screen.queryByText('Available')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Assign' })).not.toBeInTheDocument();
   });
 });
 

@@ -38,6 +38,7 @@ from app.models.historical_import import (
     ImportedSourceRecord,
     SignupReviewKind,
 )
+from app.models.staffing_hold import HoldReason, HoldState, StaffingHold
 from app.models.training import (
     AssignmentStatus,
     ExternalCourseMapping,
@@ -57,7 +58,7 @@ from app.models.training import (
     TrainingType,
     XAPIStatement,
 )
-from app.models.user import User
+from app.models.user import LeaveType, MemberLeaveOfAbsence, User
 from app.schemas.training import (
     BulkTrainingRecordCreate,
     HistoricalImportConfirmRequest,
@@ -929,6 +930,85 @@ class TestSettling:
         await service.reopen(org, his.id, BOTH)
         await service.mark_covered(org, hers.id, BOTH, admin, bob)
         assert (await _one(db_session, org, activity, bob)).status == "open"
+
+    @pytest.mark.parametrize("why", ["held", "on leave"])
+    async def test_a_shift_moved_to_come_takes_no_cover_who_may_not_staff(
+        self, db_session, why
+    ):
+        org, admin, _, alice, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "A106E NS", alice)
+        row_id, seat_id = row.id, row.shift_assignment_id
+        seat = await db_session.get(ShiftAssignment, seat_id)
+        shift_id = seat.shift_id
+        today = datetime.now(timezone.utc).date()
+        if why == "held":
+            db_session.add(
+                StaffingHold(
+                    organization_id=org,
+                    user_id=bob,
+                    reason=HoldReason.OFFICER_DECISION,
+                    state=HoldState.IN_EFFECT,
+                    effective_at=datetime.now(timezone.utc) - timedelta(days=1),
+                )
+            )
+        else:
+            db_session.add(
+                MemberLeaveOfAbsence(
+                    organization_id=org,
+                    user_id=bob,
+                    leave_type=LeaveType.PERSONAL,
+                    start_date=today,
+                    end_date=today + timedelta(days=30),
+                    active=True,
+                )
+            )
+        begins = datetime.now(timezone.utc) + timedelta(days=5)
+        await db_session.execute(
+            update(Shift)
+            .where(Shift.id == shift_id)
+            .values(
+                shift_date=begins.date(),
+                start_time=begins,
+                end_time=begins + timedelta(hours=12),
+                is_finalized=False,
+            )
+        )
+        await db_session.commit()
+        service = SignupReviewService(db_session)
+
+        with pytest.raises(ValueError, match="cannot be put on this shift"):
+            await service.mark_covered(org, row_id, BOTH, admin, bob)
+        await db_session.rollback()
+
+        crew = await db_session.scalars(
+            select(ShiftAssignment.user_id).where(
+                ShiftAssignment.shift_id == shift_id,
+                ShiftAssignment.assignment_status == AssignmentStatus.CONFIRMED,
+            )
+        )
+        assert bob not in crew.all()
+        # Somebody who may staff it still can.
+        await service.mark_covered(org, row_id, BOTH, admin, admin)
+
+    async def test_a_past_shift_records_a_cover_who_is_held_now(self, db_session):
+        org, admin, _, alice, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "A106E NS", alice)
+        db_session.add(
+            StaffingHold(
+                organization_id=org,
+                user_id=bob,
+                reason=HoldReason.OFFICER_DECISION,
+                state=HoldState.IN_EFFECT,
+                effective_at=datetime.now(timezone.utc) - timedelta(days=1),
+            )
+        )
+        await db_session.commit()
+
+        await SignupReviewService(db_session).mark_covered(
+            org, row.id, BOTH, admin, bob
+        )
+
+        assert (await _one(db_session, org, "A106E NS", bob)).status == "open"
 
     async def test_a_cover_has_to_be_in_the_department(self, db_session):
         org, admin, _, alice, *_ = await _committed(db_session)

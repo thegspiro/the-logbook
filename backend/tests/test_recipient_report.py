@@ -120,6 +120,7 @@ def test_an_outside_address_is_counted_and_never_listed():
         "training_waiver_update",
         "session_waiver_decided",
         "meeting_waiver_requested",
+        "staffing_clearance",
     ],
 )
 def test_a_sensitive_message_is_counted_but_names_nobody(key):
@@ -148,7 +149,9 @@ def test_a_sensitive_message_is_counted_but_names_nobody(key):
     assert chief["messages"] == []
 
 
-@pytest.mark.parametrize("key", ["shift_decline", "event_reminder", "member_dropped"])
+@pytest.mark.parametrize(
+    "key", ["shift_decline", "event_reminder", "member_dropped", "history_clearance"]
+)
 def test_an_ordinary_message_is_not_sensitive(key):
     assert not is_sensitive_message(key)
 

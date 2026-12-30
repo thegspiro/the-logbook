@@ -1402,7 +1402,10 @@ one long page)_. Choose a tab across the top:
   **Member class**, **Membership status**, **No longer rides** and **Exempt
   from Compliance**. Below it, **Service History**, **Earlier Positions**
   and **Reports To** (the supervisor).
-- **Staffing:** the member's **Qualifications.**
+- **Staffing:** the member's **Qualifications**, and above them **Cleared to
+  Staff**, which everyone who opens this page can read and only an officer who
+  may confirm it can change. See
+  [Cleared to Staff](#cleared-to-staff-2026-12-27).
 - **Account:** **Account Status**, where you change the status or reactivate an
   archived member. If your department uses them, also **ID cards** (for
   officers who manage them) and the member's **Google** or **Microsoft
@@ -1419,9 +1422,9 @@ opens the tab it is on and flags the box.
 
 **These save on their own**, the same way as on the member's profile
 _(2026-12-26)_: the photo, service history, earlier positions, the supervisor,
-qualifications, account status, ID cards, the Google or Microsoft account and
-voting eligibility. Saving one of them keeps whatever you have typed and not
-saved yet.
+qualifications, clearance to staff, account status, ID cards, the Google or
+Microsoft account and voting eligibility. Saving one of them keeps whatever you
+have typed and not saved yet.
 
 You can also select **Change** beside the status under the page title, and
 **View History** at the top of the page, whichever tab is open.
@@ -2875,6 +2878,68 @@ to confirm. It never repeats a reminder, so running it early does no harm.
 
 ---
 
+## Cleared to Staff _(2026-12-27)_
+
+Whether a member may take a seat on a shift is separate from their status. A
+member who is **not cleared to staff** still signs in, attends events and signs
+up for classes, because a class is often how they get cleared again. They can't
+take a crew seat until an officer clears them.
+
+A member is not cleared for one or more of these reasons:
+
+| Reason                    | How it starts                   | How it ends                             | Training seats |
+| ------------------------- | ------------------------------- | --------------------------------------- | -------------- |
+| **Still in training**     | An officer marks it             | An officer confirms it is resolved      | Allowed        |
+| **Out of compliance**     | An officer marks it             | An officer confirms it is resolved      | Not allowed    |
+| **An officer's decision** | An officer marks it             | An officer confirms it is resolved      | Not allowed    |
+| **On a leave of absence** | By itself, on the leave's dates | By itself, the day after the leave ends | Not allowed    |
+
+They are cleared once no reason is left. Community outreach sign-up sheets are
+events, so a member who is not cleared can still join one. Only operational
+members have a clearance; administrative and social members never staff a shift.
+Moving a member out of the operational class does not end a reason they already
+have: it stays until an officer confirms it is resolved.
+
+**Who can do this:** anyone with the **Confirm whether a member is cleared to
+staff** permission. The Chief, Deputy Chief and Assistant Chief have it. To let
+someone else do it, add it to their position under **Role Management**. Nobody
+can change their own clearance.
+
+**To mark a member not cleared:**
+
+1. Open the member's profile (the **Overview** tab) or their **Edit Member** page
+   (the **Staffing** tab) and find **Cleared to staff**.
+2. Select **Mark not cleared** (or **Add another reason**).
+3. Choose the reason and write the **Message to the member**. Say what is wrong
+   and what they need to do. It is emailed to them as you write it.
+4. Select **Mark not cleared and email them**.
+
+They are taken off every shift that has not started, and those seats open
+again. Outreach seats stay, and a member who is still in training keeps their
+training seats. Standing shifts are kept but seat nobody until the member is
+cleared. A shift already under way keeps its crew, but it can't be moved to a
+later time or another day until the member is taken off it.
+
+**To clear a member:** select **This is resolved** under the reason, add a
+message if you like, and confirm. When it was the only reason, the member is
+cleared. When something else is left, they stay not cleared. Shifts they were
+taken off are not put back.
+
+**The member is always told.** Each change is emailed to them with the reason,
+and they can't switch that email off. If it could not be sent, you see _"The
+email to … did not go out, so please tell them yourself."_
+
+**Who sees why.** The member, officers who can confirm clearance, and officers
+who can manage members see the reason, the message and the history. Everyone
+else sees only **Not cleared to staff**. An officer assigning a shift is told
+_"Member is not cleared to staff on this date"_, without the reason, and the
+assign list leaves the member out, or offers them only for a training seat when
+that is all they may take. The platoon roster on a shift marks them **Not
+cleared to staff**. Each change is recorded in the audit log without the reason
+or the message.
+
+---
+
 ## Leave of Absence
 
 <!-- video: 19-events-16-leave.mp4 -->
@@ -2915,9 +2980,9 @@ to confirm. It never repeats a reminder, so running it early does no harm.
 Record a leave of absence when a member takes time away. The Logbook then
 reduces their training, meeting and shift requirements for that time, and
 removes them from any shifts they were assigned during the leave. Those seats
-then show as open. The member can still sign themselves up for a shift during
-the leave, and the shift's crew board marks them **On leave**; an officer
-cannot assign them _(2026-12-02)_. See
+then show as open, and the member is emailed the dates. During the leave they
+cannot sign up for a shift and an officer cannot assign them to one; shifts
+before and after the leave stay open to them _(2026-12-27)_. See
 [Scheduling > Open Shifts](./03-scheduling.md#open-shifts).
 
 ### Managing Leaves

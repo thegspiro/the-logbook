@@ -1,0 +1,105 @@
+"""
+Why a member is not cleared to staff.
+
+One row per reason per member. A member is cleared when no row is in effect
+and no leave of absence covers the day, so nothing stores "cleared" itself and
+no second answer can go stale (app/services/staffing_clearance_service.py).
+
+A leave of absence is never a row here: its own record already carries the
+dates, and copying them would leave two to keep in step.
+"""
+
+import enum
+from datetime import date, datetime
+from typing import Optional
+
+from sqlalchemy import Date, DateTime, Enum, ForeignKey, Index, String
+from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.sql import func
+
+from app.core.database import Base
+from app.core.encrypted_types import EncryptedText
+from app.core.utils import generate_uuid
+
+
+class HoldReason(str, enum.Enum):
+    """Why a member may not staff. On leave is read from the leave record."""
+
+    IN_TRAINING = "in_training"
+    OUT_OF_COMPLIANCE = "out_of_compliance"
+    OFFICER_DECISION = "officer_decision"
+
+
+class HoldState(str, enum.Enum):
+    PROPOSED = "proposed"
+    IN_EFFECT = "in_effect"
+    DISMISSED = "dismissed"
+    ENDED = "ended"
+
+
+class StaffingHold(Base):
+    """One reason a member is, was, or may be, not cleared to staff."""
+
+    __tablename__ = "staffing_holds"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    reason: Mapped[HoldReason] = mapped_column(
+        Enum(HoldReason, values_callable=lambda x: [e.value for e in x]),
+        nullable=False,
+    )
+    state: Mapped[HoldState] = mapped_column(
+        Enum(HoldState, values_callable=lambda x: [e.value for e in x]),
+        nullable=False,
+    )
+    # What the hold is about when a reason can have several, such as which
+    # certification lapsed. Empty for a reason that can only apply once.
+    cause: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="", server_default=""
+    )
+    # Set while the hold is open and NULL once it is closed. A unique key
+    # ignores NULLs, so a member can have only one open hold per reason and
+    # cause, and any number of past ones.
+    open_key: Mapped[Optional[str]] = mapped_column(
+        String(128), nullable=True, unique=True
+    )
+    # Encrypted at rest: an officer's explanation is often medical detail.
+    note: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
+    end_note: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
+
+    warned_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    grace_ends_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    effective_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    confirmed_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    ended_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    ended_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    __table_args__ = (
+        Index(
+            "idx_staffing_holds_org_user_state", "organization_id", "user_id", "state"
+        ),
+    )
+
+    @staticmethod
+    def open_key_for(user_id: str, reason: HoldReason, cause: str = "") -> str:
+        return f"{user_id}:{reason.value}:{cause}"

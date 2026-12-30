@@ -384,19 +384,26 @@ export const leaveSeatReason = (shift: ShiftRecord, leaves: readonly LeaveSpan[]
     : null;
 
 /**
- * Shown on a shift the member is on leave for. A member on leave may still
- * sign themselves up (owner decision 2026-12-01); the roster marks them "On
- * leave".
+ * Shown above the signup button of a community outreach sheet the member is on
+ * leave for. A sheet is an event, which leave does not stop; a shift is
+ * refused (owner decision 2026-12-27).
  */
 export const LEAVE_SIGNUP_NOTE = 'You are on a leave of absence on this day. You can still sign up.';
 
+/** Shown in place of a shift's signup button on a day the member is on leave. */
+export const LEAVE_SIGNUP_REFUSED = `${LEAVE_SEAT_REASON} You can sign up for shifts before or after your leave.`;
+
 /**
  * Why the member cannot take a seat on this shift by their own signup, or
- * null. Only approved time off: a member on leave may sign themselves up
- * (owner decision 2026-12-01), which the backend's self-signup allows.
+ * null. Leave is checked before time off, as the backend does, and only for a
+ * shift: an outreach sheet stays open to a member on leave.
  */
-export const seatUnavailableReason = (shift: ShiftRecord, timeOff: readonly TimeOffSpan[]): string | null =>
-  timeOffSeatReason(shift, timeOff);
+export const seatUnavailableReason = (
+  shift: ShiftRecord,
+  leaves: readonly LeaveSpan[],
+  timeOff: readonly TimeOffSpan[]
+): string | null =>
+  !shift.is_outreach && leaveSeatReason(shift, leaves) ? LEAVE_SIGNUP_REFUSED : timeOffSeatReason(shift, timeOff);
 
 /**
  * The member's own reason they cannot be seated on this shift by any path

@@ -255,7 +255,7 @@ export interface PlatoonRosterEntry {
   user_id: string;
   user_name: string;
   /** `time_off`: approved scheduling time off, told apart from a leave (2026-12-01). */
-  status: 'assigned' | 'on_leave' | 'time_off' | 'available';
+  status: 'assigned' | 'on_leave' | 'time_off' | 'not_cleared' | 'available';
 }
 
 export interface SchedulingFeatureSettings {
@@ -1286,6 +1286,13 @@ export const schedulingService = {
       `/scheduling/shifts/${shiftId}/unavailable-members`
     );
     return asArray(response.data?.leave_requested_user_ids);
+  },
+  /** Members who may take the shift's training seats but none of its crew seats. */
+  async getTrainingSeatOnlyMembers(shiftId: string): Promise<string[]> {
+    const response = await api.get<{ training_seat_only_user_ids: string[] }>(
+      `/scheduling/shifts/${shiftId}/unavailable-members`
+    );
+    return asArray(response.data?.training_seat_only_user_ids);
   },
   async getShiftAssignments(shiftId: string): Promise<Assignment[]> {
     const response = await api.get<Assignment[]>(`/scheduling/shifts/${shiftId}/assignments`);
