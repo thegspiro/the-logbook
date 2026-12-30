@@ -40,7 +40,6 @@ import { QUICK_ADD_ACTIONS } from './components/layout/quickAddActions';
 import { governanceNavItems } from './components/layout/governanceNavigation';
 import { trainingNavItems } from './components/layout/trainingNavigation';
 import { EVENTS_NAV_ITEMS } from './components/layout/eventsNavigation';
-import { LEGAL_DOCUMENTS_PERMISSIONS } from './modules/governance/routes';
 import { barePath, routeGate, routeSources } from './test/routeGates';
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
@@ -158,11 +157,15 @@ describe('navigation gates match the routes they target', () => {
   });
 
   it('offers Legal Documents on exactly the grants its route accepts, and the org chart to everyone', () => {
-    // The list is a typed export, so the row is read as data rather than out
-    // of source text; the route gates on the same constant by name.
+    // An officer's page: listed in Administration, on the constant its route
+    // gates on by name, and not in the Governance group.
     const rows = governanceNavItems(() => true);
-    const legal = rows.find((row) => row.path === '/governance/legal');
-    expect(legal?.anyPermission).toEqual(LEGAL_DOCUMENTS_PERMISSIONS);
+    expect(rows.map((row) => row.path)).not.toContain('/governance/legal');
+    for (const surface of NAV_SURFACES) {
+      const entry = navEntry(read(surface), 'Legal Documents');
+      expect(entry, surface).toContain("path: '/governance/legal'");
+      expect(entry, surface).toContain('anyPermission: [...LEGAL_DOCUMENTS_PERMISSIONS]');
+    }
     const routeBlock = read('modules/governance/routes.tsx');
     expect(routeBlock).toContain('requiredAnyPermission={LEGAL_DOCUMENTS_PERMISSIONS}');
 
@@ -348,17 +351,10 @@ describe('navigation gates match the routes they target', () => {
   });
 
   it('gates every surface that offers the gear catalogue on inventory.manage', () => {
-    // Nav rows.
-    for (const surface of OPERATIONS_SURFACES) {
-      const gates = gatesForPath(read(surface), '/inventory');
-      expect(gates.length, `${surface} should carry a /inventory entry`).toBeGreaterThan(0);
-      // The row itself must be manage-gated. (TopNavigation's Operations
-      // *group* also carries path: '/inventory', for active-state matching
-      // only; it is a dropdown button, never a link, and is not in this list.)
-      expect(
-        gates.some((g) => g.includes('inventory.manage')),
-        `${surface}: no /inventory entry gated on inventory.manage`
-      ).toBe(true);
+    // Nav rows: none of its own. An officer reaches it through Inventory
+    // Administration, whose gate is checked above (owner decision, 2026-12-30).
+    for (const surface of [...OPERATIONS_SURFACES, ...NAV_SURFACES]) {
+      expect(read(surface), `${surface}: the catalogue has a member-menu row`).not.toContain("path: '/inventory',");
     }
 
     // Command palette.
@@ -370,7 +366,7 @@ describe('navigation gates match the routes they target', () => {
     // Keyboard shortcut — a bare keypress, with no label to gate.
     const shortcuts = read('hooks/useKeyboardShortcuts.ts');
     expect(shortcuts, "the 'i' shortcut navigates to the catalogue unconditionally").not.toMatch(
-      /key: 'i', handler: \(\) => void navigate\('\/inventory'\)/
+      /key: 'i', handler: \(\) => void navigate\('\/inventory\/admin\/items'\)/
     );
     expect(shortcuts, "the 'i' shortcut should resolve by permission").toContain(
       "checkPermission)('inventory.manage')"

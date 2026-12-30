@@ -492,7 +492,7 @@ deleted.
 ## Legal Documents
 
 Governance record for the wording served on the public `/privacy` and
-`/terms` pages. Backs Governance → Legal Documents, where the secretary and
+`/terms` pages. Backs Administration → Organization Settings → Legal Documents, where the secretary and
 department leaders read what those pages publish and propose alternatives for
 local rules. **Proposing and publishing are separate grants.** Responses and
 request bodies are camelCase (snake_case request names are also accepted).

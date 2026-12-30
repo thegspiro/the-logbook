@@ -157,8 +157,8 @@ receives it.
 
 ## Frontend notes
 
-- The navigation item **Short Links** (side and top navigation, and the
-  command palette) shows while the module is on and the member holds either
+- The navigation item **Short Links** (in the Administration section of the
+  side and top navigation, and in the command palette) shows while the module is on and the member holds either
   permission.
 - The QR code is drawn in the browser with `qrcode.react`; **Download PNG**
   saves it. No new dependency was added.

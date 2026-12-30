@@ -1054,7 +1054,7 @@ class TestMarkHandled:
         assert again.state_detail == (
             "Changed in Zeffy after $120.00 was credited to dues; it now stands at "
             "$0.00. Last marked as handled at $100.00. Reverse the payment in "
-            "Finance > Dues, then mark this as handled."
+            "Finance Administration > Dues, then mark this as handled."
         )
         assert again.handled_note == "Set the dues back."
 
@@ -1079,8 +1079,8 @@ class TestMarkHandled:
         assert row is not None
         assert row.state_detail == (
             "Changed in Zeffy after $150.00 was credited, $30.00 as a donation; "
-            "it is now $140.00. Reverse this in Finance > Dues, "
-            "record the dues kept, correct the donation, then mark this as handled."
+            "now $140.00. Reverse this in Finance Administration > Dues, "
+            "record the dues kept, fix the donation, then mark it as handled."
         )
 
     @pytest.mark.parametrize("donation", [Decimal("0"), Decimal("9999999999.99")])

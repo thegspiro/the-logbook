@@ -70,7 +70,7 @@ export function useNavigationShortcuts(): void {
   // nothing on screen that explains what just happened — so 'i' resolves to
   // whichever inventory page the member can actually open.
   const canManageInventory = useAuthStore((s) => s.checkPermission)('inventory.manage');
-  const inventoryPath = canManageInventory ? '/inventory' : '/inventory/my-equipment';
+  const inventoryPath = canManageInventory ? '/inventory/admin/items' : '/inventory/my-equipment';
 
   useKeyboardShortcuts([
     { key: 'g', handler: () => void navigate('/dashboard'), description: 'Go to Dashboard' },

@@ -22,7 +22,7 @@ import { AdminHubFrame } from '../../../components/admin';
 import type { AdminHubAction } from '../../../components/admin';
 import { useAuthStore } from '../../../stores/authStore';
 import { useFinanceStore } from '../store/financeStore';
-import { FINANCE_HUB_CARDS } from './financeHubCards';
+import { financeHubCardsFor } from './financeHubCards';
 import { financeAdminAreasFor, resolveFinanceAdminLocation } from './financeAdminAreas';
 import { FINANCE_ADMIN_AREA_ID_PREFIX, FinanceAdminNav } from './FinanceAdminNav';
 import { FINANCE_ADMIN_HUB_PERMISSIONS, FinanceAdminShellContext } from './financeAdminShell';
@@ -35,19 +35,7 @@ export const FinanceAdminLayout: React.FC<{ children: React.ReactNode }> = ({ ch
   const fetchDashboard = useFinanceStore((s) => s.fetchDashboard);
   const { pathname, search } = useLocation();
 
-  // Every card resolves its own gate rather than inheriting the page's: the
-  // grants a finance officer can hold are separate, and none implies another.
-  const visibleCards = useMemo(
-    () =>
-      FINANCE_HUB_CARDS.filter((card) =>
-        card.anyPermission
-          ? card.anyPermission.some((permission) => checkPermission(permission))
-          : card.permission
-            ? checkPermission(card.permission)
-            : true
-      ),
-    [checkPermission]
-  );
+  const visibleCards = useMemo(() => financeHubCardsFor(checkPermission), [checkPermission]);
   const areas = useMemo(
     () => financeAdminAreasFor(visibleCards, canView, canManage),
     [visibleCards, canView, canManage]

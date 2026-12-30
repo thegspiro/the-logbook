@@ -105,6 +105,7 @@ const OFFICER_PAGES = [
   '/finance/approvals',
   '/finance/reports',
   '/finance/dues',
+  '/governance/legal',
 ];
 
 /**

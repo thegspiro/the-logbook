@@ -42,7 +42,7 @@ person `settings.manage` and carry on.
 <!-- video: 8hq-propose-not-publish-vertical.mp4 -->
 <!-- /video -->
 
-1. Someone with `legal.propose` opens **Governance → Legal Documents** and
+1. Someone with `legal.propose` opens **Administration → Organization Settings → Legal Documents** and
    clicks **Propose a revision**. A draft is **not public**.
 2. They record a **change note** — the bylaw, SOP, statute or counsel note
    behind the new wording. This is required; the point of proposing rather

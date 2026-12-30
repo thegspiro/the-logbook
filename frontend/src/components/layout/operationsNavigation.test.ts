@@ -41,7 +41,13 @@ describe('operationsNavItems for an administrative member', () => {
     const grants = [...BASELINE_MEMBER, 'inventory.manage', 'inventory.view_medical', 'inventory.check_view'];
 
     expect(labelsFor(true, grants)).toEqual(labelsFor(false, grants));
-    expect(labelsFor(true, grants)).toEqual(expect.arrayContaining(['Inventory', 'Medical Supplies']));
+    expect(labelsFor(true, grants)).toEqual(expect.arrayContaining(['Medical Supplies']));
+  });
+});
+
+describe('the department catalogue', () => {
+  it('is not listed for anyone: it opens from Inventory Administration', () => {
+    expect(operationsNavItems(allModulesOn).map((item) => item.path)).not.toContain('/inventory');
   });
 });
 

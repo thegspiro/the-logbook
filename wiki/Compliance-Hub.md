@@ -175,7 +175,7 @@ automatically, so record their schedule in your SOPs. Details:
 ### Public notices
 
 - [ ] Review the privacy notice and terms at `/privacy` and `/terms` and adapt
-      them in **Governance → Legal Documents** —
+      them in **Administration → Organization Settings → Legal Documents** —
       [Legal Documents](Module-Governance-Legal).
 
 ---

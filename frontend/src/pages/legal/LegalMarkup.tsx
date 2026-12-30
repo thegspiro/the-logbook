@@ -7,7 +7,7 @@ import { bodyText, listClass, orderedListClass, sectionHeading, subsectionHeadin
  * Department-supplied legal text, with its headings and lists applied.
  *
  * The one renderer for that text wherever it is shown — the public /privacy
- * and /terms pages (and so their printout), and Governance → Legal Documents —
+ * and /terms pages (and so their printout), and Administration → Legal Documents —
  * so a publisher reviewing a proposal sees what members will see. Every
  * string reaches the page as a React text node; see legalMarkup.ts for why
  * that, not a sanitizer, is what keeps markup out.

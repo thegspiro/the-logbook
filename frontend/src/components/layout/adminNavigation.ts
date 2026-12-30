@@ -1,3 +1,5 @@
+import { FINANCE_ADMIN_HUB_PERMISSIONS } from '../../modules/finance/hub/financeAdminShell';
+import { LEGAL_DOCUMENTS_PERMISSIONS } from '../../modules/governance/routes';
 import { INTEGRATIONS_ENTRY_PERMISSIONS } from '../../modules/integrations/routes';
 
 /** Permissions that make at least one item in the Administration section visible. */
@@ -40,10 +42,19 @@ export const ADMIN_NAVIGATION_PERMISSIONS = [
 export const hasAdministrationAccess = (checkPermission: (permission: string) => boolean): boolean =>
   ADMIN_NAVIGATION_PERMISSIONS.some(checkPermission);
 
+/** Who may open Short Links, as its route does. */
+export const LINKS_ENTRY_PERMISSIONS = ['links.view', 'links.manage'];
+
 interface AdministrationSectionOptions {
   /** Whether the NFC ID-cards integration is connected, which is what puts the Check-In Station row in the section. */
   checkInStationOn?: boolean;
   integrationsOn?: boolean;
+  /** Whether the finance module is on, which is what puts the Finance Administration row in the section. */
+  financeOn?: boolean;
+  /** Whether the grants module is on, which is what puts the Grants & Fundraising group in the section. */
+  grantsOn?: boolean;
+  /** Whether the short links module is on, which is what puts the Short Links row in the section. */
+  linksOn?: boolean;
   /** Whether the training module is on, which is what puts the Training Visibility row in the section. */
   trainingOn?: boolean;
 }
@@ -60,14 +71,28 @@ interface AdministrationSectionOptions {
 // members.manage_id_cards likewise: the ID Cards row is built under the same
 // condition, and its route admits the card grant alone. training.configure too:
 // it opens only the Training Visibility row, which the training module builds.
+// Finance Administration, Grants & Fundraising and Short Links follow the same
+// rule with their own modules. Legal Documents is behind no module, so its
+// grants open the section always.
 export const canOpenAdministrationSection = (
   checkPermission: (permission: string) => boolean,
-  { checkInStationOn = false, integrationsOn = false, trainingOn = false }: AdministrationSectionOptions = {}
+  {
+    checkInStationOn = false,
+    integrationsOn = false,
+    trainingOn = false,
+    financeOn = false,
+    grantsOn = false,
+    linksOn = false,
+  }: AdministrationSectionOptions = {}
 ): boolean =>
   checkPermission('users.view') ||
   (checkInStationOn && (checkPermission('members.check_in') || checkPermission('members.manage_id_cards'))) ||
   (trainingOn && checkPermission('training.configure')) ||
   (integrationsOn && INTEGRATIONS_ENTRY_PERMISSIONS.some(checkPermission)) ||
+  (financeOn && FINANCE_ADMIN_HUB_PERMISSIONS.some(checkPermission)) ||
+  (grantsOn && checkPermission('fundraising.view')) ||
+  (linksOn && LINKS_ENTRY_PERMISSIONS.some(checkPermission)) ||
+  LEGAL_DOCUMENTS_PERMISSIONS.some(checkPermission) ||
   hasAdministrationAccess(checkPermission);
 
 /**
@@ -84,7 +109,7 @@ export const MEMBERS_OWNED_ELSEWHERE = [
   '/members/hours-board',
 ];
 
-/** Pages under `/scheduling` and `/inventory` that have their own navigation entry. */
+/** Pages under `/scheduling` that have their own navigation entry. */
 export const SCHEDULING_OWNED_ELSEWHERE = ['/scheduling/admin'];
 
 /**
@@ -109,8 +134,19 @@ export const QUARTERMASTER_PATHS = [
   '/inventory/admin/clearances',
 ];
 
-export const INVENTORY_OWNED_ELSEWHERE = ['/inventory/admin', '/inventory/checkouts'];
-export const INVENTORY_ADMIN_OWNED_ELSEWHERE = ['/inventory/admin/store', ...QUARTERMASTER_PATHS];
+/**
+ * Inventory Administration's entry stands for everything under `/inventory`:
+ * the catalogue, storage areas and imports sit outside `/inventory/admin` but
+ * only an officer opens them (owner decision, 2026-12-30). What members and
+ * crews open there, the store and the Quartermaster have entries of their own.
+ */
+export const INVENTORY_ADMIN_PREFIXES = ['/inventory'];
+export const INVENTORY_ADMIN_OWNED_ELSEWHERE = [
+  '/inventory/my-equipment',
+  '/inventory/checklists',
+  '/inventory/admin/store',
+  ...QUARTERMASTER_PATHS,
+];
 
 /** The member directory's list for a viewer, whose own ID card is an entry too. */
 export const membersOwnedElsewhere = (memberId: string | undefined): string[] =>

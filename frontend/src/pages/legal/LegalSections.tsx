@@ -7,7 +7,7 @@ import { bodyText, calloutClass, listClass, sectionHeading } from './legalStyles
  * Renders the structured legal content (legalContent.ts) as the public page.
  *
  * The same sections are exported as plain text to seed an editable draft in
- * Governance → Legal Documents, so a department adapting the wording starts
+ * Administration → Legal Documents, so a department adapting the wording starts
  * from what is actually published rather than from a retyped copy.
  */
 

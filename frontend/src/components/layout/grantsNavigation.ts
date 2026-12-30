@@ -1,17 +1,20 @@
 /**
- * The Grants & Fundraising pages both navigations list. One list so the side
- * and top navigation cannot drift apart. The module had no navigation entry
- * at all until 2026-10-05: its pages were reachable only by typing the URL.
+ * The Grants & Fundraising pages both navigations list, in the Administration
+ * section: only officers who run fundraising open them (owner decision,
+ * 2026-12-30). One list so the side and top navigation cannot drift apart.
+ *
+ * `fullLabel` is for the top navigation, whose Administration menu is one flat
+ * list: "Dashboard" or "Reports" there would not say whose.
  */
-export const GRANTS_NAV_ITEMS: ReadonlyArray<{ label: string; path: string }> = [
-  { label: 'Dashboard', path: '/grants' },
-  { label: 'Opportunities', path: '/grants/opportunities' },
-  { label: 'Applications', path: '/grants/applications' },
-  { label: 'Campaigns', path: '/grants/campaigns' },
-  { label: 'Donors', path: '/grants/donors' },
-  { label: 'Donations', path: '/grants/donations' },
-  { label: 'Pledges', path: '/grants/pledges' },
-  { label: 'Events', path: '/grants/events' },
-  { label: 'Zeffy', path: '/grants/zeffy' },
-  { label: 'Reports', path: '/grants/reports' },
+export const GRANTS_NAV_ITEMS: ReadonlyArray<{ label: string; fullLabel: string; path: string }> = [
+  { label: 'Dashboard', fullLabel: 'Grants & Fundraising', path: '/grants' },
+  { label: 'Opportunities', fullLabel: 'Grant Opportunities', path: '/grants/opportunities' },
+  { label: 'Applications', fullLabel: 'Grant Applications', path: '/grants/applications' },
+  { label: 'Campaigns', fullLabel: 'Fundraising Campaigns', path: '/grants/campaigns' },
+  { label: 'Donors', fullLabel: 'Donors', path: '/grants/donors' },
+  { label: 'Donations', fullLabel: 'Donations', path: '/grants/donations' },
+  { label: 'Pledges', fullLabel: 'Pledges', path: '/grants/pledges' },
+  { label: 'Events', fullLabel: 'Fundraising Events', path: '/grants/events' },
+  { label: 'Zeffy', fullLabel: 'Zeffy', path: '/grants/zeffy' },
+  { label: 'Reports', fullLabel: 'Grants Reports', path: '/grants/reports' },
 ];
