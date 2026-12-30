@@ -626,6 +626,8 @@ export interface ComplianceSummary {
   requirements_met: number;
   requirements_total: number;
   certs_expiring_soon: number;
+  /** The training records `certs_expiring_soon` counts, soonest first. */
+  expiring_certificate_ids: string[];
   certs_expired: number;
   /**
    * The member's compliance matrix standing: green compliant, yellow at risk,
@@ -881,6 +883,7 @@ export interface UserTrainingStats {
   total_certifications: number;
   active_certifications: number;
   expiring_soon: number;
+  expiring_certificate_ids: string[];
   expired: number;
   completed_courses: number;
 }

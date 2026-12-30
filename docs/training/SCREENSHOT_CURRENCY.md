@@ -1,5 +1,14 @@
 # Screenshot currency
 
+## Queued by the tabbed member profile _(2026-12-29)_
+
+**Replace** `01-02-member-profile`, `17-03-profile-as-officer`,
+`19-18-profile-as-officer` and `17-05-dropped-member-anonymize`: the profile
+opens on an overview with the rest under tabs, and the status control has a card
+of its own, **Account status**. Pictures of one card (`01-51`, `02-252`,
+`08-208`, `14-32`, `14-40`, `19-37` and the qualification cards) show the same
+card, now wider. The manifest already opens the right tab for each.
+
 ## Queued by the December 28 – 29 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-28--29-2026).

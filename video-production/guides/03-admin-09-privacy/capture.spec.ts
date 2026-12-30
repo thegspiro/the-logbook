@@ -884,9 +884,9 @@ test('capture 03-admin-09-privacy', async ({ page }) => {
         await page.waitForTimeout(1000);
       },
       async () => {
-        await page.goto(`/members/${JESSE.id}`);
+        await page.goto(`/members/${JESSE.id}?tab=membership`);
         await main.getByRole('heading', { name: JESSE.name, level: 1 }).waitFor({ timeout: 15_000 });
-        await main.getByRole('heading', { name: 'Membership', exact: true }).waitFor();
+        await main.getByRole('heading', { name: 'Account status', exact: true }).waitFor();
         await settle(page);
       }
     );

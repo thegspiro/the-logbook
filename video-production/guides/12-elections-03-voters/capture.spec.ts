@@ -1262,7 +1262,7 @@ test('capture 12-elections-03-voters', async ({ page }) => {
         await centre(page, detail);
       },
       async () => {
-        await page.goto(`/members/${LINDQVIST}`);
+        await page.goto(`/members/${LINDQVIST}?tab=voting`);
         await main.getByRole('heading', { name: 'Voting eligibility' }).waitFor({ timeout: 15_000 });
         await settle(page);
         await centre(page, main.getByRole('heading', { name: 'Voting eligibility' }));

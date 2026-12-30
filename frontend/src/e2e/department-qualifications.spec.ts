@@ -133,7 +133,7 @@ test.describe('department qualifications', () => {
       await route.fulfill(json([paramedic, swimmer]));
     });
 
-    await page.goto('/members/member-2');
+    await page.goto('/members/member-2?tab=training');
 
     const card = page.locator('.card').filter({ has: page.getByRole('heading', { name: 'Qualifications' }) });
     await card.scrollIntoViewIfNeeded();

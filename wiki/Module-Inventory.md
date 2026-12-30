@@ -921,7 +921,7 @@ Reference:
 A member profile is a directory card. Which turnout coat, radio or SCBA mask
 somebody signed for, and its condition, is quartermaster business.
 
-- The profile's **Assigned Inventory** section and its Quick Stats line
+- The profile's **Assigned Inventory** section, and the **Equipment held** figure on its overview,
   require **`inventory.manage`**, or that the profile is the viewer's own. A
   viewer without the permission issues no request, and items are cleared when
   navigating to a profile whose gear is not visible.
