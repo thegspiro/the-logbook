@@ -117,6 +117,10 @@ _DEPARTMENT_SETTINGS = re.compile(
     r"|training/(certifications/alert-settings|module-config/config"
     r"|shift-evaluation-templates|submissions/config"
     r"|waivers/requests/policy))(/.*)?"
+    # What every crew is asked to check. Doing a check, and counting or
+    # replacing what is on the truck, are not here.
+    r"|/equipment-checks/((templates|compartments|inventory-links)(/.*)?"
+    rf"|items/{_ID})/?"
 )
 
 # Never opened at a station, though an area covers the address. A member's

@@ -16,9 +16,11 @@ import { screen, within } from '@testing-library/react';
 import { renderWithRouter } from '../../../test/utils';
 
 const mockCheckPermission = vi.fn();
+let mockUser: { station?: object } | null = null;
 vi.mock('../../../stores/authStore', () => ({
   useAuthStore: () => ({
     checkPermission: (...a: unknown[]) => mockCheckPermission(...a) as boolean,
+    user: mockUser,
   }),
 }));
 
@@ -38,6 +40,7 @@ const grant = (...held: string[]) => {
 // into the next block (CLAUDE.md pitfall #28).
 beforeEach(() => {
   mockCheckPermission.mockReset();
+  mockUser = null;
   grant();
 });
 
@@ -53,6 +56,16 @@ describe('ChecklistsAdminPage related links', () => {
     expect(screen.queryByRole('link', { name: /Check log/i })).toBeNull();
     // The page itself still renders — only the shortcuts are gated.
     expect(screen.getByTestId('template-list')).toBeInTheDocument();
+  });
+
+  it('leaves out the screens a shared station does not open', () => {
+    grant('inventory.check_manage', 'inventory.check_view', 'settings.manage');
+    mockUser = { station: {} };
+    renderWithRouter(<ChecklistsAdminPage />);
+
+    expect(screen.getByRole('link', { name: /Check reports/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Catalog links/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Checklist settings/i })).toBeNull();
   });
 
   it('shows Check reports only to a holder of inventory.check_view', () => {

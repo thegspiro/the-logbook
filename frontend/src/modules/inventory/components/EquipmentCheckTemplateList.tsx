@@ -34,6 +34,7 @@ import { CloneChecklistDialog } from './CloneChecklistDialog';
 import { apparatusTypeLabel } from '../pages/equipmentCheckPresets';
 
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import { useAuthStore } from '../../../stores/authStore';
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 const TIMING_LABELS: Record<string, { label: string; color: string }> = {
@@ -66,6 +67,9 @@ function countItems(template: EquipmentCheckTemplate): number {
 
 export const EquipmentCheckTemplateList: React.FC = () => {
   const { confirm } = useConfirm();
+  // A shared station shows the checklists and prints them; the server refuses
+  // changes there (app/core/station_areas.py).
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
   const [templates, setTemplates] = useState<EquipmentCheckTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -151,15 +155,19 @@ export const EquipmentCheckTemplateList: React.FC = () => {
             py-1.5 renders 28px, under the touch minimum on a phone, while a
             pointer does not need the target a fingertip does. Same reasoning as
             form-input's own mobile-only floor. */}
-        <Link
-          to="/inventory/admin/checklists/templates/new"
-          className="touch:min-h-[44px] flex items-center gap-1 rounded-lg bg-red-800 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-900"
-        >
-          <Plus className="h-3.5 w-3.5" /> Create Template
-        </Link>
+        {!atStation && (
+          <Link
+            to="/inventory/admin/checklists/templates/new"
+            className="touch:min-h-[44px] flex items-center gap-1 rounded-lg bg-red-800 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-900"
+          >
+            <Plus className="h-3.5 w-3.5" /> Create Template
+          </Link>
+        )}
       </div>
       <p className="text-theme-text-muted mb-4 text-xs">
-        Define what gets checked on each apparatus at shift start or end.
+        {atStation
+          ? 'Checklists cannot be changed at a shared station. Use your own phone or computer.'
+          : 'Define what gets checked on each apparatus at shift start or end.'}
       </p>
 
       {/* Search + Filter */}
@@ -224,12 +232,14 @@ export const EquipmentCheckTemplateList: React.FC = () => {
           <p className="text-theme-text-muted mb-3 text-xs">
             Create templates to define what crew members verify at shift start and end.
           </p>
-          <Link
-            to="/inventory/admin/checklists/templates/new"
-            className="touch:min-h-[44px] inline-flex items-center gap-1 rounded-lg bg-red-800 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-900"
-          >
-            <Plus className="h-3.5 w-3.5" /> Create First Template
-          </Link>
+          {!atStation && (
+            <Link
+              to="/inventory/admin/checklists/templates/new"
+              className="touch:min-h-[44px] inline-flex items-center gap-1 rounded-lg bg-red-800 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-900"
+            >
+              <Plus className="h-3.5 w-3.5" /> Create First Template
+            </Link>
+          )}
         </div>
       ) : filtered.length === 0 ? (
         <p className="text-theme-text-muted py-4 text-center text-sm">
@@ -254,23 +264,25 @@ export const EquipmentCheckTemplateList: React.FC = () => {
                 }`}
               >
                 {/* Active toggle */}
-                <button
-                  onClick={() => {
-                    void handleToggleActive(template);
-                  }}
-                  disabled={isToggling}
-                  role="switch"
-                  aria-checked={template.isActive}
-                  aria-label={`${template.name} active`}
-                  className={`toggle-track-sm mt-0.5 ${
-                    template.isActive ? 'bg-theme-accent-red' : 'bg-theme-surface-border'
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`toggle-knob-sm ${template.isActive ? 'translate-x-6' : 'translate-x-1'}`}
-                  />
-                </button>
+                {!atStation && (
+                  <button
+                    onClick={() => {
+                      void handleToggleActive(template);
+                    }}
+                    disabled={isToggling}
+                    role="switch"
+                    aria-checked={template.isActive}
+                    aria-label={`${template.name} active`}
+                    className={`toggle-track-sm mt-0.5 ${
+                      template.isActive ? 'bg-theme-accent-red' : 'bg-theme-surface-border'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`toggle-knob-sm ${template.isActive ? 'translate-x-6' : 'translate-x-1'}`}
+                    />
+                  </button>
+                )}
 
                 {/* Info: the rest of the switch's row on a phone, so the actions go under it. */}
                 <div className="min-w-0 flex-1 basis-[calc(100%-4rem)] sm:basis-0">
@@ -320,14 +332,16 @@ export const EquipmentCheckTemplateList: React.FC = () => {
 
                 {/* Actions */}
                 <div className="ml-auto flex shrink-0 items-center gap-0.5">
-                  <Link
-                    to={`/inventory/admin/checklists/templates/${template.id}`}
-                    className="text-theme-text-muted touch:min-h-[44px] touch:min-w-[44px] hover:bg-theme-surface-hover hover:text-theme-text-primary flex items-center justify-center rounded-md p-2 transition-colors sm:p-1.5"
-                    aria-label={template.isActive ? `Edit ${template.name}` : `Continue editing ${template.name}`}
-                  >
-                    <Pencil className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-                    {!template.isActive && <span className="ml-1 hidden text-xs sm:inline">Continue editing</span>}
-                  </Link>
+                  {!atStation && (
+                    <Link
+                      to={`/inventory/admin/checklists/templates/${template.id}`}
+                      className="text-theme-text-muted touch:min-h-[44px] touch:min-w-[44px] hover:bg-theme-surface-hover hover:text-theme-text-primary flex items-center justify-center rounded-md p-2 transition-colors sm:p-1.5"
+                      aria-label={template.isActive ? `Edit ${template.name}` : `Continue editing ${template.name}`}
+                    >
+                      <Pencil className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                      {!template.isActive && <span className="ml-1 hidden text-xs sm:inline">Continue editing</span>}
+                    </Link>
+                  )}
                   {/* Only appears when a receipt printer is registered. */}
                   <PrintDocumentButton
                     document={StationDocument.APPARATUS_CHECK_SHEET}
@@ -336,27 +350,31 @@ export const EquipmentCheckTemplateList: React.FC = () => {
                     ariaLabel={`Print ${template.name} check sheet`}
                     className="text-theme-text-muted touch:min-h-[44px] touch:min-w-[44px] hover:bg-theme-surface-hover hover:text-theme-text-primary flex items-center justify-center rounded-md p-2 transition-colors sm:p-1.5"
                   />
-                  <button
-                    onClick={() => setCloneTarget(template)}
-                    className="text-theme-text-muted touch:min-h-[44px] touch:min-w-[44px] flex items-center justify-center rounded-md p-2 transition-colors hover:bg-blue-500/10 hover:text-blue-600 sm:p-1.5"
-                    aria-label={`Clone ${template.name}`}
-                  >
-                    <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-                  </button>
-                  <button
-                    onClick={() => {
-                      void handleDelete(template);
-                    }}
-                    disabled={isDeleting}
-                    className="text-theme-text-muted touch:min-h-[44px] touch:min-w-[44px] flex items-center justify-center rounded-md p-2 transition-colors hover:bg-red-500/10 hover:text-red-500 disabled:opacity-50 sm:p-1.5"
-                    aria-label={`Delete ${template.name}`}
-                  >
-                    {isDeleting ? (
-                      <Loader2 className="h-4 w-4 animate-spin sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-                    ) : (
-                      <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-                    )}
-                  </button>
+                  {!atStation && (
+                    <>
+                      <button
+                        onClick={() => setCloneTarget(template)}
+                        className="text-theme-text-muted touch:min-h-[44px] touch:min-w-[44px] flex items-center justify-center rounded-md p-2 transition-colors hover:bg-blue-500/10 hover:text-blue-600 sm:p-1.5"
+                        aria-label={`Clone ${template.name}`}
+                      >
+                        <Copy className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                      </button>
+                      <button
+                        onClick={() => {
+                          void handleDelete(template);
+                        }}
+                        disabled={isDeleting}
+                        className="text-theme-text-muted touch:min-h-[44px] touch:min-w-[44px] flex items-center justify-center rounded-md p-2 transition-colors hover:bg-red-500/10 hover:text-red-500 disabled:opacity-50 sm:p-1.5"
+                        aria-label={`Delete ${template.name}`}
+                      >
+                        {isDeleting ? (
+                          <Loader2 className="h-4 w-4 animate-spin sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                        ) : (
+                          <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                        )}
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             );

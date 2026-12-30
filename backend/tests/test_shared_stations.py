@@ -111,6 +111,13 @@ class TestAreas:
             "/crr/measures/m-1",
             "/crr/settings",
             "/crr/tags/t-1",
+            "/equipment-checks/compartments/c-1",
+            "/equipment-checks/compartments/c-1/items/bulk-delete",
+            "/equipment-checks/inventory-links/undo",
+            "/equipment-checks/items/i-1",
+            "/equipment-checks/templates",
+            "/equipment-checks/templates/t-1",
+            "/equipment-checks/templates/t-1/compartments/replace",
             "/event-requests/email-templates",
             "/event-requests/email-templates/t-1",
             "/event-requests/generate-form",
@@ -133,6 +140,23 @@ class TestAreas:
         assert station_allows(areas, "GET", V1 + path)
         for method in ("POST", "PUT", "PATCH", "DELETE"):
             assert not station_allows(areas, method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("POST", "/checks"),
+            ("PUT", "/checks/c-1/complete"),
+            ("POST", "/checks/c-1/items/i-1/photos"),
+            ("POST", "/shifts/s-1/checks"),
+            ("POST", "/items/i-1/used"),
+            ("DELETE", "/items/i-1/used"),
+            ("PUT", "/items/i-1/quantity"),
+            ("PUT", "/items/i-1/deployed-lots/l-1"),
+            ("POST", "/items/i-1/swap"),
+        ],
+    )
+    def test_checks_are_still_done_at_an_inventory_station(self, method, path):
+        assert station_allows(["inventory"], method, f"{V1}/equipment-checks{path}")
 
     @pytest.mark.parametrize("method", ["GET", "POST"])
     @pytest.mark.parametrize(
