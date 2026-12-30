@@ -37,6 +37,7 @@ from app.models.training import (
     ShiftCompletionReport,
     ShiftTimeOff,
     SubmissionStatus,
+    TrainingRecord,
     TrainingSubmission,
     TrainingType,
 )
@@ -1856,6 +1857,59 @@ class TestAtTheStation:
         assert me.json()["must_change_password"] is False
         page = await screen.get("/inventory/categories")
         assert page.status_code == 200, page.text
+
+    @pytest.mark.parametrize("kind", [EventType.TRAINING, EventType.BUSINESS_MEETING])
+    async def test_a_training_event_is_not_closed_out_there(
+        self, client, db_session, department, manager, member, kind
+    ):
+        """Closing one out writes completed training records, in the name of
+        whoever left the station signed in."""
+        begins = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(hours=4)
+        ends = begins + timedelta(hours=2)
+        event = Event(
+            organization_id=department.id,
+            title="Pump class",
+            event_type=kind,
+            start_datetime=begins,
+            end_datetime=ends,
+            created_by=manager.id,
+        )
+        db_session.add(event)
+        await db_session.flush()
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["events"]
+        )
+        await _opened(client, db_session, screen, manager)
+        at = f"/events/{event.id}"
+        steps = [
+            (
+                "PATCH",
+                f"{at}/rsvps/{member.id}/override",
+                {"add_member": True, "override_check_in_at": begins.isoformat()},
+            ),
+            ("POST", f"{at}/finalize-attendance", None),
+            ("POST", f"{at}/reopen-attendance", {}),
+            ("POST", f"{at}/record-times", {"actual_end_time": ends.isoformat()}),
+            ("POST", f"{at}/reopen-attendance", {}),
+        ]
+        closed = kind == EventType.TRAINING
+        for method, path, body in steps:
+            here = await screen.request(method, path, json=body)
+            assert here.status_code == (403 if closed else 200), (path, here.text)
+            if closed:
+                assert "your own phone or computer" in here.json()["detail"]
+        ended = await screen.post(f"{at}/end-event")
+        assert ("your own phone or computer" in ended.text) is closed
+
+        records = select(func.count(TrainingRecord.id)).where(
+            TrainingRecord.user_id == member.id
+        )
+        assert await db_session.scalar(records) == 0
+        if closed:
+            for method, path, body in steps[:2]:
+                away = await office.request(method, path, json=body)
+                assert away.status_code == 200, away.text
+            assert await db_session.scalar(records) == 1
 
     async def test_an_events_guests_are_listed_without_contact_details(
         self, client, db_session, department, manager

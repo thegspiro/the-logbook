@@ -313,7 +313,6 @@ export const EventDetailPage: React.FC = () => {
   // The server decides who (CLAUDE.md #29); events.manage is read locally too
   // so a manager's roster still loads without waiting for the event.
   const canManageAttendance = canManage || Boolean(event?.attendance_access);
-  const canCorrectAttendanceTimes = canManage || Boolean(event?.can_correct_attendance_times);
   // An organizer admitted on the event alone may not write their own row.
   const readOnlyAttendeeId = event?.attendance_access === 'organizer' ? currentUser?.id : undefined;
   // Card taps are shown to event managers; the integration only decides
@@ -323,7 +322,13 @@ export const EventDetailPage: React.FC = () => {
   // should not also be able to quietly reopen it and move the numbers.
   // A training manager also reopens a Training event (the server decides,
   // CLAUDE.md #29); the grant is read locally too, as it always was.
-  const canReopenAttendance = checkPermission('events.reopen_attendance') || Boolean(event?.can_reopen_attendance);
+  // Closing out a training event writes training records, so a shared station
+  // leaves its times and close-out to the officer's own device (the server
+  // refuses them there).
+  const creditWaits = Boolean(currentUser?.station) && event?.event_type === EventTypeEnum.TRAINING;
+  const canCorrectAttendanceTimes = !creditWaits && (canManage || Boolean(event?.can_correct_attendance_times));
+  const canReopenAttendance =
+    !creditWaits && (checkPermission('events.reopen_attendance') || Boolean(event?.can_reopen_attendance));
   // Edit the event and close its attendance (End Event, Finalize, Record
   // Times): events.manage, or training.manage on a Training event.
   const canEditEvent = canManage || Boolean(event?.can_edit_event);
@@ -1212,7 +1217,7 @@ export const EventDetailPage: React.FC = () => {
   // check-in has opened (and stays after it closes, for adding a member who
   // was missed), and Edit gives its place to End Event while the event runs.
   const checkInMembersInHeader = checkInOpen || checkInClosed || hasStarted;
-  const editInHeader = !(isOngoing && !isAttendanceFinalized);
+  const editInHeader = !(isOngoing && !isAttendanceFinalized) || creditWaits;
   // Not on a draft: the API refuses reminders for an unpublished event,
   // which members cannot see yet.
   // Gone with the event itself: a reminder that it is coming up is refused then.
@@ -1222,8 +1227,14 @@ export const EventDetailPage: React.FC = () => {
   const menuGroupClass = 'text-theme-text-muted px-4 pt-2 pb-1 text-xs font-semibold';
   const closeOutButtons = (
     <>
+      {creditWaits && hasStarted && !event.is_cancelled && !isAttendanceFinalized && (
+        <p className="text-theme-text-muted w-full text-sm">
+          Close out this training event from your own phone or computer. It writes training records, so a station does
+          not do it.
+        </p>
+      )}
       {/* End Event button — visible when event is in progress */}
-      {isOngoing && !isAttendanceFinalized && (
+      {isOngoing && !isAttendanceFinalized && !creditWaits && (
         <button
           onClick={() => setShowEndEventConfirm(true)}
           disabled={submitting}
@@ -1233,7 +1244,7 @@ export const EventDetailPage: React.FC = () => {
           End Event
         </button>
       )}
-      {isEventOver && !isAttendanceFinalized && (
+      {isEventOver && !isAttendanceFinalized && !creditWaits && (
         <button
           onClick={() => void handleFinalizeAttendance()}
           disabled={finalizingAttendance}
@@ -1552,7 +1563,7 @@ export const EventDetailPage: React.FC = () => {
                   <>
                     {editEventButton}
                     {closeOutButtons}
-                    {!isAttendanceFinalized && (
+                    {!isAttendanceFinalized && !creditWaits && (
                       <button
                         onClick={openRecordTimesModal}
                         className="btn-secondary text-theme-text-secondary inline-flex items-center text-sm font-medium shadow-xs"
@@ -1672,7 +1683,7 @@ export const EventDetailPage: React.FC = () => {
                             >
                               Duplicate Event
                             </button>
-                            {!isAttendanceFinalized && (
+                            {!isAttendanceFinalized && !creditWaits && (
                               <button
                                 onClick={() => {
                                   setShowActionsMenu(false);
@@ -2573,7 +2584,7 @@ export const EventDetailPage: React.FC = () => {
             checkingInUserIds={checkingInUserIds}
             onClose={() => setShowCheckInModal(false)}
             timezone={tz}
-            {...(checkInClosed && !isAttendanceFinalized && !event.is_cancelled && eventId
+            {...(checkInClosed && !creditWaits && !isAttendanceFinalized && !event.is_cancelled && eventId
               ? {
                   lateEntry: (
                     <EventLateAttendeeForm

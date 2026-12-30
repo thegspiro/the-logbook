@@ -426,6 +426,32 @@ async def _authorize_event_admin(
     return ACCESS_TRAINING_MANAGER
 
 
+async def _refuse_training_credit_at_station(
+    db: AsyncSession, event_id: UUID, user: User, at_station: bool
+) -> None:
+    """Closing out a Training event writes its attendees' training records, and
+    a course can certify a qualification. The next person at a shared station
+    could do that in an absent officer's name, so there the event's times and
+    its close-out wait for the officer's own device. Checking members in does
+    not credit them, and still works.
+    """
+    if not at_station:
+        return
+    event_type = await db.scalar(
+        select(Event.event_type)
+        .where(Event.id == str(event_id))
+        .where(Event.organization_id == str(user.organization_id))
+    )
+    if event_type == EventType.TRAINING:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "A training event is closed out from your own phone or "
+                "computer, not at a shared station."
+            ),
+        )
+
+
 def _refuse_type_change_off_training(access: str, update_fields: dict) -> None:
     """A training manager edits a Training event but may not make it something
     else: that would take the event, and its attendance, out of training
@@ -3571,6 +3597,7 @@ async def override_rsvp_attendance(
         db, event_id, current_user, corrects_times=True
     )
     _refuse_own_attendance(access, current_user, user_id)
+    await _refuse_training_credit_at_station(db, event_id, current_user, at_station)
     service = EventService(db)
     rsvp, error = await service.override_rsvp_attendance(
         event_id=event_id,
@@ -3746,6 +3773,7 @@ async def record_actual_times(
     times_data: RecordActualTimes,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Record actual start and end times for an event
@@ -3757,6 +3785,7 @@ async def record_actual_times(
     **Allowed: events.manage, or training.manage on a Training event**
     """
     await _authorize_event_admin(db, event_id, current_user, EVENT_MANAGER_PERMISSION)
+    await _refuse_training_credit_at_station(db, event_id, current_user, at_station)
     service = EventService(db)
     event, error = await service.record_actual_times(
         event_id=event_id,
@@ -4143,6 +4172,7 @@ async def finalize_attendance(
     event_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Finalize attendance duration for all checked-in members who didn't check out.
@@ -4160,6 +4190,7 @@ async def finalize_attendance(
     **Allowed: events.manage, or training.manage on a Training event**
     """
     await _authorize_event_admin(db, event_id, current_user, EVENT_MANAGER_PERMISSION)
+    await _refuse_training_credit_at_station(db, event_id, current_user, at_station)
     service = EventService(db)
     outcome = await service.finalize_event_attendance_detailed(
         event_id=event_id,
@@ -4185,6 +4216,7 @@ async def reopen_attendance(
     body: ReopenAttendanceRequest = ReopenAttendanceRequest(),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Reopen a finalized event so attendance can be corrected, then re-finalized.
@@ -4208,6 +4240,7 @@ async def reopen_attendance(
     access = await _authorize_event_admin(
         db, event_id, current_user, "events.reopen_attendance"
     )
+    await _refuse_training_credit_at_station(db, event_id, current_user, at_station)
     service = EventService(db)
     event, error = await service.reopen_event_attendance(
         event_id=event_id,
@@ -4249,6 +4282,7 @@ async def end_event(
     event_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     End an in-progress event early.
@@ -4260,6 +4294,7 @@ async def end_event(
     **Allowed: events.manage, or training.manage on a Training event**
     """
     await _authorize_event_admin(db, event_id, current_user, EVENT_MANAGER_PERMISSION)
+    await _refuse_training_credit_at_station(db, event_id, current_user, at_station)
     service = EventService(db)
     event, checked_out_count, error = await service.end_event(
         event_id=event_id,

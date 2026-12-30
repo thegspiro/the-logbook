@@ -137,9 +137,10 @@ the screen could make them in your name:
 - Outreach requests from the community, which show the requester's name, contact
   details and address. Outreach events and their sign-ups still work.
 - Adding or changing a course, and giving a member credit for one: adding, editing or
-  voiding a training record, approving a class's attendance and crediting a missed
-  class. A course can certify a qualification, such as driver or EMT. Members can
-  still send in training for review.
+  voiding a training record, closing out a training event or correcting its times,
+  approving a class's attendance and crediting a missed class. A course can certify a
+  qualification, such as driver or EMT. Members can still be checked in to a training
+  event, and send in training for review.
 - What members must complete and an officer's decisions about them: requirements,
   categories, course cohorts and training programs, including enrolling a member,
   marking a step done, finishing a program and leaving one. Progress still shows. A
@@ -152,8 +153,8 @@ the screen could make them in your name:
 - Approving time a member logged before a shift, and crediting past outreach
   sheets. Members can still start and end their own time.
 - Deciding a member's request to be marked present at an event, and settling
-  imported sign-ups. Members can still ask at a station, and attendance can still be
-  taken there.
+  imported sign-ups. Members can still ask at a station, attendance can still be taken
+  there, and any event but a training one can be closed out there.
 - What changes a whole list at once: importing items, supplies or events from a file,
   pasting a list of new items, retiring several medical supplies together, the impact
   planner and merging vendors. Adding one item, receiving a delivery and handing out or
