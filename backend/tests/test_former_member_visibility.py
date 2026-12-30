@@ -91,7 +91,6 @@ async def _list(
         current_user=caller,
         include_former=include_former,
         enabled_modules=modules,
-        at_station=False,
     )
     return {str(r.id) for r in rows}
 

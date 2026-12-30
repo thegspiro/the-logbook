@@ -32,13 +32,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import (
+    AtStation,
     _collect_user_permissions,
     _has_permission,
     access_token_from,
     ensure_stepup,
     get_current_user,
     get_request_enabled_modules,
-    is_at_station,
     request_access_token,
     require_permission,
     require_stepup,
@@ -237,7 +237,7 @@ async def list_users(
         ),
     ),
     enabled_modules: frozenset[str] | None = Depends(get_request_enabled_modules),
-    at_station: bool = Depends(is_at_station),
+    at_station: AtStation = False,
 ):
     """
     List all members in the organization

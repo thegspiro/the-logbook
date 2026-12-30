@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import (
+    AtStation,
     PaginationParams,
     ShiftScopeParams,
     get_current_user,
@@ -4173,6 +4174,7 @@ async def get_member_availability(
     end_date: str = Query(...),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("scheduling.assign")),
+    at_station: AtStation = False,
 ):
     """Get per-member availability summary for a date range"""
     service = SchedulingService(db)
@@ -4183,9 +4185,12 @@ async def get_member_availability(
         raise HTTPException(
             status_code=400, detail="Invalid date format. Use YYYY-MM-DD."
         )
-    return await service.get_availability_summary(
+    members = await service.get_availability_summary(
         current_user.organization_id, start, end
     )
+    if at_station:
+        members = [{**row, "email": None} for row in members]
+    return members
 
 
 # ============================================
@@ -4446,6 +4451,7 @@ async def get_member_hours_report(
     end_date: str = Query(...),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("scheduling.report")),
+    at_station: AtStation = False,
 ):
     """Get member hours report for a date range"""
     start, end = _parse_and_validate_report_dates(start_date, end_date)
@@ -4453,6 +4459,8 @@ async def get_member_hours_report(
     members = await service.get_member_hours_report(
         current_user.organization_id, start, end
     )
+    if at_station:
+        members = [{**row, "email": None} for row in members]
     return {
         "members": members,
         "period_start": start.isoformat(),

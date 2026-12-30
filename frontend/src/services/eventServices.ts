@@ -2356,6 +2356,7 @@ export interface EligibleCheckInMember {
   first_name: string;
   last_name: string;
   preferred_name?: string | null;
+  membership_number?: string | null;
   email: string | null;
 }
 

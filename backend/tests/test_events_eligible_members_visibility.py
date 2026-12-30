@@ -34,6 +34,7 @@ def _member(profile_visibility=None, preferred_name=None) -> SimpleNamespace:
         first_name="Jordan",
         last_name="Smith",
         preferred_name=preferred_name,
+        membership_number="42",
         email="jsmith@example.com",
         profile_visibility=profile_visibility,
     )

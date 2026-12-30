@@ -4,13 +4,14 @@ import { RSVPStatus } from '../../constants/enums';
 import type { RSVP } from '../../types/event';
 import { getRSVPStatusLabel, getRSVPStatusColor } from '../../utils/eventHelpers';
 import { formatTime } from '../../utils/dateFormatting';
-import { formatLegalName, formatMemberName } from '../../utils/memberName';
+import { formatLegalName, formatMemberName, memberNumberTag } from '../../utils/memberName';
 
 interface EligibleMember {
   id: string;
   first_name: string;
   last_name: string;
   preferred_name?: string | null | undefined;
+  membership_number?: string | null | undefined;
   // Hidden by the org's contact-visibility settings or the member's own
   // profile choice; not every eligible member has a searchable/displayable
   // email.
@@ -65,7 +66,7 @@ const EventCheckInModal: React.FC<EventCheckInModalProps> = ({
         memberSearch === '' ||
         // Either name finds the member: the one they go by, or the legal one.
         `${formatMemberName(member)} ${formatLegalName(member)}`.toLowerCase().includes(memberSearch.toLowerCase()) ||
-        (member.email ?? '').toLowerCase().includes(memberSearch.toLowerCase())
+        `${member.email ?? ''} ${memberNumberTag(member)}`.toLowerCase().includes(memberSearch.toLowerCase())
     )
     .sort((a, b) => Number(going.has(b.id)) - Number(going.has(a.id)));
 
@@ -149,7 +150,7 @@ const EventCheckInModal: React.FC<EventCheckInModalProps> = ({
           id="member-search"
           value={memberSearch}
           onChange={(e) => onMemberSearchChange(e.target.value)}
-          placeholder="Search by name or email..."
+          placeholder="Search by name, email or number..."
           className="form-input shadow-xs sm:text-sm"
         />
       </div>
@@ -166,7 +167,7 @@ const EventCheckInModal: React.FC<EventCheckInModalProps> = ({
             >
               <div className="min-w-0 flex-1">
                 <p className="text-theme-text-primary text-sm font-medium">{formatMemberName(member)}</p>
-                <p className="text-theme-text-muted text-xs break-all">{member.email}</p>
+                <p className="text-theme-text-muted text-xs break-all">{member.email || memberNumberTag(member)}</p>
                 {rsvp && (
                   <div className="mt-1 flex items-center space-x-2">
                     <span

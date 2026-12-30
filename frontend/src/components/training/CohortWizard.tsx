@@ -45,7 +45,7 @@ import type {
   TrainingCourse,
 } from '../../types/training';
 import type { User } from '../../types/user';
-import { formatMemberName } from '../../utils/memberName';
+import { formatMemberName, memberNumberTag } from '../../utils/memberName';
 
 interface CohortWizardProps {
   onComplete: (cohort: CourseCohortDetail) => void;
@@ -230,7 +230,7 @@ export const CohortWizard: React.FC<CohortWizardProps> = ({ onComplete, onCancel
     const query = memberSearch.trim().toLowerCase();
     if (!query) return members;
     return members.filter((m) =>
-      `${m.first_name ?? ''} ${m.preferred_name ?? ''} ${m.last_name ?? ''} ${m.email ?? ''}`
+      `${m.first_name ?? ''} ${m.preferred_name ?? ''} ${m.last_name ?? ''} ${m.email ?? ''} ${memberNumberTag(m)}`
         .toLowerCase()
         .includes(query)
     );
@@ -759,7 +759,9 @@ export const CohortWizard: React.FC<CohortWizardProps> = ({ onComplete, onCancel
                   className="mt-1"
                 />
                 <span className="text-theme-text-primary text-sm">{formatMemberName(member)}</span>
-                <span className="text-theme-text-muted mt-0.5 min-w-0 text-xs break-all">{member.email}</span>
+                <span className="text-theme-text-muted mt-0.5 min-w-0 text-xs break-all">
+                  {member.email || memberNumberTag(member)}
+                </span>
               </label>
             ))}
             {filteredMembers.length === 0 && (

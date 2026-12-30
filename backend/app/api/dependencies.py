@@ -639,6 +639,11 @@ async def is_at_station(
     return getattr(request.state, "station_areas", None) is not None
 
 
+# Contact details stay off every member list a station shows, because anybody
+# standing at an open screen can read it.
+AtStation = Annotated[bool, Depends(is_at_station)]
+
+
 async def get_optional_current_user(
     request: Request,
     authorization: str | None = Header(None),

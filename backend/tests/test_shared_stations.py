@@ -20,6 +20,7 @@ from app.core.database import get_db
 from app.core.security import hash_password
 from app.core.station_areas import STATION_AREAS, normalize_areas, station_allows
 from app.models.audit import AuditLog
+from app.models.event import Event, EventRSVP, EventType, RSVPStatus
 from app.models.location import Location
 from app.models.station import Station, StationCode, StationReturnPoint
 from app.models.user import Organization, Role
@@ -848,6 +849,60 @@ class TestAtTheStation:
         assert full[member.id]["email"] == member.email
         assert full[member.id]["username"] == member.username
         assert full[member.id]["hire_date"] == "2020-01-01"
+
+    async def test_work_screens_name_members_without_their_email(
+        self, client, db_session, department, manager, member
+    ):
+        department.settings = {
+            "contact_info_visibility": {"enabled": True, "show_email": True}
+        }
+        member.membership_number = "42"
+        now = datetime.now(timezone.utc)
+        event = Event(
+            id=str(uuid.uuid4()),
+            organization_id=department.id,
+            title="Pancake breakfast",
+            event_type=EventType.PUBLIC_EDUCATION,
+            start_datetime=now - timedelta(hours=1),
+            end_datetime=now + timedelta(hours=1),
+            created_by=manager.id,
+        )
+        db_session.add(event)
+        await db_session.flush()
+        db_session.add(
+            EventRSVP(
+                organization_id=department.id,
+                event_id=event.id,
+                user_id=member.id,
+                status=RSVPStatus.GOING,
+                checked_in=True,
+                checked_in_at=now,
+            )
+        )
+        await db_session.flush()
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["events", "scheduling", "inventory"]
+        )
+        await _opened(client, db_session, screen, manager)
+        day = now.date().isoformat()
+        reads = [
+            ("GET", f"/events/{event.id}/eligible-members", None),
+            ("GET", f"/events/{event.id}/rsvps", None),
+            ("GET", f"/events/{event.id}/check-in-monitoring", None),
+            ("GET", f"/scheduling/availability?start_date={day}&end_date={day}", None),
+            ("POST", "/inventory/impact-planner", {}),
+        ]
+        for method, path, body in reads:
+            here = await screen.request(method, path, json=body)
+            away = await office.request(method, path, json=body)
+            assert here.status_code == away.status_code == 200, (path, here.text)
+            assert member.id in here.text, path
+            assert member.email not in here.text, path
+            # The same person, away from the station.
+            assert member.email in away.text, path
+
+        eligible = (await screen.get(reads[0][1])).json()
+        assert {m["id"]: m for m in eligible}[member.id]["membership_number"] == "42"
 
     async def test_the_station_does_not_add_to_what_a_member_may_do(
         self, client, db_session, manager, member

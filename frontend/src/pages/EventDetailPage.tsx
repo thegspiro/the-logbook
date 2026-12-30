@@ -11,6 +11,7 @@ import { eventRequestService, eventService, meetingsService, trainingSessionServ
 import { eventDurationMinutes, templateStaffingRoles } from '../utils/outreachRoles';
 import { setupMinutes, volunteerArrivalLabel } from '../utils/volunteerSetup';
 import type { TrainingSessionResponse } from '../services/api';
+import type { EligibleCheckInMember } from '../services/eventServices';
 import { electionService } from '../services/electionService';
 import type { ElectionListItem } from '../types/election';
 import { electionTypeLabel, getStatusBadgeClass, getStatusLabel } from '../utils/electionHelpers';
@@ -280,9 +281,7 @@ export const EventDetailPage: React.FC = () => {
   const [showReopenPrompt, setShowReopenPrompt] = useState(false);
   const [reopeningAttendance, setReopeningAttendance] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [eligibleMembers, setEligibleMembers] = useState<
-    Array<{ id: string; first_name: string; last_name: string; email: string | null }>
-  >([]);
+  const [eligibleMembers, setEligibleMembers] = useState<EligibleCheckInMember[]>([]);
   const [memberSearch, setMemberSearch] = useState('');
   const [actualStartTime, setActualStartTime] = useState('');
   const [actualEndTime, setActualEndTime] = useState('');

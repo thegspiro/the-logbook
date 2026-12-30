@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
+    AtStation,
     _collect_user_permissions,
     can_view_officer_training_data,
     get_current_user,
@@ -1837,6 +1838,7 @@ async def get_program_enrollments(
     current_user: User = Depends(
         require_permission("training.view_all", "training.manage")
     ),
+    at_station: AtStation = False,
 ):
     """
     List members enrolled in a program, each with their name and progress.
@@ -1864,7 +1866,7 @@ async def get_program_enrollments(
         ProgramEnrollmentWithUserResponse(
             **ProgramEnrollmentResponse.model_validate(enrollment).model_dump(),
             user_name=user.display_name,
-            user_email=user.email,
+            user_email=None if at_station else user.email,
         )
         for enrollment, user in rows
     ]

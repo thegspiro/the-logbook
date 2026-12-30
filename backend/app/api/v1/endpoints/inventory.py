@@ -30,6 +30,7 @@ from sqlalchemy import String, Text, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
+    AtStation,
     _collect_user_permissions,
     _has_permission,
     get_current_user,
@@ -3571,6 +3572,7 @@ async def analyze_inventory_impact(
     payload: ImpactPlannerRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
+    at_station: AtStation = False,
 ):
     """
     Analyze how many members a prospective new issue would impact.
@@ -3587,8 +3589,10 @@ async def analyze_inventory_impact(
     **Authentication required**
     **Requires permission: inventory.manage**
     """
-    contact_visibility = await _planner_contact_visibility(
-        db, current_user.organization_id
+    contact_visibility = (
+        {}
+        if at_station
+        else await _planner_contact_visibility(db, current_user.organization_id)
     )
 
     service = InventoryService(db)
@@ -3808,6 +3812,7 @@ async def export_impact_plan_pdf(
     payload: ImpactPlannerRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
+    at_station: AtStation = False,
 ):
     """
     Export the impact plan as a print-ready PDF for procurement.
@@ -3820,8 +3825,10 @@ async def export_impact_plan_pdf(
     """
     from fastapi.responses import StreamingResponse
 
-    contact_visibility = await _planner_contact_visibility(
-        db, current_user.organization_id
+    contact_visibility = (
+        {}
+        if at_station
+        else await _planner_contact_visibility(db, current_user.organization_id)
     )
 
     service = InventoryService(db)

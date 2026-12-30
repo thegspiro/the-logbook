@@ -34,6 +34,7 @@ from app.api.attendance_lock import (
     correction_confirm_http_error,
 )
 from app.api.dependencies import (
+    AtStation,
     get_current_user,
     require_permission,
     user_has_permission,
@@ -3000,6 +3001,7 @@ async def list_event_rsvps(
     limit: int = Query(100, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     List all RSVPs for an event
@@ -3045,6 +3047,9 @@ async def list_event_rsvps(
         )
         for response, rsvp in zip(responses, rsvps):
             response.user_email = policy.email_for(rsvp.user) if rsvp.user else None
+    if at_station:
+        for response in responses:
+            response.user_email = None
     return responses
 
 
@@ -3239,6 +3244,7 @@ async def get_eligible_members(
     event_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Get all active organization members eligible for check-in at an event.
@@ -3290,7 +3296,8 @@ async def get_eligible_members(
             "first_name": member.first_name,
             "last_name": member.last_name,
             "preferred_name": member.preferred_name,
-            "email": policy.email_for(member),
+            "membership_number": member.membership_number,
+            "email": None if at_station else policy.email_for(member),
         }
         for member in members
     ]
@@ -4576,6 +4583,7 @@ async def get_check_in_monitoring(
     event_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
+    at_station: AtStation = False,
 ):
     """
     Get real-time check-in monitoring statistics for an event.
@@ -4593,6 +4601,10 @@ async def get_check_in_monitoring(
 
     if error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
+
+    if at_station and stats is not None:
+        for entry in [*stats["recent_check_ins"], *stats["early_check_ins"]]:
+            entry["user_email"] = ""
 
     return stats
 
