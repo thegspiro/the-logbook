@@ -5,7 +5,7 @@
  */
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Plus, FileCheck, AlertTriangle, Search, X } from 'lucide-react';
 import { useFinanceStore } from '../store/financeStore';
 import { useFinanceRequestAccess } from '../hooks/useFinanceRequestAccess';
@@ -239,7 +239,13 @@ const CheckRequestsPage: React.FC = () => {
                       data-label="Request #"
                       className="px-4 py-3 text-sm font-medium whitespace-nowrap text-red-800 dark:text-red-300"
                     >
-                      {cr.requestNumber}
+                      <Link
+                        to={`/finance/check-requests/${cr.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="touch:-my-3 touch:inline-flex touch:min-h-11 touch:items-center hover:underline"
+                      >
+                        {cr.requestNumber}
+                      </Link>
                     </td>
                     <td data-label="Payee" className="text-theme-text-primary px-4 py-3 text-sm">
                       {cr.payeeName}

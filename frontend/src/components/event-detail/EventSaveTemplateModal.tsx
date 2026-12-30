@@ -48,10 +48,14 @@ const EventSaveTemplateModal: React.FC<EventSaveTemplateModalProps> = ({
     >
       <div className="space-y-4">
         <div>
-          <label className="text-theme-text-secondary mb-1 block text-sm font-medium">
+          <label
+            htmlFor="event-save-template-template-name"
+            className="text-theme-text-secondary mb-1 block text-sm font-medium"
+          >
             Template Name <span className="text-red-500">*</span>
           </label>
           <input
+            id="event-save-template-template-name"
             type="text"
             required
             value={templateName}
@@ -61,8 +65,14 @@ const EventSaveTemplateModal: React.FC<EventSaveTemplateModalProps> = ({
           />
         </div>
         <div>
-          <label className="text-theme-text-secondary mb-1 block text-sm font-medium">Description (optional)</label>
+          <label
+            htmlFor="event-save-template-description-optional"
+            className="text-theme-text-secondary mb-1 block text-sm font-medium"
+          >
+            Description (optional)
+          </label>
           <textarea
+            id="event-save-template-description-optional"
             value={templateDescription}
             onChange={(e) => onTemplateDescriptionChange(e.target.value)}
             rows={3}

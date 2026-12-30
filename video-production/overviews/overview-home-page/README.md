@@ -55,6 +55,10 @@ browser follows the server's clock by itself.
 | 9:03 PM                 | `finalize`, `dashboard`, `records`, `matrix` |
 | any time that day       | `schedule`                                   |
 
+`check`, `alert`, `outreach`, `alarms` and `budget` film more screens for
+[the Binder's shorts](../binder-shorts/README.md), which need that folder's own
+`demo.sql` first. The overview does not use them.
+
 Clear `users.mfa_last_timestep` before setting the clock back, or the sign-in
 code is refused as already used.
 

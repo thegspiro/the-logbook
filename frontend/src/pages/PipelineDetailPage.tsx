@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef, useId } from 'react';
 import { DialogPanel } from '../components/ux/DialogPanel';
 import { useParams, useNavigate, useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
@@ -712,6 +712,7 @@ const RequirementProgressRow: React.FC<{
   const numeric = req ? NUMERIC_TYPES.has(req.requirement_type) : false;
   const scored = req ? SCORED_TYPES.has(req.requirement_type) : false;
   const target = requirementTarget(req);
+  const fieldId = useId();
   const [value, setValue] = useState<string>(record.progress_value ? String(record.progress_value) : '');
   const [score, setScore] = useState<string>('');
 
@@ -814,8 +815,11 @@ const RequirementProgressRow: React.FC<{
       {numeric && !record.reads_compliance && (
         <div className="mt-3 flex items-end gap-2">
           <div className="flex-1">
-            <label className="text-theme-text-muted mb-1 block text-xs">Logged {target?.label ?? 'value'}</label>
+            <label htmlFor={`${fieldId}-logged`} className="text-theme-text-muted mb-1 block text-xs">
+              Logged {target?.label ?? 'value'}
+            </label>
             <input
+              id={`${fieldId}-logged`}
               type="number"
               min={0}
               step={req?.requirement_type === 'hours' ? 0.5 : 1}
@@ -892,10 +896,11 @@ const RequirementProgressRow: React.FC<{
           )}
           <div className="flex items-end gap-2">
             <div className="flex-1">
-              <label className="text-theme-text-muted mb-1 block text-xs">
+              <label htmlFor={`${fieldId}-score`} className="text-theme-text-muted mb-1 block text-xs">
                 Test score (%) · pass ≥ {passThreshold}%
               </label>
               <input
+                id={`${fieldId}-score`}
                 type="number"
                 min={0}
                 max={100}

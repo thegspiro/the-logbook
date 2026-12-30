@@ -102,7 +102,11 @@ const renderPage = () => {
 };
 
 describe('KnowledgeTestAttemptPage', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    // Unmounting the last test's page counts as leaving, a tick later. Let that
+    // land and drop what it stored, or a slow run opens this test as left.
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    sessionStorage.clear();
     getAttempt.mockReset();
     saveAnswers.mockReset();
     submitAttempt.mockReset();
@@ -256,6 +260,7 @@ describe('KnowledgeTestAttemptPage', () => {
     const user = userEvent.setup();
     renderPage();
     expect(await screen.findByText('The scene is secure.')).toBeInTheDocument();
+    expect(screen.queryByText('You left the test')).not.toBeInTheDocument();
     expect(screen.queryByText('What is the pressure?')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Lock answer and continue' })).toBeDisabled();
     await user.type(screen.getByLabelText('Your answer'), 'Report to command');

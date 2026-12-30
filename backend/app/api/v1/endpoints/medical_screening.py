@@ -62,6 +62,10 @@ from app.services.medical_screening_service import (
     PositionCostError,
     PositionScopeError,
 )
+from app.services.screening_awaiting_reminders import (
+    FollowUpState,
+    notify_follow_up,
+)
 from app.services.screening_birthdays import add_birthday
 from app.services.screening_due_rule import DueRuleError
 from app.services.screening_info_page_service import ScreeningInfoPageService
@@ -552,6 +556,8 @@ async def create_record(
         await ScreeningScheduleNotices(db).notify(record)
     else:
         await ScreeningScheduleNotices(db).withheld(record)
+    if data.notify_follow_up:
+        await notify_follow_up(db, record)
     await service.attach_record_names(current_user.organization_id, [record])
     # Gated on .manage, which reads the narrative, so this never redacts; it
     # goes through the helper so no record response bypasses the rule.
@@ -574,6 +580,7 @@ async def update_record(
     # scheduled or moved appointment from an edit that left it alone.
     existing = await service.get_record(record_id, current_user.organization_id)
     before = ScheduleState.of(existing) if existing else None
+    follow_up_before = FollowUpState.of(existing) if existing else None
     try:
         record = await service.update_record(
             record_id,
@@ -608,6 +615,8 @@ async def update_record(
         await ScreeningScheduleNotices(db).notify(record, before)
     else:
         await ScreeningScheduleNotices(db).withheld(record, before)
+    if data.notify_follow_up:
+        await notify_follow_up(db, record, follow_up_before)
     await service.attach_record_names(current_user.organization_id, [record])
     # Gated on .manage, which reads the narrative, so this never redacts; it
     # goes through the helper so no record response bypasses the rule.
@@ -1022,6 +1031,30 @@ async def _refuse_when_determination_only(db: AsyncSession, user: User) -> None:
         )
 
 
+async def _my_screenings(db: AsyncSession, current_user: User) -> MyScreenings:
+    """The member's own page, with a PHI-read event when it says what is needed.
+
+    The follow-up text is the only clinical detail these reads carry, so the
+    everyday visit without any is not logged (MS-12).
+    """
+    mine = await ScreeningSelfService(db).list_mine(
+        str(current_user.organization_id), str(current_user.id)
+    )
+    disclosed = [i.requirement_id for i in mine.items if i.follow_up_needed]
+    if disclosed:
+        await _audit_phi_read(
+            db,
+            current_user,
+            "medical_screening.my_follow_up_viewed",
+            {
+                "requirement_ids": disclosed,
+                "subject_user_ids": [str(current_user.id)],
+                "subject_prospect_ids": [],
+            },
+        )
+    return mine
+
+
 @router.get("/my/screenings", response_model=MyScreenings)
 async def list_my_screenings(
     db: AsyncSession = Depends(get_db),
@@ -1029,11 +1062,11 @@ async def list_my_screenings(
 ):
     """The signed-in member's screening requirements and appointments.
 
+    Audit-logged as a PHI read when it says what a follow-up needs.
+
     **Authentication required**
     """
-    return await ScreeningSelfService(db).list_mine(
-        str(current_user.organization_id), str(current_user.id)
-    )
+    return await _my_screenings(db, current_user)
 
 
 @router.put(
@@ -1100,7 +1133,7 @@ async def set_my_appointment(
         )
     else:
         await ScreeningScheduleNotices(db).withheld(saved.record, saved.before)
-    mine = await service.list_mine(org_id, str(current_user.id))
+    mine = await _my_screenings(db, current_user)
     return mine.model_copy(update={"confirmation_sent": confirmation_sent})
 
 
@@ -1166,7 +1199,7 @@ async def complete_my_screening(
     # Done is not scheduled: a confirmation row left on the record would make
     # an officer's later re-schedule on that date report already-sent.
     await ScreeningScheduleNotices(db).withheld(done.record)
-    mine = await service.list_mine(org_id, str(current_user.id))
+    mine = await _my_screenings(db, current_user)
     return MyScreeningCompleted(
         **mine.model_dump(), hours_claimed=done.hours_entry is not None
     )

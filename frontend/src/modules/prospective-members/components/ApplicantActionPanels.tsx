@@ -384,6 +384,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
             <div className="flex items-start gap-2">
               <MessageSquare className="text-theme-text-muted mt-2.5 h-4 w-4" />
               <textarea
+                aria-label="Notes for this action"
                 value={actionNotes}
                 onChange={(e) => setActionNotes(e.target.value)}
                 placeholder="Add notes for this action..."
@@ -479,6 +480,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
 
           <div className="action-bar">
             <button
+              aria-label="Add notes"
               onClick={() => setShowNotesInput(!showNotesInput)}
               className="text-theme-text-muted hover:text-theme-text-primary p-2 transition-colors"
               title="Add notes"
@@ -610,6 +612,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
             <div className="flex items-start gap-2">
               <MessageSquare className="text-theme-text-muted mt-2.5 h-4 w-4" />
               <textarea
+                aria-label="Notes for this action"
                 value={actionNotes}
                 onChange={(e) => setActionNotes(e.target.value)}
                 placeholder="Add notes for this action..."
@@ -672,6 +675,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
           )}
           <div className="action-bar">
             <button
+              aria-label="Add notes"
               onClick={() => setShowNotesInput(!showNotesInput)}
               className="text-theme-text-muted hover:text-theme-text-primary p-2 transition-colors"
               title="Add notes"
@@ -721,6 +725,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
             <div className="flex items-start gap-2">
               <MessageSquare className="text-theme-text-muted mt-2.5 h-4 w-4" />
               <textarea
+                aria-label="Notes for reactivation"
                 value={actionNotes}
                 onChange={(e) => setActionNotes(e.target.value)}
                 placeholder="Add notes for reactivation..."
@@ -731,6 +736,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
           )}
           <div className="action-bar">
             <button
+              aria-label="Add notes"
               onClick={() => setShowNotesInput(!showNotesInput)}
               className="text-theme-text-muted hover:text-theme-text-primary p-2 transition-colors"
               title="Add notes"
@@ -763,6 +769,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
             <div className="flex items-start gap-2">
               <MessageSquare className="text-theme-text-muted mt-2.5 h-4 w-4" />
               <textarea
+                aria-label="Notes for reactivation"
                 value={actionNotes}
                 onChange={(e) => setActionNotes(e.target.value)}
                 placeholder="Add notes for reactivation..."
@@ -799,6 +806,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
           )}
           <div className="action-bar">
             <button
+              aria-label="Add notes"
               onClick={() => setShowNotesInput(!showNotesInput)}
               className="text-theme-text-muted hover:text-theme-text-primary p-2 transition-colors"
               title="Add notes"

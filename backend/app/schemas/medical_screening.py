@@ -41,6 +41,7 @@ MAX_SCREENING_COST = Decimal("99999999.99")
 # MS2-20 (owner decision 2026-12-15). Beyond these a typo reads as "never due".
 MAX_FREQUENCY_MONTHS = 1200
 MAX_GRACE_PERIOD_DAYS = 3650
+MAX_FOLLOW_UP_TEXT = 1000
 FIRST_REFUSED_YEAR = 2200
 
 
@@ -187,6 +188,12 @@ class ScreeningRequirementBase(BaseModel):
         description="Days past due before non-compliant.",
         le=INT32_MAX,
     )
+    hard_limit_months: Optional[int] = Field(
+        None,
+        description="Months after the last physical that ended in clearance "
+        "when it stops counting, even with a newer visit waiting on the "
+        "doctor. Null: no limit.",
+    )
     required_for_duty: bool = Field(
         default=False,
         description="Whether this requirement decides if a member is cleared "
@@ -241,6 +248,7 @@ class ScreeningRequirementCreate(ScreeningRequirementBase):
         description="Days past due before non-compliant.",
         le=MAX_GRACE_PERIOD_DAYS,
     )
+    hard_limit_months: Optional[int] = Field(None, ge=1, le=MAX_FREQUENCY_MONTHS)
 
     @field_validator("screening_type")
     @classmethod
@@ -272,6 +280,7 @@ class ScreeningRequirementUpdate(BaseModel):
     is_active: Optional[bool] = None
     grace_period_days: Optional[int] = Field(None, ge=0, le=MAX_GRACE_PERIOD_DAYS)
     required_for_duty: Optional[bool] = None
+    hard_limit_months: Optional[int] = Field(None, ge=1, le=MAX_FREQUENCY_MONTHS)
     standard_reference: Optional[str] = Field(None, max_length=120)
     standard_cost: Optional[Decimal] = Field(
         None, ge=0, le=MAX_SCREENING_COST, decimal_places=2
@@ -361,6 +370,12 @@ class ScreeningRecordBase(BaseModel):
     result_summary: Optional[str] = None
     result_data: Optional[Dict[str, Any]] = None
     notes: Optional[str] = None
+    follow_up_needed: Optional[str] = Field(
+        None,
+        description="What the member still has to provide, in words the member "
+        "can read. Open while the status is pending_review or failed.",
+    )
+    follow_up_due: Optional[date] = None
 
 
 class ScreeningRecordCreate(ScreeningRecordBase):
@@ -370,6 +385,10 @@ class ScreeningRecordCreate(ScreeningRecordBase):
     scheduled_date: Optional[ScreeningDate] = None
     completed_date: Optional[ScreeningDate] = None
     expiration_date: Optional[ScreeningDate] = None
+    follow_up_needed: Optional[str] = Field(None, max_length=MAX_FOLLOW_UP_TEXT)
+    follow_up_due: Optional[ScreeningDate] = None
+    # Not stored: whether this save emails the member that follow-up is needed.
+    notify_follow_up: bool = True
     user_id: Optional[str] = None
     prospect_id: Optional[str] = None
     # Not stored: whether this save emails the member a "your screening is
@@ -386,6 +405,11 @@ class ScreeningRecordCreate(ScreeningRecordBase):
     @classmethod
     def _valid_status(cls, v: str) -> str:
         return _validate_enum(v, _SCREENING_STATUSES, "status")
+
+    @field_validator("follow_up_needed")
+    @classmethod
+    def _blank_follow_up_is_none(cls, v: Optional[str]) -> Optional[str]:
+        return (v.strip() or None) if v is not None else None
 
     @model_validator(mode="after")
     def _exactly_one_subject(self) -> "ScreeningRecordCreate":
@@ -429,6 +453,10 @@ class ScreeningRecordUpdate(BaseModel):
     result_summary: Optional[str] = None
     result_data: Optional[Dict[str, Any]] = None
     notes: Optional[str] = None
+    follow_up_needed: Optional[str] = Field(None, max_length=MAX_FOLLOW_UP_TEXT)
+    follow_up_due: Optional[ScreeningDate] = None
+    # Not stored: whether this save emails the member that follow-up is needed.
+    notify_follow_up: bool = True
     # Not stored: whether this save emails the member a "your screening is
     # scheduled" confirmation, when it schedules them. Off for an appointment
     # the member booked and already knows about.
@@ -444,6 +472,11 @@ class ScreeningRecordUpdate(BaseModel):
     def _valid_status(cls, v: Optional[str]) -> Optional[str]:
         return _validate_enum(v, _SCREENING_STATUSES, "status")
 
+    @field_validator("follow_up_needed")
+    @classmethod
+    def _blank_follow_up_is_none(cls, v: Optional[str]) -> Optional[str]:
+        return (v.strip() or None) if v is not None else None
+
 
 #: The clinical narrative on a record (MS-14, owner decision 2026-11-01): who
 #: examined the member and what they found. ``medical_screening.view`` alone
@@ -457,6 +490,7 @@ NARRATIVE_FIELDS: tuple[str, ...] = (
     "result_summary",
     "result_data",
     "notes",
+    "follow_up_needed",
 )
 
 
@@ -576,6 +610,17 @@ class ComplianceItem(BaseModel):
         description="The day of a visit the doctor has not answered yet. It "
         "counts meanwhile only when it was on time; is_compliant says so.",
     )
+    hard_limit_on: Optional[date] = Field(
+        default=None,
+        description="The last day this can count under the requirement's hard "
+        "limit, measured from the last physical that ended in clearance.",
+    )
+    follow_up_record_id: Optional[str] = Field(
+        default=None,
+        description="The record on which the member still owes something, when "
+        "one is open. What they owe is narrative and is not said here.",
+    )
+    follow_up_due: Optional[date] = None
     missing_birthday: bool = Field(
         default=False,
         description="Due by birth month, and no birthday is on file, so no "
@@ -614,6 +659,7 @@ ComplianceRosterFilter = Literal[
     "expiring_soon",
     "compliant",
     "awaiting_result",
+    "follow_up",
     "missing_birthday",
 ]
 # A row's standing adds "not_applicable": with no active requirement nobody is
@@ -637,6 +683,7 @@ class ComplianceRosterRow(BaseModel):
     non_compliant_count: int
     expiring_soon_count: int
     awaiting_result_count: int = 0
+    follow_up_count: int = 0
     missing_birthday: bool = False
     standing: ComplianceRowStanding
 
@@ -654,6 +701,7 @@ class ComplianceRoster(BaseModel):
     expiring_soon: int
     compliant: int
     awaiting_result: int = 0
+    follow_up: int = 0
     missing_birthday: int = 0
     rows: List[ComplianceRosterRow]
 
@@ -773,6 +821,12 @@ class MyScreeningItem(BaseModel):
         default=None,
         description="The day of a visit the doctor has not answered yet.",
     )
+    hard_limit_on: Optional[date] = None
+    follow_up_needed: Optional[str] = Field(
+        default=None,
+        description="What the member still has to provide, written for them.",
+    )
+    follow_up_due: Optional[date] = None
     self_recorded: bool = False
     appointment: Optional[MyScreeningAppointment] = None
 

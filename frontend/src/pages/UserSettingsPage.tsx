@@ -1294,7 +1294,7 @@ export const UserSettingsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                      className="text-theme-text-muted hover:text-theme-text-primary absolute inset-y-0 right-0 flex items-center pr-3 focus:outline-hidden"
+                      className="text-theme-text-muted hover:text-theme-text-primary focus-visible:ring-theme-focus-ring absolute inset-y-0 right-0 flex items-center rounded-lg pr-3 focus:outline-hidden focus-visible:ring-2"
                       aria-label={showCurrentPassword ? 'Hide password' : 'Show password'}
                     >
                       {showCurrentPassword ? (
@@ -1330,7 +1330,7 @@ export const UserSettingsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowNewPassword(!showNewPassword)}
-                      className="text-theme-text-muted hover:text-theme-text-primary absolute inset-y-0 right-0 flex items-center pr-3 focus:outline-hidden"
+                      className="text-theme-text-muted hover:text-theme-text-primary focus-visible:ring-theme-focus-ring absolute inset-y-0 right-0 flex items-center rounded-lg pr-3 focus:outline-hidden focus-visible:ring-2"
                       aria-label={showNewPassword ? 'Hide password' : 'Show password'}
                     >
                       {showNewPassword ? (
@@ -1401,7 +1401,7 @@ export const UserSettingsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="text-theme-text-muted hover:text-theme-text-primary absolute inset-y-0 right-0 flex items-center pr-3 focus:outline-hidden"
+                      className="text-theme-text-muted hover:text-theme-text-primary focus-visible:ring-theme-focus-ring absolute inset-y-0 right-0 flex items-center rounded-lg pr-3 focus:outline-hidden focus-visible:ring-2"
                       aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                     >
                       {showConfirmPassword ? (

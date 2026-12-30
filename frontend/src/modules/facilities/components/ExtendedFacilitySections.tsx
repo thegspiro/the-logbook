@@ -344,7 +344,13 @@ function ResourceSection<T extends { id: string }, U extends object>({
               </div>
             )}
             <div className="flex items-end">
-              <button type="submit" disabled={isSaving} className="btn-primary w-full">
+              <button
+                type="submit"
+                aria-label="Save"
+                aria-busy={isSaving}
+                disabled={isSaving}
+                className="btn-primary w-full"
+              >
                 {isSaving ? <Loader2 className="mx-auto h-4 w-4 animate-spin" /> : 'Save'}
               </button>
             </div>
@@ -634,6 +640,8 @@ function UtilityReadings({ accountId, canEdit }: { accountId: string; canEdit: b
           )}
           <button
             type="submit"
+            aria-label="Save reading"
+            aria-busy={busy}
             disabled={busy}
             className="btn-primary py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-3"
           >

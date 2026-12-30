@@ -1279,6 +1279,7 @@ export const EventsPage: React.FC = () => {
                     ) : (
                       <div className="flex items-center gap-2">
                         <input
+                          aria-label="Preset name"
                           type="text"
                           value={presetName}
                           onChange={(e) => setPresetName(e.target.value)}
@@ -1563,6 +1564,7 @@ export const EventsPage: React.FC = () => {
 
                 <div className="mb-4">
                   <input
+                    aria-label="CSV file of events"
                     ref={importFileRef}
                     type="file"
                     accept=".csv"

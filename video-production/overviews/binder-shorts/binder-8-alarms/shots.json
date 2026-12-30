@@ -1,0 +1,50 @@
+{
+  "title": "How many smoke alarms?",
+  "bpm": 128,
+  "bars": 11,
+  "corner": true,
+  "shots": [
+    {
+      "beat": 0,
+      "beats": 6,
+      "kind": "alarm",
+      "word": "“How many alarms did we install this year?”"
+    },
+    {
+      "beat": 6,
+      "beats": 9,
+      "kind": "tally",
+      "word": "A lot."
+    },
+    {
+      "beat": 15,
+      "beats": 5,
+      "kind": "grantForm",
+      "word": "The form wants a number."
+    },
+    {
+      "beat": 20,
+      "beats": 8,
+      "kind": "screen",
+      "word": "Log|the visit.",
+      "screens": ["crr-log-1", "crr-log-2"],
+      "crop": [318, 140, 330],
+      "swap": 3
+    },
+    {
+      "beat": 28,
+      "beats": 8,
+      "kind": "screen",
+      "word": "Show|the number.",
+      "screens": ["crr-total"],
+      "crop": [20, 268, 330]
+    },
+    {
+      "beat": 36,
+      "beats": 8,
+      "kind": "close",
+      "word": "thelogbook.us",
+      "line": "Free for fire and EMS"
+    }
+  ]
+}

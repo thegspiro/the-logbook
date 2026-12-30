@@ -339,6 +339,7 @@ class MemberAnonymizationService:
                 result_data=None,
                 notes=None,
                 provider_name=None,
+                follow_up_needed=None,
             )
         )
         counts["screening_records_scrubbed"] = rows_affected(result) or 0
@@ -698,6 +699,7 @@ class MemberAnonymizationService:
                     result_data=None,
                     notes=None,
                     provider_name=None,
+                    follow_up_needed=None,
                 )
             )
             screenings_scrubbed += rows_affected(result) or 0

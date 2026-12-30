@@ -515,6 +515,7 @@ const ImpactPlannerPage: React.FC = () => {
                   {showSaveForm ? (
                     <div className="mt-2 flex items-center gap-2">
                       <input
+                        aria-label="Plan name"
                         type="text"
                         value={planName}
                         onChange={(e) => setPlanName(e.target.value)}
@@ -876,8 +877,11 @@ const ImpactPlannerPage: React.FC = () => {
                         ) : (
                           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                             <div>
-                              <label className={labelClass}>Reorder urgency</label>
+                              <label htmlFor="impact-planner-reorder-urgency" className={labelClass}>
+                                Reorder urgency
+                              </label>
                               <select
+                                id="impact-planner-reorder-urgency"
                                 value={reorderUrgency}
                                 onChange={(e) => setReorderUrgency(e.target.value)}
                                 className={selectClass}
@@ -933,6 +937,7 @@ const ImpactPlannerPage: React.FC = () => {
                       <div className="relative">
                         <Search className="text-theme-text-muted absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2" />
                         <input
+                          aria-label="Filter members"
                           type="text"
                           value={memberSearch}
                           onChange={(e) => setMemberSearch(e.target.value)}

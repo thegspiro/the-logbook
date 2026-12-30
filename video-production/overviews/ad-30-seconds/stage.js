@@ -33,6 +33,7 @@
     $(`<div id="world"><div id="sky"><div class="beam red"></div><div class="beam blue"></div>
       <canvas id="embers" width="${W}" height="${H}"></canvas></div></div>`),
     $('<div id="wipe"></div>'),
+    $(`<img id="corner" alt="" src="${logo}">`),
     $('<div id="flash"></div>')
   );
   const world = document.getElementById('world');
@@ -40,6 +41,7 @@
   const embers = document.getElementById('embers').getContext('2d');
   const wipe = document.getElementById('wipe');
   const flash = document.getElementById('flash');
+  const corner = document.getElementById('corner');
 
   // Fixed scatter, so that every browser draws the same embers.
   const scatter = (n, salt) => {
@@ -102,12 +104,18 @@
     const el =
       $(`<div class="scene"><div class="centre"><div class="word shade" style="font-size:${size}px">${shot.word}</div>
       ${shot.line ? `<div class="line shade" style="font-size:${TALL ? 58 : 66}px;margin-top:34px;max-width:86%">${shot.line}</div>` : ''}</div></div>`);
-    const [big, line] = el.firstElementChild.children;
+    if (shot.behind)
+      el.prepend(
+        $(`<div class="behind"><img alt="" src="${stills}/${shot.behind}.jpg" style="height:${H * 1.15}px"></div>`)
+      );
+    const behind = el.querySelector('.behind img');
+    const [big, line] = el.querySelector('.centre').children;
     const length = shot.beats * BEAT;
     return {
       el,
       draw(t) {
-        slammed(big, t, shot.kind === 'claim' ? 0.05 : 0.1);
+        if (behind) behind.style.transform = `translateX(${-t * 70}px) rotate(-7deg) scale(${1.15 + t * 0.03})`;
+        slammed(big, t, shot.kind === 'claim' ? Math.min(0.05, 0.1 / length) : 0.1);
         if (shot.kind === 'problem') {
           // Thrown aside as the next one lands.
           const go = clamp((t - (length - 0.12)) / 0.12);
@@ -160,18 +168,19 @@
 
   /** The coloured room a feature is shown in, with its name repeated behind. */
   function room(shot, colour, inside) {
+    const names = shot.word.split('|'); // a long name stands on two lines
     const rows = Array.from(
       { length: TALL ? 9 : 5 },
-      () => `<div style="font-size:${TALL ? 210 : 230}px">${`${shot.word} `.repeat(9)}</div>`
+      () => `<div style="font-size:${TALL ? 210 : 230}px">${`${shot.word.replaceAll('|', ' ')} `.repeat(9)}</div>`
     );
     const el =
       $(`<div class="scene"><div class="back" style="--light:${colour.light};--deep:${colour.deep}"><div class="rows">${rows.join('')}</div></div>
       <div class="deep">${inside}</div>
-      <div class="text" style="position:absolute;left:${side}px"><div class="word lettered">${letters(shot.word)}</div><div class="line shade"></div></div></div>`);
+      <div class="text" style="position:absolute;left:${side}px"><div class="word lettered">${names.map((one) => `<div>${letters(one)}</div>`).join('')}</div><div class="line shade"></div></div></div>`);
     const text = el.querySelector('.text');
     const [name, line] = text.children;
-    line.textContent = shot.line;
-    const size = fitted(shot.word, TALL ? W * 0.84 : W * 0.34, TALL ? 210 : 190);
+    line.textContent = shot.line ?? '';
+    const size = Math.min(...names.map((one) => fitted(one, TALL ? W * 0.84 : W * 0.34, TALL ? 210 : 190)));
     name.style.fontSize = `${size}px`;
     style(line, { fontSize: `${TALL ? 66 : 60}px`, marginTop: '26px', width: `${TALL ? W * 0.84 : W * 0.36}px` });
     text.style.top = TALL ? `${H * 0.1}px` : `${H * 0.5 - size * 0.5 - 70}px`;
@@ -182,7 +191,7 @@
         bands.forEach((band, n) => {
           band.style.transform = `translateX(${-300 + (n % 2 ? 1 : -1) * t * 190}px)`;
         });
-        [...name.children].forEach((letter, n) => {
+        name.querySelectorAll('span').forEach((letter, n) => {
           const at = (t - n * 0.018) / 0.26;
           style(letter, { opacity: String(clamp(at * 5)), transform: `translateX(${-(1 - spring(at)) * 260}px)` });
         });
@@ -205,9 +214,11 @@
 
   function screenScene(shot, colour) {
     const box = TALL
-      ? { w: 960, h: 900, x: (W - 960) / 2, y: H * 0.4 }
+      ? { w: 960, h: shot.height ?? 900, x: (W - 960) / 2, y: H * 0.4 }
       : { w: 940, h: 680, x: W - 940 - side * 1.25, y: (H - 680) / 2 };
     const [cx, cy, cw] = shot.crop;
+    // The app may move the part shown between the first screen and the second.
+    const moved = shot.moved ?? 0;
     const images = shot.screens
       .map(
         (name) =>
@@ -222,7 +233,7 @@
     const card = scene.el.querySelector('.card');
     const pictures = [...card.children];
     const length = shot.beats * BEAT;
-    const swap = 2 * BEAT;
+    const swap = (shot.swap ?? 2) * BEAT;
     return {
       el: scene.el,
       draw(t) {
@@ -231,7 +242,7 @@
         const scale = box.w / cw;
         pictures.forEach((picture, n) => {
           style(picture, {
-            transform: `scale(${scale}) translate(${-cx}px, ${-cy}px)`,
+            transform: `scale(${scale}) translate(${-cx}px, ${-(cy + n * moved)}px)`,
             opacity: String(n === 0 ? 1 : clamp((t - swap) / 0.07)),
           });
         });
@@ -243,13 +254,13 @@
   }
 
   function phoneScene(shot, colour) {
-    const h = TALL ? 1180 : 960;
+    const h = TALL ? (shot.height ?? 1180) : 960;
     const w = h / 2 + 12;
     const x = TALL ? (W - w) / 2 : W * 0.6;
     const y = TALL ? H * 0.37 : (H - h) / 2 + 20;
     const inner = w - 32;
-    const [tx, ty, tw, th] = marks['phone-1'].marks.tap;
-    const k = inner / marks['phone-1'].size.width;
+    const [tx, ty, tw, th] = marks[shot.screens[0]].marks.tap ?? [0, 0, 0, 0];
+    const k = inner / marks[shot.screens[0]].size.width;
     const scene = room(
       shot,
       colour,
@@ -260,16 +271,16 @@
     const phone = scene.el.querySelector('.phone');
     const after = scene.el.querySelectorAll('.phone img')[1];
     const touch = scene.el.querySelector('.touch');
-    const tap = 2 * BEAT;
+    const tap = (shot.swap ?? 2) * BEAT;
     return {
       el: scene.el,
       draw(t) {
         scene.draw(t);
         flown(phone, t, shot.beats * BEAT);
-        after.style.opacity = String(clamp((t - tap) / 0.07));
+        if (after) after.style.opacity = String(clamp((t - tap) / 0.07));
         const near = out((t - tap + 0.4) / 0.25);
         style(touch, {
-          opacity: String(t < tap ? near : decay(t - tap, 7)),
+          opacity: String(!after ? 0 : t < tap ? near : decay(t - tap, 7)),
           transform: `scale(${t < tap ? mix(2.4, 0.8, near) : 0.8 + (t - tap) * 7})`,
         });
       },
@@ -377,6 +388,8 @@
       scene.el.style.display = on ? 'block' : 'none';
       if (on) scene.draw(t - scene.from);
     }
+    // A small logo throughout, for an ad that asks for it, until the big one lands.
+    corner.style.display = script.corner && !flashes.some(({ from, to }) => t >= from && t < to) ? 'block' : 'none';
     const shake = blows.reduce((most, { from }) => Math.max(most, decay(t - from - 0.1, 9)), 0);
     world.style.transform = `translate(${Math.sin(t * 95) * 22 * shake}px, ${Math.cos(t * 83) * 18 * shake}px) scale(${1 + 0.035 * shake})`;
     flash.style.opacity = String(

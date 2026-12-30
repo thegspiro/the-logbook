@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderWithRouter } from '../../test/utils';
 
 const listOverrides = vi.fn();
 const grantOverride = vi.fn();
@@ -41,7 +42,7 @@ describe('ChiefOverrideControl', () => {
   });
 
   const renderControl = () =>
-    render(
+    renderWithRouter(
       <ChiefOverrideControl
         requirementId="req-1"
         memberId="member-1"
@@ -87,6 +88,10 @@ describe('ChiefOverrideControl', () => {
     const revoke = await screen.findAllByRole('button', { name: 'Revoke' });
     expect(revoke).toHaveLength(1);
     await user.click(revoke[0] ?? screen.getByRole('button', { name: 'Revoke' }));
+
+    // Revoking cannot be undone, so nothing is sent until it is confirmed.
+    expect(revokeOverride).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole('button', { name: 'Revoke override' }));
 
     await waitFor(() => expect(revokeOverride).toHaveBeenCalledWith('req-1', 'ov-1'));
     expect(onChanged).toHaveBeenCalledTimes(1);

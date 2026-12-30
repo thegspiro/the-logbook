@@ -161,6 +161,9 @@ GUEST_EMAIL = "rosa.delgado@example.com"
 # non-empty. `rduarte` is a firefighter, which does not.
 DEMO_PEER_EXAMINER_USERNAME = "rduarte"
 
+# A captain, whose rank lets them enter other members' training.
+TRAINING_RECORDER_USERNAME = "okittredge"
+
 # The member appointed Compliance Officer. The position is seeded by onboarding
 # and reviews the default Compliance suggestion box, so without a holder the box
 # takes reports nobody can read and the Officers tab shows the office vacant.
@@ -5219,6 +5222,10 @@ class Seeder:
 
     INVENTORY_CATEGORIES = [
         ("Structural PPE", "ppe", True, True),
+        # Coats on the shelf, counted by size. They carry no serial number or
+        # inspection date until they are issued, so they cannot go in a category
+        # that asks for either.
+        ("Turnout Stock", "ppe", True, False),
         ("SCBA & Air Supply", "equipment", True, True),
         ("Uniforms", "uniform", True, False),
         ("Hand Tools", "tool", False, False),
@@ -5304,7 +5311,8 @@ class Seeder:
                         "item_type": item_type,
                         "requires_assignment": requires_assignment,
                         "requires_serial_number": requires_serial,
-                        "requires_maintenance": item_type in ("ppe", "equipment"),
+                        "requires_maintenance": requires_serial
+                        and item_type in ("ppe", "equipment"),
                         "low_stock_threshold": 4,
                     },
                 )
@@ -5522,6 +5530,7 @@ class Seeder:
         default_area = by_name.get("Quartermaster Shelving")
         routing = {
             category_ids.get("Structural PPE"): by_name.get("Turnout Gear Racks"),
+            category_ids.get("Turnout Stock"): by_name.get("Turnout Gear Racks"),
             category_ids.get("SCBA & Air Supply"): by_name.get("SCBA Cabinet"),
             category_ids.get("Uniforms"): by_name.get("Uniform Bins"),
         }
@@ -6100,7 +6109,7 @@ class Seeder:
         for base_name, category, sizes, colors, style, price in [
             (
                 "Structural Coat",
-                "Structural PPE",
+                "Turnout Stock",
                 ["s", "m", "l", "xl", "xxl"],
                 None,
                 None,
@@ -13150,6 +13159,15 @@ class Seeder:
         # both bands the view counts separately: Critical (<= 30 days) and
         # Warning (31-90).
         NEAR_EXPIRY_DAYS = [12, 26, 45, 78]
+        # Nobody may enter their own training, so another officer enters the
+        # administrator's.
+        own_id = str(pick(self.api.get("/auth/me"), "id"))
+        recorder = next(
+            m for m in members if m.get("username") == TRAINING_RECORDER_USERNAME
+        )
+        recorder_api = self.member_session(
+            self.base_url, str(pick(recorder, "id")), TRAINING_RECORDER_USERNAME
+        )
         for member_index, member in enumerate(members):
             user_id = pick(member, "id")
             if not user_id:
@@ -13182,7 +13200,8 @@ class Seeder:
                     "location": "Training & Administration Center",
                     "rank_at_completion": member.get("rank"),
                 }
-                records.append(self.api.post("/training/records", payload))
+                api = recorder_api if str(user_id) == own_id else self.api
+                records.append(api.post("/training/records", payload))
         return records
 
     # -- event RSVPs --------------------------------------------------
@@ -22389,7 +22408,7 @@ class Seeder:
     # editor's "Member's size" choice nor the issue review's resolved size has
     # anything to show. A sized product added on Member's size gives both: the
     # coat is a variant group, and every demo member has a jacket size on file.
-    KIT_SIZED_LINE = ("New Recruit PPE Kit", "Structural Coat", "Structural PPE")
+    KIT_SIZED_LINE = ("New Recruit PPE Kit", "Structural Coat", "Turnout Stock")
 
     def seed_backlog_05_kit_member_size(self) -> str:
         """Add Structural Coat on Member's size to the recruit kit."""

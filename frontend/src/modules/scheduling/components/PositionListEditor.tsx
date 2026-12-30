@@ -99,6 +99,7 @@ export const PositionListEditor: React.FC<PositionListEditorProps> = (props) => 
             <div key={i} className="flex items-center gap-2">
               <span className="text-theme-text-muted w-5 text-right text-xs">{i + 1}.</span>
               <select
+                aria-label={`Position ${i + 1}`}
                 value={slot.position}
                 onChange={(e) => handleChangeName(i, e.target.value)}
                 className="form-input-sm flex-1"
@@ -176,7 +177,12 @@ export const PositionListEditor: React.FC<PositionListEditorProps> = (props) => 
         {positions.map((pos, i) => (
           <div key={i} className="flex items-center gap-2">
             <span className="text-theme-text-muted w-5 text-right text-xs">{i + 1}.</span>
-            <select value={pos} onChange={(e) => handleChange(i, e.target.value)} className="form-input-sm flex-1">
+            <select
+              aria-label={`Position ${i + 1}`}
+              value={pos}
+              onChange={(e) => handleChange(i, e.target.value)}
+              className="form-input-sm flex-1"
+            >
               {availablePositions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}

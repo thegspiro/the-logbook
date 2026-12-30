@@ -202,3 +202,17 @@ body {
   inset: 0;
   background: radial-gradient(70% 55% at 50% 50%, rgb(6 10 20 / 0.86), rgb(6 10 20 / 0.35) 75%);
 }
+#corner {
+  position: absolute;
+  left: 48px;
+  top: 64px;
+  height: 140px;
+  display: none;
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.6));
+}
+.behind {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0.3;
+}

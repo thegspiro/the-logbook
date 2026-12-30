@@ -47,6 +47,7 @@ const OutreachSection: React.FC<OutreachSectionProps> = ({
             </div>
             {ot.value !== 'other' && (
               <button
+                aria-label={`Remove "${ot.label}"`}
                 type="button"
                 onClick={() => onRemoveType(ot.value)}
                 disabled={saving}
@@ -104,6 +105,7 @@ const OutreachSection: React.FC<OutreachSectionProps> = ({
                 <span className="text-theme-text-muted min-w-0 font-mono text-xs break-all">{role.value}</span>
               </div>
               <button
+                aria-label={`Remove "${role.label}"`}
                 type="button"
                 onClick={() => onRemoveRole(role.value)}
                 disabled={saving}
