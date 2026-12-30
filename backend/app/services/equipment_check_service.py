@@ -29,6 +29,8 @@ from app.core.utils import generate_uuid, list_within_detail_limit
 from app.models.apparatus import (
     Apparatus,
     ApparatusEquipment,
+    ApparatusMaintenance,
+    ApparatusMaintenanceType,
     CheckItemDeployedLot,
     CheckItemTruckStock,
     CheckTemplateCompartment,
@@ -98,6 +100,7 @@ from app.utils.model_updates import apply_updates
 from app.utils.name_matching import EXACT, STRONG, best_matches, normalize_name
 from app.utils.org_scoping import is_in_org
 from app.utils.org_timezone import (
+    format_in_org_timezone,
     local_day_start_utc,
     resolve_org_today,
     resolve_scheduling_timezone,
@@ -7800,6 +7803,125 @@ class EquipmentCheckService:
         return {str(u.id): u.display_name for u in users}
 
     # ============================================
+    # Repair From a Failed Check
+    # ============================================
+
+    async def open_repair_from_check(
+        self,
+        check_id: str,
+        organization_id: str,
+        created_by: str,
+        maintenance_type_id: Optional[str],
+    ) -> Tuple[ApparatusMaintenance, bool]:
+        """Open a maintenance record on the check's rig listing what failed.
+
+        Returns the record and whether this call made it. A check with an open
+        (not completed) repair already gets that one back, so two taps on
+        "Open a repair" make one record; a completed repair does not count,
+        since a later tap means the fault is back.
+
+        Raises ``LookupError`` for a check outside the organization and
+        ``ValueError`` for a request that cannot be filed.
+        """
+        # Lock the check first: it is the parent both taps contend on, and
+        # holding it serializes the look-for-an-open-repair-then-insert below
+        # (pitfall #27, #36).
+        locked = await self.db.scalar(
+            select(ShiftEquipmentCheck.id)
+            .where(
+                ShiftEquipmentCheck.id == str(check_id),
+                ShiftEquipmentCheck.organization_id == str(organization_id),
+            )
+            .with_for_update()
+        )
+        if locked is None:
+            raise LookupError("Check not found")
+        check = await self.get_check(str(check_id), str(organization_id))
+        if check is None:
+            raise LookupError("Check not found")
+
+        failed = [i for i in check.items if i.status in ("fail", "out_of_service")]
+        if not failed:
+            raise ValueError("This check found nothing to repair.")
+
+        ref = await resolve_apparatus_ref(self.db, check.apparatus_id, organization_id)
+        if ref.full is None:
+            # Only the Apparatus module keeps maintenance records; a
+            # BasicApparatus (or no rig at all) has nowhere to file one.
+            raise ValueError(
+                "Repairs are recorded on apparatus in the Apparatus module."
+            )
+
+        # A locking read as well: under REPEATABLE READ a plain SELECT answers
+        # from the snapshot taken before the lock was granted, and would miss
+        # the record the other tap just committed.
+        existing = await self.db.scalar(
+            select(ApparatusMaintenance)
+            .where(
+                ApparatusMaintenance.organization_id == str(organization_id),
+                ApparatusMaintenance.equipment_check_id == str(check.id),
+                ApparatusMaintenance.is_completed.is_(False),
+            )
+            .order_by(ApparatusMaintenance.created_at)
+            .limit(1)
+            .with_for_update()
+        )
+        if existing is not None:
+            await self.db.commit()
+            return existing, False
+
+        org = await self.db.get(Organization, str(organization_id))
+        if not maintenance_type_id:
+            maintenance_type_id = EquipmentCheckAlertSettings.from_stored(
+                ((org.settings if org else None) or {}).get("equipment_check_alerts")
+            ).repair_maintenance_type_id
+        if not maintenance_type_id:
+            raise ValueError("Choose a repair type.")
+        type_id = await self.db.scalar(
+            select(ApparatusMaintenanceType.id).where(
+                ApparatusMaintenanceType.id == str(maintenance_type_id),
+                or_(
+                    ApparatusMaintenanceType.organization_id == str(organization_id),
+                    ApparatusMaintenanceType.organization_id.is_(None),
+                ),
+            )
+        )
+        if type_id is None:
+            raise ValueError("That maintenance type is not available.")
+
+        template_name = "equipment"
+        if check.template_id:
+            template_name = (
+                await self.db.scalar(
+                    select(EquipmentCheckTemplate.name).where(
+                        EquipmentCheckTemplate.id == check.template_id,
+                        EquipmentCheckTemplate.organization_id == str(organization_id),
+                    )
+                )
+            ) or template_name
+        checked_at = check.checked_at or check.created_at or datetime.now(timezone.utc)
+        lines = [
+            f"Found on the {template_name} check, "
+            f"{format_in_org_timezone(checked_at, org, '%b %d, %Y')}:"
+        ]
+        for item in failed:
+            suffix = " (out of service)" if item.status == "out_of_service" else ""
+            lines.append(f"- {item.item_name}{suffix}")
+
+        record = ApparatusMaintenance(
+            organization_id=str(organization_id),
+            apparatus_id=str(ref.full.id),
+            maintenance_type_id=str(type_id),
+            equipment_check_id=str(check.id),
+            description="\n".join(lines),
+            created_by=str(created_by),
+        )
+        self.db.add(record)
+        await self.db.commit()
+        await self.db.refresh(record)
+        return record, True
+
+    # ============================================
     # Failure Notifications
     # ============================================
 
@@ -7958,6 +8080,19 @@ class EquipmentCheckService:
                     f"• {ln}" for ln in item_lines
                 )
 
+            # The rig's Findings tab is where a reader opens a repair or takes
+            # the rig out of service; a check on no rig has only the log.
+            action_url = "/inventory/checklists/log"
+            if shift.apparatus_id:
+                action_url = (
+                    f"/inventory/checklists/apparatus/{shift.apparatus_id}"
+                    "?tab=findings"
+                )
+                message += (
+                    "\n\nOpen a repair or take the rig out of service from its "
+                    "Findings tab."
+                )
+
             notif_subject = (
                 "CRITICAL: Equipment Check Failed"
                 if has_critical
@@ -7972,7 +8107,7 @@ class EquipmentCheckService:
                     category="equipment_check",
                     subject=notif_subject,
                     message=message,
-                    action_url="/inventory/checklists/log",
+                    action_url=action_url,
                     delivered=True,
                 )
                 self.db.add(notif)

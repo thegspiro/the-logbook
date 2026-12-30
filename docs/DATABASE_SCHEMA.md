@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**483 tables · 7360 columns · 1608 foreign keys**
+**483 tables · 7361 columns · 1609 foreign keys**
 
 ---
 
@@ -83,7 +83,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`apparatus_equipment`](#apparatus_equipment) | `ApparatusEquipment` | 17 | Equipment assigned to apparatus |
 | [`apparatus_fuel_logs`](#apparatus_fuel_logs) | `ApparatusFuelLog` | 16 | Fuel purchase and usage log for apparatus |
 | [`apparatus_location_history`](#apparatus_location_history) | `ApparatusLocationHistory` | 9 | History of station/location assignments for apparatus |
-| [`apparatus_maintenance`](#apparatus_maintenance) | `ApparatusMaintenance` | 32 | Maintenance records for apparatus |
+| [`apparatus_maintenance`](#apparatus_maintenance) | `ApparatusMaintenance` | 33 | Maintenance records for apparatus |
 | [`apparatus_maintenance_types`](#apparatus_maintenance_types) | `ApparatusMaintenanceType` | 18 | Maintenance type definitions |
 | [`apparatus_nfpa_compliance`](#apparatus_nfpa_compliance) | `ApparatusNFPACompliance` | 15 | NFPA compliance tracking for apparatus |
 | [`apparatus_operators`](#apparatus_operators) | `ApparatusOperator` | 21 | Tracks which personnel are certified/qualified to operate apparatus |
@@ -1539,6 +1539,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `maintenance_type_id` | VARCHAR(36) | no | FK, IDX |  | → `apparatus_maintenance_types.id` ON DELETE RESTRICT |
 | `component_id` | VARCHAR(36) | yes | FK, IDX |  | → `apparatus_components.id` ON DELETE SET NULL |
 | `service_provider_id` | VARCHAR(36) | yes | FK, IDX |  | → `apparatus_service_providers.id` ON DELETE SET NULL |
+| `equipment_check_id` | VARCHAR(36) | yes | FK, IDX |  | → `shift_equipment_checks.id` ON DELETE SET NULL |
 | `scheduled_date` | DATE | yes |  |  |  |
 | `due_date` | DATE | yes | IDX |  |  |
 | `completed_date` | DATE | yes |  |  |  |
@@ -1572,6 +1573,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_apparatus_maint_completed` (`is_completed`)
 - `idx_apparatus_maint_component` (`component_id`)
 - `idx_apparatus_maint_due_date` (`due_date`)
+- `idx_apparatus_maint_equipment_check` (`equipment_check_id`)
 - `idx_apparatus_maint_historic` (`is_historic`)
 - `idx_apparatus_maint_occurred` (`occurred_date`)
 - `idx_apparatus_maint_overdue` (`is_overdue`)
@@ -17872,6 +17874,15 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `requirement_progress` | `enrollment_id` | CASCADE | no |
 | `shift_completion_reports` | `enrollment_id` | SET NULL | yes |
 
+### → `shift_equipment_checks` (4 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `apparatus_maintenance` | `equipment_check_id` | SET NULL | yes |
+| `equipment_check_occasions` | `check_id` | SET NULL | yes |
+| `shift_equipment_check_items` | `check_id` | CASCADE | no |
+| `shift_equipment_check_seals` | `check_id` | CASCADE | no |
+
 ### → `store_products` (4 references)
 
 | From table | Column | On delete | Nullable |
@@ -17977,14 +17988,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `reimbursement_request_documents` | `request_id` | CASCADE | no |
 | `reimbursement_request_payouts` | `request_id` | CASCADE | no |
 | `reimbursement_request_repayments` | `request_id` | CASCADE | no |
-
-### → `shift_equipment_checks` (3 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `equipment_check_occasions` | `check_id` | SET NULL | yes |
-| `shift_equipment_check_items` | `check_id` | CASCADE | no |
-| `shift_equipment_check_seals` | `check_id` | CASCADE | no |
 
 ### → `shift_evaluation_templates` (3 references)
 

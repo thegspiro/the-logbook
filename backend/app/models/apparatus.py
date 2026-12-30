@@ -1045,6 +1045,14 @@ class ApparatusMaintenance(Base):
         ForeignKey("apparatus_service_providers.id", ondelete="SET NULL"),
         nullable=True,
     )
+    # The failed equipment check this repair was opened from. It is how a
+    # second tap on "Open a repair" finds the open record instead of making
+    # another, and it outlives the check: deleting the check leaves the repair.
+    equipment_check_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("shift_equipment_checks.id", ondelete="SET NULL"),
+        nullable=True,
+    )
 
     # Scheduling
     scheduled_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
@@ -1145,6 +1153,7 @@ class ApparatusMaintenance(Base):
         Index("idx_apparatus_maint_type", "maintenance_type_id"),
         Index("idx_apparatus_maint_component", "component_id"),
         Index("idx_apparatus_maint_provider", "service_provider_id"),
+        Index("idx_apparatus_maint_equipment_check", "equipment_check_id"),
         Index("idx_apparatus_maint_due_date", "due_date"),
         Index("idx_apparatus_maint_completed", "is_completed"),
         Index("idx_apparatus_maint_overdue", "is_overdue"),
