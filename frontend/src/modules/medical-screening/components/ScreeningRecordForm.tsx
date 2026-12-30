@@ -243,6 +243,13 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
       for (const field of [...Object.keys(refusedHere), 'follow_up_needed', 'follow_up_due']) {
         delete data[field];
       }
+      if (refusedHere.status) {
+        // These decide a clearance together. Saving a new link or date under the
+        // old status could clear a member the officer was marking as waiting.
+        for (const field of ['requirement_id', 'screening_type', 'completed_date', 'expiration_date']) {
+          delete data[field];
+        }
+      }
     }
     try {
       // The visit cost saves on its own, so an unsaved change to it keeps the
@@ -347,7 +354,7 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
     const storedCannotHold =
       (found.requirement_id && !record?.requirement_id) || (found.completed_date && !record?.completed_date);
     if (record?.follow_up_needed && storedCannotHold && recordStatus !== record.status) {
-      found.status = 'Not changed yet. Fix the field flagged below first.';
+      found.status = 'Not saved, and neither were the requirement, type and dates. Fix the flagged field first.';
     }
     return found;
   };

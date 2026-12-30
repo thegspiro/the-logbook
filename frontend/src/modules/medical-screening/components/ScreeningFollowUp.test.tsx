@@ -154,9 +154,21 @@ describe('follow-up on a screening record', () => {
     const onSave = open({ ...record, status: 'failed', completed_date: null });
     await user.selectOptions(screen.getByLabelText('Status'), 'pending_review');
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
-    expect(screen.getByLabelText('Status')).toHaveAccessibleDescription(/Not changed yet/);
+    expect(screen.getByLabelText('Status')).toHaveAccessibleDescription(/Not saved/);
     expect(payload(onSave)).not.toHaveProperty('status');
-    expect(payload(onSave)).toMatchObject({ requirement_id: 'req-1' });
+  });
+
+  it('does not link an old pass while its new status is held back', async () => {
+    const user = userEvent.setup();
+    const onSave = open({ ...record, status: 'passed', completed_date: null, requirement_id: null });
+    await user.selectOptions(screen.getByLabelText('Status'), 'pending_review');
+    await user.selectOptions(screen.getByLabelText(/Linked Requirement/), 'req-1');
+    await user.type(screen.getByLabelText(/^Notes/), 'Called the clinic');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(payload(onSave)).toMatchObject({ notes: 'Called the clinic' });
+    for (const field of ['status', 'requirement_id', 'completed_date', 'expiration_date']) {
+      expect(payload(onSave)).not.toHaveProperty(field);
+    }
   });
 
   it('leaves a record alone whose requirement was deleted', async () => {
