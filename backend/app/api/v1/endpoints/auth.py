@@ -213,8 +213,8 @@ async def refuse_at_station(
     It would open everything the member may see, for an ordinary session's
     length, on a screen the next person uses. A station that is turned off is
     still one; a removed one no longer knows its secret, and is not. OAuth is
-    refused where it starts: the provider's redirect back is cross-site, so it
-    does not carry this SameSite=strict cookie.
+    refused where it starts and where it returns, and both can be reached from
+    another site, so the copy of the cookie sent here is SameSite=Lax.
     """
     if await StationService(db).for_device(secret) is not None:
         # 409 for the reason ``_require_device`` gives in stations.py.
@@ -555,7 +555,7 @@ async def oauth_google_initiate(db: AsyncSession = Depends(get_db)):
     return _start_oauth(GoogleOAuthService.build_authorization_url)
 
 
-@router.get("/oauth/google/callback")
+@router.get("/oauth/google/callback", dependencies=[Depends(refuse_at_station)])
 async def oauth_google_callback(
     request: Request,
     code: str | None = None,
@@ -619,7 +619,7 @@ async def oauth_microsoft_initiate(db: AsyncSession = Depends(get_db)):
     return _start_oauth(MicrosoftOAuthService.build_authorization_url)
 
 
-@router.get("/oauth/microsoft/callback")
+@router.get("/oauth/microsoft/callback", dependencies=[Depends(refuse_at_station)])
 async def oauth_microsoft_callback(
     request: Request,
     code: str | None = None,
@@ -686,7 +686,7 @@ async def oauth_authentik_initiate(db: AsyncSession = Depends(get_db)):
     )
 
 
-@router.get("/oauth/authentik/callback")
+@router.get("/oauth/authentik/callback", dependencies=[Depends(refuse_at_station)])
 async def oauth_authentik_callback(
     request: Request,
     code: str | None = None,

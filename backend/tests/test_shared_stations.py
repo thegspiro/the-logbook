@@ -101,7 +101,14 @@ class TestAreas:
         [
             "/compliance/config",
             "/compliance/config/profiles/p-1",
+            "/crr/activity-types",
+            "/crr/activity-types/t-1/measures",
+            "/crr/measures/m-1",
             "/crr/settings",
+            "/crr/tags/t-1",
+            "/event-requests/email-templates",
+            "/event-requests/email-templates/t-1",
+            "/event-requests/generate-form",
             "/events/settings",
             "/scheduling/eligibility/settings",
             "/scheduling/external-hours/agencies/a-1",
@@ -386,11 +393,13 @@ class TestSettingUp:
             for c in code.headers.get_list("set-cookie")
             if c.startswith("station_device=")
         ]
-        assert all("HttpOnly" in c and "SameSite=strict" in c for c in cookies)
-        assert sorted(re.search(r"Path=([^;]+)", c).group(1) for c in cookies) == [
-            "/api/v1/auth/",
-            "/api/v1/station-device/",
-        ]
+        assert all("HttpOnly" in c for c in cookies)
+        # Lax for the sign-in addresses, which another site can open: Strict
+        # left the cookie off, and a station looked like any other computer.
+        assert {
+            re.search(r"Path=([^;]+)", c)[1]: re.search(r"SameSite=(\w+)", c)[1]
+            for c in cookies
+        } == {"/api/v1/auth/": "lax", "/api/v1/station-device/": "strict"}
 
     async def test_an_ordinary_sign_in_is_refused_at_a_station(
         self, client, db_session, manager, member
@@ -403,6 +412,9 @@ class TestSettingUp:
             ("GET", "/auth/oauth/google", None),
             ("GET", "/auth/oauth/microsoft", None),
             ("GET", "/auth/oauth/authentik", None),
+            ("GET", "/auth/oauth/google/callback?code=x&state=y", None),
+            ("GET", "/auth/oauth/microsoft/callback?code=x&state=y", None),
+            ("GET", "/auth/oauth/authentik/callback?code=x&state=y", None),
         ]
         for method, path, body in attempts:
             refused = await screen.request(method, path, json=body)

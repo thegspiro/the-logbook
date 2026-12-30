@@ -97,7 +97,9 @@ _ASK_TO_BE_EXCUSED = tuple(
 # from a screen in a shared room, whichever area it falls under.
 _DEPARTMENT_SETTINGS = re.compile(
     r"/(compliance/config"
-    r"|crr/settings"
+    r"|crr/(settings|activity-types|measures|tags)"
+    # These write what the public is sent and may fill in.
+    r"|event-requests/(email-templates|generate-form)"
     r"|events/settings"
     r"|scheduling/((shift-|eligibility/)?settings|external-hours/(agencies|apparatus))"
     r"|training/(external|certifications/alert-settings|module-config/config"

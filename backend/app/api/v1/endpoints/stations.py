@@ -10,7 +10,7 @@ Four groups, by who is calling:
 * ``/station-session`` — a member signed in at a station.
 """
 
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import (
@@ -99,24 +99,30 @@ _AUTH_PATH = "/api/v1/auth/"
 
 
 def _set_secret(
-    response: Response, name: str, value: str, path: str, max_age: int
+    response: Response,
+    name: str,
+    value: str,
+    path: str,
+    max_age: int,
+    samesite: Literal["strict", "lax"] = "strict",
 ) -> None:
     response.set_cookie(
         key=name,
         value=value,
         httponly=True,
         secure=use_secure_cookies(),
-        samesite="strict",
+        samesite=samesite,
         max_age=max_age,
         path=path,
     )
 
 
 def _set_device_secret(response: Response, secret: str) -> None:
-    for path in (_DEVICE_PATH, _AUTH_PATH):
-        _set_secret(
-            response, STATION_DEVICE_COOKIE, secret, path, _DEVICE_COOKIE_SECONDS
-        )
+    name, seconds = STATION_DEVICE_COOKIE, _DEVICE_COOKIE_SECONDS
+    _set_secret(response, name, secret, _DEVICE_PATH, seconds)
+    # Lax, so that it is there when a link on another site, or an SSO provider's
+    # redirect, is what opens the sign-in address. There it only ever refuses.
+    _set_secret(response, name, secret, _AUTH_PATH, seconds, samesite="lax")
 
 
 async def _limit_devices(request: Request) -> None:
