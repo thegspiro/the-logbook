@@ -250,8 +250,8 @@ export const RigFindingsActions: React.FC<RigFindingsActionsProps> = ({
       >
         <div className="space-y-3">
           <p className="text-theme-text-secondary text-sm">
-            Your department has not set the type a repair from a check is filed under. Pick one for this repair; an
-            administrator can set the default under the scheduling notification settings.
+            Your department has no type set for a repair from a check, or the one it set has been removed. Pick one for
+            this repair; an administrator can set the default under the scheduling notification settings.
           </p>
           {typesFailed ? (
             <p className="alert-danger text-sm" role="alert">
