@@ -33,11 +33,12 @@ tickets and memberships a department sells through Zeffy.
 
 ## Grants & Fundraising Overview
 
-Select **Grants & Fundraising** in the menu (the sidebar, or the top bar). Your
+Select **Grants & Fundraising** in the **Administration** section of the menu
+_(2026-12-30; it was among the member pages before)_. Your
 administrator must first turn the module on in the department's module
 settings. Beneath it are **Dashboard**, **Opportunities**, **Applications**,
 **Campaigns**, **Donors**, **Donations**, **Pledges**, **Events**, **Zeffy** and
-**Reports**.
+**Reports**. The top bar lists the same pages in its **Admin** menu.
 
 ![The sidebar with Grants & Fundraising expanded: Dashboard, Opportunities, Applications, Campaigns, Donors, Donations, Pledges, Events, Zeffy and Reports, with Zeffy selected](./images/12-18-grants-menu-zeffy.png)
 

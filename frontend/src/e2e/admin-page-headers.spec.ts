@@ -104,6 +104,7 @@ const PAGES: [string, string][] = [
   ['/finance/settings/reimbursement-types', 'Finance Administration'],
   ['/finance/settings/quickbooks', 'Finance Administration'],
   ['/history/settings', 'Titles and Clearance'],
+  ['/governance/legal', 'Legal Documents'],
   // Record and tertiary pages below the menu's pages (owner rule, 2026-12-14):
   // the record's name is the title, and the trail leads back to its list.
   ['/members/admin/id-cards', 'ID Cards'],

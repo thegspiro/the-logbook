@@ -58,6 +58,16 @@ function matchLength(pathname: string, prefix: string): number {
   return pathname === prefix || pathname.startsWith(`${prefix}/`) ? prefix.length : -1;
 }
 
+/**
+ * Whether a menu entry is current: one of its prefixes covers the page, and no
+ * prefix that belongs to another entry covers it more closely.
+ */
+export function isEntryCurrent(pathname: string, prefixes: string[], excludePrefixes: string[] = []): boolean {
+  const longest = (candidates: string[]) => Math.max(-1, ...candidates.map((prefix) => matchLength(pathname, prefix)));
+  const own = longest(prefixes);
+  return own >= 0 && own > longest(excludePrefixes);
+}
+
 /** Whether `pathname` is the section's own page rather than one below it. */
 export function isSectionPage(item: SectionNavItem, pathname: string): boolean {
   // A section addressed by a query (`/scheduling?tab=my-shifts`) is still its

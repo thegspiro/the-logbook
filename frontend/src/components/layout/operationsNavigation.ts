@@ -1,6 +1,5 @@
 import type { SectionNavItem } from './sectionNavigation';
 import { visibleSectionNavItems } from './sectionNavigation';
-import { INVENTORY_OWNED_ELSEWHERE } from './adminNavigation';
 import { Boxes, Building2, ClipboardCheck, Package, ShieldCheck, Stethoscope, Truck } from 'lucide-react';
 import { APPARATUS_ENTRY_PERMISSIONS } from '../../modules/apparatus/routes';
 import { FACILITY_ENTRY_PERMISSIONS } from '../../modules/facilities/routes';
@@ -32,22 +31,10 @@ export function operationsNavItems(
   const inventory = isModuleOn('inventory');
   return [
     // My Issued Gear carries no gate: it is a member's own kit, plus the
-    // request and return they raise against it. Inventory is the whole
-    // department's catalogue and gates on `inventory.manage` — NOT on
-    // `inventory.view`, which every seeded member holds and needs for the
-    // request picker's item search.
-    ...(inventory
-      ? [
-          { label: 'My Issued Gear', path: '/inventory/my-equipment', icon: Package },
-          {
-            label: 'Inventory',
-            path: '/inventory',
-            icon: Package,
-            permission: 'inventory.manage',
-            excludePrefixes: INVENTORY_OWNED_ELSEWHERE,
-          },
-        ]
-      : []),
+    // request and return they raise against it. The department's catalogue is
+    // an officer's page, so it is reached from Inventory Administration and not
+    // listed here (owner decision, 2026-12-30).
+    ...(inventory ? [{ label: 'My Issued Gear', path: '/inventory/my-equipment', icon: Package }] : []),
     // Its own entry rather than a child of Inventory: the two are run by
     // different officers in departments that split the role.
     //

@@ -23,9 +23,9 @@ stay in QuickBooks, and this module feeds them.
 is deleted.
 
 Once on, a **Finance** group appears in the navigation. Its entries follow what
-the viewer may open, so a member with no finance role sees only **My Purchase
-Requests**, **My Expense Reports** and **My Check Requests**. Finance
-officers' pages are drawn inside **Finance Administration** _(2026-12-22)_,
+the viewer may open, so a member with no finance role sees only **My Dues** and
+their own request lists. Finance officers' pages open from **Finance
+Administration** in the Administration menu _(2026-12-30)_,
 whose area tabs (Overview, Budgets, Approvals, Dues, Reports, Settings) open
 each page and show only what the viewer's permissions allow. They replaced the
 **Quick Links** on the Finance dashboard (`/finance`).
@@ -462,8 +462,9 @@ audit-logged.
   requester, and can open the request itself before approving or denying it.
   They are shown no amount _(2026-12-28)_, because it would tell them what the
   grant had left, unless they also approve the request or may see grant
-  figures. **Approvals** appears in the menu for any
-  member whose position owns a budget line, approver or not. Your request goes
+  figures. **Approvals** appears in the Finance menu for any
+  member whose position owns a budget line; an approver finds the same page in
+  Finance Administration. Your request goes
   on to its normal approvers only after that. A denial denies the request, and
   the request's page shows the owner's reason. Someone allowed to override can
   approve with a written reason.
@@ -665,7 +666,7 @@ Any stage before adoption can be moved back one step. Emails go out when a
 deadline is set or changed, when a request is submitted (to the Treasurer) and
 decided (to the owner), and before the deadline to owners who have not asked —
 7 days and 1 day before unless the department sets its own days under **Budget
-request reminders** on **Finance › Settings** (`finance.manage`), which can
+request reminders** on **Finance Administration › Settings** (`finance.manage`), which can
 also add a notification-bell entry to each reminder. Otherwise they are
 **email only**, under two optional email kinds that are on by default: _Next
 year's budget requests_ and _Treasurer duties_. Finance managers are also
@@ -734,7 +735,7 @@ or closes anything.
 <!-- video: 17-treasurer-09-dues.mp4 -->
 <!-- /video -->
 
-**Finance → Dues** (`finance.manage` for every write): **New schedule** (name,
+**Finance Administration → Dues** (`finance.manage` for every write): **New schedule** (name,
 amount, frequency, due date, grace period, late fee, fiscal year, the
 membership types it applies to), **Generate dues** for one period, **Record
 payment** (partial payments add up), **Waive**, **Reverse waiver**, **Mark
