@@ -663,7 +663,7 @@ export const PatternsTab: React.FC = () => {
                     setCreationMode(mode);
                     setSelectedPreset(null);
                   }}
-                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-left transition-all ${
+                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-left transition ${
                     creationMode === mode
                       ? 'border-violet-500 bg-violet-500/10 text-violet-900 dark:text-violet-300'
                       : 'border-theme-surface-border text-theme-text-muted hover:border-violet-500/40'
@@ -877,6 +877,7 @@ export const PatternsTab: React.FC = () => {
                           Days On
                         </label>
                         <input
+                          inputMode="decimal"
                           id="pattern-days-on"
                           type="number"
                           min="1"
@@ -898,6 +899,7 @@ export const PatternsTab: React.FC = () => {
                           Days Off
                         </label>
                         <input
+                          inputMode="decimal"
                           id="pattern-days-off"
                           type="number"
                           min="0"

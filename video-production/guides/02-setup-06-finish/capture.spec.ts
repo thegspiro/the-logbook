@@ -650,7 +650,7 @@ test('capture 02-setup-06-finish', async ({ page }) => {
   await main.getByRole('heading', { name: 'IT & Backup Contacts', exact: true }).waitFor();
   await expect(page.locator('#it-contact-1-name')).toHaveValue(`${OWNER.first} ${OWNER.last}`);
   await page.locator('#it-contact-1-phone').fill(OWNER.phone);
-  await main.getByRole('button', { name: 'Add Member', exact: true }).click();
+  await main.getByRole('link', { name: 'Add Member', exact: true }).click();
   const second = main
     .locator('div.card-secondary')
     .filter({ has: page.locator('h4', { hasText: 'IT Team Member 2' }) });
@@ -819,9 +819,9 @@ test('capture 02-setup-06-finish', async ({ page }) => {
       await expect(left.getByRole('button', { name: 'Add Department Members', exact: true })).toHaveCount(0);
       await centre(page, left);
       await page.waitForTimeout(5000);
-      const go = finished.getByRole('button', { name: 'Go to Department Setup', exact: true });
+      const go = finished.getByRole('link', { name: 'Go to Department Setup', exact: true });
       await centre(page, go);
-      await expect(finished.getByRole('button', { name: 'Skip to Dashboard', exact: true })).toBeVisible();
+      await expect(finished.getByRole('link', { name: 'Skip to Dashboard', exact: true })).toBeVisible();
     });
 
     // ── Department Setup ──
@@ -829,7 +829,7 @@ test('capture 02-setup-06-finish', async ({ page }) => {
     const card = (title: string) => page.locator('div.card').filter({ has: page.locator('h3', { hasText: title }) });
 
     await shot('checklist', async () => {
-      await tap(page, finished.getByRole('button', { name: 'Go to Department Setup', exact: true }));
+      await tap(page, finished.getByRole('link', { name: 'Go to Department Setup', exact: true }));
       await page.waitForURL('**/setup');
       await page.getByRole('heading', { name: 'Department Setup', exact: true }).waitFor();
       const progress = page.getByText('Setup Progress').locator('..');

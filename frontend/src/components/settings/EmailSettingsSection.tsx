@@ -272,6 +272,8 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
             {appPasswordPlatform ? 'Account Email Address (sends from and signs in as)' : 'From Email Address'}
           </label>
           <input
+            autoComplete="off"
+            spellCheck={false}
             id="email-from-address"
             type="email"
             value={emailSettings.from_email || ''}
@@ -678,6 +680,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                   SMTP Host
                 </label>
                 <input
+                  spellCheck={false}
                   id="email-smtp-host"
                   disabled={!canChangeMailServer}
                   type="text"
@@ -692,6 +695,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                   Port
                 </label>
                 <input
+                  inputMode="decimal"
                   id="email-smtp-port"
                   disabled={!canChangeMailServer}
                   type="number"
@@ -732,6 +736,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                   Username <span className="font-normal">(leave blank for an unauthenticated relay)</span>
                 </label>
                 <input
+                  spellCheck={false}
                   id="email-smtp-user"
                   disabled={!canChangeMailServer}
                   type="text"
@@ -776,6 +781,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                   Account ID
                 </label>
                 <input
+                  spellCheck={false}
                   id="email-cloudflare-account-id"
                   disabled={!canChangeMailServer}
                   type="text"

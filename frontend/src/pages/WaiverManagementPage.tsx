@@ -653,7 +653,10 @@ export const WaiverManagementPage: React.FC = () => {
                 </div>
               )}
               {createError && (
-                <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
+                <div
+                  role="alert"
+                  className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400"
+                >
                   {createError}
                 </div>
               )}

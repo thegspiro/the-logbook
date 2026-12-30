@@ -1513,7 +1513,7 @@ test('capture 04-chief-08-daily', async ({ page }) => {
       async () => {
         await expect(summaryValue('Checked In')).toHaveText(String(EARLY.length));
         await tap(page, main.getByRole('button', { name: 'More', exact: true }));
-        await tap(page, main.getByRole('button', { name: 'View QR Code', exact: true }));
+        await tap(page, main.getByRole('link', { name: 'View QR Code', exact: true }));
         await page.waitForURL(`**/events/${DRILL_ID}/qr-code`);
         await settle(page);
         await expect(main.getByText('Check-in is Active')).toBeVisible();
@@ -1593,7 +1593,7 @@ test('capture 04-chief-08-daily', async ({ page }) => {
         await expect(main.getByText(/^Use Reopen Attendance to correct times or training details/)).toBeVisible();
         await expect(main.getByRole('button', { name: 'Reopen Attendance' })).toBeVisible();
         await page.waitForTimeout(1200);
-        await tap(page, main.getByRole('button', { name: 'Edit', exact: true }));
+        await tap(page, main.getByRole('link', { name: 'Edit', exact: true }));
         await page.waitForURL(`**/events/${DRILL_ID}/edit`);
         const notice = main.getByText('Attendance for this event is finalized', { exact: true });
         await notice.waitFor({ timeout: 15_000 });

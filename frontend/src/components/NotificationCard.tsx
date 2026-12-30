@@ -214,7 +214,7 @@ const NotificationCard: React.FC<NotificationCardProps> = ({ notification, onMar
 
   return (
     <div
-      className={`card overflow-hidden rounded-lg transition-all duration-300 ease-in-out ${isVisuallyActive ? 'border-l-4 border-l-blue-500 opacity-100' : 'border-l-4 border-l-transparent opacity-60'}`}
+      className={`card overflow-hidden rounded-lg transition duration-300 ease-in-out ${isVisuallyActive ? 'border-l-4 border-l-blue-500 opacity-100' : 'border-l-4 border-l-transparent opacity-60'}`}
     >
       {/* Collapsed header — always visible */}
       <button
@@ -233,7 +233,7 @@ const NotificationCard: React.FC<NotificationCardProps> = ({ notification, onMar
                   opened, since nothing in the opened body repeats it and a
                   phone otherwise shows only its first few words. */}
               <p
-                className={`text-sm transition-all duration-300 ${isExpanded ? 'break-words' : 'truncate'} ${isVisuallyActive ? 'text-theme-text-primary font-semibold' : 'text-theme-text-muted'}`}
+                className={`text-sm transition duration-300 ${isExpanded ? 'break-words' : 'truncate'} ${isVisuallyActive ? 'text-theme-text-primary font-semibold' : 'text-theme-text-muted'}`}
               >
                 {notification.subject || 'Notification'}
               </p>

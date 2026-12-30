@@ -926,7 +926,7 @@ test('capture 03-admin-02-members', async ({ page }) => {
     // ── Adding one member ──
 
     await shot('add-open', async () => {
-      await tap(page, main.getByRole('button', { name: 'Add Member', exact: true }));
+      await tap(page, main.getByRole('link', { name: 'Add Member', exact: true }));
       await card('Personal Information').waitFor();
       await settle(page);
       await expect(pageTab('Add & Import', 'Add Member')).toHaveAttribute('aria-selected', 'true');
@@ -1162,7 +1162,7 @@ test('capture 03-admin-02-members', async ({ page }) => {
     await shot('roster', async () => {
       // An error notice stays until it's closed, and this one would cover the roster.
       await tap(page, page.getByRole('button', { name: 'Close this notice' }));
-      await tap(page, main.getByRole('button', { name: 'View Members', exact: true }));
+      await tap(page, main.getByRole('link', { name: 'View Members', exact: true }));
       await page.waitForURL('**/members');
       await main.getByRole('heading', { name: 'Members', level: 1, exact: true }).waitFor();
       await settle(page);

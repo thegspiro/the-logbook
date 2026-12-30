@@ -186,7 +186,9 @@ export const ApparatusListPage: React.FC = () => {
           <div className="mb-6 flex items-center justify-between rounded-lg border border-red-500/30 bg-red-500/10 p-4">
             <div className="flex items-center gap-3">
               <AlertTriangle className="h-5 w-5 text-red-700 dark:text-red-400" />
-              <span className="text-red-700 dark:text-red-300">{error}</span>
+              <span role="alert" className="text-red-700 dark:text-red-300">
+                {error}
+              </span>
             </div>
             <button
               onClick={clearError}
@@ -290,13 +292,10 @@ export const ApparatusListPage: React.FC = () => {
 
             {/* Add Button */}
             {canCreate && (
-              <button
-                onClick={() => void navigate('/apparatus/new')}
-                className="btn-primary flex items-center space-x-2"
-              >
+              <Link to="/apparatus/new" className="btn-primary flex items-center space-x-2">
                 <Plus className="h-4 w-4" />
                 <span>Add Apparatus</span>
-              </button>
+              </Link>
             )}
           </div>
 
@@ -428,13 +427,10 @@ export const ApparatusListPage: React.FC = () => {
                   : 'No apparatus have been added yet.'}
             </p>
             {canCreate && !isNarrowed && (
-              <button
-                onClick={() => void navigate('/apparatus/new')}
-                className="btn-primary mx-auto flex items-center space-x-2 px-6 py-3"
-              >
+              <Link to="/apparatus/new" className="btn-primary mx-auto flex w-fit items-center space-x-2 px-6 py-3">
                 <Plus className="h-5 w-5" />
                 <span>Add Apparatus</span>
-              </button>
+              </Link>
             )}
           </div>
         ) : (
@@ -575,43 +571,43 @@ export const ApparatusListPage: React.FC = () => {
                           </td>
                           <td data-label="Actions" className="px-3 py-4 text-right whitespace-nowrap sm:px-6">
                             <div className="flex flex-wrap items-center justify-end gap-x-1 sm:gap-x-2">
-                              <button
-                                onClick={() => void navigate(`/apparatus/print-labels?ids=${apparatus.id}`)}
+                              <Link
+                                to={`/apparatus/print-labels?ids=${apparatus.id}`}
                                 className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-secondary hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-sm p-2 transition-colors sm:inline-flex"
                                 title="Print label"
                                 aria-label={`Print label for ${apparatus.unitNumber}`}
                               >
                                 <Printer className="h-4 w-4" aria-hidden="true" />
-                              </button>
-                              <button
-                                onClick={() => void navigate(`/apparatus/${apparatus.id}`)}
+                              </Link>
+                              <Link
+                                to={`/apparatus/${apparatus.id}`}
                                 className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm p-2 text-blue-700 transition-colors hover:bg-blue-500/10 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                                 title="View Details"
                                 aria-label={`View ${apparatus.unitNumber}`}
                               >
                                 <Eye className="h-4 w-4" aria-hidden="true" />
-                              </button>
+                              </Link>
                               {canEdit && (
-                                <button
-                                  onClick={() => void navigate(`/apparatus/${apparatus.id}/edit`)}
+                                <Link
+                                  to={`/apparatus/${apparatus.id}/edit`}
                                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm p-2 text-green-700 transition-colors hover:bg-green-500/10 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300"
                                   title="Edit"
                                   aria-label={`Edit ${apparatus.unitNumber}`}
                                 >
                                   <Edit className="h-4 w-4" aria-hidden="true" />
-                                </button>
+                                </Link>
                               )}
                               {/* Archiving asks for a disposal method, so it lives in
                                   the form on the apparatus page, not on this row. */}
                               {canManage && (
-                                <button
-                                  onClick={() => void navigate(`/apparatus/${apparatus.id}?tab=maintenance`)}
+                                <Link
+                                  to={`/apparatus/${apparatus.id}?tab=maintenance`}
                                   className="hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-sm p-2 text-yellow-700 transition-colors hover:bg-yellow-500/10 hover:text-yellow-700 sm:inline-flex dark:text-yellow-400 dark:hover:text-yellow-300"
                                   title="Maintenance"
                                   aria-label={`Maintenance for ${apparatus.unitNumber}`}
                                 >
                                   <Wrench className="h-4 w-4" aria-hidden="true" />
-                                </button>
+                                </Link>
                               )}
                             </div>
                           </td>

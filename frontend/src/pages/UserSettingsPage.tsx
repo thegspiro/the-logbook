@@ -1675,6 +1675,7 @@ export const UserSettingsPage: React.FC = () => {
                                 Phone <span className="text-red-500">*</span>
                               </label>
                               <input
+                                autoComplete="off"
                                 id={`contact-phone-${i}`}
                                 type="tel"
                                 placeholder="Phone number"
@@ -1692,6 +1693,8 @@ export const UserSettingsPage: React.FC = () => {
                                 Email
                               </label>
                               <input
+                                autoComplete="off"
+                                spellCheck={false}
                                 id={`contact-email-${i}`}
                                 type="email"
                                 placeholder="Email address"
@@ -1753,8 +1756,8 @@ export const UserSettingsPage: React.FC = () => {
                 <p className="text-theme-text-secondary mb-6 text-sm">Choose how The Logbook looks to you</p>
               </div>
 
-              <div>
-                <label className="text-theme-text-secondary mb-3 block text-sm font-medium">Theme</label>
+              <div role="group" aria-label="Theme">
+                <span className="text-theme-text-secondary mb-3 block text-sm font-medium">Theme</span>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {themeOptions.map((option) => {
                     const Icon = option.icon;
@@ -1763,7 +1766,7 @@ export const UserSettingsPage: React.FC = () => {
                       <button
                         key={option.value}
                         onClick={() => setTheme(option.value)}
-                        className={`focus:ring-theme-focus-ring relative flex flex-col items-center rounded-lg border-2 p-4 transition-all focus:ring-2 focus:outline-hidden ${
+                        className={`focus:ring-theme-focus-ring relative flex flex-col items-center rounded-lg border-2 p-4 transition focus:ring-2 focus:outline-hidden ${
                           isSelected
                             ? 'border-theme-accent-red bg-theme-accent-red-muted'
                             : 'border-theme-surface-border bg-theme-surface-secondary hover:border-theme-surface-border'

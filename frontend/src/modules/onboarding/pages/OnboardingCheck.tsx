@@ -538,14 +538,14 @@ const OnboardingCheck: React.FC = () => {
           <div className="flex gap-3">
             <button
               onClick={handleRetry}
-              className="flex-1 rounded-lg bg-linear-to-r from-red-700 to-orange-700 px-6 py-3 font-semibold text-white transition-all duration-300 hover:from-red-800 hover:to-orange-800"
+              className="flex-1 rounded-lg bg-linear-to-r from-red-700 to-orange-700 px-6 py-3 font-semibold text-white transition duration-300 hover:from-red-800 hover:to-orange-800"
             >
               Try Again
             </button>
             {checkResult !== 'unhealthy' && requiredConnected === requiredServices.length && (
               <button
                 onClick={handleSkip}
-                className="bg-theme-surface hover:bg-theme-surface-hover text-theme-text-primary flex-1 rounded-lg px-6 py-3 font-semibold transition-all duration-300"
+                className="bg-theme-surface hover:bg-theme-surface-hover text-theme-text-primary flex-1 rounded-lg px-6 py-3 font-semibold transition duration-300"
               >
                 Continue Anyway
               </button>
@@ -676,9 +676,9 @@ const OnboardingCheck: React.FC = () => {
                             </p>
                           </div>
                         )}
-                        <div className="bg-theme-surface mb-2 h-2.5 w-full rounded-full">
+                        <div className="bg-theme-surface mb-2 h-2.5 w-full overflow-hidden rounded-full">
                           <div
-                            className="h-2.5 rounded-full bg-linear-to-r from-orange-500 to-yellow-500 transition-all duration-300"
+                            className="h-2.5 rounded-full bg-linear-to-r from-orange-500 to-yellow-500 transition-[width] duration-300"
                             style={{
                               width: `${(startupInfo.migrations.completed / startupInfo.migrations.total) * 100}%`,
                             }}
@@ -722,7 +722,7 @@ const OnboardingCheck: React.FC = () => {
                   {educationalTips.map((_, index) => (
                     <div
                       key={index}
-                      className={`h-1 rounded-full transition-all duration-300 ${
+                      className={`h-1 rounded-full transition duration-300 ${
                         index === currentTipIndex ? 'bg-theme-alert-info-icon w-6' : 'bg-theme-surface-border w-1'
                       }`}
                     />
@@ -735,9 +735,9 @@ const OnboardingCheck: React.FC = () => {
           {isWaiting && (
             <div className="border-theme-nav-border mt-4 border-t pt-4">
               {/* Retry progress bar */}
-              <div className="bg-theme-surface mb-3 h-2 w-full rounded-full">
+              <div className="bg-theme-surface mb-3 h-2 w-full overflow-hidden rounded-full">
                 <div
-                  className="h-2 rounded-full bg-linear-to-r from-red-500 to-orange-500 transition-all duration-500"
+                  className="h-2 rounded-full bg-linear-to-r from-red-500 to-orange-500 transition-[width] duration-500"
                   style={{ width: `${progressPercent}%` }}
                 ></div>
               </div>
@@ -763,7 +763,7 @@ const OnboardingCheck: React.FC = () => {
             </p>
             <button
               onClick={handleSkip}
-              className="w-full rounded-lg bg-linear-to-r from-red-700 to-orange-700 px-6 py-3 font-semibold text-white transition-all duration-300 hover:from-red-800 hover:to-orange-800"
+              className="w-full rounded-lg bg-linear-to-r from-red-700 to-orange-700 px-6 py-3 font-semibold text-white transition duration-300 hover:from-red-800 hover:to-orange-800"
             >
               Continue
             </button>
@@ -774,7 +774,7 @@ const OnboardingCheck: React.FC = () => {
         <div className="mt-4">
           <button
             onClick={() => setShowWhatsHappening(!showWhatsHappening)}
-            className="card-secondary hover:bg-theme-surface-hover flex w-full items-center justify-between px-4 py-3 transition-all duration-300"
+            className="card-secondary hover:bg-theme-surface-hover flex w-full items-center justify-between px-4 py-3 transition duration-300"
           >
             <span className="text-theme-text-secondary text-sm font-medium">What's happening?</span>
             <span
@@ -840,7 +840,7 @@ const OnboardingCheck: React.FC = () => {
             </p>
             <button
               onClick={handleSkip}
-              className="bg-theme-alert-warning-bg border-theme-alert-warning-border text-theme-alert-warning-title w-full rounded-lg border px-4 py-2 text-sm font-medium transition-all duration-300 hover:opacity-80"
+              className="bg-theme-alert-warning-bg border-theme-alert-warning-border text-theme-alert-warning-title w-full rounded-lg border px-4 py-2 text-sm font-medium transition duration-300 hover:opacity-80"
             >
               Skip Wait & Continue
             </button>

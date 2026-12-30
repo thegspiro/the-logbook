@@ -173,8 +173,8 @@ const BudgetInfoCard: React.FC<BudgetInfoProps> = ({ budget, categoryName, actio
         </div>
         <div className="h-3 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
           <div className="flex h-full">
-            <div className="h-full bg-blue-500 transition-all" style={{ width: `${String(spentPct)}%` }} />
-            <div className="h-full bg-yellow-400 transition-all" style={{ width: `${String(encPct)}%` }} />
+            <div className="h-full bg-blue-500" style={{ width: `${String(spentPct)}%` }} />
+            <div className="h-full bg-yellow-400" style={{ width: `${String(encPct)}%` }} />
           </div>
         </div>
         <div className="text-theme-text-secondary mt-2 flex items-center gap-4 text-xs">
@@ -231,7 +231,11 @@ const AmendmentList: React.FC<AmendmentListProps> = ({
   const byId = new Map(amendments.map((a) => [a.id, a]));
   let body: React.ReactNode;
   if (error) {
-    body = <p className="text-sm text-red-700 dark:text-red-400">{error}</p>;
+    body = (
+      <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        {error}
+      </p>
+    );
   } else if (loading && amendments.length === 0) {
     body = <Skeleton className="h-10 w-full" />;
   } else if (amendments.length === 0) {

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { Upload, Download, FileText, CheckCircle, AlertTriangle, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CSVMemberRow } from '../types/member';
@@ -942,7 +942,6 @@ const loadImportChoices = async (): Promise<ImportChoices> => {
 };
 
 const ImportMembers: React.FC = () => {
-  const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -1710,7 +1709,7 @@ const ImportMembers: React.FC = () => {
                 </div>
                 <div className="bg-theme-input-bg h-2 w-full overflow-hidden rounded-full">
                   <div
-                    className="h-full bg-green-600 transition-all"
+                    className="h-full bg-green-600 transition-[width]"
                     style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }}
                     role="progressbar"
                     aria-valuenow={progress.done}
@@ -1738,7 +1737,7 @@ const ImportMembers: React.FC = () => {
                   void handleImport();
                 }}
                 disabled={importing || preflight.valid.length === 0}
-                className="flex items-center space-x-2 rounded-lg bg-linear-to-r from-green-700 to-emerald-700 px-6 py-3 text-white shadow-lg transition-all hover:from-green-800 hover:to-emerald-800 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex items-center space-x-2 rounded-lg bg-linear-to-r from-green-700 to-emerald-700 px-6 py-3 text-white shadow-lg transition hover:from-green-800 hover:to-emerald-800 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {importing ? (
                   <>
@@ -1805,13 +1804,10 @@ const ImportMembers: React.FC = () => {
             )}
 
             <div className="flex items-center justify-center space-x-3">
-              <button
-                onClick={() => void navigate('/members')}
-                className="btn-info flex items-center space-x-2 px-6 py-3"
-              >
+              <Link to="/members" className="btn-info flex items-center space-x-2 px-6 py-3">
                 <span>View Members</span>
                 <ArrowRight className="h-4 w-4" />
-              </button>
+              </Link>
             </div>
           </div>
         )}

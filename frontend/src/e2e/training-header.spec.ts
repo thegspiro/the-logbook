@@ -118,7 +118,7 @@ test.describe('Training header — training officer', () => {
   test('the skills test runner names itself for screen readers', async ({ page }) => {
     await signIn(page, { permissions: OFFICER });
     await page.goto('/training/skills-testing/test/t1/active');
-    await expect(page.getByRole('button', { name: 'Leave this test' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Leave this test' })).toBeVisible();
     // Full-screen by design: no strip, but a heading to navigate by.
     await expect(strip(page)).toHaveCount(0);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);

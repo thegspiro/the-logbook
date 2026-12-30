@@ -118,10 +118,7 @@ const RequirementRow: React.FC<{
           )}
           {showBar && (
             <div className="bg-theme-surface mt-1.5 h-1 w-full rounded-full" aria-hidden="true">
-              <div
-                className="h-1 rounded-full bg-blue-500 transition-all"
-                style={{ width: `${Math.min(100, pct)}%` }}
-              />
+              <div className="h-1 rounded-full bg-blue-500" style={{ width: `${Math.min(100, pct)}%` }} />
             </div>
           )}
           {/* The steps themselves, not just a count. This is the whole point of
@@ -366,7 +363,7 @@ const MyProgramProgressPage: React.FC = () => {
                   <span className="text-theme-text-primary text-sm font-semibold">{overall}%</span>
                 </div>
                 <div className="bg-theme-surface-secondary h-2 w-full rounded-full">
-                  <div className="h-2 rounded-full bg-red-500 transition-all" style={{ width: `${overall}%` }} />
+                  <div className="h-2 rounded-full bg-red-500" style={{ width: `${overall}%` }} />
                 </div>
               </>
             )}

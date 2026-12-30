@@ -343,7 +343,7 @@ test('capture 02-setup-05-integrations', async ({ page }) => {
     });
 
     await shot('add-member', async () => {
-      await tap(page, main.getByRole('button', { name: 'Add Member', exact: true }));
+      await tap(page, main.getByRole('link', { name: 'Add Member', exact: true }));
       const second = contactCard('IT Team Member 2');
       await second.waitFor();
       await expect(second.locator('input[id$="-role"]')).toHaveValue('IT Support');

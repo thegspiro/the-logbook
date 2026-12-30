@@ -108,6 +108,7 @@ const ConfigurationTab: React.FC = () => {
           <input
             id="portal-default-rate-limit"
             type="number"
+            inputMode="numeric"
             value={rateLimitText}
             onChange={(e) => {
               setRateLimitText(e.target.value);

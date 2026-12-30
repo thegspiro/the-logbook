@@ -146,7 +146,9 @@ export const MemberIdCardsPanel: React.FC<MemberIdCardsPanelProps> = ({ userId, 
       {loadError && (
         <div className="alert-danger flex items-start gap-2">
           <AlertTriangle className="text-theme-alert-danger-icon mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p className="text-theme-alert-danger-text text-sm">{loadError}</p>
+          <p role="alert" className="text-theme-alert-danger-text text-sm">
+            {loadError}
+          </p>
         </div>
       )}
 

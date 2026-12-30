@@ -8,7 +8,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useId } from 'react';
-import { useParams, useNavigate } from 'react-router';
+import { Link, useParams } from 'react-router';
 import {
   ArrowLeft,
   User,
@@ -575,7 +575,6 @@ const InterviewCard: React.FC<InterviewCardProps> = ({ interview, applicantId, i
 
 export const InterviewPage: React.FC = () => {
   const { applicantId } = useParams<{ applicantId: string }>();
-  const navigate = useNavigate();
   const timezone = useTimezone();
   const currentUser = useAuthStore((s) => s.user);
   // The pipeline route takes prospective_members.manage. An interviewer or
@@ -682,16 +681,13 @@ export const InterviewPage: React.FC = () => {
       {/* Header */}
       <div className="page-header mb-6 gap-3 sm:items-center">
         <div className="page-header-title flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() =>
-              void navigate(canOpenPipeline ? '/prospective-members' : '/prospective-members/my-applicants')
-            }
+          <Link
+            to={canOpenPipeline ? '/prospective-members' : '/prospective-members/my-applicants'}
             aria-label={canOpenPipeline ? 'Back to prospective members' : 'Back to My Applicants'}
-            className="text-theme-text-secondary hover:bg-theme-surface-secondary rounded-lg p-2"
+            className="text-theme-text-secondary hover:bg-theme-surface-secondary inline-flex items-center justify-center rounded-lg p-2 text-center"
           >
             <ArrowLeft className="h-5 w-5" />
-          </button>
+          </Link>
           <div>
             <h1 className="text-theme-text-primary text-xl font-bold">
               Interview: {currentApplicant.first_name} {currentApplicant.last_name}

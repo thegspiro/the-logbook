@@ -6,7 +6,7 @@
  */
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
 import {
   ClipboardCheck,
@@ -380,14 +380,14 @@ const SkillsTestingTemplatesTab: React.FC = () => {
             <span className="hidden sm:inline">Add from library</span>
             <span className="sm:hidden">Library</span>
           </button>
-          <button
-            onClick={() => void navigate('/training/skills-testing/templates/new')}
+          <Link
+            to="/training/skills-testing/templates/new"
             className="btn-primary flex shrink-0 items-center gap-2 font-medium whitespace-nowrap"
           >
             <Plus className="h-4 w-4" />
             <span className="hidden sm:inline">New Template</span>
             <span className="sm:hidden">New</span>
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -411,12 +411,12 @@ const SkillsTestingTemplatesTab: React.FC = () => {
             <button onClick={() => setLibraryOpen(true)} className="btn-primary text-sm">
               Browse the sheet library
             </button>
-            <button
-              onClick={() => void navigate('/training/skills-testing/templates/new')}
-              className="border-theme-surface-border text-theme-text-primary hover:bg-theme-surface-hover min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors"
+            <Link
+              to="/training/skills-testing/templates/new"
+              className="border-theme-surface-border text-theme-text-primary hover:bg-theme-surface-hover inline-flex min-h-11 items-center justify-center rounded-lg border px-4 py-2 text-center text-sm font-medium transition-colors"
             >
               Start from scratch
-            </button>
+            </Link>
           </div>
         </div>
       ) : (

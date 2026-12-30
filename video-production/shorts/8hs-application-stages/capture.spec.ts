@@ -304,7 +304,7 @@ test('capture 8hs-application-stages', async ({ page }) => {
     });
 
     await shot('edit', async () => {
-      const edit = main.getByRole('button', { name: 'Edit', exact: true });
+      const edit = main.getByRole('link', { name: 'Edit', exact: true });
       await centre(page, edit);
       await page.waitForTimeout(500);
       await tap(page, edit);

@@ -526,7 +526,11 @@ const CheckInStationPage: React.FC = () => {
               </option>
             ))}
           </select>
-          {targetsError && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{targetsError}</p>}
+          {targetsError && (
+            <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">
+              {targetsError}
+            </p>
+          )}
         </div>
 
         <div>
@@ -612,7 +616,9 @@ const CheckInStationPage: React.FC = () => {
         {scanError && (
           <div className="alert-danger flex items-start gap-2 text-left">
             <AlertTriangle className="text-theme-alert-danger-icon mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-            <p className="text-theme-alert-danger-text text-sm">{scanError}</p>
+            <p role="alert" className="text-theme-alert-danger-text text-sm">
+              {scanError}
+            </p>
           </div>
         )}
 

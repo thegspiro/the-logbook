@@ -3153,7 +3153,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
                     <button
                       type="button"
                       onClick={() => toggleCompartmentCollapse(comp.id)}
-                      className={`w-full rounded-xl border-2 px-4 py-3 text-left transition-all active:scale-[0.98] ${STATUS_COLORS[status]}`}
+                      className={`w-full rounded-xl border-2 px-4 py-3 text-left transition active:scale-[0.98] ${STATUS_COLORS[status]}`}
                       aria-expanded={!isCollapsed}
                       aria-label={`${comp.name}, ${checked} of ${checkable.length} checked, ${STATUS_LABELS[status] ?? ''}`}
                     >
@@ -3373,7 +3373,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   const swapModal = swapTarget ? (
     <div
       data-testid="swap-modal"
-      className="modal-overlay z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4"
+      className="modal-overlay z-60 flex items-end justify-center p-0 sm:items-center sm:p-4"
     >
       <DialogPanel
         onClose={() => setSwapTarget(null)}
@@ -3827,7 +3827,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
           aria-label={`${checkedItems} of ${totalItems} items checked`}
         >
           <div
-            className={`h-full rounded-full transition-all duration-300 ${
+            className={`h-full rounded-full transition-[width,background-color] duration-300 ${
               progressPercent === 100 ? 'bg-green-500' : 'bg-blue-500'
             }`}
             style={{ width: `${progressPercent}%` }}

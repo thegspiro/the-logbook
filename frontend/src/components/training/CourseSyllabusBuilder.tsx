@@ -218,6 +218,7 @@ const ClassRowForm: React.FC<ClassRowFormProps & ClassRowFormModeProps> = (props
             Day
           </label>
           <input
+            inputMode="decimal"
             id="class-offset"
             type="number"
             min={0}
@@ -252,6 +253,7 @@ const ClassRowForm: React.FC<ClassRowFormProps & ClassRowFormModeProps> = (props
             Duration (minutes) <span className="text-theme-text-muted">(optional)</span>
           </label>
           <input
+            inputMode="numeric"
             id="class-duration"
             type="number"
             min={1}
@@ -272,6 +274,7 @@ const ClassRowForm: React.FC<ClassRowFormProps & ClassRowFormModeProps> = (props
             Credit hours <span className="text-theme-text-muted">(optional)</span>
           </label>
           <input
+            inputMode="decimal"
             id="class-credits"
             type="number"
             min={0}

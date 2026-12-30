@@ -322,7 +322,10 @@ export const MedicalScreeningPage: React.FC = () => {
         {/* Each tab shows its own list's state. The Compliance tab's roster,
           panel and expiring list load and report for themselves. */}
         {tabError && (
-          <div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-700 dark:bg-red-900/20 dark:text-red-300">
+          <div
+            role="alert"
+            className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-700 dark:bg-red-900/20 dark:text-red-300"
+          >
             {tabError}
           </div>
         )}

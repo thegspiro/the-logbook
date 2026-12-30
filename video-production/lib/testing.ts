@@ -82,7 +82,7 @@ export function testingGuide(
         },
         program: async () => {
           await open('/training/my-training');
-          await page.getByRole('button', { name: /^View full progress/ }).click();
+          await page.getByRole('link', { name: /^View full progress/ }).click();
           await page.getByText('Phase 1: Ground Ladders').waitFor();
           await settle(page);
         },

@@ -140,7 +140,9 @@ const RegistryImportModal: React.FC<Props> = ({ registryKey, registryName, onClo
               <span className="text-sm">Loading registry…</span>
             </div>
           ) : error ? (
-            <div className="py-4 text-sm text-red-600 dark:text-red-400">{error}</div>
+            <div role="alert" className="py-4 text-sm text-red-600 dark:text-red-400">
+              {error}
+            </div>
           ) : (
             <>
               {items.some((i) => (i.sections?.length ?? 0) > 0) && (

@@ -119,7 +119,7 @@ export const Pagination: React.FC<PaginationProps> = ({
               onPageChange(1);
             }}
             aria-disabled={currentPage === 1}
-            className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch:min-h-[44px] touch:min-w-[44px] inline-flex min-h-10 min-w-10 items-center justify-center rounded-md transition-all duration-150 active:scale-95 aria-disabled:cursor-not-allowed aria-disabled:opacity-30 max-sm:hidden"
+            className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch:min-h-[44px] touch:min-w-[44px] inline-flex min-h-10 min-w-10 items-center justify-center rounded-md transition duration-150 active:scale-95 aria-disabled:cursor-not-allowed aria-disabled:opacity-30 max-sm:hidden"
             aria-label="First page"
           >
             <ChevronsLeft className="h-4 w-4" />
@@ -131,7 +131,7 @@ export const Pagination: React.FC<PaginationProps> = ({
               onPageChange(currentPage - 1);
             }}
             aria-disabled={currentPage === 1}
-            className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch:min-h-[44px] touch:min-w-[44px] inline-flex min-h-10 min-w-10 items-center justify-center rounded-md transition-all duration-150 active:scale-95 aria-disabled:cursor-not-allowed aria-disabled:opacity-30"
+            className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch:min-h-[44px] touch:min-w-[44px] inline-flex min-h-10 min-w-10 items-center justify-center rounded-md transition duration-150 active:scale-95 aria-disabled:cursor-not-allowed aria-disabled:opacity-30"
             aria-label="Previous page"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -147,7 +147,7 @@ export const Pagination: React.FC<PaginationProps> = ({
                 type="button"
                 key={page}
                 onClick={() => onPageChange(page)}
-                className={`touch:h-11 touch:min-w-[44px] inline-flex h-10 min-w-[40px] items-center justify-center rounded-md text-sm font-medium transition-all duration-150 ${
+                className={`touch:h-11 touch:min-w-[44px] inline-flex h-10 min-w-[40px] items-center justify-center rounded-md text-sm font-medium transition duration-150 ${
                   page === currentPage
                     ? 'scale-105 bg-red-800 text-white shadow-sm'
                     : 'text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover hover:shadow-sm active:scale-95'
@@ -166,7 +166,7 @@ export const Pagination: React.FC<PaginationProps> = ({
               onPageChange(currentPage + 1);
             }}
             aria-disabled={currentPage === totalPages}
-            className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch:min-h-[44px] touch:min-w-[44px] inline-flex min-h-10 min-w-10 items-center justify-center rounded-md transition-all duration-150 active:scale-95 aria-disabled:cursor-not-allowed aria-disabled:opacity-30"
+            className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch:min-h-[44px] touch:min-w-[44px] inline-flex min-h-10 min-w-10 items-center justify-center rounded-md transition duration-150 active:scale-95 aria-disabled:cursor-not-allowed aria-disabled:opacity-30"
             aria-label="Next page"
           >
             <ChevronRight className="h-4 w-4" />
@@ -178,7 +178,7 @@ export const Pagination: React.FC<PaginationProps> = ({
               onPageChange(totalPages);
             }}
             aria-disabled={currentPage === totalPages}
-            className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch:min-h-[44px] touch:min-w-[44px] inline-flex min-h-10 min-w-10 items-center justify-center rounded-md transition-all duration-150 active:scale-95 aria-disabled:cursor-not-allowed aria-disabled:opacity-30 max-sm:hidden"
+            className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch:min-h-[44px] touch:min-w-[44px] inline-flex min-h-10 min-w-10 items-center justify-center rounded-md transition duration-150 active:scale-95 aria-disabled:cursor-not-allowed aria-disabled:opacity-30 max-sm:hidden"
             aria-label="Last page"
           >
             <ChevronsRight className="h-4 w-4" />

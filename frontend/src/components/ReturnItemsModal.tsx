@@ -291,7 +291,9 @@ export const ReturnItemsModal: React.FC<ReturnItemsModalProps> = ({
         {error && (
           <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/20">
             <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" />
-            <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
+            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+              {error}
+            </p>
             <button type="button" className="btn-secondary btn-sm ml-auto" onClick={() => void loadInventory()}>
               Try again
             </button>
@@ -452,7 +454,7 @@ export const ReturnItemsModal: React.FC<ReturnItemsModalProps> = ({
                             >
                               {/* Condition */}
                               <div className="flex items-center gap-2">
-                                <label className="text-theme-text-muted text-xs">Condition:</label>
+                                <span className="text-theme-text-muted text-xs">Condition:</span>
                                 <select
                                   value={sel.returnCondition}
                                   onChange={(e) => updateCondition(item.recordId, e.target.value)}
@@ -470,8 +472,9 @@ export const ReturnItemsModal: React.FC<ReturnItemsModalProps> = ({
                               {/* Quantity (pool items only) */}
                               {item.kind === 'issuance' && item.quantityIssued && item.quantityIssued > 1 && (
                                 <div className="flex items-center gap-2">
-                                  <label className="text-theme-text-muted text-xs">Return qty:</label>
+                                  <span className="text-theme-text-muted text-xs">Return qty:</span>
                                   <input
+                                    inputMode="numeric"
                                     type="number"
                                     min={1}
                                     max={item.quantityIssued}

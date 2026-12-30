@@ -1145,7 +1145,7 @@ test('capture 07-secretary-00-intro', async ({ page }) => {
       const table = main.getByRole('table', { name: 'Members and their positions' });
       await go(navButton('Members Administration'), /\/members\/admin$/, table);
       await expect(page.getByRole('heading', { name: 'Members Administration' })).toBeVisible();
-      await expect(main.getByRole('button', { name: 'Add Member' }).first()).toBeVisible();
+      await expect(main.getByRole('link', { name: 'Add Member' }).first()).toBeVisible();
       await expect(table.getByRole('button', { name: 'Manage positions for Alex Tester' })).toBeVisible();
       await expect(
         table.getByRole('button', { name: 'Remove Secretary position from Alex Tester', exact: true })

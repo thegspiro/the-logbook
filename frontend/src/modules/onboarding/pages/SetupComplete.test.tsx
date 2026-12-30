@@ -9,7 +9,7 @@
  * #29 is about.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 const mockNavigate = vi.fn();
@@ -113,15 +113,16 @@ describe('SetupComplete — what is left', () => {
     renderPage();
 
     expect(await screen.findByText(/could not be loaded/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /go to department setup/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /go to department setup/i })).toBeInTheDocument();
   });
 
   it('links each outstanding step to where the work is done', async () => {
     renderPage();
 
-    (await screen.findByRole('button', { name: 'Add Department Members' })).click();
-
-    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/members/admin'));
+    expect(await screen.findByRole('link', { name: 'Add Department Members' })).toHaveAttribute(
+      'href',
+      '/members/admin'
+    );
   });
 
   // Each outstanding step was a 20px line of text at phone width (found driving
@@ -129,7 +130,7 @@ describe('SetupComplete — what is left', () => {
   it('gives each outstanding step the phone touch minimum', async () => {
     renderPage();
 
-    expect(await screen.findByRole('button', { name: 'Add Department Members' })).toHaveClass('touch-target-phone');
+    expect(await screen.findByRole('link', { name: 'Add Department Members' })).toHaveClass('touch-target-phone');
   });
 });
 

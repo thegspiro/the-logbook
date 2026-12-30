@@ -68,7 +68,7 @@ export default function LearningCenterPage() {
           aria-valuenow={completedCount}
           aria-valuetext={`${completedCount} of ${totalCount} tasks complete`}
         >
-          <div className="h-full rounded-full bg-cyan-600 transition-all" style={{ width: `${percent}%` }} />
+          <div className="h-full rounded-full bg-cyan-600" style={{ width: `${percent}%` }} />
         </div>
         {resumeUrl && (
           <Link

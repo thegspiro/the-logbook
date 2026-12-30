@@ -12,7 +12,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import {
   Search,
   Plus,
@@ -107,7 +107,6 @@ function getDeadlineUrgency(
 }
 
 export const GrantOpportunitiesPage: React.FC = () => {
-  const navigate = useNavigate();
   const tz = useTimezone();
   const canManage = useAuthStore((s) => s.checkPermission('fundraising.manage'));
   const [opportunities, setOpportunities] = useState<GrantOpportunity[]>([]);
@@ -203,14 +202,10 @@ export const GrantOpportunitiesPage: React.FC = () => {
         </div>
         {/* The create route and POST /grants both need fundraising.manage. */}
         {canManage && (
-          <button
-            type="button"
-            onClick={() => void navigate('/grants/opportunities/new')}
-            className="btn-primary inline-flex items-center gap-2"
-          >
+          <Link to="/grants/opportunities/new" className="btn-primary inline-flex items-center gap-2">
             <Plus className="h-4 w-4" />
             Add Opportunity
-          </button>
+          </Link>
         )}
       </div>
 
@@ -258,7 +253,9 @@ export const GrantOpportunitiesPage: React.FC = () => {
       {error && (
         <div className="flex items-center gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
           <AlertTriangle className="h-5 w-5 shrink-0 text-red-600 dark:text-red-400" />
-          <span className="text-sm text-red-700 dark:text-red-300">{error}</span>
+          <span role="alert" className="text-sm text-red-700 dark:text-red-300">
+            {error}
+          </span>
         </div>
       )}
 

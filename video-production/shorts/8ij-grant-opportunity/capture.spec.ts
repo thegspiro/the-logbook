@@ -353,7 +353,7 @@ test('capture 8ij-grant-opportunity', async ({ page }) => {
         'Firehouse Subs Public Safety Foundation',
       ]);
       await page.waitForTimeout(1000);
-      await tap(page, main.getByRole('button', { name: 'Add Opportunity', exact: true }));
+      await tap(page, main.getByRole('link', { name: 'Add Opportunity', exact: true }));
       await page.waitForURL('**/grants/opportunities/new');
       await expect(main.getByRole('heading', { name: 'Add Grant Opportunity', exact: true })).toBeVisible();
       await settle(page);

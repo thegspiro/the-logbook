@@ -643,7 +643,7 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
       async () => {
         const strip = page.getByRole('tablist', { name: 'Roster pages' });
         await expect(strip.getByRole('tab', { name: 'Member Management' })).toHaveAttribute('aria-selected', 'true');
-        const edit = table.getByRole('button', { name: 'Edit Taylor Brooks', exact: true });
+        const edit = table.getByRole('link', { name: 'Edit Taylor Brooks', exact: true });
         await centre(page, edit);
         await expect(table.getByRole('button', { name: 'Manage positions for Taylor Brooks' })).toBeVisible();
         await expect(table.getByText('Training Officer')).toBeVisible();
@@ -672,7 +672,7 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
     });
 
     await shot('add', async () => {
-      await tap(page, main.getByRole('button', { name: 'Add Member', exact: true }));
+      await tap(page, main.getByRole('link', { name: 'Add Member', exact: true }));
       await page.waitForURL(/\/members\/add$/);
       const first = main.locator('#add-firstName');
       await first.waitFor();
@@ -754,7 +754,7 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
 
     const status = main.locator('#edit-member-status');
     await shot('edit', async () => {
-      await tap(page, table.getByRole('button', { name: 'Edit Taylor Brooks', exact: true }));
+      await tap(page, table.getByRole('link', { name: 'Edit Taylor Brooks', exact: true }));
       await page.waitForURL(`**/members/admin/edit/${TAYLOR}`);
       await main.getByRole('heading', { name: 'Edit Member: Taylor Brooks' }).waitFor();
       await settle(page);

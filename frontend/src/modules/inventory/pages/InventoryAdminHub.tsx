@@ -149,7 +149,7 @@ interface CardStat {
 const ProminentCard: React.FC<{ card: InventoryHubCard; stat: CardStat }> = ({ card, stat }) => (
   <Link
     to={card.path}
-    className="card-secondary hover:bg-theme-surface-hover active:bg-theme-surface-hover group flex flex-col gap-3 p-4 transition-all sm:p-5"
+    className="card-secondary hover:bg-theme-surface-hover active:bg-theme-surface-hover group flex flex-col gap-3 p-4 transition sm:p-5"
   >
     <div className="flex items-center justify-between">
       <div

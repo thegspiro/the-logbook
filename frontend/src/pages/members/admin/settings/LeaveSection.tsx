@@ -158,6 +158,7 @@ const LeaveSection: React.FC<Props> = ({ save, saveDebounced }) => {
           Remind the member this many days ahead
         </label>
         <input
+          inputMode="decimal"
           id="leave-end-reminder-days"
           type="number"
           min={0}
@@ -283,6 +284,7 @@ const LeaveSection: React.FC<Props> = ({ save, saveDebounced }) => {
                 Tell the Chief about a request still undecided after this many days
               </label>
               <input
+                inputMode="decimal"
                 id="leave-escalation-days"
                 type="number"
                 min={0}

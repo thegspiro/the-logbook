@@ -492,7 +492,7 @@ test('capture 05-officer-04-programs', async ({ page }) => {
       await expect(pages.getByRole('tab', { name: 'Programs', exact: true })).toHaveAttribute('aria-selected', 'true');
       await expect(main.getByRole('link', { name: /^Recruit Academy, Spring Class/ })).toBeVisible();
       await page.waitForTimeout(1500);
-      await centre(page, main.getByRole('button', { name: 'New Pipeline' }));
+      await centre(page, main.getByRole('link', { name: 'New Pipeline' }));
     });
 
     await shot(

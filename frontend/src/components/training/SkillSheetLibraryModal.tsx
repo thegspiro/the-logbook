@@ -84,7 +84,9 @@ export const SkillSheetLibraryModal: React.FC<SkillSheetLibraryModalProps> = ({ 
             <Skeleton className="h-20 w-full" />
           </div>
         ) : error ? (
-          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            {error}
+          </p>
         ) : (
           <ul className="space-y-2">
             {sheets.map((sheet) => (

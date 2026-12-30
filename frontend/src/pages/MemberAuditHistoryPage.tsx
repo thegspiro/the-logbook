@@ -254,7 +254,9 @@ export const MemberAuditHistoryPage: React.FC = () => {
         <div data-page-main className="max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
           <AdminPageHeader title="Audit History" breadcrumbs={trail} className="mb-6" />
           <div className="rounded-lg border border-red-500/50 bg-red-500/10 p-4">
-            <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
+            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+              {error}
+            </p>
           </div>
         </div>
       </div>

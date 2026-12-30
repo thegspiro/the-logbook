@@ -874,7 +874,7 @@ const PositionSetup: React.FC = () => {
                   void handleContinue();
                 }}
                 disabled={isSaving || selectedCount < 2}
-                className={`touch-target-phone rounded-lg px-6 py-2 font-semibold transition-all ${
+                className={`touch-target-phone rounded-lg px-6 py-2 font-semibold transition ${
                   selectedCount >= 2 && !isSaving
                     ? 'bg-linear-to-r from-red-700 to-orange-700 text-white hover:from-red-800 hover:to-orange-800'
                     : 'bg-theme-surface text-theme-text-muted cursor-not-allowed'
@@ -916,7 +916,7 @@ const PositionSetup: React.FC = () => {
                         return (
                           <div
                             key={position.id}
-                            className={`cursor-pointer rounded-lg border-2 p-3 transition-all ${
+                            className={`cursor-pointer rounded-lg border-2 p-3 transition ${
                               isSelected
                                 ? 'border-theme-accent-green bg-theme-accent-green-muted'
                                 : 'border-theme-surface-border hover:border-theme-surface-hover'
@@ -979,7 +979,7 @@ const PositionSetup: React.FC = () => {
                     return (
                       <div
                         key={position.id}
-                        className={`card transition-all ${isEditing ? 'border-theme-accent-orange' : 'border-theme-surface-border'}`}
+                        className={`card transition ${isEditing ? 'border-theme-accent-orange' : 'border-theme-surface-border'}`}
                       >
                         <div
                           className="flex cursor-pointer items-center justify-between p-4"

@@ -163,7 +163,7 @@ const EventListCardBase: React.FC<EventListCardProps> = ({
 
   return (
     <div
-      className={`card @container relative flex flex-col overflow-hidden transition-all hover:border-red-300 hover:shadow-md ${
+      className={`card @container relative flex flex-col overflow-hidden transition hover:border-red-300 hover:shadow-md ${
         presentation?.accentClass ?? ''
       } ${isSelected ? 'border-red-300 ring-2 ring-red-500/50' : ''}`}
     >

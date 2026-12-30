@@ -193,9 +193,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
       )}
 
       {/* Email body preview */}
-      <div
-        className={`card mx-auto overflow-hidden transition-all ${viewport === 'mobile' ? 'max-w-[375px]' : 'w-full'}`}
-      >
+      <div className={`card mx-auto overflow-hidden transition ${viewport === 'mobile' ? 'max-w-[375px]' : 'w-full'}`}>
         {isPreviewing && !preview ? (
           <div className="flex h-[600px] items-center justify-center">
             <div className="text-center">

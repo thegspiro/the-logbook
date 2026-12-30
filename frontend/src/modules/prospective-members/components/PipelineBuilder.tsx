@@ -316,7 +316,7 @@ export const PipelineBuilder: React.FC<PipelineBuilderProps> = ({ pipeline, onPi
           setEditingStage(null);
           setModalOpen(true);
         }}
-        className="border-theme-surface-border text-theme-text-muted hover:text-theme-text-primary mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed py-3 transition-all hover:border-red-500/50"
+        className="border-theme-surface-border text-theme-text-muted hover:text-theme-text-primary mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed py-3 transition hover:border-red-500/50"
       >
         <Plus className="h-4 w-4" />
         <span className="text-sm font-medium">Add Stage</span>

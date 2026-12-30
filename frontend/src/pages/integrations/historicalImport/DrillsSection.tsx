@@ -176,6 +176,7 @@ const DrillsSection: React.FC<DrillsSectionProps> = ({ detail }) => {
                 Members needed
               </label>
               <input
+                inputMode="decimal"
                 id="drill-min-members"
                 type="number"
                 min={1}

@@ -262,7 +262,7 @@ test('capture 02-setup-02-modules', async ({ page }) => {
   await mockSetup(page);
   await page.goto('/');
   const main = page.getByRole('main');
-  await main.getByRole('button', { name: 'Get Started' }).waitFor();
+  await main.getByRole('link', { name: 'Get Started' }).waitFor();
   await resumeSetup(page, await drawLogo(page));
   await page.goto('/onboarding/encryption-key');
   await main.getByRole('heading', { name: 'Keep the Encryption Key Safe' }).waitFor();

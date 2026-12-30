@@ -390,6 +390,7 @@ export const TrainingInfoStep: React.FC<TrainingInfoStepProps> = ({
             >
               {(field) => (
                 <input
+                  spellCheck={false}
                   {...field}
                   type="text"
                   autoComplete="off"

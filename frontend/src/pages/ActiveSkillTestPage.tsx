@@ -14,7 +14,7 @@
  */
 
 import React, { useEffect, useRef, useCallback, useMemo, useState, useId } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import {
   ChevronLeft,
   ChevronRight,
@@ -151,7 +151,7 @@ const PassFailCriterion: React.FC<{
         <button
           onClick={() => onChange({ passed: result?.passed === true ? null : true })}
           aria-pressed={result?.passed === true}
-          className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-4 text-lg font-bold transition-all ${
+          className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-4 text-lg font-bold transition ${
             result?.passed === true
               ? 'scale-[1.02] bg-green-700 text-white shadow-lg shadow-green-600/30'
               : 'bg-theme-surface border-theme-surface-border text-theme-text-muted border-2 hover:border-green-500'
@@ -163,7 +163,7 @@ const PassFailCriterion: React.FC<{
         <button
           onClick={() => onChange({ passed: result?.passed === false ? null : false })}
           aria-pressed={result?.passed === false}
-          className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-4 text-lg font-bold transition-all ${
+          className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-4 text-lg font-bold transition ${
             result?.passed === false
               ? 'scale-[1.02] bg-red-800 text-white shadow-lg shadow-red-600/30'
               : 'bg-theme-surface border-theme-surface-border text-theme-text-muted border-2 hover:border-red-500'
@@ -255,7 +255,7 @@ const ScoreCriterion: React.FC<{
               key={i}
               onClick={() => handlePointTap(i)}
               aria-pressed={scored && currentScore === i}
-              className={`h-12 min-w-12 rounded-xl text-lg font-bold transition-all ${
+              className={`h-12 min-w-12 rounded-xl text-lg font-bold transition ${
                 scored && currentScore === i
                   ? isCritical
                     ? i >= passingScore
@@ -474,7 +474,7 @@ const ChecklistCriterion: React.FC<{
           <button
             key={i}
             onClick={() => toggleItem(i)}
-            className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left transition-all ${
+            className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left transition ${
               completed[i]
                 ? 'border border-green-500/30 bg-green-100 dark:bg-green-900/30'
                 : 'bg-theme-surface border-theme-surface-border border'
@@ -2178,9 +2178,12 @@ export const ActiveSkillTestPage: React.FC = () => {
               if (testId) void loadTest(testId);
             }}
           />
-          <button type="button" className="btn-secondary" onClick={() => void navigate('/training/skills-testing')}>
+          <Link
+            className="btn-secondary inline-flex items-center justify-center text-center"
+            to="/training/skills-testing"
+          >
             Back to skills testing
-          </button>
+          </Link>
         </div>
       </div>
     );
@@ -2237,13 +2240,13 @@ export const ActiveSkillTestPage: React.FC = () => {
         {/* Header */}
         <div className="modal-header-sticky px-4 py-3">
           <div className="flex items-center justify-between">
-            <button
-              onClick={() => void navigate(backTarget)}
+            <Link
+              to={backTarget}
               className="hover:bg-theme-surface-hover flex items-center gap-1 rounded-lg p-2 text-sm transition-colors"
             >
               <ChevronLeft className="h-4 w-4" />
               Back
-            </button>
+            </Link>
             <div className="text-center">
               <p className="text-theme-text-primary text-sm font-bold">{currentTest.template_name}</p>
               <p className="text-theme-text-muted text-xs">
@@ -2480,12 +2483,12 @@ export const ActiveSkillTestPage: React.FC = () => {
               </div>
             </div>
           ) : (
-            <button
-              onClick={() => void navigate(backTarget)}
-              className="w-full rounded-xl bg-red-800 py-3 font-medium text-white transition-colors hover:bg-red-900"
+            <Link
+              to={backTarget}
+              className="block w-full rounded-xl bg-red-800 py-3 text-center font-medium text-white transition-colors hover:bg-red-900"
             >
               Back to Tests
-            </button>
+            </Link>
           )}
         </div>
 
@@ -2506,9 +2509,9 @@ export const ActiveSkillTestPage: React.FC = () => {
             then scored, as soon as this device has signal. Keep it signed in until then.
           </p>
         </div>
-        <button type="button" className="btn-secondary" onClick={() => void navigate(backTarget)}>
+        <Link className="btn-secondary inline-flex items-center justify-center text-center" to={backTarget}>
           Done
-        </button>
+        </Link>
       </div>
     );
   }
@@ -2756,13 +2759,13 @@ export const ActiveSkillTestPage: React.FC = () => {
       {/* Top Bar */}
       <div className="modal-header-sticky px-4 py-3">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <button
-            onClick={() => void navigate(backTarget)}
+          <Link
+            to={backTarget}
             aria-label="Leave this test"
             className="hover:bg-theme-surface-hover mobile-touch-target rounded-lg transition-colors"
           >
             <ChevronLeft className="h-5 w-5" />
-          </button>
+          </Link>
           {/* Who is being tested, on the screen where the marks are made. The
               examiner used to be shown the template name only, so nothing on
               the scoring screen confirmed they had the right candidate open. */}

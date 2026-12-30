@@ -181,7 +181,7 @@ export const GiveUpShiftModal: React.FC<GiveUpShiftModalProps> = ({
             type="button"
             disabled={submitting}
             onClick={() => void handleRelease()}
-            className="focus:ring-theme-focus-ring inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-red-700 px-4 py-2 font-semibold text-white shadow-sm transition-all hover:bg-red-800 focus:ring-2 focus:outline-hidden disabled:pointer-events-none disabled:opacity-50"
+            className="focus:ring-theme-focus-ring inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-red-700 px-4 py-2 font-semibold text-white shadow-sm transition hover:bg-red-800 focus:ring-2 focus:outline-hidden disabled:pointer-events-none disabled:opacity-50"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             Release {shiftNoun(shift)}
@@ -286,7 +286,11 @@ export const GiveUpShiftModal: React.FC<GiveUpShiftModalProps> = ({
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Checking who is free…
             </p>
           )}
-          {candidatesError && <p className="text-sm text-red-700 dark:text-red-300">{candidatesError}</p>}
+          {candidatesError && (
+            <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+              {candidatesError}
+            </p>
+          )}
           {!candidatesLoading && !candidatesError && candidates.length === 0 && (
             <p className="text-theme-text-muted border-theme-surface-border rounded-lg border border-dashed px-3 py-6 text-center text-sm">
               Nobody qualified is free that shift. Releasing it to the open list reaches everyone.

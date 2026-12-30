@@ -151,6 +151,7 @@ export const DuplicateTemplateDialog: React.FC<DuplicateTemplateDialogProps> = (
                           {seat.name} seats on the copy
                         </label>
                         <input
+                          inputMode="decimal"
                           id={`dup-count-${seat.key}`}
                           type="number"
                           min={0}

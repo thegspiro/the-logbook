@@ -252,7 +252,7 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
 
   return (
     <div ref={setNodeRef} style={style} className="group">
-      <div className="card-secondary @container overflow-hidden transition-all">
+      <div className="card-secondary @container overflow-hidden transition">
         {/* ── Collapsed header row ── */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
           {/* Drag handle */}
@@ -348,7 +348,7 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
                     type="button"
                     onClick={() => onRequestDelete(item.id)}
                     disabled={saving}
-                    className="text-theme-text-muted flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md transition-all hover:text-red-600 dark:hover:text-red-400 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
+                    className="text-theme-text-muted flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md transition hover:text-red-600 dark:hover:text-red-400 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
                     aria-label="Delete item"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -644,6 +644,7 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
                         Percentage
                       </label>
                       <input
+                        inputMode="decimal"
                         id={`ballot-item-percentage-${item.id}`}
                         type="number"
                         className={inputClass}
@@ -1300,7 +1301,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
                               key={template.id}
                               type="button"
                               onClick={() => handleSelectTemplate(template)}
-                              className="card-secondary hover:border-theme-text-muted hover:bg-theme-surface-hover p-3 text-left transition-all"
+                              className="card-secondary hover:border-theme-text-muted hover:bg-theme-surface-hover p-3 text-left transition"
                             >
                               <div className="mb-1 flex items-center gap-2">
                                 <span

@@ -255,6 +255,7 @@ export const NfpaItemModal: React.FC<NfpaItemModalProps> = ({ isOpen, onClose, o
             'Standard',
             (props) => (
               <input
+                spellCheck={false}
                 {...props}
                 type="text"
                 className="form-input"

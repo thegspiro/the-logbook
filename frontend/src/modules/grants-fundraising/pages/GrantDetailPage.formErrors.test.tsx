@@ -288,7 +288,9 @@ describe('note card', () => {
     await user.type(screen.getByLabelText(/^Add Note/), 'Called the program officer.');
     await user.click(screen.getByRole('button', { name: /^Add Note$/ }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Application not found');
+    // The page banner and the card each announce it.
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts.map((alert) => alert.textContent)).toEqual(['Application not found', 'Application not found']);
     expect(screen.getByLabelText(/^Add Note/)).toHaveValue('Called the program officer.');
   });
 });

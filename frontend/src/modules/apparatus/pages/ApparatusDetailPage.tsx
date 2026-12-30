@@ -6,7 +6,7 @@
  */
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
 import { Truck, Wrench, Fuel, Users, Package, FileText, AlertTriangle, Info, Shield } from 'lucide-react';
 import { useApparatusStore } from '../store/apparatusStore';
@@ -36,7 +36,6 @@ type TabType = (typeof TAB_IDS)[number];
 const TAB_RECORD_LIMIT = 1000;
 
 export const ApparatusDetailPage: React.FC = () => {
-  const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const [maintenanceRecords, setMaintenanceRecords] = useState<ApparatusMaintenance[]>([]);
@@ -200,9 +199,9 @@ export const ApparatusDetailPage: React.FC = () => {
               Try Again
             </button>
           )}
-          <button onClick={() => void navigate('/apparatus')} className="btn-primary px-6 py-3">
+          <Link to="/apparatus" className="btn-primary inline-flex items-center justify-center px-6 py-3 text-center">
             Back to Apparatus
-          </button>
+          </Link>
         </div>
       </div>
     );
@@ -241,7 +240,9 @@ export const ApparatusDetailPage: React.FC = () => {
           <div className="flex items-center justify-between rounded-lg border border-red-500/30 bg-red-500/10 p-4">
             <div className="flex items-center gap-3">
               <AlertTriangle className="h-5 w-5 text-red-700 dark:text-red-400" />
-              <span className="text-red-700 dark:text-red-300">{error}</span>
+              <span role="alert" className="text-red-700 dark:text-red-300">
+                {error}
+              </span>
             </div>
             <button
               onClick={clearError}

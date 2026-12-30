@@ -82,7 +82,7 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ adminHoursSummary
                   </span>
                 </div>
                 <div className="bg-theme-surface-secondary h-2 w-full overflow-hidden rounded-full">
-                  <div className={`h-full rounded-full transition-all ${barColor}`} style={{ width: `${pct}%` }} />
+                  <div className={`h-full rounded-full ${barColor}`} style={{ width: `${pct}%` }} />
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-theme-text-muted text-xs capitalize">{req.frequency}</span>
