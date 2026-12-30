@@ -596,11 +596,15 @@ async function alarms(browser) {
   const measure = type.measures.find((one) => one.label === 'Alarms installed');
   const year = new Date().getFullYear();
   const logged = await api(page, '/crr/activities?limit=1');
-  if (logged.total === 0) {
-    for (let visit = 0; visit < 52; visit += 1) {
+  const VISITS = 52;
+  if (logged.total < VISITS) {
+    // Spread from New Year's Day to now: the app refuses a visit in the future.
+    const start = Date.UTC(year, 0, 1, 5);
+    const step = (Date.now() - start) / VISITS;
+    for (let visit = logged.total; visit < VISITS; visit += 1) {
       await send(page, 'POST', '/crr/activities', {
         activity_type_id: type.id,
-        occurred_at: new Date(Date.UTC(year, 0, 9 + visit * 6, 15)).toISOString(),
+        occurred_at: new Date(start + visit * step).toISOString(),
         counts: { [measure.id]: 2 + (visit % 5) },
         city: 'Oakville',
       });
