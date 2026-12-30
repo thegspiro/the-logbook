@@ -185,6 +185,80 @@ def _cert(requirement, **more):
     }
 
 
+async def _hours(dept, frequency, **more) -> TrainingRequirement:
+    """Ten hours a period, watched with 30 days' warning and a week's grace."""
+    requirement = TrainingRequirement(
+        organization_id=dept.org_id,
+        name="Drill hours",
+        requirement_type=RequirementType.HOURS,
+        required_hours=10,
+        frequency=frequency,
+        due_date_type=DueDateType.CALENDAR_PERIOD,
+        applies_to_all=True,
+        active=True,
+        **more,
+    )
+    dept.db.add(requirement)
+    await dept.db.commit()
+    await dept.configure(
+        minimum_notice_days=0,
+        training={
+            "enabled": True,
+            "warn_days": 30,
+            "grace_days": 7,
+            "requirement_ids": [str(requirement.id)],
+        },
+    )
+    return requirement
+
+
+async def _class(dept, day: date) -> None:
+    dept.db.add(
+        TrainingRecord(
+            organization_id=dept.org_id,
+            user_id=dept.ids["alice"],
+            course_name="Hose",
+            training_type=TrainingType.CONTINUING_EDUCATION,
+            status=TrainingStatus.COMPLETED,
+            completion_date=day,
+            hours_completed=12,
+        )
+    )
+    await dept.db.commit()
+
+
+async def _two_bills(dept) -> tuple[MemberDues, MemberDues]:
+    """Alice's dues for March 1 and April 1, both unpaid."""
+    bills = []
+    for number, month in enumerate((3, 4)):
+        due_at = datetime(2026, month, 1, tzinfo=timezone.utc)
+        schedule = DuesSchedule(
+            organization_id=dept.org_id,
+            name=f"Dues {number}",
+            amount=Decimal("50.00"),
+            frequency=DuesFrequency.ANNUAL,
+            due_date=due_at,
+            created_by=dept.ids["chief"],
+        )
+        dept.db.add(schedule)
+        await dept.db.flush()
+        bill = MemberDues(
+            organization_id=dept.org_id,
+            dues_schedule_id=schedule.id,
+            billing_period="2026",
+            user_id=dept.ids["alice"],
+            amount_due=Decimal("50.00"),
+            amount_paid=Decimal("0.00"),
+            status=DuesStatus.PENDING,
+            due_date=due_at,
+        )
+        dept.db.add(bill)
+        bills.append(bill)
+    await dept.db.commit()
+    march, april = bills
+    return march, april
+
+
 @pytest.fixture
 async def dept(db_session, monkeypatch):
     org_id = str(uuid.uuid4())
@@ -483,6 +557,53 @@ class TestWhatEachLapseReads:
         assert (await dept.rows())[0].state is HoldState.ENDED
         assert (await dept.rows("bob"))[0].state is HoldState.PROPOSED
 
+    async def test_a_month_made_up_stays_made_up_when_the_next_begins(self, dept):
+        requirement = await _hours(dept, RequirementFrequency.MONTHLY)
+        await dept.run(date(2026, 1, 5))
+        await dept.run(date(2026, 2, 1))
+        await dept.run(date(2026, 2, 10))
+        await dept.confirm()
+        await _class(dept, date(2026, 2, 12))
+        await dept.run(date(2026, 2, 13))
+        [row] = await dept.rows()
+        fixed_at = row.fixed_at
+        assert fixed_at is not None
+
+        await dept.run(date(2026, 3, 1))
+        [row] = await dept.rows()
+        assert row.fixed_at == fixed_at
+        # March goes by with nothing done: that deadline is a new one missed.
+        await dept.run(date(2026, 4, 1))
+        [row] = await dept.rows()
+        assert row.fixed_at is None
+        assert requirement.name == row.label
+
+    async def test_the_last_month_of_a_period_counts_where_it_is_graded_late(
+        self, dept
+    ):
+        """A requirement that leaves the current month out is graded as of the
+        month before, which must not drop December from last year."""
+        await _hours(dept, RequirementFrequency.ANNUAL, include_current_month=False)
+        await dept.run(date(2025, 12, 10))
+        await dept.run(date(2026, 2, 1))
+        assert (await dept.rows())[0].state is HoldState.PROPOSED
+        await _class(dept, date(2025, 12, 20))
+        await dept.run(date(2026, 2, 2))
+        assert (await dept.rows())[0].state is HoldState.ENDED
+
+    @pytest.mark.parametrize("deleted", [True, False])
+    async def test_a_requirement_that_is_gone_was_not_met(self, dept, deleted):
+        requirement = await dept.cpr_confirmed()
+        await dept.configure(**_cert(requirement), automatic_return=True)
+        if deleted:
+            await dept.db.delete(requirement)
+        else:
+            requirement.active = False
+        await dept.db.commit()
+        await dept.run(EXPIRES + timedelta(days=5))
+        [row] = await dept.rows()
+        assert (row.state, row.fixed_at) == (HoldState.IN_EFFECT, None)
+
     async def test_a_physical_waits_out_its_own_grace(self, dept):
         requirement = ScreeningRequirement(
             organization_id=dept.org_id,
@@ -520,31 +641,7 @@ class TestWhatEachLapseReads:
         assert "physical" not in dept.mail("chief")[0]["html"].lower()
 
     async def test_dues_are_one_lapse_however_many_bills(self, dept):
-        for number, due in enumerate((date(2026, 3, 1), date(2026, 4, 1))):
-            due_at = datetime(due.year, due.month, due.day, tzinfo=timezone.utc)
-            schedule = DuesSchedule(
-                organization_id=dept.org_id,
-                name=f"Dues {number}",
-                amount=Decimal("50.00"),
-                frequency=DuesFrequency.ANNUAL,
-                due_date=due_at,
-                created_by=dept.ids["chief"],
-            )
-            dept.db.add(schedule)
-            await dept.db.flush()
-            dept.db.add(
-                MemberDues(
-                    organization_id=dept.org_id,
-                    dues_schedule_id=schedule.id,
-                    billing_period="2026",
-                    user_id=dept.ids["alice"],
-                    amount_due=Decimal("50.00"),
-                    amount_paid=Decimal("0.00"),
-                    status=DuesStatus.PENDING,
-                    due_date=due_at,
-                )
-            )
-        await dept.db.commit()
+        await _two_bills(dept)
         await dept.configure(dues={"enabled": True, "warn_days": 7, "grace_days": 60})
         assert await dept.run(date(2026, 2, 21)) == 0
         assert await dept.run(date(2026, 2, 22)) == 1
@@ -553,6 +650,28 @@ class TestWhatEachLapseReads:
         await dept.run(date(2026, 5, 1))
         [row] = await dept.rows()
         assert row.state is HoldState.PROPOSED
+
+    async def test_paying_the_oldest_bill_takes_a_proposal_back(self, dept):
+        """The newer bill is overdue too, but its own time has not run out."""
+        march, april = await _two_bills(dept)
+        await dept.configure(dues={"enabled": True, "warn_days": 7, "grace_days": 60})
+        await dept.run(date(2026, 3, 1))
+        await dept.run(date(2026, 5, 1))
+        [row] = await dept.rows()
+        assert row.state is HoldState.PROPOSED
+        march.status, march.amount_paid = DuesStatus.PAID, march.amount_due
+        await dept.db.commit()
+        org = await dept.db.get(Organization, dept.org_id)
+        refusal = await clearance_watch.confirm_refusal(dept.db, org, row)
+        assert "still inside the time" in (refusal or "")
+
+        await dept.run(date(2026, 5, 2))
+        [row] = await dept.rows()
+        assert (row.state, row.grace_ends_on) == (HoldState.WARNED, date(2026, 5, 31))
+        await dept.run(date(2026, 6, 1))
+        [row] = await dept.rows()
+        assert row.state is HoldState.PROPOSED
+        assert await clearance_watch.confirm_refusal(dept.db, org, row) is None
 
     async def test_meetings_warn_near_the_limit_and_date_it_when_it_is_passed(
         self, dept, monkeypatch
@@ -607,6 +726,15 @@ def test_the_task_is_registered_daily():
     assert TASK_RUNNERS["clearance_watch"] is run_clearance_watch
     assert TASK_INTERVALS_SECONDS["clearance_watch"] == 86400
     assert SCHEDULE["clearance_watch"]["frequency"] == "daily"
+    # A restart after 13:40 catches everything up in this order, whatever the
+    # set times say, so the warning has to come before what it stands in for.
+    order = list(TASK_INTERVALS_SECONDS)
+    for reminder in (
+        "cert_expiration_alerts",
+        "medical_screening_expiry_reminders",
+        "compliance_member_notices",
+    ):
+        assert order.index("clearance_watch") < order.index(reminder)
 
 
 @pytest.mark.integration
@@ -653,6 +781,36 @@ class TestOneEmailAboutOneThing:
         await CertAlertService(dept.db).process_alerts(dept.org_id)
         await ScreeningReminderService(dept.db).process_reminders(dept.org_id)
         return len(dept.mail("alice"))
+
+    async def test_another_card_with_the_same_date_is_still_reminded(
+        self, dept, upcoming
+    ):
+        """The clearance warning named the CPR card. The EMT card is not it."""
+        good_through = datetime.now(timezone.utc).date() + timedelta(days=80)
+        upcoming.training_type = None
+        upcoming.registry_code = "C-1"
+        dept.db.add(
+            TrainingRecord(
+                organization_id=dept.org_id,
+                user_id=dept.ids["alice"],
+                course_name="EMT card",
+                certification_number="E-9",
+                training_type=TrainingType.CERTIFICATION,
+                status=TrainingStatus.COMPLETED,
+                completion_date=date(2026, 1, 3),
+                expiration_date=good_through,
+                hours_completed=0,
+            )
+        )
+        await dept.db.commit()
+        await dept.configure(
+            **_cert(upcoming), physical={"enabled": True, "warn_days": 90}
+        )
+        org = await dept.db.get(Organization, dept.org_id)
+        await watch_lapses(dept.db, org)
+        assert len(dept.mail("alice")) == 1
+        assert await self._older_reminders(dept) == 1
+        assert "EMT card" in dept.mail("alice")[0]["html"]
 
     async def test_without_a_warning_both_reminders_go(self, dept, upcoming):
         await dept.configure()

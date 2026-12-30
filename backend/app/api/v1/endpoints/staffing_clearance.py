@@ -38,7 +38,7 @@ from app.schemas.staffing_clearance import (
 )
 from app.services.clearance_lapses import SCREENING_CAUSE
 from app.services.clearance_policy import ClearanceActivity, load_clearance_policy
-from app.services.clearance_watch import record_told_in_person, still_lapsed
+from app.services.clearance_watch import confirm_refusal, record_told_in_person
 from app.services.member_shift_release_service import (
     future_crew_seat_counts,
     release_future_shift_commitments,
@@ -527,11 +527,9 @@ async def confirm_proposed_lapse(
             org_id, str(user_id), str(hold_id), request.note, current_user
         )
         org = await db.get(Organization, org_id)
-        if org is not None and not await still_lapsed(db, org, hold):
-            raise ValueError(
-                "The member has fixed this since it was proposed, so they stay "
-                "cleared. It leaves the list with the next daily check."
-            )
+        refusal = await confirm_refusal(db, org, hold) if org is not None else None
+        if refusal:
+            raise ValueError(refusal)
     except (LookupError, ValueError) as e:
         await db.rollback()
         raise _refused(e)

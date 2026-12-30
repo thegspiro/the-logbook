@@ -500,7 +500,7 @@ class CertAlertService:
                             and self._member_has_email_enabled(
                                 member, department_required_kinds(org)
                             )
-                            and (str(member.id), expiration_date) not in warned.dates
+                            and not warned.covers_card(record)
                         ):
                             to_emails.append(member.email)
                         cc_emails = list(

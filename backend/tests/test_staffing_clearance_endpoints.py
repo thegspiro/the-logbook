@@ -792,9 +792,9 @@ class TestDecidingALapse:
         self, bench, monkeypatch
     ):
         async def fixed(*_args):
-            return False
+            return "The member has fixed this since it was proposed."
 
-        monkeypatch.setattr(endpoints, "still_lapsed", fixed)
+        monkeypatch.setattr(endpoints, "confirm_refusal", fixed)
         hold = await _lapse(bench)
         answer = await bench.client.post(f"{bench.url()}/holds/{hold}/confirm", json={})
         assert answer.status_code == 400

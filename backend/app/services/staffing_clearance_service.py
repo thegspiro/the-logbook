@@ -99,6 +99,7 @@ class Clearance:
 
 #: Says nothing about why: whoever is seating the member may not be someone who
 #: may see the reason, which can be medical.
+STILL_IN_GRACE = "This member is still inside the time they were given to fix it."
 NOT_CLEARED = "Member is not cleared to staff on this date"
 NOT_CLEARED_SELF = (
     "You are not cleared to staff on this date. Your profile says why and "
@@ -487,9 +488,7 @@ class StaffingClearanceService:
         """
         hold = await self.undecided(organization_id, user_id, hold_id, officer)
         if hold.state is not HoldState.PROPOSED:
-            raise ValueError(
-                "This member is still inside the time they were given to fix it."
-            )
+            raise ValueError(STILL_IN_GRACE)
         hold.state = HoldState.IN_EFFECT
         hold.note = (note or "").strip() or None
         hold.effective_at = datetime.now(timezone.utc)

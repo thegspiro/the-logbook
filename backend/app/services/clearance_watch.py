@@ -44,6 +44,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.staffing_hold import HoldReason, HoldState, StaffingHold
+from app.models.training import RequirementType, TrainingRecord, TrainingRequirement
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
 from app.services.clearance_lapses import (
     REQUIREMENT_CAUSE,
@@ -51,6 +52,7 @@ from app.services.clearance_lapses import (
     LapseReport,
     LapseSettings,
     find_lapses,
+    requirement_cause,
 )
 from app.services.staffing_clearance_notices import (
     ToldLapse,
@@ -59,9 +61,11 @@ from app.services.staffing_clearance_notices import (
     send_waiting_for_officer,
 )
 from app.services.staffing_clearance_service import (
+    STILL_IN_GRACE,
     ClearanceReason,
     StaffingClearanceService,
 )
+from app.services.training_compliance import certification_record_matches
 from app.utils.org_timezone import local_date, org_today, scheduling_timezone
 
 OPEN_STATES = (
@@ -146,9 +150,19 @@ class WarnedToday:
     """
 
     causes: FrozenSet[Tuple[str, str]] = frozenset()
-    #: (member, last good day) of requirements, for a sender that knows a
+    #: (member, last good day, requirement), for a sender that knows a
     #: certification by its record and not by its requirement.
-    dates: FrozenSet[Tuple[str, date]] = frozenset()
+    cards: Tuple[Tuple[str, date, TrainingRequirement], ...] = ()
+
+    def covers_card(self, record: TrainingRecord) -> bool:
+        """Whether today's warning was about this certification record: the
+        same member and date, and one the warned requirement accepts."""
+        return any(
+            user_id == str(record.user_id)
+            and good_through == record.expiration_date
+            and certification_record_matches(requirement, record)
+            for user_id, good_through, requirement in self.cards
+        )
 
     @classmethod
     async def load(cls, db: AsyncSession, org: Organization) -> "WarnedToday":
@@ -171,32 +185,62 @@ class WarnedToday:
             for user_id, cause, lapses_on, warned_at in rows.all()
             if warned_at is not None and local_date(warned_at, zone) == today
         ]
+        causes = frozenset((user_id, cause) for user_id, cause, _ in warned)
+        ids = {
+            cause.removeprefix(REQUIREMENT_CAUSE)
+            for _, cause in causes
+            if cause.startswith(REQUIREMENT_CAUSE)
+        }
+        if not ids:
+            return cls(causes=causes)
+        requirements = {
+            requirement_cause(requirement.id): requirement
+            for requirement in await db.scalars(
+                select(TrainingRequirement).where(
+                    TrainingRequirement.organization_id == str(org.id),
+                    TrainingRequirement.requirement_type
+                    == RequirementType.CERTIFICATION,
+                    TrainingRequirement.id.in_(ids),
+                )
+            )
+        }
         return cls(
-            causes=frozenset((user_id, cause) for user_id, cause, _ in warned),
-            dates=frozenset(
-                (user_id, lapses_on)
+            causes=causes,
+            cards=tuple(
+                (user_id, lapses_on, requirements[cause])
                 for user_id, cause, lapses_on in warned
-                if lapses_on is not None and cause.startswith(REQUIREMENT_CAUSE)
+                if lapses_on is not None and cause in requirements
             ),
         )
 
 
-async def still_lapsed(db: AsyncSession, org: Organization, hold: StaffingHold) -> bool:
-    """Whether what *hold* is about is still true, asked as an officer confirms
-    it: the member may have fixed it since the last daily run.
+async def confirm_refusal(
+    db: AsyncSession, org: Organization, hold: StaffingHold
+) -> Optional[str]:
+    """Why an officer may not confirm *hold* after all, asked as they do: since
+    the last daily run the member may have fixed it, or fixed enough of it that
+    what is left still has time to run.
 
-    Yes when the department no longer watches it or the member is on leave,
+    None when the department no longer watches it or the member is on leave,
     because then nothing here can say that it was fixed.
     """
     today = org_today(org)
     settings = LapseSettings.from_settings(org.settings)
     members = await _watched_members(db, str(org.id), today, str(hold.user_id))
     if not members:
-        return True
+        return None
     report = await _find(db, org, members, settings, today)
-    return hold.cause not in report.watched or any(
-        lapse.cause == hold.cause and lapse.lapsed
-        for lapse in report.by_member.get(str(hold.user_id), [])
+    if hold.cause not in report.watched:
+        return None
+    for lapse in report.by_member.get(str(hold.user_id), []):
+        if lapse.cause == hold.cause and lapse.lapsed:
+            until = _grace_ends(hold, lapse, settings)
+            if until is None or until < today:
+                return None
+            return STILL_IN_GRACE
+    return (
+        "The member has fixed this since it was proposed, so they stay "
+        "cleared. It leaves the list with the next daily check."
     )
 
 
@@ -381,25 +425,43 @@ def _close(row: StaffingHold) -> None:
     row.ended_at = _now()
 
 
+def _grace_ends(
+    row: StaffingHold, lapse: Lapse, settings: LapseSettings
+) -> Optional[date]:
+    """The last day before *row* may be proposed, as things stand now.
+
+    The date itself may have moved, or the department may now allow longer.
+    Never earlier than the member was told.
+    """
+    if row.grace_ends_on is None or lapse.good_through is None:
+        return row.grace_ends_on
+    grace = timedelta(days=settings.rules[lapse.kind].grace_days)
+    return max(row.grace_ends_on, lapse.good_through + grace)
+
+
 def _advance(
     row: StaffingHold, lapse: Lapse, settings: LapseSettings, today: date
 ) -> None:
     row.label = lapse.label
     if lapse.good_through is not None:
         row.lapses_on = lapse.good_through
-    if row.grace_ends_on is not None and lapse.good_through is not None:
-        # The date itself moved, or the department now allows longer. Never
-        # earlier than the member was told.
-        grace = timedelta(days=settings.rules[lapse.kind].grace_days)
-        row.grace_ends_on = max(row.grace_ends_on, lapse.good_through + grace)
-    if (
-        row.state is HoldState.WARNED
-        and lapse.lapsed
+    row.grace_ends_on = _grace_ends(row, lapse, settings)
+    if not lapse.lapsed and lapse.good_through is None:
+        # Back above the limit, with nothing to say when it might be passed
+        # again. If it is, they are told again and given their time again.
+        row.grace_ends_on = None
+    due = (
+        lapse.lapsed
         and row.warned_at is not None
         and row.grace_ends_on is not None
         and row.grace_ends_on < today
-    ):
+    )
+    if due and row.state is HoldState.WARNED:
         row.state = HoldState.PROPOSED
+        row.officers_told_at = None
+    elif not due and row.state is HoldState.PROPOSED:
+        # Part of it was fixed, and what is left still has time to run.
+        row.state = HoldState.WARNED
         row.officers_told_at = None
 
 

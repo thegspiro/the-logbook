@@ -10422,6 +10422,10 @@ TASK_RUNNERS = {
 # how end_of_shift_summary, shift_auto_checkout, trainee_report_escalation and
 # others were defined and documented but never actually fired.
 TASK_INTERVALS_SECONDS: Dict[str, int] = {
+    # First, so it also comes before the reminders its warnings take the place
+    # of (WarnedToday) when a late restart catches the day's tasks up: that
+    # runs them in this order, not by their set times.
+    "clearance_watch": 86400,
     # Every loop tick: the backstop for commit-time audit sealing, so it
     # bounds how long a missed row stays out of verification and shipping.
     "audit_chain_seal": 60,
@@ -10504,8 +10508,6 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     # Daily; idempotent per (requirement, deadline, offset) and per unmet set
     # through a sent-log (compliance_member_notices).
     "compliance_member_notices": 86400,
-    # Runs before the reminders it takes the place of (WarnedToday).
-    "clearance_watch": 86400,
     # Daily; sends only in the first week of the month, at most once per
     # recipient, kind and period through monthly_training_email_sends.
     "monthly_training_emails": 86400,

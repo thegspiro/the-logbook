@@ -33,7 +33,11 @@ from app.services.dues_terms import OWING_STATUSES
 from app.services.medical_screening_service import MedicalScreeningService
 from app.services.membership_tier_service import MembershipTierService
 from app.services.organization_service import OrganizationService
-from app.services.training_compliance import UNGRADED_STATUSES, grade_org_members
+from app.services.training_compliance import (
+    UNGRADED_STATUSES,
+    RequirementEvaluation,
+    grade_org_members,
+)
 from app.utils.org_timezone import local_date, scheduling_timezone
 
 SETTINGS_KEY = "clearance_lapses"
@@ -288,7 +292,7 @@ async def _requirements(
         return
     graded = await grade_org_members(db, org_id, today)
     met_now: Set[Tuple[str, str]] = set()
-    periodic: Set[Tuple[str, str]] = set()
+    periodic: Dict[Tuple[str, str], _Period] = {}
     for member in graded:
         user_id = str(member.member.id)
         if user_id not in ids:
@@ -303,7 +307,7 @@ async def _requirements(
             # A certification's date is its own, and a rolling window has no
             # end: neither has a period that could close behind the member.
             if kind is not LapseKind.CERTIFICATION and not is_rolling(req):
-                periodic.add((user_id, cause))
+                periodic[(user_id, cause)] = _Period.of(ev, today)
             warn_until = today + timedelta(days=on[kind].warn_days)
             if ev.status == TrainingStatus.COMPLETED.value:
                 met_now.add((user_id, cause))
@@ -329,19 +333,56 @@ async def _requirements(
             report.by_member[user_id].append(
                 Lapse(kind, cause, req.name, True, _iso(ev.expiry_date))
             )
-    # After the read, so a requirement deleted since is not watched.
-    for requirement_id in picked:
-        report.watched.add(requirement_cause(requirement_id))
+    # Only those that still exist, in use and under the lapse they were picked
+    # for. One that was deleted is no longer unmet, but nobody met it either.
+    rows = await db.execute(
+        select(TrainingRequirement.id, TrainingRequirement.requirement_type).where(
+            TrainingRequirement.organization_id == org_id,
+            TrainingRequirement.active.is_(True),
+            TrainingRequirement.id.in_(picked),
+        )
+    )
+    for requirement_id, requirement_type in rows.all():
+        if requirement_kind(requirement_type) is picked[str(requirement_id)]:
+            report.watched.add(requirement_cause(requirement_id))
     await _ended_periods(
         db, org_id, picked, periodic, met_now, ended_periods, today, report
     )
+
+
+@dataclass(frozen=True)
+class _Period:
+    """What the period a requirement is graded over now says about earlier ones."""
+
+    #: The last day of the period before it.
+    previous_end: Optional[date]
+    #: The requirement leaves the current month out, so it is graded as of the
+    #: end of the month before.
+    month_left_out: bool
+
+    @classmethod
+    def of(cls, ev: RequirementEvaluation, today: date) -> "_Period":
+        start = _iso(ev.window_start)
+        as_of = _iso(ev.as_of)
+        return cls(
+            previous_end=start - timedelta(days=1) if start else None,
+            month_left_out=as_of is not None and as_of < today,
+        )
+
+    def graded_on(self, last_day: date) -> date:
+        """The day to grade on for a period that ended *last_day* to count in
+        full. With the current month left out, its last month only counts
+        from the first of the next."""
+        if not self.month_left_out:
+            return last_day
+        return (last_day.replace(day=1) + timedelta(days=31)).replace(day=1)
 
 
 async def _ended_periods(
     db: AsyncSession,
     org_id: str,
     picked: Mapping[str, LapseKind],
-    periodic: Set[Tuple[str, str]],
+    periodic: Mapping[Tuple[str, str], _Period],
     met_now: Set[Tuple[str, str]],
     ended_periods: Mapping[Tuple[str, str], date],
     today: date,
@@ -349,30 +390,53 @@ async def _ended_periods(
 ) -> None:
     """Keep a period the member did not finish open until they make it up.
 
-    Graded again on its last day, so hours entered late still count, and met
-    by the new period too once the member finishes that one.
+    Graded again as it ended, so hours entered late still count. Finishing a
+    later period makes it up as well: the current one, or the last one to end,
+    so that what a member made up in February is not undone on March 1.
     """
-    open_periods: Dict[date, Set[Tuple[str, str]]] = defaultdict(set)
+    missed: Dict[Tuple[str, str], date] = {}
+    days: Set[date] = set()
     for key, last_day in ended_periods.items():
-        if last_day < today and key in periodic and key not in met_now:
-            open_periods[last_day].add(key)
-    for last_day, keys in open_periods.items():
-        for member in await grade_org_members(db, org_id, last_day):
-            user_id = str(member.member.id)
+        period = periodic.get(key)
+        if period is None or key in met_now:
+            continue
+        # The month it ended in may not have closed yet for one graded late.
+        if last_day >= today or period.graded_on(last_day) > today:
+            continue
+        missed[key] = last_day
+        days.add(period.graded_on(last_day))
+        if period.previous_end is not None and period.previous_end > last_day:
+            days.add(period.graded_on(period.previous_end))
+    met: Set[Tuple[Tuple[str, str], date]] = set()
+    unmet: Dict[Tuple[Tuple[str, str], date], TrainingRequirement] = {}
+    for day in sorted(days):
+        for member in await grade_org_members(db, org_id, day):
             for req, ev in member.evaluations:
-                cause = requirement_cause(req.id)
-                if (user_id, cause) not in keys:
+                key = (str(member.member.id), requirement_cause(req.id))
+                if key not in missed:
                     continue
-                if (
-                    ev.status == TrainingStatus.COMPLETED.value
-                    or ev.status in UNGRADED_STATUSES
-                ):
-                    continue
-                found = report.by_member[user_id]
-                found[:] = [lapse for lapse in found if lapse.cause != cause]
-                found.append(
-                    Lapse(picked[str(req.id)], cause, req.name, True, last_day)
-                )
+                if ev.status == TrainingStatus.COMPLETED.value:
+                    met.add((key, day))
+                elif ev.status not in UNGRADED_STATUSES:
+                    unmet[(key, day)] = req
+    for key, last_day in missed.items():
+        period = periodic[key]
+        missed_req = unmet.get((key, period.graded_on(last_day)))
+        if missed_req is None:
+            continue
+        later = period.previous_end
+        if (
+            later is not None
+            and later > last_day
+            and (key, period.graded_on(later)) in met
+        ):
+            continue
+        user_id, cause = key
+        found = report.by_member[user_id]
+        found[:] = [lapse for lapse in found if lapse.cause != cause]
+        found.append(
+            Lapse(picked[str(missed_req.id)], cause, missed_req.name, True, last_day)
+        )
 
 
 async def _physicals(
