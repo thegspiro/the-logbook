@@ -157,18 +157,15 @@ interface PipelineCardProps {
 }
 
 const PipelineCard: React.FC<PipelineCardProps> = ({ application, timezone, nameOf }) => {
-  const navigate = useNavigate();
-
   // A calendar date: overdue from the day after it, in the department's zone,
   // not from UTC midnight at its start.
   const daysLeft = calendarDaysFromToday(application.applicationDeadline, timezone);
   const isOverdue = daysLeft !== null && daysLeft < 0 && awaitsSubmission(application.applicationStatus);
 
   return (
-    <button
-      type="button"
-      onClick={() => void navigate(`/grants/applications/${application.id}`)}
-      className="card w-full p-3 text-left transition-shadow hover:shadow-md"
+    <Link
+      to={`/grants/applications/${application.id}`}
+      className="card block w-full p-3 text-left transition-shadow hover:shadow-md"
     >
       <p className="text-theme-text-primary line-clamp-2 text-sm font-medium">{application.grantProgramName}</p>
 
@@ -197,7 +194,7 @@ const PipelineCard: React.FC<PipelineCardProps> = ({ application, timezone, name
       {application.assignedTo && (
         <p className="text-theme-text-secondary mt-2 truncate text-xs">{nameOf(application.assignedTo)}</p>
       )}
-    </button>
+    </Link>
   );
 };
 
@@ -431,7 +428,10 @@ const ApplicationsTable: React.FC<ApplicationsTableProps> = ({ filters, timezone
 
   if (error) {
     return (
-      <div className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-400">
+      <div
+        role="alert"
+        className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-400"
+      >
         {error}
       </div>
     );

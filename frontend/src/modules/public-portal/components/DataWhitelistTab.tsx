@@ -100,9 +100,9 @@ const CategorySection: React.FC<CategorySectionProps> = ({ category, fields, onT
         </div>
         <div className="flex items-center space-x-2">
           <div className="flex items-center space-x-1">
-            <div className="bg-theme-surface-border h-2 w-24 rounded-full">
+            <div className="bg-theme-surface-border h-2 w-24 overflow-hidden rounded-full">
               <div
-                className="h-2 rounded-full bg-blue-600 transition-all duration-300"
+                className="h-2 rounded-full bg-blue-600 transition-[width] duration-300"
                 style={{ width: `${(enabledCount / totalCount) * 100}%` }}
               />
             </div>
@@ -159,7 +159,7 @@ const CategorySection: React.FC<CategorySectionProps> = ({ category, fields, onT
                     }}
                     className="peer sr-only"
                   />
-                  <div className="bg-theme-surface-border peer dark:after:bg-theme-surface-modal after:border-theme-surface-border h-6 w-11 rounded-full peer-checked:bg-blue-600 peer-focus:ring-4 peer-focus:ring-blue-300 peer-focus:outline-hidden after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white dark:peer-focus:ring-blue-800"></div>
+                  <div className="bg-theme-surface-border peer dark:after:bg-theme-surface-modal after:border-theme-surface-border h-6 w-11 rounded-full peer-checked:bg-blue-600 peer-focus:ring-4 peer-focus:ring-blue-300 peer-focus:outline-hidden after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:bg-white after:transition after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white dark:peer-focus:ring-blue-800"></div>
                 </label>
               </div>
             </div>
@@ -383,7 +383,7 @@ export const DataWhitelistTab: React.FC = () => {
 
       {/* Search Bar */}
       <div>
-        <label className="text-theme-text-secondary mb-2 block text-sm font-medium">Search Fields</label>
+        <span className="text-theme-text-secondary mb-2 block text-sm font-medium">Search Fields</span>
         <div className="relative">
           <input
             type="text"

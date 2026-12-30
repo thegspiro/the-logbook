@@ -906,8 +906,8 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
 
             {/* Stage Presets (only when creating, not editing) */}
             {!editingStage && (
-              <div>
-                <label className="text-theme-text-secondary mb-2 block text-sm font-medium">Quick Presets</label>
+              <div role="group" aria-label="Quick Presets">
+                <span className="text-theme-text-secondary mb-2 block text-sm font-medium">Quick Presets</span>
                 <div className="flex flex-wrap gap-2">
                   {STAGE_PRESETS.map((preset) => (
                     <button
@@ -929,8 +929,8 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
             )}
 
             {/* Stage Type */}
-            <div>
-              <label className="text-theme-text-secondary mb-3 block text-sm font-medium">Stage Type *</label>
+            <div role="group" aria-label="Stage Type">
+              <span className="text-theme-text-secondary mb-3 block text-sm font-medium">Stage Type *</span>
               <div className="form-grid-2">
                 {STAGE_TYPE_OPTIONS.map((opt) => {
                   const Icon = opt.icon;
@@ -940,7 +940,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                       key={opt.value}
                       type="button"
                       onClick={() => handleStageTypeChange(opt.value)}
-                      className={`flex flex-col items-start rounded-lg border p-4 text-left transition-all ${
+                      className={`flex flex-col items-start rounded-lg border p-4 text-left transition ${
                         selected
                           ? 'border-red-500 bg-red-500/10'
                           : 'border-theme-surface-border bg-theme-surface-hover hover:border-theme-surface-border'
@@ -988,8 +988,8 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
               {/* Document Upload Config */}
               {stageType === StageTypeConst.DOCUMENT_UPLOAD && (
                 <div className="space-y-4">
-                  <div>
-                    <label className="text-theme-text-muted mb-2 block text-sm">Required Document Types</label>
+                  <div role="group" aria-label="Required Document Types">
+                    <span className="text-theme-text-muted mb-2 block text-sm">Required Document Types</span>
                     {docConfig.required_document_types.map((docType, idx) => (
                       <div key={idx} className="mb-2 flex flex-wrap items-center gap-2">
                         <input
@@ -1267,8 +1267,8 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
               {/* Checklist Config */}
               {stageType === StageTypeConst.CHECKLIST && (
                 <div className="space-y-4">
-                  <div>
-                    <label className="text-theme-text-muted mb-2 block text-sm">Checklist Items</label>
+                  <div role="group" aria-label="Checklist Items">
+                    <span className="text-theme-text-muted mb-2 block text-sm">Checklist Items</span>
                     {checklistConfig.items.map((item, idx) => (
                       <div key={idx} className="mb-3 space-y-1">
                         <div className="flex items-center gap-2">
@@ -1367,6 +1367,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                       Required Number of Interviewers
                     </label>
                     <input
+                      inputMode="decimal"
                       id="stage-interview-count"
                       type="number"
                       min={1}
@@ -1437,8 +1438,8 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
               {/* Multi-Signer Approval Config */}
               {stageType === StageTypeConst.MULTI_APPROVAL && (
                 <div className="space-y-4">
-                  <div>
-                    <label className="text-theme-text-muted mb-2 block text-sm">Required Approver Positions</label>
+                  <div role="group" aria-label="Required Approver Positions">
+                    <span className="text-theme-text-muted mb-2 block text-sm">Required Approver Positions</span>
                     <p className="text-theme-text-muted mb-2 text-xs">
                       Someone holding each listed position must sign off before this stage advances.
                     </p>
@@ -1497,8 +1498,8 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
               {/* Medical Screening Config */}
               {stageType === StageTypeConst.MEDICAL_SCREENING && (
                 <div className="space-y-4">
-                  <div>
-                    <label className="text-theme-text-muted mb-2 block text-sm">Required Screening Types</label>
+                  <div role="group" aria-label="Required Screening Types">
+                    <span className="text-theme-text-muted mb-2 block text-sm">Required Screening Types</span>
                     {medicalScreeningConfig.required_screenings.map((screening, idx) => (
                       <div key={idx} className="mb-2 flex items-center gap-2">
                         <select
@@ -1601,6 +1602,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
               {hasTimeoutOverride && (
                 <div className="ml-6 flex items-center gap-3">
                   <input
+                    inputMode="decimal"
                     type="number"
                     min={1}
                     max={MAX_TIMEOUT_OVERRIDE_DAYS}

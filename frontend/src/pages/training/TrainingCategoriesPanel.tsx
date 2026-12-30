@@ -300,6 +300,7 @@ export const TrainingCategoriesPanel: React.FC = () => {
                     Short code <span className="text-theme-text-muted font-normal">(optional)</span>
                   </label>
                   <input
+                    spellCheck={false}
                     id="training-category-code"
                     type="text"
                     className="form-input"

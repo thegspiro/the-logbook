@@ -1062,7 +1062,7 @@ const OrganizationSetup: React.FC = () => {
                     ].map((option) => (
                       <label
                         key={option.value}
-                        className={`flex cursor-pointer flex-col rounded-lg border p-4 transition-all ${
+                        className={`flex cursor-pointer flex-col rounded-lg border p-4 transition ${
                           formData.identifierType === option.value
                             ? 'border-theme-accent-red bg-theme-accent-orange-muted'
                             : 'border-theme-surface-border hover:border-theme-surface-hover'
@@ -1232,7 +1232,7 @@ const OrganizationSetup: React.FC = () => {
                       onDragLeave={handleDrag}
                       onDragOver={handleDrag}
                       onDrop={handleDrop}
-                      className={`cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition-all ${
+                      className={`cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition ${
                         dragActive
                           ? 'border-theme-accent-red bg-theme-accent-orange-muted'
                           : 'border-theme-surface-border hover:border-theme-accent-red hover:bg-theme-surface-hover'
@@ -1349,7 +1349,7 @@ const OrganizationSetup: React.FC = () => {
                 void handleContinue();
               }}
               disabled={isSaving}
-              className={`w-full rounded-lg px-6 py-4 text-lg font-semibold transition-all duration-300 ${
+              className={`w-full rounded-lg px-6 py-4 text-lg font-semibold transition duration-300 ${
                 !isSaving
                   ? 'transform bg-linear-to-r from-red-700 to-orange-700 text-white shadow-lg hover:scale-[1.02] hover:from-red-800 hover:to-orange-800 hover:shadow-xl'
                   : 'bg-theme-surface text-theme-text-muted cursor-not-allowed'

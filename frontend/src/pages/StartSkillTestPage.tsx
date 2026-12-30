@@ -438,7 +438,7 @@ export const StartSkillTestPage: React.FC = () => {
                 setIsPractice(false);
               }}
               aria-pressed={!isPractice}
-              className={`relative flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all ${
+              className={`relative flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition ${
                 !isPractice
                   ? 'border-red-600 bg-red-50 shadow-md dark:bg-red-900/20'
                   : 'border-theme-surface-border hover:border-theme-text-muted'
@@ -463,7 +463,7 @@ export const StartSkillTestPage: React.FC = () => {
                 setIsPractice(true);
               }}
               aria-pressed={isPractice}
-              className={`relative flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all ${
+              className={`relative flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition ${
                 isPractice
                   ? 'border-blue-600 bg-blue-50 shadow-md dark:bg-blue-900/20'
                   : 'border-theme-surface-border hover:border-theme-text-muted'

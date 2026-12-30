@@ -217,6 +217,7 @@ export default function MaintenanceRecordDialog({ form, titleId, facilities }: P
               <FormField {...field('cost')} label="Cost ($)">
                 {(control) => (
                   <input
+                    inputMode="decimal"
                     {...control}
                     type="number"
                     min={0}

@@ -117,7 +117,9 @@ export const NfcTapButton: React.FC<NfcTapButtonProps> = ({ label, className = '
           {error && (
             <div className="alert-danger flex w-full items-start gap-3 text-left">
               <AlertTriangle className="text-theme-alert-danger-icon mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-              <p className="text-theme-alert-danger-text text-sm">{error}</p>
+              <p role="alert" className="text-theme-alert-danger-text text-sm">
+                {error}
+              </p>
             </div>
           )}
         </div>

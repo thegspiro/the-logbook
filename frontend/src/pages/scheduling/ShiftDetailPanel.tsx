@@ -2284,6 +2284,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                                   {a.user_name || 'Unknown'}
                                 </span>
                                 <input
+                                  inputMode="decimal"
                                   type="number"
                                   min="0"
                                   max="48"
@@ -2613,6 +2614,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       </span>
                     </label>
                     <input
+                      inputMode="decimal"
                       id="edit-min-staffing"
                       type="number"
                       min="0"

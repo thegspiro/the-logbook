@@ -1376,7 +1376,9 @@ const InventoryBarcodePrintPage: React.FC = () => {
       <div className="mx-auto mt-12 max-w-md p-6">
         <div className="mb-4 flex items-start gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />
-          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            {error}
+          </p>
         </div>
         <Link
           to="/inventory"
@@ -1832,10 +1834,10 @@ const InventoryBarcodePrintPage: React.FC = () => {
             <div className="card-secondary mb-6 space-y-4 p-4">
               <h3 className="text-theme-text-primary text-sm font-semibold">Label Settings</h3>
 
-              <div>
-                <label className="text-theme-text-muted mb-2 block text-xs font-medium tracking-wider uppercase">
+              <div role="group" aria-label="Label Size">
+                <span className="text-theme-text-muted mb-2 block text-xs font-medium tracking-wider uppercase">
                   Label Size
-                </label>
+                </span>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {LABEL_PRESETS.map((p) => (
                     <button
@@ -1877,6 +1879,7 @@ const InventoryBarcodePrintPage: React.FC = () => {
                         Width (in)
                       </label>
                       <input
+                        inputMode="decimal"
                         id="custom-width"
                         type="number"
                         step="0.05"
@@ -1895,6 +1898,7 @@ const InventoryBarcodePrintPage: React.FC = () => {
                         Height (in)
                       </label>
                       <input
+                        inputMode="decimal"
                         id="custom-height"
                         type="number"
                         step="0.05"
@@ -1975,6 +1979,7 @@ const InventoryBarcodePrintPage: React.FC = () => {
                   Copies per item
                 </label>
                 <input
+                  inputMode="numeric"
                   id="label-copies"
                   type="number"
                   min={1}
@@ -2046,10 +2051,10 @@ const InventoryBarcodePrintPage: React.FC = () => {
 
               {/* Rotation control — only relevant for thermal presets with landscape labels */}
               {isThermal && (
-                <div>
-                  <label className="text-theme-text-muted mb-2 block text-xs font-medium tracking-wider uppercase">
+                <div role="group" aria-label="Label Orientation (PDF only)">
+                  <span className="text-theme-text-muted mb-2 block text-xs font-medium tracking-wider uppercase">
                     Label Orientation (PDF only)
-                  </label>
+                  </span>
                   <div className="flex items-start gap-3">
                     <button
                       onClick={() => setAutoRotateOverride(effectiveAutoRotate ? false : true)}

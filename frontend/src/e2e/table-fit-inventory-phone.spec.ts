@@ -213,7 +213,7 @@ test.describe('Impact planner member list fits its card', () => {
       await page.route('**/api/v1/inventory/impact-planner/plans', (route) => void route.fulfill(json([])));
       await page.route('**/api/v1/inventory/impact-planner', (route) => void route.fulfill(json(plannerResult)));
       await page.goto('/inventory/admin/impact-planner');
-      await page.getByRole('combobox', { name: 'Related category' }).selectOption('cat-1');
+      await page.getByRole('combobox', { name: 'Already has item in category' }).selectOption('cat-1');
       await page.getByRole('button', { name: /Analyze Impact/i }).click();
 
       const table = tableWithHeader(page, 'Contact');

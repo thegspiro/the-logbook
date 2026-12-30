@@ -302,7 +302,7 @@ test('capture 8bo-new-badge-code', async ({ page }) => {
         await page.waitForTimeout(250);
       }
       await page.waitForTimeout(400);
-      await tap(page, main.getByRole('button', { name: 'Print ID Cards' }));
+      await tap(page, main.getByRole('link', { name: 'Print ID Cards' }));
       await main.getByRole('heading', { name: 'Print ID Cards' }).waitFor();
       await settle(page);
     });

@@ -414,7 +414,7 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({
         <li className="flex items-center">
           <Link
             to="/dashboard"
-            className="text-theme-text-muted hover:text-theme-text-primary touch:min-h-[44px] touch:min-w-[44px] inline-flex items-center justify-center transition-all duration-150 hover:scale-110"
+            className="text-theme-text-muted hover:text-theme-text-primary touch:min-h-[44px] touch:min-w-[44px] inline-flex items-center justify-center transition duration-150 hover:scale-110"
             aria-label="Home"
           >
             <Home className="h-4 w-4" />

@@ -818,7 +818,7 @@ describe('MyTrainingPage', () => {
         'href',
         '/learning/training'
       );
-      expect(screen.getByRole('button', { name: 'Submit External Training' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Submit External Training' })).toBeInTheDocument();
     });
 
     // The card's check covered every source but skills tests, so a member

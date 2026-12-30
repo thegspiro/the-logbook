@@ -51,7 +51,7 @@ const NotificationStack: React.FC<NotificationStackProps> = ({
   return (
     <div data-testid={`notification-stack-${category}`}>
       <div
-        className={`card overflow-hidden rounded-lg transition-all duration-300 ease-in-out ${hasUnread ? 'border-l-4 border-l-blue-500 opacity-100' : 'border-l-4 border-l-transparent opacity-60'}`}
+        className={`card overflow-hidden rounded-lg transition duration-300 ease-in-out ${hasUnread ? 'border-l-4 border-l-blue-500 opacity-100' : 'border-l-4 border-l-transparent opacity-60'}`}
       >
         <div className="flex items-stretch">
           <button

@@ -547,6 +547,8 @@ export const OrgChartNodeModal: React.FC<OrgChartNodeModalProps> = ({
               Contact email (optional)
             </label>
             <input
+              autoComplete="off"
+              spellCheck={false}
               id="org-node-email"
               type="email"
               maxLength={320}

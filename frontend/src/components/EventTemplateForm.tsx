@@ -912,6 +912,7 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
               Default Duration (minutes)
             </label>
             <input
+              inputMode="decimal"
               id="template-default-duration"
               type="number"
               min={1}
@@ -959,6 +960,7 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
                   Max Attendees
                 </label>
                 <input
+                  inputMode="decimal"
                   id="template-max-attendees"
                   type="number"
                   min={1}
@@ -1190,6 +1192,7 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
                     Minutes Before Start
                   </label>
                   <input
+                    inputMode="decimal"
                     id="template-checkin-before"
                     type="number"
                     min={0}
@@ -1206,6 +1209,7 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
                       Minutes After End
                     </label>
                     <input
+                      inputMode="decimal"
                       id="template-checkin-after"
                       type="number"
                       min={0}

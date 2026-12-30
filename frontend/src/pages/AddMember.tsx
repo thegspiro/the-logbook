@@ -871,6 +871,7 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
                   </span>
                 </label>
                 <input
+                  spellCheck={false}
                   type="email"
                   id="add-email"
                   autoComplete="off"
@@ -1421,7 +1422,7 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
             <button
               type="submit"
               disabled={isSaving}
-              className="flex items-center space-x-2 rounded-lg bg-linear-to-r from-blue-700 to-cyan-700 px-6 py-3 text-white shadow-lg transition-all hover:from-blue-800 hover:to-cyan-800 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex items-center space-x-2 rounded-lg bg-linear-to-r from-blue-700 to-cyan-700 px-6 py-3 text-white shadow-lg transition hover:from-blue-800 hover:to-cyan-800 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSaving ? (
                 <>

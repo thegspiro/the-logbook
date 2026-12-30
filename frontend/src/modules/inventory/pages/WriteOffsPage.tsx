@@ -23,6 +23,7 @@ import toast from 'react-hot-toast';
 import { LoadErrorAlert } from '../components/LoadErrorAlert';
 import { countOf } from '@/utils/countOf';
 import { useRefreshHeader } from '../components/quartermasterShell';
+import { formatCurrency } from '@/utils/currencyFormatting';
 
 const WRITE_OFF_STATUS_LABELS: Readonly<Record<string, string>> = {
   pending: 'Pending',
@@ -245,7 +246,7 @@ const WriteOffsPage: React.FC = () => {
                     )}
                     {wo.item_value != null && (
                       <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
-                        Value: ${Number(wo.item_value).toFixed(2)}
+                        Value: {formatCurrency(wo.item_value)}
                       </p>
                     )}
                     {wo.review_notes && (
@@ -360,7 +361,7 @@ const WriteOffsPage: React.FC = () => {
                   <dt className="text-theme-text-muted">Replacement value</dt>
                   <dd>
                     {reviewModal.item.replacement_value != null
-                      ? `$${Number(reviewModal.item.replacement_value).toFixed(2)}`
+                      ? formatCurrency(reviewModal.item.replacement_value)
                       : 'Not recorded'}
                   </dd>
                 </div>
@@ -422,8 +423,8 @@ const WriteOffsPage: React.FC = () => {
                         : {})}
                     />
                     <span>
-                      I acknowledge that this item is currently held or exceeds the organization’s $
-                      {Number(reviewModal.item.acknowledgement_threshold || 0).toFixed(2)} review threshold.
+                      I acknowledge that this item is currently held or exceeds the organization’s{' '}
+                      {formatCurrency(reviewModal.item.acknowledgement_threshold || 0)} review threshold.
                     </span>
                   </label>
                   {reviewErrors.acknowledgement && (

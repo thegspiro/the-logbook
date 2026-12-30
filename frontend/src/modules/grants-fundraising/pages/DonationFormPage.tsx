@@ -597,6 +597,7 @@ const DonationFormPage: React.FC = () => {
                 >
                   {(field) => (
                     <input
+                      spellCheck={false}
                       {...field}
                       type="email"
                       inputMode="email"

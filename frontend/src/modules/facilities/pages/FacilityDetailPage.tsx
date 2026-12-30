@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router';
+import { Link, useParams, useNavigate } from 'react-router';
 import { Building2, ArrowLeft, Loader2, Archive, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useFacilitiesStore } from '../store/facilitiesStore';
@@ -129,9 +129,9 @@ export default function FacilityDetailPage() {
           }}
         />
         <div className="mt-4 text-center">
-          <button onClick={() => void navigate('/facilities')} className="btn-secondary inline-flex items-center gap-2">
+          <Link to="/facilities" className="btn-secondary inline-flex items-center gap-2">
             <ArrowLeft className="h-4 w-4" /> Back to Facilities
-          </button>
+          </Link>
         </div>
       </div>
     );
@@ -142,9 +142,9 @@ export default function FacilityDetailPage() {
       <div className="py-32 text-center">
         <Building2 className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
         <p className="text-theme-text-muted mb-4">Facility not found</p>
-        <button onClick={() => void navigate('/facilities')} className="btn-primary inline-flex items-center gap-2">
+        <Link to="/facilities" className="btn-primary inline-flex items-center gap-2">
           <ArrowLeft className="h-4 w-4" /> Back to Facilities
-        </button>
+        </Link>
       </div>
     );
   }

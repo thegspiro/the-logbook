@@ -127,7 +127,7 @@ test('capture 8b-compliance', async ({ page }) => {
     await shot('submit', async () => {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
       await page.waitForTimeout(700);
-      await tap(page, page.getByRole('main').getByRole('button', { name: 'Submit Training', exact: true }));
+      await tap(page, page.getByRole('main').getByRole('link', { name: 'Submit Training', exact: true }));
       await settle(page);
     });
     await shot('outro', async () => {

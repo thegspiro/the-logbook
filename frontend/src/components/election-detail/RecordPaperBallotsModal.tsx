@@ -252,6 +252,7 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
                       Identical ballots <span className="sr-only">for {contestLabel}</span>
                     </label>
                     <input
+                      inputMode="decimal"
                       id={`copies-${position}`}
                       type="number"
                       min={1}
@@ -289,6 +290,7 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
                   )}
                 </label>
                 <input
+                  inputMode="decimal"
                   id={`paper-count-${candidate.id}`}
                   type="number"
                   min={0}
@@ -313,6 +315,7 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
               recorded.
             </p>
             <input
+              inputMode="decimal"
               id="paper-ballots-cast"
               type="number"
               min={1}

@@ -23,6 +23,7 @@ export const SheetStartPicker: React.FC<SheetStartPickerProps> = ({ value, onCha
       </label>
       <div className="flex items-center gap-2">
         <input
+          inputMode="numeric"
           id="sheet-start-position"
           type="number"
           min={1}

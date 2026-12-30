@@ -14,7 +14,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { ChevronRight } from 'lucide-react';
 
 import { skillsTestingService } from '../../services/api';
@@ -35,7 +35,6 @@ interface MySkillTestsListProps {
 }
 
 export const MySkillTestsList: React.FC<MySkillTestsListProps> = ({ userId }) => {
-  const navigate = useNavigate();
   const tz = useTimezone();
   const [tests, setTests] = useState<SkillTestListItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -79,7 +78,11 @@ export const MySkillTestsList: React.FC<MySkillTestsListProps> = ({ userId }) =>
   }
 
   if (error) {
-    return <p className="text-sm text-red-600 dark:text-red-400">{error}</p>;
+    return (
+      <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        {error}
+      </p>
+    );
   }
 
   if (tests.length === 0 && (total === 0 || page === 1)) {
@@ -104,9 +107,9 @@ export const MySkillTestsList: React.FC<MySkillTestsListProps> = ({ userId }) =>
         // treating it as scored here would render every one of them as Failed.
         const isComplete = test.status === 'completed' && !isPending;
         return (
-          <button
+          <Link
             key={test.id}
-            onClick={() => void navigate(`/training/my-skill-tests/${test.id}`)}
+            to={`/training/my-skill-tests/${test.id}`}
             className="bg-theme-surface hover:bg-theme-surface-hover mobile-touch-target flex w-full items-center justify-between rounded-lg p-3 text-left transition-colors"
           >
             <div className="min-w-0">
@@ -152,7 +155,7 @@ export const MySkillTestsList: React.FC<MySkillTestsListProps> = ({ userId }) =>
               </div>
               <ChevronRight className="text-theme-text-muted h-4 w-4" />
             </div>
-          </button>
+          </Link>
         );
       })}
       {(total > DEFAULT_PAGE_SIZE || page > 1) && (

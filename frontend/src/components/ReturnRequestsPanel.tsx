@@ -355,6 +355,7 @@ const ReturnRequestsPanel: React.FC = () => {
                         Quantity physically received (required)
                       </label>
                       <input
+                        inputMode="decimal"
                         id="received-quantity"
                         type="number"
                         min={1}

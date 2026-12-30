@@ -41,7 +41,7 @@ export const BackButton: React.FC<BackButtonProps> = ({ to, className = '', labe
   return (
     <button
       onClick={handleClick}
-      className={`btn-md text-theme-text-secondary hover:text-theme-text-primary border-theme-input-border hover:border-theme-surface-border inline-flex items-center border bg-transparent font-medium transition-all duration-300 ${className}`}
+      className={`btn-md text-theme-text-secondary hover:text-theme-text-primary border-theme-input-border hover:border-theme-surface-border inline-flex items-center border bg-transparent font-medium transition duration-300 ${className}`}
     >
       <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
       {label}

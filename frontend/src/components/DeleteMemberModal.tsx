@@ -159,7 +159,9 @@ export const DeleteMemberModal: React.FC<DeleteMemberModalProps> = ({
         <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 shrink-0 text-red-700 dark:text-red-400" />
-            <p className="text-sm text-red-700 dark:text-red-400">{impactError}</p>
+            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+              {impactError}
+            </p>
           </div>
           <button
             type="button"

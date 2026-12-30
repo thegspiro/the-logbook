@@ -51,7 +51,7 @@ const TemplateCard: React.FC<{
 }> = ({ template, onClick }) => (
   <button
     onClick={onClick}
-    className="card group w-full p-5 text-left transition-all hover:border-red-500/50 hover:shadow-xs"
+    className="card group w-full p-5 text-left transition hover:border-red-500/50 hover:shadow-xs"
   >
     <div className="flex items-start justify-between">
       <div className="min-w-0 flex-1">

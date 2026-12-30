@@ -18,6 +18,7 @@ import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefuse
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { placeApiError } from '../../../hooks/useFieldErrors';
 import { LoadErrorAlert } from '../components/LoadErrorAlert';
+import { formatCurrency } from '@/utils/currencyFormatting';
 
 interface GroupFormData {
   name: string;
@@ -521,7 +522,7 @@ const VariantGroupsPage: React.FC = () => {
               {/* Actions share the footer with the stats, for the reason given on
                   the kits card: beside the title they clamped it to two words. */}
               <div className="text-theme-text-muted border-theme-surface-border mt-auto flex flex-wrap items-center gap-3 border-t pt-2 text-xs">
-                {group.base_price != null && <span>${Number(group.base_price).toFixed(2)}</span>}
+                {group.base_price != null && <span>{formatCurrency(group.base_price)}</span>}
                 {group.unit_of_measure && (
                   <span className="inline-flex items-center gap-1">
                     <Package className="h-3.5 w-3.5" />
@@ -758,7 +759,7 @@ const VariantGroupsPage: React.FC = () => {
                   <div className="bg-theme-surface-secondary/50 border-theme-surface-border rounded-lg border p-3">
                     <p className="text-theme-text-muted mb-0.5 text-xs">Base Price</p>
                     <p className="text-theme-text-primary text-sm font-medium">
-                      ${Number(detailGroup.base_price).toFixed(2)}
+                      {formatCurrency(detailGroup.base_price)}
                     </p>
                   </div>
                 )}
@@ -766,7 +767,7 @@ const VariantGroupsPage: React.FC = () => {
                   <div className="bg-theme-surface-secondary/50 border-theme-surface-border rounded-lg border p-3">
                     <p className="text-theme-text-muted mb-0.5 text-xs">Replacement Cost</p>
                     <p className="text-theme-text-primary text-sm font-medium">
-                      ${Number(detailGroup.base_replacement_cost).toFixed(2)}
+                      {formatCurrency(detailGroup.base_replacement_cost)}
                     </p>
                   </div>
                 )}

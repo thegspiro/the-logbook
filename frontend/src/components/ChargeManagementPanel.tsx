@@ -390,6 +390,7 @@ const ChargeManagementPanel: React.FC = () => {
                         Charge Amount ($)
                       </label>
                       <input
+                        inputMode="decimal"
                         id="charge-amount"
                         type="number"
                         min="0"

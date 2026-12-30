@@ -355,6 +355,7 @@ const HourTrackingSection: React.FC<HourTrackingSectionProps> = ({ settings }) =
             {/* Percentage */}
             <div className="flex items-center gap-2">
               <input
+                inputMode="decimal"
                 type="number"
                 aria-label="Percentage of event hours"
                 min={1}

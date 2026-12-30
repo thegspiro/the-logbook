@@ -1173,7 +1173,7 @@ export const SchedulingReportsPage: React.FC = () => {
                           {/* Progress bar */}
                           <div className="bg-theme-surface-secondary h-2 w-24 overflow-hidden rounded-full">
                             <div
-                              className={`h-full rounded-full transition-all ${
+                              className={`h-full rounded-full transition ${
                                 req.compliance_rate >= 80
                                   ? 'bg-green-500'
                                   : req.compliance_rate >= 50

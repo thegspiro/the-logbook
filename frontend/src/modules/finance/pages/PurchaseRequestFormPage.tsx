@@ -6,7 +6,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { ArrowLeft, Save } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -418,14 +418,13 @@ const PurchaseRequestFormPage: React.FC = () => {
     return (
       <div className="space-y-6">
         <Breadcrumbs />
-        <button
-          type="button"
-          onClick={() => void navigate('/finance/purchase-requests')}
+        <Link
+          to="/finance/purchase-requests"
           className="touch:min-h-11 text-theme-text-secondary hover:text-theme-text-primary inline-flex items-center gap-2 text-sm"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Purchase Requests
-        </button>
+        </Link>
         <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
           <span>{loadError}</span>
           <button

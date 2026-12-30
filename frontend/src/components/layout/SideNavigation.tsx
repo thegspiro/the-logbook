@@ -1111,7 +1111,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                         aria-current={parentActive && !hasSubItems ? 'page' : undefined}
                         aria-expanded={hasSubItems ? isExpanded && !collapsed : undefined}
                         aria-controls={hasSubItems ? submenuId(item.label) : undefined}
-                        className={`focus:ring-theme-focus-ring flex w-full items-center rounded-lg transition-all duration-150 focus:ring-2 focus:outline-hidden ${
+                        className={`focus:ring-theme-focus-ring flex w-full items-center rounded-lg transition duration-150 focus:ring-2 focus:outline-hidden ${
                           collapsed ? 'justify-center p-3' : 'px-4 py-3'
                         } ${
                           parentActive && !hasSubItems
@@ -1166,7 +1166,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                                   onMouseEnter={() => prefetchRoute(subItem.path)}
                                   onFocus={() => prefetchRoute(subItem.path)}
                                   aria-current={subActive ? 'page' : undefined}
-                                  className={`focus:ring-theme-focus-ring touch:min-h-[44px] flex w-full items-center rounded-lg px-4 py-2 transition-all duration-150 focus:ring-2 focus:outline-hidden ${
+                                  className={`focus:ring-theme-focus-ring touch:min-h-[44px] flex w-full items-center rounded-lg px-4 py-2 transition duration-150 focus:ring-2 focus:outline-hidden ${
                                     subActive
                                       ? 'bg-red-800 text-white shadow-sm'
                                       : 'text-theme-text-secondary hover:bg-theme-surface-hover hover:text-theme-text-primary active:scale-[0.98]'
@@ -1273,7 +1273,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
             )}
             <button
               onClick={cycleTheme}
-              className={`text-theme-text-secondary hover:bg-theme-surface-hover hover:text-theme-text-primary focus:ring-theme-focus-ring flex w-full items-center rounded-lg transition-all focus:ring-2 focus:outline-hidden ${
+              className={`text-theme-text-secondary hover:bg-theme-surface-hover hover:text-theme-text-primary focus:ring-theme-focus-ring flex w-full items-center rounded-lg transition focus:ring-2 focus:outline-hidden ${
                 collapsed ? 'justify-center p-3' : 'px-4 py-3'
               }`}
               title={collapsed ? `Theme: ${themeLabel}` : undefined}
@@ -1285,7 +1285,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
             <button
               onClick={toggleHighContrast}
               aria-pressed={theme === 'high-contrast'}
-              className={`focus:ring-theme-focus-ring flex w-full items-center rounded-lg transition-all focus:ring-2 focus:outline-hidden ${
+              className={`focus:ring-theme-focus-ring flex w-full items-center rounded-lg transition focus:ring-2 focus:outline-hidden ${
                 theme === 'high-contrast'
                   ? 'bg-amber-500/10 text-amber-800 dark:text-amber-400'
                   : 'text-theme-text-secondary hover:bg-theme-surface-hover hover:text-theme-text-primary'
@@ -1312,7 +1312,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
             </button>
             <button
               onClick={onLogout}
-              className={`text-theme-text-secondary hover:bg-theme-surface-hover hover:text-theme-text-primary focus:ring-theme-focus-ring flex w-full items-center rounded-lg transition-all focus:ring-2 focus:outline-hidden ${
+              className={`text-theme-text-secondary hover:bg-theme-surface-hover hover:text-theme-text-primary focus:ring-theme-focus-ring flex w-full items-center rounded-lg transition focus:ring-2 focus:outline-hidden ${
                 collapsed ? 'justify-center p-3' : 'px-4 py-3'
               }`}
               title={collapsed ? 'Logout' : undefined}

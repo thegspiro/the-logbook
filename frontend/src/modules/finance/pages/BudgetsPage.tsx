@@ -57,8 +57,8 @@ const BudgetProgress: React.FC<BudgetProgressProps> = ({ spent, encumbered, budg
       </div>
       <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
         <div className="flex h-full">
-          <div className="h-full bg-blue-500 transition-all" style={{ width: `${String(spentPct)}%` }} />
-          <div className="h-full bg-yellow-400 transition-all" style={{ width: `${String(encPct)}%` }} />
+          <div className="h-full bg-blue-500" style={{ width: `${String(spentPct)}%` }} />
+          <div className="h-full bg-yellow-400" style={{ width: `${String(encPct)}%` }} />
         </div>
       </div>
     </div>

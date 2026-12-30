@@ -678,7 +678,9 @@ const EmailTemplatesPage: React.FC = () => {
           <div className="mb-6 flex items-start space-x-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-700 dark:text-red-400" />
             <div className="flex-1">
-              <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+              <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+                {error}
+              </p>
             </div>
             <button
               onClick={clearError}

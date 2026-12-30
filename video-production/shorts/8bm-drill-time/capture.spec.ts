@@ -105,11 +105,7 @@ test('capture 8bm-drill-time', async ({ page }) => {
       await page.waitForTimeout(1000);
     });
     await shot('edit', async () => {
-      const edit = seen(
-        card('Wed, Mar 17')
-          .getByRole('button', { name: /Edit/ })
-          .or(card('Wed, Mar 17').getByRole('link', { name: /Edit/ }))
-      );
+      const edit = seen(card('Wed, Mar 17').getByRole('link', { name: /Edit/ }));
       await tap(page, edit);
       await page.waitForURL('**/events/evt-3/edit');
       await settle(page);

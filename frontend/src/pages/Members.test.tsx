@@ -385,6 +385,7 @@ describe('Members roster — regular member (no members.manage)', () => {
     await waitFor(() => expect(mockRoster).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByText('No Members Found')).not.toBeInTheDocument());
     expect(screen.queryByText(/Add your first member, or import members/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Add Member/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Add Member/i })).not.toBeInTheDocument();
   });
 
@@ -413,6 +414,7 @@ describe('Members roster — captain (members.manage without users.create)', () 
     renderWithRouter(<Members />);
 
     await screen.findByRole('table');
+    expect(screen.queryByRole('link', { name: /Add Member/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Add Member/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Import/i })).not.toBeInTheDocument();
   });
@@ -425,6 +427,7 @@ describe('Members roster — captain (members.manage without users.create)', () 
     // invitation that is withheld.
     expect(await screen.findByText('No Members Found')).toBeInTheDocument();
     expect(screen.queryByText('Add your first member, or import members from a CSV file.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Add Member/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Add Member/i })).not.toBeInTheDocument();
   });
 
@@ -470,7 +473,8 @@ describe('Members roster — membership coordinator (members.manage)', () => {
     expect(await screen.findByText('No Members Found')).toBeInTheDocument();
     expect(screen.getByText('Add your first member, or import members from a CSV file.')).toBeInTheDocument();
     // Two: the toolbar's, which a manager always has, plus the card's own action.
-    expect(screen.getAllByRole('button', { name: /Add Member/i })).toHaveLength(2);
+    expect(screen.getAllByRole('link', { name: /Add Member/i })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /Add Member/i })).toHaveLength(1);
   });
 
   it('keeps the username, Hire Date and Actions columns', async () => {
@@ -1053,11 +1057,13 @@ describe('Members roster — ID card officer (members.manage_id_cards only)', ()
 
     await user.click(screen.getByLabelText('Select Laura Adams'));
 
-    expect(screen.getByRole('button', { name: /Print Badges/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Print Badges/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Export/i })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Print ID Cards/i }));
-    expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/members\/print-id-cards\?ids=/));
+    expect(screen.getByRole('link', { name: /Print ID Cards/i })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/members\/print-id-cards\?ids=/)
+    );
   });
 });
 
@@ -1070,7 +1076,7 @@ describe('Members roster — bulk bar for members.manage', () => {
 
     await user.click(screen.getByLabelText('Select Laura Adams'));
 
-    expect(screen.getByRole('button', { name: /Print ID Cards/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Print ID Cards/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Export Selected/i })).toBeInTheDocument();
   });
 });
@@ -1118,8 +1124,7 @@ describe('Members roster — selection across pages and filters', () => {
     await user.type(screen.getByPlaceholderText(/search/i), 'Member01');
 
     expect(await screen.findByText('1 selected')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Print Badges/i }));
-    expect(mockNavigate).toHaveBeenCalledWith('/members/print-labels?ids=m1');
+    expect(screen.getByRole('link', { name: /Print Badges/i })).toHaveAttribute('href', '/members/print-labels?ids=m1');
   });
 });
 

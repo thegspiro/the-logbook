@@ -746,6 +746,7 @@ const ApprovalChainsSettingsPage: React.FC = () => {
                 Min Amount ($)
               </label>
               <input
+                inputMode="decimal"
                 id="new-chain-min"
                 type="number"
                 step="0.01"
@@ -762,6 +763,7 @@ const ApprovalChainsSettingsPage: React.FC = () => {
                 Max Amount ($)
               </label>
               <input
+                inputMode="decimal"
                 id="new-chain-max"
                 type="number"
                 step="0.01"

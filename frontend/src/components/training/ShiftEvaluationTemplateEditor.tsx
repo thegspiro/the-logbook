@@ -221,6 +221,7 @@ export const ShiftEvaluationTemplateEditor: React.FC<Props> = ({ initial, headin
           {body.scale.map((level, index) => (
             <div key={index} className="flex items-center gap-2">
               <input
+                inputMode="decimal"
                 type="number"
                 min={0}
                 max={100}
