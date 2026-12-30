@@ -1972,7 +1972,14 @@ export const ALL_ROUTES: RouteCheck[] = [
   { path: '/forgot-password', maxSmallTargets: 0, maxTinyText: 0, expectText: 'Send Reset Link' },
   // The token rides in the fragment, as the reset email sends it.
   { path: '/reset-password#token=e2e-reset-token', maxSmallTargets: 0, maxTinyText: 0, expectText: 'Set New Password' },
-  { path: '/station', maxSmallTargets: 0, maxTinyText: 0, expectText: 'Set up this station' },
+  // These passes are signed in, so setup asks before it signs them out. The
+  // code screens a signed-out station shows are in shared-stations.spec.ts.
+  {
+    path: '/station',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    expectText: 'Somebody is signed in here',
+  },
   { path: '/station-sign-in', maxSmallTargets: 0, maxTinyText: 0, expectText: 'Where you are signed in' },
   { path: '/privacy', maxSmallTargets: 0, maxTinyText: 0, expectText: 'Privacy Policy' },
   { path: '/terms', maxSmallTargets: 0, maxTinyText: 0, expectText: 'Terms of Service' },
