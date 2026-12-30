@@ -336,7 +336,7 @@ describe('TrainingAdminPage', () => {
     expect(mockListWaivers).toHaveBeenCalledWith({ status: 'pending', limit: 1 });
   });
 
-  it('asks for no waiver requests at a shared station, which is refused them', async () => {
+  it('leaves the review of requests and submissions out at a shared station, which is refused them', async () => {
     useAuthStore.setState({
       user: {
         ...signedInWith(['training.manage']),
@@ -346,8 +346,9 @@ describe('TrainingAdminPage', () => {
     window.history.replaceState({}, '', '/training/admin?page=records&tab=submissions');
     renderWithRouter(<TrainingAdminPage />);
 
-    expect(await screen.findByTestId('lazy-component')).toHaveTextContent('Review');
+    expect(await screen.findByTestId('lazy-component')).toHaveTextContent('Session');
     expect(screen.queryByRole('tab', { name: 'Waiver Requests' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Submissions to Review' })).not.toBeInTheDocument();
     expect(mockListWaivers).not.toHaveBeenCalled();
   });
 

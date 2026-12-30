@@ -192,16 +192,23 @@ _ASK_FOR_A_DRIVER_EXCEPTION = (
 
 # SEC: officers' work about everybody, which an officer who walks away would leave
 # open: every member's shift reports and evaluations with their comments, the
-# review of a report, and the compliance records signed in the officer's name or
+# review of a report, deciding whether training or outside shifts members logged
+# count (with their notes and why one was turned down), and the compliance records signed in the officer's name or
 # emailed to an address typed in. What stays is writing a report, the officer's
-# own, and those about the member. ``at_station`` in shift_completion.py and
-# shift_evaluations.py holds one report or evaluation to the same.
+# own, and those about the member. ``at_station`` in shift_completion.py,
+# shift_evaluations.py and training_submissions.py holds one record to the same.
 _OFFICE_WORK = re.compile(
     r"/training/shift-reports/(all|by-status|pending-review|flagged|batch-review"
     r"|trainee/.+|[^/]+/review)"
     r"|/training/shift-evaluations/members/.+"
+    r"|/training/submissions/(all|pending|crew/[^/]+/approve"
+    r"|[^/]+/(review|reverse-approval))"
+    r"|/scheduling/external-hours/[^/]+/(approve|reject|restore)"
+    r"|/scheduling/members/.+|/scheduling/pre-shift-work/pending"
     r"|/compliance/(attestations|reports|monthly-emails)(/.*)?"
 )
+# Everybody's outside shifts share an address with logging one's own.
+_EVERYBODYS_OUTSIDE_SHIFTS = _read(r"/scheduling/external-hours/?")
 
 STATION_AREAS: dict[str, StationArea] = {
     area.key: area
@@ -387,6 +394,8 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
         return False
     rest = path[len(_API) :]
     if any(closed.fullmatch(rest) for closed in (_NEVER, _FILES, _OFFICE_WORK)):
+        return False
+    if _matches(_EVERYBODYS_OUTSIDE_SHIFTS, method, rest):
         return False
     if _MAY_BE_MEDICAL.fullmatch(rest) and not _matches(
         _OWN_WAIVER_REQUESTS, method, rest

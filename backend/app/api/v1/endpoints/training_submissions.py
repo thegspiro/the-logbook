@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.api.dependencies import (
+    AtStation,
     _collect_user_permissions,
     _has_permission,
     get_current_user,
@@ -584,8 +585,12 @@ async def get_submission(
     submission_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
-    """Get a specific submission. Members can see their own; officers can see all."""
+    """Get a specific submission. Members can see their own; officers can see all.
+
+    At a shared station everyone sees only their own.
+    """
     service = TrainingSubmissionService(db)
     # Org boundary enforced in the service query (404 hides cross-org
     # existence), then authorization: members may see only their own
@@ -597,8 +602,11 @@ async def get_submission(
         "Submission",
     )
 
-    if submission.submitted_by != current_user.id and not _has_permission(
-        "training.manage", _collect_user_permissions(current_user)
+    if submission.submitted_by != current_user.id and (
+        at_station
+        or not _has_permission(
+            "training.manage", _collect_user_permissions(current_user)
+        )
     ):
         raise HTTPException(
             status_code=403, detail="Not authorized to view this submission"
@@ -865,6 +873,7 @@ async def _load_submission_for_attachment(
     current_user: User,
     *,
     for_update: bool = False,
+    at_station: bool = False,
 ) -> TrainingSubmission:
     """Fetch a submission in the caller's org, enforcing attachment access.
 
@@ -883,8 +892,11 @@ async def _load_submission_for_attachment(
         "Submission",
     )
 
-    if str(submission.submitted_by) != str(current_user.id) and not _has_permission(
-        "training.manage", _collect_user_permissions(current_user)
+    if str(submission.submitted_by) != str(current_user.id) and (
+        at_station
+        or not _has_permission(
+            "training.manage", _collect_user_permissions(current_user)
+        )
     ):
         raise HTTPException(
             status_code=403,
@@ -1007,9 +1019,12 @@ async def get_submission_attachments(
     submission_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """List a submission's attachments (metadata only, no file paths)."""
-    submission = await _load_submission_for_attachment(db, submission_id, current_user)
+    submission = await _load_submission_for_attachment(
+        db, submission_id, current_user, at_station=at_station
+    )
     return {
         "submission_id": submission_id,
         "attachments": sanitize_attachments(submission.attachments),

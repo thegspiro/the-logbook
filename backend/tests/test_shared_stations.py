@@ -33,7 +33,14 @@ from app.models.historical_import import ImportedSignupReview, SignupReviewKind
 from app.models.inventory import InventoryCategory, InventoryItem
 from app.models.location import Location
 from app.models.station import Station, StationCode, StationReturnPoint
-from app.models.training import Shift, ShiftCompletionReport, ShiftTimeOff
+from app.models.training import (
+    Shift,
+    ShiftCompletionReport,
+    ShiftTimeOff,
+    SubmissionStatus,
+    TrainingSubmission,
+    TrainingType,
+)
 from app.models.user import LeaveType, MemberLeaveOfAbsence, Organization, Role
 from app.models.user import Session as UserSession
 from app.models.user import User, UserStatus
@@ -315,6 +322,18 @@ class TestAreas:
             ("POST", f"/training/shift-reports/{A_TEST}/review"),
             ("POST", "/training/shift-reports/batch-review"),
             ("GET", f"/training/shift-evaluations/members/{A_TEST}"),
+            ("GET", "/training/submissions/pending"),
+            ("GET", "/training/submissions/all"),
+            ("POST", f"/training/submissions/{A_TEST}/review"),
+            ("POST", f"/training/submissions/{A_TEST}/reverse-approval"),
+            ("POST", f"/training/submissions/crew/{A_TEST}/approve"),
+            ("GET", "/scheduling/external-hours"),
+            ("POST", f"/scheduling/external-hours/{A_TEST}/approve"),
+            ("POST", f"/scheduling/external-hours/{A_TEST}/reject"),
+            ("POST", f"/scheduling/external-hours/{A_TEST}/restore"),
+            ("GET", f"/scheduling/members/{A_TEST}/shift-history"),
+            ("GET", f"/scheduling/members/{A_TEST}/hours-history"),
+            ("GET", "/scheduling/pre-shift-work/pending"),
             ("GET", "/compliance/attestations"),
             ("POST", "/compliance/attestations"),
             ("GET", "/compliance/reports"),
@@ -339,6 +358,24 @@ class TestAreas:
         ],
     )
     def test_an_officers_own_reports_stay_open(self, area, method, path):
+        assert station_allows([area], method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("area", "method", "path"),
+        [
+            ("scheduling", "POST", "/scheduling/external-hours"),
+            ("scheduling", "GET", "/scheduling/external-hours/my"),
+            ("scheduling", "GET", "/scheduling/external-hours/apparatus-options"),
+            ("scheduling", "PATCH", f"/scheduling/external-hours/{A_TEST}"),
+            ("scheduling", "DELETE", f"/scheduling/external-hours/{A_TEST}"),
+            ("scheduling", "GET", "/scheduling/my-shift-history"),
+            ("training", "POST", "/training/submissions"),
+            ("training", "GET", "/training/submissions/my"),
+            ("training", "POST", f"/training/submissions/{A_TEST}/submit"),
+            ("training", "POST", "/training/submissions/crew"),
+        ],
+    )
+    def test_logging_ones_own_hours_and_training_stays_open(self, area, method, path):
         assert station_allows([area], method, V1 + path)
 
     def test_everybodys_waiver_requests_stay_closed(self):
@@ -369,11 +406,6 @@ class TestAreas:
 
         printed = {name for area in STATION_AREAS.values() for name in area.prints}
         assert printed <= MODULE_LABELS.keys() | MODULE_DOCUMENTS.keys()
-
-    def test_members_own_outside_hours_stay_open(self):
-        for path in ("", "/entry-1/restore"):
-            path = f"{V1}/scheduling/external-hours{path}"
-            assert station_allows(["scheduling"], "POST", path)
 
     def test_paths_outside_the_api_are_closed(self):
         assert not station_allows(["inventory"], "GET", "/inventory/items")
@@ -1702,6 +1734,30 @@ class TestAtTheStation:
         assert session.status_code == 201, session.text
         away = await office.post(path, json={**event, "event_type": "fundraiser"})
         assert away.status_code == 201, away.text
+
+    async def test_an_officer_opens_only_their_own_training_submissions(
+        self, client, db_session, department, manager, member
+    ):
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["training"]
+        )
+        await _opened(client, db_session, screen, manager)
+        for person, status in ((manager, 200), (member, 403)):
+            entry = TrainingSubmission(
+                organization_id=department.id,
+                submitted_by=person.id,
+                course_name="Wildland refresher",
+                training_type=TrainingType.CONTINUING_EDUCATION,
+                completion_date=date(2026, 12, 1),
+                hours_completed=4,
+                status=SubmissionStatus.PENDING_REVIEW,
+            )
+            db_session.add(entry)
+            await db_session.flush()
+            path = f"/training/submissions/{entry.id}"
+            for address in (path, f"{path}/attachments"):
+                assert (await screen.get(address)).status_code == status
+                assert (await office.get(address)).status_code == 200
 
     async def test_an_officer_opens_only_their_own_shift_reports(
         self, client, db_session, department, manager, member

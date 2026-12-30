@@ -120,8 +120,9 @@ A knowledge test can be taken at a station, but its answers never show there, ev
 a training officer or after the test is handed in. See them, and write or grade
 tests, on your own phone or computer.
 
-An officer can write shift reports at a station and see the ones they wrote. Reviewing
-other officers' reports, reading a member's shift evaluations, signing a compliance
+An officer can write shift reports at a station and see the ones they wrote.
+Reviewing other officers' reports, reading a member's shift evaluations, approving or
+turning down training or outside shifts that members logged, signing a compliance
 attestation and sending compliance reports wait for the officer's own phone or
 computer.
 
