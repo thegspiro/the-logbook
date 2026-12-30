@@ -116,7 +116,8 @@ _OWN_WAIVER_REQUESTS = (
 # How the department is set up. Pages read some of it, but nobody changes it
 # from a screen in a shared room, whichever area it falls under.
 _DEPARTMENT_SETTINGS = re.compile(
-    r"/(compliance/config"
+    r"/(apparatus/(types|statuses|maintenance-types|evoc-levels)"
+    r"|compliance/config"
     r"|crr/(settings|activity-types|measures|tags)"
     # These write what the public is sent and may fill in.
     r"|event-requests/(email-templates|generate-form)"

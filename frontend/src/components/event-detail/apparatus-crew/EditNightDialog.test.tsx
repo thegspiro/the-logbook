@@ -32,6 +32,8 @@ import {
   type CrewSeat,
 } from '../../../types/apparatusEvent';
 import EditNightDialog from './EditNightDialog';
+import { useAuthStore } from '../../../stores/authStore';
+import type { CurrentUser } from '../../../types/auth';
 
 const seat = (id: string, name: string, overrides: Partial<CrewSeat> = {}): CrewSeat => ({
   id,
@@ -117,6 +119,18 @@ describe('EditNightDialog', () => {
 
     expect(onClose).toHaveBeenCalled();
     expect(screen.queryByText('Discard your changes?')).not.toBeInTheDocument();
+  });
+
+  it('does not offer to relax the driver check at a shared station', () => {
+    useAuthStore.setState({ user: { station: { name: 'Hall', areas: ['events'] } } as unknown as CurrentUser });
+    try {
+      renderDialog();
+      expect(screen.getByRole('option', { name: 'Enforce' })).toBeEnabled();
+      expect(screen.getByRole('option', { name: 'Warn only' })).toBeDisabled();
+      expect(screen.getByRole('option', { name: 'Don’t check' })).toBeDisabled();
+    } finally {
+      useAuthStore.setState({ user: null });
+    }
   });
 
   it('asks before discarding a renamed seat', async () => {

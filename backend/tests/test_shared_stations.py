@@ -19,6 +19,13 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import hash_password
 from app.core.station_areas import STATION_AREAS, normalize_areas, station_allows
+from app.models.apparatus import (
+    Apparatus,
+    ApparatusStatus,
+    ApparatusType,
+    EvocLevel,
+)
+from app.models.apparatus_event import EventApparatusPlan
 from app.models.audit import AuditLog
 from app.models.event import Event, EventRSVP, EventType, RSVPStatus
 from app.models.event_request import EventRequest, EventRequestStatus
@@ -105,6 +112,11 @@ class TestAreas:
     @pytest.mark.parametrize(
         "path",
         [
+            "/apparatus/evoc-levels",
+            "/apparatus/evoc-levels/l-1",
+            "/apparatus/maintenance-types/t-1",
+            "/apparatus/statuses/s-1",
+            "/apparatus/types/t-1",
             "/compliance/config",
             "/compliance/config/profiles/p-1",
             "/crr/activity-types",
@@ -1269,6 +1281,86 @@ class TestAtTheStation:
         assert looked_up.status_code == 403
         kept = (await office.get(path)).json()
         assert {key: kept[key] for key in details} == details
+
+    async def test_who_may_drive_a_rig_is_not_decided_here(
+        self, client, db_session, department
+    ):
+        lead = await _member(db_session, department, "*")
+        org = department.id
+        level = EvocLevel(organization_id=org, level_number=2, name="Engine", code="E2")
+        kind = ApparatusType(organization_id=org, name="Engine", code="ENG")
+        ready = ApparatusStatus(organization_id=org, name="Ready", code="RDY")
+        db_session.add_all([level, kind, ready])
+        await db_session.flush()
+        rig = Apparatus(
+            organization_id=org,
+            unit_number="E-1",
+            apparatus_type_id=kind.id,
+            status_id=ready.id,
+            required_evoc_level_id=level.id,
+        )
+        db_session.add(rig)
+        await db_session.flush()
+        screen, _, office = await _registered(
+            client, db_session, lead, areas=["events", "apparatus"]
+        )
+        await _opened(client, db_session, screen, lead)
+        path = f"/apparatus/{rig.id}"
+        dropped = await screen.patch(path, json={"requiredEvocLevelId": None})
+        assert dropped.status_code == 403, dropped.text
+        same = {"requiredEvocLevelId": level.id, "description": "Rear pumper"}
+        saved = await screen.patch(path, json=same)
+        assert saved.status_code == 200, saved.text
+        assert saved.json()["description"] == "Rear pumper"
+
+        templates = "/apparatus-events/templates"
+        parade = {
+            "name": "Parade",
+            "evoc_mode": "ignore",
+            "units": [
+                {
+                    "apparatus_id": rig.id,
+                    "seats": [{"name": "Driver", "seat_type": "driver"}],
+                }
+            ],
+        }
+        assert (await screen.post(templates, json=parade)).status_code == 403
+        checked = {**parade, "evoc_mode": "enforce"}
+        made = await screen.post(templates, json=checked)
+        assert made.status_code == 201, made.text
+        mine = f"{templates}/{made.json()['id']}"
+        assert (await screen.put(mine, json=parade)).status_code == 403
+        assert (await office.put(mine, json=parade)).status_code == 200
+        assert (await screen.put(mine, json=parade)).status_code == 200
+        assert (await screen.put(mine, json=checked)).status_code == 200
+
+        begins = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(days=9)
+        event = Event(
+            organization_id=org,
+            title="Parade night",
+            event_type=EventType.PUBLIC_EDUCATION,
+            start_datetime=begins,
+            end_datetime=begins + timedelta(hours=2),
+            created_by=lead.id,
+        )
+        db_session.add(event)
+        await db_session.flush()
+        db_session.add(
+            EventApparatusPlan(
+                organization_id=org, event_id=event.id, series_id=str(uuid.uuid4())
+            )
+        )
+        await db_session.flush()
+        night = {
+            "evoc_mode": "ignore",
+            "allow_self_signup": True,
+            "show_on_schedule": True,
+            "units": parade["units"],
+        }
+        plan = f"/apparatus-events/events/{event.id}/plan"
+        assert (await screen.put(plan, json=night)).status_code == 403
+        kept = await screen.put(plan, json={**night, "evoc_mode": "enforce"})
+        assert kept.status_code == 200, kept.text
 
     @pytest.mark.parametrize("areas", [["events"], ["events", "scheduling"]])
     async def test_an_events_station_reaches_only_sign_up_sheets(

@@ -7,6 +7,7 @@
 import React, { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Plus, Trash2, Truck, X } from 'lucide-react';
+import { useAuthStore } from '../../stores/authStore';
 import { apparatusEventService } from '../../services/api';
 import {
   ApparatusEventEvocMode,
@@ -62,6 +63,7 @@ const EVOC_CHOICES: { value: ApparatusEventEvocMode; label: string; help: string
 export const TemplateEditor: React.FC<TemplateEditorProps> = ({ initial, templateId, options, onSaved, onCancel }) => {
   const [draft, setDraft] = useState<TemplateDraft>(initial);
   const [saving, setSaving] = useState(false);
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
   const [showErrors, setShowErrors] = useState(false);
 
   const errors = useMemo(() => validateDraft(draft, options), [draft, options]);
@@ -259,6 +261,9 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({ initial, templat
                   type="button"
                   role="radio"
                   aria-checked={draft.evoc_mode === choice.value}
+                  disabled={
+                    atStation && choice.value !== ApparatusEventEvocMode.ENFORCE && choice.value !== initial.evoc_mode
+                  }
                   onClick={() => set('evoc_mode', choice.value)}
                   className={`touch:min-h-[44px] rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                     draft.evoc_mode === choice.value
@@ -270,7 +275,10 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({ initial, templat
                 </button>
               ))}
             </div>
-            <p className="text-theme-text-muted text-xs">{evocHelp}</p>
+            <p className="text-theme-text-muted text-xs">
+              {evocHelp}
+              {atStation && ' Relaxed only from your own phone or computer, not at a station.'}
+            </p>
           </fieldset>
 
           <fieldset className="border-theme-surface-border space-y-2 border-t pt-4">

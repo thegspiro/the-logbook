@@ -42,6 +42,8 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import ApparatusFormPage from './ApparatusFormPage';
+import { useAuthStore } from '../../../stores/authStore';
+import type { CurrentUser } from '../../../types/auth';
 
 const existing = {
   id: 'app-1',
@@ -277,6 +279,26 @@ describe('ApparatusFormPage shows what is on file', () => {
     expect(box).toHaveValue(null);
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
     expect(await screen.findByText('Minimum staffing is required')).toBeInTheDocument();
+  });
+
+  it('shows the required EVOC level at a shared station without letting it change', async () => {
+    store.currentApparatus = {
+      ...existing,
+      requiredEvocLevelId: 'evoc-2',
+      requiredEvocLevel: { id: 'evoc-2', name: 'Engine', levelNumber: 2 },
+    };
+    const { unmount } = renderAt('/apparatus/app-1/edit');
+    expect(await screen.findByRole('combobox', { name: /^Required EVOC Level/ })).toBeEnabled();
+    unmount();
+    useAuthStore.setState({ user: { station: { name: 'Bay', areas: ['apparatus'] } } as unknown as CurrentUser });
+    try {
+      renderAt('/apparatus/app-1/edit');
+      const level = await screen.findByRole('combobox', { name: /^Required EVOC Level/ });
+      expect(level).toHaveDisplayValue(/Engine/);
+      expect(level).toBeDisabled();
+    } finally {
+      useAuthStore.setState({ user: null });
+    }
   });
 
   it('names a type and status that are no longer offered', async () => {

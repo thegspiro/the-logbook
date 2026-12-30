@@ -312,7 +312,7 @@ export function useStayInTest({
 
   // Signing out from inside the test is leaving it too. The report has to go
   // while the session is live: the one sent as the page closes is refused.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return;
     return onSignOut(async () => {
       if (!leave.current && !(await askToLeave())) return 'stay';

@@ -26,6 +26,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
+    AtStation,
     PaginationParams,
     get_current_user,
     require_permission,
@@ -3681,17 +3682,35 @@ async def update_apparatus(
     current_user: User = Depends(
         require_permission("apparatus.edit", "apparatus.manage")
     ),
+    at_station: AtStation = False,
 ):
     """
     Update an apparatus
 
     **Authentication required**
     **Permissions required:** apparatus.edit or apparatus.manage
+
+    A shared station cannot change the EVOC level the rig requires of its
+    driver. Without one, anybody may be seated to drive it.
     """
     service = ApparatusService(db)
     # Read before the call: a failed out-of-service notice rolls the session
     # back, which expires current_user.
     organization_id = current_user.organization_id
+
+    if at_station and "required_evoc_level_id" in apparatus_data.model_fields_set:
+        on_file = await service.get_apparatus(
+            apparatus_id=apparatus_id, organization_id=organization_id
+        )
+        # The form sends every field it shows, so an unchanged one is let by.
+        if on_file and (apparatus_data.required_evoc_level_id or None) != (
+            on_file.required_evoc_level_id
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Change the required EVOC level from your own phone or "
+                "computer, not at a shared station",
+            )
 
     try:
         apparatus = await service.update_apparatus(

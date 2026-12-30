@@ -8,6 +8,7 @@
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Plus, X } from 'lucide-react';
+import { useAuthStore } from '../../../stores/authStore';
 import { Modal } from '../../Modal';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { apparatusEventService } from '../../../services/api';
@@ -101,6 +102,7 @@ export const EditNightDialog: React.FC<EditNightDialogProps> = ({ board, onClose
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState('');
   const { confirm } = useConfirm();
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
 
   useEffect(() => {
     if (!board) return;
@@ -255,12 +257,28 @@ export const EditNightDialog: React.FC<EditNightDialogProps> = ({ board, onClose
               id="night-evoc"
               className="form-input"
               value={evocMode}
+              aria-describedby={atStation ? 'night-evoc-hint' : undefined}
               onChange={(e) => setEvocMode(e.target.value as ApparatusEventEvocMode)}
             >
               <option value={ApparatusEventEvocMode.ENFORCE}>Enforce</option>
-              <option value={ApparatusEventEvocMode.WARN}>Warn only</option>
-              <option value={ApparatusEventEvocMode.IGNORE}>Don’t check</option>
+              <option
+                value={ApparatusEventEvocMode.WARN}
+                disabled={atStation && board.evoc_mode !== ApparatusEventEvocMode.WARN}
+              >
+                Warn only
+              </option>
+              <option
+                value={ApparatusEventEvocMode.IGNORE}
+                disabled={atStation && board.evoc_mode !== ApparatusEventEvocMode.IGNORE}
+              >
+                Don’t check
+              </option>
             </select>
+            {atStation && (
+              <p id="night-evoc-hint" className="text-theme-text-muted mt-1 text-xs">
+                Relaxed only from your own phone or computer, not at a station.
+              </p>
+            )}
           </div>
           <div>
             <label className="form-label" htmlFor="night-category">
