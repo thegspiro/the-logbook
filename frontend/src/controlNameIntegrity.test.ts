@@ -32,6 +32,26 @@ const collect = (dir: string): string[] =>
     return entry.name.endsWith('.tsx') && !/\.(test|spec)\.tsx$/.test(entry.name) ? [full] : [];
   });
 
+/**
+ * The components in batches, one test each. Parsing all of them takes a few
+ * seconds, but several times that under coverage on a busy CI runner, where a
+ * single test for the lot ran past its 30 seconds.
+ */
+const BATCH = 100;
+const FILES = collect(SRC).sort();
+const BATCHES = Array.from({ length: Math.ceil(FILES.length / BATCH) }, (_, i) =>
+  FILES.slice(i * BATCH, (i + 1) * BATCH)
+);
+
+/** No JSDoc and no parent links: neither is read here, and both cost time. */
+const PARSE: ts.CreateSourceFileOptions = {
+  languageVersion: ts.ScriptTarget.Latest,
+  jsDocParsingMode: ts.JSDocParsingMode.ParseNone,
+};
+
+/** The only elements any rule below is about. */
+const CHECKED = /^(input|select|textarea|button|a|Link|NavLink|tr|li)$/;
+
 type Opening = ts.JsxOpeningElement | ts.JsxSelfClosingElement;
 interface Props {
   values: Map<string, string>;
@@ -39,7 +59,7 @@ interface Props {
 }
 
 const review = (source: string): string[] => {
-  const file = ts.createSourceFile('x.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const file = ts.createSourceFile('x.tsx', source, PARSE, false, ts.ScriptKind.TSX);
   const text = (node: ts.Node) => node.getText(file);
   const problems: string[] = [];
 
@@ -88,13 +108,6 @@ const review = (source: string): string[] => {
     return false;
   };
 
-  const insideLabel = (node: ts.Node): boolean => {
-    for (let up = node.parent; up; up = up.parent) {
-      if (ts.isJsxElement(up) && text(up.openingElement.tagName) === 'label') return true;
-    }
-    return false;
-  };
-
   const holdsControl = (node: ts.Node): boolean => {
     let found = false;
     const look = (child: ts.Node) => {
@@ -116,54 +129,67 @@ const review = (source: string): string[] => {
     return onClick !== undefined && !values.has('onKeyDown') && !/stopPropagation\(\)$/.test(onClick);
   };
 
-  const visit = (node: ts.Node) => {
+  const check = (node: ts.JsxElement | ts.JsxSelfClosingElement, el: Opening, tag: string, insideLabel: boolean) => {
+    const { values, spread } = propsOf(el);
+    const named = values.has('aria-label') || values.has('aria-labelledby') || spread;
+    const report = (what: string) => {
+      problems.push(`${file.getLineAndCharacterOfPosition(el.getStart(file)).line + 1}: ${what}`);
+    };
+
+    if (/^(input|select|textarea)$/.test(tag) && !named) {
+      const id = values.get('id');
+      const labelled =
+        insideLabel ||
+        /^(hidden|submit|button)$/.test(values.get('type') ?? '') ||
+        values.get('className') === 'hidden' ||
+        (id !== undefined &&
+          // An id that is a prop is labelled by whoever passes it.
+          (/^(id|inputId)$/.test(id) || labelTargets.some((target) => target === id || target.includes(id))));
+      if (!labelled) report(`<${tag}> has no label`);
+    }
+    if (
+      /^(button|a|Link|NavLink)$/.test(tag) &&
+      !named &&
+      values.get('aria-hidden') !== 'true' &&
+      ts.isJsxElement(node) &&
+      node.children.every(iconOnly)
+    ) {
+      report(`<${tag}> holds only an icon and has no aria-label`);
+    }
+    if (/^(tr|li)$/.test(tag) && opensOnClick(values) && ts.isJsxElement(node) && !holdsControl(node)) {
+      report(`<${tag} onClick> cannot be opened from the keyboard`);
+    }
+  };
+
+  const visit = (node: ts.Node, insideLabel: boolean) => {
+    let within = insideLabel;
     if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
       const el = ts.isJsxElement(node) ? node.openingElement : node;
       const tag = text(el.tagName);
-      const { values, spread } = propsOf(el);
-      const named = values.has('aria-label') || values.has('aria-labelledby') || spread;
-      const report = (what: string) => {
-        problems.push(`${file.getLineAndCharacterOfPosition(el.getStart(file)).line + 1}: ${what}`);
-      };
-
-      if (/^(input|select|textarea)$/.test(tag) && !named) {
-        const id = values.get('id');
-        const labelled =
-          insideLabel(node) ||
-          /^(hidden|submit|button)$/.test(values.get('type') ?? '') ||
-          values.get('className') === 'hidden' ||
-          (id !== undefined &&
-            // An id that is a prop is labelled by whoever passes it.
-            (/^(id|inputId)$/.test(id) || labelTargets.some((target) => target === id || target.includes(id))));
-        if (!labelled) report(`<${tag}> has no label`);
-      }
-      if (
-        /^(button|a|Link|NavLink)$/.test(tag) &&
-        !named &&
-        values.get('aria-hidden') !== 'true' &&
-        ts.isJsxElement(node) &&
-        node.children.every(iconOnly)
-      ) {
-        report(`<${tag}> holds only an icon and has no aria-label`);
-      }
-      if (/^(tr|li)$/.test(tag) && opensOnClick(values) && ts.isJsxElement(node) && !holdsControl(node)) {
-        report(`<${tag} onClick> cannot be opened from the keyboard`);
-      }
+      if (CHECKED.test(tag)) check(node, el, tag, insideLabel);
+      within ||= tag === 'label';
     }
-    ts.forEachChild(node, visit);
+    ts.forEachChild(node, (child) => visit(child, within));
   };
-  visit(file);
+  visit(file, false);
   return problems;
 };
 
 describe('control names and keyboard access', () => {
-  // Parses every component in the app, which takes a few seconds on a busy runner.
-  it('finds nothing unnamed or mouse-only in the source', { timeout: 30_000 }, () => {
-    const problems = collect(SRC).flatMap((full) =>
-      review(fs.readFileSync(full, 'utf8')).map((problem) => `${path.relative(SRC, full)}:${problem}`)
-    );
-    expect(problems).toEqual([]);
+  it('has components to read', () => {
+    expect(FILES.length).toBeGreaterThan(1000);
   });
+
+  it.each(BATCHES.map((files, i) => [i + 1, files] as const))(
+    'finds nothing unnamed or mouse-only in batch %i of the source',
+    (_, files) => {
+      const problems = files.flatMap((full) =>
+        review(fs.readFileSync(full, 'utf8')).map((problem) => `${path.relative(SRC, full)}:${problem}`)
+      );
+      expect(problems).toEqual([]);
+    },
+    30_000
+  );
 
   it('reports each kind of problem it looks for', () => {
     const icon = "import { X } from 'lucide-react';\n";
