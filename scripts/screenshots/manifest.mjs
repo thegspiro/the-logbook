@@ -17952,7 +17952,7 @@ export const SHOTS = [
     anchor:
       "Screenshot of the Training Programs page with the Export button visible on",
     alt: "Training Programs page listing programs with an export action",
-    route: "/training/programs",
+    route: "/training/admin?page=curriculum&tab=pipelines",
   },
   {
     id: "02-02-historical-import-preview",
@@ -24925,7 +24925,7 @@ export const SHOTS = [
     anchor:
       "The pipeline wizard showing the program info fields (including the program code)",
     alt: "Training pipeline wizard with program details and phase list",
-    route: "/training/programs",
+    route: "/training/admin?page=curriculum&tab=pipelines",
     prepare: clickByName(/new pipeline/i),
     fullPage: true,
   },
@@ -28882,14 +28882,9 @@ export const SHOTS = [
     line: 1051,
     anchor: "The Training Configuration editor showing the",
     alt: "The Skills-Test Results settings — what a member sees of a result, and when they see it",
-    route: "/training/my-training",
+    route: "/training/admin?page=settings&tab=member-visibility",
     prepare: async (page) => {
       await page.waitForTimeout(2500);
-      await page
-        .getByRole("button", { name: /Member Visibility Settings/ })
-        .first()
-        .click({ timeout: 20_000 });
-      await page.waitForTimeout(1500);
       const group = page
         .locator("div:has(> h4:text-is('Skills-Test Results'))")
         .last();

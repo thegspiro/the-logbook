@@ -140,8 +140,10 @@ The page has tabs under its title:
 - **My Training**: what you need to do now.
 - **History**: everything on your record. It appears when your department
   shows training history to members.
-- **Member Visibility Settings**: only for officers who may change what
-  members see.
+
+Officers choose what members see on this page under **Training Administration →
+Settings & Data → Member Visibility**. _(2026-12-30; it was a third tab here
+before.)_
 
 The **My Training** tab shows:
 
@@ -384,7 +386,7 @@ filtered on screen. That is what an outside audit or a new employer wants.
 
 > **Hint:** The export buttons appear only when an officer has turned on
 > **Allow Report Export** ("Members can download their own training data") in
-> **Member Visibility Settings**. If you do not see them, ask an officer to
+> [Member Visibility](#visibility-configuration). If you do not see them, ask an officer to
 > export your records for you.
 
 ![The History tab on My Training: all-time totals, the course search and Type filter, the No completion date group above the years, this year's records open and earlier years closed with their counts and hours](./images/02-107-my-training-history-tab.png)
@@ -630,8 +632,9 @@ or reloading it.
 ## Course Library
 
 Select **Training > Course Library** to browse your department's courses.
-For training officers this opens the same list inside **Training Administration →
-Curriculum → Course Library**, with the management controls.
+The page is the same for everyone _(2026-12-30)_. Training officers also see a
+**Manage courses** link, which opens **Training Administration → Curriculum →
+Course Library**, where courses are added and edited.
 
 The library shows every active course your department has created, as a grid of
 cards you can narrow with the search box and **Filters** (type and category).
@@ -1246,10 +1249,12 @@ same list, so an officer sees the programs that already exist first. **New
 Pipeline** (or **Create Your First Pipeline**) opens the wizard in the same
 tab, and choosing **Programs** in the hub returns to the list. _(2026-10-25)_
 **Import from Registry** (NFPA, Pro Board, NREMT) now lives on **Curriculum →
-Requirements**; the standalone Training Programs page keeps it too. On both,
-the panel sits **below** the requirements list _(2026-11-04)_, so the
-department's own requirements come first.
-_(2026-12-08)_ The page reads the same for everyone. It has no breadcrumb;
+Requirements**. The panel sits **below** the requirements list _(2026-11-04)_,
+so the department's own requirements come first.
+_(2026-12-30)_ **Training > Programs** is a list to read, the same for
+everyone. Creating, importing and exporting programs, and editing
+requirements, are done in **Training Administration → Curriculum**. Training
+officers see a **Manage programs** link that opens it. The page has no breadcrumb;
 the Training sections strip at the top marks **Programs**. A program's own
 page has a breadcrumb that starts at **Programs**. Both used to show a
 **Training Administration** link to training officers only. To reach the admin
@@ -1319,8 +1324,8 @@ for what each type tracks.
 
 **Who can do this:** training officers.
 
-Select **Training > Programs** and then **New Pipeline** to open the pipeline
-wizard. The wizard builds the whole program and **saves everything in one
+Select **Training Administration → Curriculum → Programs** and then **New
+Pipeline** to open the pipeline wizard. The wizard builds the whole program and **saves everything in one
 step**. Its steps are:
 
 1. **Program Info**: enter the **Program Name** (the only required field),
@@ -1950,7 +1955,7 @@ dialog checks what uses the requirement first.
 
 **When the requirement form finds a problem** _(2026-11-23)_. The requirement
 form (opened from **Curriculum → Requirements**, and from a program's
-**Requirements** tab) names each problem under its own field, and lists them
+page) names each problem under its own field, and lists them
 all in **Fix these and save again** at the top. Before, it showed one message
 at a time in a pop-up that vanished and pointed at no field. The fields it
 checks are the name, the target the type needs (hours, shifts, calls, the
@@ -5265,8 +5270,11 @@ Trainees see a personal totals card at the top of **About me**:
 
 ### Visibility Configuration
 
-Training officers control what trainees see in **Member Visibility Settings**
-on the My Training page. The panel is laid out as one card per group. While any
+Training officers control what trainees see under **Training Administration →
+Settings & Data → Member Visibility** _(moved from the My Training page on
+2026-12-30)_. An officer who may change these settings but cannot open Training
+Administration finds the same page as **Training Visibility** in the
+Administration menu. The panel is laid out as one card per group. While any
 change is unsaved, a bar at the bottom of the window shows "N unsaved changes"
 and **Save N Changes**. The count is of real changes: put a setting back to
 its saved value and it stops counting, and once nothing differs the bar goes
@@ -6055,7 +6063,7 @@ Officers can share training programs between departments.
 
 **Exporting a program:**
 
-1. Open **Training > Programs**.
+1. Open **Training Administration → Curriculum → Programs**.
 2. On the program's row in the list, select the **download icon** ("Export as
    JSON"). It is at the right of each row, beside the arrow, and only training
    officers see it.
@@ -6067,7 +6075,7 @@ Officers can share training programs between departments.
 
 **Importing a program:**
 
-1. Open **Training > Programs**.
+1. Open **Training Administration → Curriculum → Programs**.
 2. Select **Import** and choose the file.
 3. The file is checked, and a **preview** opens before anything is created.
    It shows the program's name and structure, each phase with its number of
@@ -7105,8 +7113,7 @@ department imports only what it staffs:
 | **Paramedic** | Paramedic                             |
 
 Import them the same way as NFPA and Pro Board: on **Training Administration →
-Curriculum → Requirements** (or the **Requirements** tab of **Training >
-Programs**), scroll past the requirements list to the **Import from Registry**
+Curriculum → Requirements**, scroll past the requirements list to the **Import from Registry**
 panel _(2026-11-04)_. Each
 registry is its own button; then tick the requirements you want. Each registry
 names its NCCR topic areas (Airway, Cardiology, Trauma, Medical, Operations)

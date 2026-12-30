@@ -6,6 +6,7 @@ import {
   UserPlus,
   UserCheck,
   Calendar,
+  Eye,
   FileText,
   Settings,
   LogOut,
@@ -80,6 +81,7 @@ import { triggerAllOfflineDrains } from '../../hooks/useOfflineSyncEngine';
 import { GRANTS_NAV_ITEMS } from './grantsNavigation';
 import { operationsNavItems } from './operationsNavigation';
 import { governanceNavItems } from './governanceNavigation';
+import { MEMBER_VISIBILITY_PAGE_PATH } from '../training/trainingAdminAreas';
 import { trainingNavItems } from './trainingNavigation';
 import { EVALUATIONS_AREA_PREFIX, EVALUATIONS_HOME_PATH } from './evaluationsNavigation';
 import { FINANCE_NAV_PERMISSIONS, financeNavItems, financeNavPath } from './financeNavigation';
@@ -288,6 +290,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
   const hasAnyAdminPermission = canOpenAdministrationSection(checkPermission, {
     checkInStationOn: isNfcCardsOn,
     integrationsOn: isModuleOn('integrations'),
+    trainingOn: isModuleOn('training'),
   });
 
   const navItems: NavItem[] = [
@@ -609,6 +612,18 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                   icon: GraduationCap,
                   permission: 'training.manage',
                 } as NavItem,
+                // The hub holds these settings, so the row is only for
+                // someone who may change them and cannot open the hub.
+                ...(checkPermission('training.manage')
+                  ? []
+                  : [
+                      {
+                        label: 'Training Visibility',
+                        path: MEMBER_VISIBILITY_PAGE_PATH,
+                        icon: Eye,
+                        permission: 'training.configure',
+                      } as NavItem,
+                    ]),
               ]
             : []),
           ...(isModuleOn('scheduling')

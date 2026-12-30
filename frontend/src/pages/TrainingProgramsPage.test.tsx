@@ -265,7 +265,7 @@ describe('TrainingProgramsPage', () => {
   it('shows the sample-template gallery on the Templates tab', async () => {
     mockHasPermission = true;
     mockGetPrograms.mockResolvedValue([]);
-    renderWithRouter(<TrainingProgramsPage />);
+    renderWithRouter(<TrainingProgramsPage embedded />);
 
     await userEvent.click(await screen.findByRole('tab', { name: /Templates/i }));
 
@@ -278,7 +278,7 @@ describe('TrainingProgramsPage', () => {
   it('instantiates a sample template and navigates to the new program', async () => {
     mockHasPermission = true;
     mockGetPrograms.mockResolvedValue([]);
-    renderWithRouter(<TrainingProgramsPage />);
+    renderWithRouter(<TrainingProgramsPage embedded />);
 
     await userEvent.click(await screen.findByRole('tab', { name: /Templates/i }));
     await userEvent.click(
@@ -287,269 +287,6 @@ describe('TrainingProgramsPage', () => {
 
     await waitFor(() => expect(mockInstantiateSampleTemplate).toHaveBeenCalledWith('firefighter-recruit-school'));
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/training/programs/prog-new'));
-  });
-
-  it('opens a picker and imports only the selected requirements', async () => {
-    mockHasPermission = true;
-    mockGetRegistries.mockResolvedValue([{ key: 'emt', name: 'NREMT — EMT', description: '', requirement_count: 3 }]);
-    mockPreviewRegistry.mockResolvedValue([
-      {
-        registry_code: 'NREMT',
-        name: 'EMT National Component',
-        requirement_type: 'hours',
-        required_hours: 50,
-        frequency: 'biannual',
-        already_imported: false,
-      },
-      {
-        registry_code: 'BLS',
-        name: 'CPR/BLS Certification',
-        requirement_type: 'certification',
-        already_imported: false,
-      },
-      {
-        registry_code: 'PHTLS',
-        name: 'PHTLS Certification',
-        requirement_type: 'certification',
-        already_imported: true,
-      },
-    ]);
-    mockImportRegistry.mockResolvedValue({
-      registry_name: 'NREMT — EMT',
-      imported_count: 1,
-      skipped_count: 0,
-      errors: [],
-    });
-    renderWithRouter(<TrainingProgramsPage />);
-
-    await userEvent.click(await screen.findByRole('tab', { name: /Requirements/i }));
-    await userEvent.click(await screen.findByRole('button', { name: /Import NREMT — EMT/i }));
-
-    const dialog = await screen.findByRole('dialog', { name: /Import from NREMT — EMT/i });
-    await waitFor(() => expect(mockPreviewRegistry).toHaveBeenCalledWith('emt'));
-
-    // Two selectable (BLS + national); PHTLS is already imported and locked out.
-    expect(await within(dialog).findByText('2 of 2 selected')).toBeInTheDocument();
-    expect(within(dialog).getByText('Imported')).toBeInTheDocument();
-
-    // Deselect BLS, then import — only the national component's code is sent.
-    await userEvent.click(within(dialog).getByText('CPR/BLS Certification'));
-    expect(within(dialog).getByText('1 of 2 selected')).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole('button', { name: /^Import 1$/ }));
-
-    await waitFor(() => expect(mockImportRegistry).toHaveBeenCalledWith('emt', { registryCodes: ['NREMT'] }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/Imported 1 requirement/i)));
-  });
-
-  it('lists a requirement in plain words, with only the target its type uses', async () => {
-    mockHasPermission = true;
-    mockGetRequirementsEnhanced.mockResolvedValue([
-      {
-        id: 'req-1',
-        name: 'Watched shifts',
-        requirement_type: 'evaluated_shifts',
-        source: 'department',
-        required_shifts: 6,
-        required_hours: 40,
-        frequency: 'biannual',
-        applies_to_all: true,
-        active: true,
-        due_date_type: 'calendar_period',
-        is_editable: true,
-      },
-    ]);
-    renderWithRouter(<TrainingProgramsPage />);
-    await userEvent.click(await screen.findByRole('tab', { name: /Requirements/i }));
-
-    expect(await screen.findByText('6 evaluated shifts')).toBeInTheDocument();
-    expect(screen.getByText('Evaluated shifts')).toBeInTheDocument();
-    expect(screen.getByText('Every 2 years')).toBeInTheDocument();
-    expect(screen.queryByText('40 hours')).not.toBeInTheDocument();
-  });
-
-  it('edits a department requirement from the Requirements tab', async () => {
-    mockHasPermission = true;
-    mockGetRequirementsEnhanced.mockResolvedValue([
-      {
-        id: 'req-1',
-        name: 'FCVFD Hours',
-        requirement_type: 'shifts',
-        source: 'department',
-        required_shifts: 20,
-        frequency: 'one_time',
-        applies_to_all: true,
-        active: true,
-        due_date_type: 'calendar_period',
-        is_editable: true,
-      },
-    ]);
-    mockUpdateRequirement.mockResolvedValue({
-      id: 'req-1',
-      name: 'FCVFD Duty Shifts',
-      requirement_type: 'shifts',
-      source: 'department',
-      required_shifts: 24,
-      frequency: 'one_time',
-      applies_to_all: true,
-      active: true,
-      due_date_type: 'calendar_period',
-      is_editable: true,
-    });
-    renderWithRouter(<TrainingProgramsPage />);
-
-    await userEvent.click(await screen.findByRole('tab', { name: /Requirements/i }));
-    await userEvent.click(await screen.findByRole('button', { name: /Edit FCVFD Hours/i }));
-
-    const dialog = await screen.findByRole('dialog', { name: /Edit Requirement/i });
-    const nameInput = within(dialog).getByLabelText(/^Name/i);
-    await userEvent.clear(nameInput);
-    await userEvent.type(nameInput, 'FCVFD Duty Shifts');
-    await userEvent.click(within(dialog).getByRole('button', { name: /Update Requirement/i }));
-    // Every edit asks who it reaches before anything is sent.
-    await userEvent.click(await screen.findByRole('button', { name: 'Save for everyone' }));
-
-    await waitFor(() =>
-      expect(mockUpdateRequirement).toHaveBeenCalledWith(
-        'req-1',
-        expect.objectContaining({ name: 'FCVFD Duty Shifts', apply_to: 'everyone' })
-      )
-    );
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Requirement updated'));
-    // The list reflects the saved record without a refetch.
-    expect(await screen.findByText('FCVFD Duty Shifts')).toBeInTheDocument();
-  });
-
-  it('saves the rest of a requirement edit the server partly refuses, and keeps the editor open on the field', async () => {
-    mockHasPermission = true;
-    const stored = {
-      id: 'req-1',
-      name: 'FCVFD Hours',
-      description: 'Old',
-      requirement_type: 'shifts',
-      source: 'department',
-      required_shifts: 20,
-      frequency: 'one_time',
-      applies_to_all: true,
-      active: true,
-      due_date_type: 'calendar_period',
-      is_editable: true,
-    };
-    mockGetRequirementsEnhanced.mockResolvedValue([stored]);
-    mockUpdateRequirement.mockReset();
-    mockUpdateRequirement
-      .mockRejectedValueOnce(
-        Object.assign(new Error('Request failed with status code 422'), {
-          isAxiosError: true,
-          response: {
-            status: 422,
-            data: { detail: [{ loc: ['body', 'name'], msg: 'String should have at most 255 characters' }] },
-          },
-        })
-      )
-      .mockResolvedValueOnce({ ...stored, description: 'Reworded' });
-    renderWithRouter(<TrainingProgramsPage />);
-
-    await userEvent.click(await screen.findByRole('tab', { name: /Requirements/i }));
-    await userEvent.click(await screen.findByRole('button', { name: /Edit FCVFD Hours/i }));
-    const dialog = await screen.findByRole('dialog', { name: /Edit Requirement/i });
-    const description = within(dialog).getByLabelText(/^Description/i);
-    await userEvent.clear(description);
-    await userEvent.type(description, 'Reworded');
-    await userEvent.click(within(dialog).getByRole('button', { name: /Update Requirement/i }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Save for everyone' }));
-
-    await waitFor(() => expect(mockUpdateRequirement).toHaveBeenCalledTimes(2));
-    const [, resent] = mockUpdateRequirement.mock.calls[1] as [string, Record<string, unknown>];
-    expect(resent).not.toHaveProperty('name');
-    expect(resent.description).toBe('Reworded');
-    const stillOpen = screen.getByRole('dialog', { name: /Edit Requirement/i });
-    expect(within(stillOpen).getByLabelText(/^Name/i)).toHaveAttribute('aria-invalid', 'true');
-    expect(within(stillOpen).getByText(/Requirement saved, except name/)).toBeInTheDocument();
-    expect(toast.error).not.toHaveBeenCalled();
-  });
-
-  it('lists the requirements before the registry import cards', async () => {
-    mockHasPermission = true;
-    mockGetRequirementsEnhanced.mockResolvedValue([
-      {
-        id: 'req-1',
-        name: 'FCVFD Hours',
-        requirement_type: 'shifts',
-        source: 'department',
-        required_shifts: 20,
-        frequency: 'one_time',
-        applies_to_all: true,
-        active: true,
-        due_date_type: 'calendar_period',
-        is_editable: true,
-      },
-    ]);
-    renderWithRouter(<TrainingProgramsPage />);
-
-    await userEvent.click(await screen.findByRole('tab', { name: /Requirements/i }));
-    const requirement = await screen.findByText('FCVFD Hours');
-    const registry = screen.getByRole('heading', { name: 'Import from Registry' });
-    expect(requirement.compareDocumentPosition(registry) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING
-    );
-  });
-
-  it('offers no edit control for a locked registry requirement', async () => {
-    mockHasPermission = true;
-    mockGetRequirementsEnhanced.mockResolvedValue([
-      {
-        id: 'req-2',
-        name: 'EMT National Component',
-        requirement_type: 'hours',
-        source: 'national',
-        registry_name: 'NREMT',
-        required_hours: 50,
-        frequency: 'biannual',
-        applies_to_all: true,
-        active: true,
-        due_date_type: 'rolling',
-        is_editable: false,
-      },
-    ]);
-    renderWithRouter(<TrainingProgramsPage />);
-
-    await userEvent.click(await screen.findByRole('tab', { name: /Requirements/i }));
-
-    expect(await screen.findByText('EMT National Component')).toBeInTheDocument();
-    expect(screen.getByText('National')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Edit EMT National Component/i })).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/Registry requirement \(read-only\)/i)).toBeInTheDocument();
-  });
-
-  it('surfaces the error when a registry import reports one', async () => {
-    mockHasPermission = true;
-    mockGetRegistries.mockResolvedValue([
-      { key: 'paramedic', name: 'NREMT — Paramedic', description: '', requirement_count: 5 },
-    ]);
-    mockPreviewRegistry.mockResolvedValue([
-      {
-        registry_code: 'NRP',
-        name: 'Paramedic National Component',
-        requirement_type: 'hours',
-        already_imported: false,
-      },
-    ]);
-    mockImportRegistry.mockResolvedValue({
-      registry_name: 'NREMT — Paramedic',
-      imported_count: 0,
-      skipped_count: 0,
-      errors: ['Registry file not found'],
-    });
-    renderWithRouter(<TrainingProgramsPage />);
-
-    await userEvent.click(await screen.findByRole('tab', { name: /Requirements/i }));
-    await userEvent.click(await screen.findByRole('button', { name: /Import NREMT — Paramedic/i }));
-
-    const dialog = await screen.findByRole('dialog', { name: /Import from NREMT — Paramedic/i });
-    await userEvent.click(await within(dialog).findByRole('button', { name: /^Import 1$/ }));
-
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/Registry file not found/i)));
-    expect(toast.success).not.toHaveBeenCalled();
   });
 
   describe('without training.manage', () => {
@@ -561,7 +298,7 @@ describe('TrainingProgramsPage', () => {
       mockHasPermission = false;
     });
 
-    it('offers no way to create or import a pipeline', async () => {
+    it('offers no way to create, import or manage a pipeline', async () => {
       renderWithRouter(<TrainingProgramsPage />);
 
       // The list itself is readable — it is only the management affordances
@@ -570,6 +307,7 @@ describe('TrainingProgramsPage', () => {
       expect(screen.queryByRole('button', { name: /New Pipeline/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Import$/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Export Probationary Firefighter/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Manage programs' })).not.toBeInTheDocument();
     });
 
     it('explains what a program is, without a create prompt, when there are none', async () => {
@@ -594,7 +332,7 @@ describe('TrainingProgramsPage', () => {
       expect(screen.queryByRole('button', { name: /Create Your First Pipeline/i })).not.toBeInTheDocument();
     });
 
-    it('hides the Requirements and Templates tabs entirely', async () => {
+    it('draws no tab strip', async () => {
       renderWithRouter(<TrainingProgramsPage />);
 
       await screen.findByText('Probationary Firefighter');
@@ -619,15 +357,6 @@ describe('TrainingProgramsPage', () => {
       expect(screen.queryByRole('button', { name: /New Requirement/i })).not.toBeInTheDocument();
       expect(screen.queryByText('Start from a sample template')).not.toBeInTheDocument();
     });
-  });
-
-  it('keeps all three tabs for a training manager', async () => {
-    mockHasPermission = true;
-    renderWithRouter(<TrainingProgramsPage />);
-
-    const tabs = await screen.findAllByRole('tab');
-    expect(tabs.map((t) => t.textContent?.trim())).toEqual(['Programs', 'Requirements', 'Templates']);
-    expect(screen.getByRole('tabpanel')).toBeInTheDocument();
   });
 
   it('ignores a superseded tab response that resolves after a newer one', async () => {
@@ -656,7 +385,7 @@ describe('TrainingProgramsPage', () => {
       ]);
     });
 
-    renderWithRouter(<TrainingProgramsPage />);
+    renderWithRouter(<TrainingProgramsPage embedded />);
     await screen.findByText('Probationary Firefighter');
 
     await userEvent.click(screen.getByRole('tab', { name: /Templates/i }));
@@ -684,40 +413,41 @@ describe('TrainingProgramsPage', () => {
     expect(screen.getByText('Probationary Firefighter')).toBeInTheDocument();
   });
 
-  it('closes an open management dialog if training.manage is revoked', async () => {
-    mockHasPermission = true;
-    const { rerender } = renderWithRouter(<TrainingProgramsPage />);
-
-    await userEvent.click(await screen.findByRole('tab', { name: /Requirements/i }));
-    await userEvent.click(await screen.findByRole('button', { name: /New Requirement/i }));
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
-
-    // The dialog only performs training.manage actions, so it must not survive
-    // the permission going away and offer a Save that would 403.
-    mockHasPermission = false;
-    rerender(<TrainingProgramsPage />);
-
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  });
-
   it('offers the first-pipeline prompt to a training manager with no programs', async () => {
     mockHasPermission = true;
     mockGetPrograms.mockResolvedValue([]);
-    renderWithRouter(<TrainingProgramsPage />);
+    renderWithRouter(<TrainingProgramsPage embedded />);
 
     expect(await screen.findByText('No programs yet')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Create Your First Pipeline/i }));
     expect(mockNavigate).toHaveBeenCalledWith('/training/admin?page=curriculum&tab=pipelines&view=new');
   });
 
-  // The hub has its own Requirements tab, so the embedded view does not
-  // repeat it.
-  it('leaves Requirements out of the views when embedded in the hub', async () => {
+  // The hub has its own Requirements tab, so this one does not repeat it.
+  it('offers a training manager Programs and Templates in the hub', async () => {
     mockHasPermission = true;
     renderWithRouter(<TrainingProgramsPage embedded />);
 
     const tabs = await screen.findAllByRole('tab');
     expect(tabs.map((t) => t.textContent?.trim())).toEqual(['Programs', 'Templates']);
+  });
+
+  // Owner decision, 2026-12-30: the Training menu shows everyone the same page,
+  // and an officer manages programs from Training Administration.
+  it('shows a training manager the member page, with a link to where programs are managed', async () => {
+    mockHasPermission = true;
+    renderWithRouter(<TrainingProgramsPage />);
+
+    expect(await screen.findByText('Probationary Firefighter')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Manage programs' })).toHaveAttribute(
+      'href',
+      '/training/admin?page=curriculum&tab=pipelines'
+    );
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /New Pipeline/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Import$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Export/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Show inactive' })).not.toBeInTheDocument();
   });
 
   // Embedded as the hub's Programs tab, the hub supplies the title and trail.
@@ -763,7 +493,7 @@ describe('TrainingProgramsPage', () => {
     });
 
     const chooseFile = async (contents: string) => {
-      renderWithRouter(<TrainingProgramsPage />);
+      renderWithRouter(<TrainingProgramsPage embedded />);
       await screen.findByText('Probationary Firefighter');
       const input = screen.getByLabelText('Import pipeline JSON file');
       await userEvent.upload(input, new File([contents], 'program.json', { type: 'application/json' }));
@@ -844,7 +574,7 @@ describe('TrainingProgramsPage', () => {
     });
 
     const showInactive = async () => {
-      renderWithRouter(<TrainingProgramsPage />);
+      renderWithRouter(<TrainingProgramsPage embedded />);
       await screen.findByText('Probationary Firefighter');
       expect(screen.queryByText('Recruit School 2024')).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole('checkbox', { name: 'Show inactive' }));
@@ -923,25 +653,15 @@ describe('TrainingProgramsPage', () => {
     });
 
     it('says the programs could not be loaded instead of offering the first pipeline', async () => {
-      renderWithRouter(<TrainingProgramsPage />);
+      renderWithRouter(<TrainingProgramsPage embedded />);
 
       expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);
       expect(screen.queryByText('No programs yet')).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Create Your First Pipeline/i })).not.toBeInTheDocument();
     });
 
-    it('says the requirements could not be loaded', async () => {
-      renderWithRouter(<TrainingProgramsPage />);
-      await screen.findByRole('alert');
-
-      await userEvent.click(screen.getByRole('tab', { name: /Requirements/ }));
-
-      expect(await screen.findByRole('alert')).toHaveTextContent(/requirements could not be loaded/i);
-      expect(screen.queryByText('No requirements yet')).not.toBeInTheDocument();
-    });
-
     it('loads again on Try again', async () => {
-      renderWithRouter(<TrainingProgramsPage />);
+      renderWithRouter(<TrainingProgramsPage embedded />);
       await screen.findByRole('alert');
 
       mockGetPrograms.mockReset();

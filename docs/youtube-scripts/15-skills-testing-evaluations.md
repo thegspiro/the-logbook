@@ -536,7 +536,7 @@ appears and the autosave indicator goes to "paused".]**
 
 ### THREE QUESTIONS (14:15 – 16:00)
 
-**[SCREEN: My Training > Member Visibility Settings > the Skills-Test Results group.]**
+**[SCREEN: Training Administration > Settings & Data > Member Visibility > the Skills-Test Results group.]**
 
 > "So it's three separate questions now. **What** they see, **when** they see it,
 > and **who else** can."
@@ -913,10 +913,10 @@ Extracted from this script. Same format as Script 8: **Problem → Solution → 
 > whole thing — including every note you wrote. Sometimes that's not how you want
 > a failure to land."
 
-**[SCREEN: My Training > Member Visibility Settings > Skills-Test Results; set When
+**[SCREEN: Training Administration > Settings & Data > Member Visibility > Skills-Test Results; set When
 to "On release"]**
 
-> "My Training, Member Visibility Settings, Skills-Test Results. Set **When** to
+> "Training Administration, Settings and Data, Member Visibility, Skills-Test Results. Set **When** to
 > 'on release'."
 
 **[SCREEN: A completed result showing no visibility to the member]**

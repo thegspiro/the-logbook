@@ -6,24 +6,20 @@ import MyTrainingPage from './MyTrainingPage';
 
 // Mock the services
 const mockGetMyTraining = vi.fn();
-const mockGetConfig = vi.fn();
 const mockGetVisibility = vi.fn();
 const mockExportMyTraining = vi.fn();
 const mockGetMyTrainingRecords = vi.fn();
 const mockGetTests = vi.fn();
 const mockGetMyCohorts = vi.fn();
-const mockUpdateConfig = vi.fn();
 const mockToastError = vi.fn();
 const mockListMine = vi.fn();
 
 vi.mock('../services/api', () => ({
   trainingModuleConfigService: {
     getMyTraining: (...args: unknown[]) => mockGetMyTraining(...args) as unknown,
-    getConfig: (...args: unknown[]) => mockGetConfig(...args) as unknown,
     getVisibility: (...args: unknown[]) => mockGetVisibility(...args) as unknown,
     exportMyTraining: (...args: unknown[]) => mockExportMyTraining(...args) as unknown,
     getMyTrainingRecords: (...args: unknown[]) => mockGetMyTrainingRecords(...args) as unknown,
-    updateConfig: (...args: unknown[]) => mockUpdateConfig(...args) as unknown,
   },
   skillsTestingService: {
     getTests: (...args: unknown[]) => mockGetTests(...args) as unknown,
@@ -57,9 +53,8 @@ vi.mock('../utils/dateFormatting', async (importOriginal) => ({
   getTodayLocalDate: () => '2026-05-24',
 }));
 
-// Mock auth store. `permissions` is mutable so a test can put the caller in a
-// role that may configure the panel — the settings tab is gated on the grant,
-// not on whether GET /config happened to return 200.
+// Mock auth store. `permissions` is mutable so a test can put the caller in an
+// officer's role, whose view of this page is the member's.
 const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
 
 vi.mock('../stores/authStore', () => ({
@@ -159,7 +154,6 @@ describe('MyTrainingPage', () => {
     mockListMine.mockReset();
     mockListMine.mockResolvedValue([]);
     mockGetMyTraining.mockResolvedValue(mockTrainingData);
-    mockGetConfig.mockResolvedValue({});
     mockGetVisibility.mockResolvedValue(mockTrainingData.visibility);
     mockExportMyTraining.mockResolvedValue(new Blob(['csv'], { type: 'text/csv' }));
     mockGetMyTrainingRecords.mockResolvedValue({ items: [], total: 0, page: 1, page_size: 25, years: [] });
@@ -309,183 +303,13 @@ describe('MyTrainingPage', () => {
     });
   });
 
-  describe('member visibility settings tab', () => {
-    it('is hidden from a member who cannot configure the panel', async () => {
-      renderWithRouter(<MyTrainingPage />);
-      await waitFor(() => {
-        expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
-      });
+  // Owner decision, 2026-12-30: the settings live in Training Administration.
+  it.each(['training.manage', 'training.configure'])('shows a %s holder the page a member sees', async (grant) => {
+    auth.permissions = [grant];
+    renderWithRouter(<MyTrainingPage />);
 
-      // The tab used to appear for everybody: it was gated on GET /config
-      // returning 200, and that endpoint is open to every authenticated
-      // member. A firefighter could read the department's disclosure policy
-      // and press a Save button that could only 403.
-      expect(screen.queryByRole('button', { name: /member visibility settings/i })).not.toBeInTheDocument();
-      expect(mockGetConfig).not.toHaveBeenCalled();
-    });
-
-    it('is shown to a membership coordinator holding training.configure', async () => {
-      auth.permissions = ['training.configure'];
-      renderWithRouter(<MyTrainingPage />);
-
-      expect(await screen.findByRole('button', { name: /member visibility settings/i })).toBeInTheDocument();
-      await waitFor(() => {
-        expect(mockGetConfig).toHaveBeenCalled();
-      });
-    });
-
-    it('is shown to a training officer holding training.manage', async () => {
-      auth.permissions = ['training.manage'];
-      renderWithRouter(<MyTrainingPage />);
-
-      expect(await screen.findByRole('button', { name: /member visibility settings/i })).toBeInTheDocument();
-    });
-  });
-
-  describe('settings panel scope', () => {
-    it('offers a training.configure holder only the disclosure settings', async () => {
-      auth.permissions = ['training.configure'];
-      mockGetConfig.mockResolvedValue({ report_review_required: false, rating_scale_type: 'stars' });
-      const user = userEvent.setup();
-      renderWithRouter(<MyTrainingPage />);
-
-      await user.click(await screen.findByRole('button', { name: /member visibility settings/i }));
-
-      // The backend refuses these fields without training.manage, so showing
-      // them would be offering a control that can only 403.
-      expect(await screen.findByText(/Control what training data members can see/)).toBeInTheDocument();
-      expect(screen.queryByText('Shift Report Configuration')).not.toBeInTheDocument();
-      expect(screen.queryByText('Report Review Workflow')).not.toBeInTheDocument();
-      expect(screen.queryByText('Rating Scale')).not.toBeInTheDocument();
-    });
-
-    it('offers the shift-report half to a training.manage holder', async () => {
-      auth.permissions = ['training.manage'];
-      mockGetConfig.mockResolvedValue({ report_review_required: false, rating_scale_type: 'stars' });
-      const user = userEvent.setup();
-      renderWithRouter(<MyTrainingPage />);
-
-      await user.click(await screen.findByRole('button', { name: /member visibility settings/i }));
-
-      expect(await screen.findByText('Shift Report Configuration')).toBeInTheDocument();
-      expect(screen.getByText('Report Review Workflow')).toBeInTheDocument();
-    });
-
-    // Each control's visible title is a paragraph above it, not a <label>, so
-    // a screen reader announced a bare "combobox" with nothing to say what it
-    // set.
-    it('names every settings control after the title shown above it', async () => {
-      auth.permissions = ['training.manage'];
-      mockGetConfig.mockResolvedValue({
-        report_review_required: true,
-        rating_scale_type: 'competency',
-        skills_result_disclosure: 'full',
-      });
-      const user = userEvent.setup();
-      renderWithRouter(<MyTrainingPage />);
-
-      await user.click(await screen.findByRole('button', { name: /member visibility settings/i }));
-
-      expect(await screen.findByRole('combobox', { name: 'What the member sees' })).toBeInTheDocument();
-      expect(screen.getByRole('combobox', { name: 'When they see it' })).toBeInTheDocument();
-      expect(screen.getByRole('combobox', { name: 'Review Role' })).toBeInTheDocument();
-      expect(screen.getByRole('textbox', { name: 'Rating Label' })).toBeInTheDocument();
-      expect(screen.getByRole('combobox', { name: 'Scale Type' })).toBeInTheDocument();
-      expect(screen.getByRole('textbox', { name: 'Scale label for level 1' })).toBeInTheDocument();
-      expect(screen.getByRole('textbox', { name: 'Scale label for level 5' })).toBeInTheDocument();
-    });
-
-    it('offers no save bar until a setting changes, then counts the changes', async () => {
-      auth.permissions = ['training.configure'];
-      mockGetConfig.mockResolvedValue({
-        show_training_history: true,
-        show_officer_narrative: false,
-        report_review_required: false,
-        rating_scale_type: 'stars',
-      });
-      const user = userEvent.setup();
-      renderWithRouter(<MyTrainingPage />);
-
-      await user.click(await screen.findByRole('button', { name: /member visibility settings/i }));
-      const history = await screen.findByRole('checkbox', { name: /training history/i });
-      expect(screen.queryByRole('button', { name: /^save/i })).not.toBeInTheDocument();
-
-      await user.click(history);
-      expect(screen.getByRole('status')).toHaveTextContent('1 unsaved change');
-      expect(screen.getByRole('button', { name: 'Save 1 Change' })).toBeInTheDocument();
-
-      await user.click(screen.getByRole('checkbox', { name: /officer narrative/i }));
-      expect(screen.getByRole('status')).toHaveTextContent('2 unsaved changes');
-      expect(screen.getByRole('button', { name: 'Save 2 Changes' })).toBeInTheDocument();
-    });
-
-    // The count used to be of fields touched, not fields changed: putting a
-    // setting back to its saved value still offered "Save 2 Changes", and
-    // saving wrote values identical to the stored ones.
-    it('drops a change once the setting is put back to its saved value', async () => {
-      auth.permissions = ['training.configure'];
-      mockGetConfig.mockResolvedValue({
-        show_training_history: true,
-        skills_result_disclosure: 'full',
-        skills_result_release: 'on_completion',
-        report_review_required: false,
-        rating_scale_type: 'stars',
-      });
-      const user = userEvent.setup();
-      renderWithRouter(<MyTrainingPage />);
-
-      await user.click(await screen.findByRole('button', { name: /member visibility settings/i }));
-      const history = await screen.findByRole('checkbox', { name: /training history/i });
-      const what = screen.getByRole('combobox', { name: 'What the member sees' });
-
-      await user.click(history);
-      await user.selectOptions(what, 'scores');
-      expect(screen.getByRole('button', { name: 'Save 2 Changes' })).toBeInTheDocument();
-
-      await user.click(history);
-      expect(screen.getByRole('button', { name: 'Save 1 Change' })).toBeInTheDocument();
-
-      await user.selectOptions(what, 'full');
-      expect(screen.queryByRole('button', { name: /^save/i })).not.toBeInTheDocument();
-    });
-
-    it('says so when the settings cannot be saved', async () => {
-      // A refused save used to return the button to "Save 1 Change" with
-      // nothing said.
-      auth.permissions = ['training.configure'];
-      mockGetConfig.mockResolvedValue({
-        show_training_history: true,
-        report_review_required: false,
-        rating_scale_type: 'stars',
-      });
-      mockUpdateConfig.mockReset();
-      mockUpdateConfig.mockRejectedValue(new Error('Not allowed'));
-      mockToastError.mockReset();
-      const user = userEvent.setup();
-      renderWithRouter(<MyTrainingPage />);
-
-      await user.click(await screen.findByRole('button', { name: /member visibility settings/i }));
-      await user.click(await screen.findByRole('checkbox', { name: /training history/i }));
-      await user.click(screen.getByRole('button', { name: 'Save 1 Change' }));
-
-      await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('Not allowed'));
-      expect(screen.getByRole('button', { name: 'Save 1 Change' })).toBeInTheDocument();
-    });
-
-    it('keeps the overview usable when the settings fetch fails', async () => {
-      auth.permissions = ['training.manage'];
-      mockGetConfig.mockRejectedValue(new Error('config unavailable'));
-      renderWithRouter(<MyTrainingPage />);
-
-      // The overview loaded; an editor-only outage must not replace it with a
-      // full-page error.
-      expect(await screen.findByText(/Completed Courses/)).toBeInTheDocument();
-      expect(screen.queryByText(/config unavailable/)).not.toBeInTheDocument();
-
-      const user = userEvent.setup();
-      await user.click(screen.getByRole('button', { name: /member visibility settings/i }));
-      expect(await screen.findByRole('alert')).toHaveTextContent(/config unavailable/);
-    });
+    expect(await screen.findByText(/Completed Courses/)).toBeInTheDocument();
+    expect(screen.queryByText(/visibility settings/i)).not.toBeInTheDocument();
   });
 
   describe('visibility flags the page had stopped honouring', () => {
@@ -917,9 +741,6 @@ describe('MyTrainingPage wording and failed loads', () => {
     mockGetMyCohorts.mockResolvedValue([]);
     mockGetMyTraining.mockReset();
     mockGetMyTraining.mockResolvedValue(mockTrainingData);
-    mockGetConfig.mockReset();
-    mockGetConfig.mockResolvedValue({ rating_label: 'Performance Rating' });
-    mockUpdateConfig.mockReset();
     mockListMine.mockReset();
     mockListMine.mockResolvedValue([]);
   });
@@ -952,34 +773,5 @@ describe('MyTrainingPage wording and failed loads', () => {
     expect(screen.getByText('Expires in 1 day')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Shift Completion Reports/ }));
     expect(screen.getByText('1 call')).toBeInTheDocument();
-  });
-
-  it('lets the rating label be emptied and typed again', async () => {
-    auth.permissions = ['training.manage'];
-    const user = userEvent.setup();
-    renderWithRouter(<MyTrainingPage />);
-    await user.click(await screen.findByRole('button', { name: /Member Visibility/ }));
-    const label = await screen.findByLabelText('Rating Label');
-
-    await user.clear(label);
-    expect(label).toHaveValue('');
-    await user.type(label, 'Skills');
-    expect(label).toHaveValue('Skills');
-  });
-
-  it('does not say a saved setting was not saved when only the refresh after it fails', async () => {
-    auth.permissions = ['training.manage'];
-    mockGetConfig.mockResolvedValue({ rating_label: 'Performance Rating', show_training_history: false });
-    mockUpdateConfig.mockResolvedValue({ rating_label: 'Skills', show_training_history: false });
-    const user = userEvent.setup();
-    renderWithRouter(<MyTrainingPage />);
-    await user.click(await screen.findByRole('button', { name: /Member Visibility/ }));
-    const label = await screen.findByLabelText('Rating Label');
-    await user.type(label, '!');
-    mockGetMyTraining.mockRejectedValue(new Error('Server error'));
-    await user.click(screen.getByRole('button', { name: 'Save 1 Change' }));
-
-    await waitFor(() => expect(screen.queryByRole('button', { name: /Save 1 Change/ })).not.toBeInTheDocument());
-    expect(mockToastError).not.toHaveBeenCalledWith('Server error');
   });
 });
