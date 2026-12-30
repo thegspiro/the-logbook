@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_user
@@ -376,21 +376,35 @@ FINDINGS_LINE = "Open a repair or take the rig out of service from its Findings 
 
 
 class TestTheFailureAlert:
-    async def _alert(self, dept, apparatus_id):
+    async def _alert(self, dept, apparatus_id, *, standalone: bool = False):
         org = await dept.db.get(Organization, dept.org_id)
         org.settings = {"equipment_check_alerts": {"send_email": True}}
         captain_position = await _position(dept.db, dept.org_id, "Captain", [])
         captain = await _user(dept.db, dept.org_id, "captain", [captain_position])
-        shift = Shift(
-            id=_uid(),
-            organization_id=dept.org_id,
-            shift_date=CHECKED_AT.date(),
-            start_time=CHECKED_AT,
-            end_time=CHECKED_AT + timedelta(hours=12),
-            apparatus_id=apparatus_id,
-            shift_officer_id=captain.id,
-        )
-        dept.db.add(shift)
+        if standalone:
+            # Its recipients come from the configured positions, as there is
+            # no shift officer.
+            slug = await dept.db.scalar(
+                text("SELECT slug FROM positions WHERE id = :id"),
+                {"id": captain_position},
+            )
+            org.settings = {
+                "equipment_check_alerts": {"send_email": True, "notify_roles": [slug]}
+            }
+            shift = EquipmentCheckService._alert_context(
+                None, apparatus_id, CHECKED_AT.date()
+            )
+        else:
+            shift = Shift(
+                id=_uid(),
+                organization_id=dept.org_id,
+                shift_date=CHECKED_AT.date(),
+                start_time=CHECKED_AT,
+                end_time=CHECKED_AT + timedelta(hours=12),
+                apparatus_id=apparatus_id,
+                shift_officer_id=captain.id,
+            )
+            dept.db.add(shift)
         await dept.db.flush()
 
         with patch.object(
@@ -435,6 +449,44 @@ class TestTheFailureAlert:
         assert FINDINGS_LINE in html
         assert f'href="{url}"' in html
         assert "Please log in to review" not in html
+
+    async def test_a_basic_apparatus_alert_offers_no_buttons(self, dept):
+        basic = BasicApparatus(
+            id=_uid(), organization_id=dept.org_id, unit_number="B1", name="Brush 1"
+        )
+        dept.db.add(basic)
+        await dept.db.flush()
+
+        alert, html = await self._alert(dept, basic.id)
+
+        # The Findings tab still lists the check; it has no repair or
+        # out-of-service button for a unit outside the Apparatus module.
+        assert alert.action_url == (
+            f"/inventory/checklists/apparatus/{basic.id}?tab=findings"
+        )
+        assert FINDINGS_LINE not in alert.message
+        assert FINDINGS_LINE not in html
+        url = (
+            f"{app_settings.FRONTEND_URL}/inventory/checklists/apparatus/"
+            f"{basic.id}?tab=findings"
+        )
+        assert f'href="{url}"' in html
+
+    async def test_a_standalone_check_alert_offers_no_buttons(self, dept):
+        alert, html = await self._alert(dept, dept.rig.id, standalone=True)
+
+        # A check run on demand is not in the Findings tab's check log, so the
+        # tab has nothing to open a repair from.
+        assert alert.action_url == (
+            f"/inventory/checklists/apparatus/{dept.rig.id}?tab=findings"
+        )
+        assert FINDINGS_LINE not in alert.message
+        assert FINDINGS_LINE not in html
+        url = (
+            f"{app_settings.FRONTEND_URL}/inventory/checklists/apparatus/"
+            f"{dept.rig.id}?tab=findings"
+        )
+        assert f'href="{url}"' in html
 
     async def test_a_check_on_no_rig_keeps_the_log_link(self, dept):
         alert, html = await self._alert(dept, None)

@@ -17920,6 +17920,18 @@ would let them load a choice they still could not save.
 sections of the organization settings, or route the page at the settings
 permissions so it is not offered to an officer who cannot save it.
 
+### A check run on demand cannot open a repair from the Findings tab
+
+The Findings tab takes its checks from the rig's check log, which lists the
+checks its shifts expected and so leaves out a check run on demand (no shift).
+The failure alert for such a check still links to the tab, but does not say to
+open a repair there, since the tab has no check to open it from; until a shift's
+check finds the same fault, the repair is added by hand on the rig's
+**Maintenance** tab in the Apparatus module. Listing on-demand checks in the
+per-rig log means deciding how they count against the log's
+expected-versus-done summary, which the fleet board and compliance report
+share.
+
 ### The prefilled out-of-service reason names at most five items
 
 The check log lists at most five findings per check, and the reason is filled

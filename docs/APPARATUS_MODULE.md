@@ -404,7 +404,10 @@ The rig's **Findings** tab
 (`/inventory/checklists/apparatus/{id}?tab=findings`) offers two actions for
 the newest check in the last 14 duty days that has findings. The in-app alert
 and email for a failed check link there. Neither action happens on its own,
-and neither is offered on a `basic_apparatus` unit.
+and neither is offered on a `basic_apparatus` unit. The alert says to open a
+repair or take the rig out of service only for a shift's check on an
+Apparatus-module rig; for a `basic_apparatus` unit or a check run on demand it
+keeps the link and leaves that sentence out.
 
 | Button                          | Who sees it                                   | What it does                                                                                       |
 | ------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------- |

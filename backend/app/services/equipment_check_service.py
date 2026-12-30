@@ -7923,7 +7923,9 @@ class EquipmentCheckService:
             created_by=str(created_by),
         )
         # Flushed, not committed: the caller writes the audit row and commits
-        # both together, so a repair is never saved without its audit entry.
+        # both together, so when the audit write succeeds the record and its
+        # audit row land in one commit. AuditLogger.create_log_entry swallows
+        # its own errors, so a failed audit write does not hold the record back.
         self.db.add(record)
         await self.db.flush()
         return record, True
@@ -8013,11 +8015,10 @@ class EquipmentCheckService:
             # so a BasicApparatus department gets its unit number in the alert
             # instead of a blank. Also org-scopes a lookup that previously did
             # not (XC-1).
-            apparatus_name = (
-                await resolve_apparatus_ref(
-                    self.db, shift.apparatus_id, organization_id
-                )
-            ).unit_label
+            apparatus_ref = await resolve_apparatus_ref(
+                self.db, shift.apparatus_id, organization_id
+            )
+            apparatus_name = apparatus_ref.unit_label
 
             # Collect recipients
             recipient_ids: set[str] = set()
@@ -8090,15 +8091,21 @@ class EquipmentCheckService:
             # The rig's Findings tab is where a reader opens a repair or takes
             # the rig out of service; a check on no rig has only the log.
             action_url = "/inventory/checklists/log"
+            # The tab offers both buttons only for an Apparatus-module rig, and
+            # only from a shift's check: a BasicApparatus has no maintenance
+            # records or status, and the tab's check log is built from shifts,
+            # so a check run on demand is not there to open a repair from.
+            offers_actions = apparatus_ref.full is not None and isinstance(shift, Shift)
             if shift.apparatus_id:
                 action_url = (
                     f"/inventory/checklists/apparatus/{shift.apparatus_id}"
                     "?tab=findings"
                 )
-                message += (
-                    "\n\nOpen a repair or take the rig out of service from its "
-                    "Findings tab."
-                )
+                if offers_actions:
+                    message += (
+                        "\n\nOpen a repair or take the rig out of service from "
+                        "its Findings tab."
+                    )
 
             notif_subject = (
                 "CRITICAL: Equipment Check Failed"
@@ -8246,9 +8253,14 @@ class EquipmentCheckService:
                         if shift.apparatus_id:
                             findings_url = _esc(settings.FRONTEND_URL + action_url)
                             next_step_html = (
-                                "<p>Open a repair or take the rig out of "
-                                "service from its Findings tab.</p>"
-                                f'<p><a href="{findings_url}">'
+                                (
+                                    "<p>Open a repair or take the rig out of "
+                                    "service from its Findings tab.</p>"
+                                    if offers_actions
+                                    else "<p>Please log in to review the failed "
+                                    "items and take corrective action.</p>"
+                                )
+                                + f'<p><a href="{findings_url}">'
                                 "Open the Findings tab</a></p>"
                             )
                         html_body = wrap_email_body(
