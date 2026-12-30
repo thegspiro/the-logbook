@@ -252,6 +252,14 @@ right-align. `admin-page-headers.spec.ts` checks at phone width that text
 buttons on one row are equal widths, icon buttons stay square and nothing runs
 past the screen.
 
+### Tier Confirmations _(2026-12-29)_
+
+**Members Administration → Tier Confirmations** (`/members/admin/advancements`,
+`members.manage`) lists members with the years for a tier that an officer has to
+confirm. Life is one from the start. While anyone is waiting, the count shows
+under **Needs attention**. See the
+[membership guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/01-membership.md#tiers-an-officer-confirms).
+
 ### Menu rows named as their pages
 
 The Administration menu rows now read as the hub titles they open, in both the

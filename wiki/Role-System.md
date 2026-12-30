@@ -171,151 +171,152 @@ names it.
 The registry (`ALL_PERMISSIONS`) holds 142 permissions. The categories are the
 groups the Role Management screen shows.
 
-| Category                                   | Permission                           | Description                                                                                  |
-| ------------------------------------------ | ------------------------------------ | -------------------------------------------------------------------------------------------- |
-| Users                                      | `users.view`                         | View user list                                                                               |
-|                                            | `users.create`                       | Create new users                                                                             |
-|                                            | `users.edit`                         | Edit user information                                                                        |
-|                                            | `users.delete`                       | Delete users                                                                                 |
-|                                            | `users.view_contact`                 | View user contact information                                                                |
-|                                            | `users.view_consents`                | View member privacy consent records                                                          |
-|                                            | `users.update_positions`             | Update user positions                                                                        |
-| Members                                    | `members.view`                       | View member list                                                                             |
-|                                            | `members.manage`                     | Manage member profiles                                                                       |
-|                                            | `members.assign_positions`           | Assign positions to members                                                                  |
-|                                            | `members.manage_id_cards`            | Issue and revoke member ID card (NFC) credentials                                            |
-|                                            | `members.check_in`                   | Check members in at an ID card check-in station                                              |
-|                                            | `members.create`                     | Add prospective members to the recruitment pipeline                                          |
-| Positions                                  | `positions.view`                     | View positions                                                                               |
-|                                            | `positions.create`                   | Create new positions                                                                         |
-|                                            | `positions.edit`                     | Edit positions                                                                               |
-|                                            | `positions.update`                   | Update positions                                                                             |
-|                                            | `positions.delete`                   | Delete positions                                                                             |
-|                                            | `positions.manage_permissions`       | Manage position permissions                                                                  |
-| Organization                               | `organization.view`                  | View organization info                                                                       |
-|                                            | `organization.edit`                  | Edit organization info                                                                       |
-|                                            | `organization.update_settings`       | Update organization settings                                                                 |
-|                                            | `organization.template.manage`       | Export and import department configuration templates                                         |
-|                                            | `orgchart.manage`                    | Maintain the department organizational chart                                                 |
-| Settings and legal                         | `settings.view`                      | View settings                                                                                |
-|                                            | `settings.edit`                      | Edit settings                                                                                |
-|                                            | `settings.manage`                    | Full settings and admin management                                                           |
-|                                            | `settings.manage_contact_visibility` | Manage contact info visibility                                                               |
-|                                            | `legal.propose`                      | View legal documents and propose revisions                                                   |
-|                                            | `legal.publish`                      | Publish legal document revisions to the public pages                                         |
-| Security                                   | `security.manage`                    | Manage IP security and access controls                                                       |
-|                                            | `security.kiosk_session`             | Run a long-lived station kiosk session                                                       |
-| Training                                   | `training.view`                      | View training records                                                                        |
-|                                            | `training.manage`                    | Manage training records                                                                      |
-|                                            | `training.configure`                 | Configure training module settings                                                           |
-|                                            | `training.view_all`                  | View all training records across organization                                                |
-|                                            | `training.view_analytics`            | View department-wide shift report analytics                                                  |
-| Evaluations                                | `evaluations.configure`              | Build evaluation templates and their workflows                                               |
-|                                            | `evaluations.manage`                 | Open and close evaluation review periods                                                     |
-|                                            | `evaluations.conduct`                | Evaluate members as their assigned evaluator                                                 |
-|                                            | `evaluations.view_all`               | View every member's evaluations and record that calibration is complete                      |
-|                                            | `evaluations.delete`                 | Delete an evaluation, with a reason kept on the member's history                             |
-| Compliance and medical screening           | `compliance.view`                    | View compliance records                                                                      |
-|                                            | `compliance.manage`                  | Manage compliance records                                                                    |
-|                                            | `medical_screening.view`             | View member medical screenings                                                               |
-|                                            | `medical_screening.view_details`     | View the clinical detail of medical screenings (provider, results, notes)                    |
-|                                            | `medical_screening.manage`           | Manage member medical screenings                                                             |
-|                                            | `medical_screening.approve_gap`      | Allow a first annual screening more than 13 months after the entry screening                 |
-| Scheduling                                 | `scheduling.view`                    | View schedules                                                                               |
-|                                            | `scheduling.manage`                  | Manage schedules                                                                             |
-|                                            | `scheduling.assign`                  | Assign members to shifts                                                                     |
-|                                            | `scheduling.assign_outreach`         | Assign members to community outreach signup sheets (no other shift)                          |
-|                                            | `scheduling.swap`                    | Request and manage shift swaps                                                               |
-|                                            | `scheduling.report`                  | View shift reports and analytics                                                             |
-| Inventory, equipment checks and storefront | `inventory.view`                     | View gear, uniforms and equipment                                                            |
-|                                            | `inventory.manage`                   | Manage gear, uniforms and equipment                                                          |
-|                                            | `inventory.view_medical`             | View medical supplies                                                                        |
-|                                            | `inventory.manage_medical`           | Manage medical supplies, stock lots, and expiration tracking                                 |
-|                                            | `inventory.check_view`               | View equipment check templates and results                                                   |
-|                                            | `inventory.check_manage`             | Create and edit equipment check templates                                                    |
-|                                            | `inventory.check_submit`             | Submit equipment checks on shifts                                                            |
-|                                            | `inventory.kiosk`                    | Open self-service checkout kiosk mode                                                        |
-|                                            | `storefront.view`                    | Browse the department store and track your own orders                                        |
-|                                            | `storefront.order`                   | Place store orders                                                                           |
-|                                            | `storefront.manage`                  | Manage the store catalog, order windows, orders, and payments                                |
-| Meetings                                   | `meetings.view`                      | View meetings                                                                                |
-|                                            | `meetings.manage`                    | Manage meetings                                                                              |
-| Elections                                  | `elections.view`                     | View elections                                                                               |
-|                                            | `elections.manage`                   | Manage elections                                                                             |
-| Fundraising                                | `fundraising.view`                   | View fundraising data                                                                        |
-|                                            | `fundraising.manage`                 | Manage fundraising                                                                           |
-| Audit                                      | `audit.view`                         | View audit logs                                                                              |
-|                                            | `audit.export`                       | Export audit logs                                                                            |
-|                                            | `audit.manage`                       | Manage and clear diagnostic error logs                                                       |
-| Events                                     | `events.view`                        | View events                                                                                  |
-|                                            | `events.create`                      | Create events                                                                                |
-|                                            | `events.edit`                        | Edit events                                                                                  |
-|                                            | `events.delete`                      | Delete events                                                                                |
-|                                            | `events.manage`                      | Manage all events                                                                            |
-|                                            | `events.reopen_attendance`           | Reopen finalized event attendance                                                            |
-|                                            | `apparatus_events.signup`            | Sign up for crew seats on apparatus events                                                   |
-|                                            | `apparatus_events.manage`            | Manage apparatus event templates, nights and crew assignments                                |
-|                                            | `crr.record`                         | Record community risk reduction activities and see the activity log                          |
-|                                            | `crr.view_contact`                   | View the resident address and contact details on CRR activities                              |
-|                                            | `youth_firesetter.manage`            | Record and view juvenile firesetter intervention cases                                       |
-| Locations                                  | `locations.view`                     | View locations                                                                               |
-|                                            | `locations.create`                   | Create locations                                                                             |
-|                                            | `locations.edit`                     | Edit locations                                                                               |
-|                                            | `locations.delete`                   | Delete locations                                                                             |
-|                                            | `locations.manage`                   | Manage all locations                                                                         |
-|                                            | `locations.manage_nfc_tags`          | Write NFC check-in tags for rooms                                                            |
-| Forms                                      | `forms.view`                         | View forms and submissions                                                                   |
-|                                            | `forms.manage`                       | Create, edit, and manage forms                                                               |
-|                                            | `sensitive_answers.view`             | View answers to form fields marked Sensitive                                                 |
-| Administration and system                  | `admin.access`                       | Full administrative access                                                                   |
-|                                            | `system.run_tasks`                   | Trigger platform-wide background tasks                                                       |
-|                                            | `system.manage_link_domain`          | Change the address links in outgoing email use                                               |
-|                                            | `system.manage_mail_server`          | Change the mail server or account that sends the department's email                          |
-| Minutes                                    | `minutes.view`                       | View meeting minutes                                                                         |
-|                                            | `minutes.manage`                     | Create, edit, and manage meeting minutes                                                     |
-| Documents                                  | `documents.view`                     | View documents                                                                               |
-|                                            | `documents.manage`                   | Manage documents and folders                                                                 |
-| History                                    | `history.view`                       | View unpublished history records, research and change history                                |
-|                                            | `history.manage`                     | Create and edit history records, the title list and the clearance list                       |
-|                                            | `history.publish`                    | Publish history records to the department and the public                                     |
-| Apparatus                                  | `apparatus.view`                     | View apparatus and fleet information                                                         |
-|                                            | `apparatus.create`                   | Create new apparatus records                                                                 |
-|                                            | `apparatus.edit`                     | Edit apparatus records                                                                       |
-|                                            | `apparatus.delete`                   | Delete apparatus records                                                                     |
-|                                            | `apparatus.maintenance`              | Log and manage maintenance records                                                           |
-|                                            | `apparatus.manage`                   | Full apparatus and fleet management                                                          |
-|                                            | `apparatus.approve_driver_exception` | Approve exceptions to the EVOC driving requirement                                           |
-|                                            | `apparatus.manage_nfc_tags`          | Write NFC shift check-in tags for apparatus                                                  |
-| Facilities                                 | `facilities.view`                    | View facilities and buildings                                                                |
-|                                            | `facilities.view_sensitive`          | View sensitive facility data (access codes, utility accounts, insurance, budgets, occupants) |
-|                                            | `facilities.create`                  | Create new facility records                                                                  |
-|                                            | `facilities.edit`                    | Edit facility records                                                                        |
-|                                            | `facilities.delete`                  | Delete facility records                                                                      |
-|                                            | `facilities.maintenance`             | Log and manage facility maintenance                                                          |
-|                                            | `facilities.manage`                  | Full facility management                                                                     |
-| Analytics                                  | `analytics.view`                     | View analytics and dashboards                                                                |
-| Integrations                               | `integrations.manage`                | Manage third-party integrations                                                              |
-|                                            | `integrations.mcp_keys`              | Issue and revoke Claude MCP service keys                                                     |
-|                                            | `integrations.historical_import`     | Import historical hours from a previous system                                               |
-| Notifications                              | `notifications.view`                 | View notifications                                                                           |
-|                                            | `notifications.manage`               | Manage notification rules                                                                    |
-| Suggestions                                | `suggestions.manage`                 | Create and configure suggestion boxes and their reviewers                                    |
-| Reports                                    | `reports.view`                       | View and generate reports                                                                    |
-|                                            | `reports.manage`                     | Create, edit, and delete saved reports                                                       |
-| Admin hours                                | `admin_hours.view`                   | View own admin hours                                                                         |
-|                                            | `admin_hours.log`                    | Log admin hours (clock in/out, manual entry)                                                 |
-|                                            | `admin_hours.manage`                 | Manage admin hours categories, approve/reject entries, view all members                      |
-| Short links                                | `links.view`                         | View the department's short links and their click counts                                     |
-|                                            | `links.manage`                       | Create, edit, switch off and delete short links                                              |
-| Finance                                    | `finance.view`                       | View financial data and budgets                                                              |
-|                                            | `finance.manage`                     | Manage budgets, fiscal years, categories, and process payments                               |
-|                                            | `finance.approve`                    | Approve purchase requests, expenses, and check requests                                      |
-|                                            | `finance.configure_approvals`        | Manage approval chains and routing configuration                                             |
-|                                            | `finance.request`                    | Create, submit and track your own purchase requests, expense reports and check requests      |
-|                                            | `finance.budget_review`              | Adjust next year's budget requests during leadership review                                  |
-| Prospective members                        | `prospective_members.view`           | View prospective member pipeline                                                             |
-|                                            | `prospective_members.manage`         | Manage prospective members and pipeline                                                      |
-|                                            | `prospective_members.view_all`       | View every prospective member, assigned or not                                               |
+| Category                                   | Permission                           | Description                                                                                               |
+| ------------------------------------------ | ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Users                                      | `users.view`                         | View user list                                                                                            |
+|                                            | `users.create`                       | Create new users                                                                                          |
+|                                            | `users.edit`                         | Edit user information                                                                                     |
+|                                            | `users.delete`                       | Delete users                                                                                              |
+|                                            | `users.view_contact`                 | View user contact information                                                                             |
+|                                            | `users.view_consents`                | View member privacy consent records                                                                       |
+|                                            | `users.update_positions`             | Update user positions                                                                                     |
+| Members                                    | `members.view`                       | View member list                                                                                          |
+|                                            | `members.manage`                     | Manage member profiles                                                                                    |
+|                                            | `members.assign_positions`           | Assign positions to members                                                                               |
+|                                            | `members.manage_id_cards`            | Issue and revoke member ID card (NFC) credentials                                                         |
+|                                            | `members.confirm_clearance`          | Confirm whether a member is cleared to staff; the three Chief positions, never for oneself _(2026-12-27)_ |
+|                                            | `members.check_in`                   | Check members in at an ID card check-in station                                                           |
+|                                            | `members.create`                     | Add prospective members to the recruitment pipeline                                                       |
+| Positions                                  | `positions.view`                     | View positions                                                                                            |
+|                                            | `positions.create`                   | Create new positions                                                                                      |
+|                                            | `positions.edit`                     | Edit positions                                                                                            |
+|                                            | `positions.update`                   | Update positions                                                                                          |
+|                                            | `positions.delete`                   | Delete positions                                                                                          |
+|                                            | `positions.manage_permissions`       | Manage position permissions                                                                               |
+| Organization                               | `organization.view`                  | View organization info                                                                                    |
+|                                            | `organization.edit`                  | Edit organization info                                                                                    |
+|                                            | `organization.update_settings`       | Update organization settings                                                                              |
+|                                            | `organization.template.manage`       | Export and import department configuration templates                                                      |
+|                                            | `orgchart.manage`                    | Maintain the department organizational chart                                                              |
+| Settings and legal                         | `settings.view`                      | View settings                                                                                             |
+|                                            | `settings.edit`                      | Edit settings                                                                                             |
+|                                            | `settings.manage`                    | Full settings and admin management                                                                        |
+|                                            | `settings.manage_contact_visibility` | Manage contact info visibility                                                                            |
+|                                            | `legal.propose`                      | View legal documents and propose revisions                                                                |
+|                                            | `legal.publish`                      | Publish legal document revisions to the public pages                                                      |
+| Security                                   | `security.manage`                    | Manage IP security and access controls                                                                    |
+|                                            | `security.kiosk_session`             | Run a long-lived station kiosk session                                                                    |
+| Training                                   | `training.view`                      | View training records                                                                                     |
+|                                            | `training.manage`                    | Manage training records                                                                                   |
+|                                            | `training.configure`                 | Configure training module settings                                                                        |
+|                                            | `training.view_all`                  | View all training records across organization                                                             |
+|                                            | `training.view_analytics`            | View department-wide shift report analytics                                                               |
+| Evaluations                                | `evaluations.configure`              | Build evaluation templates and their workflows                                                            |
+|                                            | `evaluations.manage`                 | Open and close evaluation review periods                                                                  |
+|                                            | `evaluations.conduct`                | Evaluate members as their assigned evaluator                                                              |
+|                                            | `evaluations.view_all`               | View every member's evaluations and record that calibration is complete                                   |
+|                                            | `evaluations.delete`                 | Delete an evaluation, with a reason kept on the member's history                                          |
+| Compliance and medical screening           | `compliance.view`                    | View compliance records                                                                                   |
+|                                            | `compliance.manage`                  | Manage compliance records                                                                                 |
+|                                            | `medical_screening.view`             | View member medical screenings                                                                            |
+|                                            | `medical_screening.view_details`     | View the clinical detail of medical screenings (provider, results, notes)                                 |
+|                                            | `medical_screening.manage`           | Manage member medical screenings                                                                          |
+|                                            | `medical_screening.approve_gap`      | Allow a first annual screening more than 13 months after the entry screening                              |
+| Scheduling                                 | `scheduling.view`                    | View schedules                                                                                            |
+|                                            | `scheduling.manage`                  | Manage schedules                                                                                          |
+|                                            | `scheduling.assign`                  | Assign members to shifts                                                                                  |
+|                                            | `scheduling.assign_outreach`         | Assign members to community outreach signup sheets (no other shift)                                       |
+|                                            | `scheduling.swap`                    | Request and manage shift swaps                                                                            |
+|                                            | `scheduling.report`                  | View shift reports and analytics                                                                          |
+| Inventory, equipment checks and storefront | `inventory.view`                     | View gear, uniforms and equipment                                                                         |
+|                                            | `inventory.manage`                   | Manage gear, uniforms and equipment                                                                       |
+|                                            | `inventory.view_medical`             | View medical supplies                                                                                     |
+|                                            | `inventory.manage_medical`           | Manage medical supplies, stock lots, and expiration tracking                                              |
+|                                            | `inventory.check_view`               | View equipment check templates and results                                                                |
+|                                            | `inventory.check_manage`             | Create and edit equipment check templates                                                                 |
+|                                            | `inventory.check_submit`             | Submit equipment checks on shifts                                                                         |
+|                                            | `inventory.kiosk`                    | Open self-service checkout kiosk mode                                                                     |
+|                                            | `storefront.view`                    | Browse the department store and track your own orders                                                     |
+|                                            | `storefront.order`                   | Place store orders                                                                                        |
+|                                            | `storefront.manage`                  | Manage the store catalog, order windows, orders, and payments                                             |
+| Meetings                                   | `meetings.view`                      | View meetings                                                                                             |
+|                                            | `meetings.manage`                    | Manage meetings                                                                                           |
+| Elections                                  | `elections.view`                     | View elections                                                                                            |
+|                                            | `elections.manage`                   | Manage elections                                                                                          |
+| Fundraising                                | `fundraising.view`                   | View fundraising data                                                                                     |
+|                                            | `fundraising.manage`                 | Manage fundraising                                                                                        |
+| Audit                                      | `audit.view`                         | View audit logs                                                                                           |
+|                                            | `audit.export`                       | Export audit logs                                                                                         |
+|                                            | `audit.manage`                       | Manage and clear diagnostic error logs                                                                    |
+| Events                                     | `events.view`                        | View events                                                                                               |
+|                                            | `events.create`                      | Create events                                                                                             |
+|                                            | `events.edit`                        | Edit events                                                                                               |
+|                                            | `events.delete`                      | Delete events                                                                                             |
+|                                            | `events.manage`                      | Manage all events                                                                                         |
+|                                            | `events.reopen_attendance`           | Reopen finalized event attendance                                                                         |
+|                                            | `apparatus_events.signup`            | Sign up for crew seats on apparatus events                                                                |
+|                                            | `apparatus_events.manage`            | Manage apparatus event templates, nights and crew assignments                                             |
+|                                            | `crr.record`                         | Record community risk reduction activities and see the activity log                                       |
+|                                            | `crr.view_contact`                   | View the resident address and contact details on CRR activities                                           |
+|                                            | `youth_firesetter.manage`            | Record and view juvenile firesetter intervention cases                                                    |
+| Locations                                  | `locations.view`                     | View locations                                                                                            |
+|                                            | `locations.create`                   | Create locations                                                                                          |
+|                                            | `locations.edit`                     | Edit locations                                                                                            |
+|                                            | `locations.delete`                   | Delete locations                                                                                          |
+|                                            | `locations.manage`                   | Manage all locations                                                                                      |
+|                                            | `locations.manage_nfc_tags`          | Write NFC check-in tags for rooms                                                                         |
+| Forms                                      | `forms.view`                         | View forms and submissions                                                                                |
+|                                            | `forms.manage`                       | Create, edit, and manage forms                                                                            |
+|                                            | `sensitive_answers.view`             | View answers to form fields marked Sensitive                                                              |
+| Administration and system                  | `admin.access`                       | Full administrative access                                                                                |
+|                                            | `system.run_tasks`                   | Trigger platform-wide background tasks                                                                    |
+|                                            | `system.manage_link_domain`          | Change the address links in outgoing email use                                                            |
+|                                            | `system.manage_mail_server`          | Change the mail server or account that sends the department's email                                       |
+| Minutes                                    | `minutes.view`                       | View meeting minutes                                                                                      |
+|                                            | `minutes.manage`                     | Create, edit, and manage meeting minutes                                                                  |
+| Documents                                  | `documents.view`                     | View documents                                                                                            |
+|                                            | `documents.manage`                   | Manage documents and folders                                                                              |
+| History                                    | `history.view`                       | View unpublished history records, research and change history                                             |
+|                                            | `history.manage`                     | Create and edit history records, the title list and the clearance list                                    |
+|                                            | `history.publish`                    | Publish history records to the department and the public                                                  |
+| Apparatus                                  | `apparatus.view`                     | View apparatus and fleet information                                                                      |
+|                                            | `apparatus.create`                   | Create new apparatus records                                                                              |
+|                                            | `apparatus.edit`                     | Edit apparatus records                                                                                    |
+|                                            | `apparatus.delete`                   | Delete apparatus records                                                                                  |
+|                                            | `apparatus.maintenance`              | Log and manage maintenance records                                                                        |
+|                                            | `apparatus.manage`                   | Full apparatus and fleet management                                                                       |
+|                                            | `apparatus.approve_driver_exception` | Approve exceptions to the EVOC driving requirement                                                        |
+|                                            | `apparatus.manage_nfc_tags`          | Write NFC shift check-in tags for apparatus                                                               |
+| Facilities                                 | `facilities.view`                    | View facilities and buildings                                                                             |
+|                                            | `facilities.view_sensitive`          | View sensitive facility data (access codes, utility accounts, insurance, budgets, occupants)              |
+|                                            | `facilities.create`                  | Create new facility records                                                                               |
+|                                            | `facilities.edit`                    | Edit facility records                                                                                     |
+|                                            | `facilities.delete`                  | Delete facility records                                                                                   |
+|                                            | `facilities.maintenance`             | Log and manage facility maintenance                                                                       |
+|                                            | `facilities.manage`                  | Full facility management                                                                                  |
+| Analytics                                  | `analytics.view`                     | View analytics and dashboards                                                                             |
+| Integrations                               | `integrations.manage`                | Manage third-party integrations                                                                           |
+|                                            | `integrations.mcp_keys`              | Issue and revoke Claude MCP service keys                                                                  |
+|                                            | `integrations.historical_import`     | Import historical hours from a previous system                                                            |
+| Notifications                              | `notifications.view`                 | View notifications                                                                                        |
+|                                            | `notifications.manage`               | Manage notification rules                                                                                 |
+| Suggestions                                | `suggestions.manage`                 | Create and configure suggestion boxes and their reviewers                                                 |
+| Reports                                    | `reports.view`                       | View and generate reports                                                                                 |
+|                                            | `reports.manage`                     | Create, edit, and delete saved reports                                                                    |
+| Admin hours                                | `admin_hours.view`                   | View own admin hours                                                                                      |
+|                                            | `admin_hours.log`                    | Log admin hours (clock in/out, manual entry)                                                              |
+|                                            | `admin_hours.manage`                 | Manage admin hours categories, approve/reject entries, view all members                                   |
+| Short links                                | `links.view`                         | View the department's short links and their click counts                                                  |
+|                                            | `links.manage`                       | Create, edit, switch off and delete short links                                                           |
+| Finance                                    | `finance.view`                       | View financial data and budgets                                                                           |
+|                                            | `finance.manage`                     | Manage budgets, fiscal years, categories, and process payments                                            |
+|                                            | `finance.approve`                    | Approve purchase requests, expenses, and check requests                                                   |
+|                                            | `finance.configure_approvals`        | Manage approval chains and routing configuration                                                          |
+|                                            | `finance.request`                    | Create, submit and track your own purchase requests, expense reports and check requests                   |
+|                                            | `finance.budget_review`              | Adjust next year's budget requests during leadership review                                               |
+| Prospective members                        | `prospective_members.view`           | View prospective member pipeline                                                                          |
+|                                            | `prospective_members.manage`         | Manage prospective members and pipeline                                                                   |
+|                                            | `prospective_members.view_all`       | View every prospective member, assigned or not                                                            |
 
 ### Grants worth knowing
 
