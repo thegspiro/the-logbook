@@ -433,6 +433,11 @@ class Apparatus(Base):
     status_changed_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # When schedulers were last told this rig went out of service; the next
+    # notice waits out NOTICE_COOLDOWN from it.
+    unavailable_notice_sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     # ===========================================
     # Vehicle Specifications

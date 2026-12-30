@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**484 tables · 7377 columns · 1613 foreign keys**
+**484 tables · 7378 columns · 1613 foreign keys**
 
 ---
 
@@ -76,7 +76,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`apparatus`](#apparatus) | `Apparatus` | 79 | Main Apparatus model for tracking department vehicles |
+| [`apparatus`](#apparatus) | `Apparatus` | 80 | Main Apparatus model for tracking department vehicles |
 | [`apparatus_component_notes`](#apparatus_component_notes) | `ApparatusComponentNote` | 21 | Notes, observations, issues, and repair records tied to a specific |
 | [`apparatus_components`](#apparatus_components) | `ApparatusComponent` | 23 | Segments an apparatus into logical components (engine, pump, aerial, etc.) |
 | [`apparatus_documents`](#apparatus_documents) | `ApparatusDocument` | 15 | Documents associated with apparatus |
@@ -1258,6 +1258,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `status_reason` | TEXT | yes |  |  |  |
 | `status_changed_at` | DATETIME | yes |  |  |  |
 | `status_changed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `unavailable_notice_sent_at` | DATETIME | yes |  |  |  |
 | `year` | INTEGER | yes |  |  |  |
 | `make` | VARCHAR(100) | yes |  |  |  |
 | `model` | VARCHAR(100) | yes |  |  |  |

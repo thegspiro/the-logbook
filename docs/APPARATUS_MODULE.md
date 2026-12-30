@@ -394,8 +394,10 @@ whatever the status is named. Only a full `Apparatus` has a status; a
   unavailable, and it has a shift that is not cancelled starting in the next
   14 days, every active member with `scheduling.manage` is emailed and gets an
   in-app copy. A move between two unavailable statuses, a return to service,
-  creating a rig and archiving one send nothing. No text message is sent. The
-  email follows the member's scheduling-duties email preference unless the
+  creating a rig and archiving one send nothing. After one notice, the same
+  rig sends no other for 30 minutes, email or in-app, however often its status
+  changes (`apparatus.unavailable_notice_sent_at`); each rig has its own wait.
+  No text message is sent. The email follows the member's scheduling-duties email preference unless the
   department requires it.
 
 ### Repairs from a failed equipment check

@@ -1245,7 +1245,9 @@ respond to calls to one that cannot, and it has a shift that is not cancelled
 starting in the next 14 days, every active member with `scheduling.manage` is
 emailed, with an in-app copy. The message lists up to 20 of those shifts. It is
 sent when the status changes, not by a scheduled task, so a shift added to the
-rig afterwards shows the on-screen warning but sends nothing.
+rig afterwards shows the on-screen warning but sends nothing. A rig that goes
+back into service and out again within 30 minutes of the last message does not
+send another.
 
 **Settings → Notifications** holds the settings each sender reads:
 decline/drop alerts (`org.settings["scheduling"]`), assignment notifications

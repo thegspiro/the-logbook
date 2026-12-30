@@ -17894,6 +17894,10 @@ shifts starting in the next 14 days. A shift added to a down rig later, or one
 further out, shows the on-screen warning but sends no email, and nothing sends
 one as that shift draws nearer.
 
+A rig sends at most one of these notices in 30 minutes _(owner decision,
+2026-12-29)_. One that returns to service and goes down again inside that time
+sends nothing the second time, and nothing is sent later to make up for it.
+
 ### A custom position without apparatus.view sees no out-of-service button
 
 **Take the rig out of service** needs the rig's current status, which takes

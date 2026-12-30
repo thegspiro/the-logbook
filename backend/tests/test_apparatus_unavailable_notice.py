@@ -296,6 +296,105 @@ class TestTheNotice:
 
 
 @pytest.mark.integration
+class TestTheCooldown:
+    """One notice per rig in 30 minutes, however often its status flips."""
+
+    async def _sent_ago(self, dept, age: timedelta) -> None:
+        dept.rig.unavailable_notice_sent_at = datetime.now(timezone.utc) - age
+        await dept.db.commit()
+
+    async def test_flipping_the_rig_back_and_forth_sends_once(self, dept, send_email):
+        await dept.shift(1)
+
+        for _ in range(3):
+            await dept.change_to(dept.out)
+            await dept.change_to(dept.in_service)
+
+        assert send_email.await_count == 2
+        assert len(await dept.copies()) == 2
+
+    async def test_an_edit_shares_the_same_cooldown(self, dept, send_email):
+        await dept.shift(1)
+        await dept.change_to(dept.out)
+        await dept.change_to(dept.in_service)
+
+        await ApparatusService(dept.db).update_apparatus(
+            dept.rig.id,
+            ApparatusUpdate(status_id=dept.out.id),
+            dept.org_id,
+            dept.member.id,
+        )
+
+        assert send_email.await_count == 2
+        assert len(await dept.copies()) == 2
+
+    @pytest.mark.parametrize(("minutes", "sent"), [(29, 0), (31, 2)])
+    async def test_it_lasts_thirty_minutes(self, dept, send_email, minutes, sent):
+        await dept.shift(1)
+        await self._sent_ago(dept, timedelta(minutes=minutes))
+
+        await dept.change_to(dept.out)
+
+        assert send_email.await_count == sent
+        assert len(await dept.copies()) == sent
+
+    async def test_a_held_back_notice_does_not_extend_it(self, dept, send_email):
+        await dept.shift(1)
+        await self._sent_ago(dept, timedelta(minutes=29))
+        before = dept.rig.unavailable_notice_sent_at
+
+        await dept.change_to(dept.out)
+
+        await dept.db.refresh(dept.rig)
+        after = dept.rig.unavailable_notice_sent_at
+        assert abs(after.replace(tzinfo=timezone.utc) - before) < timedelta(seconds=2)
+
+    async def test_another_rig_has_its_own(self, dept, send_email):
+        await dept.shift(1)
+        await dept.change_to(dept.out)
+        first = dept.rig
+        dept.rig = Apparatus(
+            id=_uid(),
+            organization_id=dept.org_id,
+            unit_number="E2",
+            apparatus_type_id=first.apparatus_type_id,
+            status_id=dept.in_service.id,
+        )
+        dept.db.add(dept.rig)
+        await dept.db.commit()
+        await dept.shift(1)
+
+        await dept.change_to(dept.out)
+
+        assert send_email.await_count == 4
+
+    async def test_a_rig_without_shifts_does_not_start_it(self, dept, send_email):
+        await dept.change_to(dept.out)
+        await dept.change_to(dept.in_service)
+        await dept.shift(1)
+
+        await dept.change_to(dept.out)
+
+        assert send_email.await_count == 2
+
+    async def test_a_notice_that_was_never_recorded_does_not_start_it(
+        self, dept, send_email
+    ):
+        await dept.shift(1)
+        rig_id = dept.rig.id
+        with patch(
+            "app.services.apparatus_unavailable_notice.add_in_app_copies",
+            AsyncMock(side_effect=RuntimeError("lost")),
+        ):
+            await dept.change_to(dept.out)
+
+        sent_at = await dept.db.scalar(
+            select(Apparatus.unavailable_notice_sent_at).where(Apparatus.id == rig_id)
+        )
+        assert sent_at is None
+
+
+@pytest.mark.integration
 class TestALostEmailKeepsTheStatusChange:
     @pytest.mark.parametrize(
         ("method", "path"), [("post", "/{id}/status"), ("patch", "/{id}")]

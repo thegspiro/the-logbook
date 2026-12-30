@@ -4,7 +4,7 @@ import html
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from sqlalchemy import select
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -21,6 +21,10 @@ from app.services.officer_alert_copies import add_in_app_copies
 from app.utils.org_timezone import format_in_org_timezone
 
 NOTICE_WINDOW = timedelta(days=14)
+# After one notice about a rig, the next waits this long, so flipping its status
+# back and forth cannot flood the schedulers. The last they heard is that the
+# rig is down, which is what the held-back notice would have said.
+NOTICE_COOLDOWN = timedelta(minutes=30)
 # Shifts listed in one message; the rest is summarised as a count.
 SHIFT_LIST_LIMIT = 20
 _CATEGORY = "apparatus_unavailable"
@@ -35,6 +39,33 @@ def went_unavailable(previous: Optional[ApparatusStatus], new: ApparatusStatus) 
     return new.is_available is False and (previous is None or previous.is_available)
 
 
+async def _claim_notice(
+    db: AsyncSession, organization_id: str, apparatus_id: str, now: datetime
+) -> bool:
+    """Start the rig's cool-down, or report that one is still running.
+
+    One conditional UPDATE rather than a read and a write: two status changes
+    can have their notices running at once, and only one may send. A claim that
+    is refused leaves the stored time alone, so the wait is measured from the
+    last notice sent and not from the last attempt.
+    """
+    result = await db.execute(
+        update(Apparatus)
+        .where(
+            Apparatus.id == str(apparatus_id),
+            Apparatus.organization_id == str(organization_id),
+            or_(
+                Apparatus.unavailable_notice_sent_at.is_(None),
+                Apparatus.unavailable_notice_sent_at <= now - NOTICE_COOLDOWN,
+            ),
+        )
+        .values(unavailable_notice_sent_at=now)
+        .execution_options(synchronize_session=False)
+    )
+    # An UPDATE answers with a CursorResult; the rows it changed decide.
+    return bool(getattr(result, "rowcount", 0))
+
+
 async def notify_schedulers_rig_unavailable(
     db: AsyncSession,
     organization_id: str,
@@ -44,7 +75,7 @@ async def notify_schedulers_rig_unavailable(
     """Send the notice for a rig that has just gone unavailable.
 
     Returns the number of schedulers notified, 0 when the rig has no shift in
-    the window. Commits, so call it only after the status change is committed.
+    the window or schedulers were told about it within NOTICE_COOLDOWN. Commits, so call it only after the status change is committed.
     Email only, with an in-app copy; no SMS (Pitfall #18).
     """
     # Imported here: app.api.dependencies imports services of its own.
@@ -80,6 +111,11 @@ async def notify_schedulers_rig_unavailable(
     ).scalars()
     schedulers = duty_holders(users, "scheduling.manage")
     if not schedulers:
+        return 0
+    # Claimed in the transaction that writes the bell entries, so a notice that
+    # fails before it is recorded does not hold back the next one.
+    if not await _claim_notice(db, organization_id, apparatus.id, now):
+        await db.commit()
         return 0
 
     count = len(shifts)
