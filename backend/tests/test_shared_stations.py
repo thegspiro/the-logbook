@@ -2018,6 +2018,39 @@ class TestAtTheStation:
         kept = (await office.get(path)).json()
         assert {key: kept[key] for key in details} == details
 
+    async def test_an_outreach_visit_gives_and_takes_no_hours_there(
+        self, client, db_session, department
+    ):
+        """The next person could name themselves, or delete somebody's hours."""
+        lead = await _member(db_session, department, "*")
+        screen, _, office = await _registered(
+            client, db_session, lead, areas=["events"]
+        )
+        await _opened(client, db_session, screen, lead)
+        options = (await screen.get("/crr/form-options")).json()
+        when = datetime.now(timezone.utc) - timedelta(hours=1)
+        visit = {
+            "activity_type_id": options["activity_types"][0]["id"],
+            "occurred_at": when.isoformat(),
+        }
+        named = {**visit, "members": {str(lead.id): 1440}}
+        refused = await screen.post("/crr/activities", json=named)
+        assert refused.status_code == 403, refused.text
+        assert "phone or computer" in refused.json()["detail"]
+
+        plain = await screen.post("/crr/activities", json=visit)
+        assert plain.status_code == 200, plain.text
+        assert plain.json()["members"] == []
+        credited = await office.post("/crr/activities", json=named)
+        assert credited.status_code == 200, credited.text
+
+        path = "/crr/activities/"
+        kept = await screen.delete(path + credited.json()["id"])
+        assert kept.status_code == 403, kept.text
+        assert (await screen.delete(path + plain.json()["id"])).status_code == 204
+        gone = await office.delete(path + credited.json()["id"])
+        assert gone.status_code == 204, gone.text
+
     async def test_who_may_drive_a_rig_is_not_decided_here(
         self, client, db_session, department
     ):

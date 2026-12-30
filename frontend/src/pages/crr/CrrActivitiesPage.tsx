@@ -57,6 +57,9 @@ const ActivityCard: React.FC<{
   onEdit: ((activity: CrrActivity) => void) | undefined;
   onDelete: (activity: CrrActivity) => void;
 }> = ({ activity, timezone, headingLevel: Heading, onEdit, onDelete }) => {
+  // Deleting takes away the hours it credited; the server refuses that at a station.
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
+  const canDelete = !atStation || activity.members.length === 0;
   const details = [
     activity.street_address,
     activity.resident_name,
@@ -102,15 +105,17 @@ const ActivityCard: React.FC<{
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
               Edit
             </button>
-            <button
-              type="button"
-              className="btn-secondary touch:min-h-11 inline-flex items-center gap-1.5 px-2.5 py-1 text-sm"
-              aria-label={`Delete this ${activity.activity_type_name} activity`}
-              onClick={() => onDelete(activity)}
-            >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Delete
-            </button>
+            {canDelete && (
+              <button
+                type="button"
+                className="btn-secondary touch:min-h-11 inline-flex items-center gap-1.5 px-2.5 py-1 text-sm"
+                aria-label={`Delete this ${activity.activity_type_name} activity`}
+                onClick={() => onDelete(activity)}
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Delete
+              </button>
+            )}
           </div>
         )}
       </div>

@@ -134,6 +134,9 @@ the screen could make them in your name:
   leaving member did not bring back. You can report a loss and take returns.
 - Lifting a medical recall, which puts the held stock back into use. You can record a
   recall.
+- Saying who took part in a community risk reduction activity, and deleting one that
+  named members, because each changes their Admin Hours. You can still log an activity
+  with nobody named, or one done at an event.
 - Writing to members about an event: a notification, a message to the crew, or an email
   asking for help or for open seats. It would go out in your name. The standard
   reminder can still be sent.

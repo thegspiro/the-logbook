@@ -614,10 +614,20 @@ async def create_activity(
 ):
     """
     Record a CRR activity. A log entry credits Admin Hours to the members
-    named; one recorded against an outreach event credits nothing.
+    named; one recorded against an outreach event credits nothing. At a shared
+    station a log entry names nobody: the next person at the screen could
+    credit themselves hours under the signed-in member's name.
 
     **Requires permission: crr.record OR events.manage**
     """
+    if at_station and body.members and not body.event_id:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Naming who took part credits their hours, so do it from your "
+                "own phone or computer"
+            ),
+        )
     org_id = str(current_user.organization_id)
     service = CrrActivityService(db)
     activity = await _changed(
@@ -698,13 +708,23 @@ async def delete_activity(
     activity_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission(*_RECORD)),
+    at_station: AtStation = False,
 ):
     """
-    Delete an activity and the Admin Hours it credited.
+    Delete an activity and the Admin Hours it credited. At a shared station,
+    only one that credited nobody.
 
     **Requires permission: crr.record OR events.manage**
     """
-    await _editable(db, current_user, activity_id)
+    activity = await _editable(db, current_user, activity_id)
+    if at_station and activity.members:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Deleting this takes away the hours it credited, so do it from "
+                "your own phone or computer"
+            ),
+        )
     service = CrrActivityService(db)
     await _changed(
         db,
