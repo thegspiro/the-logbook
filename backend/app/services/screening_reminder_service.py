@@ -255,7 +255,7 @@ class ScreeningReminderService:
                     ),
                     already_warned=(
                         str(record.user_id),
-                        screening_cause(requirement.id),
+                        screening_cause(record.user_id, requirement.id),
                     )
                     in warned.causes,
                 )

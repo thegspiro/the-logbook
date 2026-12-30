@@ -14,6 +14,8 @@ What happens to a lapse once it is found is ``clearance_watch.py``.
 from __future__ import annotations
 
 import enum
+import hashlib
+import hmac
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -22,6 +24,7 @@ from typing import Any, Dict, FrozenSet, List, Mapping, Optional, Sequence, Set,
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.security import get_encryption_salt
 from app.models.finance import DuesSchedule, MemberDues
 from app.models.training import (
     RequirementType,
@@ -210,8 +213,22 @@ def requirement_cause(requirement_id: Any) -> str:
     return f"{REQUIREMENT_CAUSE}{requirement_id}"
 
 
-def screening_cause(requirement_id: Any) -> str:
-    return f"{SCREENING_CAUSE}{requirement_id}"
+def screening_cause(user_id: Any, requirement_id: Any) -> str:
+    """A token for the screening, never its id.
+
+    ``staffing_holds.cause`` is readable in the database, and an id there
+    would say which member missed which screening: the link
+    ``screening_records.requirement_id`` is encrypted to hide. Keyed with the
+    installation's salt because a key rotation leaves that alone, so an open
+    lapse still matches afterwards, and per member so that two members'
+    tokens cannot be matched with each other.
+    """
+    token = hmac.new(
+        get_encryption_salt(),
+        f"clearance-screening:{user_id}:{requirement_id}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
+    return f"{SCREENING_CAUSE}{token[:48]}"
 
 
 async def assert_lapse_requirements(
@@ -460,7 +477,7 @@ async def _physicals(
     items = await MedicalScreeningService(db).duty_items(str(org.id), ids, today)
     for user_id, graded in items.items():
         for item in graded:
-            cause = screening_cause(item.requirement_id)
+            cause = screening_cause(user_id, item.requirement_id)
             report.watched.add(cause)
             due = item.expiration_date
             if not item.is_compliant:

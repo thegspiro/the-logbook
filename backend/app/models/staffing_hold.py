@@ -65,7 +65,8 @@ class StaffingHold(Base):
         nullable=False,
     )
     # What the hold is about when a reason can have several, such as which
-    # certification lapsed. Empty for a reason that can only apply once.
+    # certification lapsed. Empty for a reason that can only apply once. A
+    # screening is a token and not its id: see ``screening_cause``.
     cause: Mapped[str] = mapped_column(
         String(64), nullable=False, default="", server_default=""
     )

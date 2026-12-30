@@ -689,6 +689,15 @@ class TestWhatEachLapseReads:
         assert await dept.run(date(2026, 2, 1)) == 0
         await dept.run(date(2026, 2, 10))
         assert "Annual physical" in dept.mail("alice")[0]["html"]
+        # Which screening it is stays unreadable in the database (MS-18).
+        stored = (
+            await dept.db.execute(
+                text("SELECT * FROM staffing_holds WHERE user_id = :id"),
+                {"id": dept.ids["alice"]},
+            )
+        ).one()
+        assert str(requirement.id) not in repr(stored)
+        assert "physical" not in repr(stored).lower()
         # Its own grace period beginning is not a new physical falling due.
         await dept.run(date(2026, 3, 30))
         [row] = await dept.rows()
