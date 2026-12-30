@@ -18,6 +18,7 @@ from app.models.training import (
 from app.models.user import Organization, Position, User
 from app.schemas.clearance_lapses import ClearanceLapseSettings
 from app.services.clearance_lapses import LapseKind, LapseSettings
+from app.services.organization_service import OrganizationService
 
 
 @pytest.mark.unit
@@ -140,13 +141,29 @@ class TestSaving:
         await db_session.commit()
         await update_clearance_lapse_settings(on, db_session, admin)
 
-        # Once it is on, the rest of the section stays theirs to change, and
-        # so does turning it off.
+        # While it is on, a looser rule would clear a member too, so the whole
+        # section waits for that officer. Turning it off never does.
         position.permissions = ["members.manage"]
         await db_session.commit()
-        later = on.model_copy(update={"minimum_notice_days": 21})
-        await update_clearance_lapse_settings(later, db_session, admin)
-        assert await get_clearance_lapse_settings(db_session, admin) == later
-        off = ClearanceLapseSettings()
+        looser = on.model_copy(update={"minimum_notice_days": 21})
+        with pytest.raises(HTTPException) as refused:
+            await update_clearance_lapse_settings(looser, db_session, admin)
+        assert refused.value.status_code == 403
+        assert await get_clearance_lapse_settings(db_session, admin) == on
+        off = looser.model_copy(update={"automatic_return": False})
         await update_clearance_lapse_settings(off, db_session, admin)
         assert await get_clearance_lapse_settings(db_session, admin) == off
+
+    async def test_the_general_settings_save_leaves_this_section_alone(
+        self, db_session
+    ):
+        """Its schema accepts extra keys, and it asks for less than this does."""
+        org, admin, _ = await _department(db_session)
+        await OrganizationService(db_session).update_organization_settings(
+            org.id,
+            {"clearance_lapses": {"automatic_return": True}},
+        )
+        assert (
+            await get_clearance_lapse_settings(db_session, admin)
+            == ClearanceLapseSettings()
+        )

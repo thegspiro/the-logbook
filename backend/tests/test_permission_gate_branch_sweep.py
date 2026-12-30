@@ -83,9 +83,9 @@ ALLOWED = {
     ("organizations.py", "PATCH", "/settings", "admin.access"),
     ("organizations.py", "PATCH", "/settings/email", "admin.access"),
     # `members.confirm_clearance` is likewise required *in addition to* the
-    # settings gate, only to turn automatic return on: it stands in for the
-    # officer who confirms, so without it a member held for something since
-    # fixed could clear themselves.
+    # settings gate while automatic return is on: nobody confirms a return
+    # then, so without it a held member could change these rules to clear
+    # themselves.
     (
         "organizations.py",
         "PATCH",

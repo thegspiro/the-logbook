@@ -102,8 +102,15 @@ describe('ClearanceLapsesSettings', () => {
 
     mocks.getLapseSettings.mockResolvedValue({ ...SETTINGS, automatic_return: true });
     show();
-    await user.click(await screen.findByRole('switch', { name }));
+    const off = await screen.findByRole('switch', { name });
+    // A looser rule would clear a member too, so the rest waits for that officer.
+    expect(screen.getByRole('switch', { name: 'Dues are unpaid' })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'EMT' })).toBeDisabled();
+    expect(screen.getByLabelText('Shortest notice anyone gets')).toBeDisabled();
+    expect(screen.getByText(/^While this is on, only someone who confirms clearance/)).toBeInTheDocument();
+    await user.click(off);
     expect(mocks.updateLapseSettings).toHaveBeenLastCalledWith(SETTINGS);
+    expect(screen.getByRole('switch', { name: 'Dues are unpaid' })).toBeEnabled();
   });
 
   it('saves a typed number only while it is one the server accepts', async () => {

@@ -1157,8 +1157,8 @@ async def update_clearance_lapse_settings(
     The whole section is written on every save. Turning a lapse off withdraws
     its warnings and proposals with the next daily run; a member an officer
     already marked not cleared stays so. A date a member was already given is
-    never brought forward. Turning automatic return on also needs
-    `members.confirm_clearance`, since it takes the place of that officer.
+    never brought forward. Saving with automatic return on also needs
+    `members.confirm_clearance`; turning it off does not.
 
     This endpoint requires any of:
     - settings.manage
@@ -1168,21 +1168,17 @@ async def update_clearance_lapse_settings(
     **Authentication and permission required**
     """
     org_id = str(current_user.organization_id)
-    if lapse_settings.automatic_return:
-        org = await db.get(Organization, org_id)
-        already_on = LapseSettings.from_settings(
-            org.settings if org else None
-        ).automatic_return
-        # Otherwise a member held for something they have since fixed could
-        # clear themselves by turning this on.
-        if not already_on and not user_has_permission(
-            current_user, "members.confirm_clearance"
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Only someone who confirms clearance can have members "
-                "cleared as soon as everything is fixed.",
-            )
+    # With automatic return on, no officer stands between these rules and a
+    # member's clearance: a held member could turn it on once their lapse is
+    # fixed, or loosen the rule that holds them, and so clear themselves.
+    if lapse_settings.automatic_return and not user_has_permission(
+        current_user, "members.confirm_clearance"
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="While members are cleared as soon as everything is fixed, "
+            "only someone who confirms clearance can change these settings.",
+        )
     stored = lapse_settings.model_dump(mode="json")
     async with handle_service_errors("Failed to update clearance settings"):
         await assert_lapse_requirements(
@@ -1194,9 +1190,7 @@ async def update_clearance_lapse_settings(
                 LapseKind.ACTIVITY: lapse_settings.activity.requirement_ids,
             },
         )
-        await OrganizationService(db).update_organization_settings(
-            org_id, {LAPSE_SETTINGS_KEY: stored}
-        )
+        await OrganizationService(db).save_clearance_lapses(org_id, stored)
         await log_audit_event(
             db=db,
             event_type="organization_settings_updated",

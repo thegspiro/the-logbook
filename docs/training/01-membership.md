@@ -2977,8 +2977,9 @@ that after they were told.
 **Clear a member as soon as everything is fixed** is off to start with, so an
 officer confirms each return. Turn it on to clear a member by itself when
 everything the app put them forward for is fixed. Only someone who may confirm
-clearance can turn it on. A reason an officer wrote themselves always needs an
-officer.
+clearance can turn it on, or change anything else in this section while it is
+on; anyone who can open these settings can turn it off. A reason an officer
+wrote themselves always needs an officer.
 
 **What happens, in order:**
 

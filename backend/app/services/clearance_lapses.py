@@ -32,6 +32,7 @@ from app.models.training import (
     TrainingStatus,
 )
 from app.models.user import Organization, User
+from app.services.clearance_policy import LAPSE_SETTINGS_KEY
 from app.services.dues_terms import OWING_STATUSES
 from app.services.medical_screening_service import MedicalScreeningService
 from app.services.membership_tier_service import MembershipTierService
@@ -43,7 +44,7 @@ from app.services.training_compliance import (
 )
 from app.utils.org_timezone import local_date, scheduling_timezone
 
-SETTINGS_KEY = "clearance_lapses"
+SETTINGS_KEY = LAPSE_SETTINGS_KEY
 #: What the cause of a training requirement's lapse starts with.
 REQUIREMENT_CAUSE = "requirement:"
 #: What the cause of a screening lapse starts with.

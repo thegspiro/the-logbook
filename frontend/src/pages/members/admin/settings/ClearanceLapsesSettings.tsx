@@ -342,41 +342,51 @@ const ClearanceLapsesSettings: React.FC<Props> = ({ save, saveDebounced }) => {
     );
   }
 
+  // Mirrors the server: with nobody confirming returns, a looser rule here
+  // would clear a member by itself.
+  const locked = !mayConfirm && settings.automatic_return;
+
   return (
     <div>
-      {LAPSES.filter(({ module }) => isModuleOn(module)).map(({ kind, label, description }) => (
-        <section
-          key={kind}
-          aria-label={label}
-          className="border-theme-surface-border border-b py-4 first:pt-0 last:border-b-0"
-        >
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-theme-text-primary text-sm font-medium">{label}</p>
-              <p className="text-theme-text-muted text-xs">{description}</p>
+      <fieldset disabled={locked} className="min-w-0">
+        <legend className="sr-only">What counts against clearance</legend>
+        {LAPSES.filter(({ module }) => isModuleOn(module)).map(({ kind, label, description }) => (
+          <section
+            key={kind}
+            aria-label={label}
+            className="border-theme-surface-border border-b py-4 first:pt-0 last:border-b-0"
+          >
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-theme-text-primary text-sm font-medium">{label}</p>
+                <p className="text-theme-text-muted text-xs">{description}</p>
+              </div>
+              <Toggle
+                label={label}
+                checked={settings[kind].enabled}
+                onChange={() => change(kind, { enabled: !ref.current?.[kind].enabled })}
+              />
             </div>
-            <Toggle
-              label={label}
-              checked={settings[kind].enabled}
-              onChange={() => change(kind, { enabled: !ref.current?.[kind].enabled })}
-            />
-          </div>
-          {settings[kind].enabled && renderDetails(kind, settings)}
-        </section>
-      ))}
+            {settings[kind].enabled && renderDetails(kind, settings)}
+          </section>
+        ))}
+      </fieldset>
 
       <section aria-label="Before and after" className="border-theme-surface-border space-y-4 border-t pt-4">
-        <NumberField
-          label="Shortest notice anyone gets"
-          value={settings.minimum_notice_days}
-          min={1}
-          max={MAX_DAYS}
-          unit="days"
-          hint="Nobody is put forward sooner than this after they were told, even when the lapse is already past its grace period."
-          onChange={(minimum_notice_days) => {
-            if (ref.current) update({ ...ref.current, minimum_notice_days }, true);
-          }}
-        />
+        <fieldset disabled={locked} className="min-w-0">
+          <legend className="sr-only">Notice</legend>
+          <NumberField
+            label="Shortest notice anyone gets"
+            value={settings.minimum_notice_days}
+            min={1}
+            max={MAX_DAYS}
+            unit="days"
+            hint="Nobody is put forward sooner than this after they were told, even when the lapse is already past its grace period."
+            onChange={(minimum_notice_days) => {
+              if (ref.current) update({ ...ref.current, minimum_notice_days }, true);
+            }}
+          />
+        </fieldset>
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="text-theme-text-primary text-sm font-medium">Clear a member as soon as everything is fixed</p>
@@ -384,8 +394,12 @@ const ClearanceLapsesSettings: React.FC<Props> = ({ save, saveDebounced }) => {
               Off, an officer who confirms clearance is told it is fixed and confirms the return. A reason an officer
               wrote themselves always needs an officer.
             </p>
-            {!mayConfirm && !settings.automatic_return && (
-              <p className="text-theme-text-muted text-xs">Only someone who confirms clearance can turn this on.</p>
+            {!mayConfirm && (
+              <p className="text-theme-text-muted text-xs">
+                {locked
+                  ? 'While this is on, only someone who confirms clearance can change the settings above. You can turn it off.'
+                  : 'Only someone who confirms clearance can turn this on.'}
+              </p>
             )}
           </div>
           <Toggle
