@@ -620,11 +620,6 @@ def sso_provider_is_live(provider: str) -> bool:
     return bool(service and service.is_configured())
 
 
-def live_sso_providers() -> list[str]:
-    """Every provider this server is configured to sign people in through."""
-    return [name for name in _SSO_SERVICES if sso_provider_is_live(name)]
-
-
 # As the sign-in page words them (frontend LoginPage.tsx).
 _SSO_BUTTONS = {
     "google": "Sign in with Google",

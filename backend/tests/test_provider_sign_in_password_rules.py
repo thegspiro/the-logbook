@@ -326,6 +326,25 @@ class TestTheExpiryNotice:
         monkeypatch.setattr(oauth_service, "sso_provider_is_live", lambda _name: False)
         assert str(linked.id) in await self._told(db_session)
 
+    async def test_a_member_is_told_once_their_address_cannot_use_it(
+        self, db_session, monkeypatch
+    ):
+        age = settings.HIPAA_MAXIMUM_PASSWORD_AGE_DAYS + 5
+        _, linked = await _seed(db_session, age_days=age, linked="google")
+        monkeypatch.setattr(oauth_service, "sso_provider_is_live", lambda _name: True)
+        monkeypatch.setattr(settings, "GOOGLE_ALLOWED_DOMAINS", "elsewhere.example")
+        assert str(linked.id) in await self._told(db_session)
+
+    async def test_a_member_is_told_once_the_department_is_back_on_passwords(
+        self, db_session, monkeypatch
+    ):
+        age = settings.HIPAA_MAXIMUM_PASSWORD_AGE_DAYS + 5
+        _, linked = await _seed(
+            db_session, provider="local", age_days=age, linked="google"
+        )
+        monkeypatch.setattr(oauth_service, "sso_provider_is_live", lambda _name: True)
+        assert str(linked.id) in await self._told(db_session)
+
 
 @pytest.mark.integration
 class TestChangingProvider:

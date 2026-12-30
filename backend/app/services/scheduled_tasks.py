@@ -9916,7 +9916,7 @@ async def run_notify_expired_passwords(db: AsyncSession) -> Dict[str, Any]:
     it will. If they do use it once expired, that sign-in tells them.
     """
     from app.core.config import settings
-    from app.services.oauth_service import live_sso_providers
+    from app.services.oauth_service import sign_in_button_for
     from app.utils.password_expiry import password_change_deadline
     from app.utils.security_notifications import notify_security_event
 
@@ -9939,10 +9939,6 @@ async def run_notify_expired_passwords(db: AsyncSession) -> Dict[str, Any]:
                 User.password_hash.is_not(None),
                 User.password_changed_at <= expired_before,
                 User.password_expiry_notified_at.is_(None),
-                or_(
-                    User.oauth_provider.is_(None),
-                    User.oauth_provider.not_in(live_sso_providers()),
-                ),
             )
             .order_by(User.organization_id)
         )
@@ -9954,6 +9950,10 @@ async def run_notify_expired_passwords(db: AsyncSession) -> Dict[str, Any]:
             user = await db.get(User, user_id)
             org = await db.get(Organization, org_id)
             if user is None:
+                continue
+            # Linked is not enough: the department may have gone back to
+            # passwords, or the member's address moved off the allowed domains.
+            if user.oauth_provider and sign_in_button_for(org, user.email or ""):
                 continue
             user.password_expiry_notified_at = now
             deadline = password_change_deadline(user)

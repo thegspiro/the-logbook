@@ -55,6 +55,17 @@ export const StepUpDialog: React.FC<StepUpDialogProps> = ({ onSettled }) => {
     if (offerPasskey) void loadPasskeyOptions();
   }, [offerPasskey, loadPasskeyOptions]);
 
+  // The help text sends the member to another tab to add a second factor. Once
+  // they have one the server refuses the password, so ask again on their return.
+  useEffect(() => {
+    if (!explainPassword) return;
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void useAuthStore.getState().loadUser({ background: true });
+    };
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, [explainPassword]);
+
   const submit = async () => {
     const proof = value.trim();
     if (!proof || busy || typedProof === null) return;

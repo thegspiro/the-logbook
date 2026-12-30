@@ -17,11 +17,15 @@ vi.mock('../services/api', () => ({
     getStepUpPasskeyOptions: () => mockPasskeyOptions() as unknown,
   },
 }));
+const mockLoadUser = vi.fn();
 vi.mock('../stores/authStore', () => ({
-  useAuthStore: (selector: (s: unknown) => unknown) =>
-    selector({
-      user: { mfa_enabled: state.mfaEnabled, passkey_count: state.passkeyCount, sign_in_provider: state.provider },
-    }),
+  useAuthStore: Object.assign(
+    (selector: (s: unknown) => unknown) =>
+      selector({
+        user: { mfa_enabled: state.mfaEnabled, passkey_count: state.passkeyCount, sign_in_provider: state.provider },
+      }),
+    { getState: () => ({ loadUser: (options: unknown) => mockLoadUser(options) as unknown }) }
+  ),
 }));
 vi.mock('../utils/passkeys', () => ({
   passkeysSupported: () => true,
@@ -33,6 +37,7 @@ import { StepUpProvider } from './StepUpContext';
 import { registerStepUpRequester, requestStepUp } from '../utils/stepUp';
 
 beforeEach(() => {
+  mockLoadUser.mockReset();
   mockStepUp.mockReset();
   mockStepUp.mockResolvedValue({ verified: true, valid_for_minutes: 10 });
   mockPasskeyOptions.mockReset();
@@ -92,6 +97,21 @@ describe('StepUpProvider', () => {
       'href',
       '/account?tab=password'
     );
+  });
+
+  it('asks again which proof the member has when they return from adding a second factor', async () => {
+    state.mfaEnabled = false;
+    state.provider = 'google';
+    render(<StepUpProvider>content</StepUpProvider>);
+    void open();
+    await screen.findByLabelText('Password');
+    expect(mockLoadUser).not.toHaveBeenCalled();
+
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(mockLoadUser).toHaveBeenCalledWith({ background: true });
   });
 
   it('does not explain it to a member who signed in with that password', async () => {
