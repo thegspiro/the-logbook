@@ -68,6 +68,7 @@ const StationScreenPage: React.FC = () => {
   // a Pi's clock can jump by years when it first reaches the network).
   const nextCodeAt = useRef(0);
   const holdsSetupCode = useRef(false);
+  const lookedForSetup = useRef(false);
   // Setup signs out whoever is using this browser and clears their unfinished
   // work, so they agree to that before there is a code to accept.
   const [askFirst, setAskFirst] = useState(false);
@@ -82,11 +83,14 @@ const StationScreenPage: React.FC = () => {
   }, [user, loadUser]);
 
   const setUp = useCallback(async () => {
-    if (holdsSetupCode.current) {
+    // Asked once with no code on screen too: a code accepted just before a
+    // reload is still this browser's to collect, and a new one would replace it.
+    if (holdsSetupCode.current || !lookedForSetup.current) {
       const { state } = await stationDeviceService.checkSetup();
+      lookedForSetup.current = true;
       // Ready: this answer carried the device cookie, so the next status check
       // finds a station.
-      if (state === 'waiting') return;
+      if (state === 'waiting' && holdsSetupCode.current) return;
       holdsSetupCode.current = false;
       setSetupCode(null);
       if (state === 'ready') {

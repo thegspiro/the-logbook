@@ -129,6 +129,24 @@ describe('StationScreenPage', () => {
     expect(isStationDevice()).toBe(true);
   });
 
+  it('collects a setup accepted just before the page reloaded', async () => {
+    is('unregistered', null);
+    device.checkSetup.mockResolvedValue({ state: 'ready', station_name: 'Bay desk' });
+    await show();
+    is('waiting');
+    await wait(2_000);
+    expect(device.startSetup).not.toHaveBeenCalled();
+    expect(codeShown('Sign-in code')).toMatch(/#first$/);
+  });
+
+  it('shows a new code after a reload when nobody had accepted the old one', async () => {
+    is('unregistered', null);
+    await show();
+    await wait(4_000);
+    expect(device.startSetup).toHaveBeenCalledTimes(1);
+    expect(codeShown('Station setup code')).toMatch(/ABCD-2345$/);
+  });
+
   it('replaces a setup code that ran out', async () => {
     is('unregistered', null);
     await show();
