@@ -632,6 +632,13 @@ async def get_current_user(
     return user
 
 
+async def is_at_station(
+    request: Request, _user: User = Depends(get_current_user)
+) -> bool:
+    """Whether this request comes from a session opened at a shared station."""
+    return getattr(request.state, "station_areas", None) is not None
+
+
 async def get_optional_current_user(
     request: Request,
     authorization: str | None = Header(None),

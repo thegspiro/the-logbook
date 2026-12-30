@@ -6,7 +6,7 @@ who holds which cookie is what these rules are made of.
 
 import re
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import httpx
 import pyotp
@@ -811,6 +811,43 @@ class TestAtTheStation:
         assert again.json()["preset"] == "dymo_30252"
         badge = {"module": "membership", "ids": [manager.id]}
         assert (await office.post("/labels/preview", json=badge)).status_code == 200
+
+    async def test_the_member_list_is_only_what_picking_a_name_needs(
+        self, client, db_session, department, manager, member
+    ):
+        """Whoever is standing at an open screen can read what it can fetch."""
+        department.settings = {
+            "contact_info_visibility": {
+                "enabled": True,
+                "show_email": True,
+                "show_phone": True,
+                "show_mobile": True,
+            }
+        }
+        member.phone = member.mobile = "555-0100"
+        member.hire_date = date(2020, 1, 1)
+        gone = await _member(db_session, department, first_name="Gone")
+        gone.status = UserStatus.RETIRED
+        await db_session.flush()
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["events"]
+        )
+        await _opened(client, db_session, screen, manager)
+
+        shown = {row["id"]: row for row in (await screen.get("/users")).json()}
+        assert gone.id not in shown
+        row = shown[member.id]
+        assert row["full_name"] == "Sam Jones"
+        assert row["username"] == ""
+        for field in ("email", "phone", "mobile", "hire_date"):
+            assert row[field] is None, field
+
+        # The same person, away from the station.
+        full = {row["id"]: row for row in (await office.get("/users")).json()}
+        assert gone.id in full
+        assert full[member.id]["email"] == member.email
+        assert full[member.id]["username"] == member.username
+        assert full[member.id]["hire_date"] == "2020-01-01"
 
     async def test_the_station_does_not_add_to_what_a_member_may_do(
         self, client, db_session, manager, member

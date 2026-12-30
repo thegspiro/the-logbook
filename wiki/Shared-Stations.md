@@ -95,6 +95,8 @@ by typing its address. An area never gives a member more than their own position
 do. A module switched off for the department does not open at a station either.
 Department settings, such as scheduling rules and compliance thresholds, can only
 be changed from your own phone or computer, so a station leaves those pages out.
+Lists used to pick a member show names, numbers and ranks at a station, without phone numbers,
+email addresses, hire dates or former members.
 
 ## Wi-Fi with a sign-in page
 

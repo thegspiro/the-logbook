@@ -620,7 +620,7 @@ export const ManualShiftReportPage: React.FC = () => {
                   >
                     <UserIcon className="text-theme-text-muted h-3.5 w-3.5 shrink-0" />
                     <span>{displayNameOf(m)}</span>
-                    <span className="text-theme-text-muted text-xs">@{m.username}</span>
+                    {m.username && <span className="text-theme-text-muted text-xs">@{m.username}</span>}
                   </button>
                 ))}
               </div>
