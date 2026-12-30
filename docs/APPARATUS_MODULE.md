@@ -247,18 +247,18 @@ enough.
 
 ### Maintenance
 
-| Method             | Path                             | Permission                                    | Description                    |
-| ------------------ | -------------------------------- | --------------------------------------------- | ------------------------------ |
-| `GET`              | `/maintenance`                   | `apparatus.view` / `.manage`                  | List maintenance records       |
-| `GET`              | `/maintenance/{record_id}`       | `apparatus.view` / `.manage`                  | Get one record                 |
-| `GET`              | `/maintenance/due`               | `apparatus.view` / `.manage`                  | Due within N days (+ overdue)  |
-| `POST`             | `/maintenance`                   | `apparatus.maintenance` / `.edit` / `.manage` | Create a record                |
-| `PATCH`            | `/maintenance/{record_id}`       | `apparatus.maintenance` / `.edit` / `.manage` | Update a record                |
-| `DELETE`           | `/maintenance/{record_id}`       | `apparatus.manage`                            | Delete a record                |
-| `GET`              | `/maintenance-types`             | `apparatus.view` / `.manage`                  | List maintenance types         |
-| `POST`             | `/maintenance-types`             | `apparatus.manage`                            | Create a type                  |
-| `PATCH` / `DELETE` | `/maintenance-types/{type_id}`   | `apparatus.manage`                            | Update / delete a type         |
-| `GET`              | `/{apparatus_id}/service-report` | `apparatus.view` / `.manage`                  | Service report for one vehicle |
+| Method             | Path                             | Permission                                         | Description                    |
+| ------------------ | -------------------------------- | -------------------------------------------------- | ------------------------------ |
+| `GET`              | `/maintenance`                   | `apparatus.view` / `.manage`                       | List maintenance records       |
+| `GET`              | `/maintenance/{record_id}`       | `apparatus.view` / `.manage`                       | Get one record                 |
+| `GET`              | `/maintenance/due`               | `apparatus.view` / `.manage`                       | Due within N days (+ overdue)  |
+| `POST`             | `/maintenance`                   | `apparatus.maintenance` / `.edit` / `.manage`      | Create a record                |
+| `PATCH`            | `/maintenance/{record_id}`       | `apparatus.maintenance` / `.edit` / `.manage`      | Update a record                |
+| `DELETE`           | `/maintenance/{record_id}`       | `apparatus.manage`                                 | Delete a record                |
+| `GET`              | `/maintenance-types`             | `apparatus.view` / `.manage` / `scheduling.manage` | List maintenance types         |
+| `POST`             | `/maintenance-types`             | `apparatus.manage`                                 | Create a type                  |
+| `PATCH` / `DELETE` | `/maintenance-types/{type_id}`   | `apparatus.manage`                                 | Update / delete a type         |
+| `GET`              | `/{apparatus_id}/service-report` | `apparatus.view` / `.manage`                       | Service report for one vehicle |
 
 ### Components and notes
 

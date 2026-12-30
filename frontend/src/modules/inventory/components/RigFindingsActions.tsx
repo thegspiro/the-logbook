@@ -24,7 +24,12 @@ import { Modal } from '../../../components/Modal';
 import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage, toAppError } from '../../../utils/errorHandling';
 
-/** The endpoint's refusal when neither the request nor the setting names a type. */
+/**
+ * The endpoint's refusal when neither the request nor the setting names a
+ * type, matched word for word: raised by `open_repair_from_check` in
+ * backend/app/services/equipment_check_service.py
+ * (`raise ValueError("Choose a repair type.")`). Change both together.
+ */
 const NO_REPAIR_TYPE = 'Choose a repair type.';
 
 interface RigFindingsActionsProps {
@@ -136,6 +141,10 @@ export const RigFindingsActions: React.FC<RigFindingsActionsProps> = ({
   const [changing, setChanging] = useState(false);
   const statusSelectId = useId();
   const reasonId = useId();
+  const reasonHintId = useId();
+  // The check log lists at most five findings per check, so the prefilled
+  // reason can name fewer items than the check found.
+  const unlistedFindings = check.findingCount > check.findings.length;
 
   const openStatusDialog = () => {
     const preferred = unavailable.find((s) => s.defaultStatus === 'out_of_service') ?? unavailable[0];
@@ -314,7 +323,14 @@ export const RigFindingsActions: React.FC<RigFindingsActionsProps> = ({
               rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
+              {...(unlistedFindings ? { 'aria-describedby': reasonHintId } : {})}
             />
+            {unlistedFindings && (
+              <p id={reasonHintId} className="text-theme-text-muted mt-1 text-xs">
+                This check found {check.findingCount} items; only the first {check.findings.length} are listed. Edit the
+                reason to name the rest.
+              </p>
+            )}
           </div>
         </div>
       </Modal>

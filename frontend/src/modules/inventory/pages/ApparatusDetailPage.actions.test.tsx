@@ -359,6 +359,44 @@ describe('ApparatusDetailPage findings actions', () => {
     expect(screen.queryByRole('button', { name: 'Take the rig out of service' })).not.toBeInTheDocument();
   });
 
+  it('says when the check found more items than the reason could name', async () => {
+    grant('apparatus.manage');
+    mockGetCheckLog.mockResolvedValue({
+      entries: [
+        entry({
+          checkId: 'c-many',
+          templateName: 'Daily Engine',
+          status: 'fail',
+          // The log lists at most five findings per check.
+          findingCount: 7,
+          findings: ['A', 'B', 'C', 'D', 'E'],
+        }),
+      ],
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Take the rig out of service' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take the rig out of service' });
+
+    expect(
+      within(dialog).getByText(
+        'This check found 7 items; only the first 5 are listed. Edit the reason to name the rest.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('gives no such note when every finding is named', async () => {
+    grant('apparatus.manage');
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Take the rig out of service' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take the rig out of service' });
+
+    expect(within(dialog).queryByText(/only the first/)).not.toBeInTheDocument();
+  });
+
   it('keeps the dialog open and says why when the status change is refused', async () => {
     grant('apparatus.manage');
     mockChangeStatus.mockRejectedValue(new Error('Reason is required'));

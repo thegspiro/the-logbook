@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_user
+from app.api.v1.endpoints import apparatus as apparatus_endpoint
 from app.api.v1.endpoints import equipment_check as endpoint
 from app.core.config import settings as app_settings
 from app.core.database import get_db
@@ -489,3 +490,37 @@ class TestTheRepairTypeSetting:
         )
 
         assert saved.equipment_check_alerts.send_email is True
+
+
+class TestRepairTypeList:
+    """The repair type select lives on the scheduling notification settings,
+    which a scheduling officer edits without holding any apparatus permission.
+    """
+
+    async def _list(self, dept: Dept, actor: User):
+        await dept.db.refresh(actor, ["positions"])
+        app = FastAPI()
+        app.include_router(apparatus_endpoint.router, prefix="/apparatus")
+        app.dependency_overrides[get_current_user] = lambda: actor
+        app.dependency_overrides[get_db] = lambda: dept.db
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            return await client.get("/apparatus/maintenance-types")
+
+    async def test_scheduling_manager_may_list_maintenance_types(self, dept):
+        position = await _position(
+            dept.db, dept.org_id, "Scheduler", ["scheduling.manage"]
+        )
+        actor = await _user(dept.db, dept.org_id, "scheduler", [position])
+
+        response = await self._list(dept, actor)
+
+        assert response.status_code == 200, response.text
+        names = {row["name"] for row in response.json()}
+        assert {"Repair", "Body work"} <= names
+
+    async def test_plain_member_may_not_list_maintenance_types(self, dept):
+        response = await self._list(dept, dept.member)
+
+        assert response.status_code == 403
