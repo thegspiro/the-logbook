@@ -222,7 +222,7 @@ const COMMANDS: CommandItem[] = [
   {
     id: 'station-sign-in',
     label: 'Scan a Station',
-    description: 'Sign in at a shared station, or sign out of one from here',
+    description: 'Sign in at a shared station by scanning its screen',
     path: '/station-sign-in',
     icon: MonitorSmartphone,
     section: 'Navigation',

@@ -144,3 +144,28 @@ test('the Wi-Fi sign-in page opens over the station and closes when the connecti
   await closed;
   await expect(page.getByRole('img', { name: 'Sign-in code' })).toBeVisible();
 });
+
+test('setting the browser up as a station clears the tabs left open in it', async ({ page, context }) => {
+  await signIn(page);
+  await page.goto('/account');
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+
+  // Setup done in a second tab: the server now knows this browser as a station.
+  const setup = await context.newPage();
+  await mockApi(setup);
+  for (const tab of [page, setup]) {
+    await tab.route(
+      '**/api/v1/station-device/status',
+      (route) => void route.fulfill(json({ state: 'waiting', station_name: 'Meeting hall' }))
+    );
+    await tab.route(
+      '**/api/v1/station-device/sign-in-code',
+      (route) => void route.fulfill(json({ code: 'e2e-code', refresh_in: 30 }))
+    );
+  }
+  await setup.addInitScript(() => localStorage.removeItem('has_session'));
+  await setup.goto('/station');
+  await expect(setup.getByRole('img', { name: 'Sign-in code' })).toBeVisible();
+
+  await expect(page).toHaveURL(/\/station$/);
+});
