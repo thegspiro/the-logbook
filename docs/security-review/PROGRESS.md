@@ -45,6 +45,27 @@ Oversight"), not by GitHub. Per the skill's own instruction, not
 retrying. **PR #5930 is fully green and needs a maintainer's direct
 merge.**
 
+**Watchdog tend (2026-12-30, ~02:42 UTC):** that commit (`d981605`) was
+itself a push to this branch, so it started its own fresh CI run rather
+than staying on the already-green `b587fd1d2` — the "always" jobs
+(`Migration Chain, Backend Lint, Docs Link Check`, `Backend Unit Tests,
+Frontend Tests (Vitest), AWS CDK App, CI Success`) re-run on every push
+regardless of path, per CLAUDE.md's CI table. 19 of 22 check-runs on
+`d981605` are `completed` (all `success` or correctly `skipped`); three
+— `Migration Chain`, `Frontend Tests (1/2)`, `Frontend Tests (2/2)` —
+have sat `queued` with no `started_at` since 02:04:25, ~38 minutes at
+check-in. Checked whether this is specific to this PR: five unrelated,
+concurrently-open PRs (#5932, #5931, #5929, #5928, #5926) all show
+`mergeable_state: blocked` too, and #5932's own `CI`/`Docs Site`
+workflow runs have sat `queued` since 02:18:35, ~24 minutes with no job
+started — a repo-wide GitHub Actions capacity backlog, not a defect in
+this PR's commit, matching the pattern already recorded for PR #5837
+above. `ccr/review_threads` still returns `[]`. Nothing to fix. Recording
+this as this iteration's own commit rather than pushing a second one
+later purely to re-state an unchanged backlog, since each push restarts
+the "always" jobs and adds to that same backlog. Re-checking next
+firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 20, Compliance, pass
 21, PR #5837, merged after a GitHub Actions capacity backlog and a long
