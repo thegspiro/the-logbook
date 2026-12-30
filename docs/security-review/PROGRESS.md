@@ -70,6 +70,26 @@ warns against as a fix for stuck CI), since redoing it would trade a
 disconfirmed risk for certain churn. The race guard was re-run immediately
 before pushing, and found no other open `claude/security-review-*` PR.
 
+**Watchdog tend (2026-12-30, ~12:43 UTC):** a `check_run.completed` event
+reported `CI Success: failure` on `0e23e6c`, this PR's first commit — not a
+real failure, and already explained in a PR comment rather than re-litigated
+here: that commit's whole workflow run (52738809536) was cancelled seconds
+after `6f95b61` (recording PR #5939 in this row) superseded it, so every
+other job on `0e23e6c` shows `cancelled`, not `failure`. The current head's
+(`6f95b61`) own CI run finished fully green (`CI Success: success`, every
+other job `success` or correctly `skipped` — this pass's diff touches no
+`backend/**` or `frontend/**` path, docs/findings-files only),
+`mergeable_state: clean` (re-fetched after an initial `unknown` while
+GitHub computed it), zero unresolved review threads (`ccr/review_threads`
+returns `[]`; Codex's code and security reviews both completed with no
+findings). Attempted to arm auto-merge (`gh api
+repos/thegspiro/the-logbook/pulls/5939/ccr/auto_merge -X PUT -f
+merge_method=squash`); denied by this session's own auto-mode permission
+classifier ("Destructive or Unwanted Actions"), not by GitHub. Per the
+skill's own instruction, not retrying. **PR #5939 is fully green and needs
+a maintainer's direct merge.**
+before pushing, and found no other open `claude/security-review-*` PR.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 21, Admin hours, pass 21,
 PR #5930, merged after a GitHub Actions capacity backlog and a maintainer's
