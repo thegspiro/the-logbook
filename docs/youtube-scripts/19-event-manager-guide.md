@@ -782,6 +782,10 @@ member on leave can still answer an event with **Respond anyway**. Shorts 8BL, 8
 8FI and 8GA cover open seats, reminders, how months count, and leave beside
 training hours.]**
 
+**[PRODUCTION NOTE — 2026-12-30. The narration is still true. Since #5873 the member is
+also emailed which shifts they came off, and can't sign up for a shift during the leave
+unless the department allows it.]**
+
 ---
 
 ## Where The Existing Videos Fit

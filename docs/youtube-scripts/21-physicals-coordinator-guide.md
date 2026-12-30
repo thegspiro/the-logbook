@@ -190,6 +190,12 @@ this episode names them and moves on.]**
 
 **[CALLOUT: "Your own: 30 days. From the standard: 0."]**
 
+**[PRODUCTION NOTE — 2026-12-30. The form has a new optional box, **Hard limit (months
+since last clearance)**. The recording says "Last, the grace period", which is no longer
+the last date rule. At the next recording add: "If your state says a physical is dead
+after so many months, no matter what, put that number in Hard limit. Otherwise leave it
+blank."]**
+
 **[PRODUCTION NOTE — 2026-12-21. Short 8DB walks the standards window tick by tick. The standard's requirements
 start as counted from the last visit too. Prospects hold no positions and are always graded.
 Turning a requirement off (untick Active) keeps it; deleting it unlinks its records.
@@ -413,6 +419,14 @@ certification reminders, unless the department has made it required. Shorts 8EC,
 
 **[CALLOUT: "A waiver clears someone for duty. Give it an end date."]**
 
+**[PRODUCTION NOTE — 2026-12-30. "They stay compliant while you wait" is true unless
+the requirement has a **Hard limit**, which ends it anyway. A record that is Waiting on
+the Doctor or Failed also has **Follow-up needed from the member** and a due date. At
+the next recording add: "If the doctor needs something from them, write it under
+Follow-up needed. They'll see it on their Physicals page, and get an email that doesn't
+say what it is." Saving a follow-up is the one time a save on this form emails the
+member; a result still does not.]**
+
 **[PRODUCTION NOTE — 2026-12-21. No email or notice goes out when a result is saved. A
 Failed result fills in no expiration date. Give a Failed or a Waived record a Completed Date:
 without one it ranks as the oldest, and an earlier dated result still decides. The next year's visit is a new record, not an
@@ -460,6 +474,10 @@ never film a real clinic letter.]**
 > "When you report to the board, give them the numbers, not the names. Forty-one of forty-five is an answer. Who the other four are is between you, them, and whoever needs to know."
 
 **[CALLOUT: "Numbers for the room. Names in private."]**
+
+**[PRODUCTION NOTE — 2026-12-30. The Compliance tab now has a sixth count and a
+**Show** choice, **Follow-up needed**. The narration is still true; the footage predates
+it.]**
 
 **[PRODUCTION NOTE — 2026-12-23. The Records tab opens on the newest 25 records. To show an older
 visit, choose the member in the Person filter first. The four counts include open prospects as

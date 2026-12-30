@@ -3907,7 +3907,8 @@ on the roll, someone who can manage minutes can set it by hand before approval:
 
 The page then shows who set it, when and why. Approval keeps that result, and
 the reason is printed with the minutes. **Use the calculated result** goes back
-to the count from the roll. Approved minutes have to be reopened first.
+to the count from the roll. It asks first _(2026-12-30)_, because the reason
+given is removed too. Approved minutes have to be reopened first.
 
 If your department turns quorum checking off, a draft's earlier result is
 cleared the next time its roll is saved: the minutes page, the printed minutes
@@ -6363,6 +6364,7 @@ Scheduled Date: October 7, 9:00 AM
 | **Going** on a full event                | You are put on the waitlist. There is no error: **Your RSVP** reads **Waitlisted**                                                                                                               |
 | Series RSVP on a series with full events | Each occurrence is handled on its own. You are waitlisted on the full ones                                                                                                                       |
 | Waitlist promotion                       | Happens when seats are released: a **Going** member changes their answer or brings fewer guests, or an officer removes a **Going** attendee. Raising or removing the limit also promotes (2026-12-15) |
+| RSVP or check-in while not cleared to staff | Allowed, unless your department has chosen to stop events for that reason _(2026-12-27)_. Then: "Your department does not let members attend events while they are not cleared to staff. Your profile says why you are not cleared." Training is never stopped, **Not Going** still works, and an officer can still add you or check you in. See [What Each Reason Stops](./01-membership.md#what-each-reason-stops-2026-12-27) |
 
 ---
 

@@ -2152,6 +2152,7 @@ refused with "You cannot grant an override on your own requirement". The
 Chief's own absence goes through a [training waiver](#waivers) instead, which
 someone else decides.
 
+**Revoke** asks first _(2026-12-30)_: choose **Revoke override** or **Keep it**.
 Overrides are revoked, never deleted; grant and revoke are audited with ids and
 dates only, and the reason is stored encrypted.
 

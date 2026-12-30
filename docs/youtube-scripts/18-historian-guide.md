@@ -187,9 +187,15 @@ correct.]**
 
 > "Finally, choose Edit and write a few lines of biography. What did people call them? What were they known for? Then, under How this was verified, write down where you got it. The next historian will thank you."
 
-**[PRODUCTION NOTE — 2026-12-21. Start record copies the name, the preferred name (as
-Nickname) and the membership number (as Badge number), and nothing else: no service
-dates, birth date or photo. Since 2026-12-21 only those who manage the membership see
+**[PRODUCTION NOTE — 2026-12-30. Since #5854, Start record also copies dates of
+service, rank and the offices held, so the line above names too little. At the next
+recording say: "Start record copies their name, badge number, rank, the dates they
+served and the offices they held, and links the two." Then skip adding a first period
+for that person. Offices from before The Logbook are entered on the member's profile
+first, under **Earlier positions**.]**
+
+**[PRODUCTION NOTE — 2026-12-21, updated 2026-12-30. Start record also copies the
+preferred name (as Nickname), and never a birth date or photo. Since 2026-12-21 only those who manage the membership see
 former members elsewhere in the app; the historian's list is the exception, and the
 linked account on the person's page is plain text rather than a link for a Historian
 without that permission. A member who leaves while History is on gets a draft record by
