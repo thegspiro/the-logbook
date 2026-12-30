@@ -1483,6 +1483,16 @@ class TestAtTheStation:
         assert reply["dietary_restrictions"] == (typed or "Celiac disease")
         assert reply["accessibility_needs"] == "Recovering from knee surgery"
 
+        # What another event's reply saved since then is not this reply's answer.
+        diner.event_accessibility_needs = "Front row seat"
+        diner.event_dietary_restrictions = None
+        await db_session.flush()
+        again = await screen.post(f"/events/{event.id}/rsvp", json={"status": "going"})
+        assert again.status_code == 200, again.text
+        [kept] = (await office.get(f"/events/{event.id}/rsvps")).json()
+        assert kept["dietary_restrictions"] == (typed or "Celiac disease")
+        assert kept["accessibility_needs"] == "Recovering from knee surgery"
+
         event.start_datetime = now - timedelta(minutes=5)
         await db_session.flush()
         arrived = await screen.post(

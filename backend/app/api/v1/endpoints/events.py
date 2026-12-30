@@ -2882,28 +2882,18 @@ async def cancel_event_series(
 # ============================================
 
 
-def _with_saved_needs(rsvp_data: RSVPCreate, member: User) -> RSVPCreate:
-    """*rsvp_data* with the member's saved needs where it says nothing of them.
+def _saved_needs(member: User) -> dict[str, str]:
+    """The member's saved dietary and accessibility answers, for a new reply.
 
     The reply form starts with them everywhere but a shared station, whose
     screen does not show them: without this the event's hosts would not hear of
-    an allergy the member had already saved. An answer that was sent wins, and a
-    member who is not going is not asked.
+    an allergy the member had already saved.
     """
-    if rsvp_data.status == RSVPStatus.NOT_GOING.value:
-        return rsvp_data
     saved = {
         "dietary_restrictions": member.event_dietary_restrictions,
         "accessibility_needs": member.event_accessibility_needs,
     }
-    # model_copy marks what it adds as sent, which the service goes by.
-    return rsvp_data.model_copy(
-        update={
-            field: value
-            for field, value in saved.items()
-            if value and field not in rsvp_data.model_fields_set
-        }
-    )
+    return {field: value for field, value in saved.items() if value}
 
 
 @router.post("/{event_id}/rsvp", response_model=RSVPResponse)
@@ -2922,8 +2912,6 @@ async def create_or_update_rsvp(
 
     **Authentication required**
     """
-    if at_station:
-        rsvp_data = _with_saved_needs(rsvp_data, current_user)
     service = EventService(db)
     rsvp, error = await service.create_or_update_rsvp(
         event_id=event_id,
@@ -2931,6 +2919,7 @@ async def create_or_update_rsvp(
         rsvp_data=rsvp_data,
         organization_id=current_user.organization_id,
         override=override,
+        saved_needs=_saved_needs(current_user) if at_station else None,
     )
 
     if error:
@@ -2969,8 +2958,6 @@ async def rsvp_to_series(
 
     **Authentication required**
     """
-    if at_station:
-        rsvp_data = _with_saved_needs(rsvp_data, current_user)
     service = EventService(db)
 
     # Resolve the parent event id — if this is a child, use its parent.
@@ -2997,6 +2984,7 @@ async def rsvp_to_series(
             organization_id=current_user.organization_id,
             rsvp_data=rsvp_data,
             override=override,
+            saved_needs=_saved_needs(current_user) if at_station else None,
         )
     except SeriesPhaseGateWarning as warning:
         count = len(warning.occurrences)
