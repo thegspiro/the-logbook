@@ -95,7 +95,9 @@ class _Dept:
         await self.db.commit()
 
     async def run(self, day: date) -> int:
+        at = datetime(day.year, day.month, day.day, 13, 40, tzinfo=timezone.utc)
         self._monkeypatch.setattr(clearance_watch, "org_today", lambda _org: day)
+        self._monkeypatch.setattr(clearance_watch, "_now", lambda: at)
         org = await self.db.get(Organization, self.org_id)
         return await watch_lapses(self.db, org)
 
@@ -377,6 +379,27 @@ class TestWarningFirst:
         assert (await dept.rows())[0].state is HoldState.PROPOSED
         with pytest.raises(ValueError, match="already been told"):
             await record_told_in_person(dept.db, dept.org, (await dept.rows())[0])
+
+    async def test_a_longer_notice_reaches_members_already_told(self, dept):
+        requirement = await dept.cpr()
+        told = EXPIRES + timedelta(days=1)
+        await dept.configure(**_cert(requirement), minimum_notice_days=14)
+        await dept.run(told)
+        await dept.run(told + timedelta(days=15))
+        [row] = await dept.rows()
+        assert row.state is HoldState.PROPOSED
+
+        await dept.configure(**_cert(requirement), minimum_notice_days=30)
+        org = await dept.db.get(Organization, dept.org_id)
+        assert await clearance_watch.confirm_refusal(dept.db, org, row)
+        await dept.run(told + timedelta(days=16))
+        [row] = await dept.rows()
+        assert (row.state, row.grace_ends_on) == (
+            HoldState.WARNED,
+            told + timedelta(days=30),
+        )
+        await dept.run(told + timedelta(days=31))
+        assert (await dept.rows())[0].state is HoldState.PROPOSED
 
     async def test_a_date_already_given_is_not_brought_forward(self, dept):
         requirement = await dept.cpr()
@@ -740,6 +763,15 @@ class TestWhatEachLapseReads:
         await dept.run(below + timedelta(days=30))
         assert (await dept.rows())[0].state is HoldState.WARNED
         await dept.run(below + timedelta(days=31))
+        assert (await dept.rows())[0].state is HoldState.PROPOSED
+
+        # Nothing dates low attendance but the day they were told.
+        await dept.configure(
+            meetings={"enabled": True, "min_pct": 50, "months": 12, "grace_days": 60}
+        )
+        await dept.run(below + timedelta(days=32))
+        assert (await dept.rows())[0].state is HoldState.WARNED
+        await dept.run(below + timedelta(days=61))
         assert (await dept.rows())[0].state is HoldState.PROPOSED
 
     async def test_a_lapse_is_ignored_while_its_module_is_off(self, dept):

@@ -37,6 +37,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Dict, FrozenSet, List, Optional, Sequence, Tuple
+from zoneinfo import ZoneInfo
 
 from loguru import logger
 from sqlalchemy import select
@@ -234,7 +235,7 @@ async def confirm_refusal(
         return None
     for lapse in report.by_member.get(str(hold.user_id), []):
         if lapse.cause == hold.cause and lapse.lapsed:
-            until = _grace_ends(hold, lapse, settings)
+            until = _grace_ends(hold, lapse, settings, scheduling_timezone(org))
             if _new_period(hold, lapse) or (until is not None and until >= today):
                 return STILL_IN_GRACE
             return None
@@ -270,6 +271,7 @@ async def watch_lapses(db: AsyncSession, org: Organization) -> int:
             )
         )
     )
+    zone = scheduling_timezone(org)
     sent = 0
     failed = 0
     for member_id in member_ids:
@@ -278,7 +280,7 @@ async def watch_lapses(db: AsyncSession, org: Organization) -> int:
             continue
         try:
             sent += await _follow_member(
-                db, org_id, member_id, lapses, report, settings, today
+                db, org_id, member_id, lapses, report, settings, today, zone
             )
         except Exception as exc:
             # One member's trouble must not cost everybody after them their
@@ -317,6 +319,7 @@ async def _follow_member(
     report: LapseReport,
     settings: LapseSettings,
     today: date,
+    zone: ZoneInfo,
 ) -> int:
     rows = await _locked_rows(db, org_id, member_id)
     found = {lapse.cause: lapse for lapse in lapses}
@@ -337,7 +340,7 @@ async def _follow_member(
             _close(row)
             del rows[cause]
         elif row.state is not HoldState.DISMISSED:
-            _advance(row, lapse, settings, today)
+            _advance(row, lapse, settings, today, zone)
     # Closed before a new row for the same lapse takes over its open key.
     await db.flush()
     for cause, lapse in found.items():
@@ -435,26 +438,30 @@ def _close(row: StaffingHold) -> None:
 
 
 def _grace_ends(
-    row: StaffingHold, lapse: Lapse, settings: LapseSettings
+    row: StaffingHold, lapse: Lapse, settings: LapseSettings, zone: ZoneInfo
 ) -> Optional[date]:
     """The last day before *row* may be proposed, as things stand now.
 
-    The date itself may have moved, or the department may now allow longer.
+    The date itself may have moved, or the department may now give longer.
     Never earlier than the member was told.
     """
-    if row.grace_ends_on is None or lapse.good_through is None:
+    if row.grace_ends_on is None or row.warned_at is None:
         return row.grace_ends_on
-    grace = timedelta(days=settings.rules[lapse.kind].grace_days)
-    return max(row.grace_ends_on, lapse.good_through + grace)
+    now = last_day_of_notice(lapse, local_date(row.warned_at, zone), settings)
+    return max(row.grace_ends_on, now) if now else row.grace_ends_on
 
 
 def _advance(
-    row: StaffingHold, lapse: Lapse, settings: LapseSettings, today: date
+    row: StaffingHold,
+    lapse: Lapse,
+    settings: LapseSettings,
+    today: date,
+    zone: ZoneInfo,
 ) -> None:
     row.label = lapse.label
     if lapse.period_end is not None:
         row.lapses_on = lapse.period_end
-    row.grace_ends_on = _grace_ends(row, lapse, settings)
+    row.grace_ends_on = _grace_ends(row, lapse, settings, zone)
     if not lapse.lapsed and lapse.good_through is None:
         # Back above the limit, with nothing to say when it might be passed
         # again. If it is, they are told again and given their time again.
