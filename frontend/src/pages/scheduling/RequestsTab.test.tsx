@@ -397,7 +397,7 @@ describe('RequestsTab', () => {
     mockCheckPermission.mockReturnValue(true);
     mockGetTimeOffRequests.mockResolvedValue({
       items: [
-        { id: 'mine', user_id: 'user-1', status: 'pending', reason: 'My own reason' },
+        { id: 'mine', user_id: 'user-1', status: 'pending', reason: null },
         {
           id: 'crew-leave',
           user_id: 'user-2',
@@ -415,11 +415,10 @@ describe('RequestsTab', () => {
     renderWithRouter(<RequestsTab />);
     await userEvent.click(screen.getByText(/Time Off/));
 
-    expect(await screen.findByText('My own reason')).toBeInTheDocument();
-    expect(screen.getByText(/Only your own time off is listed at a station/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Cancel time-off request' })).toBeInTheDocument();
+    expect(screen.getByText(/Only your own time off is listed at a station, without the reasons/)).toBeInTheDocument();
     expect(screen.queryByText('Crew leave')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Approve time off/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cancel time-off request' })).toBeInTheDocument();
   });
 
   it('should switch to time off view', async () => {

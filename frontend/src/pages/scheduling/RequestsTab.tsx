@@ -35,7 +35,8 @@ export const RequestsTab: React.FC = () => {
   const { filter: tileFilter, clear: clearTileFilter } = useStaffingTileFilter();
   const canManage = checkPermission('scheduling.manage');
   // A reason for time off can be medical, so at a shared station the server
-  // sends only the member's own requests and refuses decisions.
+  // sends only the member's own requests, without their reasons, and refuses
+  // decisions.
   const atStation = Boolean(currentUser?.station);
   const canDecideTimeOff = canManage && !atStation;
 
@@ -360,8 +361,8 @@ export const RequestsTab: React.FC = () => {
 
       {atStation && activeView === 'timeoff' && (
         <p className="text-theme-text-muted text-sm">
-          Only your own time off is listed at a station. Officers and supervisors decide requests from their own phone
-          or computer.
+          Only your own time off is listed at a station, without the reasons and notes. Officers and supervisors decide
+          requests from their own phone or computer.
         </p>
       )}
 

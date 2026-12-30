@@ -34,7 +34,7 @@ from app.models.inventory import InventoryCategory, InventoryItem
 from app.models.location import Location
 from app.models.station import Station, StationCode, StationReturnPoint
 from app.models.training import Shift, ShiftTimeOff
-from app.models.user import Organization, Role
+from app.models.user import LeaveType, MemberLeaveOfAbsence, Organization, Role
 from app.models.user import Session as UserSession
 from app.models.user import User, UserStatus
 from app.services import event_check_in_code
@@ -1174,13 +1174,46 @@ class TestAtTheStation:
         assert (await screen.get(one)).status_code == 404
         assert (await office.get(one)).json()["reason"] == "Surgery"
         own = await screen.get(f"/scheduling/time-off/{mine.id}")
-        assert own.json()["reason"] == "Moving house"
+        assert own.json()["id"] == mine.id
+        assert "Moving house" not in own.text
+        listed = await screen.get("/scheduling/time-off")
+        assert "Moving house" not in listed.text
+        assert "Moving house" in (await office.get("/scheduling/time-off")).text
 
         decision = {"status": "approved"}
         refused = await screen.post(f"{one}/review", json=decision)
         assert refused.status_code == 403
         decided = await office.post(f"{one}/review", json=decision)
         assert decided.status_code == 200, decided.text
+
+    async def test_a_members_own_leave_gives_only_its_dates(
+        self, client, db_session, department, manager, member
+    ):
+        """The shift board reads it to mark the days, not to say why."""
+        day = datetime.now(timezone.utc).date()
+        db_session.add(
+            MemberLeaveOfAbsence(
+                id=str(uuid.uuid4()),
+                organization_id=department.id,
+                user_id=member.id,
+                leave_type=LeaveType.MEDICAL,
+                reason="Surgery",
+                start_date=day,
+            )
+        )
+        await db_session.flush()
+        screen, _, _ = await _registered(
+            client, db_session, manager, areas=["scheduling"]
+        )
+        phone, _ = await _opened(client, db_session, screen, member)
+
+        mine = "/users/leaves-of-absence/me"
+        [away] = (await phone.get(mine)).json()
+        assert (away["reason"], away["leave_type"]) == ("Surgery", "medical")
+        [shown] = (await screen.get(mine)).json()
+        assert shown["start_date"] == day.isoformat()
+        assert shown["reason"] is None
+        assert shown["leave_type"] == "leave_of_absence"
 
     async def test_a_supervisor_sees_only_their_own_time_off(
         self, client, db_session, department, manager, member, monkeypatch

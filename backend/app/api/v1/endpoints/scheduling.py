@@ -4058,7 +4058,8 @@ async def list_time_off_requests(
     members rostered on a matching shift when they name a platoon.
 
     At a shared station everyone, a scheduling officer included, reads only
-    their own: a reason can be medical or about the member's family.
+    their own, and without the reasons and notes: those can be medical or about
+    the member's family, and the next person at the screen could read them.
     """
     service = SchedulingService(db)
     time_off_status = None
@@ -4114,7 +4115,7 @@ async def list_time_off_requests(
                 scope=bound_scope,
             )
     return {
-        "items": await _time_off_items(service, current_user, requests),
+        "items": await _time_off_items(service, current_user, requests, at_station),
         "total": total,
         "skip": pagination.skip,
         "limit": pagination.limit,
@@ -4122,7 +4123,10 @@ async def list_time_off_requests(
 
 
 async def _time_off_items(
-    service: SchedulingService, current_user: User, requests: list
+    service: SchedulingService,
+    current_user: User,
+    requests: list,
+    at_station: bool = False,
 ) -> list[dict]:
     """Enriched time-off rows, each flagged with whether the caller may
     decide it as the requester's supervisor.
@@ -4131,6 +4135,8 @@ async def _time_off_items(
     their rows are left unflagged rather than looked up.
     """
     items = await service.enrich_time_off_requests(requests)
+    if at_station:
+        return [{**item, "reason": None, "reviewer_notes": None} for item in items]
     if user_has_permission(current_user, "scheduling.manage"):
         return items
     reviewable = await service.time_off_ids_reviewable_as_supervisor(
@@ -4185,7 +4191,10 @@ async def get_time_off_request(
     ),
     at_station: AtStation = False,
 ):
-    """Get a specific time-off request, only one's own at a shared station"""
+    """Get a specific time-off request.
+
+    At a shared station only one's own, without its reason or notes.
+    """
     service = SchedulingService(db)
     if not at_station and user_has_permission(current_user, "scheduling.manage"):
         result = await service.get_time_off_by_id(
@@ -4208,7 +4217,7 @@ async def get_time_off_request(
                 if candidate is not None and str(candidate.user_id) in crew:
                     result = candidate
     time_off = ensure_found(result, "Time-off request")
-    enriched = await _time_off_items(service, current_user, [time_off])
+    enriched = await _time_off_items(service, current_user, [time_off], at_station)
     return enriched[0]
 
 
