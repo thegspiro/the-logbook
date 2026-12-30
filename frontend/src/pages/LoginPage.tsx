@@ -233,10 +233,11 @@ export const LoginPage: React.FC = () => {
       access_denied: 'Sign-in was cancelled.',
       invalid_state: 'Your sign-in expired. Try again.',
       domain_not_allowed: "That account's email domain isn't allowed. Contact your administrator.",
-      no_account: 'No account matches that email. Contact your administrator for access.',
+      no_account: 'No member has that email address. Ask your administrator to check the email on your member record.',
       no_email: 'That sign-in account has no email address. Contact your administrator.',
       inactive: 'Your account is inactive. Contact your administrator.',
-      account_conflict: 'That sign-in account is already linked to a different user.',
+      account_conflict:
+        'Your member record is linked to a different sign-in account. Sign in with your password, or contact your administrator.',
       unverified_email: 'Your sign-in provider has not verified your email address.',
       provider_unavailable: 'The sign-in service could not be reached. Try again, or contact your administrator.',
       provider_misconfigured: 'Single sign-on is not set up correctly. Contact your administrator.',

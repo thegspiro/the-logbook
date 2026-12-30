@@ -115,6 +115,14 @@ Microsoft** button. A department uses one or the other, so you see one button.
 **You can still use your password.** Select **Sign in with a password** under
 the button to open the username and password boxes _(2026-12-25)_.
 
+**You don't need a password to use Google or Microsoft.** You are never asked
+to change a password after signing in that way, even if an administrator gave
+you a temporary one or yours is more than 90 days old _(2026-12-30)_. To set a
+backup password, open **My Account**, select **Password**, then **Email me a
+link to set a password**. You don't need to know an old one. Setting it signs
+you out on every device. If you sign in with a temporary or expired password,
+you still have to change it.
+
 **Your account must already exist.** Signing in with Google or Microsoft does
 not create a new Logbook account. The email address on your Google or
 Microsoft account must match an account your administrator has already set up.
@@ -128,9 +136,10 @@ enter it; after that, start again.
 ![The login page's second step for a member with both a passkey and an authenticator app: Use your passkey above the 6-digit code field, and the Use a recovery code link](./images/00-23-login-two-factor.png)
 
 **If it doesn't work,** you come back to the sign-in page with a message such
-as _"No account matches that email. Contact your administrator for access."_
+as _"No member has that email address. Ask your administrator to check the email
+on your member record."_
 Other messages say the email's domain isn't allowed, the account is already
-linked to someone else, or the account has no email address. Whatever the
+linked to a different sign-in, or the account has no email address. Whatever the
 message, contact your administrator.
 
 ---

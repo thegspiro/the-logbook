@@ -208,6 +208,7 @@ usually with a `Retry-After` header.
 | `POST /auth/login`, `POST /auth/mfa/login` | 5 / minute per IP (30-minute lockout)           |
 | `POST /auth/register`                      | 3 / minute per IP                               |
 | `POST /auth/forgot-password`               | 3 / 5 minutes per IP                            |
+| `POST /auth/password-link`                 | shares the forgot-password budget               |
 | Reset-token validate / reset               | 10 / 5 minutes per IP                           |
 | `POST /auth/refresh`                       | 10 / minute per IP                              |
 | `POST /auth/change-password`               | 5 / minute per IP                               |

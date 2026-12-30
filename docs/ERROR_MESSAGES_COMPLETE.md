@@ -76,13 +76,13 @@ A refused password lists everything wrong with it at once:
 
 ### Reset links
 
-| Message                                                                               | What it means                                                                              | What to do                                      |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| `This password reset link is invalid or has expired. …`                               | The link is unknown or older than 30 minutes                                               | Request a new one from the sign-in page         |
-| `This password reset link is invalid or has already been used. …`                     | A link works once                                                                          | Request a new one                               |
-| `This link is incomplete. Open the full link from your email, or request a new one.`  | The address was cut off, often by an email program                                         | Copy the whole link                             |
-| **Too Many Attempts**: `This connection has made too many password-reset attempts. …` | Requesting a link is limited to 3 in 5 minutes; opening and submitting one, to 10          | Wait the time shown. An unused link still works |
-| **No Reset Link Was Sent**: `This organization uses Google for authentication. …`     | Members sign in with Google, Microsoft or Authentik, so there is no password here to reset | Reset it with that provider                     |
+| Message                                                                               | What it means                                                                     | What to do                                      |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `This password reset link is invalid or has expired. …`                               | The link is unknown or older than 30 minutes                                      | Request a new one from the sign-in page         |
+| `This password reset link is invalid or has already been used. …`                     | A link works once                                                                 | Request a new one                               |
+| `This link is incomplete. Open the full link from your email, or request a new one.`  | The address was cut off, often by an email program                                | Copy the whole link                             |
+| **Too Many Attempts**: `This connection has made too many password-reset attempts. …` | Requesting a link is limited to 3 in 5 minutes; opening and submitting one, to 10 | Wait the time shown. An unused link still works |
+| **No Reset Link Was Sent**: `Password reset emails are turned off …`                  | The department's email is off                                                     | Ask an administrator to reset your password     |
 
 ---
 

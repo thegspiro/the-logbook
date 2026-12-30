@@ -22,6 +22,7 @@ from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import log_audit_event
 from app.core.config import settings
 from app.core.security import email_fingerprints
 from app.models.user import Organization, User
@@ -30,6 +31,12 @@ from app.services.suspension_policy import may_sign_in
 GOOGLE_AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"  # nosec B105
 GOOGLE_SCOPES = "openid email profile"
+
+
+def chosen_provider(organization: Optional[Organization]) -> str:
+    """The sign-in method the department picked in Settings; "local" if none."""
+    auth = (getattr(organization, "settings", None) or {}).get("auth") or {}
+    return str(auth.get("provider") or "local")
 
 
 class GoogleOAuthError(Exception):
@@ -49,6 +56,11 @@ async def _link_existing_user(
     (None, error_code). Binds the provider/subject on first link and rejects a
     mismatch on later logins (identity-takeover guard), including an attempt to
     sign in with a different provider than the one already linked.
+
+    The one exception is a department that has changed provider: a sign-in
+    through the provider it now uses moves the link. Without that, nobody who
+    ever signed in through the old one could use the new one. It rests on the
+    same proof as the first link did, an address the provider vouches for.
     """
     # Single-org system: scope the lookup to the active organization, mirroring
     # the password-login path (AuthService.authenticate_user). A deactivated
@@ -81,11 +93,27 @@ async def _link_existing_user(
     if not await may_sign_in(db, user):
         return None, "inactive"
 
+    previous = user.oauth_provider
+    if previous and previous != provider:
+        if not subject or chosen_provider(org) != provider:
+            logger.warning(f"{provider} login: account already linked to another IdP")
+            return None, "account_conflict"
+        user.oauth_provider = provider
+        user.oauth_subject = subject
+        await log_audit_event(
+            db=db,
+            event_type="oauth_link_moved",
+            event_category="authentication",
+            severity="warning",
+            event_data={"from": previous, "to": provider},
+            user_id=str(user.id),
+            username=user.username,
+            organization_id=str(org.id),
+        )
+        await db.commit()
+        return user, None
     if user.oauth_subject and subject and user.oauth_subject != subject:
         logger.warning(f"{provider} login: subject mismatch for existing user")
-        return None, "account_conflict"
-    if user.oauth_provider and user.oauth_provider != provider:
-        logger.warning(f"{provider} login: account already linked to another IdP")
         return None, "account_conflict"
     if subject and not user.oauth_subject:
         user.oauth_provider = provider
@@ -543,10 +571,44 @@ def sso_provider_is_live(provider: str) -> bool:
     """Whether the server can actually sign people in through *provider*.
 
     A department choosing a provider in Settings is not enough: the client
-    credentials live in the server's environment. The sign-in buttons, the
-    forgot-password refusal and the status on the Authentication settings page
-    all key off this, so a provider chosen but never configured neither shows a
-    dead button nor takes password reset away.
+    credentials live in the server's environment. The sign-in buttons and
+    the status on the Authentication settings page key off this, so a provider
+    chosen but never configured does not show a dead button.
     """
     service = _SSO_SERVICES.get(provider)
     return bool(service and service.is_configured())
+
+
+def live_sso_providers() -> list[str]:
+    """Every provider this server is configured to sign people in through."""
+    return [name for name in _SSO_SERVICES if sso_provider_is_live(name)]
+
+
+# As the sign-in page words them (frontend LoginPage.tsx).
+_SSO_BUTTONS = {
+    "google": "Sign in with Google",
+    "microsoft": "Sign in with Microsoft",
+    "authentik": "Sign in with Authentik SSO",
+}
+
+
+def sign_in_button_for(
+    organization: Optional[Organization], email: str
+) -> Optional[str]:
+    """The provider button a member with this address signs in with, if any.
+
+    ``None`` when the department uses passwords, when the server cannot use the
+    provider it chose, or when the address is on a domain that provider's
+    sign-in refuses: that member has only their password.
+    """
+    provider = chosen_provider(organization)
+    if provider not in _SSO_BUTTONS or not sso_provider_is_live(provider):
+        return None
+    allowed = {
+        "google": settings.get_google_allowed_domains,
+        "microsoft": settings.get_azure_ad_allowed_domains,
+        "authentik": settings.get_authentik_allowed_domains,
+    }[provider]()
+    if allowed and email.strip().lower().rsplit("@", 1)[-1] not in allowed:
+        return None
+    return _SSO_BUTTONS[provider]

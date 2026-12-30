@@ -5,7 +5,11 @@ import userEvent from '@testing-library/user-event';
 const mockStepUp = vi.fn();
 const mockPasskeyOptions = vi.fn();
 const mockAssertion = vi.fn();
-const state = { mfaEnabled: true, passkeyCount: 0 };
+const state: { mfaEnabled: boolean; passkeyCount: number; provider: string | null } = {
+  mfaEnabled: true,
+  passkeyCount: 0,
+  provider: null,
+};
 
 vi.mock('../services/api', () => ({
   authService: {
@@ -15,7 +19,9 @@ vi.mock('../services/api', () => ({
 }));
 vi.mock('../stores/authStore', () => ({
   useAuthStore: (selector: (s: unknown) => unknown) =>
-    selector({ user: { mfa_enabled: state.mfaEnabled, passkey_count: state.passkeyCount } }),
+    selector({
+      user: { mfa_enabled: state.mfaEnabled, passkey_count: state.passkeyCount, sign_in_provider: state.provider },
+    }),
 }));
 vi.mock('../utils/passkeys', () => ({
   passkeysSupported: () => true,
@@ -35,6 +41,7 @@ beforeEach(() => {
   mockAssertion.mockResolvedValue({ id: 'cred-1', response: {} });
   state.mfaEnabled = true;
   state.passkeyCount = 0;
+  state.provider = null;
 });
 
 afterEach(() => {
@@ -72,6 +79,28 @@ describe('StepUpProvider', () => {
 
     await expect(outcome).resolves.toBe(true);
     expect(mockStepUp).toHaveBeenCalledWith({ password: 'hunter2 ' });
+  });
+
+  it('says which password it wants from a member who signed in with a provider, and how to get one', async () => {
+    state.mfaEnabled = false;
+    state.provider = 'google';
+    render(<StepUpProvider>content</StepUpProvider>);
+    void open();
+
+    expect(await screen.findByLabelText('Password')).toHaveAccessibleDescription(/your Logbook password/i);
+    expect(screen.getByRole('link', { name: /get a link to set a password/i })).toHaveAttribute(
+      'href',
+      '/account?tab=password'
+    );
+  });
+
+  it('does not explain it to a member who signed in with that password', async () => {
+    state.mfaEnabled = false;
+    render(<StepUpProvider>content</StepUpProvider>);
+    void open();
+
+    await screen.findByLabelText('Password');
+    expect(screen.queryByText(/your Logbook password/i)).not.toBeInTheDocument();
   });
 
   it('stays open and shows the reason when verification fails', async () => {

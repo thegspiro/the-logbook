@@ -101,6 +101,8 @@ app/api/v1/endpoints/attendance_waiver_requests.py::withdraw_attendance_waiver_s
 app/api/v1/endpoints/auth.py::change_password
 app/api/v1/endpoints/auth.py::check_authentication
 app/api/v1/endpoints/auth.py::disable_kiosk_session
+# Scoped to the caller: emails a set-password link to their own address only.
+app/api/v1/endpoints/auth.py::email_password_link
 app/api/v1/endpoints/auth.py::get_current_user_info
 app/api/v1/endpoints/auth.py::get_session_settings
 app/api/v1/endpoints/auth.py::logout

@@ -1169,14 +1169,21 @@ Password reset links expire after **30 minutes**.
 
 #### Symptom: "No Reset Link Was Sent"
 
-**Cause**: The department's sign-in method is not local passwords (Google,
-Microsoft, or Authentik), so no reset token is issued. The page shows the server's message,
-for example "This organization uses Google for authentication. Please reset
-your password through Google."
+**Cause**: The department's email is turned off, so no link can be delivered.
 
-**Solution**: Reset the password with that provider. Authentik has no sign-in
-behind it yet, so a department that chose it cannot reset passwords at all —
-see [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) (W01-11).
+**Solution**: Turn email on, or have an administrator use **Reset Password** on
+the member. A department that signs in with Google, Microsoft or Authentik gets
+reset links like any other _(2026-12-30)_; before that it was refused here.
+
+#### Symptom: Google, Microsoft or Authentik sign-in asks for a password change
+
+**Cause**: Before 2026-12-30 the first-sign-in password change and the 90-day
+expiry applied to every sign-in, and asked for a password the member may never
+have known. They now apply only to a password sign-in.
+
+**Solution**: Upgrade, then have the member sign out and sign in again with the
+provider's button: a session opened before the upgrade is still treated as a
+password one.
 
 #### Symptom: "Too Many Attempts" when opening or submitting the reset link
 

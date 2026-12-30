@@ -26,6 +26,7 @@ import { registerStepUpRequester } from '../utils/stepUp';
 export const StepUpProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const mfaEnabled = useAuthStore((s) => Boolean(s.user?.mfa_enabled));
   const hasPasskey = useAuthStore((s) => (s.user?.passkey_count ?? 0) > 0);
+  const viaProvider = useAuthStore((s) => Boolean(s.user?.sign_in_provider));
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -39,6 +40,8 @@ export const StepUpProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // The typed field: an authenticator code, or the password for a member with
   // no second factor. None for a passkey-only member.
   const typedProof: 'code' | 'password' | null = mfaEnabled ? 'code' : hasPasskey ? null : 'password';
+
+  const explainPassword = typedProof === 'password' && viaProvider;
 
   const loadPasskeyOptions = useCallback(async () => {
     try {
@@ -194,8 +197,29 @@ export const StepUpProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 aria-invalid={error ? true : undefined}
-                aria-describedby={error ? 'stepup-error' : undefined}
+                aria-describedby={
+                  [error && 'stepup-error', explainPassword && 'stepup-password-help'].filter(Boolean).join(' ') ||
+                  undefined
+                }
               />
+              {/* A member who signs in with Google may never have had this
+                  password, and their Google one is the natural wrong guess. Plain links in
+                  a new tab: this provider sits above the router, and the work
+                  behind the dialog stays where it is. */}
+              {explainPassword && (
+                <p id="stepup-password-help" className="text-theme-text-secondary mt-2 text-sm">
+                  This is your Logbook password, not the one for the account you signed in with. If you don&apos;t have
+                  one, open My Account to{' '}
+                  <a href="/account?tab=security" target="_blank" rel="noopener noreferrer" className="underline">
+                    set up a passkey or authenticator app
+                  </a>{' '}
+                  or{' '}
+                  <a href="/account?tab=password" target="_blank" rel="noopener noreferrer" className="underline">
+                    get a link to set a password
+                  </a>
+                  .
+                </p>
+              )}
             </div>
           )}
           {error && (
