@@ -926,7 +926,7 @@ test('capture 03-admin-02-members', async ({ page }) => {
     // ── Adding one member ──
 
     await shot('add-open', async () => {
-      await tap(page, main.getByRole('link', { name: 'Add Member', exact: true }));
+      await tap(page, main.getByRole('button', { name: 'Add Member', exact: true }));
       await card('Personal Information').waitFor();
       await settle(page);
       await expect(pageTab('Add & Import', 'Add Member')).toHaveAttribute('aria-selected', 'true');
@@ -1195,7 +1195,7 @@ test('capture 03-admin-02-members', async ({ page }) => {
       await expect(rows).toHaveCount(8);
       const morgan = rows.filter({ hasText: 'Morgan Lee' });
       await expect(morgan.locator('td[data-label="Membership"]')).toContainText('Operational · Probationary member');
-      await expect(morgan.getByRole('button', { name: 'Edit Morgan Lee', exact: true })).toBeVisible();
+      await expect(morgan.getByRole('link', { name: 'Edit Morgan Lee', exact: true })).toBeVisible();
       await expect(morgan.getByRole('button', { name: 'Manage positions for Morgan Lee', exact: true })).toBeVisible();
       const more = morgan.getByRole('button', { name: 'More actions for Morgan Lee', exact: true });
       await centre(page, morgan);

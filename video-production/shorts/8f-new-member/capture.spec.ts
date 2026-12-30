@@ -151,7 +151,7 @@ test('capture 8f-new-member', async ({ page }) => {
       await page.waitForTimeout(600);
     });
     await shot('add', async () => {
-      await tap(page, page.getByRole('main').getByRole('button', { name: 'Add', exact: true }));
+      await tap(page, page.getByRole('main').getByRole('link', { name: 'Add', exact: true }));
       await settle(page);
     });
     await shot('details', async () => {
@@ -188,7 +188,7 @@ test('capture 8f-new-member', async ({ page }) => {
     await shot('import', async () => {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
       await page.waitForTimeout(700);
-      await tap(page, page.getByRole('main').getByRole('button', { name: 'Import', exact: true }));
+      await tap(page, page.getByRole('main').getByRole('link', { name: 'Import', exact: true }));
       await settle(page);
       await centre(page, page.getByRole('heading', { name: 'How to Import Members' }));
     });
