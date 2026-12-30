@@ -407,10 +407,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`historical_member_period_titles`](#historical_member_period_titles) | `HistoricalMemberPeriodTitle` | 8 | A title held during one service period. |
+| [`historical_member_period_titles`](#historical_member_period_titles) | `HistoricalMemberPeriodTitle` | 9 | A title held during one service period. |
 | [`historical_member_relations`](#historical_member_relations) | `HistoricalMemberRelation` | 8 | A family link between two people, stored once and read from both ends. |
 | [`historical_member_service_periods`](#historical_member_service_periods) | `HistoricalMemberServicePeriod` | 12 | One stretch of service. A person who left and rejoined has several. |
-| [`historical_members`](#historical_members) | `HistoricalMember` | 41 | A person who served the department, as the archive records them. |
+| [`historical_members`](#historical_members) | `HistoricalMember` | 42 | A person who served the department, as the archive records them. |
 | [`history_album_documents`](#history_album_documents) | `HistoryAlbumDocument` | 4 | One document's place in one album. ``position`` shares one sequence |
 | [`history_album_items`](#history_album_items) | `HistoryAlbumItem` | 4 | One media item's place in one album. |
 | [`history_albums`](#history_albums) | `HistoryAlbum` | 10 | A named group of media items, in an order the Historian sets. |
@@ -6766,6 +6766,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `held_to_date` | DATE | yes |  |  |  |
 | `held_to_precision` | ENUM(`day`, `month`, `year`) | no |  | `year` |  |
 | `held_to_circa` | BOOL | no |  | `0` |  |
+| `position_term_id` | VARCHAR(36) | yes | FK |  | → `member_position_terms.id` ON DELETE SET NULL |
 
 ### `historical_member_relations`
 
@@ -6863,6 +6864,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `import_revision_number` | INTEGER | yes |  |  |  |
 | `departure_revision_number` | INTEGER | yes |  |  |  |
 | `departure_closed_on` | DATE | yes |  |  |  |
+| `departure_closed_offices` | JSON | yes |  |  |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `updated_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
@@ -18586,6 +18588,12 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 |---|---|---|---|
 | `minutes_closed_sessions` | `motion_id` | SET NULL | yes |
 
+### → `member_position_terms` (1 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `historical_member_period_titles` | `position_term_id` | SET NULL | yes |
+
 ### → `minutes_action_items` (1 references)
 
 | From table | Column | On delete | Nullable |
@@ -18776,7 +18784,7 @@ These tables are not directly tenant-scoped. Each must reach its organization th
 | `grant_expenditures` | `grant_applications`, `grant_budget_items`, `users` |
 | `grant_notes` | `grant_applications`, `users` |
 | `historical_import_rows` | `historical_imports` |
-| `historical_member_period_titles` | `historical_member_service_periods`, `history_titles` |
+| `historical_member_period_titles` | `historical_member_service_periods`, `history_titles`, `member_position_terms` |
 | `historical_member_service_periods` | `historical_members` |
 | `historical_staffing_rows` | `historical_staffing_files` |
 | `history_album_documents` | `history_albums`, `history_documents` |

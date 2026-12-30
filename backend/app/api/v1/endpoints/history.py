@@ -90,6 +90,7 @@ from app.services.history_document_service import (
 )
 from app.services.history_event_service import RECORD_EVENT, HistoryEventService
 from app.services.history_media_service import RECORD_MEDIA, HistoryMediaService
+from app.services.history_member_sync import HistoryMemberSync
 from app.services.history_merge_service import HistoryMergeService
 from app.services.history_notifications import (
     awaiting_clearance_notice,
@@ -368,12 +369,12 @@ async def create_person_from_member(
 ):
     """
     Start a record from a current or former member's account, copying their
-    name once. The record keeps its own copy from then on.
+    name, dates of service, rank and offices once. The record keeps its own copy from then on.
 
     **Requires permission: history.manage**
     """
     async with handle_service_errors("Could not add this person"):
-        person = await HistoryService(db).create_from_member(
+        person = await HistoryMemberSync(db).start_record(
             str(current_user.organization_id), user_id, str(current_user.id)
         )
     await db.commit()
@@ -383,7 +384,8 @@ async def create_person_from_member(
         "history_person_created",
         {"person_id": person.id, "from_user_id": person.user_id},
     )
-    view = await _person_view(db, Viewer.of(current_user), person)
+    reloaded = await _managed_person(db, current_user, person.id)
+    view = await _person_view(db, Viewer.of(current_user), reloaded)
     assert isinstance(view, HistoricalMemberFullView)
     return view
 
@@ -439,7 +441,20 @@ async def replace_service_periods(
 
     **Requires permission: history.manage**
     """
-    person = await _managed_person(db, current_user, person_id)
+    person = ensure_found(
+        await HistoryService(db).get_person_to_edit_periods(
+            str(current_user.organization_id), person_id
+        ),
+        _PERSON,
+    )
+    if payload.expected_revision_number != person.revision_number:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "This record was changed after you opened it. Reload to see "
+                "the changes, then make yours again."
+            ),
+        )
     async with handle_service_errors("Could not save the service periods"):
         person = await HistoryService(db).replace_periods(
             person,

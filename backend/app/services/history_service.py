@@ -26,7 +26,8 @@ from typing import Any, Iterable, Optional
 
 from sqlalchemy import and_, case, delete, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.orm import selectinload
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.api.dependencies import user_has_permission
 from app.models.history import (
@@ -50,6 +51,7 @@ from app.models.history import (
     RevisionKind,
     TitleSource,
 )
+from app.models.member_position_term import MemberPositionTerm
 from app.models.operational_rank import OperationalRank
 from app.models.user import Organization, Position, User
 from app.utils.markdown_render import render_markdown
@@ -530,13 +532,17 @@ class HistoryService:
         wanted = list(dict.fromkeys(str(t) for t in title_ids))
         if not wanted:
             return []
+        # A locking read, as the foreign key check on the rows written next is:
+        # a title another request added since this one began is on the list too.
         found = set(
             (
                 await self.db.execute(
-                    select(HistoryTitle.id).where(
+                    select(HistoryTitle.id)
+                    .where(
                         HistoryTitle.organization_id == str(organization_id),
                         HistoryTitle.id.in_(wanted),
                     )
+                    .with_for_update(read=True)
                 )
             ).scalars()
         )
@@ -561,10 +567,13 @@ class HistoryService:
     ) -> Optional[HistoricalMember]:
         """``for_update`` locks the record and reads it as it stands now.
 
-        The periods and titles then have to come from the same locking
-        statement: a second SELECT for them would answer from the
-        transaction's snapshot, which may predate an edit the lock waited for
-        (pitfall #27).
+        The periods and titles then have to come from locking reads too: a
+        plain SELECT for them would answer from the transaction's snapshot,
+        which may predate an edit the lock waited for (pitfall #27).
+
+        They are read one table at a time, by the ids already found. Joined
+        into one statement, MySQL may scan a small table of offices from end to
+        end, which locks every record's offices and not only this one's.
         """
         query = select(HistoricalMember).where(
             HistoricalMember.id == str(person_id),
@@ -572,15 +581,102 @@ class HistoryService:
         )
         if for_update:
             query = query.options(
-                joinedload(HistoricalMember.service_periods)
-                .joinedload(HistoricalMemberServicePeriod.titles)
-                .joinedload(HistoricalMemberPeriodTitle.title),
                 selectinload(HistoricalMember.user),
             ).with_for_update()
         else:
             query = query.options(*self._person_options())
         result = await self.db.execute(query.execution_options(populate_existing=True))
-        return result.unique().scalar_one_or_none()
+        person = result.scalar_one_or_none()
+        if for_update and person is not None:
+            await self._lock_periods(person)
+            await self._attach_titles(person)
+        return person
+
+    async def _lock_periods(self, person: HistoricalMember) -> None:
+        """Lock a locked record's periods and offices, as they stand now."""
+        periods = (
+            await self.db.scalars(
+                select(HistoricalMemberServicePeriod)
+                .where(HistoricalMemberServicePeriod.member_id == person.id)
+                .order_by(HistoricalMemberServicePeriod.sort_order)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).all()
+        offices: dict[str, list[HistoricalMemberPeriodTitle]] = {
+            period.id: [] for period in periods
+        }
+        if offices:
+            for office in await self.db.scalars(
+                select(HistoricalMemberPeriodTitle)
+                .where(HistoricalMemberPeriodTitle.period_id.in_(list(offices)))
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            ):
+                offices[office.period_id].append(office)
+        for period in periods:
+            set_committed_value(period, "titles", offices[period.id])
+        set_committed_value(person, "service_periods", list(periods))
+
+    async def _attach_titles(self, person: HistoricalMember) -> None:
+        """Fill in the name behind each title on a record read with a lock.
+
+        Every record shares the department's title list, so two edits of
+        unrelated records would block, and could deadlock on, each other's
+        titles. A shared lock is one that edits can hold together.
+        """
+        links = [link for period in person.service_periods for link in period.titles]
+        if not links:
+            return
+        found = await self.db.scalars(
+            select(HistoryTitle)
+            .where(
+                HistoryTitle.id.in_({link.title_id for link in links}),
+                HistoryTitle.organization_id == person.organization_id,
+            )
+            .order_by(HistoryTitle.id)
+            .with_for_update(read=True)
+            .execution_options(populate_existing=True)
+        )
+        titles = {title.id: title for title in found.all()}
+        for link in links:
+            set_committed_value(link, "title", titles[link.title_id])
+
+    async def lock_linked_accounts(
+        self, organization_id: str, person_ids: Iterable[str]
+    ) -> None:
+        """Lock the accounts these records are linked to, before the records.
+
+        Every status change and every edit of a member's offices locks the
+        account first, then the periods and the offices in differing orders.
+        A change to the periods that skipped the account could deadlock with
+        one.
+        """
+        user_ids = await self.db.scalars(
+            select(HistoricalMember.user_id).where(
+                HistoricalMember.id.in_([str(i) for i in person_ids]),
+                HistoricalMember.organization_id == str(organization_id),
+                HistoricalMember.user_id.is_not(None),
+            )
+        )
+        linked = set(user_ids.all())
+        if linked:
+            await self.db.execute(
+                select(User.id)
+                .where(
+                    User.id.in_(linked),
+                    User.organization_id == str(organization_id),
+                )
+                .order_by(User.id)
+                .with_for_update()
+            )
+
+    async def get_person_to_edit_periods(
+        self, organization_id: str, person_id: str
+    ) -> Optional[HistoricalMember]:
+        """The record and its linked account, locked, as they stand now."""
+        await self.lock_linked_accounts(organization_id, [person_id])
+        return await self.get_person(organization_id, person_id, for_update=True)
 
     async def get_readable_person(
         self, viewer: Viewer, person_id: str
@@ -1225,6 +1321,27 @@ class HistoryService:
         person.updated_by = actor_id
         return await self._after_edit(person, edit_kind, edit_note, actor_id)
 
+    async def _offices_still_on_file(
+        self, organization_id: str, term_ids: set[str]
+    ) -> set[str]:
+        """Which of these offices have not been removed, held until the commit.
+
+        A locking read: a plain one answers from this request's snapshot and
+        would still show an office an officer has since removed.
+        """
+        if not term_ids:
+            return set()
+        found = await self.db.scalars(
+            select(MemberPositionTerm.id)
+            .where(
+                MemberPositionTerm.id.in_(term_ids),
+                MemberPositionTerm.organization_id == str(organization_id),
+            )
+            .order_by(MemberPositionTerm.id)
+            .with_for_update(read=True)
+        )
+        return set(found.all())
+
     async def replace_periods(
         self,
         person: HistoricalMember,
@@ -1234,6 +1351,28 @@ class HistoryService:
         edit_note: Optional[str],
         actor_id: str,
     ) -> HistoricalMember:
+        # The editor does not send which office a title was copied from. A title
+        # keeps its link unless the editor changed the day it was taken up.
+        copied_from = {
+            (link.title_id, link.held_from_date, link.held_from_precision): (
+                link.position_term_id
+            )
+            for period in person.service_periods
+            for link in period.titles
+            if link.position_term_id
+        }
+        offices = await self._offices_still_on_file(
+            person.organization_id,
+            {
+                *copied_from.values(),
+                *(
+                    str(entry["position_term_id"])
+                    for values in periods
+                    for entry in values.get("titles") or []
+                    if entry.get("position_term_id")
+                ),
+            },
+        )
         for period in list(person.service_periods):
             await self.db.delete(period)
         await self.db.flush()
@@ -1244,7 +1383,15 @@ class HistoryService:
             held: dict[str, dict[str, Any]] = {}
             if values.get("titles") is not None:
                 for entry in values["titles"]:
-                    held[str(entry["title_id"])] = _held_title_values(entry)
+                    dates = _held_title_values(entry)
+                    began = (dates["held_from_date"], dates["held_from_precision"])
+                    office = entry.get("position_term_id") or copied_from.get(
+                        (str(entry["title_id"]), *began)
+                    )
+                    held[str(entry["title_id"])] = {
+                        **dates,
+                        "position_term_id": office if office in offices else None,
+                    }
             else:
                 for title_id in values.get("title_ids") or []:
                     held[str(title_id)] = {}
