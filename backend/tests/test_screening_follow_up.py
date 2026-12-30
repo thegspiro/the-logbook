@@ -1,0 +1,316 @@
+"""Follow-up owed after a screening, and the hard limit, against stored records.
+
+Owner decisions of 2026-12-30: a member stays cleared while follow-up is worked
+on; what is needed is told to them and to medical staff only; and a clearance
+ends at the department's hard limit whatever is still open.
+"""
+
+import json
+from datetime import date, timedelta
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from fastapi.exceptions import RequestValidationError
+from sqlalchemy import select, text
+
+from app.api.v1.endpoints import medical_screening as endpoints
+from app.models.audit import AuditLog
+from app.models.medical_screening import ScreeningRecord, ScreeningStatus
+from app.models.user import Organization
+from app.schemas.medical_screening import (
+    ScreeningRecordCreate,
+    ScreeningRecordUpdate,
+    ScreeningRequirementUpdate,
+)
+from app.services.medical_screening_service import MedicalScreeningService
+from app.services.screening_awaiting_reminders import send_awaiting_reminders
+from app.services.screening_self_service import ScreeningSelfService
+from tests.test_screening_due_rules_db import (
+    _member,
+    _org,
+    _record,
+    _requirement,
+    _today,
+)
+
+pytestmark = pytest.mark.integration
+
+NEED = "Cardiology report from Dr. Reyes"
+
+
+@pytest.fixture
+def outbox():
+    send = AsyncMock(return_value=(1, 0))
+    with patch("app.services.email_service.EmailService.send_email", send):
+        yield send
+
+
+def _mail(outbox, member):
+    return [
+        call.kwargs
+        for call in outbox.await_args_list
+        if call.kwargs["to_emails"] == [member.email]
+    ]
+
+
+class Dept:
+    def __init__(self, db, org_id, coordinator, member, requirement):
+        self.db = db
+        self.org_id = org_id
+        self.coordinator = coordinator
+        self.member = member
+        self.requirement = requirement
+        self.service = MedicalScreeningService(db)
+
+    async def cleared(self, days_ago: int) -> ScreeningRecord:
+        return await _record(
+            self.db,
+            self.org_id,
+            self.requirement,
+            _today() - timedelta(days=days_ago),
+            ScreeningStatus.PASSED,
+            user_id=self.member.id,
+        )
+
+    async def waiting(self, days_ago: int, **fields) -> ScreeningRecord:
+        return await _record(
+            self.db,
+            self.org_id,
+            self.requirement,
+            _today() - timedelta(days=days_ago),
+            ScreeningStatus.PENDING_REVIEW,
+            user_id=self.member.id,
+            **fields,
+        )
+
+    async def clearance(self, day: date) -> str:
+        states = await self.service.duty_clearance(
+            self.org_id, [self.member.id], as_of=day
+        )
+        return states[self.member.id]
+
+    async def remind(self, day: date) -> int:
+        org = await self.db.get(Organization, self.org_id)
+        return await send_awaiting_reminders(self.db, org, day)
+
+
+@pytest.fixture
+async def dept(db_session):
+    org_id = await _org(db_session)
+    coordinator = await _member(
+        db_session, org_id, "Coord", ["medical_screening.manage"]
+    )
+    member = await _member(db_session, org_id, "Riley")
+    requirement = await _requirement(
+        db_session, org_id, required_for_duty=True, hard_limit_months=15
+    )
+    return Dept(db_session, org_id, coordinator, member, requirement)
+
+
+class TestClearance:
+    async def test_follow_up_keeps_them_riding_until_the_hard_limit(self, dept):
+        cleared = await dept.cleared(300)
+        await dept.waiting(10, follow_up_needed=NEED, follow_up_due=_today())
+        limit = (
+            (
+                await dept.service.get_compliance_status(
+                    dept.org_id, user_id=dept.member.id
+                )
+            )
+            .items[0]
+            .hard_limit_on
+        )
+        assert limit > cleared.completed_date
+        assert await dept.clearance(_today()) == "cleared"
+        assert await dept.clearance(limit) == "cleared"
+        assert await dept.clearance(limit + timedelta(days=1)) == "not_cleared"
+
+    async def test_a_limit_shorter_than_the_frequency_is_refused(self, dept):
+        with pytest.raises(RequestValidationError) as refused:
+            await endpoints.update_requirement(
+                dept.requirement.id,
+                ScreeningRequirementUpdate(frequency_months=24),
+                db=dept.db,
+                current_user=dept.coordinator,
+            )
+        assert refused.value.errors()[0]["loc"] == ("body", "hard_limit_months")
+
+    async def test_clearing_the_limit_is_saved(self, dept):
+        await dept.service.update_requirement(
+            dept.requirement.id,
+            dept.org_id,
+            ScreeningRequirementUpdate(hard_limit_months=None, frequency_months=24),
+        )
+        assert dept.requirement.hard_limit_months is None
+
+    async def test_waiting_is_not_forecast_as_another_visit_at_the_limit(self, dept):
+        await dept.cleared(300)
+        await dept.waiting(10)
+        visits = await dept.service.expected_visits(
+            dept.org_id, _today(), _today() + timedelta(days=300)
+        )
+        # The coordinator's own, never had: due now. None for the one waiting.
+        assert [v.visit_on for v in visits] == [_today()]
+
+
+class TestWhoSeesWhat:
+    async def test_the_roster_lists_it_and_says_nothing_of_what(self, dept):
+        await dept.cleared(300)
+        visit = await dept.waiting(10, follow_up_needed=NEED)
+        roster = await dept.service.get_compliance_roster(
+            dept.org_id, standing="follow_up"
+        )
+        assert [row.subject_id for row in roster.rows] == [dept.member.id]
+        assert roster.follow_up == 1
+        summary = await dept.service.get_compliance_status(
+            dept.org_id, user_id=dept.member.id
+        )
+        assert summary.items[0].follow_up_record_id == visit.id
+        assert NEED not in summary.model_dump_json()
+        assert endpoints._record_response(visit, False).follow_up_needed is None
+        assert endpoints._record_response(visit, True).follow_up_needed == NEED
+
+    async def test_it_is_encrypted_at_rest(self, dept):
+        visit = await dept.waiting(10, follow_up_needed=NEED)
+        stored = await dept.db.scalar(
+            text("SELECT follow_up_needed FROM screening_records WHERE id = :id"),
+            {"id": visit.id},
+        )
+        assert stored
+        assert "Reyes" not in stored
+
+    async def test_the_member_reads_their_own(self, dept):
+        await dept.cleared(300)
+        await dept.waiting(10, follow_up_needed=NEED, follow_up_due=_today())
+        mine = await ScreeningSelfService(dept.db).list_mine(
+            dept.org_id, dept.member.id
+        )
+        assert mine.items[0].follow_up_needed == NEED
+        assert mine.items[0].follow_up_due == _today()
+        assert mine.items[0].is_compliant
+
+
+class TestSaving:
+    async def _create(self, dept, **fields):
+        await dept.db.refresh(dept.coordinator, ["positions"])
+        return await endpoints.create_record(
+            ScreeningRecordCreate(
+                user_id=dept.member.id,
+                requirement_id=dept.requirement.id,
+                screening_type="physical_exam",
+                status="pending_review",
+                completed_date=_today(),
+                follow_up_needed=NEED,
+                **fields,
+            ),
+            db=dept.db,
+            current_user=dept.coordinator,
+        )
+
+    async def _update(self, dept, record_id, **fields):
+        await dept.db.refresh(dept.coordinator, ["positions"])
+        return await endpoints.update_record(
+            record_id,
+            ScreeningRecordUpdate(**fields),
+            db=dept.db,
+            current_user=dept.coordinator,
+        )
+
+    async def test_the_member_is_emailed_once_without_the_detail(self, dept, outbox):
+        saved = await self._create(dept, follow_up_due=_today() + timedelta(days=5))
+        (mail,) = _mail(outbox, dept.member)
+        for part in ("subject", "html_body", "text_body"):
+            assert "Reyes" not in mail[part]
+            assert "Annual Physical" not in mail[part]
+
+        # An edit that leaves it alone, and the next run, say nothing more.
+        await self._update(dept, saved.id, notes="Called the clinic")
+        await dept.remind(_today())
+        assert len(_mail(outbox, dept.member)) == 1
+
+        await self._update(dept, saved.id, follow_up_needed="Sleep study")
+        assert len(_mail(outbox, dept.member)) == 2
+
+    async def test_not_when_the_box_is_cleared(self, dept, outbox):
+        await self._create(dept, notify_follow_up=False)
+        assert _mail(outbox, dept.member) == []
+
+    async def test_a_date_needs_the_words(self, dept, outbox):
+        saved = await self._create(dept, follow_up_due=_today())
+        with pytest.raises(endpoints.HTTPException) as refused:
+            await self._update(dept, saved.id, follow_up_needed="  ")
+        assert refused.value.status_code == 400
+
+    async def test_the_audit_log_does_not_say_what(self, dept, outbox):
+        await self._create(dept)
+        rows = (await dept.db.execute(select(AuditLog.event_data))).scalars().all()
+        assert "Reyes" not in json.dumps(rows, default=str)
+
+
+class TestReminders:
+    async def test_the_hard_limit_warns_both_at_30_and_7_days(self, dept, outbox):
+        await dept.cleared(300)
+        await dept.waiting(10)
+        limit = (
+            (
+                await dept.service.get_compliance_status(
+                    dept.org_id, user_id=dept.member.id
+                )
+            )
+            .items[0]
+            .hard_limit_on
+        )
+        for days_left, mails in ((31, 0), (30, 1), (30, 1), (20, 1), (7, 2)):
+            await dept.remind(limit - timedelta(days=days_left))
+            assert len(_mail(outbox, dept.member)) == mails, days_left
+        assert "Riley Avery: cleared until" in "".join(
+            mail["html_body"] for mail in _mail(outbox, dept.coordinator)
+        )
+
+    async def test_the_booking_reminder_does_not_go_to_someone_waiting(self, dept):
+        await dept.cleared(420)
+        await dept.waiting(60)
+        assert (
+            await dept.service.get_reminder_candidates(dept.org_id, _today(), 90) == []
+        )
+        assert await dept.service.get_expiring_soon(dept.org_id, days=90)
+
+    async def test_follow_up_reminds_before_and_on_its_date(self, dept, outbox):
+        await dept.cleared(300)
+        due = _today() + timedelta(days=20)
+        await dept.waiting(5, follow_up_needed=NEED, follow_up_due=due)
+        for day, member, coordinator in (
+            (due - timedelta(days=8), 0, 0),
+            (due - timedelta(days=7), 1, 0),
+            (due - timedelta(days=1), 1, 0),
+            (due, 2, 1),
+            (due + timedelta(days=1), 2, 1),
+        ):
+            await dept.remind(day)
+            assert len(_mail(outbox, dept.member)) == member, day
+            assert len(_mail(outbox, dept.coordinator)) == coordinator, day
+        assert all(
+            "Reyes" not in call.kwargs["html_body"] for call in outbox.await_args_list
+        )
+
+    async def test_moving_the_date_reminds_again(self, dept, outbox):
+        due = _today() + timedelta(days=3)
+        visit = await dept.waiting(5, follow_up_needed=NEED, follow_up_due=due)
+        await dept.remind(_today())
+        visit.follow_up_due = due + timedelta(days=30)
+        await dept.db.flush()
+        await dept.remind(_today())
+        assert len(_mail(outbox, dept.member)) == 1
+        await dept.remind(due + timedelta(days=25))
+        assert len(_mail(outbox, dept.member)) == 2
+
+    async def test_a_department_showing_only_the_determination(self, dept, outbox):
+        org = await dept.db.get(Organization, dept.org_id)
+        org.settings = {
+            **org.settings,
+            "medical_screening": {"member_view": "determination"},
+        }
+        await dept.waiting(5, follow_up_needed=NEED, follow_up_due=_today())
+        await dept.remind(_today())
+        (mail,) = _mail(outbox, dept.member)
+        assert "Contact your medical officer" in mail["html_body"]

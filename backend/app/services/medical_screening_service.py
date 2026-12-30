@@ -54,10 +54,12 @@ from app.services.screening_costs import (
 )
 from app.services.screening_due_rule import (
     due_basis,
+    hard_limit_day,
     longest_entry_gap,
     next_due,
     positive_months,
     settle_due_rule,
+    settle_hard_limit,
 )
 from app.services.screening_invoice_service import frozen_by_paid_invoice
 from app.services.screening_member_view import get_member_view
@@ -307,6 +309,10 @@ class ScreeningDeadline(NamedTuple):
     birth month and there is no birthday on file. ``held_from`` is the date
     the requirement would give, when ``due`` was brought forward because the
     Chief has not allowed the longer gap.
+
+    ``limit_on`` is the last day the requirement's hard limit allows, and has
+    already cut ``due`` and ``lapses_on`` short; ``due_before_limit`` is what
+    ``due`` was without it.
     """
 
     due: Optional[date]
@@ -314,6 +320,8 @@ class ScreeningDeadline(NamedTuple):
     lapses_on: Optional[date]
     missing_birthday: bool = False
     held_from: Optional[date] = None
+    limit_on: Optional[date] = None
+    due_before_limit: Optional[date] = None
 
     def is_compliant(self, today: date) -> bool:
         return self.lapses_on is None or self.lapses_on >= today
@@ -395,6 +403,35 @@ def _recency(record: ScreeningRecord) -> Tuple[date, datetime, str]:
     return (record.completed_date or date.min, created, str(record.id))
 
 
+def _held_to(
+    deadline: ScreeningDeadline, limit_on: Optional[date]
+) -> ScreeningDeadline:
+    """``deadline`` cut short at the hard limit, when there is one."""
+    if limit_on is None:
+        return deadline
+    due, lapses_on = deadline.due, deadline.lapses_on
+    return deadline._replace(
+        due=limit_on if due is None or due > limit_on else due,
+        lapses_on=(
+            limit_on if lapses_on is None or lapses_on > limit_on else lapses_on
+        ),
+        limit_on=limit_on,
+        due_before_limit=due,
+    )
+
+
+def follow_up_open(record: ScreeningRecord) -> bool:
+    """Whether the member still owes something on this record.
+
+    The words stay on the record once the doctor has answered; they are open
+    only while there is still an answer to wait for, or a failure to overturn.
+    """
+    return bool(record.follow_up_needed) and record.status in (
+        ScreeningStatus.PENDING_REVIEW.value,
+        ScreeningStatus.FAILED.value,
+    )
+
+
 class EntryGap(NamedTuple):
     """An entry screening whose next due date is past the 13-month limit."""
 
@@ -405,12 +442,20 @@ class EntryGap(NamedTuple):
     extended_due: date
 
 
-class AwaitingVisit(NamedTuple):
-    """A visit the doctor has not answered yet."""
+class OpenVisit(NamedTuple):
+    """One person's unfinished business with one requirement.
 
-    record_id: str
+    A visit still ``waiting`` on the doctor, a ``follow_up`` the member still
+    owes, or both; the two are usually the same record.
+    """
+
     subject_name: str
-    visited_on: date
+    user_id: Optional[str]
+    waiting: Optional[ScreeningRecord]
+    follow_up: Optional[ScreeningRecord]
+    #: The last day they stay compliant while they wait, when the hard limit
+    #: is what ends it. None when they are not compliant now or no limit does.
+    cleared_until: Optional[date]
 
 
 class CurrentResult(NamedTuple):
@@ -418,13 +463,15 @@ class CurrentResult(NamedTuple):
 
     ``record`` decides it: the latest result, or a visit still waiting on the
     doctor that counts meanwhile. ``waiting`` is the latest visit no result has
-    answered yet, whether it counts or not.
+    answered yet, whether it counts or not. ``follow_up`` is the record on
+    which the member still owes something.
     """
 
     record: Optional[ScreeningRecord]
     satisfying: bool
     deadline: ScreeningDeadline
     waiting: Optional[ScreeningRecord]
+    follow_up: Optional[ScreeningRecord] = None
 
     def is_compliant(self, today: date) -> bool:
         return self.satisfying and self.deadline.is_compliant(today)
@@ -449,6 +496,11 @@ def current_result(
       included (owner decision, 2026-12-22): going on time keeps a member
       compliant until the doctor says otherwise. A visit after the last one
       lapsed, after a failure, or by someone never cleared does not clear them.
+    * With a hard limit, nothing outlasts that many months from the last
+      physical that ended in clearance: not a waiting visit, a grace period or
+      a later expiration date (owner decision, 2026-12-30). A waiver is no
+      physical, so it does not restart the clock; it excuses the member for as
+      long as it runs, and a visit waiting after it adds nothing to it.
     """
     linked = [
         r
@@ -466,21 +518,35 @@ def current_result(
     ]
     linked.sort(key=_recency)
     current = CurrentResult(None, False, _NO_DEADLINE, None)
+    limited = positive_months(getattr(requirement, "hard_limit_months", None))
+    limit_on: Optional[date] = None
     for record in linked:
+        follow_up = record if follow_up_open(record) else None
         if record.status in _DECIDING_STATUSES:
             satisfying = record.status in _SATISFYING_STATUSES
+            waived = record.status == ScreeningStatus.WAIVED.value
+            if satisfying and not waived:
+                limit_on = hard_limit_day(record.completed_date, requirement)
+            deadline = (
+                screening_deadline(record, requirement, birth_month)
+                if satisfying
+                else _NO_DEADLINE
+            )
+            if waived and limited:
+                # How long a visit after this waiver may lean on it.
+                runs_to = deadline.lapses_on
+                limit_on = (
+                    max(runs_to, limit_on or runs_to) if runs_to is not None else None
+                )
             current = CurrentResult(
                 record,
                 satisfying,
                 # A failed result has no expiration to report, even when a row
                 # saved before W71b-7 carries one: a date beside it reads as a
                 # clearance.
-                (
-                    screening_deadline(record, requirement, birth_month)
-                    if satisfying
-                    else _NO_DEADLINE
-                ),
+                deadline if waived else _held_to(deadline, limit_on),
                 None,
+                follow_up,
             )
         elif record.completed_date is not None and current.is_compliant(
             record.completed_date
@@ -488,11 +554,16 @@ def current_result(
             current = CurrentResult(
                 record,
                 True,
-                screening_deadline(record, requirement, birth_month),
+                _held_to(
+                    screening_deadline(record, requirement, birth_month), limit_on
+                ),
                 record,
+                follow_up or current.follow_up,
             )
         else:
-            current = current._replace(waiting=record)
+            current = current._replace(
+                waiting=record, follow_up=follow_up or current.follow_up
+            )
     return current
 
 
@@ -510,6 +581,8 @@ DUTY_NOT_APPLICABLE: DutyClearanceState = "not_applicable"
 def _roster_row_matches(row: ComplianceRosterRow, standing: Optional[str]) -> bool:
     if standing == "awaiting_result":
         return row.awaiting_result_count > 0
+    if standing == "follow_up":
+        return row.follow_up_count > 0
     if standing == "missing_birthday":
         return row.missing_birthday
     return standing is None or row.standing == standing
@@ -589,6 +662,13 @@ def _grade(
                 awaiting_result_since=(
                     current.waiting.completed_date if current.waiting else None
                 ),
+                hard_limit_on=deadline.limit_on if is_compliant else None,
+                follow_up_record_id=(
+                    str(current.follow_up.id) if current.follow_up else None
+                ),
+                follow_up_due=(
+                    current.follow_up.follow_up_due if current.follow_up else None
+                ),
                 # Said of the person, not the record: someone never screened
                 # needs a birthday on file too.
                 missing_birthday=(
@@ -642,6 +722,11 @@ PAID_INVOICE_MESSAGE = (
     "and payer can no longer change. Ask the treasurer to mark the invoice "
     "open first if it needs correcting."
 )
+
+
+def _check_follow_up(record: ScreeningRecord) -> None:
+    if record.follow_up_due is not None and not record.follow_up_needed:
+        raise ValueError("Say what follow-up is needed, or clear its date.")
 
 
 def visit_held_on(record: ScreeningRecord, today: date) -> Optional[date]:
@@ -947,6 +1032,9 @@ class MedicalScreeningService:
             applies_to_roles=applies_to,
             is_active=data.is_active,
             grace_period_days=data.grace_period_days,
+            hard_limit_months=settle_hard_limit(
+                data.hard_limit_months, data.frequency_months
+            ),
             required_for_duty=data.required_for_duty,
             standard_reference=data.standard_reference,
             standard_cost=data.standard_cost,
@@ -1007,6 +1095,11 @@ class MedicalScreeningService:
                     updates.get("due_day", requirement.due_day),
                     updates.get("frequency_months", requirement.frequency_months),
                 )._asdict()
+            )
+        if updates.keys() & {"hard_limit_months", "frequency_months"}:
+            settle_hard_limit(
+                updates.get("hard_limit_months", requirement.hard_limit_months),
+                updates.get("frequency_months", requirement.frequency_months),
             )
         # name and screening_type are NOT NULL columns; an explicit null on
         # either used to reach db.flush() unguarded and 500 as a raw
@@ -1345,8 +1438,11 @@ class MedicalScreeningService:
             result_summary=data.result_summary,
             result_data=data.result_data,
             notes=data.notes,
+            follow_up_needed=data.follow_up_needed,
+            follow_up_due=data.follow_up_due,
             self_recorded=_is_self(recorded_by, data.user_id),
         )
+        _check_follow_up(record)
         self.db.add(record)
         await self.db.flush()
         await self.sync_charge(record)
@@ -1371,8 +1467,10 @@ class MedicalScreeningService:
         # screening_type and status are NOT NULL columns; an explicit null on
         # either used to reach db.flush() unguarded and 500 as a raw
         # IntegrityError instead of the clean 400 apply_updates raises.
-        # notify_member is an instruction to the endpoint, not a column.
-        changes = data.model_dump(exclude_unset=True, exclude={"notify_member"})
+        # The notify switches are instructions to the endpoint, not columns.
+        changes = data.model_dump(
+            exclude_unset=True, exclude={"notify_member", "notify_follow_up"}
+        )
         # The link decides which requirement the record satisfies (owner
         # decision 2026-11-01), so an officer can now set or correct it on an
         # existing record — the way to file a record the upgrade could not link
@@ -1394,6 +1492,7 @@ class MedicalScreeningService:
         # and leave a stored time behind, or set a time on a dated record.
         if record.scheduled_time is not None and record.scheduled_date is None:
             raise ValueError("Add the scheduled date for this appointment time.")
+        _check_follow_up(record)
         if reviewed_by and data.status in ("passed", "failed", "waived"):
             record.reviewed_by = reviewed_by
             record.reviewed_at = datetime.now(timezone.utc)
@@ -1896,8 +1995,8 @@ class MedicalScreeningService:
         ``standing`` narrows the rows: ``not_compliant`` (any requirement unmet
         — expired or never recorded), ``expiring_soon`` (all met, at least one
         lapsing within 30 days) or ``compliant`` (all met, none lapsing soon).
-        Two more cut across those: ``awaiting_result`` (a visit still without
-        the doctor's answer) and ``missing_birthday`` (due by birth month, with
+        Three more cut across those: ``awaiting_result`` (a visit still without
+        the doctor's answer), ``follow_up`` (the member still owes something) and ``missing_birthday`` (due by birth month, with
         no birthday on file).
         The totals always describe the whole roster.
 
@@ -1960,6 +2059,9 @@ class MedicalScreeningService:
                         awaiting_result_count=sum(
                             1 for i in items if i.awaiting_result_since is not None
                         ),
+                        follow_up_count=sum(
+                            1 for i in items if i.follow_up_record_id is not None
+                        ),
                         missing_birthday=any(i.missing_birthday for i in items),
                         standing=(
                             "not_applicable"
@@ -1984,6 +2086,7 @@ class MedicalScreeningService:
             expiring_soon=totals["expiring_soon"],
             compliant=totals["compliant"],
             awaiting_result=sum(1 for row in rows if row.awaiting_result_count),
+            follow_up=sum(1 for row in rows if row.follow_up_count),
             missing_birthday=sum(1 for row in rows if row.missing_birthday),
             rows=[row for row in rows if _roster_row_matches(row, standing)],
         )
@@ -2209,6 +2312,9 @@ class MedicalScreeningService:
         * members only — applicants are screened through the pipeline;
         * not yet due — a screening past its due date is the Compliance tab's
           business, not a "due soon" email;
+        * a visit to make — one waiting on the doctor whose clearance the hard
+          limit ends is owed an answer, not a booking, and is reminded about
+          by ``screening_awaiting_reminders``;
         * a requirement the member is graded on — ``_due_in_window`` applies
           the roster's position scope, so a requirement the member no longer
           holds is not theirs to renew.
@@ -2222,7 +2328,12 @@ class MedicalScreeningService:
             for item in await self._due_in_window(
                 organization_id, today, cutoff, members_only=True
             )
-            if item[2].due is not None and item[2].due >= today
+            if item[2].due is not None
+            and item[2].due >= today
+            and not (
+                item[0].status == ScreeningStatus.PENDING_REVIEW.value
+                and item[2].due == item[2].limit_on
+            )
         ]
         return due
 
@@ -2306,10 +2417,9 @@ class MedicalScreeningService:
         due.sort(key=lambda item: (item[2].due, str(item[0].id)))
         return due
 
-    async def awaiting_results(
-        self, organization_id: str, today: date
-    ) -> List[AwaitingVisit]:
-        """Every visit the roster shows as waiting on the doctor."""
+    async def open_visits(self, organization_id: str, today: date) -> List[OpenVisit]:
+        """Everyone the roster shows as waiting on the doctor or owing
+        follow-up, one entry per person and requirement."""
         requirements = await self.list_requirements(organization_id, is_active=True)
         if not requirements:
             return []
@@ -2335,7 +2445,7 @@ class MedicalScreeningService:
             )
         )
         birth_months = await self._birth_months(organization_id, requirements)
-        waiting: List[AwaitingVisit] = []
+        found: List[OpenVisit] = []
         for (subject, requirement_id), records in _by_subject_and_requirement(
             rows.scalars().all()
         ).items():
@@ -2346,14 +2456,27 @@ class MedicalScreeningService:
                 [requirement], held.get(subject[1], set())
             ):
                 continue
-            visit = current_result(
+            current = current_result(
                 records, requirement, today, birth_months.get(subject)
-            ).waiting
-            if visit is not None and visit.completed_date is not None:
-                waiting.append(
-                    AwaitingVisit(str(visit.id), names[subject], visit.completed_date)
+            )
+            if current.waiting is None and current.follow_up is None:
+                continue
+            limit_on = current.deadline.limit_on
+            found.append(
+                OpenVisit(
+                    subject_name=names[subject],
+                    user_id=subject[1] if subject[0] == "user" else None,
+                    waiting=current.waiting,
+                    follow_up=current.follow_up,
+                    cleared_until=(
+                        limit_on
+                        if current.is_compliant(today)
+                        and limit_on == current.deadline.lapses_on
+                        else None
+                    ),
                 )
-        return waiting
+            )
+        return found
 
     async def entry_screening_gaps(self, organization_id: str) -> List[EntryGap]:
         """Members whose first annual falls past the limit after their entry
@@ -2579,7 +2702,14 @@ class MedicalScreeningService:
                 )
                 if had is not None:
                     following = (
-                        current.deadline.due
+                        # A waiting visit cut short by the hard limit has been
+                        # had: its answer is owed, not another visit.
+                        (
+                            current.deadline.due_before_limit
+                            if current.waiting is not None
+                            and current.deadline.limit_on is not None
+                            else current.deadline.due
+                        )
                         if had is current.record
                         and not current.deadline.missing_birthday
                         else renewal(

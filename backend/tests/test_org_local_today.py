@@ -962,6 +962,7 @@ class TestMembership:
             status=ScreeningStatus.PASSED,
             completed_date=LOCAL_TODAY - timedelta(days=365),
             expiration_date=LOCAL_TODAY,
+            follow_up_needed=None,
             created_at=None,
             self_recorded=False,
         )

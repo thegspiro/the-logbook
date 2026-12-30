@@ -87,6 +87,7 @@ frontend/src/modules/medical-screening/
 | `applies_to_roles`       | `JSON`          | Array of position slugs (see below). A member is graded on the requirement only if they hold one; blank = everyone; prospects are always graded |
 | `is_active`              | `Boolean`       | Whether requirement is currently enforced                                                                                                       |
 | `grace_period_days`      | `Integer`       | Days after expiration before marking non-compliant (default: 30)                                                                                |
+| `hard_limit_months`      | `Integer`       | _(2026-12-30)_ Months after the last clearance when it stops counting. Nullable (no limit); never below `frequency_months`                      |
 | `required_for_duty`      | `Boolean`       | _(2026-12-14)_ Decides duty clearance. NOT NULL, server default false, so existing rows are unmarked                                            |
 | `standard_reference`     | `String(120)`   | _(2026-12-14)_ Where the requirement comes from ("NFPA 1582", a state code section). Nullable                                                   |
 | `standard_component_key` | `String(64)`    | _(2026-12-14)_ The library component it was adopted from. Unique per organization (`uq_screening_req_org_component`); NULL for hand-made rows   |
@@ -747,6 +748,29 @@ A `birth_month` requirement for a person with no birthday sets
 emailed at 30 days waiting and every 30 after. One row per record, recipient
 and step on `screening_awaiting_reminder_sends` makes a second run a no-op; a
 failed send releases its claim. Migration `8b2f6d1e94a7`.
+
+### Hard limit and follow-up _(2026-12-30)_
+
+Owner decisions of 2026-12-30. Migration `b7d2c49e61a8`.
+
+- **Hard limit** (`screening_requirements.hard_limit_months`). `current_result`
+  caps the last covered day at `screening_due_rule.hard_limit_day`, counted from
+  the `completed_date` of the latest passed or completed record. It overrides
+  the grace period and a waiting visit. A waiver exempts while it runs and does
+  not restart the count. A result with no completed date has no limit. A limit
+  shorter than the frequency is refused on `hard_limit_months`.
+- **Follow-up** (`screening_records.follow_up_needed`, encrypted, and
+  `follow_up_due`). Open while the record is `pending_review` or `failed`
+  (`follow_up_open`). It never changes the grade. The text is a narrative field:
+  read and written only with the clinical detail permission, and shown to the
+  member it is about. Rosters carry `follow_up_record_id` and `follow_up_due`
+  only. A date with no text is a 400.
+- **Emails** (`screening_awaiting_reminders.py`): the send row's `topic` says
+  which reminder it was. The member and coordinators hear 30 and 7 days before
+  the limit; the member 7 days before the follow-up date and on it, coordinators
+  on it. A new or changed follow-up emails the member at once unless
+  `notify_follow_up` is false. No email names the screening or what is needed,
+  and member copies are left out of email history.
 
 ### Expiry reminders _(2026-11-10, W71b-4)_
 

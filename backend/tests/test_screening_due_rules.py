@@ -5,6 +5,9 @@ due on a shared date or month, or in the member's birth month; a visit up to
 six months early keeps the coming due date; an on-time visit keeps the member
 compliant until the doctor answers, a late one does not; and the first annual
 after an entry screening is due by 13 months unless the Chief allows more.
+
+And of 2026-12-30: a requirement may have a hard limit, counted from the last
+physical that ended in clearance, which nothing outlasts.
 """
 
 from datetime import date, datetime, timezone
@@ -13,12 +16,19 @@ from types import SimpleNamespace
 import pytest
 
 from app.services.medical_screening_service import current_result, screening_deadline
-from app.services.screening_due_rule import DueRuleError, next_due, settle_due_rule
+from app.services.screening_due_rule import (
+    DueRuleError,
+    next_due,
+    settle_due_rule,
+    settle_hard_limit,
+)
 
 pytestmark = pytest.mark.unit
 
 
-def _requirement(basis="after_visit", month=None, day=None, frequency=12, grace=0):
+def _requirement(
+    basis="after_visit", month=None, day=None, frequency=12, grace=0, limit=None
+):
     return SimpleNamespace(
         id="req",
         due_basis=basis,
@@ -26,6 +36,7 @@ def _requirement(basis="after_visit", month=None, day=None, frequency=12, grace=
         due_day=day,
         frequency_months=frequency,
         grace_period_days=grace,
+        hard_limit_months=limit,
     )
 
 
@@ -40,6 +51,8 @@ def _record(status, completed, **fields):
         expiration_date=None,
         created_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
         long_gap_approved_at=None,
+        follow_up_needed=None,
+        follow_up_due=None,
     )
     values.update(fields)
     return SimpleNamespace(**values)
@@ -193,3 +206,121 @@ class TestThirteenMonths:
         annual = _record("passed", date(2026, 1, 10))
         deadline = screening_deadline(annual, _requirement("calendar", 6))
         assert (deadline.due, deadline.held_from) == (date(2027, 6, 30), None)
+
+
+class TestTheHardLimit:
+    """Fifteen months from the last physical that ended in clearance."""
+
+    CLEARED = date(2025, 6, 1)
+    LAST_DAY = date(2026, 9, 1)
+
+    def _result(self, records, day, **requirement):
+        rule = {"grace": 30, "limit": 15, **requirement}
+        return current_result(records, _requirement(**rule), day)
+
+    def _waiting(self, **fields):
+        cleared = _record("passed", self.CLEARED, id="cleared")
+        visit = _record("pending_review", date(2026, 5, 20), id="visit", **fields)
+        return [cleared, visit]
+
+    def test_a_waiting_visit_counts_through_the_last_day_and_no_longer(self):
+        now = self._result(self._waiting(), self.LAST_DAY)
+        assert now.is_compliant(self.LAST_DAY)
+        assert now.deadline.due == now.deadline.lapses_on == self.LAST_DAY
+        assert now.deadline.due_before_limit == date(2027, 5, 20)
+        assert not now.is_compliant(date(2026, 9, 2))
+
+    def test_without_one_it_waits_on(self):
+        now = self._result(self._waiting(), date(2026, 9, 2), limit=None)
+        assert now.is_compliant(date(2026, 9, 2))
+        assert now.deadline.limit_on is None
+
+    def test_a_second_visit_does_not_restart_the_clock(self):
+        again = _record("pending_review", date(2026, 8, 20), id="again")
+        now = self._result([*self._waiting(), again], date(2026, 8, 25))
+        assert now.is_compliant(date(2026, 8, 25))
+        assert now.deadline.lapses_on == self.LAST_DAY
+
+    def test_the_doctors_clearance_does(self):
+        cleared, visit = self._waiting()
+        visit.status = "passed"
+        now = self._result([cleared, visit], date(2026, 9, 2))
+        assert now.is_compliant(date(2026, 9, 2))
+        assert now.deadline.limit_on == date(2027, 8, 20)
+
+    def test_it_cuts_short_a_grace_period_and_a_later_expiration(self):
+        cleared = _record("passed", self.CLEARED, expiration_date=date(2028, 1, 1))
+        assert not self._result([cleared], self.LAST_DAY).is_compliant(date(2026, 9, 2))
+        plain = _record("passed", self.CLEARED)
+        now = self._result([plain], self.LAST_DAY, grace=200)
+        assert now.deadline.due == date(2026, 6, 1)
+        assert now.deadline.lapses_on == self.LAST_DAY
+
+    def test_a_visit_after_the_limit_does_not_clear(self):
+        cleared = _record("passed", self.CLEARED, id="cleared")
+        late = _record("pending_review", date(2026, 9, 2), id="late")
+        now = self._result([cleared, late], date(2026, 9, 2), grace=200)
+        assert now.waiting is late
+        assert not now.is_compliant(date(2026, 9, 2))
+
+    def test_a_waiver_excuses_while_it_runs_and_is_no_physical(self):
+        cleared = _record("passed", self.CLEARED, id="cleared")
+        waiver = _record(
+            "waived", date(2026, 6, 1), id="w", expiration_date=date(2026, 12, 1)
+        )
+        day = date(2026, 11, 1)
+        assert self._result([cleared, waiver], day, grace=0).is_compliant(day)
+        visit = _record("pending_review", day, id="visit")
+        now = self._result([cleared, waiver, visit], day, grace=0)
+        assert now.deadline.lapses_on == date(2026, 12, 1)
+
+    def test_one_shorter_than_the_frequency_is_refused_on_its_field(self):
+        with pytest.raises(DueRuleError) as refused:
+            settle_hard_limit(11, 12)
+        assert refused.value.field == "hard_limit_months"
+        assert settle_hard_limit(12, 12) == 12
+        assert settle_hard_limit(6, None) == 6
+        assert settle_hard_limit(None, 12) is None
+
+
+class TestFollowUp:
+    def _result(self, *records, day=date(2026, 5, 25)):
+        return current_result(records, _requirement(), day)
+
+    def test_it_does_not_touch_the_clearance(self):
+        cleared = _record("passed", date(2025, 6, 1), id="cleared")
+        visit = _record(
+            "pending_review",
+            date(2026, 5, 20),
+            id="visit",
+            follow_up_needed="Stress test report",
+            follow_up_due=date(2026, 5, 22),
+        )
+        now = self._result(cleared, visit)
+        assert now.follow_up is visit
+        assert now.is_compliant(date(2026, 5, 25))
+
+    def test_failed_takes_them_off_duty_with_the_follow_up_still_open(self):
+        failed = _record("failed", date(2026, 5, 20), follow_up_needed="Eye exam")
+        now = self._result(failed)
+        assert now.follow_up is failed
+        assert not now.is_compliant(date(2026, 5, 25))
+
+    def test_the_doctors_answer_closes_it(self):
+        first = _record(
+            "pending_review", date(2026, 5, 1), id="a", follow_up_needed="Eye exam"
+        )
+        passed = _record(
+            "passed", date(2026, 5, 20), id="b", follow_up_needed="Eye exam"
+        )
+        assert self._result(first).follow_up is first
+        assert self._result(first, passed).follow_up is None
+
+    def test_a_second_visit_keeps_what_is_owed_on_the_first(self):
+        first = _record(
+            "pending_review", date(2026, 5, 1), id="a", follow_up_needed="Eye exam"
+        )
+        second = _record("pending_review", date(2026, 5, 20), id="b")
+        now = self._result(first, second)
+        assert now.waiting is second
+        assert now.follow_up is first

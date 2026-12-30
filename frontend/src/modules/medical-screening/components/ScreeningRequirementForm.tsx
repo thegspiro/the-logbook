@@ -23,7 +23,7 @@ import type {
   ScreeningRequirementUpdate,
   ScreeningSaveOptions,
 } from '../types';
-import { blankToNull } from '../../../utils/formValues';
+import { blankToNull, numberOrNull } from '../../../utils/formValues';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { FormField } from '../../../components/ux/FormField';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serverFieldErrors';
@@ -52,6 +52,7 @@ type RequirementField =
   | 'due_basis'
   | 'applies_to_roles'
   | 'grace_period_days'
+  | 'hard_limit_months'
   | 'required_for_duty'
   | 'standard_reference'
   | 'standard_cost'
@@ -80,6 +81,7 @@ const REQUIREMENT_FIELDS: Record<RequirementField, ServerFieldSpec> = {
   due_basis: { label: 'Due date', api: ['due_basis', 'due_month', 'due_day'] },
   applies_to_roles: { label: 'Applies to positions' },
   grace_period_days: { label: 'Grace period' },
+  hard_limit_months: { label: 'Hard limit' },
   required_for_duty: { label: 'Required for duty' },
   standard_reference: { label: 'Standard', maxLength: 120 },
   standard_cost: { label: 'Cost per visit' },
@@ -107,6 +109,7 @@ const REQUIREMENT_FIELD_IDS: Record<RequirementField, string> = {
   due_basis: 'req-due-basis',
   applies_to_roles: 'req-roles',
   grace_period_days: 'req-grace',
+  hard_limit_months: 'req-hard-limit',
   required_for_duty: 'req-duty',
   standard_reference: 'req-standard',
   standard_cost: 'req-cost',
@@ -152,6 +155,8 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
   const [requiredForDuty, setRequiredForDuty] = useState(requirement?.required_for_duty ?? false);
   const [standardReference, setStandardReference] = useState(requirement?.standard_reference ?? '');
   const [gracePeriodDays, setGracePeriodDays] = useState<string>(requirement?.grace_period_days?.toString() ?? '30');
+  // '' is no limit.
+  const [hardLimitMonths, setHardLimitMonths] = useState<string>(requirement?.hard_limit_months?.toString() ?? '');
   const [standardCost, setStandardCost] = useState(requirement?.standard_cost ?? '');
   const [billingCadence, setBillingCadence] = useState<ScreeningBillingCadence>(
     requirement?.billing_cadence ?? ScreeningBillingCadence.PER_VISIT
@@ -177,6 +182,7 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
     appliesTo.map((p) => p.slug),
     isActive,
     gracePeriodDays,
+    hardLimitMonths,
     requiredForDuty,
     standardReference,
     standardCost,
@@ -225,6 +231,16 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
       newErrors.grace_period_days = 'Grace period must be a whole number of days, 0 or more';
     } else if (Number(gracePeriodDays) > MAX_GRACE_PERIOD_DAYS) {
       newErrors.grace_period_days = 'Grace period can be at most 3,650 days (10 years)';
+    }
+    if (hardLimitMonths.trim()) {
+      const limit = Number(hardLimitMonths);
+      if (!Number.isInteger(limit) || limit < 1) {
+        newErrors.hard_limit_months = 'Hard limit must be a whole number of months, or blank for none';
+      } else if (limit > MAX_FREQUENCY_MONTHS) {
+        newErrors.hard_limit_months = 'Hard limit can be at most 1,200 months (100 years)';
+      } else if (!isOneTime && limit < Number(frequencyMonths)) {
+        newErrors.hard_limit_months = "The hard limit can't be shorter than the frequency";
+      }
     }
     const cost = parseCost(standardCost, 'Cost per visit');
     if ('error' in cost) newErrors.standard_cost = cost.error;
@@ -339,6 +355,7 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
         applies_to_roles: roles.length > 0 ? roles : null,
         is_active: isActive,
         grace_period_days: Number(gracePeriodDays),
+        hard_limit_months: numberOrNull(hardLimitMonths),
         required_for_duty: requiredForDuty,
         standard_reference: blankToNull(standardReference),
         standard_cost: standardCostValue(),
@@ -359,6 +376,7 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
         applies_to_roles: roles.length > 0 ? roles : undefined,
         is_active: isActive,
         grace_period_days: Number(gracePeriodDays),
+        hard_limit_months: numberOrNull(hardLimitMonths) ?? undefined,
         required_for_duty: requiredForDuty,
         standard_reference: standardReference.trim() || undefined,
         standard_cost: standardCostValue() || undefined,
@@ -676,6 +694,32 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
                   setGracePeriodDays(e.target.value);
                   clearError('grace_period_days');
                 }}
+                className={inputClass + ' w-32'}
+              />
+            )}
+          </FormField>
+
+          {/* Owner decision 2026-12-30: some jurisdictions void a physical so
+              long after the last clearance, whatever is still under way. */}
+          <FormField
+            label="Hard limit (months since last clearance)"
+            optional
+            error={errors.hard_limit_months}
+            id="req-hard-limit"
+            hint="Counted from the last physical that ended in clearance. After this many months a member is not compliant, even in the grace period or with a new visit waiting on the doctor. Leave blank for no limit."
+          >
+            {(field) => (
+              <input
+                {...field}
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={hardLimitMonths}
+                onChange={(e) => {
+                  setHardLimitMonths(e.target.value);
+                  clearError('hard_limit_months');
+                }}
+                placeholder="e.g., 15"
                 className={inputClass + ' w-32'}
               />
             )}

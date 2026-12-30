@@ -205,6 +205,18 @@ export const SubjectCompliancePanel: React.FC<SubjectCompliancePanelProps> = ({
                             ? ` · visit on ${formatCalendarDate(item.awaiting_result_since)}`
                             : ''}
                         </p>
+                        {item.follow_up_record_id && (
+                          <p className="text-theme-text-secondary text-xs">
+                            Follow-up needed
+                            {item.follow_up_due ? ` by ${formatCalendarDate(item.follow_up_due)}` : ''}. What is needed
+                            is on their record.
+                          </p>
+                        )}
+                        {item.awaiting_result_since && item.hard_limit_on && (
+                          <p className="text-theme-text-secondary text-xs">
+                            Counts until {formatCalendarDate(item.hard_limit_on)} at the latest, your hard limit.
+                          </p>
+                        )}
                         {item.due_without_chief_approval && (
                           <p className="text-theme-text-muted text-xs">
                             Due 13 months after the entry screening. The Chief can allow{' '}

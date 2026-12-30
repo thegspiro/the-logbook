@@ -92,6 +92,7 @@ def make_requirement(
     # grace period's own tests set one (MS-16 wired it on 2026-11-04; the old
     # default of 30 was inert until then).
     req.grace_period_days = grace_period_days
+    req.hard_limit_months = None
     return req
 
 
@@ -117,6 +118,8 @@ def make_record(
     rec.expiration_date = expiration_date
     rec.user_id = user_id
     rec.prospect_id = prospect_id
+    rec.follow_up_needed = None
+    rec.follow_up_due = None
     return rec
 
 

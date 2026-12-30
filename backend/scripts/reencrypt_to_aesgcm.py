@@ -243,6 +243,7 @@ _PLAIN_COLUMNS = [
             "provider_name",
             "result_summary",
             "notes",
+            "follow_up_needed",
             "result_data",
             "status",
             "screening_type",

@@ -73,6 +73,7 @@ DENIED_FIELDS: frozenset[str] = frozenset(
         "provider_name",
         "result_summary",
         "result_data",
+        "follow_up_needed",
         "medical_conditions",
         "medications",
         "allergies",

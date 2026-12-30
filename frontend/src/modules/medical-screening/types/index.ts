@@ -127,6 +127,8 @@ export interface ScreeningRequirement {
   /** Decides whether a member is cleared for duty (owner, 2026-12-14). */
   required_for_duty: boolean;
   /** Where it comes from, e.g. "NFPA 1582" or a state code section. */
+  /** Months from the last physical that ended in clearance when it stops counting; null for no limit. */
+  hard_limit_months?: number | null | undefined;
   standard_reference?: string | null | undefined;
   /** The standard-library component it was adopted from, if any. */
   standard_component_key?: string | null | undefined;
@@ -140,6 +142,7 @@ export interface ScreeningRequirement {
 }
 
 export interface ScreeningRequirementCreate {
+  hard_limit_months?: number | undefined;
   name: string;
   screening_type: ScreeningType;
   description?: string | undefined;
@@ -159,6 +162,7 @@ export interface ScreeningRequirementCreate {
 }
 
 export interface ScreeningRequirementUpdate {
+  hard_limit_months?: number | null | undefined;
   name?: string | undefined;
   screening_type?: ScreeningType | undefined;
   // Nullable columns: an edit form sends an explicit null to clear these
@@ -241,6 +245,9 @@ export interface ScreeningRecord {
   /** The status was last set by the member the record is about (MS-7). */
   self_recorded: boolean;
   notes?: string | undefined;
+  /** What the member still has to provide; open while waiting on the doctor or failed. */
+  follow_up_needed?: string | null | undefined;
+  follow_up_due?: string | null | undefined;
   user_name?: string | undefined;
   prospect_name?: string | undefined;
   reviewer_name?: string | undefined;
@@ -270,6 +277,10 @@ export interface ScreeningRecordCreate {
   result_summary?: string | undefined;
   result_data?: Record<string, unknown> | undefined;
   notes?: string | undefined;
+  follow_up_needed?: string | undefined;
+  follow_up_due?: string | undefined;
+  /** Not stored: false skips telling the member that follow-up is needed. */
+  notify_follow_up?: boolean | undefined;
   /** Not stored: false skips this save's "screening scheduled" email. */
   notify_member?: boolean | undefined;
 }
@@ -290,6 +301,10 @@ export interface ScreeningRecordUpdate {
   result_summary?: string | null | undefined;
   result_data?: Record<string, unknown> | undefined;
   notes?: string | null | undefined;
+  follow_up_needed?: string | null | undefined;
+  follow_up_due?: string | null | undefined;
+  /** Not stored: false skips telling the member that follow-up is needed. */
+  notify_follow_up?: boolean | undefined;
   /** Not stored: false skips this save's "screening scheduled" email. */
   notify_member?: boolean | undefined;
 }
@@ -328,6 +343,11 @@ export interface ComplianceItem {
   due_basis?: ScreeningDueBasis | undefined;
   /** The day of a visit the doctor has not answered; it counts meanwhile only if `is_compliant`. */
   awaiting_result_since?: string | null | undefined;
+  /** The last day this counts under the requirement's hard limit. */
+  hard_limit_on?: string | null | undefined;
+  /** The record on which the member still owes something; what they owe is on the record. */
+  follow_up_record_id?: string | null | undefined;
+  follow_up_due?: string | null | undefined;
   /** Due by birth month with no birthday on file, so there is no due date. */
   missing_birthday?: boolean | undefined;
   /** Where the due date would be if the Chief allowed more than 13 months after the entry screening. */
@@ -352,7 +372,7 @@ export interface ComplianceSummary {
 export type ComplianceStanding = 'not_compliant' | 'expiring_soon' | 'compliant';
 
 /** What the roster can be narrowed to: a standing, or a state that cuts across them. */
-export type ComplianceRosterFilter = ComplianceStanding | 'awaiting_result' | 'missing_birthday';
+export type ComplianceRosterFilter = ComplianceStanding | 'awaiting_result' | 'follow_up' | 'missing_birthday';
 
 /** A row's standing; `not_applicable` when no requirement is active, so nobody is graded. */
 export type ComplianceRowStanding = ComplianceStanding | 'not_applicable';
@@ -365,6 +385,7 @@ export interface ComplianceRosterRow {
   non_compliant_count: number;
   expiring_soon_count: number;
   awaiting_result_count: number;
+  follow_up_count: number;
   missing_birthday: boolean;
   standing: ComplianceRowStanding;
 }
@@ -377,6 +398,7 @@ export interface ComplianceRoster {
   expiring_soon: number;
   compliant: number;
   awaiting_result: number;
+  follow_up: number;
   missing_birthday: number;
   rows: ComplianceRosterRow[];
 }
@@ -542,6 +564,10 @@ export interface MyScreeningItem {
   last_done: string | null;
   /** The day of a visit the doctor has not answered yet. */
   awaiting_result_since?: string | null | undefined;
+  hard_limit_on?: string | null | undefined;
+  /** What the member still has to provide, written for them. */
+  follow_up_needed?: string | null | undefined;
+  follow_up_due?: string | null | undefined;
   self_recorded: boolean;
   appointment: MyScreeningAppointment | null;
 }

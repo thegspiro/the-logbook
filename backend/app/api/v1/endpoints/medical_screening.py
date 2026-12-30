@@ -62,6 +62,10 @@ from app.services.medical_screening_service import (
     PositionCostError,
     PositionScopeError,
 )
+from app.services.screening_awaiting_reminders import (
+    FollowUpState,
+    notify_follow_up,
+)
 from app.services.screening_birthdays import add_birthday
 from app.services.screening_due_rule import DueRuleError
 from app.services.screening_info_page_service import ScreeningInfoPageService
@@ -552,6 +556,8 @@ async def create_record(
         await ScreeningScheduleNotices(db).notify(record)
     else:
         await ScreeningScheduleNotices(db).withheld(record)
+    if data.notify_follow_up:
+        await notify_follow_up(db, record)
     await service.attach_record_names(current_user.organization_id, [record])
     # Gated on .manage, which reads the narrative, so this never redacts; it
     # goes through the helper so no record response bypasses the rule.
@@ -574,6 +580,7 @@ async def update_record(
     # scheduled or moved appointment from an edit that left it alone.
     existing = await service.get_record(record_id, current_user.organization_id)
     before = ScheduleState.of(existing) if existing else None
+    follow_up_before = FollowUpState.of(existing) if existing else None
     try:
         record = await service.update_record(
             record_id,
@@ -608,6 +615,8 @@ async def update_record(
         await ScreeningScheduleNotices(db).notify(record, before)
     else:
         await ScreeningScheduleNotices(db).withheld(record, before)
+    if data.notify_follow_up:
+        await notify_follow_up(db, record, follow_up_before)
     await service.attach_record_names(current_user.organization_id, [record])
     # Gated on .manage, which reads the narrative, so this never redacts; it
     # goes through the helper so no record response bypasses the rule.
