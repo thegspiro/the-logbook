@@ -159,8 +159,10 @@
         const page =
           text(-290, -130, 60, INK, 'KEVIN') +
           text(-290, -20, 78, INK, 'HOURS:') +
-          text(0, 0, 150, '#1d4ed8', '4') +
-          `<ellipse cx="150" cy="-62" rx="104" ry="92" fill="#78350f" opacity="0.86"/><circle cx="150" cy="-62" r="112" fill="none" stroke="#78350f" stroke-width="16" opacity="0.6"/><circle cx="286" cy="22" r="13" fill="#78350f"/><circle cx="262" cy="-176" r="9" fill="#78350f"/>`;
+          text(0, 0, 150, '#1d4ed8', '40') +
+          // One digit wide, so it reads as a number in the forties, and off centre,
+          // so a little of the pen shows at its edge.
+          `<ellipse cx="115" cy="-65" rx="50" ry="54" fill="#7f4a1c"/><circle cx="115" cy="-65" r="57" fill="none" stroke="#78350f" stroke-width="7" opacity="0.45"/><circle cx="212" cy="-4" r="9" fill="#78350f"/><circle cx="196" cy="-142" r="6" fill="#78350f"/>`;
         const face = { look: [Math.sin(t * 3) * 0.7, -0.6], brow: 0.8, mouth: 0.5, lids: blink(t, 1.1, 0.7) };
         return push(t, length, OFFICE + heldUp(t, page, face), { y: 1000, to: 1.06 });
       });
