@@ -300,6 +300,25 @@ describe('ApparatusDetailPage findings actions', () => {
     );
   });
 
+  it('links to the rig the repair was opened on, not the page rig', async () => {
+    // A shift reassigned to another rig after its check keeps the check's
+    // original rig, and the server opens the repair there.
+    grant('apparatus.maintenance');
+    mockOpenRepair.mockResolvedValue({ maintenanceId: 'm-1', apparatusId: 'a-2', created: true });
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Open a repair' }));
+
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledTimes(1));
+    const message = mockToastSuccess.mock.calls[0]?.[0] as ReactElement;
+    render(<MemoryRouter>{message}</MemoryRouter>);
+    expect(screen.getByRole('link', { name: /maintenance/i })).toHaveAttribute(
+      'href',
+      '/apparatus/a-2?tab=maintenance'
+    );
+  });
+
   it('opens the repair on the later of two failed checks on one day, whatever the log order', async () => {
     grant('apparatus.maintenance');
     // The log orders a day's checks only by whether they were submitted, so

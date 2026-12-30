@@ -121,7 +121,7 @@ export const RigFindingsActions: React.FC<RigFindingsActionsProps> = ({
       toast.success(
         <span>
           {result.created ? 'Repair opened. ' : 'A repair is already open for this check. '}
-          <Link to={`/apparatus/${apparatusId}?tab=maintenance`} className="font-medium underline">
+          <Link to={`/apparatus/${result.apparatusId}?tab=maintenance`} className="font-medium underline">
             Open the maintenance list
           </Link>
         </span>
