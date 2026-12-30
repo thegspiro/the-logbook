@@ -13,7 +13,6 @@ import React from 'react';
 import { Route, Navigate } from 'react-router';
 import { ProtectedRoute } from '../../components/ProtectedRoute';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
-import { CourseLibraryRoute } from './components/CourseLibraryRoute';
 import { SkillsTestingRoute } from './components/SkillsTestingRoute';
 
 // Training Module - Member-facing
@@ -49,6 +48,8 @@ const TrainingAdminPage = lazyWithRetry(() =>
 );
 
 // Compliance Requirements Configuration
+const CourseLibraryPage = lazyWithRetry(() => import('../../pages/CourseLibraryPage'));
+const MemberVisibilityPage = lazyWithRetry(() => import('../../pages/training/MemberVisibilityPage'));
 const ComplianceRequirementsConfigPage = lazyWithRetry(() => import('../../pages/ComplianceRequirementsConfigPage'));
 
 // Skills Testing Module
@@ -111,7 +112,7 @@ export const getTrainingRoutes = () => {
         path="/training/courses"
         element={
           <ProtectedRoute requiredModule="training" moduleLabel="Training">
-            <CourseLibraryRoute />
+            <CourseLibraryPage />
           </ProtectedRoute>
         }
       />
@@ -234,6 +235,21 @@ export const getTrainingRoutes = () => {
         element={
           <ProtectedRoute requiredModule="training" moduleLabel="Training" requiredPermission="compliance.manage">
             <ComplianceRequirementsConfigPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Member visibility settings for a training.configure holder who cannot
+          open the hub; a training manager is redirected to the hub's tab. */}
+      <Route
+        path="/training/member-visibility"
+        element={
+          <ProtectedRoute
+            requiredModule="training"
+            moduleLabel="Training"
+            requiredAnyPermission={['training.configure', 'training.manage']}
+          >
+            <MemberVisibilityPage />
           </ProtectedRoute>
         }
       />

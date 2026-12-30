@@ -44,6 +44,8 @@ interface AdministrationSectionOptions {
   /** Whether the NFC ID-cards integration is connected, which is what puts the Check-In Station row in the section. */
   checkInStationOn?: boolean;
   integrationsOn?: boolean;
+  /** Whether the training module is on, which is what puts the Training Visibility row in the section. */
+  trainingOn?: boolean;
 }
 
 // users.view alone also opens the Administration section: the member ID
@@ -56,13 +58,15 @@ interface AdministrationSectionOptions {
 // connected NFC ID cards, and opening the section for a holder with nothing
 // inside it is an empty heading rather than a way to their page.
 // members.manage_id_cards likewise: the ID Cards row is built under the same
-// condition, and its route admits the card grant alone.
+// condition, and its route admits the card grant alone. training.configure too:
+// it opens only the Training Visibility row, which the training module builds.
 export const canOpenAdministrationSection = (
   checkPermission: (permission: string) => boolean,
-  { checkInStationOn = false, integrationsOn = false }: AdministrationSectionOptions = {}
+  { checkInStationOn = false, integrationsOn = false, trainingOn = false }: AdministrationSectionOptions = {}
 ): boolean =>
   checkPermission('users.view') ||
   (checkInStationOn && (checkPermission('members.check_in') || checkPermission('members.manage_id_cards'))) ||
+  (trainingOn && checkPermission('training.configure')) ||
   (integrationsOn && INTEGRATIONS_ENTRY_PERMISSIONS.some(checkPermission)) ||
   hasAdministrationAccess(checkPermission);
 

@@ -36,7 +36,7 @@ under **Training Administration → Settings & Data → Practical Skills**.
 | Every member        | **My Training → Skills Tests**, each result opening read-only at `/training/my-skill-tests/:testId`                                                                                                  |
 | Training officers   | **Training Administration → Evaluations → Skills Test Templates** (the skill sheets plus the summary cards)                                                                                          |
 | Training officers   | **Training Administration → Evaluations → Skills Test Records** (every official test, the validation queue and the export)                                                                           |
-| Visibility settings | **My Training → Member Visibility Settings → Skills-Test Results** (department default for what members see of a result)                                                                             |
+| Visibility settings | **Training Administration → Settings & Data → Member Visibility → Skills-Test Results** (department default for what members see of a result)                                                        |
 
 Training Administration is `/training/admin`, which requires `training.manage`.
 
@@ -268,8 +268,8 @@ Three separate questions, resolved test → template → department default:
 | When they see it     | **As soon as the examiner submits** (default), or **Only after an officer releases the result** |
 | Who else can see it  | Named viewers on one official test (a preceptor or FTO), or positions ticked on the template    |
 
-- The department default is set under **My Training → Member Visibility
-  Settings → Skills-Test Results**; a template's **Result Disclosure** group
+- The department default is set under **Training Administration → Settings &
+  Data → Member Visibility → Skills-Test Results**; a template's **Result Disclosure** group
   overrides it (each dropdown starts on **Inherit**, and names what it inherits).
 - A viewer never sees more than the candidate does.
 - A withheld result is **absent** from the member's list rather than shown as

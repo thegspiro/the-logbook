@@ -199,6 +199,7 @@ describe('destinations needing more than training.manage', () => {
     expect(settingsIds(grantsOnly('training.manage'))).toEqual([
       'manual-entry',
       'practical-skills',
+      'member-visibility',
       'session-waivers',
       'shift-evaluations',
       'categories',

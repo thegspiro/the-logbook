@@ -187,7 +187,7 @@ export const STATION_PAGES: Record<string, StationPages> = {
     module: 'training',
     prefix: '/training',
     closed: [
-      /^\/training\/(compliance-config|integrations|cohorts)$/,
+      /^\/training\/(compliance-config|integrations|cohorts|member-visibility)$/,
       /^\/training\/approve\//,
       /^\/training\/skills-testing\/templates\//,
     ],

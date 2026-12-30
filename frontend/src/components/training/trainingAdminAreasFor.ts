@@ -29,6 +29,7 @@ const EVALUATIONS_DESCRIPTION: Record<PracticalSkillsMethod, string> = {
 const CLOSED_AT_STATION: readonly string[] = [
   'manual-entry',
   'practical-skills',
+  'member-visibility',
   'knowledge-tests',
   'session-waivers',
   'compliance-settings',

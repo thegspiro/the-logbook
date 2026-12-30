@@ -60,6 +60,7 @@ describe('station pages', () => {
     [['training'], '/scheduling/outside-shifts/e-1/evaluations/general', true],
     [['training'], '/scheduling/outside-shifts', false],
     [['training'], '/training/integrations', false],
+    [['training'], '/training/member-visibility', false],
     [['training'], '/training/approve/tok-1', false],
     [['training'], '/training/cohorts', false],
     [['training'], '/training/cohorts/c-1', true],

@@ -2471,7 +2471,7 @@ Depending on the department's visibility configuration:
 
 ### Officer/Admin View
 
-Officers and administrators always see the full dataset regardless of visibility settings. They also have access to a **Member Visibility Settings** tab where they can toggle each data category on/off for their department.
+Officers and administrators always see the full dataset regardless of visibility settings. They choose which categories members see under **Training Administration → Settings & Data → Member Visibility**.
 
 ---
 
@@ -2500,11 +2500,12 @@ Each department can control exactly what training data individual members see on
 
 ### Changing Visibility Settings
 
-1. Navigate to **Training** → **My Training** (as an officer/admin)
-2. Click the **Member Visibility Settings** tab
-3. Toggle settings on/off
-4. Click **Save Changes**
-5. Changes take effect immediately for all members
+1. Open **Training Administration → Settings & Data → Member Visibility**. An officer who
+   may change these settings but cannot open Training Administration uses
+   **Administration → Training Visibility** instead.
+2. Toggle settings on/off
+3. Click **Save N Changes** in the bar at the bottom
+4. Changes take effect immediately for all members
 
 ### API Endpoints
 
