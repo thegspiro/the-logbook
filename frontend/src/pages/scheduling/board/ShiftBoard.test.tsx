@@ -1045,3 +1045,38 @@ describe('ShiftBoard opened by a dashboard staffing tile', () => {
     await waitFor(() => expect(grid().getAllByText(/You \+ 3\/4/).length).toBeGreaterThan(0));
   });
 });
+
+describe('ShiftBoard on a rig that cannot respond', () => {
+  const sentence = 'Engine 1 is Out of Service: pump leak';
+  const down = shift({
+    id: 'day-25',
+    apparatus_unit_number: 'Engine 1',
+    apparatus_unavailable: { status_name: 'Out of Service', since: null, reason: 'pump leak' },
+  });
+
+  it('marks the calendar chip and warns in the day panel', async () => {
+    mockGetMonth.mockResolvedValue([down, MINE]);
+    const user = userEvent.setup();
+    renderBoard();
+    await screen.findByTestId('month-open-seats');
+
+    const cell = grid().getByRole('gridcell', { name: /Tuesday, August 25/ });
+    expect(within(cell).getByRole('img', { name: sentence })).toBeInTheDocument();
+
+    await user.click(cell);
+    // The desktop day panel and the phone sheet are both in the document.
+    const notes = await screen.findAllByRole('note');
+    expect(notes).toHaveLength(2);
+    for (const note of notes) expect(note).toHaveTextContent(sentence);
+  });
+
+  it('marks the next-shift card when that rig is down', async () => {
+    const mineDown = { ...MINE, apparatus_unit_number: 'Engine 1', apparatus_unavailable: down.apparatus_unavailable };
+    mockGetMonth.mockResolvedValue([mineDown]);
+    renderBoard();
+
+    await screen.findByText(/your next shift/i);
+    // Two markers: the calendar chip, and the card for the shift the member holds.
+    expect(screen.getAllByRole('img', { name: sentence })).toHaveLength(2);
+  });
+});

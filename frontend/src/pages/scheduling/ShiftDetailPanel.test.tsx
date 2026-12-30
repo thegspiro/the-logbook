@@ -2208,3 +2208,26 @@ describe('ShiftDetailPanel attendance the viewer may not read', () => {
     expect(await screen.findByText(/0 of 1 crew checked in/)).toBeInTheDocument();
   });
 });
+
+describe('ShiftDetailPanel on a rig that cannot respond', () => {
+  const rigShift = { ...shift, apparatus_id: 'rig-1', apparatus_unit_number: 'Engine 1' };
+
+  it('warns, naming the rig, the status and the reason', async () => {
+    const down = {
+      ...rigShift,
+      apparatus_unavailable: { status_name: 'Out of Service', since: '2019-12-28T15:00:00Z', reason: 'pump leak' },
+    };
+    renderWithRouter(<ShiftDetailPanel shift={down as never} onClose={vi.fn()} />);
+
+    expect(await screen.findByRole('note')).toHaveTextContent('Engine 1 is Out of Service since Dec 28: pump leak');
+  });
+
+  it('says nothing when the shift carries no status', async () => {
+    renderWithRouter(
+      <ShiftDetailPanel shift={{ ...rigShift, apparatus_unavailable: null } as never} onClose={vi.fn()} />
+    );
+
+    await screen.findByRole('button', { name: 'Close out shift' });
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+});

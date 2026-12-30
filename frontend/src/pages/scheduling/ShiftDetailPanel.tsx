@@ -62,6 +62,7 @@ import toast from 'react-hot-toast';
 import { schedulingService } from '../../modules/scheduling/services/api';
 import OutreachRoleSignup from '../../modules/scheduling/components/OutreachRoleSignup';
 import OutreachTag from '../../modules/scheduling/components/OutreachTag';
+import ApparatusUnavailableNotice from '../../modules/scheduling/components/ApparatusUnavailableNotice';
 import { equipmentCheckService } from '@/modules/inventory/services/equipmentCheckApi';
 import { trainingProgramService } from '../../services/trainingServices';
 import type { ShiftRecord, PlatoonRosterEntry, TrainingSeatRequest } from '../../modules/scheduling/services/api';
@@ -2704,6 +2705,13 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                     </button>
                   </div>
                 </div>
+              )}
+
+              {shift.apparatus_unavailable && (
+                <ApparatusUnavailableNotice
+                  unitLabel={shift.apparatus_unit_number || shift.apparatus_name || 'This apparatus'}
+                  unavailable={shift.apparatus_unavailable}
+                />
               )}
 
               {/* Time & Info */}
