@@ -17900,10 +17900,25 @@ one as that shift draws nearer.
 `apparatus.view` or `apparatus.manage` to read. A custom position holding
 `apparatus.edit` or `apparatus.maintenance` without `apparatus.view` therefore
 does not see it (`apparatus.maintenance` alone never changes status). Without
-`apparatus.view`, the repair-type picker also cannot load its list unless the
-position holds `scheduling.manage`, so **Open a repair** works for them only
-once a default **Repair type** is set. Every seeded position holding
-`apparatus.edit` or `apparatus.maintenance` also holds `apparatus.view`.
+`apparatus.view` or `apparatus.manage`, the repair-type picker also cannot load
+its list, so **Open a repair** works for them only once a default **Repair
+type** is set. Every seeded position holding `apparatus.edit` or
+`apparatus.maintenance` also holds `apparatus.view`.
+
+### A scheduling-only officer can open the Notifications settings but save none of them
+
+Pre-existing, surfaced by this feature. **Scheduling → Settings →
+Notifications** is routed at `scheduling.manage`, but every section on it saves
+through `PATCH /organization/settings`, which takes `settings.manage` or
+`organization.update_settings`. An officer holding `scheduling.manage` alone
+opens the page, edits any section — the decline, assignment and reminder
+settings as well as the new **Repair type** — and is refused on Save. The
+repair-type list is not widened to `scheduling.manage` for the same reason: it
+would let them load a choice they still could not save.
+
+**The decision:** give `scheduling.manage` a write path for the scheduling
+sections of the organization settings, or route the page at the settings
+permissions so it is not offered to an officer who cannot save it.
 
 ### The prefilled out-of-service reason names at most five items
 

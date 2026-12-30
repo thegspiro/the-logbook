@@ -493,8 +493,9 @@ class TestTheRepairTypeSetting:
 
 
 class TestRepairTypeList:
-    """The repair type select lives on the scheduling notification settings,
-    which a scheduling officer edits without holding any apparatus permission.
+    """Listing repair types stays an apparatus permission. The scheduling
+    notification settings that offer the select save only with settings.manage
+    or organization.update_settings, so scheduling.manage gains nothing here.
     """
 
     async def _list(self, dept: Dept, actor: User):
@@ -508,7 +509,7 @@ class TestRepairTypeList:
         ) as client:
             return await client.get("/apparatus/maintenance-types")
 
-    async def test_scheduling_manager_may_list_maintenance_types(self, dept):
+    async def test_scheduling_manager_alone_may_not_list_maintenance_types(self, dept):
         position = await _position(
             dept.db, dept.org_id, "Scheduler", ["scheduling.manage"]
         )
@@ -516,9 +517,7 @@ class TestRepairTypeList:
 
         response = await self._list(dept, actor)
 
-        assert response.status_code == 200, response.text
-        names = {row["name"] for row in response.json()}
-        assert {"Repair", "Body work"} <= names
+        assert response.status_code == 403
 
     async def test_plain_member_may_not_list_maintenance_types(self, dept):
         response = await self._list(dept, dept.member)

@@ -225,7 +225,8 @@ export const SchedulingNotificationsPanel: React.FC = () => {
   const [loadFailed, setLoadFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   // The repair type select's choices. Listing them takes apparatus.view or
-  // apparatus.manage, which an officer editing this panel may not hold.
+  // apparatus.manage, which the settings.manage or
+  // organization.update_settings holder saving this panel may not hold.
   const [maintenanceTypes, setMaintenanceTypes] = useState<ApparatusMaintenanceType[] | null>(null);
   const [maintenanceTypesFailed, setMaintenanceTypesFailed] = useState(false);
   const repairTypeId = useId();

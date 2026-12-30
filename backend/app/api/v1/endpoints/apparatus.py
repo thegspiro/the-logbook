@@ -741,18 +741,15 @@ async def list_maintenance_types(
     is_active: bool | None = Query(True, description="Filter by active status"),
     include_system: bool = Query(True, description="Include system-defined types"),
     db: AsyncSession = Depends(get_db),
-    # scheduling.manage reads this list for the repair type select on the
-    # scheduling notification settings, which a scheduling officer edits
-    # without any apparatus permission. The rows are type names, not records.
     current_user: User = Depends(
-        require_permission("apparatus.view", "apparatus.manage", "scheduling.manage")
+        require_permission("apparatus.view", "apparatus.manage")
     ),
 ):
     """
     List maintenance type definitions
 
     **Authentication required**
-    **Permissions required:** apparatus.view, apparatus.manage or scheduling.manage
+    **Permissions required:** apparatus.view or apparatus.manage
     """
     service = ApparatusService(db)
     types = await service.list_maintenance_types(
