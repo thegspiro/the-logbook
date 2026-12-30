@@ -50,11 +50,25 @@ verified only the grants-privacy-relevant seams and found them sound).
 Full write-up: [`GF-22-grants-fundraising.md`](./GF-22-grants-fundraising.md),
 Pass 21.
 
-**PR (this pass, pass 21):** `claude/security-review-grants-fundraising`
-(branch pushed; the PR number is recorded in this row by a second commit on
-the same branch once `gh api` returns it, per the skill's own instruction).
-The race guard was re-run immediately before pushing, and found no other
-open `claude/security-review-*` PR.
+**PR (this pass, pass 21):**
+[#5939](https://github.com/thegspiro/the-logbook/pull/5939), branch
+`claude/security-review-grants-fundraising`. **Note, against Pitfall #24:**
+this is the plain branch name pass 18/19 deliberately moved off of
+(`-p18`/`-p19`) because it had already been used and merged by an earlier
+pass; it was reused here by mistake — the local branch was created before
+this entry was re-read closely enough to notice the file's own warning two
+screens up. Checked for the failure mode the pitfall describes rather than
+assuming it either did or didn't occur: `gh api
+repos/thegspiro/the-logbook/commits/{sha}/check-runs` on the PR's first
+commit shows 13 check-runs created and queued within seconds of the push
+(`Migration Chain`, `Backend Lint`, `Backend Unit Tests`, `Frontend Tests
+(1/2)`/`(2/2)`, `Claude review`, `Gitleaks`, etc.) — workflows fired
+normally, so the specific risk (GitHub not firing `pull_request` workflows
+at all) did not manifest this time. Left as-is rather than closing and
+reopening under a new branch name (which the pitfall's own text separately
+warns against as a fix for stuck CI), since redoing it would trade a
+disconfirmed risk for certain churn. The race guard was re-run immediately
+before pushing, and found no other open `claude/security-review-*` PR.
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 21, Admin hours, pass 21,
