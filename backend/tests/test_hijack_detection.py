@@ -509,4 +509,5 @@ class TestSignInIdentity:
         assert await service.get_user_from_token("not-a-token") is None
         assert service.sign_in is None
         assert await service.get_user_from_token(token) is not None
-        assert service.sign_in == (member.session_id, HOME, IPHONE)
+        # None: signed in with a password, not through a provider.
+        assert service.sign_in == (member.session_id, HOME, IPHONE, None)

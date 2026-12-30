@@ -1924,8 +1924,10 @@ per provider and never returns a credential.
   hidden) if its redirect URI env var is unset.
 - **Link-existing only.** OAuth sign-in **never creates a new account**. It links
   to an existing local user matched by the verified email; if no local account
-  matches, login fails with a `no_account` error ("No account matches that
-  Google email. Contact your administrator for access."). The user record gains
+  matches, login fails with a `no_account` error ("No member has that
+  email address. Ask your administrator to check the email on your member
+  record."). The user record gains
   `oauth_provider` / `oauth_subject` columns (migration `20260528_0002`) so a
-  subject mismatch on a later login is also rejected.
+  subject mismatch on a later login is also rejected. When the department
+  changes provider, a member's first sign-in through the new one moves the link.
 - Each provider can also be limited to allowed email domains.

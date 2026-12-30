@@ -190,6 +190,40 @@ class TestCreatingAnAccount:
         await db_session.refresh(row)
         assert row.credentials_sent is True
 
+    async def test_the_welcome_names_the_provider_button(self, db_session):
+        # A department on Google was sent only "here is your temporary
+        # password", with nothing about signing in with Google.
+        org, officer = await _department(db_session, connect=False)
+        tasks = BackgroundTasks()
+
+        async def _sessions():
+            yield db_session
+
+        welcome = AsyncMock(return_value=True)
+        with (
+            patch(f"{USERS}.database_manager.get_session", _sessions),
+            patch.object(EmailService, "send_welcome_email", welcome),
+            patch(
+                "app.services.oauth_service.sign_in_button_for",
+                return_value="Sign in with Google",
+            ),
+        ):
+            _, member = await _add(
+                db_session,
+                org,
+                officer,
+                FakeDirectory(),
+                tasks=tasks,
+                send_welcome_email=True,
+                password=None,
+            )
+            for task in tasks.tasks:
+                await task()
+
+        text = welcome.await_args.kwargs["appended_text"]
+        assert '"Sign in with Google"' in text
+        assert member.email in text
+
     async def test_a_directory_failure_never_undoes_the_member(self, db_session):
         org, officer = await _department(db_session)
         fake = FakeDirectory(create_error=GoogleWorkspaceError("No licenses left."))

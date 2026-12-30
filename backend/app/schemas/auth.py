@@ -167,10 +167,14 @@ class CurrentUser(BaseModel):
     passkey_count: int = 0
     mfa_enrollment_required: bool = False  # Org requires MFA and user not enrolled
     mfa_grace_ends_at: datetime | None = None  # Privileged, un-enrolled, still in grace
+    # The two password flags are what this session must act on: both are False
+    # for one signed in through an outside provider, which uses no password.
     password_expired: bool = False  # True when password age exceeds HIPAA max
     must_change_password: bool = (
         False  # True when admin requires password change on next login
     )
+    # "google", "microsoft" or "authentik"; None when signed in by password.
+    sign_in_provider: Optional[str] = None
     # The member's chosen phone bottom-bar tabs; None means the bar uses its
     # role-based defaults. See app.schemas.user.normalize_bottom_nav_slots.
     bottom_nav_slots: Optional[list[str]] = None
@@ -187,6 +191,14 @@ class PasswordResetRequest(BaseModel):
     """Schema for requesting password reset"""
 
     email: EmailStr
+
+
+class PasswordLinkResponse(BaseModel):
+    """What asking for a set-password link from My Account did"""
+
+    # False when the last link is still good, in which case none is sent.
+    sent: bool
+    expires_in_minutes: int
 
 
 class PasswordReset(BaseModel):

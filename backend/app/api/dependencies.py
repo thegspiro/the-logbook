@@ -522,8 +522,12 @@ async def get_current_user(
     # Enforce a required password change server-side: a user flagged
     # must_change_password may only reach the password-change/session paths
     # until they change it (the frontend honors the same flag, but the API
-    # must not rely on that).
-    if getattr(user, "must_change_password", False):
+    # must not rely on that). Neither this nor the expiry gate below applies to
+    # a session signed in through an outside provider: that member may never
+    # have known the password they would have to type to get past it.
+    signed_in = auth_service.sign_in
+    used_password = signed_in is None or signed_in.provider is None
+    if used_password and getattr(user, "must_change_password", False):
         path = request.url.path.rstrip("/")
         if not any(path.endswith(s) for s in _MUST_CHANGE_PW_ALLOWED_SUFFIXES):
             raise CodedHTTPException(
@@ -539,7 +543,7 @@ async def get_current_user(
     # browser sends that member to the change screen, and the response to an
     # API client says so in the header below. Refused paths match the
     # must_change_password gate, so the change itself stays reachable.
-    if is_password_expired(user):
+    if used_password and is_password_expired(user):
         if getattr(user, "password_expiry_notified_at", None) is None:
             user.password_expiry_notified_at = datetime.now(timezone.utc)
             await db.flush()

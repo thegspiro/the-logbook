@@ -823,20 +823,34 @@ def create_access_token(
     return encoded_jwt
 
 
-def create_mfa_pending_token(user_id: str, minutes: int = 5) -> str:
-    """Create a short-lived token marking a password-verified MFA challenge.
+def create_mfa_pending_token(
+    user_id: str,
+    minutes: int = 5,
+    provider: str | None = None,
+    subject: str | None = None,
+) -> str:
+    """Create a short-lived token marking an MFA challenge after a first factor.
+
+    ``provider`` names the outside provider that was the first factor, so the
+    session the second factor opens is recorded as a provider sign-in; without
+    it the first factor was the password. ``subject`` is the account's id there,
+    linked to the member only once the second factor is passed.
 
     This token is NOT a session token: it only authorizes completing the MFA
     second factor (verified via decode_token + type == 'mfa_pending'), never
     API access.
     """
     now = datetime.now(timezone.utc)
-    to_encode = {
+    to_encode: dict[str, Any] = {
         "sub": str(user_id),
         "exp": now + timedelta(minutes=minutes),
         "iat": now,
         "type": "mfa_pending",
     }
+    if provider:
+        to_encode["provider"] = provider
+        if subject:
+            to_encode["provider_subject"] = subject
     encoded_jwt: str = jwt.encode(
         to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM
     )

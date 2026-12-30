@@ -172,6 +172,8 @@ const ProfileLoadFailure: React.FC<{ what: string; onRetry: () => void }> = ({ w
   </div>
 );
 
+const PROVIDER_NAMES = { google: 'Google', microsoft: 'Microsoft', authentik: 'Authentik' } as const;
+
 export const UserSettingsPage: React.FC = () => {
   const { user, endSessionLocally } = useAuthStore();
   const navigate = useNavigate();
@@ -186,6 +188,9 @@ export const UserSettingsPage: React.FC = () => {
     user?.password_expired;
   const forceMfaSetup =
     (location.state as { forceMfaSetup?: boolean } | null)?.forceMfaSetup || user?.mfa_enrollment_required;
+  const providerName = user?.sign_in_provider ? PROVIDER_NAMES[user.sign_in_provider] : null;
+  const [emailingLink, setEmailingLink] = useState(false);
+  const [passwordLinkNote, setPasswordLinkNote] = useState<string | null>(null);
   // Deep links land here from the department setup checklist
   // (/account?tab=security for the MFA step), so honor ?tab= — but never over
   // a forced password change or MFA enrollment, which must not be navigated
@@ -495,6 +500,23 @@ export const UserSettingsPage: React.FC = () => {
   };
 
   const passwordValidation = validatePasswordStrength(newPassword);
+
+  const handleEmailPasswordLink = async () => {
+    setEmailingLink(true);
+    try {
+      const { sent, expires_in_minutes: minutes } = await authService.emailPasswordLink();
+      setPasswordLinkNote(
+        sent
+          ? `We emailed a link to ${user?.email ?? 'your address'}. It works for ${minutes} minutes.`
+          : `We already emailed you a link in the last ${minutes} minutes. Use that one: a second is not sent.`
+      );
+    } catch (err: unknown) {
+      setPasswordLinkNote(null);
+      toast.error(getErrorMessage(err, 'Could not send the link. Try again.'));
+    } finally {
+      setEmailingLink(false);
+    }
+  };
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1208,10 +1230,37 @@ export const UserSettingsPage: React.FC = () => {
                   </div>
                 </div>
               )}
+              {providerName && (
+                <div>
+                  <h2 className="text-theme-text-primary mb-1 text-xl font-semibold">Backup Password</h2>
+                  <p className="text-theme-text-secondary mb-4 text-sm">
+                    You sign in with {providerName}, so you don&apos;t need a password. You can set one as a backup for
+                    when {providerName} isn&apos;t available. You don&apos;t need to know an old password. Setting a new
+                    one signs you out on every device.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleEmailPasswordLink();
+                    }}
+                    disabled={emailingLink}
+                    className="btn-primary rounded-md text-sm font-medium"
+                  >
+                    {emailingLink ? 'Sending...' : 'Email me a link to set a password'}
+                  </button>
+                  {passwordLinkNote && (
+                    <p role="status" className="text-theme-text-primary mt-3 text-sm">
+                      {passwordLinkNote}
+                    </p>
+                  )}
+                </div>
+              )}
               <div>
                 <h2 className="text-theme-text-primary mb-4 text-xl font-semibold">Change Password</h2>
                 <p className="text-theme-text-secondary mb-6 text-sm">
-                  Update your password to keep your account secure
+                  {providerName
+                    ? 'If you know your current password, you can change it here'
+                    : 'Update your password to keep your account secure'}
                 </p>
               </div>
 
