@@ -979,6 +979,31 @@ class TestWhatEachLapseReads:
         await dept.run(EXPIRES + timedelta(days=1))
         assert (await dept.rows())[0].state is HoldState.PROPOSED
 
+    async def test_a_yearly_card_never_held_is_still_missing_next_year(self, dept):
+        requirement = TrainingRequirement(
+            organization_id=dept.org_id,
+            name="CPR card",
+            requirement_type=RequirementType.CERTIFICATION,
+            frequency=RequirementFrequency.ANNUAL,
+            due_date_type=DueDateType.CALENDAR_PERIOD,
+            training_type=TrainingType.CERTIFICATION,
+            applies_to_all=True,
+            active=True,
+        )
+        dept.db.add(requirement)
+        await dept.db.commit()
+        await dept.configure(**_cert(requirement))
+        await dept.run(date(2026, 12, 1))
+        [row] = await dept.rows()
+        assert (row.state, row.lapses_on) == (HoldState.WARNED, date(2026, 12, 31))
+        await dept.run(date(2027, 1, 1))
+        [row] = await dept.rows()
+        assert (row.state, row.lapses_on) == (HoldState.PROPOSED, date(2026, 12, 31))
+        # Getting one settles it.
+        await dept.renew(date(2028, 6, 30))
+        await dept.run(date(2027, 1, 2))
+        assert (await dept.rows())[0].state is HoldState.ENDED
+
     async def test_a_date_that_ends_nothing_is_not_warned_about(self, dept):
         # Yearly hours still count after the class's own date has passed.
         await self._expiring(

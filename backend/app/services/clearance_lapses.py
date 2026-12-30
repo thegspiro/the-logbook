@@ -331,9 +331,11 @@ async def _requirements(
             if kind is None or requirement_kind(req.requirement_type) is not kind:
                 continue
             cause = requirement_cause(req.id)
-            # A certification's date is its own, and a rolling window has no
-            # end: neither has a period that could close behind the member.
-            if kind is not LapseKind.CERTIFICATION and not is_rolling(req):
+            # A card's date is its own, and a rolling window has no end:
+            # neither has a period that could close behind the member. A card
+            # they never had falls due with its period, as anything else does.
+            has_own_date = kind is LapseKind.CERTIFICATION and ev.expiry_date
+            if not has_own_date and not is_rolling(req):
                 periodic[(user_id, cause)] = _Period.of(ev, today)
             # Read from the member's own grading, so one that was deleted,
             # switched off, or is no longer asked of them is not watched.
