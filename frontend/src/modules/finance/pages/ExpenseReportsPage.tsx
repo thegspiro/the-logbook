@@ -237,7 +237,7 @@ const ExpenseReportsPage: React.FC = () => {
                       <Link
                         to={`/finance/expenses/${er.id}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="hover:underline"
+                        className="touch:-my-3 touch:inline-flex touch:min-h-11 touch:items-center hover:underline"
                       >
                         {er.reportNumber}
                       </Link>

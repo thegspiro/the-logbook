@@ -270,6 +270,9 @@ const InterviewForm: React.FC<InterviewFormProps> = ({
   );
   const [recommendationNotes, setRecommendationNotes] = useState(existingInterview?.recommendation_notes ?? '');
   const interviewerRoleId = useId();
+  const notesId = useId();
+  const recommendationId = useId();
+  const recommendationNotesId = useId();
   const [interviewerRole, setInterviewerRole] = useState(existingInterview?.interviewer_role ?? defaultTitle ?? '');
 
   const isEditing = !!existingInterview;
@@ -356,11 +359,11 @@ const InterviewForm: React.FC<InterviewFormProps> = ({
 
       {/* Interview notes */}
       <div>
-        <label htmlFor="interview-interview-notes-comments" className={labelClass}>
+        <label htmlFor={notesId} className={labelClass}>
           Interview Notes & Comments
         </label>
         <textarea
-          id="interview-interview-notes-comments"
+          id={notesId}
           className={`${inputClass} min-h-[120px]`}
           placeholder="Record your observations, questions asked, and the applicant's responses..."
           value={notes}
@@ -371,11 +374,11 @@ const InterviewForm: React.FC<InterviewFormProps> = ({
 
       {/* Recommendation */}
       <div>
-        <label htmlFor="interview-recommendation" className={labelClass}>
+        <label htmlFor={recommendationId} className={labelClass}>
           Recommendation
         </label>
         <select
-          id="interview-recommendation"
+          id={recommendationId}
           className={selectClass}
           value={recommendation}
           onChange={(e) => setRecommendation(e.target.value as InterviewRecommendation | '')}
@@ -392,11 +395,11 @@ const InterviewForm: React.FC<InterviewFormProps> = ({
       {/* Recommendation notes */}
       {recommendation && (
         <div>
-          <label htmlFor="interview-recommendation-details" className={labelClass}>
+          <label htmlFor={recommendationNotesId} className={labelClass}>
             Recommendation Details
           </label>
           <textarea
-            id="interview-recommendation-details"
+            id={recommendationNotesId}
             className={`${inputClass} min-h-[80px]`}
             placeholder="Provide additional context for your recommendation..."
             value={recommendationNotes}

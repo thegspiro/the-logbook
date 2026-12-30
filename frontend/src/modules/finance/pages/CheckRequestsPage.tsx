@@ -242,7 +242,7 @@ const CheckRequestsPage: React.FC = () => {
                       <Link
                         to={`/finance/check-requests/${cr.id}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="hover:underline"
+                        className="touch:-my-3 touch:inline-flex touch:min-h-11 touch:items-center hover:underline"
                       >
                         {cr.requestNumber}
                       </Link>
