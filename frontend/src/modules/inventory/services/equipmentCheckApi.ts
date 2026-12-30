@@ -21,6 +21,7 @@ import { blankToNull } from '@/utils/formValues';
 import type {
   ApparatusInventory,
   CheckLogResponse,
+  CheckRepairResponse,
   CheckTemplateCompartment,
   ClonedCompartment,
   CheckTemplateCompartmentCreate,
@@ -506,6 +507,20 @@ export const equipmentCheckService = {
     unresolved?: boolean;
   }): Promise<CheckLogResponse> {
     const response = await api.get<CheckLogResponse>('/equipment-checks/log', { params });
+    return response.data;
+  },
+  /**
+   * Open a repair (a maintenance record on the rig) listing what the check
+   * failed. Answers with the repair already open on the check, `created:
+   * false`, rather than making a second. Without `maintenanceTypeId` the
+   * department's configured repair type is used, and with neither the server
+   * refuses with "Choose a repair type." so the caller can ask for one.
+   */
+  async openRepair(checkId: string, maintenanceTypeId?: string): Promise<CheckRepairResponse> {
+    const response = await api.post<CheckRepairResponse>(
+      `/equipment-checks/checks/${checkId}/repair`,
+      maintenanceTypeId ? { maintenanceTypeId } : {}
+    );
     return response.data;
   },
 

@@ -649,6 +649,10 @@ class SchedulingService:
 
     def __init__(self, db: AsyncSession):
         self.db = db
+        # An unavailable rig's status reason is for apparatus permission
+        # holders. Off until the caller has checked its viewer, so a path that
+        # forgets to set it withholds the reason.
+        self.show_apparatus_status_reason = False
         # Advisories produced by the last write, for the endpoint to attach to
         # its response. Initialised here so a caller that reads them after a
         # path which sets nothing gets an empty list rather than AttributeError.
@@ -1349,10 +1353,23 @@ class SchedulingService:
             )
             if shift_dict.get("min_staffing") is None:
                 shift_dict["min_staffing"] = a.min_staffing
+            down = a.unavailable
+            shift_dict["apparatus_unavailable"] = (
+                {
+                    "status_name": down.status_name,
+                    "since": down.since,
+                    "reason": (
+                        down.reason if self.show_apparatus_status_reason else None
+                    ),
+                }
+                if down
+                else None
+            )
         else:
             shift_dict["apparatus_name"] = None
             shift_dict["apparatus_unit_number"] = None
             shift_dict["apparatus_type"] = None
+            shift_dict["apparatus_unavailable"] = None
             shift_dict["apparatus_positions"] = shift_slots or None
             if shift_dict.get("min_staffing") is None:
                 shift_dict["min_staffing"] = None

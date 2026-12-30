@@ -42,7 +42,7 @@ def _scalars_all(items):
 
 
 def _full_apparatus(apparatus_id="app-1", type_name="Engine", **kwargs):
-    """A full Apparatus row, with its type relationship already loaded."""
+    """A full Apparatus row, with its type and status relationships loaded."""
     return SimpleNamespace(
         id=apparatus_id,
         organization_id=kwargs.get("organization_id", "org-1"),
@@ -51,6 +51,7 @@ def _full_apparatus(apparatus_id="app-1", type_name="Engine", **kwargs):
         min_staffing=kwargs.get("min_staffing", 4),
         seating_capacity=kwargs.get("seating_capacity", 6),
         crew_positions=kwargs.get("crew_positions", None),
+        status_record=kwargs.get("status_record", None),
         apparatus_type=(
             SimpleNamespace(name=type_name) if type_name is not None else None
         ),

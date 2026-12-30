@@ -11,6 +11,7 @@ import { ArrowLeftRight, CalendarDays, Info, Repeat } from 'lucide-react';
 import type { ShiftRecord } from '../../../modules/scheduling';
 import type { CalendarOutreachItem } from '../../../types/apparatusEvent';
 import OutreachDayCard from './OutreachDayCard';
+import ApparatusUnavailableNotice from '../../../modules/scheduling/components/ApparatusUnavailableNotice';
 import type { SwapRequest } from '../../../types/scheduling';
 import {
   isShiftClaimable,
@@ -119,7 +120,14 @@ export const DayDetailPanel: React.FC<DayDetailPanelProps> = ({
               {nextShift.end_time ? `–${formatTime(nextShift.end_time, timezone)}` : ''}
             </span>
           </p>
-          <p className="text-theme-text-secondary mt-0.5 text-[13px]">
+          <p className="text-theme-text-secondary mt-0.5 flex items-center gap-1.5 text-[13px]">
+            {nextShift.apparatus_unavailable && (
+              <ApparatusUnavailableNotice
+                unitLabel={shiftLocation(nextShift) || 'This apparatus'}
+                unavailable={nextShift.apparatus_unavailable}
+                compact
+              />
+            )}
             {[shiftLocation(nextShift), shiftHeading(nextShift, timezone)].filter(Boolean).join(' · ')}
           </p>
           {/* Both actions disappear while an offer of this seat stands: a
@@ -177,6 +185,14 @@ export const DayDetailPanel: React.FC<DayDetailPanelProps> = ({
             const isNight = shiftPeriodLetter(shift, timezone) === 'N';
             return (
               <div key={shift.id} className="border-theme-surface-border border-b px-4 py-3.5 last:border-b-0">
+                {shift.apparatus_unavailable && (
+                  <div className="mb-2.5">
+                    <ApparatusUnavailableNotice
+                      unitLabel={shiftLocation(shift) || 'This apparatus'}
+                      unavailable={shift.apparatus_unavailable}
+                    />
+                  </div>
+                )}
                 <ShiftSeatList
                   shift={shift}
                   currentUserId={currentUserId}

@@ -110,7 +110,7 @@ describe('AdminHubAreaNav', () => {
     renderNav('config', {}, AREAS[1]);
 
     expect(screen.queryByRole('tablist', { name: 'Setup pages' })).not.toBeInTheDocument();
-    expect(document.getElementById('test-tab-settings-config')).toHaveTextContent('Config');
+    expect(screen.getByText('Config', { selector: '[hidden]' })).toHaveAttribute('id', 'test-tab-settings-config');
     expect(screen.getByTestId('admin-hub-hint')).toHaveTextContent('Config: The switches');
   });
 

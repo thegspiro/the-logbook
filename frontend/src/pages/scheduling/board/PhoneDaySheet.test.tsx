@@ -71,3 +71,19 @@ describe('PhoneDaySheet confirmation', () => {
     expect(screen.queryByRole('button', { name: /make this a standing shift/i })).not.toBeInTheDocument();
   });
 });
+
+const DOWN = { status_name: 'In the Shop', since: null, reason: null };
+
+describe('PhoneDaySheet on a rig that cannot respond', () => {
+  const downShift: ShiftRecord = {
+    ...confirmed('firefighter'),
+    apparatus_unit_number: 'Engine 1',
+    apparatus_unavailable: DOWN,
+  };
+
+  it('warns on the confirmation that follows a signup', () => {
+    renderConfirmation(downShift);
+
+    expect(screen.getByRole('note')).toHaveTextContent('Engine 1 is In the Shop');
+  });
+});

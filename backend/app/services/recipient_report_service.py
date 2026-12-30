@@ -114,6 +114,7 @@ def is_sensitive_message(key: str) -> bool:
 # fails on a category the code writes that is in neither.
 SUBJECT_SAFE_CATEGORIES: frozenset[str] = frozenset(
     {
+        "apparatus_unavailable",
         "budget_request_reminder",
         "budget_request_window",
         "campaign_public_names_waiting",

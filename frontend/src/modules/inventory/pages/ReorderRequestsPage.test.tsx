@@ -165,10 +165,10 @@ describe('ReorderRequestsPage', () => {
   it('shows the outstanding estimate with a single dollar sign', async () => {
     mockGetReorderRequests.mockResolvedValue([makeReq({ estimated_unit_cost: 250, quantity_requested: 4 })]);
     renderWithRouter(<ReorderRequestsPage />);
-    const tile = (await screen.findByText('Est. Outstanding')).parentElement;
+    const tile = await screen.findByRole('group', { name: 'Est. Outstanding' });
     await waitFor(() => expect(tile).toHaveTextContent('$1,000.00'));
     // The icon draws a "$" beside the one formatCurrency already prints.
-    expect(tile?.querySelector('.lucide-dollar-sign')).toBeNull();
+    expect(tile.outerHTML).not.toContain('lucide-dollar-sign');
   });
 
   it('creates a new reorder request', async () => {
