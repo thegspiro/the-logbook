@@ -4,6 +4,7 @@ The screen and the phone are two HTTP clients with their own cookie jars, since
 who holds which cookie is what these rules are made of.
 """
 
+import re
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -374,20 +375,49 @@ class TestSettingUp:
         self, client, db_session, manager
     ):
         screen, made, _ = await _registered(client, db_session, manager)
-        secret = screen.cookies.get("station_device")
+        secret = screen.cookies.get("station_device", path=f"{V1}/station-device/")
         station = await db_session.get(Station, made["id"])
         assert secret
         assert secret != station.device_secret_hash
 
         code = await screen.post("/station-device/sign-in-code")
-        cookie = next(
+        cookies = [
             c
             for c in code.headers.get_list("set-cookie")
             if c.startswith("station_device=")
-        )
-        assert "HttpOnly" in cookie
-        assert "SameSite=strict" in cookie
-        assert "Path=/api/v1/station-device/" in cookie
+        ]
+        assert all("HttpOnly" in c and "SameSite=strict" in c for c in cookies)
+        assert sorted(re.search(r"Path=([^;]+)", c).group(1) for c in cookies) == [
+            "/api/v1/auth/",
+            "/api/v1/station-device/",
+        ]
+
+    async def test_an_ordinary_sign_in_is_refused_at_a_station(
+        self, client, db_session, manager, member
+    ):
+        screen, made, office = await _registered(client, db_session, manager)
+        login = {"username": member.username, "password": PASSWORD}
+        attempts = [
+            ("POST", "/auth/login", login),
+            ("POST", "/auth/mfa/login", {"mfa_token": "x", "code": "123456"}),
+            ("GET", "/auth/oauth/google", None),
+            ("GET", "/auth/oauth/microsoft", None),
+            ("GET", "/auth/oauth/authentik", None),
+        ]
+        for method, path, body in attempts:
+            refused = await screen.request(method, path, json=body)
+            assert refused.status_code == 409, path
+            assert "shared station" in refused.json()["detail"]
+            assert not refused.headers.get_list("set-cookie")
+        # Anybody else's browser is not a station.
+        assert (await client().post("/auth/login", json=login)).status_code == 200
+
+        # Turned off it is still a station; removed, it is an ordinary computer.
+        off = await office.post(f"/stations/{made['id']}/turn-off")
+        assert off.status_code == 200, off.text
+        assert (await screen.post("/auth/login", json=login)).status_code == 409
+        assert (await office.delete(f"/stations/{made['id']}")).status_code == 204
+        assert (await screen.post("/auth/login", json=login)).status_code == 200
 
     async def test_a_setup_code_works_once(self, client, db_session, manager):
         screen = client()

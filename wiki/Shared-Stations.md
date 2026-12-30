@@ -71,6 +71,8 @@ setup script and its protections are for the Raspberry Pi only.
    areas it opens. The screen changes to the sign-in code by itself, and anybody who
    was signed in to that browser is signed out. The screen warns them first, because
    work they have not sent is cleared.
+   From then on that browser is signed in to only by phone: the server refuses a
+   password, Google, Microsoft or Authentik sign-in there until the station is removed.
 
 Run the script again to change the address. `sudo sh setup-station.sh --remove`
 takes the station off the Pi.

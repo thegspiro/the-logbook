@@ -31,6 +31,7 @@ from app.api.dependencies import (
     require_stepup,
 )
 from app.api.v1.endpoints.auth import (
+    STATION_DEVICE_COOKIE,
     _audit_sign_in,
     _build_current_user_dict,
     _clear_auth_cookies,
@@ -84,7 +85,6 @@ from app.services.station_service import (
 
 router = APIRouter()
 
-DEVICE_COOKIE = "station_device"
 SETUP_COOKIE = "station_setup"
 CLAIM_COOKIE = "station_claim"
 # Trailing slash so each cookie reaches its own group and nothing else.
@@ -93,6 +93,9 @@ _CLAIM_PATH = "/api/v1/station-sign-in/"
 # Browsers cap a cookie at 400 days. Set again with every sign-in code, so a
 # station in use never reaches it.
 _DEVICE_COOKIE_SECONDS = 400 * 86400
+# The sign-in endpoints get the device cookie too, so they can refuse an
+# ordinary sign-in at a station (see ``refuse_at_station``).
+_AUTH_PATH = "/api/v1/auth/"
 
 
 def _set_secret(
@@ -107,6 +110,13 @@ def _set_secret(
         max_age=max_age,
         path=path,
     )
+
+
+def _set_device_secret(response: Response, secret: str) -> None:
+    for path in (_DEVICE_PATH, _AUTH_PATH):
+        _set_secret(
+            response, STATION_DEVICE_COOKIE, secret, path, _DEVICE_COOKIE_SECONDS
+        )
 
 
 async def _limit_devices(request: Request) -> None:
@@ -472,19 +482,13 @@ async def check_device_setup(
         )
     await db.commit()
     _clear_auth_cookies(response)
-    _set_secret(
-        response,
-        DEVICE_COOKIE,
-        ready.device_secret,
-        _DEVICE_PATH,
-        _DEVICE_COOKIE_SECONDS,
-    )
+    _set_device_secret(response, ready.device_secret)
     response.delete_cookie(key=SETUP_COOKIE, path=_DEVICE_PATH)
     return SetupStatusResponse(state="ready", station_name=ready.name)
 
 
 async def _require_device(
-    secret: str | None = Cookie(None, alias=DEVICE_COOKIE),
+    secret: str | None = Cookie(None, alias=STATION_DEVICE_COOKIE),
     db: AsyncSession = Depends(get_db),
 ) -> Station:
     station = await StationService(db).for_device(secret)
@@ -504,7 +508,7 @@ async def _require_device(
     dependencies=[Depends(_limit_devices)],
 )
 async def get_device_status(
-    secret: str | None = Cookie(None, alias=DEVICE_COOKIE),
+    secret: str | None = Cookie(None, alias=STATION_DEVICE_COOKIE),
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -536,7 +540,7 @@ async def get_device_status(
 )
 async def new_sign_in_code(
     response: Response,
-    secret: str | None = Cookie(None, alias=DEVICE_COOKIE),
+    secret: str | None = Cookie(None, alias=STATION_DEVICE_COOKIE),
     station: Station = Depends(_require_device),
     db: AsyncSession = Depends(get_db),
 ):
@@ -551,9 +555,7 @@ async def new_sign_in_code(
         )
     await service.clear_old_codes()
     if secret:
-        _set_secret(
-            response, DEVICE_COOKIE, secret, _DEVICE_PATH, _DEVICE_COOKIE_SECONDS
-        )
+        _set_device_secret(response, secret)
     return SignInCodeResponse(code=code, refresh_in=SIGN_IN_CODE_REFRESH_SECONDS)
 
 

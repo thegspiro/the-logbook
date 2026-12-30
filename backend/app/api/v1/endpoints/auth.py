@@ -117,7 +117,7 @@ from app.services.branding_service import get_primary_branding
 from app.services.oauth_service import sso_provider_is_live
 from app.services.organization_service import OrganizationService
 from app.services.security_monitoring import security_monitor
-from app.services.station_service import forget_return_point
+from app.services.station_service import StationService, forget_return_point
 from app.services.suspension_policy import may_sign_in
 from app.utils.constant_time import text_equals
 from app.utils.password_expiry import is_password_expired
@@ -199,6 +199,29 @@ def _clear_auth_cookies(response: Response) -> None:
     response.delete_cookie(key="refresh_token", path="/api/v1/auth")
     response.delete_cookie(key="refresh_token", path="/api/v1/auth/")
     response.delete_cookie(key="csrf_token", path="/")
+
+
+STATION_DEVICE_COOKIE = "station_device"
+
+
+async def refuse_at_station(
+    secret: str | None = Cookie(None, alias=STATION_DEVICE_COOKIE),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Refuse an ordinary sign-in from a shared station's own browser.
+
+    It would open everything the member may see, for an ordinary session's
+    length, on a screen the next person uses. A station that is turned off is
+    still one; a removed one no longer knows its secret, and is not. OAuth is
+    refused where it starts: the provider's redirect back is cross-site, so it
+    does not carry this SameSite=strict cookie.
+    """
+    if await StationService(db).for_device(secret) is not None:
+        # 409 for the reason ``_require_device`` gives in stations.py.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This is a shared station. Scan its code with your phone to sign in.",
+        )
 
 
 def _current_station(station: SignInStation | None) -> CurrentStation | None:
@@ -516,7 +539,7 @@ async def _finish_oauth_login(
     return response
 
 
-@router.get("/oauth/google")
+@router.get("/oauth/google", dependencies=[Depends(refuse_at_station)])
 async def oauth_google_initiate(db: AsyncSession = Depends(get_db)):
     """
     Begin the Google OAuth flow.
@@ -581,7 +604,7 @@ async def oauth_google_callback(
     return await _finish_oauth_login(db, user, request, "google")
 
 
-@router.get("/oauth/microsoft")
+@router.get("/oauth/microsoft", dependencies=[Depends(refuse_at_station)])
 async def oauth_microsoft_initiate(db: AsyncSession = Depends(get_db)):
     """
     Begin the Microsoft (Azure AD) OAuth flow.
@@ -642,7 +665,7 @@ async def oauth_microsoft_callback(
     return await _finish_oauth_login(db, user, request, "microsoft")
 
 
-@router.get("/oauth/authentik")
+@router.get("/oauth/authentik", dependencies=[Depends(refuse_at_station)])
 async def oauth_authentik_initiate(db: AsyncSession = Depends(get_db)):
     """
     Begin the Authentik (OpenID Connect) OAuth flow.
@@ -712,7 +735,7 @@ async def oauth_authentik_callback(
 @router.post(
     "/register",
     status_code=status.HTTP_201_CREATED,
-    dependencies=[rate_limit_register()],
+    dependencies=[rate_limit_register(), Depends(refuse_at_station)],
 )
 async def register(
     user_data: UserRegister,
@@ -939,6 +962,7 @@ async def _session_account(
     dependencies=[
         rate_limit_login(_login_attempt_account),
         Depends(enforce_suspicious_ip),
+        Depends(refuse_at_station),
     ],
 )
 async def login(
@@ -1283,6 +1307,7 @@ async def mfa_challenge(
     dependencies=[
         rate_limit_login(_mfa_attempt_account),
         Depends(enforce_suspicious_ip),
+        Depends(refuse_at_station),
     ],
 )
 async def mfa_login(
