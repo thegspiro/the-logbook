@@ -1160,6 +1160,8 @@ test('capture 03-admin-02-members', async ({ page }) => {
     // ── The roster ──
 
     await shot('roster', async () => {
+      // An error notice stays until it's closed, and this one would cover the roster.
+      await tap(page, page.getByRole('button', { name: 'Close this notice' }));
       await tap(page, main.getByRole('button', { name: 'View Members', exact: true }));
       await page.waitForURL('**/members');
       await main.getByRole('heading', { name: 'Members', level: 1, exact: true }).waitFor();
