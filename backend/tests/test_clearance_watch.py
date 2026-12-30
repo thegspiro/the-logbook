@@ -578,6 +578,38 @@ class TestWhatEachLapseReads:
         assert row.fixed_at is None
         assert requirement.name == row.label
 
+    async def test_the_next_month_gets_a_warning_of_its_own(self, dept):
+        """January was finished after its last check, so nothing was ever seen
+        as fixed, and February is already inside the warning window."""
+        await _hours(dept, RequirementFrequency.MONTHLY)
+        await dept.run(date(2026, 1, 5))
+        await dept.run(date(2026, 1, 31))
+        assert len(dept.mail("alice")) == 1
+        await _class(dept, date(2026, 1, 31))
+        await dept.run(date(2026, 2, 1))
+        assert len(dept.mail("alice")) == 2
+        assert "February 28, 2026" in dept.mail("alice")[1]["html"]
+        assert {r.state: r.grace_ends_on for r in await dept.rows()} == {
+            HoldState.ENDED: date(2026, 2, 7),
+            HoldState.WARNED: date(2026, 3, 7),
+        }
+        assert await dept.run(date(2026, 2, 2)) == 0
+
+    async def test_a_later_date_nobody_was_told_of_cannot_be_confirmed(self, dept):
+        march, _april = await _two_bills(dept)
+        await dept.configure(dues={"enabled": True, "warn_days": 7, "grace_days": 5})
+        await dept.run(date(2026, 3, 1))
+        await dept.run(date(2026, 4, 20))
+        [row] = await dept.rows()
+        assert row.state is HoldState.PROPOSED
+        march.status, march.amount_paid = DuesStatus.PAID, march.amount_due
+        await dept.db.commit()
+        org = await dept.db.get(Organization, dept.org_id)
+        assert await clearance_watch.confirm_refusal(dept.db, org, row)
+        await dept.run(date(2026, 4, 21))
+        row = next(r for r in await dept.rows() if r.state is not HoldState.ENDED)
+        assert (row.state, row.grace_ends_on) == (HoldState.WARNED, date(2026, 5, 5))
+
     async def test_the_last_month_of_a_period_counts_where_it_is_graded_late(
         self, dept
     ):
@@ -634,8 +666,11 @@ class TestWhatEachLapseReads:
         assert await dept.run(date(2026, 2, 1)) == 0
         await dept.run(date(2026, 2, 10))
         assert "Annual physical" in dept.mail("alice")[0]["html"]
+        # Its own grace period beginning is not a new physical falling due.
         await dept.run(date(2026, 3, 30))
-        assert (await dept.rows())[0].state is HoldState.WARNED
+        [row] = await dept.rows()
+        assert (row.state, row.lapses_on) == (HoldState.WARNED, date(2026, 3, 10))
+        assert len(dept.mail("alice")) == 1
         await dept.run(date(2026, 3, 31))
         assert (await dept.rows())[0].state is HoldState.PROPOSED
         assert "physical" not in dept.mail("chief")[0]["html"].lower()
@@ -665,11 +700,15 @@ class TestWhatEachLapseReads:
         refusal = await clearance_watch.confirm_refusal(dept.db, org, row)
         assert "still inside the time" in (refusal or "")
 
+        dept.sent.clear()
         await dept.run(date(2026, 5, 2))
-        [row] = await dept.rows()
+        states = {r.state: r for r in await dept.rows()}
+        assert set(states) == {HoldState.ENDED, HoldState.WARNED}
+        row = states[HoldState.WARNED]
         assert (row.state, row.grace_ends_on) == (HoldState.WARNED, date(2026, 5, 31))
+        assert "good through April 01, 2026" in dept.mail("alice")[0]["html"]
         await dept.run(date(2026, 6, 1))
-        [row] = await dept.rows()
+        row = next(r for r in await dept.rows() if r.state is not HoldState.ENDED)
         assert row.state is HoldState.PROPOSED
         assert await clearance_watch.confirm_refusal(dept.db, org, row) is None
 
@@ -830,3 +869,47 @@ class TestOneEmailAboutOneThing:
             row.warned_at = row.warned_at - timedelta(days=1)
         await dept.db.commit()
         assert await self._older_reminders(dept) == 0
+
+    async def test_the_warning_replaces_a_not_met_notice_too(self, dept):
+        """The card ran out before the department turned this on."""
+        from app.models.compliance_config import ComplianceConfig
+        from app.services.compliance_member_notices import (
+            send_member_compliance_notices,
+        )
+
+        today = datetime.now(timezone.utc).date()
+        requirement = await dept.cpr(today - timedelta(days=20))
+        dept.db.add(
+            ComplianceConfig(
+                organization_id=dept.org_id, notify_non_compliant_members=True
+            )
+        )
+        await dept.db.commit()
+        await dept.configure(**_cert(requirement))
+        org = await dept.db.get(Organization, dept.org_id)
+        await watch_lapses(dept.db, org)
+        assert len(dept.mail("alice")) == 1
+        await send_member_compliance_notices(dept.db, org)
+        assert len(dept.mail("alice")) == 1
+
+        for row in await dept.rows():
+            row.warned_at = row.warned_at - timedelta(days=1)
+        await dept.db.commit()
+        await send_member_compliance_notices(dept.db, org)
+        assert len(dept.mail("alice")) == 1
+
+        # Something else unmet is still told, without repeating the card today.
+        dept.db.add(
+            TrainingRequirement(
+                organization_id=dept.org_id,
+                name="Ladder hours",
+                requirement_type=RequirementType.HOURS,
+                required_hours=10,
+                frequency=RequirementFrequency.ANNUAL,
+                applies_to_all=True,
+                active=True,
+            )
+        )
+        await dept.db.commit()
+        await send_member_compliance_notices(dept.db, org)
+        assert "Ladder hours" in dept.mail("alice")[-1]["html"]

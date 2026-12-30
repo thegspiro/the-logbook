@@ -188,6 +188,14 @@ class Lapse:
     lapsed: bool
     #: The last day it was, or will be, good. None when nothing dates it.
     good_through: Optional[date] = None
+    #: The date that tells one period from the next, where ``good_through``
+    #: moves within one: a screening is good for longer once its own grace
+    #: period begins, which is not a new screening falling due.
+    dated: Optional[date] = None
+
+    @property
+    def period_end(self) -> Optional[date]:
+        return self.dated or self.good_through
 
 
 @dataclass
@@ -467,6 +475,7 @@ async def _physicals(
                         item.requirement_name,
                         False,
                         item.grace_period_ends or due,
+                        dated=due,
                     )
                 )
 

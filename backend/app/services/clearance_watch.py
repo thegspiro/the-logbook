@@ -235,9 +235,9 @@ async def confirm_refusal(
     for lapse in report.by_member.get(str(hold.user_id), []):
         if lapse.cause == hold.cause and lapse.lapsed:
             until = _grace_ends(hold, lapse, settings)
-            if until is None or until < today:
-                return None
-            return STILL_IN_GRACE
+            if _new_period(hold, lapse) or (until is not None and until >= today):
+                return STILL_IN_GRACE
+            return None
     return (
         "The member has fixed this since it was proposed, so they stay "
         "cleared. It leaves the list with the next daily check."
@@ -332,11 +332,14 @@ async def _follow_member(
             ):
                 fixed.append(row)
         elif lapse is None or _new_period(row, lapse):
-            # Repaired, or no longer something the department counts.
+            # Repaired, no longer something the department counts, or followed
+            # by a later one, which starts again with a warning of its own.
             _close(row)
             del rows[cause]
         elif row.state is not HoldState.DISMISSED:
             _advance(row, lapse, settings, today)
+    # Closed before a new row for the same lapse takes over its open key.
+    await db.flush()
     for cause, lapse in found.items():
         if cause not in rows:
             row = StaffingHold(
@@ -349,7 +352,7 @@ async def _follow_member(
                     member_id, HoldReason.OUT_OF_COMPLIANCE, cause
                 ),
                 label=lapse.label,
-                lapses_on=lapse.good_through,
+                lapses_on=lapse.period_end,
             )
             db.add(row)
             rows[cause] = row
@@ -409,13 +412,19 @@ def _settled(row: StaffingHold, lapse: Optional[Lapse]) -> bool:
 
 
 def _new_period(row: StaffingHold, lapse: Lapse) -> bool:
-    """Whether *lapse* is a later one than an officer dismissed: last year's
-    hours were let go, and this year's are now due."""
+    """Whether *lapse* is a later one than *row* is about, so the member has to
+    be told about it before anything can come of it: they finished January's
+    hours and February's are now due, or last year's were let go."""
+    if lapse.period_end is None:
+        return False
+    if row.state is HoldState.DISMISSED:
+        return not lapse.lapsed and (
+            row.lapses_on is None or lapse.period_end > row.lapses_on
+        )
     return (
-        row.state is HoldState.DISMISSED
-        and not lapse.lapsed
-        and lapse.good_through is not None
-        and (row.lapses_on is None or lapse.good_through > row.lapses_on)
+        row.warned_at is not None
+        and row.lapses_on is not None
+        and lapse.period_end > row.lapses_on
     )
 
 
@@ -443,8 +452,8 @@ def _advance(
     row: StaffingHold, lapse: Lapse, settings: LapseSettings, today: date
 ) -> None:
     row.label = lapse.label
-    if lapse.good_through is not None:
-        row.lapses_on = lapse.good_through
+    if lapse.period_end is not None:
+        row.lapses_on = lapse.period_end
     row.grace_ends_on = _grace_ends(row, lapse, settings)
     if not lapse.lapsed and lapse.good_through is None:
         # Back above the limit, with nothing to say when it might be passed
