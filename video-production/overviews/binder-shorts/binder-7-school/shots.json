@@ -1,0 +1,57 @@
+{
+  "title": "Can you bring the truck?",
+  "bpm": 128,
+  "bars": 11,
+  "corner": true,
+  "shots": [
+    {
+      "beat": 0,
+      "beats": 6,
+      "kind": "letter",
+      "word": "“Can you bring the truck to our school?”"
+    },
+    {
+      "beat": 6,
+      "beats": 9,
+      "kind": "buried",
+      "word": "It’s on a napkin somewhere."
+    },
+    {
+      "beat": 15,
+      "beats": 5,
+      "kind": "dave",
+      "word": "Dave is on vacation."
+    },
+    {
+      "beat": 20,
+      "beats": 5,
+      "kind": "phone",
+      "word": "One form.",
+      "screens": ["request-form"]
+    },
+    {
+      "beat": 25,
+      "beats": 5,
+      "kind": "screen",
+      "word": "One list.",
+      "screens": ["requests-1"],
+      "crop": [10, 150, 600]
+    },
+    {
+      "beat": 30,
+      "beats": 6,
+      "kind": "screen",
+      "word": "See who|has it.",
+      "screens": ["requests-1", "requests-2"],
+      "crop": [14, 165, 480],
+      "swap": 2
+    },
+    {
+      "beat": 36,
+      "beats": 8,
+      "kind": "close",
+      "word": "thelogbook.us",
+      "line": "Free for fire and EMS"
+    }
+  ]
+}

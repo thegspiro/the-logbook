@@ -1,0 +1,50 @@
+{
+  "title": "Anyone free tonight?",
+  "bpm": 128,
+  "bars": 11,
+  "corner": true,
+  "shots": [
+    {
+      "beat": 0,
+      "beats": 6,
+      "kind": "buzz",
+      "word": "“Need a driver tonight. Anyone?”"
+    },
+    {
+      "beat": 6,
+      "beats": 9,
+      "kind": "replies",
+      "word": "46 replies."
+    },
+    {
+      "beat": 15,
+      "beats": 5,
+      "kind": "noDrivers",
+      "word": "Zero drivers."
+    },
+    {
+      "beat": 20,
+      "beats": 8,
+      "kind": "screen",
+      "word": "See the|open seat.",
+      "screens": ["schedule-2"],
+      "crop": [1196, 240, 424]
+    },
+    {
+      "beat": 28,
+      "beats": 8,
+      "kind": "screen",
+      "word": "Take it.",
+      "screens": ["schedule-2", "schedule-3"],
+      "swap": 2,
+      "crop": [1196, 240, 424]
+    },
+    {
+      "beat": 36,
+      "beats": 8,
+      "kind": "close",
+      "word": "thelogbook.us",
+      "line": "Free for fire and EMS"
+    }
+  ]
+}
