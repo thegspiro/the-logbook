@@ -403,7 +403,7 @@ class CertAlertService:
         today = org_today(org)
         expiring = await self.get_expiring_certifications(organization_id, today=today)
 
-        warned = await WarnedToday.load(self.db, org)
+        warned = await WarnedToday.load(self.db, org) if expiring else WarnedToday()
         for record in expiring:
             # get_expiring_certifications selects only dated records.
             expiration_date = record.expiration_date
@@ -603,6 +603,8 @@ class CertAlertService:
 
         # Process escalations for already-expired certifications
         expired = await self.get_expired_certifications(organization_id, today=today)
+        if expired and not expiring:
+            warned = await WarnedToday.load(self.db, org)
         include_personal_email = config.get("include_personal_email_on_final", False)
 
         for record in expired:
