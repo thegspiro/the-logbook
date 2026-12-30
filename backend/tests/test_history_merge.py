@@ -6,7 +6,7 @@ keep a merge from joining two different people or two departments. A merge
 into a public record leaves the public on the last cleared version.
 """
 
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 from fastapi import HTTPException
@@ -22,6 +22,7 @@ from app.models.history import (
     PublicationLevel,
     RelationType,
 )
+from app.models.member_position_term import MemberPositionTerm
 from app.schemas.history import HistoricalMemberFullView, ServicePeriodWrite
 from app.services.history_clearance_service import HistoryClearanceService
 from app.services.history_merge_service import HistoryMergeService
@@ -220,6 +221,46 @@ class TestMerge:
             1950,
             1960,
         ]
+
+    @pytest.mark.parametrize("same_start", [True, False])
+    async def test_a_kept_title_takes_the_office_the_other_was_copied_from(
+        self, db_session, dept, same_start
+    ):
+        """Without it, the office could not be ended when the member leaves."""
+        service = HistoryService(db_session)
+        title = await service.create_title(dept.org_id, "Treasurer", dept.actor)
+        term = MemberPositionTerm(
+            organization_id=dept.org_id,
+            user_id=str(dept.member.id),
+            position_name="Treasurer",
+            position_kind="office",
+            started_at=datetime(1950, 1, 1, 17, tzinfo=timezone.utc),
+        )
+        db_session.add(term)
+        await db_session.flush()
+
+        async def record(began, term_id):
+            person = await _person(db_session, dept)
+            held = {
+                "title_id": title.id,
+                "position_term_id": term_id,
+                "held_from_date": began,
+            }
+            return await service.replace_periods(
+                person,
+                [{"start_date": date(1950, 1, 1), "titles": [held]}],
+                edit_kind="minor",
+                edit_note=None,
+                actor_id=dept.actor,
+            )
+
+        began = date(1950, 1, 1)
+        keep = await record(began if same_start else date(1951, 1, 1), None)
+        other = await record(began, term.id)
+        merged = await _merge(db_session, dept, keep, other)
+        ((kept,),) = [period.titles for period in merged.service_periods]
+        await db_session.refresh(kept)
+        assert kept.position_term_id == (term.id if same_start else None)
 
     async def test_family_links_move_and_self_or_duplicate_links_drop(
         self, db_session, dept
