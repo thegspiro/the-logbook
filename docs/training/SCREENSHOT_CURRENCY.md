@@ -1,5 +1,49 @@
 # Screenshot currency
 
+## Queued by the December 29 – 30 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-29--30-2026).
+Nothing was captured by this pass. Each Replace image was opened and compared
+with the code. The queues below are still open as well.
+
+**Replace (7 images)**
+
+| Guide | Image | What is out of date |
+| --- | --- | --- |
+| 13 | `13-04-compliance-tab` | Five counts; there are six, with **Follow-up needed**. Old header too. Have one member waiting on the doctor with follow-up open |
+| 03 | `03-166-equipment-check-alerts-defaults` | No **Repair type** under the email box |
+| 08 | `08-133-public-website-events-join-settings`, `08-179-public-website-preview-button` | No **Insert a form, photo or button** under the page's text |
+| 08 | `20-05-members-settings-ranks` | The section row has no **Clearance to Staff**. Already queued for **Leaving Members** |
+| 01 | `01-62-leave-escalation-setting`, `01-100-suspension-settings` | The same section row |
+
+**Create (15)**
+
+| Guide | Screen |
+| --- | --- |
+| 01 | The **Cleared to staff** card on a profile, as an officer: one reason with its message, **This is resolved** and **Add another reason** |
+| 01 | The **Mark not cleared** window with a reason chosen and a message typed |
+| 01 | **Members Admin → Settings → Clearance to Staff**, with Finance and Department Store on so every switch shows |
+| 01 | The member list with one **Not cleared** badge |
+| 01 | **Tier Confirmations** with two members waiting and one under **Set aside** |
+| 01 | The confirm window for Life, with an earlier **Date granted** and a note |
+| 01 | **Earlier positions**: the list with one approximate entry ("c. 1987 – 1991"), and the add form |
+| 03 | Shift Details on a rig that is out of service, with the yellow warning and its reason |
+| 03 | The board on a day the member is on leave: the note in place of the signup button. It replaces `03-159`, which was removed because it showed the old rule |
+| 06 | A rig's **Findings** tab after a failed shift check, with **Open a repair** and **Take the rig out of service** |
+| 06 | The **Take the rig out of service** window with its filled-in reason |
+| 13 | A requirement's **Hard limit** box, filled in with 15 |
+| 13 | A record at **Waiting on the Doctor** with **Follow-up needed from the member** and its date |
+| 13 | **Your physicals** as the member, with follow-up needed and its date |
+| 08 | **Insert** with **Photo** chosen, a picture picked and described |
+
+Use invented members, results and names. The pictures for 13 must not show a
+diagnosis.
+
+**Check (2):** `08-80-members-settings-tiers` (queued below; an open tier now also
+shows **An officer confirms each member** and **No dues**) and
+`13-05-add-requirement` (the new box is below the part shown, but the header is
+the old one).
+
 ## Queued by the tabbed member profile _(2026-12-29)_
 
 **Replace** `01-02-member-profile`, `17-03-profile-as-officer`,

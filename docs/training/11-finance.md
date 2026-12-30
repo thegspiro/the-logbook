@@ -2096,6 +2096,13 @@ A request goes through four steps: the member files it, approvers decide it,
 the member sends a **completion claim** once the course is done, and the
 finance office pays it out in the stages its type sets.
 
+**If you are not cleared to staff** _(2026-12-27)_. A department can choose to
+stop reimbursement requests from members in that position. You are told _"Your
+department does not take reimbursement requests from members while they are not
+cleared to staff. Your profile says why you are not cleared."_ It is off to
+start with. See
+[What Each Reason Stops](./01-membership.md#what-each-reason-stops-2026-12-27).
+
 **Approving a request sets its money aside, but does not pay it yet.** In an
 active or closing year, approval holds the request's total on its budget line,
 the way an approved purchase request does; a line without enough left refuses

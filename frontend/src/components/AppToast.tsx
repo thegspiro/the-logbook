@@ -38,6 +38,17 @@ const withoutRepeatedLiveRegion = (message: React.ReactNode): React.ReactNode =>
 const ROUTINE_ANNOUNCEMENT: Toast['ariaProps'] = { role: 'status', 'aria-live': 'polite' };
 
 /**
+ * The toaster stops every notice's timer while the pointer is over it and
+ * restarts them when the pointer leaves. Closing a notice takes it out from
+ * under the pointer, and a browser reports no leaving for an element that has
+ * gone, so the timers would stay stopped: each later "Saved" stayed on screen
+ * until somebody happened to hover it. This reports the leaving instead.
+ */
+const resumeTimers = (closeButton: HTMLElement) => {
+  closeButton.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }));
+};
+
+/**
  * One notice in the app's toaster. An error carries a close button because it
  * stays until it is closed (App.tsx sets its duration to Infinity).
  *
@@ -66,6 +77,7 @@ export const AppToast: React.FC<{ toast: Toast }> = ({ toast }) => {
   const close = (event: React.MouseEvent<HTMLButtonElement>) => {
     const heldFocus = document.activeElement === event.currentTarget;
     toastApi.dismiss(toast.id);
+    resumeTimers(event.currentTarget);
     if (!heldFocus) return;
     const dialog = topmostTrapContainer();
     const remembered = returnFocusTo?.isConnected && (!dialog || dialog.contains(returnFocusTo)) ? returnFocusTo : null;

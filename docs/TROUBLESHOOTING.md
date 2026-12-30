@@ -1169,26 +1169,36 @@ Password reset links expire after **30 minutes**.
 
 #### Symptom: "No Reset Link Was Sent"
 
-**Cause**: The department's sign-in method is not local passwords (Google,
-Microsoft, or Authentik), so no reset token is issued. The page shows the server's message,
-for example "This organization uses Google for authentication. Please reset
-your password through Google."
+**Cause**: The department's email is turned off, so no link can be delivered.
 
-**Solution**: Reset the password with that provider. Authentik has no sign-in
-behind it yet, so a department that chose it cannot reset passwords at all —
-see [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) (W01-11).
+**Solution**: Turn email on, or have an administrator use **Reset Password** on
+the member. A department that signs in with Google, Microsoft or Authentik gets
+reset links like any other _(2026-12-30)_; before that it was refused here.
+
+#### Symptom: Google, Microsoft or Authentik sign-in asks for a password change
+
+**Cause**: Before 2026-12-30 the first-sign-in password change and the 90-day
+expiry applied to every sign-in, and asked for a password the member may never
+have known. They now apply only to a password sign-in.
+
+**Solution**: Upgrade, then have the member sign out and sign in again with the
+provider's button: a session opened before the upgrade is still treated as a
+password one.
 
 #### Symptom: "Too Many Attempts" when opening or submitting the reset link
 
-**Cause**: Requesting a link, opening it and submitting the new password share
-one budget of **3 requests per 5 minutes** per address (`rate_limit_password_reset`).
-Before 2026-09-28 this showed as "Invalid Reset Link".
+**Cause**: Opening or submitting one link is limited to **10 tries in 5 minutes**,
+and all links from one address to 100 (`rate_limit_password_reset_token`). Asking
+for a link has its own limit: 3 in 5 minutes per member, 15 per address
+(`rate_limit_password_reset`). Before 2026-12-30 all three shared one budget of 3
+per address, so one member at a station could use up everybody's.
 
 **Solutions**:
 
 1. Wait the minutes the page shows, then reload it. The link is not spent: it
    still works until it expires.
-2. Do not request a second link while waiting — that uses the same budget.
+2. Do not request a second link while waiting: the first is still good, and a
+   second is not sent within 30 minutes.
 
 ---
 
@@ -1951,13 +1961,38 @@ The Inventory module manages equipment, assignments, checkout/check-in, and main
 2. The member's `hire_date` is not set on their profile
 3. The `advance-membership-tiers` endpoint hasn't been called
 4. The member is not in `active` or `probationary` status
+5. An officer must confirm the tier _(2026-12-26)_. The Life tier starts out this way, and the batch scan never moves anyone onto or past it
 
 **Solutions**:
 
 - Call `POST /api/v1/users/advance-membership-tiers` to trigger a batch scan
 - Check `Organization Settings > membership_tiers > auto_advance` is `true`
 - Ensure the member's profile has a `hire_date` value
+- Confirm the member on **Members → Tier Confirmations** (`/members/admin/advancements`), or untick **An officer confirms each member** on the tier
 - Manually promote: `PATCH /api/v1/users/{user_id}/membership-type` with the target tier
+
+#### A Member Cannot Be Assigned, or Cannot Sign Up, for Any Shift
+
+**Symptoms**: "Member is not cleared to staff on this date", or no signup button on a day the member is on leave
+
+**Causes**:
+
+1. An officer marked the member not cleared to staff (`staffing_holds`)
+2. The shift falls inside the member's leave of absence
+
+**Solutions**:
+
+- Open **Cleared to staff** on the member's profile. A holder of `members.confirm_clearance` selects **This is resolved** under each reason
+- To let members on leave sign themselves up, change **Members Admin → Settings → Clearance to Staff**. An officer still cannot assign them during the leave
+- Shifts the member was taken off are not put back. Assign them again
+
+See [Cleared to Staff](./training/01-membership.md#cleared-to-staff-2026-12-27).
+
+#### A Failed Check Offers No Repair or Out-of-Service Button
+
+**Causes**: the unit is on the basic apparatus list; the check was run on demand, with no shift; it is more than 14 duty days old; the rig is already unavailable; or the user lacks the permission (`apparatus.maintenance`, `.edit` or `.manage` to open a repair, `.edit` or `.manage` for the status).
+
+**Solution**: Add the repair on the rig's **Maintenance** tab, or change its status in Apparatus. See [Repairs from a failed equipment check](./APPARATUS_MODULE.md#repairs-from-a-failed-equipment-check).
 
 #### Voting: Granting a Member an Override to Vote
 
@@ -2363,7 +2398,7 @@ compliance matrix.
 - Verify the member's tier: check `membership_type` on their profile
 - Check `Organization Settings > membership_tiers > tiers` — the life tier should have `benefits.training_exempt: true`
 - If the member has stopped riding, tick **No longer rides** on their Edit Member page. To excuse every life member, clear **Only members who don't ride** on the Life tier
-- Run `POST /api/v1/users/advance-membership-tiers` or manually update via `PATCH /api/v1/users/{user_id}/membership-type`
+- Confirm them on **Members → Tier Confirmations** if they have not been granted Life yet _(2026-12-26)_, or manually update via `PATCH /api/v1/users/{user_id}/membership-type`
 
 #### Drop Notification: CC Recipients Not Receiving Email
 

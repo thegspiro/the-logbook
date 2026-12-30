@@ -20,9 +20,9 @@ export const ForgotPasswordPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The server's answer, kept rather than discarded: it says how long the link
-  // lasts, and when the department signs in through Google or Microsoft it says
-  // no link was sent at all — which the page used to cover with "Check Your
-  // Email" (workflow review W03).
+  // lasts, and when the department's email is off it says no link was sent at
+  // all — which the page used to cover with "Check Your Email" (workflow
+  // review W03).
   const [answer, setAnswer] = useState<PasswordResetRequestResponse | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const captcha = useCaptcha('password_reset');
@@ -69,7 +69,7 @@ export const ForgotPasswordPage: React.FC = () => {
     [email, cooldown, captcha]
   );
 
-  if (answer?.auth_provider || answer?.email_disabled) {
+  if (answer?.email_disabled) {
     return (
       <main
         id="main-content"

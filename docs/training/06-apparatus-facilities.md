@@ -294,6 +294,8 @@ page.
 
 - The vehicle page says when the problem was found.
 - **Only a passing check clears it.** Logging the repair does not.
+- To open the repair or take the vehicle off the road, see
+  [After a Failed Check](#after-a-failed-check-repair-or-out-of-service-2026-12-30).
 - If you can view equipment check results, the page has a **See what was
   found →** link. It opens the failures in **Check Reports** over a range that
   takes in the day of the problem: the usual last 30 days, or from that day if
@@ -588,6 +590,39 @@ What matters on the Apparatus side:
   vehicle's page links to its failures.
 - **Simple vehicle list.** Departments using the simpler **Apparatus &
   Vehicles** list get no Deficiency badge.
+
+### After a Failed Check: Repair or Out of Service _(2026-12-30)_
+
+**Who can do this:** opening a repair takes permission to maintain, edit or
+manage apparatus. Taking the rig out of service takes permission to edit or
+manage it. You see only the buttons you can use.
+
+1. Select the link in the failed-check alert. It opens the rig's **Findings**
+   tab. You can also get there from **Operations → Fleet Readiness**.
+2. To record the repair, select **Open a repair**. If your department has not
+   set a **Repair type**, choose one and select **Open the repair**. The new
+   maintenance record lists every item that failed. If a repair is already open
+   for this check, you are told so, and no second one is made.
+3. If the rig should not run, select **Take the rig out of service**. Check the
+   **New status** and the **Reason**, which is filled in from the check, then
+   select **Take out of service**.
+
+Neither happens by itself, and one does not do the other. Opening a repair
+does not clear the **Deficiency** badge; only a passing check does.
+
+Once the rig is out of service, its shifts carry a warning and schedulers are
+emailed about those in the next 14 days. See
+[Shifts & Scheduling](./03-scheduling.md#when-a-rig-goes-out-of-service-2026-12-30).
+
+| What if …?                                                   | What happens                                                                                             |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| The check found more than five items                         | The reason names the first five and the window says so. Add the rest yourself. The repair lists them all |
+| The failed check was not for a shift                         | The buttons do not appear for it. Add the repair on the vehicle's **Maintenance** tab                    |
+| The check was done on another rig before the shift was moved | You can still open the repair. To take that other rig out of service, open it in Apparatus               |
+| Your department uses the simpler vehicle list                | Neither button appears, and its shifts show no warning                                                   |
+| The rig is already out of service                            | Only **Open a repair** is shown                                                                          |
+
+### Other Things to Know About Checks
 
 **Checks without a shift.** A crew can check any vehicle at any time, with no
 shift: open **Operations → My Checklists** and select **Unscheduled

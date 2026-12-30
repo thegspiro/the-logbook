@@ -9929,8 +9929,13 @@ async def run_notify_expired_passwords(db: AsyncSession) -> Dict[str, Any]:
     telling has to reach members who are not signing in. In-app and by email
     (security notices are always sent). ``password_expiry_notified_at`` makes
     it once per expiry: it is cleared when the password changes.
+
+    A member who signs in through an outside provider is not told: their
+    password is a backup, its age blocks nothing they do, and the notice says
+    it will. If they do use it once expired, that sign-in tells them.
     """
     from app.core.config import settings
+    from app.services.oauth_service import sign_in_button_for
     from app.utils.password_expiry import password_change_deadline
     from app.utils.security_notifications import notify_security_event
 
@@ -9964,6 +9969,10 @@ async def run_notify_expired_passwords(db: AsyncSession) -> Dict[str, Any]:
             user = await db.get(User, user_id)
             org = await db.get(Organization, org_id)
             if user is None:
+                continue
+            # Linked is not enough: the department may have gone back to
+            # passwords, or the member's address moved off the allowed domains.
+            if user.oauth_provider and sign_in_button_for(org, user.email or ""):
                 continue
             user.password_expiry_notified_at = now
             deadline = password_change_deadline(user)

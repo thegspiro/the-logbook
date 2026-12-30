@@ -159,8 +159,10 @@
         const page =
           text(-290, -130, 60, INK, 'KEVIN') +
           text(-290, -20, 78, INK, 'HOURS:') +
-          text(0, 0, 150, '#1d4ed8', '4') +
-          `<ellipse cx="150" cy="-62" rx="104" ry="92" fill="#78350f" opacity="0.86"/><circle cx="150" cy="-62" r="112" fill="none" stroke="#78350f" stroke-width="16" opacity="0.6"/><circle cx="286" cy="22" r="13" fill="#78350f"/><circle cx="262" cy="-176" r="9" fill="#78350f"/>`;
+          text(0, 0, 150, '#1d4ed8', '40') +
+          // One digit wide, so it reads as a number in the forties, and off centre,
+          // so a little of the pen shows at its edge.
+          `<ellipse cx="115" cy="-65" rx="50" ry="54" fill="#7f4a1c"/><circle cx="115" cy="-65" r="57" fill="none" stroke="#78350f" stroke-width="7" opacity="0.45"/><circle cx="212" cy="-4" r="9" fill="#78350f"/><circle cx="196" cy="-142" r="6" fill="#78350f"/>`;
         const face = { look: [Math.sin(t * 3) * 0.7, -0.6], brow: 0.8, mouth: 0.5, lids: blink(t, 1.1, 0.7) };
         return push(t, length, OFFICE + heldUp(t, page, face), { y: 1000, to: 1.06 });
       });
@@ -402,6 +404,64 @@
         { turn, scale }
       );
 
+    const HOLDERS = [
+      ['COAT 12', 'Kevin'],
+      ['COAT 13', 'Rosa Diaz'],
+      ['COAT 14', 'Jim Smith'],
+      ['COAT 15', 'Dave P.'],
+    ];
+    const NOTE_AT = 8.5;
+    /** The inventory list, held overhead, `t` seconds after it comes out; coffee got the one name that matters. */
+    function inventory(t, length, camera) {
+      const up = spring(t / 0.35);
+      const slap = spring((t - NOTE_AT * BEAT) / 0.2);
+      const rows = HOLDERS.map(([item, who], n) => {
+        const y = -122 + n * 104;
+        return (
+          rect(-390, y + 28, 780, 5, '#cbd5e1') +
+          text(-372, y, 66, INK, item) +
+          text(-70, y, 74, '#1d4ed8', who, 'textLength="' + who.length * 34 + '"')
+        );
+      }).join('');
+      // Over the middle of the name, so only its first and last letters are left.
+      const stain =
+        `<path d="M-34 58 C-40 24 -8 8 28 14 C52 -10 96 -6 118 12 C154 2 178 28 172 58 C182 92 158 116 132 108 C112 132 62 134 40 112 C4 122 -30 96 -34 58Z" fill="#7f4a1c" stroke="#78350f" stroke-width="7" stroke-opacity="0.45"/>` +
+        `<circle cx="214" cy="-2" r="8" fill="#78350f"/><circle cx="-34" cy="136" r="6" fill="#78350f"/>`;
+      const page =
+        rect(-420, -290, 840, 560, '#fffef5', `${line} rx="6"`) +
+        text(0, -212, 72, INK, 'INVENTORY', MIDDLE) +
+        rows +
+        stain +
+        (slap > 0 ? sticky(350, 66, ['ask', 'Linda'], { turn: 7, scale: slap, w: 190, h: 156, size: 66 }) : '');
+      const him = binder({
+        look: [Math.sin(t * 2.4) * 0.3, -1],
+        lids: blink(t, 1.7, 0.8),
+        brow: 0.7,
+        mouth: -0.1,
+        left: [-262, -408],
+        right: [262, -408],
+      });
+      return push(
+        t,
+        length,
+        wall('#7f1d1d', '#57534e', '#292524') +
+          at(CX, FLOOR + 16, him, { scale: BIG * 0.72 }) +
+          at(CX, mix(FLOOR + 50, 790, up), page, { turn: -2 }) +
+          [-1, 1]
+            .map((side) => {
+              const y = mix(FLOOR + 50, 1050, up) - side * 9;
+              return `<circle cx="${CX + side * 262 * BIG * 0.72}" cy="${y}" r="26" fill="#fff" stroke="${INK}" stroke-width="8"/>`;
+            })
+            .join(''),
+        camera
+      );
+    }
+    const list = (shot) => told(shot, (t, length) => inventory(t, length, { y: 800, to: 1.05 }), { size: 128 });
+    const smudged = (shot) =>
+      told(shot, (t, length) => inventory(t + 6 * BEAT, length + 6 * BEAT, { y: 800, from: 1.05, to: 1.12 }), {
+        size: 128,
+      });
+
     function shrug(shot) {
       return told(
         shot,
@@ -415,7 +475,7 @@
               mouth: 0.05,
               left: [mix(-215, -262, up), mix(-120, -318, up)],
               right: [mix(215, 262, up), mix(-120, -318, up)],
-            }) + sticky(10, -376, ['ask Linda'], { scale: spring((t - 2.6 * BEAT) / 0.2) * 0.94, w: 270, h: 88 });
+            }) + sticky(10, -376, ['ask Linda'], { scale: 0.94, w: 270, h: 88 });
           return push(
             t,
             length,
@@ -657,6 +717,17 @@
       { x: 80, y: 1500, scale: 1.34, who: { hair: '#7c2d12', skin: '#f1c9a5' } },
       { x: 1000, y: 1500, scale: 1.34, who: { hair: INK, skin: '#c68a5e' } },
     ];
+    /** The Logbook open on a laptop, the front edge of its keys centred on (0, 0). */
+    const LAPTOP =
+      rect(-192, -330, 384, 264, INK, 'rx="18"') +
+      rect(-174, -312, 348, 228, '#0f172a', 'rx="6"') +
+      rect(-174, -312, 348, 34, '#991b1b') +
+      rect(-174, -278, 76, 194, '#334155') +
+      [0, 1, 2, 3, 4].map((n) => rect(-162, -262 + n * 34, 50 - (n % 2) * 12, 10, '#94a3b8', 'rx="5"')).join('') +
+      `<image href="${window.AD.logo}" x="-68" y="-274" width="212" height="186" preserveAspectRatio="xMidYMid meet"/>` +
+      `<path d="M-192 -66 H192 L232 0 H-232Z" fill="#cbd5e1" ${line}/><path d="M-160 -52 H160 L176 -24 H-176Z" fill="#475569"/>` +
+      rect(-232, 0, 464, 14, '#94a3b8', `rx="6" ${thin}`);
+    // The committee is weighing up the laptop, and so is the Binder, from behind it.
     function meeting(t, squint, speaker) {
       const seat = ({ x, y, scale, who }, n) => {
         const inward = x < CX ? 1 : -1;
@@ -668,7 +739,7 @@
             ...who,
             open: talking ? Math.max(0, Math.sin(t * 17)) : 0,
             face: {
-              look: [inward * 0.8, squint ? 0 : -0.1],
+              look: [inward * 0.8, y < 1300 ? 0.6 : -0.1],
               lids: Math.max(squint * 0.58, blink(t + n * 0.4, 2.3, 0.8)),
               brow: -squint * 0.9,
             },
@@ -677,17 +748,16 @@
         );
       };
       const him = binder({
-        look: squint ? [Math.sin(t * 5), 0] : [-0.5, 0.2],
-        wide: squint ? 1.18 : 1,
-        brow: squint ? 0.8 : 0.2,
-        lids: blink(t, 1.5, 0.7),
-        mouth: squint ? -0.4 : 0.4,
+        look: [Math.sin(t * 2.2) * 0.25, 0.9],
+        brow: -squint * 0.9,
+        lids: Math.max(squint * 0.5, blink(t, 1.5, 0.1)),
+        mouth: squint ? -0.4 : 0.1,
         left: [-190, -60],
         right: [205, -60],
       });
       const table =
         `<path d="M330 1200 H750 L1000 ${H + 60} H80Z" fill="#7c4a21" ${line}/><path d="M330 1200 H750 L756 1222 H324Z" fill="#a16207"/>` +
-        at(480, 1420, rect(-80, -50, 160, 90, '#fffef5', thin) + scribble(-60, -30, 120, 3, 4, 22), { turn: -8 }) +
+        at(440, 1450, rect(-80, -50, 160, 90, '#fffef5', thin) + scribble(-60, -30, 120, 3, 4, 22), { turn: -8 }) +
         at(
           650,
           1560,
@@ -704,6 +774,7 @@
         seat(PEOPLE[0], 0) +
         seat(PEOPLE[1], 1) +
         table +
+        at(CX, 1330, LAPTOP) +
         seat(PEOPLE[2], 2) +
         seat(PEOPLE[3], 3)
       );
@@ -1118,7 +1189,22 @@
 
     return {
       ...theirs,
-      ...{ asked, flipping, between4, buzz, replies, noDrivers, rack, shrug, retired, deadTorch, sheets, stuffed },
+      ...{
+        asked,
+        flipping,
+        between4,
+        buzz,
+        replies,
+        noDrivers,
+        rack,
+        list,
+        smudged,
+        shrug,
+        retired,
+        deadTorch,
+        sheets,
+        stuffed,
+      },
       ...{ cost, squinting, hallway, ducking, lastTime, letter, buried, dave, alarm, tally, grantForm },
     };
   };

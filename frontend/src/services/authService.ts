@@ -23,6 +23,7 @@ import type {
   PasswordChangeData,
   PasswordResetConfirm,
   PasswordResetRequest,
+  PasswordLinkResponse,
   PasswordResetRequestResponse,
   KioskSessionResult,
   RegisterData,
@@ -230,6 +231,14 @@ export const authService = {
       data,
       captchaToken ? { headers: { [CAPTCHA_HEADER]: captchaToken } } : {}
     );
+    return response.data;
+  },
+
+  /**
+   * Email the signed-in member a link to set a password without the old one
+   */
+  async emailPasswordLink(): Promise<PasswordLinkResponse> {
+    const response = await api.post<PasswordLinkResponse>('/auth/password-link');
     return response.data;
   },
 

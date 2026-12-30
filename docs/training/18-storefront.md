@@ -750,6 +750,13 @@ number links your payment to your order, so keep it.
 If the store is closed, or no window is open, the page says so instead of
 showing an empty catalog.
 
+> **What if I am not cleared to staff?** _(2026-12-27)_ You can order, unless
+> your department has chosen to stop orders for that reason. Then the store says
+> _"Your department does not take store orders from members while they are not
+> cleared to staff. Your profile says why you are not cleared."_ Orders you
+> already placed are kept. See
+> [What Each Reason Stops](./01-membership.md#what-each-reason-stops-2026-12-27).
+
 > **What if several members order the last few at once?** For an item limited
 > to stock on hand, only the orders the stock can cover are accepted. The rest
 > are refused with a message such as _Only 1 of 'Station T-Shirt' remain

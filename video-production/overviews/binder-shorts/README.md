@@ -1,7 +1,7 @@
 # The Binder's shorts
 
-Eight 20-second shorts and a 30-second cut of the 60-second ad, all tall
-(1080×1920) with music and no narration. The Binder, the paper binder that
+Eight shorts of 20 to 26 seconds and a 30-second cut of the 60-second ad, all
+tall (1080×1920) with music and no narration. The Binder, the paper binder that
 retires in [the 60-second ad](../ad-60-seconds), has one more bad day in each;
 the app then does the same job. They are advertising, not lessons, so they belong
 to no series and no lesson playlist.
@@ -10,7 +10,7 @@ to no series and no lesson playlist.
 | ------------------- | ------------------------------------------- | ------------------------------------ |
 | `binder-1-hours`    | how many training hours does Kevin have?    | check-in, attendance, hours          |
 | `binder-2-driver`   | 46 replies and no drivers                   | taking an open seat                  |
-| `binder-3-coat`     | only Linda knows who has coat 14            | who holds an item, and its history   |
+| `binder-3-coat`     | coffee on the list; Linda knew who has it   | who holds an item, and its history   |
 | `binder-4-sheet`    | a dead flashlight, reported for four months | a failed truck check reaches someone |
 | `binder-5-catch`    | what does it cost? what's the catch?        | what free and open source mean       |
 | `binder-6-budget`   | everyone was just leaving                   | budget requests and their deadline   |

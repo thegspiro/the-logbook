@@ -569,6 +569,12 @@ Automatic advancement is **on by default**, and a monthly job acts on it. Turn
 it off if your department promotes by vote, by application, or on its own
 date.
 
+**Two rights added** _(2026-12-26)_. **An officer confirms each member** keeps
+the monthly job from moving anyone onto that tier; they wait under
+[Tier Confirmations](./01-membership.md#tiers-an-officer-confirms) instead. It is
+ticked for Life from the start. **No dues** marks that tier's members **Exempt**
+when dues are generated; changing it also takes permission to manage finances.
+
 Who may vote, and the meeting attendance it takes, is not set here. It is set
 for each member type in **Election Settings → Voter Eligibility**. See
 [Elections](./14-elections.md#voter-rules-by-member-type-2026-11-13).
@@ -4284,21 +4290,26 @@ Three more protections:
   Password, public forms and public event requests. If the check's provider
   cannot be reached, the form is **refused**.
 
-> **What if several members at one station are refused at sign-in?** The
-> attempt limits count by network address, and members at a station often share
-> one. Ask them to wait for the countdown.
+> **What if several members at one station are refused at sign-in?** Each limit
+> counts the member first, so one person's wrong tries do not stop the others.
+> The whole address has a much higher limit of its own. Session renewal and
+> password links work this way too _(2026-12-30)_. If a whole station is
+> refused, ask them to wait for the countdown.
 
 ### Sign-in: what if …?
 
-| What happened                                            | What it means / what to do                                                                                                                                                                   |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A member asked for two password resets within 30 minutes | No second email is sent, and the page tells them to use the first link. Reset links last 30 minutes. A member who gets no email can ask again after that, or you can set a password for them |
-| You reset a member's password with "force change"        | They may see a password-expiry warning at their next sign-in, before the change-password form. It goes away once they change it                                                              |
-| A member has several tabs open when their sign-in renews | Nothing to do. The tabs share one sign-in, and working in any of them keeps the member signed in on all of them                                                                              |
-| A member was deleted                                     | Their next action is refused and they are signed out                                                                                                                                         |
-| The Logbook was briefly unavailable                      | Members who refreshed a page during the outage are signed out and sign in again afterwards                                                                                                   |
-| A member signs in on many devices                        | There is no limit. More than three at once is flagged for review but not blocked                                                                                                             |
-| Emailed links open "localhost" or will not load          | The email link address is wrong. See [The email link address](#the-email-link-address). Links already sent keep the old address, so re-send anything still needed                            |
+| What happened                                                                      | What it means / what to do                                                                                                                                                                   |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A member asked for two password resets within 30 minutes                           | No second email is sent, and the page tells them to use the first link. Reset links last 30 minutes. A member who gets no email can ask again after that, or you can set a password for them |
+| You reset a member's password with "force change"                                  | They may see a password-expiry warning at their next sign-in, before the change-password form. It goes away once they change it                                                              |
+| A member has several tabs open when their sign-in renews                           | Nothing to do. The tabs share one sign-in, and working in any of them keeps the member signed in on all of them                                                                              |
+| You change a member's email address _(2026-12-30)_                                 | A password link already sent to the old address stops working. They can ask for a new one                                                                                                    |
+| You reset the password of a member who uses Claude with The Logbook _(2026-12-30)_ | Their Claude connection is ended along with their other sessions. They connect it again                                                                                                      |
+| A member with two-step sign-in is locked at the code screen _(2026-12-30)_         | The screen says the account is locked and for how long. Their count is kept until they complete a sign-in or you reset their password                                                        |
+| A member was deleted                                                               | Their next action is refused and they are signed out                                                                                                                                         |
+| The Logbook was briefly unavailable                                                | Members who refreshed a page during the outage are signed out and sign in again afterwards                                                                                                   |
+| A member signs in on many devices                                                  | There is no limit. More than three at once is flagged for review but not blocked                                                                                                             |
+| Emailed links open "localhost" or will not load                                    | The email link address is wrong. See [The email link address](#the-email-link-address). Links already sent keep the old address, so re-send anything still needed                            |
 
 ### Who can read a shift completion report
 

@@ -484,6 +484,10 @@ still shown and **Revoke** beside the override. The tick box is named in the
 narration rather than shown. The Counts toward attendance half is left to the
 Training Officer scripts, as the note above says.]**
 
+**[PRODUCTION NOTE — 2026-12-30. **Revoke** now asks "Revoke this override?" first,
+with **Revoke override** and **Keep it**. The recorded line is still true; show the
+question at the next capture.]**
+
 ### EVENT ANALYTICS (9:00 – 10:00)
 
 **[SCREEN: Navigate to Event Analytics (EventAnalyticsPage)]**

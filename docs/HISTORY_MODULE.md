@@ -62,6 +62,12 @@ position: an officer can only assign what they hold (owner decision,
   member to dropped or retired starts a **draft** linked to their account, with
   their name, preferred name, membership number, every recorded stint of
   service to the day, and the title matching their rank if the list has one.
+  _(2026-12-26)_ Each office and committee in `member_position_terms` is copied
+  too, as a dated title on the period it began in; one still held ends on the
+  day they left. A title the list lacks is added. A second spell in the same
+  office, or a retired title, goes in the period's notes, because a period
+  carries each title once. `historical_member_period_titles.position_term_id`
+  records which term a title came from. Terms entered later are not added.
   Why or how they left is not copied. Where a linked record already exists its
   open service period is closed instead; service the Historian has already
   written down is left alone. The list and the person's page mark an automatic
@@ -80,6 +86,15 @@ position: an officer can only assign what they hold (owner decision,
 - **Service periods**: several per person, each with partial start and end
   dates (day, month or year, plus "approximate"), an ongoing flag for
   "1998–present", notes, and the titles held.
+- **Starting from the member list** (`POST /people/from-member/{user_id}`) copies
+  the same details once: name, badge number, service dates, rank and offices.
+  A former member with no service on file runs from the hire date to the
+  estimated leaving date, marked approximate, or is left open-ended when nothing
+  says when they left. _(2026-12-26)_
+- **Saving service periods** _(2026-12-26)_: `PUT /people/{id}/periods` requires
+  `expected_revision_number`, the record's `revision_number` when the form was
+  opened. A record changed since is refused with a 409, so an old form cannot
+  undo a departure recorded in the meantime. Reload and enter the change again.
 - **Titles** (`history_titles`): one list per department, pre-filled once from
   current ranks and positions (not "Member"). Records point at an entry, so a
   rename corrects every record; a new title is added deliberately; a title is

@@ -838,7 +838,12 @@ async def create_member(
     # Send welcome email with temporary password via background task
     if user_data.send_welcome_email:
         from app.models.user import Organization as OrgModel
+        from app.services.auth_service import (
+            provider_sign_in_block_html,
+            provider_sign_in_block_text,
+        )
         from app.services.email_service import EmailService
+        from app.services.oauth_service import sign_in_button_for
 
         logger.info("Welcome email requested for new member {}", new_user_id)
 
@@ -891,16 +896,26 @@ async def create_member(
                     ).scalar_one_or_none()
                     email_svc = EmailService(org)
                     appended_html = appended_text = ""
+                    directory_card = False
+                    button = sign_in_button_for(org, member_email)
+                    if button:
+                        appended_html = provider_sign_in_block_html(
+                            button, member_email
+                        )
+                        appended_text = provider_sign_in_block_text(
+                            button, member_email
+                        )
                     if welcome_directory is not None:
                         account = await DirectoryAccountService(session).get_for_user(
                             new_user_id, welcome_org_id
                         )
                         if account is not None:
+                            directory_card = True
                             info = provider_info(account.provider)
-                            appended_html = credentials_html(
+                            appended_html += credentials_html(
                                 info, welcome_directory[1], welcome_directory[2]
                             )
-                            appended_text = credentials_text(
+                            appended_text += credentials_text(
                                 info, welcome_directory[1], welcome_directory[2]
                             )
                     sent = await email_svc.send_welcome_email(
@@ -916,7 +931,7 @@ async def create_member(
                         appended_html=appended_html,
                         appended_text=appended_text,
                     )
-                    if sent and appended_html and welcome_directory is not None:
+                    if sent and directory_card and welcome_directory is not None:
                         await DirectoryAccountService(session).mark_credentials_sent(
                             welcome_directory[0], welcome_org_id
                         )
