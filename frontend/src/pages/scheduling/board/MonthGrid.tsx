@@ -25,6 +25,7 @@ import { useSignupWindow } from '../../../modules/scheduling/hooks/useSignupWind
 import { formatCalendarDate } from '../../../utils/dateFormatting';
 import { Truck } from 'lucide-react';
 import { OUTREACH_STYLE, STATUS_STYLES } from './statusStyles';
+import ApparatusUnavailableNotice from '../../../modules/scheduling/components/ApparatusUnavailableNotice';
 
 const WEEKDAY_INITIALS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -143,6 +144,13 @@ export const MonthGrid: React.FC<MonthGridProps> = ({
                         className={`flex items-center gap-1.5 rounded-md border px-1.5 py-1 text-[11px] font-semibold ${STATUS_STYLES[info.status].chip}`}
                       >
                         <span className="font-mono font-bold">{shiftPeriodLetter(shift, timezone)}</span>
+                        {shift.apparatus_unavailable && (
+                          <ApparatusUnavailableNotice
+                            unitLabel={shift.apparatus_unit_number || shift.apparatus_name || 'This apparatus'}
+                            unavailable={shift.apparatus_unavailable}
+                            compact
+                          />
+                        )}
                         <span className="truncate">{chipLabel(info)}</span>
                       </span>
                     );

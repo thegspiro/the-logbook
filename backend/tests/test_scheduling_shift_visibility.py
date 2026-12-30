@@ -267,7 +267,9 @@ async def test_calendar_filters_before_enriching(
     enrich = AsyncMock(return_value=[{"id": "admin"}])
     monkeypatch.setattr(scheduling, "_member_visible_shifts", visible)
     monkeypatch.setattr(scheduling, "_enrich_shifts", enrich)
-    user = SimpleNamespace(id="member", organization_id="org")
+    user = SimpleNamespace(
+        id="member", organization_id="org", positions=[], rank=None, status=None
+    )
 
     result = await endpoint(db=object(), current_user=user, **endpoint_kwargs)
 

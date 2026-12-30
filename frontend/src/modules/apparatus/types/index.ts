@@ -384,6 +384,9 @@ export type ApparatusUpdate = { [K in keyof ApparatusCreate]?: ApparatusCreate[K
   readingCorrectionReason?: string | null | undefined;
 };
 
+/** STATUS_REASON_MAX_LENGTH in backend/app/schemas/apparatus.py. */
+export const STATUS_REASON_MAX = 1000;
+
 export interface ApparatusStatusChange {
   statusId: string;
   reason?: string;

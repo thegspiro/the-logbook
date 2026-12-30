@@ -12,11 +12,18 @@ import userEvent from '@testing-library/user-event';
 const mockGetSettings = vi.fn();
 const mockUpdateSettings = vi.fn();
 const mockToastError = vi.fn();
+const mockGetMaintenanceTypes = vi.fn();
 
 vi.mock('../../../services/api', () => ({
   organizationService: {
     getSettings: (...a: unknown[]) => mockGetSettings(...a) as unknown,
     updateSettings: (...a: unknown[]) => mockUpdateSettings(...a) as unknown,
+  },
+}));
+
+vi.mock('@/modules/apparatus/services/api', () => ({
+  apparatusMaintenanceTypeService: {
+    getMaintenanceTypes: (...a: unknown[]) => mockGetMaintenanceTypes(...a) as unknown,
   },
 }));
 
@@ -26,6 +33,16 @@ vi.mock('react-hot-toast', () => ({
 
 // Imported after the mocks so the panel picks them up.
 import { SchedulingNotificationsPanel } from './SchedulingNotificationsPanel';
+
+// Every block renders the whole panel, and with it the repair type select,
+// so the list it loads is reset here for all of them (Pitfall #28).
+beforeEach(() => {
+  mockGetMaintenanceTypes.mockReset();
+  mockGetMaintenanceTypes.mockResolvedValue([
+    { id: 'mt-repair', name: 'Repair', isActive: true },
+    { id: 'mt-pm', name: 'Preventive', isActive: true },
+  ]);
+});
 
 describe('SchedulingNotificationsPanel', () => {
   beforeEach(() => {
@@ -281,5 +298,55 @@ describe('SchedulingNotificationsPanel — a change made while a save is in flig
       expect(roleButton('Chief', section, true)).toHaveAttribute('type', 'button');
       expect(roleButton('Lieutenant', section, false)).toHaveAttribute('type', 'button');
     }
+  });
+});
+
+describe('SchedulingNotificationsPanel — repair type', () => {
+  beforeEach(() => {
+    mockGetSettings.mockReset();
+    mockGetSettings.mockResolvedValue({});
+    mockUpdateSettings.mockReset();
+    mockUpdateSettings.mockResolvedValue({});
+    mockToastError.mockReset();
+  });
+
+  it("lists the department's maintenance types and saves the one chosen", async () => {
+    const user = userEvent.setup();
+    render(<SchedulingNotificationsPanel />);
+
+    const select = await screen.findByRole('combobox', { name: 'Repair type' });
+    await screen.findByRole('option', { name: 'Repair' });
+    expect(select).toHaveValue('');
+    await user.selectOptions(select, 'mt-repair');
+
+    await waitFor(() =>
+      expect(mockUpdateSettings).toHaveBeenCalledWith({
+        equipment_check_alerts: expect.objectContaining({ repair_maintenance_type_id: 'mt-repair' }) as unknown,
+      })
+    );
+  });
+
+  it('shows the stored type and clears it with an explicit null', async () => {
+    mockGetSettings.mockResolvedValue({ equipment_check_alerts: { repair_maintenance_type_id: 'mt-pm' } });
+    const user = userEvent.setup();
+    render(<SchedulingNotificationsPanel />);
+
+    const select = await screen.findByRole('combobox', { name: 'Repair type' });
+    await waitFor(() => expect(select).toHaveValue('mt-pm'));
+    await user.selectOptions(select, '');
+
+    await waitFor(() =>
+      expect(mockUpdateSettings).toHaveBeenCalledWith({
+        equipment_check_alerts: expect.objectContaining({ repair_maintenance_type_id: null }) as unknown,
+      })
+    );
+  });
+
+  it('says so when the maintenance types cannot be loaded', async () => {
+    mockGetMaintenanceTypes.mockRejectedValue(new Error('Forbidden'));
+    render(<SchedulingNotificationsPanel />);
+
+    expect(await screen.findByText(/maintenance types could not be loaded/)).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Repair type' })).not.toBeInTheDocument();
   });
 });

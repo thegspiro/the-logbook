@@ -32,6 +32,7 @@ answer the shift form was given.
 """
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 from sqlalchemy import select
@@ -165,6 +166,34 @@ async def resolve_apparatus_ref(
 
 
 @dataclass(frozen=True)
+class ApparatusUnavailable:
+    """Why a rig cannot respond to calls, for the shifts assigned to it."""
+
+    status_name: str
+    since: Optional[datetime] = None
+    reason: Optional[str] = None
+
+
+def _unavailability(row: Apparatus) -> Optional[ApparatusUnavailable]:
+    """``None`` unless the rig's status says it cannot respond to calls.
+
+    ``is_available`` decides, never the status name or code: departments name
+    their own statuses.
+    """
+    status = row.status_record
+    if status is None or status.is_available is not False:
+        return None
+    since = row.status_changed_at
+    # MariaDB hands back naive UTC, and some shift endpoints serialize this
+    # without a response model to stamp the zone on it.
+    if since is not None and since.tzinfo is None:
+        since = since.replace(tzinfo=timezone.utc)
+    return ApparatusUnavailable(
+        status_name=status.name, since=since, reason=row.status_reason
+    )
+
+
+@dataclass(frozen=True)
 class ApparatusDisplay:
     """The fields a shift list needs about its apparatus, from either table.
 
@@ -183,6 +212,9 @@ class ApparatusDisplay:
     positions: Optional[Any] = None
     #: Seats in the vehicle. Only the full record states it.
     seating_capacity: Optional[int] = None
+    #: Set only for a full record whose status is unavailable; a
+    #: ``BasicApparatus`` has no status.
+    unavailable: Optional[ApparatusUnavailable] = None
 
     @property
     def label(self) -> str:
@@ -216,7 +248,10 @@ async def resolve_apparatus_display_map(
 
     full_result = await db.execute(
         select(Apparatus)
-        .options(selectinload(Apparatus.apparatus_type))
+        .options(
+            selectinload(Apparatus.apparatus_type),
+            selectinload(Apparatus.status_record),
+        )
         .where(
             Apparatus.id.in_(ids),
             Apparatus.organization_id == organization_id,
@@ -234,6 +269,7 @@ async def resolve_apparatus_display_map(
             min_staffing=row.min_staffing,
             positions=row.crew_positions,
             seating_capacity=row.seating_capacity,
+            unavailable=_unavailability(row),
         )
 
     remaining = ids - set(found)

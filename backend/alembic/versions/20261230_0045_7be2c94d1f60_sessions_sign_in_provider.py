@@ -10,7 +10,7 @@ began. The downgrade drops the column, and every session is then held to the
 password rules as before.
 
 Revision ID: 7be2c94d1f60
-Revises: e2f60b8a37d5
+Revises: e512cc4b37ce
 Create Date: 2026-12-30 00:45:12.508213
 
 """
@@ -22,7 +22,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "7be2c94d1f60"
-down_revision: Union[str, None] = "e2f60b8a37d5"
+down_revision: Union[str, None] = "e512cc4b37ce"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
