@@ -204,9 +204,10 @@ class Lapse:
 
 @dataclass
 class LapseReport:
-    #: Causes the department is watching. A hold about anything else is left
-    #: alone: turning a lapse off does not mean anyone fixed it.
-    watched: Set[str] = field(default_factory=set)
+    #: The (member, cause) pairs being watched. A hold about anything else is
+    #: left alone: turning a lapse off, or no longer asking one member for a
+    #: requirement, does not mean anyone fixed it.
+    watched: Set[Tuple[str, str]] = field(default_factory=set)
     by_member: Dict[str, List[Lapse]] = field(default_factory=lambda: defaultdict(list))
 
 
@@ -334,6 +335,9 @@ async def _requirements(
             # end: neither has a period that could close behind the member.
             if kind is not LapseKind.CERTIFICATION and not is_rolling(req):
                 periodic[(user_id, cause)] = _Period.of(ev, today)
+            # Read from the member's own grading, so one that was deleted,
+            # switched off, or is no longer asked of them is not watched.
+            report.watched.add((user_id, cause))
             warn_until = today + timedelta(days=on[kind].warn_days)
             if ev.status == TrainingStatus.COMPLETED.value:
                 met_now.add((user_id, cause))
@@ -359,18 +363,6 @@ async def _requirements(
             report.by_member[user_id].append(
                 Lapse(kind, cause, req.name, True, _iso(ev.expiry_date))
             )
-    # Only those that still exist, in use and under the lapse they were picked
-    # for. One that was deleted is no longer unmet, but nobody met it either.
-    rows = await db.execute(
-        select(TrainingRequirement.id, TrainingRequirement.requirement_type).where(
-            TrainingRequirement.organization_id == org_id,
-            TrainingRequirement.active.is_(True),
-            TrainingRequirement.id.in_(picked),
-        )
-    )
-    for requirement_id, requirement_type in rows.all():
-        if requirement_kind(requirement_type) is picked[str(requirement_id)]:
-            report.watched.add(requirement_cause(requirement_id))
     await _ended_periods(
         db, org_id, picked, periodic, met_now, ended_periods, today, report
     )
@@ -479,7 +471,7 @@ async def _physicals(
     for user_id, graded in items.items():
         for item in graded:
             cause = screening_cause(user_id, item.requirement_id)
-            report.watched.add(cause)
+            report.watched.add((user_id, cause))
             due = item.expiration_date
             if not item.is_compliant:
                 report.by_member[user_id].append(
@@ -506,7 +498,7 @@ async def _meetings(
     report: LapseReport,
 ) -> None:
     cause = LapseKind.MEETINGS.value
-    report.watched.add(cause)
+    report.watched.update((user_id, cause) for user_id in ids)
     tiers = MembershipTierService(db)
     for user_id in ids:
         pct = await tiers.get_meeting_attendance_pct(
@@ -533,7 +525,7 @@ async def _dues(
 ) -> None:
     """One lapse however many bills are unpaid, dated by the oldest."""
     cause = LapseKind.DUES.value
-    report.watched.add(cause)
+    report.watched.update((user_id, cause) for user_id in ids)
     zone = scheduling_timezone(org)
     rows = await db.execute(
         select(MemberDues.user_id, MemberDues.due_date)

@@ -659,6 +659,34 @@ class TestWhatEachLapseReads:
         [row] = await dept.rows()
         assert (row.state, row.fixed_at) == (HoldState.IN_EFFECT, None)
 
+    async def test_a_requirement_no_longer_asked_of_them_was_not_met(self, dept):
+        """It is still the department's, and still picked, for other members."""
+        requirement = await dept.cpr_confirmed()
+        await dept.configure(**_cert(requirement), automatic_return=True)
+        requirement.applies_to_all = False
+        requirement.required_membership_types = ["life"]
+        await dept.db.commit()
+        await dept.run(EXPIRES + timedelta(days=5))
+        [row] = await dept.rows()
+        assert (row.state, row.fixed_at) == (HoldState.IN_EFFECT, None)
+
+    async def test_nobody_is_confirmed_for_what_is_no_longer_asked_of_them(self, dept):
+        requirement = await dept.cpr()
+        await dept.configure(**_cert(requirement))
+        await dept.run(EXPIRES - timedelta(days=30))
+        await dept.run(EXPIRES + timedelta(days=1))
+        [row] = await dept.rows()
+        assert row.state is HoldState.PROPOSED
+        org = await dept.db.get(Organization, dept.org_id)
+        assert await clearance_watch.confirm_refusal(dept.db, org, row) is None
+        requirement.applies_to_all = False
+        requirement.required_membership_types = ["life"]
+        await dept.db.commit()
+        refusal = await clearance_watch.confirm_refusal(dept.db, org, row)
+        assert "no longer counts this" in (refusal or "")
+        await dept.run(EXPIRES + timedelta(days=2))
+        assert (await dept.rows())[0].state is HoldState.ENDED
+
     async def test_a_physical_waits_out_its_own_grace(self, dept):
         requirement = ScreeningRequirement(
             organization_id=dept.org_id,

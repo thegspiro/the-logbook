@@ -222,8 +222,7 @@ async def confirm_refusal(
     the last daily run the member may have fixed it, or fixed enough of it that
     what is left still has time to run.
 
-    None when the department no longer watches it or the member is on leave,
-    because then nothing here can say that it was fixed.
+    None when the member is on leave, because then nothing here is watched.
     """
     today = org_today(org)
     settings = LapseSettings.from_settings(org.settings)
@@ -231,8 +230,11 @@ async def confirm_refusal(
     if not members:
         return None
     report = await _find(db, org, members, settings, today)
-    if hold.cause not in report.watched:
-        return None
+    if (str(hold.user_id), hold.cause) not in report.watched:
+        return (
+            "Your department no longer counts this for the member, so they stay "
+            "cleared. It leaves the list with the next daily check."
+        )
     for lapse in report.by_member.get(str(hold.user_id), []):
         if lapse.cause == hold.cause and lapse.lapsed:
             until = _grace_ends(hold, lapse, settings, scheduling_timezone(org))
@@ -327,7 +329,7 @@ async def _follow_member(
     for cause, row in list(rows.items()):
         lapse = found.get(cause)
         if row.state is HoldState.IN_EFFECT:
-            if cause in report.watched and (
+            if (member_id, cause) in report.watched and (
                 _settled(row, lapse)
                 # Fixed on an earlier run, before the department chose to
                 # clear members without asking.

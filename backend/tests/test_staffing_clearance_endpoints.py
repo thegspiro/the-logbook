@@ -763,7 +763,14 @@ async def _lapse(bench, state=HoldState.PROPOSED, member="alice", **fields):
 
 
 class TestDecidingALapse:
-    async def test_confirming_takes_effect_and_says_what_lapsed(self, bench):
+    async def test_confirming_takes_effect_and_says_what_lapsed(
+        self, bench, monkeypatch
+    ):
+        async def still_lapsed(*_args):
+            return None
+
+        # The lapse is made by hand here, with no settings that would find it.
+        monkeypatch.setattr(endpoints, "confirm_refusal", still_lapsed)
         await bench.shift()
         hold = await _lapse(bench)
         answer = await bench.client.post(
