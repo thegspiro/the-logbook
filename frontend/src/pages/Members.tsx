@@ -706,7 +706,9 @@ const Members: React.FC = () => {
         {error && (
           <div className="mb-6 flex items-center gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
             <AlertCircle className="h-5 w-5 shrink-0 text-red-700 dark:text-red-400" />
-            <p className="flex-1 text-sm text-red-700 dark:text-red-300">{error}</p>
+            <p role="alert" className="flex-1 text-sm text-red-700 dark:text-red-300">
+              {error}
+            </p>
             <button
               onClick={() => {
                 void loadMembers();
@@ -817,22 +819,22 @@ const Members: React.FC = () => {
             {/* Action Buttons */}
             {canCreateMembers && (
               <div className="flex w-full items-center space-x-2 sm:space-x-3 md:w-auto">
-                <button
-                  onClick={() => void navigate('/members/import')}
+                <Link
+                  to="/members/import"
                   className="btn-secondary flex flex-1 items-center justify-center space-x-2 px-3 sm:px-4 md:flex-none"
                 >
                   <Upload className="h-4 w-4" />
                   <span className="hidden sm:inline">Import CSV</span>
                   <span className="sm:hidden">Import</span>
-                </button>
-                <button
-                  onClick={() => void navigate('/members/add')}
+                </Link>
+                <Link
+                  to="/members/add"
                   className="btn-info flex flex-1 items-center justify-center space-x-2 px-3 sm:px-4 md:flex-none"
                 >
                   <UserPlus className="h-4 w-4" />
                   <span className="hidden sm:inline">Add Member</span>
                   <span className="sm:hidden">Add</span>
-                </button>
+                </Link>
               </div>
             )}
           </div>
@@ -1028,20 +1030,20 @@ const Members: React.FC = () => {
                   {selectedMembers.length} selected
                 </span>
                 <div className="ml-auto flex items-center gap-2">
-                  <button
-                    onClick={() => void navigate(`/members/print-labels?ids=${selectedIdList}`)}
+                  <Link
+                    to={`/members/print-labels?ids=${selectedIdList}`}
                     className="inline-flex items-center gap-1 rounded-sm bg-emerald-700 px-3 py-1.5 text-xs text-white transition-colors hover:bg-emerald-800"
                   >
                     <Printer className="h-3 w-3" />
                     Print Badges
-                  </button>
-                  <button
-                    onClick={() => void navigate(`/members/print-id-cards?ids=${selectedIdList}`)}
+                  </Link>
+                  <Link
+                    to={`/members/print-id-cards?ids=${selectedIdList}`}
                     className="inline-flex items-center gap-1 rounded-sm bg-emerald-700 px-3 py-1.5 text-xs text-white transition-colors hover:bg-emerald-800"
                   >
                     <CreditCard className="h-3 w-3" />
                     Print ID Cards
-                  </button>
+                  </Link>
                   {canManageMembers && (
                     <button
                       onClick={handleExportCSV}

@@ -837,7 +837,7 @@ const CampaignsPage: React.FC = () => {
                   </div>
                   <div className="bg-theme-surface-hover h-3 w-full overflow-hidden rounded-full">
                     <div
-                      className={`h-full rounded-full transition-all ${
+                      className={`h-full rounded-full transition ${
                         progress >= 100
                           ? 'bg-green-500'
                           : progress >= 75

@@ -54,7 +54,7 @@ export const ApplicantCard: React.FC<ApplicantCardProps> = ({
           onClick(applicant);
         }
       }}
-      className={`bg-theme-surface-hover hover:border-theme-surface-border hover:bg-theme-surface-hover cursor-pointer rounded-lg border p-3.5 transition-all ${hasSelectControl ? 'pl-11' : ''} ${
+      className={`bg-theme-surface-hover hover:border-theme-surface-border hover:bg-theme-surface-hover cursor-pointer rounded-lg border p-3.5 transition ${hasSelectControl ? 'pl-11' : ''} ${
         isDragging ? 'opacity-50 ring-2 ring-red-500' : ''
       } ${alertStyle ? alertStyle.border : 'border-theme-surface-border'}`}
     >

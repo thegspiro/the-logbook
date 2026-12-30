@@ -76,6 +76,7 @@ export const CheckInSection: React.FC<CheckInSectionProps> = ({ model, variant =
         Minutes before start
       </label>
       <input
+        inputMode="decimal"
         type="number"
         id="checkin-before"
         min="0"
@@ -92,6 +93,7 @@ export const CheckInSection: React.FC<CheckInSectionProps> = ({ model, variant =
         Minutes after end
       </label>
       <input
+        inputMode="decimal"
         type="number"
         id="checkin-after"
         min="0"

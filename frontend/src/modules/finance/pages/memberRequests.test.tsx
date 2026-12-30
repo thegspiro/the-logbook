@@ -178,10 +178,10 @@ describe('purchase request list on a phone', () => {
   });
 
   // W64 / W65: the same 32px filters and 36px New on the other two lists.
-  // New is a link on one and a button on the other; the header's comes first.
+  // An empty list offers New a second time; the header's comes first.
   it.each([
     ['/finance/expenses', ExpenseReportsPage, 'link', 'New Expense Report'],
-    ['/finance/check-requests', CheckRequestsPage, 'button', 'New Check Request'],
+    ['/finance/check-requests', CheckRequestsPage, 'link', 'New Check Request'],
   ] as const)('sizes %s for touch too', (path, Page, role, newLabel) => {
     renderAt(path, path, Page);
 
@@ -399,7 +399,7 @@ describe('detail page actions follow who may take them', () => {
   it('lets a member edit, submit and withdraw their own draft', () => {
     renderPr('draft', ME);
 
-    expect(screen.getByRole('button', { name: /Edit/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Edit/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Submit for Approval/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Cancel Request/ })).toBeInTheDocument();
   });

@@ -882,6 +882,7 @@ const EquipmentRequestsPage: React.FC = () => {
                     Quantity
                   </label>
                   <input
+                    inputMode="decimal"
                     id="fulfill-qty"
                     type="number"
                     min={1}

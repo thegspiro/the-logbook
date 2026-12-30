@@ -686,7 +686,7 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
 
       {lotsTarget && (
         <div
-          className="modal-overlay z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4"
+          className="modal-overlay z-60 flex items-end justify-center p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="truck-lots-title"
@@ -731,7 +731,7 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
 
       {swapTarget && (
         <div
-          className="modal-overlay z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4"
+          className="modal-overlay z-60 flex items-end justify-center p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="truck-swap-title"
@@ -764,6 +764,7 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
                     How many to put on the truck
                   </label>
                   <input
+                    inputMode="decimal"
                     id="swap-quantity"
                     type="number"
                     min="1"

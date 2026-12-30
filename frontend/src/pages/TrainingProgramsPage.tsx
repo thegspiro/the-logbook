@@ -238,10 +238,10 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           <Upload className="h-5 w-5" aria-hidden="true" />
           <span>Import</span>
         </button>
-        <button onClick={() => void navigate(NEW_PROGRAM_HREF)} className="btn-primary flex items-center space-x-2">
+        <Link to={NEW_PROGRAM_HREF} className="btn-primary flex items-center space-x-2">
           <Plus className="h-5 w-5" aria-hidden="true" />
           <span>New Pipeline</span>
-        </button>
+        </Link>
       </div>
     ) : undefined
   ) : isManager ? (
@@ -452,9 +452,12 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                           {searchTerm ? 'No programs found' : `No ${visibleTab} yet`}
                         </p>
                         {!searchTerm && visibleTab === 'programs' && (
-                          <button onClick={() => void navigate(NEW_PROGRAM_HREF)} className="btn-primary mt-4">
+                          <Link
+                            to={NEW_PROGRAM_HREF}
+                            className="btn-primary mt-4 inline-flex items-center justify-center text-center"
+                          >
                             Create Your First Pipeline
-                          </button>
+                          </Link>
                         )}
                       </div>
                     )

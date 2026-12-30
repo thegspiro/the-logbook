@@ -474,7 +474,7 @@ test('capture 8iv-cash-advance', async ({ page }) => {
     await shot('hook', async () => {
       await page.waitForTimeout(1200);
       // The page header's button; the empty state offers a second one below.
-      await tap(page, main.getByRole('button', { name: 'New Check Request' }).first());
+      await tap(page, main.getByRole('link', { name: 'New Check Request' }).first());
       await main.getByRole('heading', { name: 'New Check Request' }).waitFor();
       await advanceBox.waitFor();
       await settle(page);

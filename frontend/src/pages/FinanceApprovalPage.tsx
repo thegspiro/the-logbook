@@ -260,7 +260,11 @@ export const FinanceApprovalPage: React.FC = () => {
         placeholder="Add a comment for the record…"
       />
 
-      {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
+      {error && (
+        <p role="alert" className="mb-3 text-sm text-red-600">
+          {error}
+        </p>
+      )}
 
       <div className="flex gap-3">
         <button

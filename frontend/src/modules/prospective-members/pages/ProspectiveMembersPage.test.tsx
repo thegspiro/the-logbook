@@ -183,7 +183,7 @@ describe('ProspectiveMembersPage table-view bulk actions', () => {
     await selectBoth(user);
 
     expect(screen.getAllByText('2 selected')).toHaveLength(1);
-    expect(screen.getByRole('button', { name: /Print Badges/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Print Badges/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Advance Selected/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Hold Selected/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Reject Selected/ })).toBeInTheDocument();

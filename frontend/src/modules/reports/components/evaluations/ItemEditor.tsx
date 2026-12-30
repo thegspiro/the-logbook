@@ -417,6 +417,7 @@ export const ItemEditor: React.FC<ItemEditorProps> = ({
                       />
                       <span className="text-theme-text-secondary">up to</span>
                       <input
+                        inputMode="decimal"
                         aria-label={`Band ${bandIndex + 1} up to`}
                         type="number"
                         min={0}

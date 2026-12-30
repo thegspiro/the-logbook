@@ -171,6 +171,7 @@ const EventOutreachCloseoutCard: React.FC<EventOutreachCloseoutCardProps> = ({ e
               className="form-input min-w-0 flex-1"
             />
             <input
+              inputMode="decimal"
               type="number"
               min={1}
               value={m.quantity || ''}

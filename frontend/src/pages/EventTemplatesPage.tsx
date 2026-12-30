@@ -314,10 +314,7 @@ export const EventTemplatesPage: React.FC = () => {
             {templates.map((template) => (
               // An inactive template is marked by its badge and a dashed border, not by
               // fading the card: opacity-60 took every line of it below 7:1.
-              <div
-                key={template.id}
-                className={`card p-5 transition-all ${!template.is_active ? 'border-dashed' : ''}`}
-              >
+              <div key={template.id} className={`card p-5 transition ${!template.is_active ? 'border-dashed' : ''}`}>
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                   {/* Template Info */}
                   <div className="min-w-0 flex-1">

@@ -29,7 +29,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { userService, roleService } from '../services/api';
 import type { UserWithRoles, Role } from '../types/role';
 import { useAuthStore } from '../stores/authStore';
@@ -83,7 +83,6 @@ interface MembersAdminPageProps {
 export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population = 'current' }) => {
   const showingFormer = population === 'former';
   const { confirm } = useConfirm();
-  const navigate = useNavigate();
   const { checkPermission, user: currentUser } = useAuthStore();
   const { formatRank } = useRanks();
   const tz = useTimezone();
@@ -780,13 +779,13 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
                       {/* Wraps as a row and never inside a label: a reflowed
                           card gives this cell a 10rem column (Pitfall #39). */}
                       <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 [&>button]:break-normal">
-                        <button
-                          onClick={() => void navigate(`/members/admin/edit/${user.id}`)}
+                        <Link
+                          to={`/members/admin/edit/${user.id}`}
                           aria-label={`Edit ${displayNameOf(user) || user.username}`}
-                          className="touch-target-phone text-green-700 hover:text-green-800 dark:text-green-400 dark:hover:text-green-300"
+                          className="touch-target-phone inline-flex items-center justify-center text-center text-green-700 hover:text-green-800 dark:text-green-400 dark:hover:text-green-300"
                         >
                           Edit
-                        </button>
+                        </Link>
                         <button
                           onClick={() => handleEditRoles(user)}
                           aria-label={`Manage positions for ${displayNameOf(user) || user.username}`}
@@ -1081,7 +1080,11 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
               They'll be signed out of active sessions and can re-enroll from their own Security settings. If your
               department requires MFA, they'll be prompted to set it up again at next sign-in.
             </p>
-            {error && <div className="text-sm text-red-700 dark:text-red-400">{error}</div>}
+            {error && (
+              <div role="alert" className="text-sm text-red-700 dark:text-red-400">
+                {error}
+              </div>
+            )}
           </div>
         </Modal>
 

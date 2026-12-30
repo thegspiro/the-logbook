@@ -70,7 +70,9 @@ const NfcTagWriterBody: React.FC<NfcTagWriterProps> = ({ url, targetLabel, actio
           {status === 'error' && error && (
             <div className="alert-danger flex items-start gap-3">
               <AlertTriangle className="text-theme-alert-danger-icon mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-              <p className="text-theme-alert-danger-text text-sm">{error}</p>
+              <p role="alert" className="text-theme-alert-danger-text text-sm">
+                {error}
+              </p>
             </div>
           )}
           <button

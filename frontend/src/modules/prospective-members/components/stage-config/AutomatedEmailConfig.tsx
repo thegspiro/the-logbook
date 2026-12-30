@@ -375,7 +375,9 @@ const AutomatedEmailConfig: React.FC<AutomatedEmailConfigProps> = ({
           )}
         </select>
         {templatesError ? (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-400">{templatesError}</p>
+          <p role="alert" className="mt-1 text-sm text-red-700 dark:text-red-400">
+            {templatesError}
+          </p>
         ) : (
           <p className="text-theme-text-muted mt-1 text-xs">
             Custom templates from Communications → Email Templates. A template can use <code>{'{{first_name}}'}</code>,{' '}
@@ -466,6 +468,7 @@ const AutomatedEmailConfig: React.FC<AutomatedEmailConfigProps> = ({
                     {errors.faq_url && <p className="text-sm text-red-700 dark:text-red-400">{errors.faq_url}</p>}
                     {emailConfig.include_faq_link && (
                       <input
+                        autoComplete="off"
                         type="url"
                         value={emailConfig.faq_url ?? ''}
                         onChange={(e) => setConfig({ ...emailConfig, faq_url: e.target.value })}

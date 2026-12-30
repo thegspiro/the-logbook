@@ -488,9 +488,9 @@ function LocationSetupWizard({
               )}
             </div>
           </div>
-          <div className="bg-theme-surface-hover h-1.5 w-full rounded-full">
+          <div className="bg-theme-surface-hover h-1.5 w-full overflow-hidden rounded-full">
             <div
-              className="h-1.5 rounded-full bg-red-500 transition-all duration-500"
+              className="h-1.5 rounded-full bg-red-500 transition-[width] duration-500"
               style={{ width: `${(stepIndex / totalSteps) * 100}%` }}
             />
           </div>
@@ -515,7 +515,7 @@ function LocationSetupWizard({
                   onClick={() => {
                     void handleModeSelect('single_station');
                   }}
-                  className="bg-theme-surface-hover border-theme-surface-border group flex items-center gap-4 rounded-xl border-2 p-4 text-left transition-all hover:border-red-500/50"
+                  className="bg-theme-surface-hover border-theme-surface-border group flex items-center gap-4 rounded-xl border-2 p-4 text-left transition hover:border-red-500/50"
                 >
                   <div className="bg-theme-surface flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-colors group-hover:bg-red-500/10">
                     <Building className="text-theme-text-muted h-6 w-6 transition-colors group-hover:text-red-500" />
@@ -531,7 +531,7 @@ function LocationSetupWizard({
                   onClick={() => {
                     void handleModeSelect('multi_station');
                   }}
-                  className="bg-theme-surface-hover border-theme-surface-border group flex items-center gap-4 rounded-xl border-2 p-4 text-left transition-all hover:border-red-500/50"
+                  className="bg-theme-surface-hover border-theme-surface-border group flex items-center gap-4 rounded-xl border-2 p-4 text-left transition hover:border-red-500/50"
                 >
                   <div className="bg-theme-surface flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-colors group-hover:bg-red-500/10">
                     <Building2 className="text-theme-text-muted h-6 w-6 transition-colors group-hover:text-red-500" />
@@ -667,7 +667,7 @@ function LocationSetupWizard({
                 {mode === 'multi_station' && (
                   <button
                     onClick={addAnotherStation}
-                    className="text-theme-text-secondary border-theme-surface-border flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed p-3 text-sm transition-all hover:border-red-500/50 hover:text-red-500"
+                    className="text-theme-text-secondary border-theme-surface-border flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed p-3 text-sm transition hover:border-red-500/50 hover:text-red-500"
                   >
                     <Plus className="h-4 w-4" /> Add Another Station
                   </button>
@@ -694,8 +694,8 @@ function LocationSetupWizard({
               </div>
 
               {/* Quick-add buttons */}
-              <div>
-                <label className="text-theme-text-muted mb-2 block text-xs font-medium">Quick add common rooms</label>
+              <div role="group" aria-label="Quick add common rooms">
+                <span className="text-theme-text-muted mb-2 block text-xs font-medium">Quick add common rooms</span>
                 <div className="flex flex-wrap gap-2">
                   {quickRoomTypes.map((type) => {
                     const alreadyAdded = isRoomTaken(type);
@@ -734,10 +734,10 @@ function LocationSetupWizard({
 
               {/* Added rooms list */}
               {currentRooms.length > 0 && (
-                <div className="space-y-2">
-                  <label className="text-theme-text-muted block text-xs font-medium">
+                <div role="group" aria-label="Rooms added" className="space-y-2">
+                  <span className="text-theme-text-muted block text-xs font-medium">
                     Rooms added ({currentRooms.length})
-                  </label>
+                  </span>
                   {currentRooms.map((room, idx) => (
                     <div
                       key={idx}
@@ -777,10 +777,14 @@ function LocationSetupWizard({
               )}
 
               {/* Custom room form */}
-              <div className="bg-theme-surface-hover/30 border-theme-surface-border space-y-3 rounded-xl border p-4">
-                <label className="text-theme-text-muted block text-xs font-semibold tracking-wider uppercase">
+              <div
+                role="group"
+                aria-label="Add a custom room"
+                className="bg-theme-surface-hover/30 border-theme-surface-border space-y-3 rounded-xl border p-4"
+              >
+                <span className="text-theme-text-muted block text-xs font-semibold tracking-wider uppercase">
                   Add a custom room
-                </label>
+                </span>
                 <div>
                   <label htmlFor="wizard-room-room-name" className={labelCls}>
                     Room Name *
@@ -832,6 +836,7 @@ function LocationSetupWizard({
                       Capacity
                     </label>
                     <input
+                      inputMode="numeric"
                       id="wizard-room-capacity"
                       type="number"
                       min="1"
@@ -2093,6 +2098,7 @@ export default function LocationsPage() {
                 <FormField label="Capacity" id={ROOM_FIELDS.capacity.id} error={roomErrors.errors.capacity}>
                   {(field) => (
                     <input
+                      inputMode="numeric"
                       {...field}
                       type="number"
                       min="1"

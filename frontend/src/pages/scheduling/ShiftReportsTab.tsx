@@ -1906,6 +1906,7 @@ export const ShiftReportsTab: React.FC = () => {
                       Hours on Shift
                     </label>
                     <input
+                      inputMode="decimal"
                       id="shift-reports-hours-on-shift"
                       type="number"
                       step="0.25"
@@ -1923,6 +1924,7 @@ export const ShiftReportsTab: React.FC = () => {
                       Calls Responded
                     </label>
                     <input
+                      inputMode="numeric"
                       id="shift-reports-calls-responded"
                       type="number"
                       min="0"
@@ -1934,8 +1936,8 @@ export const ShiftReportsTab: React.FC = () => {
                 </div>
 
                 {offersField('form_show_call_types', report.call_types?.length) && (
-                  <div>
-                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">Call Types</label>
+                  <div role="group" aria-label="Call Types">
+                    <span className="text-theme-text-secondary mb-1 block text-xs font-medium">Call Types</span>
                     <CallTypeChips
                       choices={draftCallTypeChoices(report)}
                       selected={draftForm.call_types || []}
@@ -1958,8 +1960,8 @@ export const ShiftReportsTab: React.FC = () => {
                 )}
 
                 {showSkillsObserved && (
-                  <div>
-                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">Skills Observed</label>
+                  <div role="group" aria-label="Skills Observed">
+                    <span className="text-theme-text-secondary mb-1 block text-xs font-medium">Skills Observed</span>
                     <div className="flex flex-wrap gap-1.5">
                       {skillOptions.map((skill) => {
                         const isSelected = (draftForm.skills_observed || []).some((s) => s.skill_name === skill);
@@ -2272,8 +2274,8 @@ export const ShiftReportsTab: React.FC = () => {
 
           {/* Step 1: Shift Selection */}
           {!form.shift_id ? (
-            <div>
-              <label className="text-theme-text-secondary mb-2 block text-sm font-medium">Select a Shift *</label>
+            <div role="group" aria-label="Select a Shift">
+              <span className="text-theme-text-secondary mb-2 block text-sm font-medium">Select a Shift *</span>
               <div className="relative mb-2">
                 <Search className="text-theme-text-muted absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                 <input
@@ -2384,6 +2386,7 @@ export const ShiftReportsTab: React.FC = () => {
                     Hours on Shift *
                   </label>
                   <input
+                    inputMode="decimal"
                     id={shiftHoursId}
                     type="number"
                     min="0.5"
@@ -2419,15 +2422,15 @@ export const ShiftReportsTab: React.FC = () => {
               </div>
 
               {/* Step 3: Crew Members */}
-              <div>
-                <label className="text-theme-text-secondary mb-2 block text-sm font-medium">
+              <div role="group" aria-label="Crew Members">
+                <span className="text-theme-text-secondary mb-2 block text-sm font-medium">
                   Crew Members
                   {crewMembers.length > 0 && (
                     <span className="text-theme-text-muted ml-2 text-xs font-normal">
                       ({selectedCrewIds.size} of {crewMembers.filter(canReportOn).length} selected)
                     </span>
                   )}
-                </label>
+                </span>
                 {loadingCrew ? (
                   <div className="text-theme-text-muted flex items-center gap-2 py-4 text-sm" role="status">
                     <Loader2 className="h-4 w-4 animate-spin" /> Loading crew...
@@ -2642,10 +2645,10 @@ export const ShiftReportsTab: React.FC = () => {
 
                               {/* Performance Rating */}
                               {(config?.form_show_performance_rating ?? true) && (
-                                <div>
-                                  <label className="text-theme-text-secondary mb-1 block text-xs font-medium">
+                                <div role="group" aria-label={ratingLabel}>
+                                  <span className="text-theme-text-secondary mb-1 block text-xs font-medium">
                                     {ratingLabel}
-                                  </label>
+                                  </span>
                                   <RatingInput
                                     value={eval_?.performance_rating}
                                     onChange={(val) => updateTraineeEval(member.user_id, 'performance_rating', val)}
@@ -2705,10 +2708,10 @@ export const ShiftReportsTab: React.FC = () => {
 
                               {/* Skills Observed */}
                               {showSkillsObserved && (
-                                <div>
-                                  <label className="text-theme-text-secondary mb-1 block text-xs font-medium">
+                                <div role="group" aria-label="Skills Observed">
+                                  <span className="text-theme-text-secondary mb-1 block text-xs font-medium">
                                     Skills Observed
-                                  </label>
+                                  </span>
                                   {/* The chips wrap across the row; a picked skill's score
                                       row sits in the list below rather than under its chip,
                                       which is what kept the chips in a single column. */}
@@ -2805,10 +2808,14 @@ export const ShiftReportsTab: React.FC = () => {
                               {/* Tasks Performed */}
                               {(config?.form_show_tasks_performed ?? true) && (
                                 <div>
-                                  <div className="mb-1 flex items-center justify-between">
-                                    <label className="text-theme-text-secondary text-xs font-medium">
+                                  <div
+                                    role="group"
+                                    aria-label="Tasks Performed"
+                                    className="mb-1 flex items-center justify-between"
+                                  >
+                                    <span className="text-theme-text-secondary text-xs font-medium">
                                       Tasks Performed
-                                    </label>
+                                    </span>
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -3293,10 +3300,10 @@ export const ShiftReportsTab: React.FC = () => {
                 )}
 
                 {/* Redaction checkboxes */}
-                <div>
-                  <label className="text-theme-text-secondary mb-2 block text-sm font-medium">
+                <div role="group" aria-label="Redact Fields (clear before approving)">
+                  <span className="text-theme-text-secondary mb-2 block text-sm font-medium">
                     Redact Fields (clear before approving)
-                  </label>
+                  </span>
                   <div className="space-y-2">
                     {[
                       { field: 'performance_rating', label: ratingLabel },

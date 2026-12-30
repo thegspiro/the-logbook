@@ -35,7 +35,7 @@ import {
   UserCheck,
   Workflow,
 } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
 import AdminPageHeader from '../../../components/admin/AdminPageHeader';
 import type { AdminStat } from '../../../components/admin/AdminStatLine';
@@ -102,7 +102,6 @@ const EMPTY_APPLICANT = {
 
 export const ProspectiveMembersPage: React.FC = () => {
   const { confirm } = useConfirm();
-  const navigate = useNavigate();
   const tz = useTimezone();
   const {
     pipelines,
@@ -615,14 +614,11 @@ export const ProspectiveMembersPage: React.FC = () => {
         className="mb-3"
         actions={
           <>
-            <button
-              onClick={() => void navigate('/prospective-members/settings')}
-              className="btn-secondary flex items-center gap-2 text-sm"
-            >
+            <Link to="/prospective-members/settings" className="btn-secondary flex items-center gap-2 text-sm">
               <Settings className="h-4 w-4" />
               <span className="hidden sm:inline">Pipeline Settings</span>
               <span className="sm:hidden">Settings</span>
-            </button>
+            </Link>
             <button
               onClick={() => setShowAddModal(true)}
               disabled={!currentPipeline}
@@ -823,7 +819,9 @@ export const ProspectiveMembersPage: React.FC = () => {
         {error && (
           <div className="mb-4 flex items-center gap-2 rounded-lg border border-red-500/20 bg-red-500/10 p-4">
             <XCircle className="h-5 w-5 shrink-0 text-red-700 dark:text-red-400" />
-            <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
+            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+              {error}
+            </p>
           </div>
         )}
 
@@ -839,9 +837,12 @@ export const ProspectiveMembersPage: React.FC = () => {
                 <Users className="text-theme-text-muted mx-auto mb-4 h-12 w-12" />
                 <h3 className="text-theme-text-primary mb-2 text-lg font-medium">No pipeline configured</h3>
                 <p className="text-theme-text-muted mb-4">Create a pipeline to start managing prospective members.</p>
-                <button onClick={() => void navigate('/prospective-members/settings')} className="btn-primary px-6">
+                <Link
+                  to="/prospective-members/settings"
+                  className="btn-primary inline-flex items-center justify-center px-6 text-center"
+                >
                   Configure Pipeline
-                </button>
+                </Link>
               </div>
             ) : (
               <>
@@ -858,15 +859,13 @@ export const ProspectiveMembersPage: React.FC = () => {
                       {selectedApplicants.size} selected
                     </label>
                     <div className="ml-auto flex flex-wrap items-center gap-2">
-                      <button
-                        onClick={() =>
-                          void navigate(`/prospective-members/print-labels?ids=${[...selectedApplicants].join(',')}`)
-                        }
+                      <Link
+                        to={`/prospective-members/print-labels?ids=${[...selectedApplicants].join(',')}`}
                         className="border-theme-surface-border text-theme-text-primary hover:bg-theme-surface-secondary flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-colors"
                       >
                         <Printer className="h-3.5 w-3.5" />
                         Print Badges
-                      </button>
+                      </Link>
                       <button
                         onClick={() => {
                           void handleBulkAdvance();
@@ -1842,6 +1841,7 @@ export const ProspectiveMembersPage: React.FC = () => {
                   >
                     {(field) => (
                       <input
+                        spellCheck={false}
                         {...field}
                         type="email"
                         autoComplete="off"

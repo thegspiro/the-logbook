@@ -289,6 +289,7 @@ const ApparatusSetup: React.FC = () => {
                         Min. Staffing
                       </label>
                       <input
+                        inputMode="decimal"
                         id={`staffing-${row.id}`}
                         type="number"
                         min={1}

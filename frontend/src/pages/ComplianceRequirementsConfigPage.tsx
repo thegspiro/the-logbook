@@ -968,6 +968,7 @@ export default function ComplianceRequirementsConfigPage() {
                       Compliant Threshold (%)
                     </label>
                     <input
+                      inputMode="decimal"
                       id="compliance-compliant-threshold"
                       type="number"
                       className={inputClass}
@@ -987,6 +988,7 @@ export default function ComplianceRequirementsConfigPage() {
                       At-Risk Threshold (%)
                     </label>
                     <input
+                      inputMode="decimal"
                       id="compliance-at-risk-threshold"
                       type="number"
                       className={inputClass}
@@ -1017,6 +1019,7 @@ export default function ComplianceRequirementsConfigPage() {
                   Grace Period (days)
                 </label>
                 <input
+                  inputMode="decimal"
                   id="grace-period-days"
                   type="number"
                   className={inputClass}
@@ -1035,8 +1038,8 @@ export default function ComplianceRequirementsConfigPage() {
                 </p>
               </div>
 
-              <div className="md:col-span-2">
-                <label className={labelClass}>Evaluation Period</label>
+              <div role="group" aria-label="Evaluation Period" className="md:col-span-2">
+                <span className={labelClass}>Evaluation Period</span>
                 <label className="mobile-touch-target mt-1 flex items-start justify-start gap-2">
                   <input
                     type="checkbox"
@@ -1322,8 +1325,8 @@ export default function ComplianceRequirementsConfigPage() {
                   </div>
 
                   {/* Membership Types */}
-                  <div className="md:col-span-2">
-                    <label className={labelClass}>Applies to Membership Types</label>
+                  <div role="group" aria-label="Applies to Membership Types" className="md:col-span-2">
+                    <span className={labelClass}>Applies to Membership Types</span>
                     <div className="flex flex-wrap gap-2">
                       {MEMBERSHIP_TYPES.map((type: string) => (
                         <button
@@ -1389,6 +1392,7 @@ export default function ComplianceRequirementsConfigPage() {
                     <input
                       id="compliance-compliant-threshold-override"
                       type="number"
+                      inputMode="decimal"
                       className={inputClass}
                       value={profileCompliantOverride}
                       onChange={(e: ChangeEvent<HTMLInputElement>) => setProfileCompliantOverride(e.target.value)}
@@ -1404,6 +1408,7 @@ export default function ComplianceRequirementsConfigPage() {
                     <input
                       id="compliance-at-risk-threshold-override"
                       type="number"
+                      inputMode="decimal"
                       className={inputClass}
                       value={profileAtRiskOverride}
                       onChange={(e: ChangeEvent<HTMLInputElement>) => setProfileAtRiskOverride(e.target.value)}
@@ -1414,8 +1419,8 @@ export default function ComplianceRequirementsConfigPage() {
                   </div>
 
                   {/* Required Requirements */}
-                  <div className="md:col-span-2">
-                    <label className={labelClass}>Required Training Requirements</label>
+                  <div role="group" aria-label="Required Training Requirements" className="md:col-span-2">
+                    <span className={labelClass}>Required Training Requirements</span>
                     <p className="text-theme-text-secondary mb-2 text-xs">
                       Members MUST complete these to be considered compliant
                     </p>
@@ -1456,8 +1461,8 @@ export default function ComplianceRequirementsConfigPage() {
                   </div>
 
                   {/* Optional Requirements */}
-                  <div className="md:col-span-2">
-                    <label className={labelClass}>Optional Requirements</label>
+                  <div role="group" aria-label="Optional Requirements" className="md:col-span-2">
+                    <span className={labelClass}>Optional Requirements</span>
                     <p className="text-theme-text-secondary mb-2 text-xs">
                       Shown to these members, and to officers, on the member&apos;s training page, marked Optional. They
                       never count toward compliance standing or percentage, and no reminders are sent for them.
@@ -1488,8 +1493,8 @@ export default function ComplianceRequirementsConfigPage() {
                   </div>
 
                   {/* Admin Hours Requirements */}
-                  <div className="md:col-span-2">
-                    <label className={labelClass}>Required Admin Hours</label>
+                  <div role="group" aria-label="Required Admin Hours" className="md:col-span-2">
+                    <span className={labelClass}>Required Admin Hours</span>
                     <p className="text-theme-text-secondary mb-2 text-xs">
                       Members matching this profile must log this many approved admin hours in each period. Only
                       approved entries count — pending and rejected hours do not.
@@ -1523,6 +1528,7 @@ export default function ComplianceRequirementsConfigPage() {
                               )}
                           </select>
                           <input
+                            inputMode="decimal"
                             type="number"
                             className="form-input w-24"
                             min={0.5}
@@ -1809,6 +1815,7 @@ export default function ComplianceRequirementsConfigPage() {
                       Day of Month to Generate
                     </label>
                     <input
+                      inputMode="decimal"
                       id="compliance-day-of-month-to-generate"
                       type="number"
                       className={inputClass}
@@ -1828,6 +1835,7 @@ export default function ComplianceRequirementsConfigPage() {
                       Email Recipients
                     </label>
                     <input
+                      spellCheck={false}
                       id="compliance-email-recipients"
                       type="text"
                       className={inputClass}
@@ -1905,6 +1913,7 @@ export default function ComplianceRequirementsConfigPage() {
                     Year
                   </label>
                   <input
+                    inputMode="decimal"
                     id="compliance-year"
                     type="number"
                     className={inputClass}

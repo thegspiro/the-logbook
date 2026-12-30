@@ -43,7 +43,7 @@ import {
   Loader2,
   X,
 } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
   trainingProgramService,
   trainingModuleConfigService,
@@ -1910,13 +1910,12 @@ const Dashboard: React.FC = () => {
               // it has nothing here that can succeed — the API rejects the
               // request deterministically against allowed_rsvp_statuses.
               !(evt.allowed_rsvp_statuses ?? ['going', 'not_going']).includes('going') ? (
-              <button
-                type="button"
-                onClick={() => void navigate(`/events/${evt.id}`)}
+              <Link
+                to={`/events/${evt.id}`}
                 className="btn-secondary btn-auto inline-flex min-h-[44px] shrink-0 items-center text-sm font-semibold"
               >
                 Open
-              </button>
+              </Link>
             ) : (
               /* Inline, matching the open-shift row above: a member answers
                  where they are instead of navigating to the detail page and
@@ -2153,15 +2152,15 @@ const Dashboard: React.FC = () => {
                   what you read. */}
               <div className="order-3 flex flex-wrap gap-2 sm:order-1 sm:gap-3">
                 {trainingOn && (
-                  <button type="button" onClick={() => void navigate('/training/submit')} className={ACTION_CLASS}>
+                  <Link to="/training/submit" className={ACTION_CLASS}>
                     <span className={`${ACTION_TILE_CLASS} ${WORK_AREAS.training.tint}`}>
                       <Plus className="h-5 w-5" aria-hidden="true" />
                     </span>
                     Log Training
-                  </button>
+                  </Link>
                 )}
                 {showTakeShift && (
-                  <button type="button" onClick={() => void navigate('/scheduling')} className={ACTION_CLASS}>
+                  <Link to="/scheduling" className={ACTION_CLASS}>
                     <span className={`${ACTION_TILE_CLASS} ${WORK_AREAS.scheduling.tint}`}>
                       <CalendarPlus className="h-5 w-5" aria-hidden="true" />
                     </span>
@@ -2180,14 +2179,14 @@ const Dashboard: React.FC = () => {
                         )}
                       </span>
                     </span>
-                  </button>
+                  </Link>
                 )}
-                <button type="button" onClick={() => void navigate('/admin-hours')} className={ACTION_CLASS}>
+                <Link to="/admin-hours" className={ACTION_CLASS}>
                   <span className={`${ACTION_TILE_CLASS} ${WORK_AREAS.gear.tint}`}>
                     <ClipboardCheck className="h-5 w-5" aria-hidden="true" />
                   </span>
                   Clock In
-                </button>
+                </Link>
               </div>
 
               {/* One time list: my shifts, open slots and events, merged */}
@@ -2210,13 +2209,13 @@ const Dashboard: React.FC = () => {
                       because the phone grid draws a month whatever the view
                       says while `week` fetches only seven days of data. */}
                   {schedulingOn && (
-                    <button
-                      onClick={() => void navigate('/scheduling?view=month')}
+                    <Link
+                      to="/scheduling?view=month"
                       className="text-theme-accent-red ml-auto inline-flex min-h-11 shrink-0 items-center gap-1 py-2 pl-2 text-sm font-semibold lg:ml-4"
                     >
                       All Shifts
                       <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    </Link>
                   )}
                 </div>
 
@@ -2284,12 +2283,12 @@ const Dashboard: React.FC = () => {
                         {schedulingOn && laterOpenShifts > 0 && (
                           <>
                             {' · '}
-                            <button
-                              onClick={() => void navigate('/scheduling')}
-                              className="text-theme-accent-red font-semibold"
+                            <Link
+                              to="/scheduling"
+                              className="text-theme-accent-red inline-flex items-center justify-center text-center font-semibold"
                             >
                               {laterOpenShifts} more open shift{laterOpenShifts === 1 ? '' : 's'}
-                            </button>{' '}
+                            </Link>{' '}
                             in the following month
                           </>
                         )}
@@ -2512,13 +2511,13 @@ const Dashboard: React.FC = () => {
 
                 {notificationsOn && (
                   <div className="border-theme-surface-border bg-theme-surface-secondary border-t px-4 py-2">
-                    <button
-                      onClick={() => void navigate('/notifications?tab=inbox')}
+                    <Link
+                      to="/notifications?tab=inbox"
                       className="text-theme-accent-red inline-flex min-h-11 items-center gap-1 py-1 text-[13px] font-semibold"
                     >
                       Older Items
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
+                    </Link>
                   </div>
                 )}
               </section>
@@ -2530,13 +2529,13 @@ const Dashboard: React.FC = () => {
                     <h3 id="training-progress-heading" className="text-theme-text-primary text-[15px] font-bold">
                       My Training
                     </h3>
-                    <button
-                      onClick={() => void navigate('/training/my-training')}
+                    <Link
+                      to="/training/my-training"
                       className="text-theme-accent-red inline-flex min-h-11 items-center gap-1 py-1 text-[13px] font-semibold"
                     >
                       View All
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
+                    </Link>
                   </div>
 
                   {trainingError && (
@@ -2564,10 +2563,10 @@ const Dashboard: React.FC = () => {
                         const pct = Math.round(enrollment.progress_percentage);
 
                         return (
-                          <button
+                          <Link
                             key={enrollment.id}
-                            onClick={() => void navigate(`/training/my-progress/${enrollment.id}`)}
-                            className="w-full text-left"
+                            to={`/training/my-progress/${enrollment.id}`}
+                            className="block w-full text-left"
                           >
                             <div className="mb-2 flex items-baseline justify-between gap-2">
                               <span className="text-theme-text-primary min-w-0 truncate text-sm font-bold">
@@ -2587,7 +2586,7 @@ const Dashboard: React.FC = () => {
                               aria-hidden="true"
                             >
                               <div
-                                className={`h-2.5 rounded-full transition-all ${getProgressBarColor(enrollment.progress_percentage)}`}
+                                className={`h-2.5 rounded-full ${getProgressBarColor(enrollment.progress_percentage)}`}
                                 style={{ width: `${enrollment.progress_percentage}%` }}
                               />
                             </div>
@@ -2619,7 +2618,7 @@ const Dashboard: React.FC = () => {
                                 </>
                               )}
                             </p>
-                          </button>
+                          </Link>
                         );
                       })}
                     </div>
@@ -2661,13 +2660,13 @@ const Dashboard: React.FC = () => {
                     <h3 id="my-equipment-heading" className="text-theme-text-primary text-[15px] font-bold">
                       Gear to Return
                     </h3>
-                    <button
-                      onClick={() => void navigate('/inventory/my-equipment')}
+                    <Link
+                      to="/inventory/my-equipment"
                       className="text-theme-accent-red inline-flex min-h-11 items-center gap-1 py-1 text-[13px] font-semibold"
                     >
                       View All
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
+                    </Link>
                   </div>
                   {equipmentError ? (
                     <SectionError

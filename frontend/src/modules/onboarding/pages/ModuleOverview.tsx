@@ -249,7 +249,7 @@ const ModuleOverview: React.FC = () => {
                 void handleContinue();
               }}
               disabled={isSaving || enabledCount === 0}
-              className={`split-row-aside touch-target-phone rounded-lg px-6 py-2 font-semibold transition-all ${
+              className={`split-row-aside touch-target-phone rounded-lg px-6 py-2 font-semibold transition ${
                 enabledCount > 0 && !isSaving
                   ? 'bg-linear-to-r from-red-700 to-orange-700 text-white hover:from-red-800 hover:to-orange-800'
                   : 'bg-theme-surface text-theme-text-muted cursor-not-allowed'
@@ -284,7 +284,7 @@ const ModuleOverview: React.FC = () => {
                     key={module.id}
                     role="group"
                     aria-labelledby={`module-card-${module.id}`}
-                    className="bg-theme-surface rounded-lg border-2 border-red-500/30 p-6 backdrop-blur-xs transition-all hover:border-red-500/50"
+                    className="bg-theme-surface rounded-lg border-2 border-red-500/30 p-6 backdrop-blur-xs transition hover:border-red-500/50"
                   >
                     <div className="mb-4 flex items-start justify-between">
                       <div className="flex items-center space-x-3">
@@ -334,7 +334,7 @@ const ModuleOverview: React.FC = () => {
                     key={module.id}
                     role="group"
                     aria-labelledby={`module-card-${module.id}`}
-                    className="card p-6 transition-all hover:border-blue-500/50"
+                    className="card p-6 transition hover:border-blue-500/50"
                   >
                     <div className="mb-4 flex items-start justify-between">
                       <div className="flex items-center space-x-3">
@@ -385,7 +385,7 @@ const ModuleOverview: React.FC = () => {
                     key={module.id}
                     role="group"
                     aria-labelledby={`module-card-${module.id}`}
-                    className={`card-secondary p-5 backdrop-blur-xs transition-all ${isEnabled ? 'border-green-500/60 ring-1 ring-green-500/40' : 'hover:border-theme-surface-hover'}`}
+                    className={`card-secondary p-5 backdrop-blur-xs transition ${isEnabled ? 'border-green-500/60 ring-1 ring-green-500/40' : 'hover:border-theme-surface-hover'}`}
                   >
                     <div className="mb-3 flex items-start justify-between">
                       <div className="flex items-center space-x-2">

@@ -195,6 +195,8 @@ const PreMeetingPackageModal: React.FC<PreMeetingPackageModalProps> = ({
             )}
             <div className="mt-2 flex gap-2">
               <input
+                autoComplete="off"
+                spellCheck={false}
                 type="email"
                 value={newEmail}
                 onChange={(e) => setNewEmail(e.target.value)}
@@ -216,7 +218,11 @@ const PreMeetingPackageModal: React.FC<PreMeetingPackageModalProps> = ({
                 Add
               </button>
             </div>
-            {addError && <p className="mt-1 text-xs text-red-700 dark:text-red-300">{addError}</p>}
+            {addError && (
+              <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">
+                {addError}
+              </p>
+            )}
           </div>
 
           <div>

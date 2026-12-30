@@ -304,7 +304,7 @@ describe('TrainingProgramsPage', () => {
       // The list itself is readable — it is only the management affordances
       // that are withheld.
       expect(await screen.findByText('Probationary Firefighter')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /New Pipeline/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /New Pipeline/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Import$/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Export Probationary Firefighter/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: 'Manage programs' })).not.toBeInTheDocument();
@@ -319,7 +319,7 @@ describe('TrainingProgramsPage', () => {
       ).toBeInTheDocument();
       expect(screen.getByText(/A training program is a step-by-step path toward a role/)).toBeInTheDocument();
       expect(screen.queryByText('No programs yet')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Create Your First Pipeline/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Create Your First Pipeline/i })).not.toBeInTheDocument();
     });
 
     it('still reports a search that matched nothing', async () => {
@@ -329,7 +329,7 @@ describe('TrainingProgramsPage', () => {
       await userEvent.type(screen.getByLabelText(/Search programs/i), 'ladder');
 
       expect(await screen.findByText('No programs found')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Create Your First Pipeline/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Create Your First Pipeline/i })).not.toBeInTheDocument();
     });
 
     it('draws no tab strip', async () => {
@@ -419,8 +419,10 @@ describe('TrainingProgramsPage', () => {
     renderWithRouter(<TrainingProgramsPage embedded />);
 
     expect(await screen.findByText('No programs yet')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /Create Your First Pipeline/i }));
-    expect(mockNavigate).toHaveBeenCalledWith('/training/admin?page=curriculum&tab=pipelines&view=new');
+    expect(screen.getByRole('link', { name: /Create Your First Pipeline/i })).toHaveAttribute(
+      'href',
+      '/training/admin?page=curriculum&tab=pipelines&view=new'
+    );
   });
 
   // The hub has its own Requirements tab, so this one does not repeat it.
@@ -456,8 +458,10 @@ describe('TrainingProgramsPage', () => {
     window.history.replaceState({}, '', '/training/admin?page=curriculum&tab=pipelines');
     renderWithRouter(<TrainingProgramsPage embedded />);
 
-    await userEvent.click(await screen.findByRole('button', { name: /New Pipeline/i }));
-    expect(mockNavigate).toHaveBeenCalledWith('/training/admin?page=curriculum&tab=pipelines&view=new');
+    expect(await screen.findByRole('link', { name: /New Pipeline/i })).toHaveAttribute(
+      'href',
+      '/training/admin?page=curriculum&tab=pipelines&view=new'
+    );
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: /breadcrumb/i })).not.toBeInTheDocument();
   });
@@ -657,7 +661,7 @@ describe('TrainingProgramsPage', () => {
 
       expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);
       expect(screen.queryByText('No programs yet')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Create Your First Pipeline/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Create Your First Pipeline/i })).not.toBeInTheDocument();
     });
 
     it('loads again on Try again', async () => {

@@ -121,7 +121,11 @@ export const ScanCodeField: React.FC<ScanCodeFieldProps> = ({ viewportId, label,
         {scanning && flashlightSupported && <FlashlightToggle on={flashlightOn} onToggle={toggleFlashlight} />}
         <ScanSuccessFlash active={flashing} />
       </div>
-      {cameraError && <p className="text-sm text-red-700 dark:text-red-400">{cameraError}</p>}
+      {cameraError && (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          {cameraError}
+        </p>
+      )}
     </div>
   );
 };

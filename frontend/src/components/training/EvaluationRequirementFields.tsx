@@ -89,6 +89,7 @@ export const EvaluationRequirementFields: React.FC<EvaluationRequirementFieldsPr
           </span>
         </label>
         <input
+          inputMode="decimal"
           id={field.id}
           type="number"
           min={1}

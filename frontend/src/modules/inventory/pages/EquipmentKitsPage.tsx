@@ -791,6 +791,7 @@ const EquipmentKitsPage: React.FC = () => {
                           Qty
                         </label>
                         <input
+                          inputMode="decimal"
                           id={`kit-line-${idx}-qty`}
                           type="number"
                           min="1"

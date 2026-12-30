@@ -3990,6 +3990,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                     </label>
                     {!phone && fieldHint('Restock up to this; short of par is not a failure')}
                     <input
+                      inputMode="decimal"
                       id={fieldId('par')}
                       type="number"
                       className={inputClass}
@@ -4008,6 +4009,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                     </label>
                     {!phone && fieldHint('Below this count, the line fails')}
                     <input
+                      inputMode="decimal"
                       id={fieldId('min-to-pass')}
                       type="number"
                       className={inputClass}
@@ -4027,6 +4029,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                     </label>
                     {!phone && fieldHint('Below this, the line fails and leadership is alerted')}
                     <input
+                      inputMode="decimal"
                       id={fieldId('critical-min')}
                       type="number"
                       className={inputClass}
@@ -4113,6 +4116,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                       Min Level
                     </label>
                     <input
+                      inputMode="decimal"
                       id={fieldId('min-level')}
                       type="number"
                       className={inputClass}
@@ -4292,6 +4296,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                       Warning Days
                     </label>
                     <input
+                      inputMode="decimal"
                       id={fieldId('warning-days')}
                       type="number"
                       className={inputClass}
@@ -4729,6 +4734,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                     par
                   </span>
                   <input
+                    inputMode="decimal"
                     type="number"
                     min="0"
                     id={`item-par-${itemKey}`}
@@ -4745,6 +4751,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                     min
                   </span>
                   <input
+                    inputMode="decimal"
                     type="number"
                     min="0"
                     aria-label={`Minimum quantity for ${item.name.trim() || 'item'}`}
@@ -4764,6 +4771,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                     min
                   </span>
                   <input
+                    inputMode="decimal"
                     type="number"
                     min="0"
                     id={`item-min-level-${itemKey}`}
@@ -4815,6 +4823,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                 )}
                 <span className={numberFieldClass} title="Days before the expiry date the crew is warned">
                   <input
+                    inputMode="decimal"
                     type="number"
                     min="0"
                     aria-label={`Expiration warning days for ${item.name.trim() || 'item'}`}
@@ -5989,11 +5998,11 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
               />
             </div>
 
-            <div>
-              <label className={labelClass}>
+            <div role="group" aria-label="When should crews complete it?">
+              <span className={labelClass}>
                 <Clock className="mr-1 inline h-3.5 w-3.5" />
                 When should crews complete it?
-              </label>
+              </span>
               <div className="bg-theme-surface-secondary grid grid-cols-2 gap-1 rounded-lg p-1">
                 {(
                   [
@@ -6032,8 +6041,8 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
               </select>
             </div>
 
-            <div>
-              <label className={labelClass}>Who completes it?</label>
+            <div role="group" aria-label="Who completes it?">
+              <span className={labelClass}>Who completes it?</span>
               <p className="text-theme-text-muted -mt-1 mb-2 text-[11px]">
                 Leave blank to make it available to the whole crew.
               </p>

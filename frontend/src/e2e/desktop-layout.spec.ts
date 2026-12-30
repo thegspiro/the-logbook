@@ -176,8 +176,11 @@ test.describe('The member roster fits its card on a laptop or tablet', () => {
       await page.route('**/api/v1/users/with-roles**', (route) => void route.fulfill(json(ROSTER)));
       await page.goto('/members/admin');
       const region = page.getByRole('region', { name: 'Members and their positions' });
-      for (const name of ['Edit Elizabeth Zach', 'Manage positions for Elizabeth Zach']) {
-        const button = region.getByRole('button', { name, exact: true });
+      for (const [role, name] of [
+        ['link', 'Edit Elizabeth Zach'],
+        ['button', 'Manage positions for Elizabeth Zach'],
+      ] as const) {
+        const button = region.getByRole(role, { name, exact: true });
         await expect(button).toBeVisible({ timeout: 15_000 });
         const lines = await button.evaluate((el) => {
           const range = document.createRange();

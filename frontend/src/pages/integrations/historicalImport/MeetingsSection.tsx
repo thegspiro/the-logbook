@@ -361,6 +361,7 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
                 Members needed
               </label>
               <input
+                inputMode="decimal"
                 id="meeting-min-members"
                 type="number"
                 min={1}

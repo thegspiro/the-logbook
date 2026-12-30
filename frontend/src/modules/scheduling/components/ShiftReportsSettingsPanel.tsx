@@ -562,6 +562,7 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
                       How long after a shift ends to send the validation reminder to the officer.
                     </p>
                     <input
+                      inputMode="decimal"
                       type="number"
                       min={1}
                       max={24}
@@ -947,8 +948,8 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
             </p>
 
             {/* Scale type */}
-            <div className="mb-4">
-              <label className="text-theme-text-primary mb-1 block text-sm font-medium">Display style</label>
+            <div role="group" aria-label="Display style" className="mb-4">
+              <span className="text-theme-text-primary mb-1 block text-sm font-medium">Display style</span>
               <div className="flex gap-2">
                 {(['competency', 'stars'] as const).map((st) => (
                   <button
@@ -1010,8 +1011,8 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
 
             {/* Level labels editor */}
             {trainingConfig.rating_scale_type !== 'stars' && (
-              <div>
-                <label className="text-theme-text-primary mb-2 block text-sm font-medium">Rating levels</label>
+              <div role="group" aria-label="Rating levels">
+                <span className="text-theme-text-primary mb-2 block text-sm font-medium">Rating levels</span>
                 <div className="space-y-2">
                   {Object.keys(ratingLabels)
                     .sort((a, b) => Number(a) - Number(b))
@@ -1243,8 +1244,8 @@ const TagListEditor: React.FC<TagListEditorProps> = ({
   const keys = tagChipKeys(items);
 
   return (
-    <div>
-      <label className="text-theme-text-primary mb-0.5 block text-sm font-medium">{label}</label>
+    <div role="group" aria-label={label}>
+      <span className="text-theme-text-primary mb-0.5 block text-sm font-medium">{label}</span>
       <p className="text-theme-text-muted mb-2 text-xs">{description}</p>
 
       {items.length > 0 && (

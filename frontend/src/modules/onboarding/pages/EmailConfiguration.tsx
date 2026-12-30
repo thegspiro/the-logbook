@@ -499,6 +499,7 @@ const EmailConfiguration: React.FC = () => {
                       Directory (tenant) ID <span className="text-theme-accent-red">*</span>
                     </label>
                     <input
+                      spellCheck={false}
                       id="email-microsoft-tenant-id"
                       type="text"
                       autoComplete="off"
@@ -516,6 +517,7 @@ const EmailConfiguration: React.FC = () => {
                       Application (client) ID <span className="text-theme-accent-red">*</span>
                     </label>
                     <input
+                      spellCheck={false}
                       id="email-microsoft-client-id"
                       type="text"
                       autoComplete="off"
@@ -687,6 +689,7 @@ const EmailConfiguration: React.FC = () => {
                   SMTP Host <span className="text-theme-accent-red">*</span>
                 </label>
                 <input
+                  spellCheck={false}
                   id="email-smtp-host"
                   type="text"
                   value={config.smtpHost || ''}
@@ -707,6 +710,7 @@ const EmailConfiguration: React.FC = () => {
                   <input
                     id="email-smtp-port"
                     type="number"
+                    inputMode="numeric"
                     value={config.smtpPort || ''}
                     onChange={(e) => handleInputChange('smtpPort', e.target.value)}
                     placeholder="587"
@@ -745,6 +749,7 @@ const EmailConfiguration: React.FC = () => {
                   </span>
                 </label>
                 <input
+                  spellCheck={false}
                   id="email-smtp-username"
                   type="text"
                   value={config.smtpUsername || ''}
@@ -763,6 +768,7 @@ const EmailConfiguration: React.FC = () => {
                   <span className="text-theme-text-muted font-normal">(required when a username is entered)</span>
                 </label>
                 <input
+                  autoComplete="new-password"
                   id="email-smtp-password"
                   type="password"
                   value={config.smtpPassword || ''}
@@ -815,6 +821,7 @@ const EmailConfiguration: React.FC = () => {
                   Account ID <span className="text-theme-accent-red">*</span>
                 </label>
                 <input
+                  spellCheck={false}
                   id="email-cloudflare-account-id"
                   type="text"
                   value={config.cloudflareAccountId || ''}
@@ -832,6 +839,7 @@ const EmailConfiguration: React.FC = () => {
                   API Token <span className="text-theme-accent-red">*</span>
                 </label>
                 <input
+                  autoComplete="new-password"
                   id="email-cloudflare-api-token"
                   type="password"
                   value={config.cloudflareApiToken || ''}
@@ -904,6 +912,8 @@ const EmailConfiguration: React.FC = () => {
                 From Email Address <span className="text-theme-accent-red">*</span>
               </label>
               <input
+                autoComplete="off"
+                spellCheck={false}
                 id="email-from-email"
                 type="email"
                 value={config.fromEmail || ''}
@@ -945,7 +955,7 @@ const EmailConfiguration: React.FC = () => {
                   void handleTestConnection();
                 }}
                 disabled={testingConnection || !config.fromEmail}
-                className={`flex w-full items-center justify-center rounded-lg px-6 py-3 font-semibold transition-all duration-300 ${
+                className={`flex w-full items-center justify-center rounded-lg px-6 py-3 font-semibold transition duration-300 ${
                   connectionTested
                     ? 'bg-green-700 text-white hover:bg-green-800'
                     : 'disabled:bg-theme-surface disabled:text-theme-text-muted bg-red-800 text-white hover:bg-red-900'
@@ -998,7 +1008,7 @@ const EmailConfiguration: React.FC = () => {
             <button
               onClick={() => void handleSkip()}
               disabled={isSaving}
-              className="bg-theme-surface hover:bg-theme-surface-hover text-theme-text-primary flex-1 rounded-lg px-6 py-3 font-semibold transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-50"
+              className="bg-theme-surface hover:bg-theme-surface-hover text-theme-text-primary flex-1 rounded-lg px-6 py-3 font-semibold transition duration-300 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Skip for Now
             </button>
@@ -1007,7 +1017,7 @@ const EmailConfiguration: React.FC = () => {
                 void handleContinue();
               }}
               disabled={isSaving}
-              className="flex-1 transform rounded-lg bg-linear-to-r from-red-700 to-orange-700 px-6 py-3 font-semibold text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-red-800 hover:to-orange-800 hover:shadow-xl disabled:transform-none disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex-1 transform rounded-lg bg-linear-to-r from-red-700 to-orange-700 px-6 py-3 font-semibold text-white shadow-lg transition duration-300 hover:scale-105 hover:from-red-800 hover:to-orange-800 hover:shadow-xl disabled:transform-none disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSaving ? 'Saving...' : 'Continue'}
             </button>

@@ -1004,7 +1004,13 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                 count={f.barcode.length}
               >
                 {(field) => (
-                  <input {...field} className={inp} value={f.barcode} onChange={(e) => up('barcode', e.target.value)} />
+                  <input
+                    spellCheck={false}
+                    {...field}
+                    className={inp}
+                    value={f.barcode}
+                    onChange={(e) => up('barcode', e.target.value)}
+                  />
                 )}
               </FormField>
               {showManufacturer && (
@@ -1300,6 +1306,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
               <FormField label="Purchase Price" error={itemErrors.errors.purchase_price} id="item-purchase_price">
                 {(field) => (
                   <input
+                    inputMode="decimal"
                     {...field}
                     type="number"
                     min="0"
@@ -1315,6 +1322,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                   <FormField label="Current Value" error={itemErrors.errors.current_value} id="item-current_value">
                     {(field) => (
                       <input
+                        inputMode="decimal"
                         {...field}
                         type="number"
                         min="0"
@@ -1411,6 +1419,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
               <FormField label="Replacement Cost" error={itemErrors.errors.replacement_cost} id="item-replacement_cost">
                 {(field) => (
                   <input
+                    inputMode="decimal"
                     {...field}
                     type="number"
                     min="0"
@@ -1566,6 +1575,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                   <input
                     {...field}
                     type="number"
+                    inputMode="numeric"
                     min={intervalRequired ? '1' : '0'}
                     className={inp}
                     value={f.inspection_interval_days}

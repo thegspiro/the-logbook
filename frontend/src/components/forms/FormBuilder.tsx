@@ -724,7 +724,9 @@ const FormBuilder = ({
       {error && !editorOpen && (
         <div className="mb-4 flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-3">
           <AlertCircle className="h-4 w-4 shrink-0 text-red-700 dark:text-red-400" />
-          <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+          <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+            {error}
+          </p>
           <button
             onClick={() => setError(null)}
             className="ml-auto text-red-700 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
@@ -809,10 +811,10 @@ const FormBuilder = ({
                         : ''
                   }
                 >
-                  <label className="text-theme-text-secondary mb-1 block text-sm font-medium">
+                  <span className="text-theme-text-secondary mb-1 block text-sm font-medium">
                     {field.label}
                     {field.required && <span className="ml-1 text-red-700 dark:text-red-400">*</span>}
-                  </label>
+                  </span>
                   {field.help_text && <p className="text-theme-text-muted mb-1 text-xs">{field.help_text}</p>}
                   <div className="card-secondary text-theme-text-muted px-3 py-2 text-sm">
                     {field.placeholder || fieldTypeLabel(field.field_type)}

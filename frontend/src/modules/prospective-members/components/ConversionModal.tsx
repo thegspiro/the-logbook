@@ -703,10 +703,10 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
                 </div>
 
                 {/* Emergency Contact */}
-                <div>
-                  <label className="text-theme-text-secondary mb-2 block text-sm font-medium">
+                <div role="group" aria-label="Emergency Contact (optional)">
+                  <span className="text-theme-text-secondary mb-2 block text-sm font-medium">
                     Emergency Contact (optional)
-                  </label>
+                  </span>
                   <div className="form-grid-3">
                     <input
                       type="text"
@@ -725,7 +725,8 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
                       className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary placeholder-theme-text-muted focus:ring-theme-focus-ring w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:outline-hidden"
                     />
                     <input
-                      type="text"
+                      type="tel"
+                      autoComplete="off"
                       value={emergencyContact.phone}
                       onChange={(e) => setEmergencyContact((c) => ({ ...c, phone: e.target.value }))}
                       placeholder="Phone"

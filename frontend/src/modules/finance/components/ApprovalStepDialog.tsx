@@ -289,6 +289,7 @@ export const ApprovalStepDialog: React.FC<ApprovalStepDialogProps> = ({
                     </select>
                   ) : (
                     <input
+                      spellCheck={false}
                       {...field}
                       // Validated by validateStepForm, not the browser, so the
                       // message is the same one every other field shows.

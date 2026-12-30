@@ -45,9 +45,9 @@ const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({ step, className =
       </div>
 
       {/* Progress Bar */}
-      <div className="bg-theme-surface mb-4 h-2 w-full rounded-full">
+      <div className="bg-theme-surface mb-4 h-2 w-full overflow-hidden rounded-full">
         <div
-          className="h-2 rounded-full bg-linear-to-r from-red-600 to-orange-600 transition-all duration-500"
+          className="h-2 rounded-full bg-linear-to-r from-red-600 to-orange-600 transition-[width] duration-500"
           style={{ width: `${percentage}%` }}
           role="progressbar"
           aria-valuenow={percentage}
@@ -92,7 +92,7 @@ const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({ step, className =
               <React.Fragment key={listStep.key}>
                 {/* Step Indicator */}
                 <div
-                  className={`flex items-center space-x-2 rounded-md px-3 py-1.5 transition-all ${
+                  className={`flex items-center space-x-2 rounded-md px-3 py-1.5 transition ${
                     isCurrent
                       ? 'bg-red-800 text-white shadow-lg'
                       : isCompleted

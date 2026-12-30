@@ -63,8 +63,8 @@ const StockBar: React.FC<StockBarProps> = ({ onHand, issued, total }) => {
       className="bg-theme-surface flex h-3 w-full overflow-hidden rounded-full"
       title={`On-hand: ${onHand}  Issued: ${issued}`}
     >
-      <div className="h-full bg-green-500 transition-all" style={{ width: `${onHandPct}%` }} />
-      <div className="h-full bg-blue-500 transition-all" style={{ width: `${issuedPct}%` }} />
+      <div className="h-full bg-green-500" style={{ width: `${onHandPct}%` }} />
+      <div className="h-full bg-blue-500" style={{ width: `${issuedPct}%` }} />
     </div>
   );
 };
@@ -792,6 +792,7 @@ const PoolItemsPage: React.FC = () => {
               Quantity (max {issueItemOnHand})
             </label>
             <input
+              inputMode="decimal"
               id="pool-issue-qty"
               type="number"
               min={1}
@@ -860,6 +861,7 @@ const PoolItemsPage: React.FC = () => {
               Quantity to return (max {returnMax})
             </label>
             <input
+              inputMode="decimal"
               id="pool-return-qty"
               type="number"
               min={1}
@@ -948,8 +950,8 @@ const PoolItemsPage: React.FC = () => {
           </div>
 
           {/* Member rows */}
-          <div>
-            <label className="text-theme-text-secondary mb-1 block text-sm font-medium">Recipients</label>
+          <div role="group" aria-label="Recipients">
+            <span className="text-theme-text-secondary mb-1 block text-sm font-medium">Recipients</span>
             <div className="max-h-60 space-y-2 overflow-y-auto">
               {bulkRows.map((row, idx) => (
                 <div key={idx} className="space-y-1">
@@ -968,6 +970,7 @@ const PoolItemsPage: React.FC = () => {
                       ))}
                     </select>
                     <input
+                      inputMode="decimal"
                       type="number"
                       min={1}
                       className="form-input w-20"

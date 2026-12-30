@@ -83,7 +83,7 @@ describe('ApparatusListPage permissions', () => {
     renderWithRouter(<ApparatusListPage />);
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
 
-    expect(screen.queryByRole('button', { name: 'Add Apparatus' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Add Apparatus' })).not.toBeInTheDocument();
     expect(screen.queryByText('Total Fleet')).not.toBeInTheDocument();
     expect(screen.queryByText('Archived Only')).not.toBeInTheDocument();
     expect(screen.getByText('No apparatus have been added yet.')).toBeInTheDocument();
@@ -96,7 +96,7 @@ describe('ApparatusListPage permissions', () => {
     renderWithRouter(<ApparatusListPage />);
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
 
-    expect(screen.getAllByRole('button', { name: 'Add Apparatus' })).toHaveLength(2);
+    expect(screen.getAllByRole('link', { name: 'Add Apparatus' })).toHaveLength(2);
     expect(screen.getByText('Total Fleet')).toBeInTheDocument();
     expect(screen.getByText('Archived Only')).toBeInTheDocument();
     await waitFor(() => expect(mockFetchFleetSummary).toHaveBeenCalledExactlyOnceWith());
@@ -107,7 +107,7 @@ describe('ApparatusListPage permissions', () => {
 
     renderWithRouter(<ApparatusListPage />);
 
-    expect(screen.getAllByRole('button', { name: 'Add Apparatus' })).toHaveLength(2);
+    expect(screen.getAllByRole('link', { name: 'Add Apparatus' })).toHaveLength(2);
     expect(screen.queryByText('Total Fleet')).not.toBeInTheDocument();
     await waitFor(() => expect(mockFetchFleetSummary).not.toHaveBeenCalled());
   });
@@ -134,9 +134,9 @@ describe('ApparatusListPage row actions', () => {
   // buttons over and over.
   it('names each row action after its unit', async () => {
     renderWithRouter(<ApparatusListPage />);
-    expect(await screen.findByRole('button', { name: 'Print label for E-2' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit U-9' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'View E-2' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Print label for E-2' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Edit U-9' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View E-2' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'View Details' })).not.toBeInTheDocument();
   });
 
@@ -144,7 +144,7 @@ describe('ApparatusListPage row actions', () => {
   // "Archive" button opened the same page without archiving anything.
   it('opens the maintenance tab from the wrench', async () => {
     renderWithRouter(<ApparatusListPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Maintenance for E-2' }));
+    await userEvent.click(await screen.findByRole('link', { name: 'Maintenance for E-2' }));
     // The router commits the location after the click returns; reading it
     // straight away raced that on a loaded machine and saw the previous test's
     // path.
@@ -156,7 +156,7 @@ describe('ApparatusListPage row actions', () => {
 
   it('offers no row Archive button, since archiving needs the form on the apparatus page', async () => {
     renderWithRouter(<ApparatusListPage />);
-    await screen.findByRole('button', { name: 'View E-2' });
+    await screen.findByRole('link', { name: 'View E-2' });
     expect(screen.queryByRole('button', { name: /archive/i })).not.toBeInTheDocument();
   });
 });
@@ -282,7 +282,7 @@ describe('ApparatusListPage dashboard tile filters', () => {
 
     await waitFor(() => expect(lastFilters()).toMatchObject({ isArchived: false, ...expected }));
     expect(screen.getByText(new RegExp(banner))).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'View E-2' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View E-2' })).toBeInTheDocument();
   });
 
   it('clears the filter from the URL and the request', async () => {

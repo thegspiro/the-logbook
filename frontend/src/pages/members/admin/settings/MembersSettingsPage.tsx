@@ -18,7 +18,7 @@
  */
 
 import React from 'react';
-import { Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { AdminPageHeader } from '../../../../components/admin/AdminPageHeader';
 import { SettingsLayout } from '../../../../components/settings/SettingsLayout';
 import { useAuthStore } from '../../../../stores/authStore';
@@ -98,13 +98,9 @@ const MembersSettingsPage: React.FC<MembersSettingsPageProps> = ({ section }) =>
         <p className="text-theme-text-muted mt-6 text-sm">
           Your account cannot change any of these settings. Ask whoever administers your department&rsquo;s settings.
         </p>
-        <button
-          type="button"
-          className="btn-secondary mobile-touch-target mt-6 px-4 text-sm font-medium"
-          onClick={() => void navigate(backPath)}
-        >
+        <Link className="btn-secondary mobile-touch-target mt-6 px-4 text-sm font-medium" to={backPath}>
           {backLabel}
-        </button>
+        </Link>
       </div>
     );
   }

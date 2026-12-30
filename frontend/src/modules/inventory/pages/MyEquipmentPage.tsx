@@ -734,6 +734,7 @@ const MyEquipmentPage: React.FC = () => {
                   Quantity Returning
                 </label>
                 <input
+                  inputMode="decimal"
                   id="return-quantity"
                   type="number"
                   min={1}

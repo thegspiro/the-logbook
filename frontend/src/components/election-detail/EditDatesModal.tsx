@@ -85,7 +85,7 @@ const EditDatesModal: React.FC<EditDatesModalProps> = ({
 
           <div className="space-y-4">
             <div>
-              <label className="text-theme-text-secondary block text-sm font-medium">Current Window</label>
+              <span className="text-theme-text-secondary block text-sm font-medium">Current Window</span>
               <div className="text-theme-text-primary mt-1 text-sm">
                 {formatDateTime(currentStartDate, timezone)} — {formatDateTime(currentEndDate, timezone)}
               </div>

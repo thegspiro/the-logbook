@@ -667,7 +667,7 @@ export const ReportsPage: React.FC = () => {
             return (
               <div
                 key={report.id}
-                className="card-secondary hover:bg-theme-surface hover:border-theme-surface-border cursor-pointer p-6 backdrop-blur-xs transition-all"
+                className="card-secondary hover:bg-theme-surface hover:border-theme-surface-border cursor-pointer p-6 backdrop-blur-xs transition"
               >
                 <div className="mb-4 flex items-start justify-between">
                   <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-red-600/20">

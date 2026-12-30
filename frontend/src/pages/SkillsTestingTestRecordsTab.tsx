@@ -6,7 +6,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Ban, CheckCircle2, CircleSlash, Download, Plus, Search, Send, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useSkillsTestingStore } from '../stores/skillsTestingStore';
@@ -586,14 +586,14 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
               <span className="hidden sm:inline">Export</span>
             </a>
           )}
-          <button
-            onClick={() => void navigate('/training/skills-testing/test/new')}
+          <Link
+            to="/training/skills-testing/test/new"
             className="btn-primary flex shrink-0 items-center gap-2 font-medium whitespace-nowrap"
           >
             <Plus className="h-4 w-4" />
             <span className="hidden sm:inline">Start Test</span>
             <span className="sm:hidden">Start</span>
-          </button>
+          </Link>
         </div>
       </div>
 

@@ -403,7 +403,7 @@ test('capture 24-membership-01-journey', async ({ page }) => {
         await tap(page, main.getByRole('button', { name: 'Submit Interview' }));
         await main.getByText('Calm, curious', { exact: false }).first().waitFor();
         await beat(page, 1.5);
-        await tap(page, main.getByRole('button', { name: 'Back to prospective members' }));
+        await tap(page, main.getByRole('link', { name: 'Back to prospective members' }));
         await card.waitFor();
         await settle(page);
         await tap(page, card);

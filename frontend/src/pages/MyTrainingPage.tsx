@@ -7,7 +7,7 @@
  */
 
 import React, { useCallback, useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import {
   GraduationCap,
   Clock,
@@ -116,7 +116,6 @@ const Section: React.FC<{
 const RECENT_RECORDS_SHOWN = 5;
 
 const MyTrainingPage: React.FC = () => {
-  const navigate = useNavigate();
   const tz = useTimezone();
   const { user } = useAuthStore();
   const practicalSkillsMethod = usePracticalSkillsMethod();
@@ -226,7 +225,9 @@ const MyTrainingPage: React.FC = () => {
     return (
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4">
-          <p className="text-red-700 dark:text-red-400">{error}</p>
+          <p role="alert" className="text-red-700 dark:text-red-400">
+            {error}
+          </p>
         </div>
       </div>
     );
@@ -239,13 +240,13 @@ const MyTrainingPage: React.FC = () => {
         title="My Training"
         subtitle="Every class, certification and training hour the department has on record for you, and how you are doing against the training you are required to complete."
         actions={
-          <button
-            onClick={() => void navigate('/training/submit')}
+          <Link
+            to="/training/submit"
             className="btn-primary flex items-center space-x-2 text-sm font-medium whitespace-nowrap"
           >
             <Send className="h-4 w-4 shrink-0" />
             <span>Submit Training</span>
-          </button>
+          </Link>
         }
       />
 
@@ -566,7 +567,7 @@ const MyTrainingPage: React.FC = () => {
                     </div>
                     <div className="bg-theme-surface-hover mb-2 h-2 w-full rounded-full">
                       <div
-                        className={`h-2 rounded-full transition-all ${getPercentageBarColor(e.progress_percentage)}`}
+                        className={`h-2 rounded-full ${getPercentageBarColor(e.progress_percentage)}`}
                         style={{ width: `${e.progress_percentage}%` }}
                       />
                     </div>
@@ -596,13 +597,12 @@ const MyTrainingPage: React.FC = () => {
                         ))}
                       </div>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => void navigate(`/training/my-progress/${e.id}`)}
-                      className="mt-3 text-xs text-red-700 hover:underline dark:text-red-400"
+                    <Link
+                      to={`/training/my-progress/${e.id}`}
+                      className="mt-3 inline-flex items-center justify-center text-center text-xs text-red-700 hover:underline dark:text-red-400"
                     >
                       View full progress →
-                    </button>
+                    </Link>
                   </div>
                 ))}
               </div>
@@ -839,9 +839,12 @@ const MyTrainingPage: React.FC = () => {
                   )}
                 </ol>
                 <div className="mt-5 flex flex-wrap items-center gap-3">
-                  <button onClick={() => void navigate('/training/submit')} className="btn-primary text-sm font-medium">
+                  <Link
+                    to="/training/submit"
+                    className="btn-primary inline-flex items-center justify-center text-center text-sm font-medium"
+                  >
                     Submit External Training
-                  </button>
+                  </Link>
                   <Link
                     to="/learning/training"
                     className="mobile-touch-target text-sm text-red-800 hover:underline dark:text-red-300"

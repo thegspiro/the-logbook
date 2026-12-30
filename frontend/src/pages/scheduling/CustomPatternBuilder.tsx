@@ -95,8 +95,8 @@ const CustomPatternBuilder: React.FC<CustomPatternBuilderProps> = ({ cyclePatter
     <div className="space-y-4">
       {/* Cycle length controls */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2">
-          <label className="text-theme-text-secondary text-xs font-medium whitespace-nowrap">Cycle Length:</label>
+        <div role="group" aria-label="Cycle Length" className="flex items-center gap-2">
+          <span className="text-theme-text-secondary text-xs font-medium whitespace-nowrap">Cycle Length:</span>
           <button
             onClick={() => adjustLength(cycleDays - 1)}
             className="border-theme-surface-border text-theme-text-muted hover:text-theme-text-primary rounded-sm border p-1 transition-colors hover:border-violet-500"
@@ -174,7 +174,7 @@ const CustomPatternBuilder: React.FC<CustomPatternBuilderProps> = ({ cyclePatter
                 <button
                   key={globalIdx}
                   onClick={() => toggleCell(globalIdx)}
-                  className={`flex h-12 max-w-[64px] min-w-[40px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg border-2 transition-all hover:scale-105 ${ENTRY_STYLES[entry]}`}
+                  className={`flex h-12 max-w-[64px] min-w-[40px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg border-2 transition hover:scale-105 ${ENTRY_STYLES[entry]}`}
                   title={`Day ${globalIdx + 1}: ${ENTRY_LABELS[entry]} — click to change`}
                 >
                   {ENTRY_ICON[entry]}

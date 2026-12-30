@@ -5,7 +5,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { Truck, Save, Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useRanks } from '@/hooks/useRanks';
@@ -810,9 +810,9 @@ export const ApparatusFormPage: React.FC = () => {
           <p className="text-theme-text-muted mb-6">
             This apparatus couldn&#39;t be loaded. It may have been deleted, or the link may be wrong.
           </p>
-          <button type="button" onClick={() => void navigate('/apparatus')} className="btn-primary px-6 py-3">
+          <Link to="/apparatus" className="btn-primary inline-flex items-center justify-center px-6 py-3 text-center">
             Back to Apparatus
-          </button>
+          </Link>
         </div>
       </div>
     );

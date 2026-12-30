@@ -81,6 +81,7 @@ const TypeRolePreset: React.FC<TypeRolePresetProps> = ({ type, roles, saving, on
               ))}
           </select>
           <input
+            inputMode="decimal"
             type="number"
             min={1}
             max={50}

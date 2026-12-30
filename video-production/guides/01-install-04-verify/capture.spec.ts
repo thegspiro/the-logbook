@@ -409,7 +409,7 @@ test('capture 01-install-04-verify', async ({ page }) => {
   await mockInstall(page);
 
   const main = page.getByRole('main');
-  const getStarted = main.getByRole('button', { name: 'Get Started', exact: true });
+  const getStarted = main.getByRole('link', { name: 'Get Started', exact: true });
 
   // Off camera: load the app once, so the cards share its origin, then put
   // the first card up over it.

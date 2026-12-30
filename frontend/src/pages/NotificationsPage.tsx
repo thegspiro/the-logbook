@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 import { DialogPanel } from '../components/ux/DialogPanel';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import {
   Bell,
   Inbox,
@@ -229,7 +229,6 @@ const LOG_PAGE_SIZE = 50;
 
 const NotificationsPage: React.FC = () => {
   const tablist = useTablist();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { checkPermission } = useAuthStore();
   const canManage = checkPermission('notifications.manage');
@@ -897,7 +896,9 @@ const NotificationsPage: React.FC = () => {
           <div className="mb-6 flex items-start space-x-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-700 dark:text-red-400" />
             <div className="flex-1">
-              <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+              <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+                {error}
+              </p>
             </div>
             <button
               type="button"
@@ -1296,13 +1297,13 @@ const NotificationsPage: React.FC = () => {
             <p className="text-theme-text-secondary mb-6">
               Edit the emails sent for each notification type. Placeholders fill in details such as the member’s name.
             </p>
-            <button
-              onClick={() => void navigate('/communications/email-templates')}
+            <Link
+              to="/communications/email-templates"
               className="inline-flex items-center space-x-2 rounded-lg bg-orange-700 px-4 py-2 text-white transition-colors hover:bg-orange-800"
             >
               <Mail className="h-4 w-4" />
               <span>Manage Email Templates</span>
-            </button>
+            </Link>
           </div>
         )}
 
@@ -1313,7 +1314,9 @@ const NotificationsPage: React.FC = () => {
             {logsError && (
               <div className="mb-4 flex items-start space-x-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
                 <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-700 dark:text-red-400" />
-                <p className="flex-1 text-sm text-red-700 dark:text-red-300">{logsError}</p>
+                <p role="alert" className="flex-1 text-sm text-red-700 dark:text-red-300">
+                  {logsError}
+                </p>
               </div>
             )}
             {failedOnly && (

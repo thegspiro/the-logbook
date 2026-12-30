@@ -84,6 +84,7 @@ export const RecencyWindowField: React.FC<RecencyWindowFieldProps> = ({ value, o
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <input
+              inputMode="decimal"
               id={daysId}
               type="number"
               min={1}

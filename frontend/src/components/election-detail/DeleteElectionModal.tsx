@@ -103,7 +103,7 @@ const DeleteElectionModal: React.FC<DeleteElectionModalProps> = ({
           {!isDraft && (
             <div className="space-y-4">
               <div>
-                <label className="text-theme-text-secondary block text-sm font-medium">Current Status</label>
+                <span className="text-theme-text-secondary block text-sm font-medium">Current Status</span>
                 <div className="mt-1 text-sm font-semibold text-red-700 dark:text-red-400">
                   {election.status.toUpperCase()}
                 </div>
