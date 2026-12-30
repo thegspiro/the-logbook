@@ -6453,6 +6453,7 @@ class MembershipPipelineService:
         for a directory account created for the member, added as its own card.
         """
         from app.services.email_service import EmailService, describe_send_failure
+        from app.services.oauth_service import sign_in_button_for
 
         try:
             from app.core.config import settings
@@ -6474,6 +6475,8 @@ class MembershipPipelineService:
             to_email = recipient_email or prospect.email
             from app.services.auth_service import (
                 AuthService,
+                provider_sign_in_block_html,
+                provider_sign_in_block_text,
                 set_password_block_html,
                 set_password_block_text,
             )
@@ -6483,12 +6486,31 @@ class MembershipPipelineService:
             )
             if token is None:
                 return False
+            # The account's own address: the one a provider will present, which
+            # is not always the one this email goes to.
+            member_email = str(
+                (
+                    await self.db.execute(
+                        select(User.email).where(
+                            User.id == user_id, User.organization_id == organization_id
+                        )
+                    )
+                ).scalar_one()
+            )
             await self.db.commit()
             # A fragment, as in the reset email: never sent to a server or
             # written to an access log.
             link = f"{settings.FRONTEND_URL}/reset-password#token={token}"
             appended_html = set_password_block_html(link)
             appended_text = set_password_block_text(link)
+            button = sign_in_button_for(org, member_email)
+            if button:
+                appended_html = (
+                    provider_sign_in_block_html(button, member_email) + appended_html
+                )
+                appended_text = (
+                    provider_sign_in_block_text(button, member_email) + appended_text
+                )
             if directory_account is not None:
                 from app.services.directory_account_service import (
                     credentials_html,

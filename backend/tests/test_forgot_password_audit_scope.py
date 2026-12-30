@@ -34,6 +34,7 @@ def _db():
     result.scalar_one_or_none.return_value = ORG
     db = MagicMock()
     db.execute = AsyncMock(return_value=result)
+    db.commit = AsyncMock()
     return db
 
 

@@ -1,7 +1,7 @@
 {
   "title": "Linda would know",
   "bpm": 128,
-  "bars": 11,
+  "bars": 14,
   "corner": true,
   "shots": [
     {
@@ -12,18 +12,30 @@
     },
     {
       "beat": 6,
+      "beats": 6,
+      "kind": "list",
+      "word": "“It’s on the list.”"
+    },
+    {
+      "beat": 12,
+      "beats": 6,
+      "kind": "smudged",
+      "word": "“J… th?”"
+    },
+    {
+      "beat": 18,
       "beats": 8,
       "kind": "shrug",
       "word": "Linda would know."
     },
     {
-      "beat": 14,
+      "beat": 26,
       "beats": 6,
       "kind": "retired",
       "word": "Linda is retired."
     },
     {
-      "beat": 20,
+      "beat": 32,
       "beats": 8,
       "kind": "screen",
       "word": "Know who|has what.",
@@ -31,7 +43,7 @@
       "crop": [285, 362, 500]
     },
     {
-      "beat": 28,
+      "beat": 40,
       "beats": 8,
       "kind": "screen",
       "word": "Repairs and|inspections too.",
@@ -40,7 +52,7 @@
       "height": 640
     },
     {
-      "beat": 36,
+      "beat": 48,
       "beats": 8,
       "kind": "close",
       "word": "thelogbook.us",
