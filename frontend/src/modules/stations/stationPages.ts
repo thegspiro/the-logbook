@@ -134,7 +134,7 @@ export const STATION_PAGES: Record<string, StationPages> = {
     label: 'Scheduling',
     module: 'scheduling',
     prefix: '/scheduling',
-    closed: [/^\/scheduling\/admin\/settings(\/|$)/],
+    closed: [/^\/scheduling\/admin\/(settings|history-import)(\/|$)/],
     tiles: [
       {
         label: 'Schedule',

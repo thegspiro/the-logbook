@@ -21,12 +21,16 @@ from app.core.security import hash_password
 from app.core.station_areas import STATION_AREAS, normalize_areas, station_allows
 from app.models.audit import AuditLog
 from app.models.event import Event, EventRSVP, EventType, RSVPStatus
+from app.models.external_shift_hours import ExternalShiftHours
 from app.models.location import Location
+from app.models.shift_evaluation import ShiftEvaluationLink
 from app.models.station import Station, StationCode, StationReturnPoint
 from app.models.user import Organization, Role
 from app.models.user import Session as UserSession
 from app.models.user import User, UserStatus
 from app.services.auth_service import AuthService
+from app.services.shift_evaluation_link_service import ShiftEvaluationLinkService
+from app.services.shift_evaluation_service import ShiftEvaluationService
 from app.services.station_service import (
     MAX_PENDING_SETUPS,
     StationError,
@@ -34,6 +38,7 @@ from app.services.station_service import (
     clean_return_path,
     normalize_setup_code,
 )
+from app.services.training_session_service import TrainingSessionService
 
 PASSWORD = "Quarter-Master-42!"
 V1 = "/api/v1"
@@ -116,7 +121,6 @@ class TestAreas:
             "/scheduling/settings",
             "/scheduling/shift-settings",
             "/training/certifications/alert-settings",
-            "/training/external/providers/p-1",
             "/training/module-config/config",
             "/training/shift-evaluation-templates",
             "/training/shift-evaluation-templates/settings",
@@ -132,11 +136,21 @@ class TestAreas:
             assert not station_allows(areas, method, V1 + path)
 
     @pytest.mark.parametrize("method", ["GET", "POST"])
-    @pytest.mark.parametrize("path", ["", "/rotate"])
-    def test_a_members_private_calendar_link_stays_closed(self, method, path):
-        """It opens without a sign-in, from anywhere, until it is reset."""
-        path = f"{V1}/scheduling/calendar-feed{path}"
-        assert not station_allows(list(STATION_AREAS), method, path)
+    @pytest.mark.parametrize(
+        "path",
+        [
+            # Opens without a sign-in, from anywhere, until it is reset.
+            "/scheduling/calendar-feed",
+            "/scheduling/calendar-feed/rotate",
+            # Lists of members' email addresses.
+            "/scheduling/history-import",
+            "/scheduling/history-import/i-1",
+            "/training/external/providers",
+            "/training/external/providers/p-1/user-mappings",
+        ],
+    )
+    def test_some_pages_of_an_area_stay_closed(self, method, path):
+        assert not station_allows(list(STATION_AREAS), method, V1 + path)
 
     def test_what_an_area_prints_exists(self):
         from app.services.label_service import MODULE_LABELS
@@ -917,6 +931,82 @@ class TestAtTheStation:
 
         eligible = (await screen.get(reads[0][1])).json()
         assert {m["id"]: m for m in eligible}[member.id]["membership_number"] == "42"
+
+    async def test_training_reviews_leave_out_the_addresses_behind_them(
+        self, client, db_session, manager, member, monkeypatch
+    ):
+        now = datetime.now(timezone.utc)
+
+        async def approval(self, token, organization_id):
+            ids = {
+                key: str(uuid.uuid4())
+                for key in ("id", "training_session_id", "event_id")
+            }
+            return {
+                **ids,
+                "status": "pending",
+                "approval_deadline": now,
+                "event_title": "Ladder drill",
+                "event_start_datetime": now,
+                "event_end_datetime": now,
+                "course_name": "Ladders",
+                "credit_hours": 2,
+                "attendees": [
+                    {
+                        "user_id": member.id,
+                        "user_name": "Robin Vale",
+                        "user_email": member.email,
+                        "checked_in_at": now,
+                        "checked_out_at": now,
+                        "calculated_duration_minutes": 120,
+                    }
+                ],
+                "approved_by": None,
+                "approved_at": None,
+                "approval_notes": None,
+                "created_at": now,
+            }, None
+
+        async def entry(self, entry_id, organization_id):
+            return ExternalShiftHours(id=str(entry_id), user_id=member.id)
+
+        async def scope(self, *args):
+            return "shift"
+
+        async def link(self, *args):
+            return ShiftEvaluationLink(
+                id=str(uuid.uuid4()),
+                scope_key="shift",
+                token="t" * 43,
+                expires_at=now,
+                created_at=now,
+                preceptor_email="preceptor@elsewhere.example",
+            )
+
+        monkeypatch.setattr(
+            TrainingSessionService, "get_training_approval_by_token", approval
+        )
+        monkeypatch.setattr(ShiftEvaluationService, "get_entry", entry)
+        monkeypatch.setattr(ShiftEvaluationLinkService, "open_scope", scope)
+        monkeypatch.setattr(ShiftEvaluationLinkService, "active_link", link)
+
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["training"]
+        )
+        await _opened(client, db_session, screen, manager)
+        for path, kept, private in [
+            ("/training/sessions/approve/some-token", "Robin Vale", member.email),
+            (
+                f"/training/shift-evaluations/preceptor-links/{uuid.uuid4()}",
+                "expires_at",
+                "preceptor@elsewhere.example",
+            ),
+        ]:
+            here, away = await screen.get(path), await office.get(path)
+            assert here.status_code == away.status_code == 200, (here.text, away.text)
+            assert kept in here.text
+            assert private not in here.text, path
+            assert private in away.text, path
 
     async def test_an_administrator_brings_no_room_codes_or_server_names(
         self, client, db_session, department, manager

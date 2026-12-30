@@ -33,6 +33,7 @@ describe('station pages', () => {
     [['inventory'], '/inventory/kiosk', false],
     [['events'], '/events/abc/analytics', false],
     [['scheduling'], '/scheduling/admin/settings/general', false],
+    [['scheduling'], '/scheduling/admin/history-import/import-1', false],
     [['training'], '/scheduling/outside-shifts/e-1/evaluations/general', true],
     [['training'], '/scheduling/outside-shifts', false],
     [['inventory'], '/scheduling/outside-shifts/e-1/evaluations/general', false],

@@ -102,14 +102,18 @@ _DEPARTMENT_SETTINGS = re.compile(
     r"|event-requests/(email-templates|generate-form)"
     r"|events/settings"
     r"|scheduling/((shift-|eligibility/)?settings|external-hours/(agencies|apparatus))"
-    r"|training/(external|certifications/alert-settings|module-config/config"
+    r"|training/(certifications/alert-settings|module-config/config"
     r"|shift-evaluation-templates|submissions/config"
     r"|waivers/requests/policy))(/.*)?"
 )
 
-# A member's private calendar link opens without a sign-in until it is reset, so
-# it is never shown where somebody else could copy it.
-_PERSONAL_LINKS = re.compile(r"/scheduling/calendar-feed(/.*)?")
+# Never opened at a station, though an area covers the address. A member's
+# private calendar link works without a sign-in until it is reset. The other two
+# are office work whose lists show members' email addresses: matching people to
+# an outside training provider, and importing past shifts from a spreadsheet.
+_NEVER = re.compile(
+    r"/(scheduling/(calendar-feed|history-import)|training/external)(/.*)?"
+)
 
 STATION_AREAS: dict[str, StationArea] = {
     area.key: area
@@ -281,7 +285,7 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
     if not path.startswith(_API + "/"):
         return False
     rest = path[len(_API) :]
-    if _PERSONAL_LINKS.fullmatch(rest):
+    if _NEVER.fullmatch(rest):
         return False
     if method not in _READ and _DEPARTMENT_SETTINGS.fullmatch(rest):
         return False

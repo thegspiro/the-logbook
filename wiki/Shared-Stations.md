@@ -97,7 +97,8 @@ Department settings, such as scheduling rules and compliance thresholds, can onl
 be changed from your own phone or computer, so a station leaves those pages out.
 Member lists at a station show names, numbers and ranks, without phone numbers,
 email addresses, hire dates or former members. Room display codes, mail and
-storage server settings and your private calendar link stay off it too.
+storage server settings, your private calendar link, connections to outside
+training providers and the shift history import stay off it too.
 
 ## Wi-Fi with a sign-in page
 

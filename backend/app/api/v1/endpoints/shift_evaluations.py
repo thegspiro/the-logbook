@@ -32,7 +32,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import get_current_user, require_permission
+from app.api.dependencies import AtStation, get_current_user, require_permission
 from app.api.v1.endpoints.shift_completion import (
     _authorize_report_filing,
     _manages_training,
@@ -419,8 +419,11 @@ async def get_preceptor_link(
     scope_key: Optional[str] = Query(None, max_length=40),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """The open preceptor link for a logged outside shift, or null.
+
+    A shared station is not told the address it was emailed to.
 
     **Permissions required:** the member who logged the shift, or
     training.manage
@@ -433,7 +436,12 @@ async def get_preceptor_link(
     except ValueError:
         return None
     link = await service.active_link(entry.id, scope, str(current_user.organization_id))
-    return link_response(link) if link else None
+    if link is None:
+        return None
+    response = link_response(link)
+    if at_station:
+        response.preceptor_email = None
+    return response
 
 
 @router.post(
