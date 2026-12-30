@@ -124,11 +124,20 @@ await recordShots(page, "<id>", async (shot) => {
 ```
 
 Each `shot` id must match `shots.json`. A shot is held until its narration has
-finished, so actions can be quick. `tap` shows a touch marker and scrolls its
-target clear of the header and tab bar first; `bottomMost` picks the phone's
+finished, so actions can be quick. `tap` scrolls its target
+clear of the header and tab bar, then glides a highlighted pointer to it and
+rests there before pressing; `bottomMost` picks the phone's
 tab-bar copy of a control the layout renders twice; `centre` smooth-scrolls
 something into view; `choose` picks an option in a native dropdown, whose own
 popup a recording never shows.
+
+**Point before you press.** The viewer has to find the control before it
+changes, so every press goes through `tap` or `choose`, never a bare
+`.click()` on camera: they bring the highlighted pointer to the control and
+rest there for a full second first. A phone-width screen gets
+the highlight without the arrow. If a shot is ever zoomed, zoom only to point
+out something small, such as a tab or an icon. Never zoom into a dialog, which
+is already easy to see.
 
 **Never show a scannable QR code.** The app's codes encode live links, and a
 viewer can scan one straight off the video. `prepare()` hides every QR code
@@ -209,7 +218,7 @@ beat of the speech.
 
 Guides record a landscape tablet (1180×820), where the app shows its desktop
 layout with the side navigation. A chapter runs for minutes, so a guide's
-capture raises its own Playwright timeout (`test.setTimeout`) above the two
+capture raises its own Playwright timeout (`test.setTimeout`) above the three
 minutes the config allows a short. The pilot is Chapter 3 of the Member Guide;
 its narration follows the app where the script has drifted, as the shorts do.
 

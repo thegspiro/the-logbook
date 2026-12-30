@@ -88,6 +88,7 @@ test('capture 17-treasurer-06-pay', async ({ page }) => {
         budgetLine: 'Utilities',
         checkNumber,
       };
+      if (!electric.amount) throw new Error('the check request has no amount to pay');
       payments.push({ ...row, kind: 'check_request', amount: electric.amount });
       return Object.assign(electric, { status: 'issued', canIssue: false, checkNumber, checkDate: NOW });
     },
