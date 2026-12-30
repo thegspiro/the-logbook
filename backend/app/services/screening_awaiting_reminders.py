@@ -137,9 +137,14 @@ def coordinator_reminders(
     for visit in visits:
         name = visit.subject_name
         if visit.cleared_until is not None:
-            limit = _limit(
-                visit, today, f"{name}: cleared until {_day(visit.cleared_until)}"
-            )
+            line = f"{name}: cleared until {_day(visit.cleared_until)}"
+            if visit.waiting is not None and visit.waiting.self_recorded:
+                line = (
+                    f"{name}: up to date until {_day(visit.cleared_until)}. They "
+                    "marked this visit done themselves, so it does not count "
+                    "toward duty until you save the record"
+                )
+            limit = _limit(visit, today, line)
             if limit is not None:
                 limits.append((visit.cleared_until, limit))
         if visit.follow_up is not None and visit.follow_up.follow_up_due is not None:
@@ -183,15 +188,22 @@ def member_reminders(
             continue
         found: List[Optional[Reminder]] = []
         if visit.cleared_until is not None:
-            found.append(
-                _limit(
-                    visit,
-                    today,
-                    "You have had your visit and are waiting on the doctor. Your "
-                    f"current clearance ends on {_day(visit.cleared_until)} unless "
-                    "the doctor's answer is recorded by then.",
-                )
+            ends = _day(visit.cleared_until)
+            line = (
+                "You have had your visit and are waiting on the doctor. Your "
+                f"current clearance ends on {ends} unless the doctor's answer is "
+                "recorded by then."
             )
+            if visit.waiting is not None and visit.waiting.self_recorded:
+                # ``duty_clearance`` leaves such a visit out, so this member
+                # may already be off duty and must not read otherwise.
+                line = (
+                    "You marked your visit done, and your medical office has not "
+                    "confirmed it. Until they do, it does not count toward your "
+                    f"clearance for duty. Your last clearance ends on {ends} at the "
+                    "latest. Contact your medical officer."
+                )
+            found.append(_limit(visit, today, line))
         if visit.follow_up is not None and visit.follow_up.follow_up_due is not None:
             on = visit.follow_up.follow_up_due
             passed = on < today
@@ -514,6 +526,13 @@ async def notify_follow_up(
     if now.needed is None or now == before or record.user_id is None:
         return False
     record_id, org_id = str(record.id), str(record.organization_id)
+    # Only what their page and the reminders will show: not a record a later
+    # result replaced, or one for a requirement they are not graded on.
+    standing = await MedicalScreeningService(db).get_compliance_status(
+        organization_id=org_id, user_id=str(record.user_id)
+    )
+    if record_id not in {str(i.follow_up_record_id) for i in standing.items}:
+        return False
     org = await db.get(Organization, org_id)
     if org is None:
         return False

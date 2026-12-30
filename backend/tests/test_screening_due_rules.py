@@ -274,6 +274,18 @@ class TestTheHardLimit:
         now = self._result([cleared, waiver, visit], day, grace=0)
         assert now.deadline.lapses_on == date(2026, 12, 1)
 
+    def test_a_visit_on_time_under_a_waiver_waits_until_the_physicals_limit(self):
+        # The waiver kept them compliant on the day of the visit, so the visit
+        # waits like any other; the limit still runs from the last clearance.
+        cleared = _record("passed", self.CLEARED, id="cleared")
+        waiver = _record(
+            "waived", date(2026, 6, 1), id="w", expiration_date=date(2026, 8, 1)
+        )
+        visit = _record("pending_review", date(2026, 7, 28), id="visit")
+        now = self._result([cleared, waiver, visit], date(2026, 8, 2), grace=0)
+        assert now.is_compliant(self.LAST_DAY)
+        assert not now.is_compliant(date(2026, 9, 2))
+
     def test_one_shorter_than_the_frequency_is_refused_on_its_field(self):
         with pytest.raises(DueRuleError) as refused:
             settle_hard_limit(11, 12)

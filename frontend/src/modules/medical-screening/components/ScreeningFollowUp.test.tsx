@@ -100,13 +100,38 @@ describe('follow-up on a screening record', () => {
     expect(payload(onSave)).toMatchObject({ follow_up_needed: null, follow_up_due: null });
   });
 
-  it('refuses a date with nothing asked for', async () => {
+  it('saves the rest of an edit when the date has nothing asked for', async () => {
     const user = userEvent.setup();
     const onSave = open(record);
     await user.clear(screen.getByLabelText(NEEDED));
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
     expect(screen.getByLabelText(NEEDED)).toHaveAccessibleDescription(/Say what is needed, or clear the date/);
-    expect(onSave).not.toHaveBeenCalled();
+    expect(payload(onSave)).toMatchObject({ status: 'pending_review' });
+    expect(payload(onSave)).not.toHaveProperty('follow_up_needed');
+    expect(payload(onSave)).not.toHaveProperty('follow_up_due');
+    expect(onSave.mock.calls[0]?.[1]).toEqual({ keepOpen: true });
+  });
+
+  it('needs a linked requirement and the day of the visit', async () => {
+    const user = userEvent.setup();
+    const onSave = open(record);
+    await user.selectOptions(screen.getByLabelText(/Linked Requirement/), '');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(screen.getByLabelText(/Linked Requirement/)).toHaveAccessibleDescription(/Choose the requirement/);
+    expect(payload(onSave)).not.toHaveProperty('requirement_id');
+
+    await user.selectOptions(screen.getByLabelText(/Linked Requirement/), 'req-1');
+    await user.clear(screen.getByLabelText('Completed Date'));
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(screen.getByLabelText('Completed Date')).toHaveAccessibleDescription(/Enter the day of the visit/);
+    expect(onSave.mock.calls[1]?.[0]).not.toHaveProperty('completed_date');
+  });
+
+  it('leaves a record alone whose requirement was deleted', async () => {
+    const user = userEvent.setup();
+    const onSave = open({ ...record, requirement_id: null });
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(payload(onSave)).toMatchObject({ follow_up_needed: 'Eye exam results' });
   });
 
   it('leaves the stored words alone once the doctor has answered', async () => {
@@ -150,6 +175,22 @@ describe('the hard limit on a requirement', () => {
     await user.type(screen.getByLabelText(LIMIT), '11');
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
     expect(screen.getByLabelText(LIMIT)).toHaveAccessibleDescription(/can't be shorter than the frequency/);
+    expect(payload(onSave)).not.toHaveProperty('hard_limit_months');
+  });
+});
+
+describe('a frequency longer than the stored hard limit', () => {
+  it('is left out with the limit, so the rest of the edit saves', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    renderWithRouter(<ScreeningRequirementForm requirement={requirement} onSave={onSave} onClose={vi.fn()} />);
+    const frequency = screen.getByLabelText(/Frequency \(months\)/);
+    await user.clear(frequency);
+    await user.type(frequency, '24');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(frequency).toHaveAccessibleDescription(/can't be longer than the hard limit \(15 months\)/);
+    expect(payload(onSave)).toMatchObject({ name: 'Annual Physical' });
+    expect(payload(onSave)).not.toHaveProperty('frequency_months');
     expect(payload(onSave)).not.toHaveProperty('hard_limit_months');
   });
 });

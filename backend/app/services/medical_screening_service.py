@@ -409,9 +409,15 @@ def _held_to(
     """``deadline`` cut short at the hard limit, when there is one."""
     if limit_on is None:
         return deadline
-    due, lapses_on = deadline.due, deadline.lapses_on
+    due, lapses_on, held_from = deadline.due, deadline.lapses_on, deadline.held_from
+    capped = limit_on if due is None or due > limit_on else due
+    if held_from is not None:
+        # The Chief cannot allow a date the limit rules out.
+        held_from = min(held_from, limit_on)
+        held_from = held_from if held_from > capped else None
     return deadline._replace(
-        due=limit_on if due is None or due > limit_on else due,
+        due=capped,
+        held_from=held_from,
         lapses_on=(
             limit_on if lapses_on is None or lapses_on > limit_on else lapses_on
         ),
@@ -500,7 +506,8 @@ def current_result(
       physical that ended in clearance: not a waiting visit, a grace period or
       a later expiration date (owner decision, 2026-12-30). A waiver is no
       physical, so it does not restart the clock; it excuses the member for as
-      long as it runs, and a visit waiting after it adds nothing to it.
+      long as it runs. A visit made on time under a waiver waits on the doctor
+      like any other, until the later of the waiver's end and that limit.
     """
     linked = [
         r
@@ -533,7 +540,8 @@ def current_result(
                 else _NO_DEADLINE
             )
             if waived and limited:
-                # How long a visit after this waiver may lean on it.
+                # How long a visit after this waiver may wait. Never past the
+                # limit of the last clearance, unless the waiver itself runs on.
                 runs_to = deadline.lapses_on
                 limit_on = (
                     max(runs_to, limit_on or runs_to) if runs_to is not None else None
@@ -724,9 +732,39 @@ PAID_INVOICE_MESSAGE = (
 )
 
 
-def _check_follow_up(record: ScreeningRecord) -> None:
+def _unseen_follow_up(record: ScreeningRecord) -> Optional[str]:
+    """The follow-up on ``record`` that no page or reminder would ever show.
+
+    Both read it off the requirement's grade, which ignores a record linked to
+    no requirement and a waiting visit with no date.
+    """
+    if not follow_up_open(record) or (
+        record.requirement_id
+        and (
+            record.completed_date is not None
+            or record.status != ScreeningStatus.PENDING_REVIEW.value
+        )
+    ):
+        return None
+    return record.follow_up_needed
+
+
+def _check_follow_up(record: ScreeningRecord, unseen_before: Optional[str]) -> None:
+    """Refuse follow-up the member could be told of and never find.
+
+    ``unseen_before`` is what was already out of sight: deleting a requirement
+    unlinks its records, and one left that way can still be edited.
+    """
     if record.follow_up_due is not None and not record.follow_up_needed:
         raise ValueError("Say what follow-up is needed, or clear its date.")
+    unseen = _unseen_follow_up(record)
+    if unseen is None or unseen == unseen_before:
+        return
+    if not record.requirement_id:
+        raise ValueError(
+            "Choose the linked requirement, so the member can see the follow-up."
+        )
+    raise ValueError("Enter the completed date, so the member can see the follow-up.")
 
 
 def visit_held_on(record: ScreeningRecord, today: date) -> Optional[date]:
@@ -1442,7 +1480,7 @@ class MedicalScreeningService:
             follow_up_due=data.follow_up_due,
             self_recorded=_is_self(recorded_by, data.user_id),
         )
-        _check_follow_up(record)
+        _check_follow_up(record, None)
         self.db.add(record)
         await self.db.flush()
         await self.sync_charge(record)
@@ -1487,12 +1525,13 @@ class MedicalScreeningService:
                 changes["requirement_id"], organization_id
             )
         linked_before = record.requirement_id
+        unseen_before = _unseen_follow_up(record)
         apply_updates(record, changes)
         # Checked on the result, not the request: an update may clear the date
         # and leave a stored time behind, or set a time on a dated record.
         if record.scheduled_time is not None and record.scheduled_date is None:
             raise ValueError("Add the scheduled date for this appointment time.")
-        _check_follow_up(record)
+        _check_follow_up(record, unseen_before)
         if reviewed_by and data.status in ("passed", "failed", "waived"):
             record.reviewed_by = reviewed_by
             record.reviewed_at = datetime.now(timezone.utc)
@@ -2332,7 +2371,8 @@ class MedicalScreeningService:
             and item[2].due >= today
             and not (
                 item[0].status == ScreeningStatus.PENDING_REVIEW.value
-                and item[2].due == item[2].limit_on
+                and item[2].limit_on is not None
+                and item[2].lapses_on == item[2].limit_on
             )
         ]
         return due
@@ -2534,6 +2574,9 @@ class MedicalScreeningService:
                 standard = longest_entry_gap(record.completed_date, requirement)
             except (OverflowError, ValueError):
                 continue
+            limit_on = current.deadline.limit_on
+            if limit_on is not None and extended is not None and standard is not None:
+                extended, standard = min(extended, limit_on), min(standard, limit_on)
             if extended is not None and standard is not None and extended > standard:
                 gaps.append(
                     EntryGap(

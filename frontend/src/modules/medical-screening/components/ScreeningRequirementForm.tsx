@@ -242,6 +242,12 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
         newErrors.hard_limit_months = "The hard limit can't be shorter than the frequency";
       }
     }
+    // A refused limit keeps its stored value, and the server checks the new
+    // frequency against that: sending it alone would refuse the whole edit.
+    const keptLimit = requirement?.hard_limit_months;
+    if (newErrors.hard_limit_months && keptLimit && !isOneTime && Number(frequencyMonths) > keptLimit) {
+      newErrors.frequency_months ??= `The frequency can't be longer than the hard limit (${keptLimit} months)`;
+    }
     const cost = parseCost(standardCost, 'Cost per visit');
     if ('error' in cost) newErrors.standard_cost = cost.error;
     const gone = appliesTo.filter((p) => p.removed).map((p) => p.name);

@@ -193,15 +193,18 @@ class TestWhoSeesWhat:
 class TestSaving:
     async def _create(self, dept, **fields):
         await dept.db.refresh(dept.coordinator, ["positions"])
+        values = {
+            "requirement_id": dept.requirement.id,
+            "completed_date": _today(),
+            **fields,
+        }
         return await endpoints.create_record(
             ScreeningRecordCreate(
                 user_id=dept.member.id,
-                requirement_id=dept.requirement.id,
                 screening_type="physical_exam",
                 status="pending_review",
-                completed_date=_today(),
                 follow_up_needed=NEED,
-                **fields,
+                **values,
             ),
             db=dept.db,
             current_user=dept.coordinator,
@@ -241,6 +244,30 @@ class TestSaving:
             await self._update(dept, saved.id, follow_up_needed="  ")
         assert refused.value.status_code == 400
 
+    @pytest.mark.parametrize("missing", ["requirement_id", "completed_date"])
+    async def test_it_needs_what_the_members_page_reads_it_by(
+        self, dept, outbox, missing
+    ):
+        with pytest.raises(endpoints.HTTPException) as refused:
+            await self._create(dept, **{missing: None})
+        assert refused.value.status_code == 400
+        assert _mail(outbox, dept.member) == []
+
+    async def test_a_record_its_requirement_was_deleted_from_can_be_edited(
+        self, dept, outbox
+    ):
+        saved = await self._create(dept)
+        await dept.service.delete_requirement(dept.requirement.id, dept.org_id)
+        edited = await self._update(
+            dept, saved.id, requirement_id=None, follow_up_needed=NEED, notes="Called"
+        )
+        assert edited.notes == "Called"
+
+    async def test_no_email_for_what_a_later_result_replaced(self, dept, outbox):
+        await dept.cleared(5)
+        await self._create(dept, completed_date=_today() - timedelta(days=40))
+        assert _mail(outbox, dept.member) == []
+
     async def test_the_audit_log_does_not_say_what(self, dept, outbox):
         await self._create(dept)
         rows = (await dept.db.execute(select(AuditLog.event_data))).scalars().all()
@@ -274,6 +301,29 @@ class TestReminders:
             await dept.service.get_reminder_candidates(dept.org_id, _today(), 90) == []
         )
         assert await dept.service.get_expiring_soon(dept.org_id, days=90)
+
+    async def test_nor_when_the_limit_only_cuts_the_grace_period(self, dept):
+        dept.requirement.hard_limit_months = 12
+        dept.requirement.grace_period_days = 60
+        await dept.cleared(330)
+        # Due two weeks before the limit that ends the grace period.
+        visit = await dept.waiting(10)
+        visit.expiration_date = _today() + timedelta(days=20)
+        await dept.db.flush()
+        assert (
+            await dept.service.get_reminder_candidates(dept.org_id, _today(), 90) == []
+        )
+
+    async def test_a_visit_they_marked_done_is_not_called_clearance(self, dept, outbox):
+        await dept.cleared(430)
+        await dept.waiting(66, self_recorded=True)
+        await dept.remind(_today())
+        (mail,) = _mail(outbox, dept.member)
+        assert "does not count toward your clearance for duty" in mail["text_body"]
+        assert "current clearance ends" not in mail["text_body"]
+        assert "Riley Avery: up to date until" in "".join(
+            sent["text_body"] for sent in _mail(outbox, dept.coordinator)
+        )
 
     async def test_follow_up_reminds_before_and_on_its_date(self, dept, outbox):
         await dept.cleared(300)

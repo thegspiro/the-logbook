@@ -357,6 +357,9 @@ went on time stays compliant, and fill in:
 - **Email the member that follow-up is needed:** ticked to start with. The
   email does not say what is needed or name the screening.
 
+The record needs its **Linked Requirement** and the visit's **Completed Date**,
+because that is where the member's page and the reminders look for it.
+
 The fields also appear on a **Failed** record. They show only to people who can
 read clinical details.
 

@@ -229,10 +229,21 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
    * refused fields, whose stored values are kept, and the dialog stays open
    * with them flagged. A create writes nothing until they are fixed.
    */
-  const save = async (data: ScreeningRecordCreate | ScreeningRecordUpdate) => {
+  const save = async (
+    values: ScreeningRecordCreate | ScreeningRecordUpdate,
+    refusedHere: Partial<Record<RecordField, string>> = {}
+  ) => {
     setFormError(null);
     setSavedExcept(false);
     setCostPending(false);
+    const flagged = Object.keys(refusedHere).length > 0;
+    const data: Record<string, unknown> = { ...values };
+    if (flagged) {
+      // The words and their date are checked as a pair, so they stay stored as one.
+      for (const field of [...Object.keys(refusedHere), 'follow_up_needed', 'follow_up_due', 'notify_follow_up']) {
+        delete data[field];
+      }
+    }
     try {
       // The visit cost saves on its own, so an unsaved change to it keeps the
       // dialog open after the record is written (owner rule of 2026-11-05:
@@ -245,18 +256,25 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
       ) {
         await onSave(data, { keepOpen: true });
         setCostPending(true);
+      } else if (flagged) {
+        await onSave(data, { keepOpen: true });
       } else {
         await onSave(data);
+      }
+      if (flagged) {
+        showErrors(refusedHere);
+        setSavedExcept(true);
       }
       return;
     } catch (err: unknown) {
       const mapped = mapServerFieldErrors(err, RECORD_FIELDS);
       if (!mapped) {
+        showErrors(refusedHere);
         setFormError(getErrorMessage(err, 'Failed to save record'));
         return;
       }
       const refused = Object.keys(mapped.fieldErrors) as RecordField[];
-      showErrors(mapped.fieldErrors);
+      showErrors({ ...refusedHere, ...mapped.fieldErrors });
       setFormError(mapped.unmatched.length ? mapped.unmatched.join(' ') : null);
       if (!record || refused.length === 0 || mapped.unmatched.length > 0) return;
       const rest: Record<string, unknown> = { ...data };
@@ -303,6 +321,29 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
   const offerFollowUpEmail = followUpApplies && !isProspectRecord && followUpText !== '' && followUpChanged;
   const notifyFollowUpField = offerFollowUpEmail && !notifyFollowUp ? { notify_follow_up: false } : {};
 
+  /**
+   * Follow-up the server would refuse. It must be on a dated visit linked to a
+   * requirement, which is where the member's page and the reminders read it.
+   */
+  const followUpErrors = (): Partial<Record<RecordField, string>> => {
+    if (!followUpApplies) return {};
+    if (!followUpText) return followUpDue ? { follow_up_needed: 'Say what is needed, or clear the date.' } : {};
+    const dateMissing = (status: string, date: string) => status === ScreeningStatus.PENDING_REVIEW && !date;
+    // Deleting a requirement unlinks its records; one left that way can still be edited.
+    const alreadyUnseen =
+      record?.follow_up_needed === followUpText &&
+      FOLLOW_UP_STATUSES.includes(record.status) &&
+      (!record.requirement_id || dateMissing(record.status, record.completed_date ?? ''));
+    if (alreadyUnseen) return {};
+    if (!requirementId) {
+      return { requirement_id: 'Choose the requirement, so the follow-up can be shown and reminded about.' };
+    }
+    if (dateMissing(recordStatus, completedDate)) {
+      return { completed_date: 'Enter the day of the visit, so the follow-up can be shown and reminded about.' };
+    }
+    return {};
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!record && !subjectId) {
@@ -311,8 +352,10 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
       });
       return;
     }
-    if (followUpApplies && followUpDue && !followUpText) {
-      showErrors({ follow_up_needed: 'Say what is needed, or clear the date.' });
+    const refused = followUpErrors();
+    // A create writes nothing until every field is acceptable.
+    if (!record && Object.keys(refused).length > 0) {
+      showErrors(refused);
       return;
     }
     setIsSaving(true);
@@ -347,7 +390,7 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
             }
           : {}),
       };
-      await save(data);
+      await save(data, refused);
     } else {
       const data: ScreeningRecordCreate = {
         user_id: subjectKind === 'member' ? subjectId || undefined : undefined,
