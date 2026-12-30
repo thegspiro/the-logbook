@@ -168,12 +168,19 @@ export const ApparatusDetailPage: React.FC = () => {
    * The check a repair is opened from: the newest one in the window that
    * found something. A later passing check does not hide it — the item may
    * still be broken, and the server refuses a check with nothing to repair.
+   * Picked by when it was filed: the log orders a day's checks only by
+   * whether they were submitted, so two failed checks on one date can arrive
+   * either way round.
    */
-  const repairCheck = useMemo(
-    () =>
-      recent.find((e): e is CheckLogEntry & { checkId: string } => Boolean(e.checkId) && e.findings.length > 0) ?? null,
-    [recent]
-  );
+  const repairCheck = useMemo(() => {
+    const filedAt = (e: CheckLogEntry) => (e.checkedAt ? Date.parse(e.checkedAt) : Number.NEGATIVE_INFINITY);
+    let newest: (CheckLogEntry & { checkId: string }) | null = null;
+    for (const e of recent) {
+      if (!e.checkId || e.findings.length === 0) continue;
+      if (newest === null || filedAt(e) > filedAt(newest)) newest = { ...e, checkId: e.checkId };
+    }
+    return newest;
+  }, [recent]);
 
   if (loading) {
     return (

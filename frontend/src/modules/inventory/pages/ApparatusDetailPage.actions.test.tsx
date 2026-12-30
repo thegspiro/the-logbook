@@ -266,6 +266,39 @@ describe('ApparatusDetailPage findings actions', () => {
     );
   });
 
+  it('opens the repair on the later of two failed checks on one day, whatever the log order', async () => {
+    grant('apparatus.maintenance');
+    // The log orders a day's checks only by whether they were submitted, so
+    // two failed checks on one date can arrive either way round.
+    mockGetCheckLog.mockResolvedValue({
+      entries: [
+        entry({
+          checkId: 'c-morning',
+          shiftDate: '2026-12-28',
+          status: 'fail',
+          checkedAt: '2026-12-28T12:00:00Z',
+          findingCount: 1,
+          findings: ['Radio'],
+        }),
+        entry({
+          checkId: 'c-evening',
+          shiftDate: '2026-12-28',
+          status: 'fail',
+          checkedAt: '2026-12-28T23:00:00Z',
+          findingCount: 1,
+          findings: ['Pump primer'],
+        }),
+      ],
+    });
+    mockOpenRepair.mockResolvedValue({ maintenanceId: 'm-1', apparatusId: 'a-1', created: true });
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Open a repair' }));
+
+    await waitFor(() => expect(mockOpenRepair).toHaveBeenCalledWith('c-evening', undefined));
+  });
+
   it('says a repair is already open when the check has one', async () => {
     grant('apparatus.maintenance');
     mockOpenRepair.mockResolvedValue({ maintenanceId: 'm-1', apparatusId: 'a-1', created: false });
