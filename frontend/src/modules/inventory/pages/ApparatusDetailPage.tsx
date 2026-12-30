@@ -28,6 +28,7 @@ import {
   formatRate,
 } from '../../../modules/inventory/utils/checkOutcome';
 import CheckStrip from '../../../modules/inventory/components/CheckStrip';
+import RigFindingsActions from '../components/RigFindingsActions';
 import CheckLogPage from './CheckLogPage';
 import ApparatusInventoryPage from './ApparatusInventoryPage';
 import { formatCalendarDate } from '../../../utils/dateFormatting';
@@ -74,24 +75,29 @@ export const ApparatusDetailPage: React.FC = () => {
   const [supplyLoading, setSupplyLoading] = useState(true);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      // The fleet endpoint already computes this rig's verdict, last check and
-      // counts; asking it for one apparatus rather than adding a second
-      // readiness path keeps the two views from ever disagreeing.
-      const [fleet, log] = await Promise.all([
-        equipmentCheckService.getFleetReadiness(),
-        equipmentCheckService.getCheckLog({ dates: 14, apparatus_id: apparatusId }),
-      ]);
-      setUnit(fleet.apparatus.find((a) => a.apparatusId === apparatusId) ?? null);
-      setRecent(log.entries);
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load apparatus'));
-    } finally {
-      setLoading(false);
-    }
-  }, [apparatusId]);
+  // `quiet` refreshes what is shown without the page-wide spinner, after an
+  // action on this page moved the rig's verdict.
+  const load = useCallback(
+    async ({ quiet = false }: { quiet?: boolean } = {}) => {
+      if (!quiet) setLoading(true);
+      try {
+        // The fleet endpoint already computes this rig's verdict, last check and
+        // counts; asking it for one apparatus rather than adding a second
+        // readiness path keeps the two views from ever disagreeing.
+        const [fleet, log] = await Promise.all([
+          equipmentCheckService.getFleetReadiness(),
+          equipmentCheckService.getCheckLog({ dates: 14, apparatus_id: apparatusId }),
+        ]);
+        setUnit(fleet.apparatus.find((a) => a.apparatusId === apparatusId) ?? null);
+        setRecent(log.entries);
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Failed to load apparatus'));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [apparatusId]
+  );
 
   useEffect(() => {
     void load();
@@ -157,6 +163,17 @@ export const ApparatusDetailPage: React.FC = () => {
     }
     return [...byItem.values()];
   }, [recent]);
+
+  /**
+   * The check a repair is opened from: the newest one in the window that
+   * found something. A later passing check does not hide it — the item may
+   * still be broken, and the server refuses a check with nothing to repair.
+   */
+  const repairCheck = useMemo(
+    () =>
+      recent.find((e): e is CheckLogEntry & { checkId: string } => Boolean(e.checkId) && e.findings.length > 0) ?? null,
+    [recent]
+  );
 
   if (loading) {
     return (
@@ -346,6 +363,17 @@ export const ApparatusDetailPage: React.FC = () => {
             )}
             <section>
               <h2 className="text-theme-text-primary mb-2 text-sm font-semibold">Found on recent checks</h2>
+              {/* A basic apparatus has neither repairs nor a status to change. */}
+              {unit.source === 'apparatus' && repairCheck && (
+                <div className="mb-3">
+                  <RigFindingsActions
+                    apparatusId={apparatusId}
+                    unitLabel={unit.unitLabel}
+                    check={repairCheck}
+                    onStatusChanged={() => void load({ quiet: true })}
+                  />
+                </div>
+              )}
               {findings.length === 0 ? (
                 <p className="text-theme-text-muted card p-4 text-sm">
                   No failures recorded on this apparatus in the last 14 duty days.
