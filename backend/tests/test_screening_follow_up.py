@@ -203,6 +203,25 @@ class TestWhoSeesWhat:
         assert mine.items[0].follow_up_due == _today()
         assert mine.items[0].is_compliant
 
+    async def test_reading_it_on_their_own_page_is_audited(self, dept):
+        def opened():
+            return select(AuditLog.event_data).where(
+                AuditLog.event_type == "medical_screening.my_follow_up_viewed"
+            )
+
+        await dept.cleared(300)
+        visit = await dept.waiting(10)
+        await endpoints.list_my_screenings(dept.db, dept.member)
+        assert (await dept.db.execute(opened())).scalars().all() == []
+        visit.follow_up_needed = NEED
+        await dept.db.flush()
+        page = await endpoints.list_my_screenings(dept.db, dept.member)
+        assert page.items[0].follow_up_needed == NEED
+        (event,) = (await dept.db.execute(opened())).scalars().all()
+        assert event["subject_user_ids"] == [dept.member.id]
+        assert event["requirement_ids"] == [dept.requirement.id]
+        assert "Reyes" not in json.dumps(event)
+
 
 class TestSaving:
     async def _create(self, dept, **fields):

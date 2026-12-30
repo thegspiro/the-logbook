@@ -1031,6 +1031,30 @@ async def _refuse_when_determination_only(db: AsyncSession, user: User) -> None:
         )
 
 
+async def _my_screenings(db: AsyncSession, current_user: User) -> MyScreenings:
+    """The member's own page, with a PHI-read event when it says what is needed.
+
+    The follow-up text is the only clinical detail these reads carry, so the
+    everyday visit without any is not logged (MS-12).
+    """
+    mine = await ScreeningSelfService(db).list_mine(
+        str(current_user.organization_id), str(current_user.id)
+    )
+    disclosed = [i.requirement_id for i in mine.items if i.follow_up_needed]
+    if disclosed:
+        await _audit_phi_read(
+            db,
+            current_user,
+            "medical_screening.my_follow_up_viewed",
+            {
+                "requirement_ids": disclosed,
+                "subject_user_ids": [str(current_user.id)],
+                "subject_prospect_ids": [],
+            },
+        )
+    return mine
+
+
 @router.get("/my/screenings", response_model=MyScreenings)
 async def list_my_screenings(
     db: AsyncSession = Depends(get_db),
@@ -1038,11 +1062,11 @@ async def list_my_screenings(
 ):
     """The signed-in member's screening requirements and appointments.
 
+    Audit-logged as a PHI read when it says what a follow-up needs.
+
     **Authentication required**
     """
-    return await ScreeningSelfService(db).list_mine(
-        str(current_user.organization_id), str(current_user.id)
-    )
+    return await _my_screenings(db, current_user)
 
 
 @router.put(
@@ -1109,7 +1133,7 @@ async def set_my_appointment(
         )
     else:
         await ScreeningScheduleNotices(db).withheld(saved.record, saved.before)
-    mine = await service.list_mine(org_id, str(current_user.id))
+    mine = await _my_screenings(db, current_user)
     return mine.model_copy(update={"confirmation_sent": confirmation_sent})
 
 
@@ -1175,7 +1199,7 @@ async def complete_my_screening(
     # Done is not scheduled: a confirmation row left on the record would make
     # an officer's later re-schedule on that date report already-sent.
     await ScreeningScheduleNotices(db).withheld(done.record)
-    mine = await service.list_mine(org_id, str(current_user.id))
+    mine = await _my_screenings(db, current_user)
     return MyScreeningCompleted(
         **mine.model_dump(), hours_claimed=done.hours_entry is not None
     )
