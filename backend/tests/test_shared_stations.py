@@ -291,6 +291,44 @@ class TestAreas:
         assert station_allows([area], "GET", V1 + path)
 
     @pytest.mark.parametrize(
+        "path",
+        [
+            "/inventory/items/import",
+            "/medical-supplies/items/import",
+            "/events/import-csv",
+            "/inventory/items/bulk",
+            "/medical-supplies/items/bulk-retire",
+            "/inventory/impact-planner",
+            "/inventory/impact-planner/issue",
+            "/inventory/impact-planner/reorder",
+            "/inventory/impact-planner/request-sizes",
+            "/inventory/impact-planner/plans",
+            "/inventory/vendors/v-1/merge",
+        ],
+    )
+    def test_no_area_changes_a_whole_list_at_once(self, path):
+        """One request from a screen left open must not reach that far."""
+        assert not station_allows(list(STATION_AREAS), "POST", V1 + path)
+
+    @pytest.mark.parametrize(
+        ("area", "path"),
+        [
+            ("inventory", "/inventory/items"),
+            ("inventory", "/inventory/items/create-variants"),
+            ("inventory", "/inventory/items/i-1/bulk-issue"),
+            ("inventory", "/inventory/lots/bulk"),
+            ("inventory", "/inventory/batch-return"),
+            ("inventory", "/inventory/vendors"),
+            ("medical_supplies", "/medical-supplies/items"),
+            ("medical_supplies", "/medical-supplies/items/i-1/retire"),
+            ("medical_supplies", "/medical-supplies/lots/bulk"),
+            ("events", "/events/e-1/bulk-add-attendees"),
+        ],
+    )
+    def test_what_is_at_the_counter_still_works(self, area, path):
+        assert station_allows([area], "POST", V1 + path)
+
+    @pytest.mark.parametrize(
         ("method", "path"),
         [
             ("GET", "/training/knowledge-test-library/categories"),
@@ -1484,7 +1522,7 @@ class TestAtTheStation:
         )
         await db_session.flush()
         screen, _, office = await _registered(
-            client, db_session, manager, areas=["events", "scheduling", "inventory"]
+            client, db_session, manager, areas=["events", "scheduling"]
         )
         await _opened(client, db_session, screen, manager)
         day = now.date().isoformat()
@@ -1493,7 +1531,6 @@ class TestAtTheStation:
             ("GET", f"/events/{event.id}/rsvps", None),
             ("GET", f"/events/{event.id}/check-in-monitoring", None),
             ("GET", f"/scheduling/availability?start_date={day}&end_date={day}", None),
-            ("POST", "/inventory/impact-planner", {}),
         ]
         for method, path, body in reads:
             here = await screen.request(method, path, json=body)

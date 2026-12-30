@@ -49,7 +49,6 @@ import type {
 } from '../types';
 import { downloadCsv } from '@/utils/csv';
 import { csvEscape } from '../utils/csv';
-import { refuseFileAtStation } from '@/utils/stationFiles';
 
 const URGENCY_OPTIONS = [
   { value: 'low', label: 'Low' },
@@ -390,7 +389,6 @@ const ImpactPlannerPage: React.FC = () => {
   const [exportingPdf, setExportingPdf] = useState(false);
   const exportPdf = useCallback(async () => {
     if (!lastRequest) return;
-    if (refuseFileAtStation()) return;
     setExportingPdf(true);
     try {
       const blob = await inventoryService.exportPlanPdf(lastRequest);

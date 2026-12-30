@@ -1045,17 +1045,20 @@ export const EventsPage: React.FC = () => {
                           )}
                           {canManage && (
                             <>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setShowMoreMenu(false);
-                                  setShowImportModal(true);
-                                }}
-                                className={MENU_ITEM_CLASS}
-                              >
-                                <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                Import from CSV
-                              </button>
+                              {/* Nor add a whole file of events. */}
+                              {!user?.station && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setShowMoreMenu(false);
+                                    setShowImportModal(true);
+                                  }}
+                                  className={MENU_ITEM_CLASS}
+                                >
+                                  <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                  Import from CSV
+                                </button>
+                              )}
                               {/* A shared station cannot change department settings. */}
                               {!user?.station && (
                                 <Link

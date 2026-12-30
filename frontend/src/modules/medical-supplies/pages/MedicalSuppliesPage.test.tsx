@@ -35,9 +35,12 @@ vi.mock('../../../services/medicalSuppliesService', () => ({
 // (`useAuthStore((s) => s.user?.timezone)`). A mock that honours only the
 // destructuring form hands the selector call the whole state object, which
 // then reaches Intl as a timezone and throws.
+const mockUser: { current: unknown } = { current: { timezone: 'America/New_York' } };
 vi.mock('../../../stores/authStore', () => {
   const state = {
-    user: { timezone: 'America/New_York' },
+    get user() {
+      return mockUser.current;
+    },
     checkPermission: (...args: unknown[]) => mockCheckPermission(...args) as boolean,
   };
   return {
@@ -1082,6 +1085,19 @@ describe('MedicalSuppliesPage', () => {
       await userEvent.click(await screen.findByRole('button', { name: 'Retire 2' }));
 
       await waitFor(() => expect(mockBulkRetireItems).toHaveBeenCalledWith(['item-1', 'item-2']));
+    });
+
+    it('offers no import and nothing to select at a shared station', async () => {
+      mockUser.current = { timezone: 'America/New_York', station: { id: 's-1', areas: ['medical_supplies'] } };
+      try {
+        await openStock();
+
+        expect(screen.getByRole('button', { name: 'Receive delivery' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Import / export' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('checkbox', { name: /^Select/ })).not.toBeInTheDocument();
+      } finally {
+        mockUser.current = { timezone: 'America/New_York' };
+      }
     });
 
     it('offers phones their own select-all, since the card layout hides the header', async () => {

@@ -3573,7 +3573,6 @@ async def analyze_inventory_impact(
     payload: ImpactPlannerRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
-    at_station: AtStation = False,
 ):
     """
     Analyze how many members a prospective new issue would impact.
@@ -3590,10 +3589,8 @@ async def analyze_inventory_impact(
     **Authentication required**
     **Requires permission: inventory.manage**
     """
-    contact_visibility = (
-        {}
-        if at_station
-        else await _planner_contact_visibility(db, current_user.organization_id)
+    contact_visibility = await _planner_contact_visibility(
+        db, current_user.organization_id
     )
 
     service = InventoryService(db)

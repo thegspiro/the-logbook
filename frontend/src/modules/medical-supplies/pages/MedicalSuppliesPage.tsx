@@ -289,6 +289,7 @@ function splitDetail(shelf: number, aboard: number): string | undefined {
 
 const MedicalSuppliesPage: React.FC = () => {
   const { checkPermission } = useAuthStore();
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const { confirm } = useConfirm();
   const { isModuleOn } = useEnabledModules();
   const [moduleDisabled, setModuleDisabled] = useState(false);
@@ -297,6 +298,9 @@ const MedicalSuppliesPage: React.FC = () => {
   // Either grant works: a department running one supply line holds the broad
   // one, a department that split the job holds the medical one.
   const canManage = checkPermission('inventory.manage_medical') || checkPermission('inventory.manage');
+  // A shared station imports nothing from a file and retires supplies one at a
+  // time (station_areas.py), so there is nothing to select them for.
+  const canChangeMany = canManage && !atStation;
   // The cross-reference below points into the gear catalogue, which is
   // manager-only — a medical-only supply officer would be sent to Access
   // Denied by a sentence that was only ever an aside.
@@ -891,14 +895,16 @@ const MedicalSuppliesPage: React.FC = () => {
                     <Tag className="h-4 w-4" aria-hidden="true" />
                     Categories
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => setShowImportExport(true)}
-                    className="btn-secondary inline-flex items-center gap-2 text-sm whitespace-nowrap"
-                  >
-                    <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
-                    Import / export
-                  </button>
+                  {canChangeMany && (
+                    <button
+                      type="button"
+                      onClick={() => setShowImportExport(true)}
+                      className="btn-secondary inline-flex items-center gap-2 text-sm whitespace-nowrap"
+                    >
+                      <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
+                      Import / export
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setShowDeliveryModal(true)}
@@ -1211,7 +1217,7 @@ const MedicalSuppliesPage: React.FC = () => {
               )
             ) : (
               <>
-                {canManage && selectedIds.size > 0 && (
+                {canChangeMany && selectedIds.size > 0 && (
                   <div
                     className="card mb-3 flex flex-wrap items-center justify-between gap-3 p-3"
                     role="region"
@@ -1236,7 +1242,7 @@ const MedicalSuppliesPage: React.FC = () => {
                     </div>
                   </div>
                 )}
-                {canManage && (
+                {canChangeMany && (
                   // The header checkbox lives in <thead>, which the phone layout
                   // hides, so phones get their own select-all above the cards.
                   <label className="text-theme-text-secondary touch-target-phone mb-2 flex items-center justify-start gap-2 text-sm md:hidden">
@@ -1267,7 +1273,7 @@ const MedicalSuppliesPage: React.FC = () => {
                   <table className="rwd-table rwd-table-wide w-full text-sm">
                     <thead>
                       <tr className="border-theme-surface-border border-b">
-                        {canManage && (
+                        {canChangeMany && (
                           <th className="w-10 px-4 py-3 text-left">
                             <input
                               type="checkbox"
@@ -1345,7 +1351,7 @@ const MedicalSuppliesPage: React.FC = () => {
                         const uncounted = item.apparatus_uncounted ?? 0;
                         return (
                           <tr key={item.id} className="border-theme-surface-border border-b last:border-0">
-                            {canManage && (
+                            {canChangeMany && (
                               // Empty label: the checkbox's own aria-label names
                               // the row, and a "Select" caption on every phone card
                               // was noise.

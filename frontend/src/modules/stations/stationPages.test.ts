@@ -43,6 +43,8 @@ describe('station pages', () => {
     [['inventory'], '/inventory/admin/charges', false],
     [['inventory'], '/inventory/admin/allowances', false],
     [['inventory'], '/inventory/admin/setup', false],
+    [['inventory'], '/inventory/import', false],
+    [['inventory'], '/inventory/admin/impact-planner', false],
     [['inventory'], '/inventory/admin/clearances/c-1', true],
     [['events'], '/events/admin/requests/r-1', false],
     [['events'], '/events/admin', true],

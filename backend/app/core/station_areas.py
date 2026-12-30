@@ -190,7 +190,6 @@ _SIT_A_KNOWLEDGE_TEST = (
 # are not here.
 _FILES = re.compile(
     r"/.+/export(/.*)?|/events/[^/]+/rsvps/export-record"
-    r"|/inventory/impact-planner/pdf"
     r"|/.+/(download|import-template|csv-sample)"
     r"|/apparatus/[^/]+/documents/[^/]+/file"
 )
@@ -235,6 +234,16 @@ _OFFICE_WORK = re.compile(
     # Whether the department accepts a loss, which a second manager decides, and
     # what a member is charged for one. Reporting a loss stays.
     r"|/inventory/(charges|issuances/[^/]+/charge|write-offs/[^/]+/review)"
+)
+# SEC: changes that reach a whole list or a whole group at once. One request from a
+# screen left signed in could fill the department's records with a file somebody
+# else brought, or retire, issue or fold together more than anyone could put right
+# by hand. What stays works on the things at the counter: one item, a delivery
+# typed in line by line, a handful handed out or taken back.
+_MANY_AT_ONCE = re.compile(
+    r"/(inventory|medical-supplies)/items/import|/events/import-csv"
+    r"|/inventory/items/bulk|/medical-supplies/items/bulk-retire"
+    r"|/inventory/impact-planner(/.*)?|/inventory/vendors/[^/]+/merge"
 )
 # Everybody's outside shifts share an address with logging one's own.
 _EVERYBODYS_OUTSIDE_SHIFTS = _read(r"/scheduling/external-hours/?")
@@ -483,7 +492,10 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
     if not path.startswith(_API + "/"):
         return False
     rest = path[len(_API) :]
-    if any(closed.fullmatch(rest) for closed in (_NEVER, _FILES, _OFFICE_WORK)):
+    if any(
+        closed.fullmatch(rest)
+        for closed in (_NEVER, _FILES, _OFFICE_WORK, _MANY_AT_ONCE)
+    ):
         return False
     if _matches(_EVERYBODYS_OUTSIDE_SHIFTS, method, rest):
         return False

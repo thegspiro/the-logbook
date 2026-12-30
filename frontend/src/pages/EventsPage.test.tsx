@@ -582,7 +582,7 @@ describe('EventsPage', () => {
       expect(settingsLink).toHaveAttribute('href', '/events/admin?tab=settings');
     });
 
-    it('leaves Event Settings out at a shared station', async () => {
+    it('leaves Event Settings and the file import out at a shared station', async () => {
       const user = userEvent.setup();
       mockAuthState.checkPermission = vi.fn().mockReturnValue(true);
       mockAuthState.user = { station: { id: 's1', name: 'Bay desk', areas: ['events'] } };
@@ -591,7 +591,8 @@ describe('EventsPage', () => {
 
       await user.click(await screen.findByRole('button', { name: /more event actions/i }));
 
-      expect(await screen.findByRole('button', { name: /import from csv/i })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: /select events/i })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /import from csv/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /^event settings$/i })).not.toBeInTheDocument();
       mockAuthState.user = null;
     });

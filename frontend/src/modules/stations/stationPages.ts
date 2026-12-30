@@ -57,7 +57,8 @@ export const STATION_PAGES: Record<string, StationPages> = {
       /^\/inventory\/kiosk$/,
       /^\/inventory\/admin\/store(\/|$)/,
       /^\/inventory\/admin\/nfc(\/tags)?$/,
-      /^\/inventory\/admin\/(allowances|charges|setup|write-offs)$/,
+      /^\/inventory\/admin\/(allowances|charges|impact-planner|setup|write-offs)$/,
+      /^\/inventory\/import$/,
       /^\/inventory\/admin\/checklists\/(settings|catalog-links|templates)(\/|$)/,
     ],
     tiles: [
