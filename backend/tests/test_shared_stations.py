@@ -419,6 +419,49 @@ class TestAreas:
     @pytest.mark.parametrize(
         ("method", "path"),
         [
+            ("POST", "/training/courses"),
+            ("PATCH", "/training/courses/c-1"),
+            ("POST", "/training/courses/c-1/classes"),
+            ("POST", "/training/records"),
+            ("POST", "/training/records/bulk"),
+            ("POST", "/training/records/import-csv"),
+            ("PATCH", "/training/records/r-1"),
+            ("DELETE", "/training/records/r-1"),
+            ("POST", "/training/course-links"),
+            ("POST", "/training/course-links/link-suggested"),
+            ("POST", "/training/course-links/l-1/undo"),
+            ("POST", "/training/double-credit/f-1/keep-both"),
+            ("POST", "/training/sessions/approve/some-token"),
+            (
+                "POST",
+                "/training/cohorts/c-1/members/m-1/missed-classes/k-1/credit",
+            ),
+        ],
+    )
+    def test_credit_that_can_certify_a_member_is_given_elsewhere(self, method, path):
+        """A course can carry a qualification, which its completions then grant."""
+        assert not station_allows(list(STATION_AREAS), method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("GET", "/training/courses"),
+            ("GET", "/training/records"),
+            ("GET", "/training/course-links"),
+            ("POST", "/training/records/r-1/attachments"),
+            ("POST", "/training/submissions"),
+            (
+                "POST",
+                "/training/cohorts/c-1/members/m-1/missed-classes/k-1/makeup",
+            ),
+        ],
+    )
+    def test_training_that_certifies_nobody_stays_open(self, method, path):
+        assert station_allows(["training"], method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
             ("PUT", "/inventory/write-offs/w-1/review"),
             ("PUT", "/inventory/issuances/i-1/charge"),
             ("GET", "/inventory/charges"),

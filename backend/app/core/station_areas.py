@@ -137,6 +137,13 @@ _DEPARTMENT_SETTINGS = re.compile(
 _QUALIFYING = re.compile(
     r"/(apparatus/operators|training/instructors/qualifications"
     r"|qualifications/department)(/.*)?"
+    # A course can certify a qualification, and whoever is recorded as completing
+    # it then holds it. So the same goes for what a course is, and for every way
+    # an officer gives credit for one. Attaching a certificate stays, as does a
+    # member sending in their own training, which waits for a review.
+    r"|/training/records(/[^/]+)?/?"
+    r"|/training/(courses|course-links|double-credit|sessions/approve)(/.*)?"
+    r"|/training/cohorts/[^/]+/members/[^/]+/missed-classes/[^/]+/credit"
 )
 
 # Never opened at a station, though an area covers the address. A member's

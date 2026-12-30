@@ -21,6 +21,8 @@ vi.mock('../../contexts/ConfirmContext', () => ({
 }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
+import { useAuthStore } from '../../stores/authStore';
+import type { CurrentUser } from '../../types/auth';
 import { CohortMissedClassesModal } from './CohortMissedClassesModal';
 
 const missed = (overrides: Partial<CohortMissedClass> = {}): CohortMissedClass => ({
@@ -51,6 +53,7 @@ const renderModal = () =>
 
 describe('CohortMissedClassesModal', () => {
   beforeEach(() => {
+    useAuthStore.setState({ user: null });
     listMissedClasses.mockReset();
     creditMissedClass.mockReset();
     scheduleMakeup.mockReset();
@@ -68,6 +71,17 @@ describe('CohortMissedClassesModal', () => {
     expect(await screen.findByText('1. Ladders')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Credit as completed/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Schedule make-up/ })).toBeInTheDocument();
+  });
+
+  it('leaves the credit to the officer’s own device at a shared station', async () => {
+    useAuthStore.setState({
+      user: { station: { id: 's1', name: 'Bay desk', areas: ['training'] } } as unknown as CurrentUser,
+    });
+    renderModal();
+
+    expect(await screen.findByRole('button', { name: /Schedule make-up/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Credit as completed/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/credit them for it from your own phone or computer/)).toBeInTheDocument();
   });
 
   it('credits the class once the officer confirms', async () => {

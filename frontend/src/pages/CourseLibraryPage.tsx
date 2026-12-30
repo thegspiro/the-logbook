@@ -683,7 +683,10 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
   // on the backend, so the controls for them are gated on the same permission
   // rather than left visible to fail with a 403.
   const checkPermission = useAuthStore((s) => s.checkPermission);
-  const canManage = checkPermission('training.manage');
+  // A course can certify a qualification, so the server refuses changes to one at
+  // a shared station.
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
+  const canManage = checkPermission('training.manage') && !atStation;
   // The department's own qualifications, for the Certifies field and the
   // badge on each card. Only a manager may read the list; anyone else sees a
   // department qualification named as such. A failed read leaves the built-in

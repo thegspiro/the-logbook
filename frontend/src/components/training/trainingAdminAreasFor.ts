@@ -22,8 +22,8 @@ const EVALUATIONS_DESCRIPTION: Record<PracticalSkillsMethod, string> = {
  * What the server refuses from a shared station
  * (backend/app/core/station_areas.py): department settings, the answers to
  * knowledge tests, the reasons members gave for being excused, which can be
- * medical, the review of training they logged, imported training, who is
- * qualified, and the attestations signed in an officer's name.
+ * medical, the review of training they logged, imported training, credit for
+ * courses, who is qualified, and the attestations signed in an officer's name.
  */
 const CLOSED_AT_STATION: readonly string[] = [
   'manual-entry',
@@ -41,6 +41,8 @@ const CLOSED_AT_STATION: readonly string[] = [
   'qualifications',
   'instructors',
   'import',
+  'course-links',
+  'double-credit',
 ];
 
 /** The hub as this department and this viewer see it, at a shared station or not. */

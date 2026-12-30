@@ -136,6 +136,10 @@ the screen could make them in your name:
   are. The lists still show.
 - Outreach requests from the community, which show the requester's name, contact
   details and address. Outreach events and their sign-ups still work.
+- Adding or changing a course, and giving a member credit for one: adding, editing or
+  voiding a training record, approving a class's attendance and crediting a missed
+  class. A course can certify a qualification, such as driver or EMT. Members can
+  still send in training for review.
 - Item allowances, the inventory setup and importing past training.
 
 Reasons that may be medical stay off a shared screen as well. Training waivers,

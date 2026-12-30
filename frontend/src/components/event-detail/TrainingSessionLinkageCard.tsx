@@ -7,6 +7,7 @@ import { useTrainingLinkageData } from '../../hooks/useTrainingLinkageData';
 import { useRetiredAttendanceRequirements } from '../../hooks/useRetiredAttendanceRequirements';
 import { formatDate } from '../../utils/dateFormatting';
 import { useTimezone } from '../../hooks/useTimezone';
+import { useAuthStore } from '../../stores/authStore';
 import { TRAINING_TYPE_LABELS } from '../../constants/enums';
 import SessionAttendanceRequirements from './SessionAttendanceRequirements';
 import { isOneOffCourse, monthsLabel } from '../training-event/trainingDetailsModel';
@@ -123,6 +124,8 @@ const TrainingSessionLinkageCard: React.FC<TrainingSessionLinkageCardProps> = ({
   // refuses as a duplicate.
   const [loadFailed, setLoadFailed] = useState(false);
   const tz = useTimezone();
+  // Approving can grant a qualification, so a shared station is refused it.
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
 
   const linkageData = useTrainingLinkageData(session?.program_id);
   const { categories, requirements, programs, phases, requirementsLoaded } = linkageData;
@@ -293,7 +296,7 @@ const TrainingSessionLinkageCard: React.FC<TrainingSessionLinkageCardProps> = ({
             <Clock className="text-theme-text-muted h-4 w-4 shrink-0" aria-hidden="true" />
             Waiting for sign-off by a training officer ({plural(summary.attendee_count, 'member')})
           </p>
-          {canApprove && summary.token && (
+          {canApprove && !atStation && summary.token && (
             <Link to={`/training/approve/${summary.token}`} className="btn-primary px-3 py-1.5 text-sm font-medium">
               Review and approve
             </Link>

@@ -182,7 +182,7 @@ export const STATION_PAGES: Record<string, StationPages> = {
     label: 'Training',
     module: 'training',
     prefix: '/training',
-    closed: [/^\/training\/compliance-config$/, /^\/training\/integrations$/],
+    closed: [/^\/training\/(compliance-config|integrations)$/, /^\/training\/approve\//],
     // Opened from Training Administration's list; it loads and saves under /training.
     also: [/^\/scheduling\/outside-shifts\/[^/]+\/evaluations\/[^/]+$/],
     tiles: [

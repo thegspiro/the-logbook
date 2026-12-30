@@ -270,6 +270,9 @@ export const MemberTrainingHistoryPage: React.FC = () => {
   // Officer corrections. The backend enforces training.manage; this only
   // decides whether to offer the buttons.
   const canManage = useAuthStore((state) => state.checkPermission('training.manage'));
+  // Changing a record can grant a qualification, which waits for the officer's
+  // own device.
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
   const [editRecord, setEditRecord] = useState<TrainingRecord | null>(null);
   const [voidTarget, setVoidTarget] = useState<TrainingRecord | null>(null);
   const [voiding, setVoiding] = useState(false);
@@ -767,7 +770,7 @@ export const MemberTrainingHistoryPage: React.FC = () => {
                         </button>
                         {/* A voided record is final: editing it could hand back
                           credit the department removed. */}
-                        {canManage && !training.voided_at && (
+                        {canManage && !atStation && !training.voided_at && (
                           <>
                             <button
                               onClick={() => setEditRecord(training)}

@@ -24,10 +24,12 @@ vi.mock('react-hot-toast', () => ({
 
 let hasManagePermission = false;
 let hasMembersManage = false;
+let station: { id: string } | null = null;
 
 vi.mock('../stores/authStore', () => ({
-  useAuthStore: (selector: (s: { checkPermission: (p: string) => boolean }) => unknown) =>
+  useAuthStore: (selector: (s: { checkPermission: (p: string) => boolean; user: unknown }) => unknown) =>
     selector({
+      user: { station },
       checkPermission: (p: string) =>
         p === 'training.manage' ? hasManagePermission : p === 'members.manage' ? hasMembersManage : false,
     }),
@@ -80,9 +82,19 @@ describe('CourseLibraryPage management controls', () => {
     mockGetCatalogue.mockReset();
     mockGetCatalogue.mockResolvedValue({ built_in: [], department: [] });
     hasMembersManage = false;
+    station = null;
     mockUpdateCourse.mockReset();
     mockUpdateCourse.mockResolvedValue(course);
     hasManagePermission = false;
+  });
+
+  it('is read-only at a shared station, where a course could be made to certify', async () => {
+    hasManagePermission = true;
+    station = { id: 's1' };
+    await renderPage();
+    expect(screen.queryByRole('button', { name: /add course/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit Fire Officer I' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Manage classes for Fire Officer I' })).not.toBeInTheDocument();
   });
 
   describe('without training.manage', () => {

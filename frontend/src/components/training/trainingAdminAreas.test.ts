@@ -242,6 +242,9 @@ describe('at a shared station', () => {
       'attestations',
       'qualifications',
       'instructors',
+      // Credit for a course can grant a qualification.
+      'course-links',
+      'double-credit',
     ];
     const others = (list: typeof areas) =>
       list
