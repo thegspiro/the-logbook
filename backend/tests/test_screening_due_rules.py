@@ -274,6 +274,14 @@ class TestTheHardLimit:
         now = self._result([cleared, waiver, visit], day, grace=0)
         assert now.deadline.lapses_on == date(2026, 12, 1)
 
+    def test_a_failure_shows_no_date_from_the_earlier_clearance(self):
+        cleared = _record("passed", self.CLEARED, id="cleared")
+        failed = _record("failed", date(2026, 5, 20), id="failed")
+        now = self._result([cleared, failed], date(2026, 5, 25))
+        assert not now.satisfying
+        assert now.deadline.due is None
+        assert now.deadline.limit_on is None
+
     def test_a_visit_on_time_under_a_waiver_waits_until_the_physicals_limit(self):
         # The waiver kept them compliant on the day of the visit, so the visit
         # waits like any other; the limit still runs from the last clearance.

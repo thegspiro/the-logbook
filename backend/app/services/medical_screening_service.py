@@ -552,7 +552,11 @@ def current_result(
                 # A failed result has no expiration to report, even when a row
                 # saved before W71b-7 carries one: a date beside it reads as a
                 # clearance.
-                deadline if waived else _held_to(deadline, limit_on),
+                (
+                    _held_to(deadline, limit_on)
+                    if satisfying and not waived
+                    else deadline
+                ),
                 None,
                 follow_up,
             )
