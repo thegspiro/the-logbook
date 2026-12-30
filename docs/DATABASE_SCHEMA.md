@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**484 tables · 7378 columns · 1613 foreign keys**
+**484 tables · 7380 columns · 1614 foreign keys**
 
 ---
 

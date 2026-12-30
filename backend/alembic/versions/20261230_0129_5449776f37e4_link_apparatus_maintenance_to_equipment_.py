@@ -15,7 +15,7 @@ Downgrade drops the key, the index and the column, and with them which check
 each repair came from. The previous release reads none of it.
 
 Revision ID: 5449776f37e4
-Revises: a5d17c3e9f42
+Revises: e2f60b8a37d5
 Create Date: 2026-12-30 01:29:08.810161
 """
 
@@ -26,7 +26,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "5449776f37e4"
-down_revision: Union[str, None] = "a5d17c3e9f42"
+down_revision: Union[str, None] = "e2f60b8a37d5"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
