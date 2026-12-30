@@ -276,6 +276,15 @@ Expired.
   compliant until the doctor responds. A later visit does not, and nobody who
   was never cleared is cleared by one. Whoever manages screenings is emailed at
   30 days waiting and every 30 days after.
+- **Follow-up needed from the member** _(2026-12-30)_, on a record that is
+  Waiting on the Doctor or Failed, says what the member still has to provide and
+  by when. They see it on the Physicals page and are emailed without the
+  details. It never changes whether they are cleared. The Compliance tab says
+  only that follow-up is needed.
+- **Hard limit (months since last clearance)** _(2026-12-30)_, an optional
+  requirement setting, ends compliance that long after the last physical that
+  ended in clearance, even in the grace period or while waiting on the doctor.
+  The member and whoever manages screenings are warned 30 and 7 days before.
 - **Passed, Completed and Waived satisfy a requirement.** A waiver counts as
   cover until its own expiration date; a lapsing waiver appears in the
   expiring list marked **Waived**, since renewing it is different work from
@@ -334,7 +343,8 @@ screening forecast. It never sees the result."
 
 **Compliance** shows a roster of every member and open applicant, graded
 against the requirements that apply to them, with totals (Requirements,
-Compliant, Not compliant, Expiring soon, Waiting on the doctor) and a filter:
+Compliant, Not compliant, Expiring soon, Waiting on the doctor, Follow-up
+needed) and a filter:
 
 | Filter                             | Means                                                                                       |
 | ---------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -342,6 +352,7 @@ Compliant, Not compliant, Expiring soon, Waiting on the doctor) and a filter:
 | Expiring within 30 days            | Met today, lapsing within 30 days (today included)                                          |
 | Compliant                          | Every applicable requirement met                                                            |
 | Waiting on the doctor              | _(2026-12-22)_ Has a visit with no answer yet                                               |
+| Follow-up needed                   | _(2026-12-30)_ Still has to send something to the medical office                            |
 | Birthday needed                    | _(2026-12-22)_ Due by birth month, with no birthday on file; add it from the person's panel |
 
 Each row's "_n_ of _m_ met" counts the requirements that apply to that person,

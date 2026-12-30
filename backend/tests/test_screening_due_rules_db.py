@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from dateutil.relativedelta import relativedelta
 from fastapi import HTTPException
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy import func, select, text
@@ -309,10 +310,14 @@ class TestAddingABirthday:
 
 
 class TestTheChiefsList:
-    async def _entry(self, db, org_id, **fields):
+    async def _entry(self, db, org_id, limit=None, **fields):
         visit = _today() - timedelta(days=30)
         requirement = await _requirement(
-            db, org_id, due_basis="calendar", due_month=_far_month(visit)
+            db,
+            org_id,
+            due_basis="calendar",
+            due_month=_far_month(visit),
+            hard_limit_months=limit,
         )
         member = await _member(db, org_id)
         values = dict(user_id=member.id, prospect_id=await _applicant(db, org_id))
@@ -357,6 +362,27 @@ class TestTheChiefsList:
             current_user=caller,
         )
         assert withdrawn.approved is False
+
+    async def test_no_date_past_the_hard_limit_is_offered(self, db_session):
+        org_id = await _org(db_session)
+        entry = await self._entry(db_session, org_id, limit=14)
+        caller = _caller(org_id)
+        (gap,) = await endpoints.get_long_gaps(db=db_session, current_user=caller)
+        limit = entry.completed_date + relativedelta(months=14)
+        assert gap.extended_due_date == limit
+        assert gap.standard_due_date < limit
+        status = await MedicalScreeningService(db_session).get_compliance_status(
+            org_id, user_id=str(entry.user_id)
+        )
+        assert status.items[0].due_without_chief_approval == limit
+
+    async def test_nothing_to_allow_when_the_limit_comes_first(self, db_session):
+        org_id = await _org(db_session)
+        await self._entry(db_session, org_id, limit=12)
+        assert (
+            await endpoints.get_long_gaps(db=db_session, current_user=_caller(org_id))
+            == []
+        )
 
     async def test_a_members_own_annual_is_not_on_it(self, db_session):
         org_id = await _org(db_session)

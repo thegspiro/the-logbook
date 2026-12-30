@@ -22,6 +22,7 @@ const FILTERS: ReadonlyArray<readonly [ComplianceRosterFilter | '', string]> = [
   ['expiring_soon', 'Expiring within 30 days'],
   ['compliant', 'Compliant'],
   ['awaiting_result', 'Waiting on the doctor'],
+  ['follow_up', 'Follow-up needed'],
   ['missing_birthday', 'Birthday needed'],
 ];
 
@@ -95,7 +96,7 @@ export const ComplianceRoster: React.FC<ComplianceRosterProps> = ({ onOpen, relo
       </h3>
 
       {roster && !noRequirements && (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {(
             [
               ['Requirements', roster.total_requirements],
@@ -103,6 +104,7 @@ export const ComplianceRoster: React.FC<ComplianceRosterProps> = ({ onOpen, relo
               ['Not compliant', roster.not_compliant],
               ['Expiring soon', roster.expiring_soon],
               ['Waiting on the doctor', roster.awaiting_result],
+              ['Follow-up needed', roster.follow_up],
             ] as const
           ).map(([label, value]) => (
             <div key={label} className="card-secondary p-3">
@@ -190,6 +192,7 @@ export const ComplianceRoster: React.FC<ComplianceRosterProps> = ({ onOpen, relo
                       {row.non_compliant_count > 0 ? ` · ${row.non_compliant_count} not met` : ''}
                       {row.expiring_soon_count > 0 ? ` · ${row.expiring_soon_count} expiring soon` : ''}
                       {row.awaiting_result_count > 0 ? ' · waiting on the doctor' : ''}
+                      {row.follow_up_count > 0 ? ' · follow-up needed' : ''}
                       {row.missing_birthday ? ' · birthday needed' : ''}
                     </p>
                   </div>

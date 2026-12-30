@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**484 tables · 7380 columns · 1614 foreign keys**
+**484 tables · 7384 columns · 1614 foreign keys**
 
 ---
 
@@ -611,13 +611,13 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`medical_clearance_digest_sends`](#medical_clearance_digest_sends) | `MedicalClearanceDigestSend` | 5 | One daily clearance digest sent to one recipient (owner decision 2026-12-14). |
 | [`screening_appointment_reminder_sends`](#screening_appointment_reminder_sends) | `ScreeningAppointmentReminderSend` | 5 | One day-before reminder sent for one record and appointment date. |
-| [`screening_awaiting_reminder_sends`](#screening_awaiting_reminder_sends) | `ScreeningAwaitingReminderSend` | 6 | One visit still without the doctor's answer, listed to one coordinator. |
+| [`screening_awaiting_reminder_sends`](#screening_awaiting_reminder_sends) | `ScreeningAwaitingReminderSend` | 7 | One reminder about an unfinished visit, sent to one person. |
 | [`screening_charges`](#screening_charges) | `ScreeningCharge` | 13 | What one screening visit cost, recorded once the visit has taken place. |
 | [`screening_info_pages`](#screening_info_pages) | `ScreeningInfoPage` | 20 | The department's physicals information page, one per organization. |
 | [`screening_invoices`](#screening_invoices) | `ScreeningInvoice` | 16 | A clinic's bill for screening visits, and the visits it covers. |
-| [`screening_records`](#screening_records) | `ScreeningRecord` | 22 | Individual screening instance for a user or prospective member. |
+| [`screening_records`](#screening_records) | `ScreeningRecord` | 24 | Individual screening instance for a user or prospective member. |
 | [`screening_reminder_sends`](#screening_reminder_sends) | `ScreeningReminderSend` | 6 | One expiry reminder sent for one screening, at one tier (W71b-4). |
-| [`screening_requirements`](#screening_requirements) | `ScreeningRequirement` | 20 | Organization-level definition of a required screening. |
+| [`screening_requirements`](#screening_requirements) | `ScreeningRequirement` | 21 | Organization-level definition of a required screening. |
 | [`screening_schedule_notices`](#screening_schedule_notices) | `ScreeningScheduleNotice` | 6 | One "your screening is scheduled" email sent for one appointment. |
 
 ### Meeting Minutes
@@ -10120,7 +10120,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **ScreeningAwaitingReminderSend** · `app/models/medical_screening.py`
 
-> One visit still without the doctor's answer, listed to one coordinator. The unique key ``(screening_record_id, recipient_id, waited_days)`` is what makes a second run send nothing (pitfall #36). ``waited_days`` is the tier reached (30, 60, ...), so a visit still waiting a month later is raised again. Holds no PHI: a record id, a recipient and a number of days.
+> One reminder about an unfinished visit, sent to one person. The unique key ``(screening_record_id, recipient_id, topic, waited_days)`` is what makes a second run send nothing (pitfall #36). ``topic`` says what the reminder was about, with the date it counts to where there is one, so moving that date sends the reminders again: * ``waiting`` -- no answer from the doctor yet; ``waited_days`` is the tier reached (30, 60, ...), so a visit still waiting is raised again. * ``limit:<date>`` -- clearance ends at the hard limit; ``waited_days`` is the days before it. * ``follow_up:<date>`` -- the member still owes something; ``waited_days`` is the days before it is due, 0 once it is. Holds no PHI: a record id, a recipient, a topic and a number of days.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
@@ -10128,6 +10128,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `screening_record_id` | VARCHAR(36) | no | FK |  | → `screening_records.id` ON DELETE CASCADE |
 | `recipient_id` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE CASCADE |
+| `topic` | VARCHAR(32) | no |  | `waiting` |  |
 | `waited_days` | INTEGER | no |  |  |  |
 | `sent_at` | DATETIME | yes |  | `now()` |  |
 
@@ -10137,7 +10138,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **Constraints**
 
-- UNIQUE `uq_screening_awaiting_reminder` (`screening_record_id`, `recipient_id`, `waited_days`)
+- UNIQUE `uq_screening_awaiting_reminder_topic` (`screening_record_id`, `recipient_id`, `topic`, `waited_days`)
 
 ### `screening_charges`
 
@@ -10264,6 +10265,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `long_gap_approved_at` | DATETIME | yes |  |  |  |
 | `long_gap_approved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `notes` | TEXT | yes |  |  |  |
+| `follow_up_needed` | TEXT | yes |  |  |  |
+| `follow_up_due` | DATE | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
 
@@ -10316,6 +10319,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `applies_to_roles` | JSON | yes |  |  |  |
 | `is_active` | BOOL | no |  | `1` |  |
 | `grace_period_days` | INTEGER | no |  | `30` |  |
+| `hard_limit_months` | INTEGER | yes |  |  |  |
 | `required_for_duty` | BOOL | no |  | `0` |  |
 | `standard_reference` | VARCHAR(120) | yes |  |  |  |
 | `standard_component_key` | VARCHAR(64) | yes |  |  |  |
