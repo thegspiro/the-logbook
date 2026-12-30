@@ -70,6 +70,12 @@ biography, family links, and memorial and line-of-duty details, each with its
 own visibility. Titles come from one managed list, so renaming a title
 corrects every record. **Honor Roll** lists the line-of-duty deaths.
 
+**Starting from the member list** _(2026-12-26)_ copies the name, badge number,
+rank, dates of service and offices held, once. Enter a member's older offices
+under **Earlier positions** on their profile first; holders of `history.manage`
+can do that while the module is on. If the record changed after you opened the
+service form, saving is refused and you are asked to reload.
+
 **Members who leave** _(2026-12-21)_. When a member is dropped or retires,
 History starts a draft record for them, linked to their account, with their
 name, badge number, rank and dates of service, and _(2026-12-26)_ the offices
