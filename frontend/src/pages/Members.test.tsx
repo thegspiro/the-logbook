@@ -1344,3 +1344,29 @@ describe('Members roster — status pills', () => {
     expect(probie.className).toContain('text-green-800');
   });
 });
+
+describe('Members roster — clearance to staff', () => {
+  beforeEach(() => installDefaults([]));
+
+  it('marks only a member who is not cleared, in the table and on the phone cards', async () => {
+    mockRoster.mockResolvedValue([
+      makeMember({ cleared_to_staff: false }),
+      makeMember({ id: 'u2', username: 'b', first_name: 'Brian', last_name: 'Anderson', cleared_to_staff: true }),
+      makeMember({ id: 'u3', username: 'c', first_name: 'Cara', last_name: 'Admin', cleared_to_staff: null }),
+    ]);
+    await renderRoster();
+
+    // getByText finds exactly one, so neither other member carries it.
+    for (const [list, role] of [
+      [table(), 'row'],
+      [cards(), 'listitem'],
+    ] as const) {
+      expect(within(list).getByText('Not cleared')).toHaveTextContent('Not cleared to staff');
+      const marked = within(list)
+        .getAllByRole(role)
+        .filter((entry) => within(entry).queryByText('Not cleared'));
+      expect(marked).toHaveLength(1);
+      expect(marked[0]).toHaveTextContent('Laura Adams');
+    }
+  });
+});

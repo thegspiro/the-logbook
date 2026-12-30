@@ -27,11 +27,11 @@
  * part of the move.
  */
 
-import { Ban, CalendarOff, Eye, Hash, Layers, Shield, Trophy, Truck, UserMinus } from 'lucide-react';
+import { BadgeCheck, Ban, CalendarOff, Eye, Hash, Layers, Shield, Trophy, Truck, UserMinus } from 'lucide-react';
 import type { SettingsSection } from '../../../../components/settings/SettingsLayout';
 
 export type MembersSettingsTab =
-  'visibility' | 'ids' | 'ranks' | 'tiers' | 'leave' | 'suspension' | 'leaving' | 'hours-board' | 'evoc';
+  'visibility' | 'ids' | 'ranks' | 'tiers' | 'leave' | 'clearance' | 'suspension' | 'leaving' | 'hours-board' | 'evoc';
 
 export interface MembersSettingsSection extends SettingsSection<MembersSettingsTab> {
   /** The route this section is reached at. */
@@ -92,6 +92,15 @@ export const MEMBERS_SETTINGS_SECTIONS: MembersSettingsSection[] = [
     path: '/members/admin/settings/leave',
     // GET/PUT /users/leaves-of-absence/settings — both require members.manage.
     permissions: ['members.manage'],
+  },
+  {
+    key: 'clearance',
+    label: 'Clearance to Staff',
+    icon: BadgeCheck,
+    description: 'What a member who is not cleared to staff cannot do',
+    path: '/members/admin/settings/clearance',
+    // PATCH /organization/settings/clearance
+    permissions: ['settings.manage', 'organization.update_settings', 'members.manage'],
   },
   {
     key: 'suspension',

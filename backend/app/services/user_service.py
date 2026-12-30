@@ -17,6 +17,7 @@ from app.schemas.user import (
     UserListResponse,
     resolve_profile_visibility,
 )
+from app.services.staffing_clearance_service import StaffingClearanceService
 
 
 class UserService:
@@ -60,6 +61,9 @@ class UserService:
             )
         )
         users = result.scalars().all()
+        cleared = await StaffingClearanceService(self.db).cleared_today(
+            str(organization_id), users
+        )
 
         # Convert to response schema
         user_responses = []
@@ -82,6 +86,7 @@ class UserService:
                 "rank": user.rank,
                 "station": user.station,
                 "platoon": user.platoon,
+                "cleared_to_staff": cleared.get(str(user.id)),
                 # member_class/member_status/compliance_exempt are also
                 # declared on UserListResponse but deliberately left unset:
                 # compliance_exempt is a plausibly sensitive field, and
@@ -124,7 +129,11 @@ class UserService:
             .order_by(User.last_name, User.first_name)
         )
         entries = []
-        for user in result.scalars().all():
+        users = result.scalars().all()
+        cleared = await StaffingClearanceService(self.db).cleared_today(
+            str(organization_id), users
+        )
+        for user in users:
             entries.append(
                 MemberDirectoryEntry(
                     id=user.id,
@@ -138,6 +147,7 @@ class UserService:
                     photo_url=user.photo_url,
                     status=user.status.value if user.status else "active",
                     rank=user.rank,
+                    cleared_to_staff=cleared.get(str(user.id)),
                     **_visible_contact_fields(
                         user, include_contact_info, contact_settings, True
                     ),

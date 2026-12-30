@@ -564,6 +564,7 @@ export const organizationService = {
     appearance?: AppearanceSettings;
     forms?: import('../types/user').FormsSettings;
     suspension?: import('../types/user').SuspensionSettings;
+    clearance?: import('../types/user').ClearanceSettings;
   }> {
     const response = await api.get<{
       contact_info_visibility: ContactInfoSettings;
@@ -575,6 +576,7 @@ export const organizationService = {
       appearance?: AppearanceSettings;
       forms?: import('../types/user').FormsSettings;
       suspension?: import('../types/user').SuspensionSettings;
+      clearance?: import('../types/user').ClearanceSettings;
     }>('/organization/settings');
     return response.data;
   },

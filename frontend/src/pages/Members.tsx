@@ -85,6 +85,13 @@ interface RosterStats {
   former: number;
 }
 
+/** Beside the account status, never instead of it: a member not cleared is still active. */
+const NotClearedBadge: React.FC = () => (
+  <span className="inline-block rounded-sm border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-xs font-semibold whitespace-nowrap text-amber-800 dark:text-amber-300">
+    Not cleared<span className="sr-only"> to staff</span>
+  </span>
+);
+
 const Members: React.FC = () => {
   const navigate = useNavigate();
   const tz = useTimezone();
@@ -939,11 +946,14 @@ const Members: React.FC = () => {
                         {seatHours && <div className="text-theme-text-secondary text-sm">{seatSummary(member.id)}</div>}
                       </div>
                     </div>
-                    <span
-                      className={`ml-2 shrink-0 rounded-sm border px-2 py-1 text-xs font-semibold uppercase ${getStatusColor(member.status)}`}
-                    >
-                      {userStatusLabel(member.status)}
-                    </span>
+                    <div className="ml-2 flex shrink-0 flex-col items-end gap-1">
+                      <span
+                        className={`rounded-sm border px-2 py-1 text-xs font-semibold uppercase ${getStatusColor(member.status)}`}
+                      >
+                        {userStatusLabel(member.status)}
+                      </span>
+                      {member.cleared_to_staff === false && <NotClearedBadge />}
+                    </div>
                   </div>
                   <div className="mt-3 flex items-center justify-between text-sm">
                     {/* min-w-0: a flex item will not shrink below its longest
@@ -1247,6 +1257,11 @@ const Members: React.FC = () => {
                           >
                             {userStatusLabel(member.status)}
                           </span>
+                          {member.cleared_to_staff === false && (
+                            <div className="mt-1.5">
+                              <NotClearedBadge />
+                            </div>
+                          )}
                         </td>
                         {seatHours && (
                           <td data-label="Hours in seat" className="text-theme-text-secondary px-6 py-4 text-sm">

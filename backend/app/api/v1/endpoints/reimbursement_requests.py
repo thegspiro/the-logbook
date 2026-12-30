@@ -80,6 +80,7 @@ from app.schemas.reimbursement_request import (
     SubmitRequest,
 )
 from app.services import module_documents
+from app.services.clearance_policy import ClearanceActivity
 from app.services.documents_service import DocumentsService
 from app.services.finance_approval_notifications import send_approval_notices
 from app.services.finance_service import (
@@ -124,6 +125,7 @@ from app.services.reimbursement_request_service import (
     retired_cost_lines,
     vendor_is_preferred_now,
 )
+from app.services.staffing_clearance_service import StaffingClearanceService
 from app.services.suspension_policy import is_suspended
 from app.utils import download_names
 from app.utils.org_timezone import resolve_scheduling_timezone
@@ -777,6 +779,16 @@ async def list_reimbursement_requests(
     return [_summary(r) for r in requests]
 
 
+async def _require_may_request(db: AsyncSession, user: User) -> None:
+    """Refuse a member whose department stops requests while not cleared to
+    staff. Raises ``ValueError``."""
+    stopped = await StaffingClearanceService(db).refusal(
+        str(user.organization_id), user, ClearanceActivity.REIMBURSEMENTS
+    )
+    if stopped:
+        raise ValueError(stopped)
+
+
 @router.post(
     "/reimbursement-requests",
     response_model=ReimbursementRequestResponse,
@@ -795,6 +807,7 @@ async def create_reimbursement_request(
     """
     service = ReimbursementRequestService(db)
     try:
+        await _require_may_request(db, current_user)
         created = await service.create_request(
             str(current_user.organization_id),
             str(current_user.id),
@@ -923,6 +936,7 @@ async def submit_reimbursement_request(
     """
     service = ReimbursementRequestService(db)
     try:
+        await _require_may_request(db, current_user)
         submitted = await service.submit_request(
             request_id,
             str(current_user.organization_id),

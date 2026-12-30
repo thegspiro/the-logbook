@@ -25,6 +25,7 @@ const ROSTER = MEMBER_NAMES.map(([firstName, lastName], i) => ({
   phone: `(555) 867-53${i}9`,
   mobile: `(555) 201-44${i}7`,
   status: i === 2 ? 'probationary' : 'active',
+  cleared_to_staff: i !== 1,
   hire_date: `201${i + 2}-04-17`,
   roles: [],
   positions: [],

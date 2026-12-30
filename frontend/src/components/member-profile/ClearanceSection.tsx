@@ -13,6 +13,9 @@ import toast from 'react-hot-toast';
 import { Modal } from '../Modal';
 import { FormField } from '../ux/FormField';
 import { staffingClearanceService } from '../../services/staffingClearanceService';
+import { CLEARANCE_ACTIVITY_LABELS, ClearanceActivity } from '../../constants/clearance';
+import { organizationService } from '../../services/userServices';
+import type { ClearanceStops } from '../../types/user';
 import { CLEARANCE_REASON_LABELS, ClearanceReason } from '../../constants/enums';
 import type {
   ClearanceChange,
@@ -28,9 +31,19 @@ const NOTE_MAX_LENGTH = 2000;
 
 const HOLD_REASONS: readonly { value: ClearanceHoldReason; hint: string }[] = [
   { value: ClearanceReason.OUT_OF_COMPLIANCE, hint: 'A certification, physical or training requirement has lapsed.' },
-  { value: ClearanceReason.IN_TRAINING, hint: 'They can still ride in a training seat.' },
+  { value: ClearanceReason.IN_TRAINING, hint: 'They are not ready to take a crew seat yet.' },
   { value: ClearanceReason.OFFICER_DECISION, hint: 'Any other reason. Say what it is in the message.' },
 ];
+
+/** "ride in a training seat, attend events or place a store order" */
+const listStopped = (stops: readonly ClearanceActivity[]): string => {
+  // In the declared order, so the same choices always read the same way.
+  const labels = Object.values(ClearanceActivity)
+    .filter((activity) => stops.includes(activity))
+    .map((activity) => CLEARANCE_ACTIVITY_LABELS[activity]);
+  const last = labels.pop() ?? '';
+  return labels.length > 0 ? `${labels.join(', ')} or ${last}` : last;
+};
 
 interface ClearanceSectionProps {
   userId: string;
@@ -142,8 +155,10 @@ export const ClearanceSection: React.FC<ClearanceSectionProps> = ({ userId, memb
 
       {isSelf && !data.cleared && (
         <p className="text-theme-text-secondary mt-3 text-sm">
-          You can still sign in, attend events and sign up for classes. An officer who confirms clearance has to clear
-          each reason above before you can take a seat on a shift.
+          You can still sign in and sign up for classes.{' '}
+          {current.length > 0 &&
+            'An officer who confirms clearance has to clear each reason above before you can take a crew seat on a shift.'}
+          {data.stops.length > 0 && ` For now you also cannot ${listStopped(data.stops)}.`}
         </p>
       )}
 
@@ -242,6 +257,25 @@ const MarkNotClearedDialog: React.FC<DialogProps & { taken: ClearanceHoldReason[
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Null until loaded, and after a failure: the dialog then says nothing about
+  // the department's choices rather than guessing them.
+  const [policy, setPolicy] = useState<ClearanceStops | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    organizationService
+      .getSettings()
+      .then((settings) => {
+        if (!cancelled) setPolicy(settings.clearance?.stops ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const chosen = reason && policy ? policy[reason] : undefined;
+  const alsoStopped = Object.values(ClearanceActivity).filter((activity) => chosen?.[activity]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -269,8 +303,8 @@ const MarkNotClearedDialog: React.FC<DialogProps & { taken: ClearanceHoldReason[
     >
       <div className="space-y-4">
         <p className="text-theme-text-secondary text-sm">
-          They keep their account and can still attend events and classes. They are taken off shifts that have not
-          started, and cannot take another until an officer clears them.
+          They can still sign in and attend classes. They are taken off shifts that have not started, and cannot take
+          another crew seat until an officer clears them.
         </p>
         <FormField
           label="Reason"
@@ -294,6 +328,13 @@ const MarkNotClearedDialog: React.FC<DialogProps & { taken: ClearanceHoldReason[
             </select>
           )}
         </FormField>
+        {chosen && (
+          <p className="text-theme-text-secondary text-sm">
+            {alsoStopped.length > 0
+              ? `Your department also decided that for this reason they cannot ${listStopped(alsoStopped)}.`
+              : 'They can still ride in a training seat, attend events and use everything else.'}
+          </p>
+        )}
         <FormField
           label="Message to the member"
           required

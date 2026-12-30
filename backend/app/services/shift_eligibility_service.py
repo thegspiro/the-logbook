@@ -35,6 +35,7 @@ from app.models.user import (
     User,
     user_positions,
 )
+from app.services.clearance_policy import ClearanceActivity
 from app.services.driver_exception_service import DriverExceptionService
 from app.services.evoc_level_service import EvocLevelService
 from app.services.operational_rank_service import DEFAULT_RANKS
@@ -53,7 +54,6 @@ from app.services.scheduling_module_config_service import (
 )
 from app.services.staffing_clearance_service import (
     Clearance,
-    ClearanceReason,
     StaffingClearanceService,
 )
 from app.services.suspension_policy import SuspensionPolicy
@@ -389,7 +389,9 @@ class ShiftEligibilityService:
         Mirrors ``SchedulingService._clearance_refusal``, so no screen offers
         a seat the signup then refuses.
         """
-        if clearance.cleared or getattr(shift, "is_outreach", False) is True:
+        if getattr(shift, "is_outreach", False) is True:
+            return [] if clearance.stops(ClearanceActivity.EVENTS) else positions
+        if not clearance.stops_crew_seat:
             return positions
         if clearance.stops_training_seat:
             return []
@@ -807,12 +809,7 @@ class ShiftEligibilityService:
             clearances = await StaffingClearanceService(self.db).for_members(
                 organization_id, users, org_today(org)
             )
-            users = [
-                user
-                for user in users
-                if not set(clearances[str(user.id)].reasons)
-                - {ClearanceReason.ON_LEAVE}
-            ]
+            users = [user for user in users if not clearances[str(user.id)].held]
 
         rank_map = await self._get_rank_map(organization_id)
         slug_map = await self._get_slug_eligibility_map(organization_id)
