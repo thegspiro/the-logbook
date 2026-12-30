@@ -207,7 +207,7 @@ export const DuesScheduleDialog: React.FC<DuesScheduleDialogProps> = ({ schedule
 
   const validate = (): boolean => {
     const next: Partial<Record<DuesField, string>> = {};
-    if (!name.trim()) next.name = 'Give the schedule a name, for example "2027 annual dues".';
+    if (!name.trim()) next.name = 'Give the schedule a name, for example “2027 annual dues”.';
     const parsed = Number(amount);
     if (amount.trim() === '' || !Number.isFinite(parsed) || parsed <= 0) {
       next.amount = 'Enter an amount greater than zero.';

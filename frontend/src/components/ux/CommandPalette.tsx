@@ -529,7 +529,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ onClose }) => {
   let flatIndex = -1;
 
   return (
-    <div className="fixed inset-0 z-60 overflow-y-auto">
+    <div className="fixed inset-0 z-60 overflow-y-auto overscroll-contain">
       <div className="modal-overlay backdrop-blur-xs" onClick={onClose} aria-hidden="true" />
       <div className="relative flex min-h-screen items-start justify-center px-4 pt-[15dvh]">
         <DialogPanel

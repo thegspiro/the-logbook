@@ -93,7 +93,7 @@ const SuggestionBoxesAdminPage: React.FC = () => {
       return;
     }
     const ok = await confirm({
-      title: `Delete "${box.name}"?`,
+      title: `Delete “${box.name}”?`,
       message: 'This box has never received a submission. Its settings and reviewer list will be removed.',
       confirmLabel: 'Delete box',
       cancelLabel: 'Keep it',

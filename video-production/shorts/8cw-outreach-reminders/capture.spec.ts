@@ -303,7 +303,7 @@ test('capture 8cw-outreach-reminders', async ({ page }) => {
     await shot('closeout', async () => {
       await centre(page, closeoutHeading);
       await expect(
-        main.getByText('After the event, if its guest headcount or "How it went" has not been recorded.', {
+        main.getByText('After the event, if its guest headcount or “How it went” has not been recorded.', {
           exact: true,
         })
       ).toBeVisible();

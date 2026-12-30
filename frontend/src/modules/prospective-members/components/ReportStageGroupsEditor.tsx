@@ -62,7 +62,7 @@ export const ReportStageGroupsEditor: React.FC<Props> = ({ pipeline, onSaved }) 
         return;
       }
       if (group.step_ids.length === 0) {
-        toast.error(`Group "${group.name}" has no stages assigned`);
+        toast.error(`Group “${group.name}” has no stages assigned`);
         return;
       }
     }

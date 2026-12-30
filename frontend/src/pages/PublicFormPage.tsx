@@ -145,7 +145,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
     for (const field of form.fields) {
       if (!isFieldVisible(field)) continue;
       if (field.required && !formData[field.id]?.trim()) {
-        setError(`"${field.label}" is required.`);
+        setError(`“${field.label}” is required.`);
         return;
       }
     }
@@ -448,6 +448,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
         <div className="bg-theme-surface max-w-md rounded-xl p-8 text-center shadow-lg">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10">
             <svg
+              aria-hidden="true"
               className="h-8 w-8 text-red-700 dark:text-red-500"
               fill="none"
               viewBox="0 0 24 24"
@@ -479,6 +480,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
         <div className="bg-theme-surface max-w-md rounded-xl p-8 text-center shadow-lg">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10">
             <svg
+              aria-hidden="true"
               className="h-8 w-8 text-green-700 dark:text-green-500"
               fill="none"
               viewBox="0 0 24 24"
@@ -703,7 +705,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
               >
                 {submitting ? (
                   <span className="flex items-center justify-center gap-2">
-                    <svg className="h-5 w-5 animate-spin" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" className="h-5 w-5 animate-spin" viewBox="0 0 24 24">
                       <circle
                         className="opacity-25"
                         cx="12"

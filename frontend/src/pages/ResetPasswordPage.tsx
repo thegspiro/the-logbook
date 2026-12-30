@@ -448,6 +448,7 @@ export const ResetPasswordPage: React.FC = () => {
                 {isLoading ? (
                   <>
                     <svg
+                      aria-hidden="true"
                       className="text-theme-text-primary mr-3 -ml-1 h-5 w-5 animate-spin"
                       xmlns="http://www.w3.org/2000/svg"
                       fill="none"

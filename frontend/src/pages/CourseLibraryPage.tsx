@@ -774,7 +774,7 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
     if (
       !(await confirm({
         title: 'Deactivate course',
-        message: `Deactivate "${courseName}"? It will no longer be available for new training records. You can bring it back later from Filters → Show inactive courses.`,
+        message: `Deactivate “${courseName}”? It will no longer be available for new training records. You can bring it back later from Filters → Show inactive courses.`,
         confirmLabel: 'Deactivate',
         cancelLabel: 'Keep it',
       }))

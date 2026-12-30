@@ -289,6 +289,7 @@ const StationSetup: React.FC = () => {
                         ZIP Code
                       </label>
                       <input
+                        spellCheck={false}
                         id={`zip-${row.id}`}
                         className={inputClass}
                         value={row.zipCode}

@@ -482,7 +482,7 @@ describe('TrainingRequirementsPage', () => {
     const appliesToAll = within(dialog).getByLabelText(/applies to all members/i);
     expect(appliesToAll).toHaveAttribute('aria-invalid', 'true');
     expect(appliesToAll).toHaveAccessibleDescription(
-      'Select at least one member category, or check "Applies to all members".'
+      'Select at least one member category, or check “Applies to all members”.'
     );
     expect(vi.mocked(toast.error)).not.toHaveBeenCalled();
   });
@@ -717,7 +717,7 @@ describe('TrainingRequirementsPage delete', () => {
 
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        '"Annual SCBA" is still in use, so it was deactivated instead of deleted'
+        '“Annual SCBA” is still in use, so it was deactivated instead of deleted'
       )
     );
   });
@@ -746,7 +746,7 @@ describe('TrainingRequirementsPage delete', () => {
 
     await user.click(await within(dialog).findByRole('button', { name: 'Deactivate' }));
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('"Annual SCBA" was deactivated'));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('“Annual SCBA” was deactivated'));
     expect(mockUpdateRequirement).toHaveBeenCalledWith('req-del', { active: false });
     expect(mockDeleteRequirement).not.toHaveBeenCalled();
     expect(screen.queryByText('Annual SCBA')).not.toBeInTheDocument();
@@ -777,7 +777,7 @@ describe('TrainingRequirementsPage delete', () => {
     mockGetRequirements.mockResolvedValue([]);
     await user.click(confirmButton);
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('"Annual SCBA" was permanently deleted'));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('“Annual SCBA” was permanently deleted'));
     expect(mockDeleteRequirement).toHaveBeenCalledWith('req-del', { permanent: true });
   });
 
@@ -899,7 +899,7 @@ describe('TrainingRequirementsPage session-attendance overlap warning', () => {
 
     await waitFor(() =>
       expect(vi.mocked(toast)).toHaveBeenCalledWith(
-        expect.stringContaining('"Drill Attendance" and "Company Drills"'),
+        expect.stringContaining('“Drill Attendance” and “Company Drills”'),
         expect.objectContaining({ icon: '⚠️' })
       )
     );

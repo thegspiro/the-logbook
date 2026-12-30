@@ -94,7 +94,7 @@ test.describe('compliance task card on a phone', () => {
   test("keeps a completed task's title readable beside its controls", async ({ page }) => {
     await openTasks(page);
 
-    const title = page.getByRole('heading', { level: 4, name: 'Six-Month Financial Report' });
+    const title = page.getByRole('heading', { level: 3, name: 'Six-Month Financial Report' });
     await expect(page.getByRole('button', { name: 'Delete compliance task Six-Month Financial Report' })).toBeVisible();
     await expect(title).toBeVisible();
     const box = await title.boundingBox();

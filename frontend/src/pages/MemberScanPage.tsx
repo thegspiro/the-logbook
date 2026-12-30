@@ -55,7 +55,7 @@ export const MemberScanPage: React.FC = () => {
         if (match) {
           void navigate(`/members/${match.user_id}`);
         } else {
-          setError(`No member found for "${code}"`);
+          setError(`No member found for “${code}”`);
           handledRef.current = false;
         }
       } catch (err: unknown) {

@@ -214,7 +214,7 @@ export const RoleManagementPage: React.FC = () => {
       .join(' and ');
     return confirm({
       title: `Change permissions for ${holders}`,
-      message: `"${role.name}" is the position every member holds. Saving ${changes} for ${holders} at once.`,
+      message: `“${role.name}” is the position every member holds. Saving ${changes} for ${holders} at once.`,
       confirmLabel:
         role.user_count === undefined
           ? 'Apply to every member'
@@ -305,10 +305,10 @@ export const RoleManagementPage: React.FC = () => {
           title: 'Delete role',
           message:
             role.user_count === undefined
-              ? `Delete the role "${role.name}"? Members assigned to it will lose its permissions.`
+              ? `Delete the role “${role.name}”? Members assigned to it will lose its permissions.`
               : role.user_count === 0
-                ? `Delete the role "${role.name}"? No members hold it.`
-                : `Delete the role "${role.name}"? ${role.user_count} ${role.user_count === 1 ? 'member holds' : 'members hold'} it and will lose its permissions.`,
+                ? `Delete the role “${role.name}”? No members hold it.`
+                : `Delete the role “${role.name}”? ${role.user_count} ${role.user_count === 1 ? 'member holds' : 'members hold'} it and will lose its permissions.`,
           confirmLabel: 'Delete',
           cancelLabel: 'Keep it',
         }))

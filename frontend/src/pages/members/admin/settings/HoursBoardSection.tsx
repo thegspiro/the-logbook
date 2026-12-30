@@ -240,7 +240,7 @@ const HoursBoardSection: React.FC<Props> = ({ save, saveDebounced }) => {
   const removeList = async (entry: HoursBoardList) => {
     const ok = await confirm({
       title: 'Remove this list?',
-      message: `"${entry.name || 'Untitled list'}" will no longer appear on the board. Members' hours are not affected.`,
+      message: `“${entry.name || 'Untitled list'}” will no longer appear on the board. Members' hours are not affected.`,
       confirmLabel: 'Remove list',
       cancelLabel: 'Keep it',
     });

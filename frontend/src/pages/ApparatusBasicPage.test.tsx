@@ -389,7 +389,7 @@ describe('ApparatusBasicPage reactivate', () => {
 
     await user.click(screen.getByRole('button', { name: 'Reactivate Engine 9' }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('Reactivate "Engine 9" (E-9)?');
+    expect(dialog).toHaveTextContent('Reactivate “Engine 9” (E-9)?');
     expect(mockReactivateBasicApparatus).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole('button', { name: 'Reactivate' }));
 

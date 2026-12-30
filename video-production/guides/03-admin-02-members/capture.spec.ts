@@ -1076,10 +1076,10 @@ test('capture 03-admin-02-members', async ({ page }) => {
       const heading = main.getByText('3 rows will not be imported', { exact: true });
       await expect(heading).toBeVisible();
       await expect(main.getByText(/This is the template's example row/)).toBeVisible();
-      await expect(main.getByText('joinDate "13/45/2019" is not a recognized date', { exact: false })).toBeVisible();
-      await expect(main.getByText('role "FF" does not match any role configured', { exact: false })).toBeVisible();
+      await expect(main.getByText('joinDate “13/45/2019” is not a recognized date', { exact: false })).toBeVisible();
+      await expect(main.getByText('role “FF” does not match any role configured', { exact: false })).toBeVisible();
       await expect(
-        main.getByText(`membershipNumber "${MORGAN.number}" already belongs to Morgan Lee`, { exact: false })
+        main.getByText(`membershipNumber “${MORGAN.number}” already belongs to Morgan Lee`, { exact: false })
       ).toBeVisible();
       await centre(page, main.getByText('Line 5', { exact: true }));
     });

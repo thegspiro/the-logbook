@@ -223,7 +223,7 @@ describe('EquipmentKitsPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Issue to Picked' }));
 
     await waitFor(() => expect(mockIssueKitToMember).toHaveBeenCalledWith('k-1', 'u-9', {}, []));
-    expect(mockToastSuccess).toHaveBeenCalledWith('Issued 3 items from "Recruit Kit"');
+    expect(mockToastSuccess).toHaveBeenCalledWith('Issued 3 items from “Recruit Kit”');
   });
 
   // Tapping a name in the picker issued the whole kit at once, so a slip onto
@@ -264,7 +264,7 @@ describe('EquipmentKitsPage', () => {
     await user.click(await screen.findByRole('button', { name: 'pick-member' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Issue Recruit Kit?' });
-    expect(dialog).toHaveTextContent(/Issue 2 items from "Recruit Kit" to Picked\./);
+    expect(dialog).toHaveTextContent(/Issue 2 items from “Recruit Kit” to Picked\./);
     await user.click(screen.getByRole('button', { name: "Don't issue" }));
 
     expect(mockIssueKitToMember).not.toHaveBeenCalled();
@@ -476,7 +476,7 @@ describe('EquipmentKitsPage add dialog validation', () => {
     expect(mockToastError).not.toHaveBeenCalled();
   });
 
-  it.each(['0', '2.5', ''])('refuses a quantity of "%s" instead of saving another number', async (typed) => {
+  it.each(['0', '2.5', ''])('refuses a quantity of “%s” instead of saving another number', async (typed) => {
     const user = await openAdd();
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Officer Kit');
     await user.type(screen.getByRole('textbox', { name: 'Custom item name, line 1' }), 'Bugle');

@@ -366,7 +366,7 @@ function LocationSetupWizard({
       return;
     }
     if (isRoomTaken(roomForm.name)) {
-      toast.error(`This station already has a room named "${roomForm.name.trim()}"`);
+      toast.error(`This station already has a room named “${roomForm.name.trim()}”`);
       return;
     }
     const roomCapacityError = capacityError(roomForm.capacity);
@@ -1381,7 +1381,7 @@ export default function LocationsPage() {
     if (
       !(await confirm({
         title: 'Delete station',
-        message: `Delete "${station.name}" and every room in it? Any of them that events, event templates or apparatus still use is deactivated instead of deleted, so those records keep it. This cannot be undone.`,
+        message: `Delete “${station.name}” and every room in it? Any of them that events, event templates or apparatus still use is deactivated instead of deleted, so those records keep it. This cannot be undone.`,
         confirmLabel: 'Delete station',
         cancelLabel: 'Keep it',
       }))
@@ -1494,7 +1494,7 @@ export default function LocationsPage() {
     if (
       !(await confirm({
         title: 'Delete room',
-        message: `Delete "${room.name}"? If events, event templates or apparatus still use it, it is deactivated instead of deleted, so those records keep it. This cannot be undone.`,
+        message: `Delete “${room.name}”? If events, event templates or apparatus still use it, it is deactivated instead of deleted, so those records keep it. This cannot be undone.`,
         confirmLabel: 'Delete',
         cancelLabel: 'Keep it',
       }))

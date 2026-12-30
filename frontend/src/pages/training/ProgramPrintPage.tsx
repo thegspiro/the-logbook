@@ -175,11 +175,21 @@ const ProgramPrintPage: React.FC = () => {
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr>
-                    <th style={{ ...headerCell, width: '40pt' }}>#</th>
-                    <th style={headerCell}>Phase Name</th>
-                    <th style={headerCell}>Description</th>
-                    <th style={{ ...headerCell, width: '80pt' }}>Time Limit</th>
-                    <th style={{ ...headerCell, width: '80pt' }}>Requirements</th>
+                    <th scope="col" style={{ ...headerCell, width: '40pt' }}>
+                      #
+                    </th>
+                    <th scope="col" style={headerCell}>
+                      Phase Name
+                    </th>
+                    <th scope="col" style={headerCell}>
+                      Description
+                    </th>
+                    <th scope="col" style={{ ...headerCell, width: '80pt' }}>
+                      Time Limit
+                    </th>
+                    <th scope="col" style={{ ...headerCell, width: '80pt' }}>
+                      Requirements
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -219,10 +229,18 @@ const ProgramPrintPage: React.FC = () => {
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr>
-                    <th style={headerCell}>Requirement</th>
-                    <th style={headerCell}>Phase</th>
-                    <th style={{ ...headerCell, width: '60pt' }}>Required</th>
-                    <th style={headerCell}>Description</th>
+                    <th scope="col" style={headerCell}>
+                      Requirement
+                    </th>
+                    <th scope="col" style={headerCell}>
+                      Phase
+                    </th>
+                    <th scope="col" style={{ ...headerCell, width: '60pt' }}>
+                      Required
+                    </th>
+                    <th scope="col" style={headerCell}>
+                      Description
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -259,12 +277,24 @@ const ProgramPrintPage: React.FC = () => {
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr>
-                    <th style={headerCell}>Member</th>
-                    <th style={headerCell}>Status</th>
-                    <th style={{ ...headerCell, width: '70pt' }}>Progress</th>
-                    <th style={headerCell}>Enrolled</th>
-                    <th style={headerCell}>Target</th>
-                    <th style={headerCell}>Current Phase</th>
+                    <th scope="col" style={headerCell}>
+                      Member
+                    </th>
+                    <th scope="col" style={headerCell}>
+                      Status
+                    </th>
+                    <th scope="col" style={{ ...headerCell, width: '70pt' }}>
+                      Progress
+                    </th>
+                    <th scope="col" style={headerCell}>
+                      Enrolled
+                    </th>
+                    <th scope="col" style={headerCell}>
+                      Target
+                    </th>
+                    <th scope="col" style={headerCell}>
+                      Current Phase
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

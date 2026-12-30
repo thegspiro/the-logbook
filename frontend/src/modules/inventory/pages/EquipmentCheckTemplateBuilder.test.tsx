@@ -1224,7 +1224,7 @@ describe('EquipmentCheckTemplateBuilder movement persistence', () => {
     await user.selectOptions(await moveSelect('Oxygen mask'), '1');
     expect(updateCheckItem).toHaveBeenCalledWith('mask', { compartment_id: 'bag', sort_order: 0 });
     expect(await screen.findByLabelText('Actions for Oxygen mask')).toBeInTheDocument();
-    expect(toastSuccess).toHaveBeenCalledWith('Moved "Oxygen mask" to Medical bag');
+    expect(toastSuccess).toHaveBeenCalledWith('Moved “Oxygen mask” to Medical bag');
   });
 
   it('keeps a rejected item in its source and does not show a success toast', async () => {
@@ -1623,7 +1623,7 @@ describe('EquipmentCheckTemplateBuilder remaining mutation regressions', () => {
     // Must reach the normal confirmation -- not the "unsaved changes" block
     // -- and actually call the backend.
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/Delete "Cab"/i)).toBeVisible();
+    expect(within(dialog).getByText(/Delete “Cab”/i)).toBeVisible();
     await confirm('Delete');
     await waitFor(() => expect(deleteCompartment).toHaveBeenCalledWith('cab'));
     expect(toastError).not.toHaveBeenCalledWith(expect.stringMatching(/unsaved changes/i));
@@ -2299,7 +2299,7 @@ describe('EquipmentCheckTemplateBuilder replacing a saved template’s contents'
     // The old contents are named nowhere in the request: the server discards
     // whatever the template holds, so a stale id in this tab cannot make the
     // retry fail.
-    expect(JSON.stringify(payload)).not.toContain('"cab"');
+    expect(JSON.stringify(payload)).not.toContain('“cab”');
   });
 
   it('adopts the saved ids so a later save does not duplicate the preset', async () => {
@@ -2685,7 +2685,7 @@ describe('EquipmentCheckTemplateBuilder keeps savedParentByIdRef truthful after 
     await user.click(screen.getByLabelText('Delete Cab'));
 
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/Delete "Cab"/i)).toBeVisible();
+    expect(within(dialog).getByText(/Delete “Cab”/i)).toBeVisible();
     expect(toastError).not.toHaveBeenCalledWith(expect.stringMatching(/unsaved changes/i));
 
     await confirm('Delete');

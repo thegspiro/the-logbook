@@ -898,7 +898,7 @@ describe('PipelineDetailPage — enrollment progress management', () => {
     await userEvent.click(await screen.findByRole('button', { name: /^Delete$/ }));
     // A warning dialog appears; confirm the destructive action.
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('Permanently delete "Recruit Pipeline"?');
+    expect(dialog).toHaveTextContent('Permanently delete “Recruit Pipeline”?');
     expect(dialog).toHaveTextContent('1 enrolled member — their progress will be permanently deleted');
     // Decided from every enrollment, not the Enrollments tab's status filter.
     expect(mockGetProgramEnrollments).toHaveBeenLastCalledWith('prog-1');
@@ -920,7 +920,7 @@ describe('PipelineDetailPage — enrollment progress management', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: /^Delete$/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Deactivate pipeline' });
-    expect(dialog).toHaveTextContent('"Recruit Pipeline" has 1 graduate, so it is deactivated instead of deleted');
+    expect(dialog).toHaveTextContent('“Recruit Pipeline” has 1 graduate, so it is deactivated instead of deleted');
     expect(dialog).toHaveTextContent('The 1 member still in progress will be withdrawn from it.');
     expect(dialog).not.toHaveTextContent('Permanently delete');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Deactivate pipeline' }));
@@ -1420,7 +1420,7 @@ describe('PipelineDetailPage — reactivating an inactive pipeline', () => {
   it('confirms, reactivates, reports it and reloads the pipeline', async () => {
     const success = vi.spyOn(toast, 'success');
     const dialog = await openReactivate();
-    expect(dialog).toHaveTextContent('Reactivate "Recruit Pipeline"?');
+    expect(dialog).toHaveTextContent('Reactivate “Recruit Pipeline”?');
     expect(dialog).toHaveTextContent('Members who were withdrawn when it was deactivated are not re-enrolled');
     expect(mockUpdateProgram).not.toHaveBeenCalled();
 

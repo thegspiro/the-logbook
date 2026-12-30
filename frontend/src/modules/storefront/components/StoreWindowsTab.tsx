@@ -614,10 +614,18 @@ export const StoreWindowsTab: React.FC<StoreWindowsTabProps> = ({ onChanged, sto
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="text-theme-text-muted text-left">
-                          <th className="py-1 pr-2 font-medium">Item</th>
-                          <th className="px-2 py-1 font-medium">Option</th>
-                          <th className="px-2 py-1 font-medium">SKU</th>
-                          <th className="py-1 pl-2 text-center font-medium">Qty</th>
+                          <th scope="col" className="py-1 pr-2 font-medium">
+                            Item
+                          </th>
+                          <th scope="col" className="px-2 py-1 font-medium">
+                            Option
+                          </th>
+                          <th scope="col" className="px-2 py-1 font-medium">
+                            SKU
+                          </th>
+                          <th scope="col" className="py-1 pl-2 text-center font-medium">
+                            Qty
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
@@ -691,13 +699,27 @@ export const StoreWindowsTab: React.FC<StoreWindowsTabProps> = ({ onChanged, sto
                 <table className="rwd-table rwd-table-wide w-full text-sm">
                   <thead>
                     <tr className="text-theme-text-muted text-left">
-                      <th className="py-1 pr-2 font-medium">Item</th>
-                      <th className="px-2 py-1 font-medium">Option</th>
-                      <th className="px-2 py-1 font-medium">Personalization</th>
-                      <th className="px-2 py-1 font-medium">Method</th>
-                      <th className="px-2 py-1 font-medium">Thread</th>
-                      <th className="px-2 py-1 text-center font-medium">Qty</th>
-                      <th className="py-1 pl-2 text-right font-medium">Total</th>
+                      <th scope="col" className="py-1 pr-2 font-medium">
+                        Item
+                      </th>
+                      <th scope="col" className="px-2 py-1 font-medium">
+                        Option
+                      </th>
+                      <th scope="col" className="px-2 py-1 font-medium">
+                        Personalization
+                      </th>
+                      <th scope="col" className="px-2 py-1 font-medium">
+                        Method
+                      </th>
+                      <th scope="col" className="px-2 py-1 font-medium">
+                        Thread
+                      </th>
+                      <th scope="col" className="px-2 py-1 text-center font-medium">
+                        Qty
+                      </th>
+                      <th scope="col" className="py-1 pl-2 text-right font-medium">
+                        Total
+                      </th>
                     </tr>
                   </thead>
                   <tbody>

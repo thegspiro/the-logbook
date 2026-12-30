@@ -327,7 +327,7 @@ export const voterRuleExceptionText = (exception: VoterRuleExceptionLike): strin
     exception.scope === 'election'
       ? 'Custom voter rules for the election'
       : kindLabel && !exception.reason
-        ? `"${exception.title}" followed the ${kindLabel.toLowerCase()} rules`
-        : `"${exception.title}" had custom voter rules`;
+        ? `“${exception.title}” followed the ${kindLabel.toLowerCase()} rules`
+        : `“${exception.title}” had custom voter rules`;
   return exception.reason ? `${followed}. Reason: ${exception.reason}` : `${followed}.`;
 };

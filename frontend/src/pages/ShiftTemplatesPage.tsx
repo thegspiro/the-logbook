@@ -164,7 +164,7 @@ export const ShiftTemplatesPage: React.FC = () => {
     if (
       !(await confirm({
         title: 'Delete template',
-        message: `Delete "${template?.name ?? 'this template'}"? If any shift (past or future) or pattern uses it, it is deactivated instead of deleted: those shifts keep it and its equipment checklists, its patterns stop generating new shifts until it is reactivated or they are pointed at another template, and it is no longer offered for new shifts or patterns. Otherwise it is deleted, which cannot be undone.`,
+        message: `Delete “${template?.name ?? 'this template'}”? If any shift (past or future) or pattern uses it, it is deactivated instead of deleted: those shifts keep it and its equipment checklists, its patterns stop generating new shifts until it is reactivated or they are pointed at another template, and it is no longer offered for new shifts or patterns. Otherwise it is deleted, which cannot be undone.`,
         confirmLabel: 'Delete',
         cancelLabel: 'Keep it',
       }))
@@ -175,7 +175,7 @@ export const ShiftTemplatesPage: React.FC = () => {
       const outcome = await schedulingService.deleteTemplate(id);
       toast.success(
         outcome === 'deactivated'
-          ? `"${template?.name ?? 'The template'}" is still used by shifts or patterns, so it was deactivated instead of deleted. Patterns using it no longer generate shifts.`
+          ? `“${template?.name ?? 'The template'}” is still used by shifts or patterns, so it was deactivated instead of deleted. Patterns using it no longer generate shifts.`
           : 'Template deleted'
       );
       void templatesChanged();
@@ -190,7 +190,7 @@ export const ShiftTemplatesPage: React.FC = () => {
     setTogglingId(template.id);
     try {
       await schedulingService.updateTemplate(template.id, { is_active: true });
-      toast.success(`"${template.name}" is active again. Patterns using it generate shifts again.`);
+      toast.success(`“${template.name}” is active again. Patterns using it generate shifts again.`);
       await templatesChanged();
     } catch (err) {
       toast.error(getErrorMessage(err, 'Failed to reactivate template'));

@@ -127,7 +127,7 @@ export const HistoryMediaItemPage: React.FC = () => {
     if (!full) return;
     const ok = await confirm({
       title: 'Delete item',
-      message: `Delete "${full.title}", its stored files and its change history? This cannot be undone.`,
+      message: `Delete “${full.title}”, its stored files and its change history? This cannot be undone.`,
       confirmLabel: 'Delete',
       cancelLabel: 'Keep it',
       variant: 'danger',

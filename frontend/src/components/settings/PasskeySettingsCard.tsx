@@ -105,7 +105,7 @@ export const PasskeySettingsCard: React.FC<{ onChange?: () => void }> = ({ onCha
   const remove = async (id: string, label: string) => {
     const ok = await confirm({
       title: 'Remove passkey',
-      message: `"${label}" will stop working for sign-in on this account. You can add it again later.`,
+      message: `“${label}” will stop working for sign-in on this account. You can add it again later.`,
       confirmLabel: 'Remove passkey',
       cancelLabel: 'Keep it',
       variant: 'danger',

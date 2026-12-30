@@ -439,7 +439,7 @@ export const InventoryCheckoutsPage: React.FC = () => {
         {/* Check In Modal */}
         {checkInModal.open && (
           <div
-            className="fixed inset-0 z-50 overflow-y-auto"
+            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-labelledby="checkin-modal-title"
@@ -519,7 +519,7 @@ export const InventoryCheckoutsPage: React.FC = () => {
         {/* Extend Temporary Loan Modal */}
         {extendModal.open && (
           <div
-            className="fixed inset-0 z-50 overflow-y-auto"
+            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-labelledby="extend-modal-title"

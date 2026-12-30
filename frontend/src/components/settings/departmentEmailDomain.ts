@@ -14,5 +14,5 @@ export function normalizeDomain(raw: string): string {
 /** Why a (normalized) domain cannot be saved, or null when it can. */
 export function domainError(domain: string, enabled: boolean): string | null {
   if (!domain) return enabled ? 'Enter the domain addresses should be created on.' : null;
-  return DOMAIN_PATTERN.test(domain) ? null : 'Enter a domain like firedept.org, without "@" or "https://".';
+  return DOMAIN_PATTERN.test(domain) ? null : 'Enter a domain like firedept.org, without “@” or “https://”.';
 }

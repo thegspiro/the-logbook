@@ -444,7 +444,7 @@ const AllowancesPage: React.FC = () => {
           title="Delete Allowance"
           message={
             deleteTarget
-              ? `Remove the allowance for "${categoryName(deleteTarget.category_id)}"? ${afterDelete(deleteTarget)}`
+              ? `Remove the allowance for “${categoryName(deleteTarget.category_id)}”? ${afterDelete(deleteTarget)}`
               : ''
           }
           confirmLabel="Delete"

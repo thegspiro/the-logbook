@@ -83,7 +83,7 @@ export default function FacilityDetailPage() {
     if (
       !(await confirm({
         title: 'Archive facility',
-        message: `Archive "${facility.name}"? It leaves the facilities list. Its records are kept, and someone who manages facilities can restore it.`,
+        message: `Archive “${facility.name}”? It leaves the facilities list. Its records are kept, and someone who manages facilities can restore it.`,
         confirmLabel: 'Archive',
         cancelLabel: 'Keep it',
       }))

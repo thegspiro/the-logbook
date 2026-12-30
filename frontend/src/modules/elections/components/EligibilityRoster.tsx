@@ -436,20 +436,35 @@ export const EligibilityRoster: React.FC<EligibilityRosterProps> = ({ electionId
                 <table className="rwd-table rwd-table-wide w-full text-sm" aria-label="Voter eligibility roster">
                   <thead>
                     <tr className="bg-theme-surface-secondary border-theme-surface-border border-y">
-                      <th className="w-8 py-2 pr-1 pl-3" />
-                      <th className="text-theme-text-muted py-2 pr-3 text-left text-xs font-semibold tracking-wider uppercase">
+                      <th scope="col" className="w-8 py-2 pr-1 pl-3" />
+                      <th
+                        scope="col"
+                        className="text-theme-text-muted py-2 pr-3 text-left text-xs font-semibold tracking-wider uppercase"
+                      >
                         Member
                       </th>
-                      <th className="text-theme-text-muted py-2 pr-3 text-left text-xs font-semibold tracking-wider uppercase">
+                      <th
+                        scope="col"
+                        className="text-theme-text-muted py-2 pr-3 text-left text-xs font-semibold tracking-wider uppercase"
+                      >
                         Status
                       </th>
-                      <th className="text-theme-text-muted py-2 pr-3 text-center text-xs font-semibold tracking-wider uppercase">
+                      <th
+                        scope="col"
+                        className="text-theme-text-muted py-2 pr-3 text-center text-xs font-semibold tracking-wider uppercase"
+                      >
                         Items
                       </th>
-                      <th className="text-theme-text-muted py-2 pr-3 text-center text-xs font-semibold tracking-wider uppercase">
+                      <th
+                        scope="col"
+                        className="text-theme-text-muted py-2 pr-3 text-center text-xs font-semibold tracking-wider uppercase"
+                      >
                         Ballot
                       </th>
-                      <th className="text-theme-text-muted py-2 pr-4 text-left text-xs font-semibold tracking-wider uppercase">
+                      <th
+                        scope="col"
+                        className="text-theme-text-muted py-2 pr-4 text-left text-xs font-semibold tracking-wider uppercase"
+                      >
                         Reason
                       </th>
                     </tr>

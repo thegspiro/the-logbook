@@ -58,7 +58,7 @@ const SuggestionAttachments: React.FC<SuggestionAttachmentsProps> = ({ attachmen
                   rel="noopener noreferrer"
                   className="border-theme-surface-border block overflow-hidden rounded-md border"
                 >
-                  <img src={url} alt={attachment.fileName} className="h-28 w-28 object-cover" />
+                  <img loading="lazy" src={url} alt={attachment.fileName} className="h-28 w-28 object-cover" />
                 </a>
               ) : (
                 <div

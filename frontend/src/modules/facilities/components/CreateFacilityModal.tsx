@@ -272,6 +272,7 @@ export default function CreateFacilityModal({ facilityTypes, facilityStatuses, o
           >
             {(field) => (
               <input
+                spellCheck={false}
                 {...field}
                 className={inputCls}
                 type="text"

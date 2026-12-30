@@ -738,7 +738,7 @@ export const ReportsPage: React.FC = () => {
 
         {/* Report Results Modal */}
         {activeCard && activeReportData && activeReportType && (
-          <div className="fixed inset-0 z-50 overflow-y-auto">
+          <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain">
             <div className="flex min-h-screen items-center justify-center px-4">
               <div className="modal-overlay" aria-hidden="true" />
               <DialogPanel

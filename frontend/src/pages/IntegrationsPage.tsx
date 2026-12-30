@@ -1813,8 +1813,8 @@ const IntegrationsPage: React.FC = () => {
               />
               <p className="text-theme-text-muted mt-1 text-xs">
                 {editingSettings
-                  ? 'Paste a token only to replace the stored one, or use "Re-authorize with Salesforce" above.'
-                  : 'Only for a manual connection: paste the token, then click Connect below. Leave blank if you use "Connect with Salesforce" above.'}
+                  ? 'Paste a token only to replace the stored one, or use “Re-authorize with Salesforce” above.'
+                  : 'Only for a manual connection: paste the token, then click Connect below. Leave blank if you use “Connect with Salesforce” above.'}
               </p>
             </div>
             <div>
@@ -3466,7 +3466,7 @@ const IntegrationsPage: React.FC = () => {
               CONFIG_TYPES.has(selectedIntegration.integration_type);
 
             return (
-              <div className="fixed inset-0 z-50 overflow-y-auto">
+              <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain">
                 <div className="flex min-h-screen items-center justify-center px-4">
                   <div className="modal-overlay" aria-hidden="true" />
                   <DialogPanel

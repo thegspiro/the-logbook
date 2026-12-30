@@ -230,7 +230,7 @@ export const EventsPage: React.FC = () => {
     savePresets(updated);
     setPresetName('');
     setShowSavePresetInput(false);
-    toast.success(`Preset "${name}" saved`);
+    toast.success(`Preset “${name}” saved`);
   }, [presetName, typeFilter, sortBy, searchQuery, showMyEventsOnly, viewMode, presets]);
 
   const handleLoadPreset = useCallback((preset: FilterPreset) => {
@@ -240,7 +240,7 @@ export const EventsPage: React.FC = () => {
     setShowMyEventsOnly(preset.myEventsOnly);
     setViewMode(preset.viewMode);
     setShowPresetMenu(false);
-    toast.success(`Loaded preset "${preset.name}"`);
+    toast.success(`Loaded preset “${preset.name}”`);
   }, []);
 
   const handleDeletePreset = useCallback(
@@ -1314,14 +1314,14 @@ export const EventsPage: React.FC = () => {
                             <button
                               onClick={() => handleLoadPreset(preset)}
                               className="text-theme-text-primary hover:bg-theme-surface-hover flex-1 truncate rounded-md px-2 py-2 text-left text-sm transition-colors"
-                              title={`Load "${preset.name}"`}
+                              title={`Load “${preset.name}”`}
                             >
                               {preset.name}
                             </button>
                             <button
                               onClick={() => handleDeletePreset(preset.id)}
                               className="text-theme-text-muted hover:bg-theme-surface-hover shrink-0 rounded-md p-1.5 transition-colors hover:text-red-600 dark:hover:text-red-400"
-                              title={`Delete "${preset.name}"`}
+                              title={`Delete “${preset.name}”`}
                               aria-label={`Delete preset ${preset.name}`}
                             >
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1380,7 +1380,7 @@ export const EventsPage: React.FC = () => {
               title={listIsNarrowed ? 'No events found' : 'No upcoming events yet'}
               description={
                 searchQuery
-                  ? `No events matching "${searchQuery}".`
+                  ? `No events matching “${searchQuery}”.`
                   : typeFilter === 'all'
                     ? showPastEvents
                       ? 'No past events found.'
@@ -1393,7 +1393,7 @@ export const EventsPage: React.FC = () => {
                           ? 'Get started by creating a new event.'
                           : undefined
                     : typeFilter.startsWith('cat:')
-                      ? `No events in "${customCategories.find((c) => c.value === typeFilter.slice(4))?.label || typeFilter.slice(4)}" category.`
+                      ? `No events in “${customCategories.find((c) => c.value === typeFilter.slice(4))?.label || typeFilter.slice(4)}” category.`
                       : `No ${getEventTypeLabel(typeFilter).toLowerCase()} events found.`
               }
               actions={

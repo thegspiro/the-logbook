@@ -47,7 +47,7 @@ export const ListEntrySelect: React.FC<ListEntrySelectProps> = ({
       onChange(created.id);
       setName('');
       setAdding(false);
-      toast.success(`Added "${created.name}"`);
+      toast.success(`Added “${created.name}”`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, `Could not add this ${noun}`));
     } finally {

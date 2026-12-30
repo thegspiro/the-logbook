@@ -49,7 +49,7 @@ export const TitlePicker: React.FC<TitlePickerProps> = ({ titles, selectedIds, o
       const created = await historyService.createTitle(query);
       onTitleAdded(created);
       add(created.id);
-      toast.success(`Added "${created.name}" to the title list`);
+      toast.success(`Added “${created.name}” to the title list`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not add the title'));
     } finally {

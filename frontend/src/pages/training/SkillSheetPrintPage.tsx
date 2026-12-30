@@ -217,10 +217,18 @@ const SectionBlock: React.FC<{
     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
       <thead>
         <tr>
-          <th style={{ ...headerCell, width: '22pt' }}>#</th>
-          <th style={headerCell}>Step</th>
-          <th style={{ ...headerCell, width: '86pt', textAlign: 'center' }}>Result</th>
-          <th style={{ ...headerCell, width: '150pt' }}>Notes</th>
+          <th scope="col" style={{ ...headerCell, width: '22pt' }}>
+            #
+          </th>
+          <th scope="col" style={headerCell}>
+            Step
+          </th>
+          <th scope="col" style={{ ...headerCell, width: '86pt', textAlign: 'center' }}>
+            Result
+          </th>
+          <th scope="col" style={{ ...headerCell, width: '150pt' }}>
+            Notes
+          </th>
         </tr>
       </thead>
       <tbody>

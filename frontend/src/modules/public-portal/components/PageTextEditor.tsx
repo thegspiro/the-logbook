@@ -400,6 +400,7 @@ const PhotoThumb: React.FC<{ photoId: string; onMissing: () => void }> = ({ phot
   return (
     // Its description is the card's title, beside it.
     <img
+      loading="lazy"
       src={textPhotoUrl(photoId)}
       alt=""
       className="h-12 w-16 shrink-0 rounded object-cover"

@@ -153,7 +153,7 @@ const LinksPage: React.FC = () => {
 
       {error && links.length === 0 ? null : links.length === 0 ? (
         search ? (
-          <EmptyState icon={Search} title="No links match" description={`Nothing matches "${search}".`} />
+          <EmptyState icon={Search} title="No links match" description={`Nothing matches “${search}”.`} />
         ) : (
           <EmptyState
             icon={Link2}

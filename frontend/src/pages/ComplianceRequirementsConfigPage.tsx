@@ -691,7 +691,7 @@ export default function ComplianceRequirementsConfigPage() {
   const handleDeleteProfile = async (profile: ComplianceProfile) => {
     if (
       !(await confirm({
-        title: `Delete compliance profile "${profile.name}"?`,
+        title: `Delete compliance profile “${profile.name}”?`,
         message:
           'Members this profile grades fall back to the next profile that matches them, or to the organization-wide thresholds and requirements if none does. Training records already filed are unaffected.',
         confirmLabel: 'Delete profile',
@@ -2141,6 +2141,8 @@ export default function ComplianceRequirementsConfigPage() {
                 Recipients
               </label>
               <input
+                spellCheck={false}
+                inputMode="email"
                 id="compliance-recipients"
                 type="text"
                 className={inputClass}

@@ -177,7 +177,7 @@ export const validateDraft = (draft: TemplateDraft, options: Pick<EditorOptions,
     unit.seats.forEach((seat) => {
       if (!seat.name.trim()) errors.push('Every seat needs a name.');
       if (seatCount(seat) < 1 || seatCount(seat) > 20)
-        errors.push(`"${seat.name || 'Seat'}" needs a count from 1 to 20.`);
+        errors.push(`“${seat.name || 'Seat'}” needs a count from 1 to 20.`);
     });
   });
   if (totalSeats(draft) > MAX_TOTAL_SEATS) errors.push(`A template can have at most ${MAX_TOTAL_SEATS} seats.`);

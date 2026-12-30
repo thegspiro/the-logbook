@@ -297,6 +297,7 @@ const AnalyticsDashboardPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
           {Object.keys(metrics.errorBreakdown).length === 0 ? (
             <div className="text-theme-text-muted py-8 text-center">
               <svg
+                aria-hidden="true"
                 className="mx-auto mb-2 h-12 w-12 text-green-700 dark:text-green-400"
                 fill="none"
                 stroke="currentColor"

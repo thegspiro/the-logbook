@@ -629,7 +629,7 @@ export const StartSkillTestPage: React.FC = () => {
                 <>
                   <p className="text-theme-text-muted mb-2 text-sm">
                     {defaultReq
-                      ? `Passing this test completes "${defaultReq.name}" for the candidate (from the template). Override below if needed.`
+                      ? `Passing this test completes “${defaultReq.name}” for the candidate (from the template). Override below if needed.`
                       : 'This template has no linked requirement. Optionally point this test at one.'}
                   </p>
                   <select

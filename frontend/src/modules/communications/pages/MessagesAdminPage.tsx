@@ -493,7 +493,7 @@ const MessagesAdminPage: React.FC = () => {
       <ConfirmDialog
         isOpen={pendingDelete !== null}
         title="Delete message"
-        message={`Delete "${pendingDelete?.title ?? ''}"? Members will no longer see it. Read and acknowledgment records are kept for compliance.`}
+        message={`Delete “${pendingDelete?.title ?? ''}”? Members will no longer see it. Read and acknowledgment records are kept for compliance.`}
         confirmLabel="Delete"
         variant="danger"
         onConfirm={() => void handleDelete()}

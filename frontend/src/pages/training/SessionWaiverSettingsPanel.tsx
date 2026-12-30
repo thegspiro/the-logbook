@@ -151,7 +151,7 @@ const validatePolicyDraft = (draft: Draft): FieldErrors<Field> => {
     // Case-insensitive, as the backend compares them.
     const key = label.toLowerCase();
     if (seen.has(key)) {
-      errors.categories = `"${label}" is listed twice.`;
+      errors.categories = `“${label}” is listed twice.`;
       break;
     }
     seen.add(key);

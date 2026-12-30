@@ -227,7 +227,7 @@ test('capture 8eu-pausing-a-pattern', async ({ page }) => {
   // the pointer; its hover state would read as a second tap.
   // Into the left gutter: the top would hover a toast, which holds it open.
   const away = () => page.mouse.move(2, SCREEN.height / 2);
-  const toast = page.getByText(`"${RESERVE}" is active again. Patterns using it generate shifts again.`).first();
+  const toast = page.getByText(`“${RESERVE}” is active again. Patterns using it generate shifts again.`).first();
   // The administration header's page strip, which names its pages in title case.
   const strip = (name: string) => main.getByRole('link', { name, exact: true });
   const notice = weekend.getByRole('status').filter({ hasText: 'Template inactive' });

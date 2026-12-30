@@ -471,7 +471,7 @@ export const ElectionDetailPage: React.FC = () => {
     setAssigningPackageId(pkg.id);
     try {
       await applicantService.assignToElection(pkg.applicant_id, electionId);
-      toast.success(`Added "${pkg.applicant_name}" to ballot`);
+      toast.success(`Added “${pkg.applicant_name}” to ballot`);
       setPendingPackages((prev) => prev.filter((p) => p.id !== pkg.id));
       void fetchElection();
     } catch (err: unknown) {

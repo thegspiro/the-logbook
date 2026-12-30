@@ -360,7 +360,7 @@ export default function ApparatusBasicPage() {
     if (
       !(await confirm({
         title: 'Delete apparatus',
-        message: `Delete "${apparatus.name}" (${apparatus.unit_number})? If shift templates, shifts, equipment checks or call records name it, it is deactivated instead of deleted: those records keep it, and it is no longer offered for new templates. Otherwise it is deleted, which cannot be undone.`,
+        message: `Delete “${apparatus.name}” (${apparatus.unit_number})? If shift templates, shifts, equipment checks or call records name it, it is deactivated instead of deleted: those records keep it, and it is no longer offered for new templates. Otherwise it is deleted, which cannot be undone.`,
         confirmLabel: 'Delete',
         cancelLabel: 'Keep it',
       }))
@@ -383,7 +383,7 @@ export default function ApparatusBasicPage() {
     if (
       !(await confirm({
         title: 'Reactivate apparatus',
-        message: `Reactivate "${apparatus.name}" (${apparatus.unit_number})? It is offered again for new shift templates and shifts. Nothing is added back to any shift or template.`,
+        message: `Reactivate “${apparatus.name}” (${apparatus.unit_number})? It is offered again for new shift templates and shifts. Nothing is added back to any shift or template.`,
         confirmLabel: 'Reactivate',
         cancelLabel: 'Leave inactive',
         variant: 'info',

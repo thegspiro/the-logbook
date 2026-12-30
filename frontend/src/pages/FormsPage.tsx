@@ -522,7 +522,7 @@ const FormsPage: React.FC = () => {
         const targets = chosen
           .filter(([, other]) => other === fieldId)
           .map(([key]) => targetFields.find((tf) => tf.key === key)?.label ?? key);
-        setIntegrationError(`"${label}" can fill only one of: ${targets.join(', ')}`);
+        setIntegrationError(`“${label}” can fill only one of: ${targets.join(', ')}`);
         return;
       }
       setIntegrationError(null);
@@ -752,7 +752,7 @@ const FormsPage: React.FC = () => {
                   title="No forms match"
                   description={
                     searchQuery.trim()
-                      ? `No forms match "${searchQuery.trim()}"${categoryFilter === 'all' ? '' : ` in ${categoryFilter}`}.`
+                      ? `No forms match “${searchQuery.trim()}”${categoryFilter === 'all' ? '' : ` in ${categoryFilter}`}.`
                       : `There are no forms in ${categoryFilter}. Choose another category to see more.`
                   }
                   className="card"
@@ -1132,7 +1132,7 @@ const FormsPage: React.FC = () => {
         {/* Form Detail / Editor View */}
         {editingForm && (
           <div
-            className="bg-theme-surface-modal fixed inset-0 z-50 overflow-y-auto"
+            className="bg-theme-surface-modal fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-labelledby="form-editor-title"
@@ -1298,7 +1298,7 @@ const FormsPage: React.FC = () => {
         {/* Create Form Modal */}
         {showCreateModal && (
           <div
-            className="fixed inset-0 z-50 overflow-y-auto"
+            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-form-title"
@@ -1447,7 +1447,7 @@ const FormsPage: React.FC = () => {
         {/* Share / Public Settings Modal */}
         {showShareModal && selectedFormId && (
           <div
-            className="fixed inset-0 z-50 overflow-y-auto"
+            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-labelledby="share-form-title"
@@ -1701,7 +1701,7 @@ const FormsPage: React.FC = () => {
         {/* Integration Modal */}
         {showIntegrationModal && selectedFormId && (
           <div
-            className="fixed inset-0 z-50 overflow-y-auto"
+            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-labelledby="integration-modal-title"

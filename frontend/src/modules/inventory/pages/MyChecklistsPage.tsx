@@ -1049,7 +1049,7 @@ export const MyChecklistsPage: React.FC = () => {
       {/* Template Picker Modal */}
       {showTemplatePicker && (
         <div
-          className="fixed inset-0 z-50 overflow-y-auto"
+          className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
           role="dialog"
           aria-modal="true"
           aria-label="Select a checklist template"

@@ -155,7 +155,7 @@ export const HistoryStationPage: React.FC = () => {
     if (!full) return;
     const ok = await confirm({
       title: 'Delete station',
-      message: `Delete "${full.name}", its names over time and its change history? A station that anything names or is tagged with cannot be deleted: retire it or merge it into another from History settings instead.`,
+      message: `Delete “${full.name}”, its names over time and its change history? A station that anything names or is tagged with cannot be deleted: retire it or merge it into another from History settings instead.`,
       confirmLabel: 'Delete',
       cancelLabel: 'Keep it',
       variant: 'danger',

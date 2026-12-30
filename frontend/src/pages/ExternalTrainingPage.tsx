@@ -1314,10 +1314,10 @@ const MappingsModal: React.FC<MappingsModalProps> = ({ isOpen, onClose, provider
       setCategoryMappings((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
       toast.success(
         internalCategoryId
-          ? `"${mapping.external_category_name}" now imports as ${
+          ? `“${mapping.external_category_name}” now imports as ${
               internalCategories.find((c) => c.id === internalCategoryId)?.name ?? 'the chosen category'
             }`
-          : `"${mapping.external_category_name}" is unmapped again`
+          : `“${mapping.external_category_name}” is unmapped again`
       );
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to save the category mapping'));
@@ -1360,8 +1360,8 @@ const MappingsModal: React.FC<MappingsModalProps> = ({ isOpen, onClose, provider
       const records = moved ? `; ${moved} training record${moved === 1 ? '' : 's'} updated` : '';
       toast.success(
         internalCourseId
-          ? `"${mapping.external_course_name}" now counts as ${updated.internal_course_name ?? 'the chosen course'}${records}`
-          : `"${mapping.external_course_name}" is unmapped again${records}`
+          ? `“${mapping.external_course_name}” now counts as ${updated.internal_course_name ?? 'the chosen course'}${records}`
+          : `“${mapping.external_course_name}” is unmapped again${records}`
       );
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to save the course mapping'));

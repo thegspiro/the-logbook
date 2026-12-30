@@ -787,7 +787,7 @@ const SchedulingPage: React.FC = () => {
         {/* Create Shift Modal */}
         {createShiftOpen && (
           <div
-            className="fixed inset-0 z-50 overflow-y-auto"
+            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-schedule-title"

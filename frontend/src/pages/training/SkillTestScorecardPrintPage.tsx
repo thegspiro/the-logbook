@@ -335,14 +335,26 @@ const SkillTestScorecardPrintPage: React.FC = () => {
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr>
-                    <th style={headerCell}>Section</th>
-                    <th style={{ ...headerCell, width: '60pt', textAlign: 'center' }}>Points</th>
-                    <th style={{ ...headerCell, width: '48pt', textAlign: 'center' }}>Passed</th>
-                    <th style={{ ...headerCell, width: '48pt', textAlign: 'center' }}>Failed</th>
-                    <th style={{ ...headerCell, width: '64pt', textAlign: 'center' }}>Not scored</th>
+                    <th scope="col" style={headerCell}>
+                      Section
+                    </th>
+                    <th scope="col" style={{ ...headerCell, width: '60pt', textAlign: 'center' }}>
+                      Points
+                    </th>
+                    <th scope="col" style={{ ...headerCell, width: '48pt', textAlign: 'center' }}>
+                      Passed
+                    </th>
+                    <th scope="col" style={{ ...headerCell, width: '48pt', textAlign: 'center' }}>
+                      Failed
+                    </th>
+                    <th scope="col" style={{ ...headerCell, width: '64pt', textAlign: 'center' }}>
+                      Not scored
+                    </th>
                     {/* A step out of the point pool is the one tally a reader
                         cannot reconcile from the marks in the table below. */}
-                    <th style={{ ...headerCell, width: '70pt', textAlign: 'center' }}>Not observed</th>
+                    <th scope="col" style={{ ...headerCell, width: '70pt', textAlign: 'center' }}>
+                      Not observed
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -393,10 +405,18 @@ const SkillTestScorecardPrintPage: React.FC = () => {
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr>
-                    <th style={{ ...headerCell, width: '22pt' }}>#</th>
-                    <th style={headerCell}>Step</th>
-                    <th style={{ ...headerCell, width: '74pt', textAlign: 'center' }}>Recorded</th>
-                    <th style={{ ...headerCell, width: '150pt' }}>Examiner notes</th>
+                    <th scope="col" style={{ ...headerCell, width: '22pt' }}>
+                      #
+                    </th>
+                    <th scope="col" style={headerCell}>
+                      Step
+                    </th>
+                    <th scope="col" style={{ ...headerCell, width: '74pt', textAlign: 'center' }}>
+                      Recorded
+                    </th>
+                    <th scope="col" style={{ ...headerCell, width: '150pt' }}>
+                      Examiner notes
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

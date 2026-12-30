@@ -238,7 +238,7 @@ describe('ExternalTrainingPage — user mappings', () => {
     );
   });
 
-  it('sends an explicit null to unmap, which the endpoint reads as "clear"', async () => {
+  it('sends an explicit null to unmap, which the endpoint reads as “clear”', async () => {
     mockGetUserMappings.mockResolvedValue([{ ...unmappedUser, is_mapped: true, internal_user_id: 'user-1' }]);
     await openUsersTab();
 
@@ -613,7 +613,7 @@ describe('ExternalTrainingPage — course mappings', () => {
     expect(mockUpdateCourseMapping).toHaveBeenCalledWith('prov-1', 'cm-1', { internal_course_id: 'course-hipaa' });
     await waitFor(() =>
       expect(mockToastSuccess).toHaveBeenCalledWith(
-        '"CAPCE HIPAA Awareness (4123987)" now counts as HIPAA Awareness; 3 training records updated'
+        '“CAPCE HIPAA Awareness (4123987)” now counts as HIPAA Awareness; 3 training records updated'
       )
     );
     expect(screen.queryByRole('button', { name: 'Map to HIPAA Awareness' })).not.toBeInTheDocument();

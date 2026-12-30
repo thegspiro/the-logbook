@@ -408,7 +408,7 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
     if (!resetMfaUser) return;
     const ok = await confirm({
       title: 'Remove passkey',
-      message: `Remove "${passkey.name}" from ${displayNameOf(resetMfaUser) || resetMfaUser.username}'s account? They will be signed out everywhere. Their other sign-in methods keep working.`,
+      message: `Remove “${passkey.name}” from ${displayNameOf(resetMfaUser) || resetMfaUser.username}'s account? They will be signed out everywhere. Their other sign-in methods keep working.`,
       confirmLabel: 'Remove passkey',
       cancelLabel: 'Keep it',
       variant: 'danger',

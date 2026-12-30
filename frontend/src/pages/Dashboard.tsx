@@ -2193,9 +2193,9 @@ const Dashboard: React.FC = () => {
               <section className="card order-2 overflow-hidden" aria-labelledby="next-thirty-days-heading">
                 <div className="border-theme-surface-border flex items-center gap-3 border-b px-4 py-3.5 sm:px-5">
                   <Calendar className="text-theme-text-secondary h-4.5 w-4.5 shrink-0" aria-hidden="true" />
-                  <h3 id="next-thirty-days-heading" className="text-theme-text-primary text-base font-bold">
+                  <h2 id="next-thirty-days-heading" className="text-theme-text-primary text-base font-bold">
                     Next 30 Days
-                  </h3>
+                  </h2>
                   <span className="text-theme-text-muted ml-auto hidden text-xs lg:inline">
                     {schedulingOn
                       ? 'Your shifts, drills and open slots in one list'
@@ -2356,9 +2356,9 @@ const Dashboard: React.FC = () => {
               <section className="card overflow-hidden" aria-labelledby="my-updates-heading">
                 <div className="border-theme-surface-border flex items-center gap-2 border-b px-4 py-3">
                   <Megaphone className="text-theme-accent-yellow h-4 w-4 shrink-0" aria-hidden="true" />
-                  <h3 id="my-updates-heading" className="text-theme-text-primary text-[15px] font-bold">
+                  <h2 id="my-updates-heading" className="text-theme-text-primary text-[15px] font-bold">
                     My Updates
-                  </h3>
+                  </h2>
                   {feedUnread > 0 && (
                     <span
                       className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-800 px-1.5 text-[11px] font-bold text-white tabular-nums"
@@ -2526,9 +2526,9 @@ const Dashboard: React.FC = () => {
               {trainingOn && !loadingTraining && (trainingError || enrollments.length > 0) && (
                 <section className="card p-4" aria-labelledby="training-progress-heading">
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <h3 id="training-progress-heading" className="text-theme-text-primary text-[15px] font-bold">
+                    <h2 id="training-progress-heading" className="text-theme-text-primary text-[15px] font-bold">
                       My Training
-                    </h3>
+                    </h2>
                     <Link
                       to="/training/my-training"
                       className="text-theme-accent-red inline-flex min-h-11 items-center gap-1 py-1 text-[13px] font-semibold"
@@ -2657,9 +2657,9 @@ const Dashboard: React.FC = () => {
               {!loadingMyEquipment && (equipmentError || myEquipment.checkedOut > 0) && (
                 <section className="card p-4" aria-labelledby="my-equipment-heading">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 id="my-equipment-heading" className="text-theme-text-primary text-[15px] font-bold">
+                    <h2 id="my-equipment-heading" className="text-theme-text-primary text-[15px] font-bold">
                       Gear to Return
-                    </h3>
+                    </h2>
                     <Link
                       to="/inventory/my-equipment"
                       className="text-theme-accent-red inline-flex min-h-11 items-center gap-1 py-1 text-[13px] font-semibold"

@@ -951,7 +951,7 @@ test('capture 12-elections-04-voting', async ({ page }) => {
       ).toBeVisible();
       await expect(
         page.getByText(
-          'To check a vote receipt you saved, sign in and open this election under Elections, then use "Verify a vote receipt".'
+          'To check a vote receipt you saved, sign in and open this election under Elections, then use “Verify a vote receipt”.'
         )
       ).toBeVisible();
       await expect(submit).toHaveCount(0);

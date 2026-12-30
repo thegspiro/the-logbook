@@ -200,7 +200,7 @@ const ExpenseReportDetailPage: React.FC = () => {
       if (!id) return;
       const ok = await confirm({
         title: 'Remove this line?',
-        message: `"${item.description}" (${formatCurrency(item.amount)}) is taken off the report. Its receipt stays on file.`,
+        message: `“${item.description}” (${formatCurrency(item.amount)}) is taken off the report. Its receipt stays on file.`,
         confirmLabel: 'Remove line',
         cancelLabel: 'Keep it',
         variant: 'danger',

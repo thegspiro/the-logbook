@@ -668,8 +668,8 @@ export const GrantDetailPage: React.FC = () => {
       title: 'Delete this budget line?',
       message:
         charged > 0
-          ? `"${item.description}" will be removed. ${charged === 1 ? '1 expenditure is' : `${charged} expenditures are`} charged to it; ${charged === 1 ? 'it stays' : 'they stay'} on the Expenditures tab with no budget line.`
-          : `"${item.description}" will be removed.`,
+          ? `“${item.description}” will be removed. ${charged === 1 ? '1 expenditure is' : `${charged} expenditures are`} charged to it; ${charged === 1 ? 'it stays' : 'they stay'} on the Expenditures tab with no budget line.`
+          : `“${item.description}” will be removed.`,
       confirmLabel: 'Delete line',
       cancelLabel: 'Keep it',
     });
@@ -687,8 +687,8 @@ export const GrantDetailPage: React.FC = () => {
     const ok = await confirm({
       title: 'Delete this expenditure?',
       message: exp.budgetItemId
-        ? `"${exp.description}" (${formatCurrency(exp.amount)}) will be removed, and its budget line's amount spent goes down by that much.`
-        : `"${exp.description}" (${formatCurrency(exp.amount)}) will be removed. It is not charged to a budget line.`,
+        ? `“${exp.description}” (${formatCurrency(exp.amount)}) will be removed, and its budget line's amount spent goes down by that much.`
+        : `“${exp.description}” (${formatCurrency(exp.amount)}) will be removed. It is not charged to a budget line.`,
       confirmLabel: 'Delete expenditure',
       cancelLabel: 'Keep it',
     });
@@ -858,7 +858,7 @@ export const GrantDetailPage: React.FC = () => {
     if (!id) return;
     const ok = await confirm({
       title: 'Delete this compliance task?',
-      message: `"${task.title}" will be removed from this grant. To record that it was done, mark it complete instead.`,
+      message: `“${task.title}” will be removed from this grant. To record that it was done, mark it complete instead.`,
       confirmLabel: 'Delete task',
       cancelLabel: 'Keep it',
     });
@@ -1117,7 +1117,7 @@ export const GrantDetailPage: React.FC = () => {
           <div className="space-y-6">
             {/* Project description */}
             <div className="card p-6">
-              <h3 className="text-theme-text-primary text-lg font-semibold">Project Description</h3>
+              <h2 className="text-theme-text-primary text-lg font-semibold">Project Description</h2>
               <p className="text-theme-text-secondary mt-2 text-sm leading-relaxed whitespace-pre-wrap">
                 {application.projectDescription ?? 'No description provided.'}
               </p>
@@ -1126,7 +1126,7 @@ export const GrantDetailPage: React.FC = () => {
             {/* Narrative summary */}
             {application.narrativeSummary && (
               <div className="card p-6">
-                <h3 className="text-theme-text-primary text-lg font-semibold">Narrative Summary</h3>
+                <h2 className="text-theme-text-primary text-lg font-semibold">Narrative Summary</h2>
                 <p className="text-theme-text-secondary mt-2 text-sm leading-relaxed whitespace-pre-wrap">
                   {application.narrativeSummary}
                 </p>
@@ -1136,7 +1136,7 @@ export const GrantDetailPage: React.FC = () => {
             {/* Budget summary */}
             {budgetSummary.lines.length > 0 || budgetSummary.notes ? (
               <div className="card p-6">
-                <h3 className="text-theme-text-primary text-lg font-semibold">Budget Summary</h3>
+                <h2 className="text-theme-text-primary text-lg font-semibold">Budget Summary</h2>
                 {budgetSummary.lines.length > 0 && (
                   <dl className="mt-3 space-y-1 text-sm">
                     {budgetSummary.lines.map(({ category, amount }) => (
@@ -1159,7 +1159,7 @@ export const GrantDetailPage: React.FC = () => {
 
             {/* Key contacts */}
             <div className="card p-6">
-              <h3 className="text-theme-text-primary text-lg font-semibold">Key Contacts</h3>
+              <h2 className="text-theme-text-primary text-lg font-semibold">Key Contacts</h2>
               {keyContacts.length === 0 ? (
                 <p className="text-theme-text-secondary mt-2 text-sm">No contacts recorded.</p>
               ) : (
@@ -1181,7 +1181,7 @@ export const GrantDetailPage: React.FC = () => {
 
             {/* Key dates timeline */}
             <div className="card p-6">
-              <h3 className="text-theme-text-primary mb-4 text-lg font-semibold">Key Dates</h3>
+              <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Key Dates</h2>
               <div className="space-y-3">
                 {[
                   {
@@ -1550,7 +1550,7 @@ export const GrantDetailPage: React.FC = () => {
         {activeTab === 'expenditures' && (
           <div className="space-y-6">
             <div className="split-row gap-3 sm:items-center">
-              <h3 className="split-row-main text-theme-text-primary text-lg font-semibold">Expenditures</h3>
+              <h2 className="split-row-main text-theme-text-primary text-lg font-semibold">Expenditures</h2>
               {canManageFinance && (
                 <button
                   type="button"
@@ -1731,9 +1731,9 @@ export const GrantDetailPage: React.FC = () => {
         {activeTab === 'compliance' && (
           <div className="space-y-6">
             <div className="split-row gap-3 sm:items-center">
-              <h3 className="split-row-main text-theme-text-primary text-lg font-semibold">
+              <h2 className="split-row-main text-theme-text-primary text-lg font-semibold">
                 Compliance & Follow-Up Tasks
-              </h3>
+              </h2>
               {canManage && (
                 <button
                   type="button"
@@ -1769,7 +1769,7 @@ export const GrantDetailPage: React.FC = () => {
                           title to a word a line. */}
                       <div className="min-w-[12rem] flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="text-theme-text-primary text-sm font-semibold">{task.title}</h4>
+                          <h3 className="text-theme-text-primary text-sm font-semibold">{task.title}</h3>
                           <span
                             className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${PRIORITY_COLORS[task.priority] ?? 'bg-theme-surface-secondary text-theme-text-secondary'}`}
                           >
@@ -1869,7 +1869,7 @@ export const GrantDetailPage: React.FC = () => {
         {/* ---------------------------------------------------------------- */}
         {activeTab === 'activity' && (
           <div className="space-y-6">
-            <h3 className="text-theme-text-primary text-lg font-semibold">Activity Log</h3>
+            <h2 className="text-theme-text-primary text-lg font-semibold">Activity Log</h2>
 
             {/* Timeline */}
             {grantNotes.length === 0 ? (

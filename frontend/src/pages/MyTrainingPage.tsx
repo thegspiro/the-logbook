@@ -128,9 +128,9 @@ const Section: React.FC<{
 
 const SettingsCard: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <div className="bg-theme-surface border-theme-surface-border overflow-hidden rounded-lg border">
-    <h4 className="text-theme-text-primary border-theme-surface-border border-b px-4 py-2.5 text-sm font-semibold">
+    <h3 className="text-theme-text-primary border-theme-surface-border border-b px-4 py-2.5 text-sm font-semibold">
       {title}
-    </h4>
+    </h3>
     {children}
   </div>
 );

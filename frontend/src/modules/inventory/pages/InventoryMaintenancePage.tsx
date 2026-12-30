@@ -546,7 +546,7 @@ const InventoryMaintenancePage: React.FC = () => {
                     'Condition',
                     'Action',
                   ].map((h) => (
-                    <th key={h} className={thCls}>
+                    <th scope="col" key={h} className={thCls}>
                       {h}
                     </th>
                   ))}
@@ -636,7 +636,7 @@ const InventoryMaintenancePage: React.FC = () => {
                 <thead>
                   <tr className="border-theme-surface-border border-b text-left">
                     {['Item Name', 'Category', 'Inspection Needed', 'Condition', 'Action'].map((h) => (
-                      <th key={h} className={thCls}>
+                      <th scope="col" key={h} className={thCls}>
                         {h}
                       </th>
                     ))}

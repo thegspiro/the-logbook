@@ -1278,7 +1278,7 @@ const InventoryBarcodePrintPage: React.FC = () => {
       setSetups(saved);
       setChosenSetup(saved.find((s) => s.name.toLowerCase() === name.toLowerCase())?.id ?? '');
       setNamingSetup(false);
-      toast.success(isNew ? `Saved "${name}" for the department` : `Updated "${name}"`);
+      toast.success(isNew ? `Saved “${name}” for the department` : `Updated “${name}”`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not save the setup'));
     }
@@ -1304,7 +1304,7 @@ const InventoryBarcodePrintPage: React.FC = () => {
       setSelectedPrinterId(setup.printer_id);
       setPrintResult(null);
     }
-    toast.success(`Using "${setup.name}"`);
+    toast.success(`Using “${setup.name}”`);
   };
 
   // Settings edited after a setup was chosen are no longer that setup, though
@@ -1328,7 +1328,7 @@ const InventoryBarcodePrintPage: React.FC = () => {
     const name = setups.find((s) => s.id === setupId)?.name ?? 'this setup';
     const agreed = await confirm({
       title: 'Delete print setup',
-      message: `Delete "${name}"? It is shared, so the whole department loses it.`,
+      message: `Delete “${name}”? It is shared, so the whole department loses it.`,
       confirmLabel: 'Delete',
       cancelLabel: 'Keep it',
     });
@@ -1832,7 +1832,7 @@ const InventoryBarcodePrintPage: React.FC = () => {
           {/* Settings panel */}
           {showSettings && (
             <div className="card-secondary mb-6 space-y-4 p-4">
-              <h3 className="text-theme-text-primary text-sm font-semibold">Label Settings</h3>
+              <h2 className="text-theme-text-primary text-sm font-semibold">Label Settings</h2>
 
               <div role="group" aria-label="Label Size">
                 <span className="text-theme-text-muted mb-2 block text-xs font-medium tracking-wider uppercase">
@@ -2161,7 +2161,7 @@ const InventoryBarcodePrintPage: React.FC = () => {
       {/* Label preview — outside print-controls so it remains visible during print */}
       <div className="mx-auto max-w-4xl px-4 pb-6 print:max-w-none print:p-0">
         <div className="card-secondary p-4 print:border-0 print:bg-white print:p-0 print:shadow-none">
-          <h3 className="text-theme-text-muted mb-3 text-sm font-medium print:hidden">Preview</h3>
+          <h2 className="text-theme-text-muted mb-3 text-sm font-medium print:hidden">Preview</h2>
           {/* Fixed inch-width label grid can exceed a phone's viewport — scroll
               it horizontally on screen. print:overflow-visible keeps a direct
               browser print from clipping the sheet. */}

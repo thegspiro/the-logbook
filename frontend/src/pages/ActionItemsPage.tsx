@@ -327,7 +327,7 @@ const ActionItemsPage: React.FC = () => {
   const deleteMeetingItem = async (item: ActionItemSummary) => {
     const confirmed = await confirm({
       title: 'Delete this action item?',
-      message: `"${item.description}" is removed from its meeting and from this list. This cannot be undone. To close an item that is finished or no longer needed, mark it complete or cancelled instead.`,
+      message: `“${item.description}” is removed from its meeting and from this list. This cannot be undone. To close an item that is finished or no longer needed, mark it complete or cancelled instead.`,
       confirmLabel: 'Delete',
       cancelLabel: 'Keep it',
     });
@@ -489,7 +489,7 @@ const ActionItemsPage: React.FC = () => {
           title={filtered ? 'No matching action items' : 'No action items'}
           description={
             filtered
-              ? 'Choose a different filter or clear "Assigned to me" to see more.'
+              ? 'Choose a different filter or clear “Assigned to me” to see more.'
               : 'Action items recorded in meetings and minutes appear here.'
           }
         />

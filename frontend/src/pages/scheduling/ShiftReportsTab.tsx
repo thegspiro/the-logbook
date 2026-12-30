@@ -1482,11 +1482,19 @@ export const ShiftReportsTab: React.FC = () => {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-theme-text-muted border-theme-surface-border border-b text-xs">
-                    <th className="pb-2 text-left font-medium">Crew member</th>
-                    <th className="pb-2 pl-4 text-center font-medium">Reports</th>
-                    <th className="pb-2 pl-4 text-center font-medium">Hours</th>
-                    <th className="pb-2 pl-4 text-center font-medium">Calls</th>
-                    <th className="pb-2 pl-4 text-center font-medium" title={ratingScaleKey ?? undefined}>
+                    <th scope="col" className="pb-2 text-left font-medium">
+                      Crew member
+                    </th>
+                    <th scope="col" className="pb-2 pl-4 text-center font-medium">
+                      Reports
+                    </th>
+                    <th scope="col" className="pb-2 pl-4 text-center font-medium">
+                      Hours
+                    </th>
+                    <th scope="col" className="pb-2 pl-4 text-center font-medium">
+                      Calls
+                    </th>
+                    <th scope="col" className="pb-2 pl-4 text-center font-medium" title={ratingScaleKey ?? undefined}>
                       Avg rating
                     </th>
                   </tr>

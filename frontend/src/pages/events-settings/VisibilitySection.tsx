@@ -55,12 +55,12 @@ const VisibilitySection: React.FC<VisibilitySectionProps> = ({
               </div>
               {eventType !== 'other' && (
                 <button
-                  aria-label={`Move "${getEventTypeLabel(eventType)}" to Other`}
+                  aria-label={`Move “${getEventTypeLabel(eventType)}” to Other`}
                   type="button"
                   onClick={() => onToggleVisibility(eventType)}
                   disabled={saving}
                   className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone shrink-0 text-sm transition-colors disabled:opacity-50"
-                  title={`Move "${getEventTypeLabel(eventType)}" to Other`}
+                  title={`Move “${getEventTypeLabel(eventType)}” to Other`}
                 >
                   <EyeOff className="h-4 w-4" />
                 </button>
@@ -93,12 +93,12 @@ const VisibilitySection: React.FC<VisibilitySectionProps> = ({
                   </span>
                 </div>
                 <button
-                  aria-label={`Show "${getEventTypeLabel(eventType)}" as primary category`}
+                  aria-label={`Show “${getEventTypeLabel(eventType)}” as primary category`}
                   type="button"
                   onClick={() => onToggleVisibility(eventType)}
                   disabled={saving}
                   className="text-theme-text-muted touch-target-phone shrink-0 text-sm transition-colors hover:text-green-600 disabled:opacity-50 dark:hover:text-green-400"
-                  title={`Show "${getEventTypeLabel(eventType)}" as primary category`}
+                  title={`Show “${getEventTypeLabel(eventType)}” as primary category`}
                 >
                   <Eye className="h-4 w-4" />
                 </button>
@@ -142,7 +142,7 @@ const VisibilitySection: React.FC<VisibilitySectionProps> = ({
                     </span>
                   </div>
                   <button
-                    aria-label={isVisible ? `Hide "${cat.label}"` : `Show "${cat.label}" as primary filter`}
+                    aria-label={isVisible ? `Hide “${cat.label}”` : `Show “${cat.label}” as primary filter`}
                     type="button"
                     onClick={() => onToggleCategoryVisibility(cat.value)}
                     disabled={saving}
@@ -151,7 +151,7 @@ const VisibilitySection: React.FC<VisibilitySectionProps> = ({
                         ? 'text-theme-text-muted hover:text-theme-text-primary'
                         : 'text-theme-text-muted hover:text-green-600 dark:hover:text-green-400'
                     }`}
-                    title={isVisible ? `Hide "${cat.label}"` : `Show "${cat.label}" as primary filter`}
+                    title={isVisible ? `Hide “${cat.label}”` : `Show “${cat.label}” as primary filter`}
                   >
                     {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>

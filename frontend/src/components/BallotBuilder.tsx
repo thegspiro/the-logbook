@@ -933,7 +933,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
     if (replaced) {
       setShowTemplatePopover(false);
       setPendingSavedTemplateId(null);
-      toast.success(`Applied "${template.name}"`);
+      toast.success(`Applied “${template.name}”`);
     }
   };
 
@@ -1089,7 +1089,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
 
     // Prevent duplicate ballot items for the same position
     if (selectedTemplate.vote_type === VoteType.CANDIDATE_SELECTION && usedPositions.has(name)) {
-      toast.error(`A ballot item for "${name}" already exists.`);
+      toast.error(`A ballot item for “${name}” already exists.`);
       return;
     }
 
@@ -1129,7 +1129,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
 
     // Prevent duplicate ballot items for the same position
     if (customForm.position && usedPositions.has(customForm.position)) {
-      toast.error(`A ballot item for "${customForm.position}" already exists.`);
+      toast.error(`A ballot item for “${customForm.position}” already exists.`);
       return;
     }
 

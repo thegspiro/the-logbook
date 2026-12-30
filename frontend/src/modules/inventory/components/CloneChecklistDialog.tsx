@@ -109,7 +109,7 @@ export const CloneChecklistDialog: React.FC<CloneChecklistDialogProps> = ({ temp
     setCloning(true);
     try {
       const cloned = await equipmentCheckService.cloneEquipmentCheckTemplate(template.id, apparatusId);
-      toast.success(`Copied as "${cloned.name}"`);
+      toast.success(`Copied as “${cloned.name}”`);
       onCloned(cloned);
     } catch (err) {
       const mapped = mapServerFieldErrors(err, CLONE_FIELDS);

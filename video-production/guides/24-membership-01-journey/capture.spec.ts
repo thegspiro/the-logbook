@@ -486,7 +486,7 @@ test('capture 24-membership-01-journey', async ({ page }) => {
         await main.getByText('ready to', { exact: false }).first().waitFor();
         await beat(page, 1);
         await tap(page, button(main, 'Add to Ballot'));
-        await page.getByText(`Added "${NAME}" to ballot`).first().waitFor();
+        await page.getByText(`Added “${NAME}” to ballot`).first().waitFor();
       },
       async () => {
         await meanwhile(page, 'voting_opens');

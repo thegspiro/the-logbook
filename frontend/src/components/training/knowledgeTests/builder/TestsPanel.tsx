@@ -35,7 +35,7 @@ export function TestsPanel() {
     if (deleting) return;
     const ok = await confirm({
       title: 'Delete test?',
-      message: `"${test.name}" and its owned questions will be deleted. Reusable banks are kept.`,
+      message: `“${test.name}” and its owned questions will be deleted. Reusable banks are kept.`,
       confirmLabel: 'Delete test',
       cancelLabel: 'Keep it',
       variant: 'danger',

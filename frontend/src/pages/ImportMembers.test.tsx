@@ -350,7 +350,7 @@ describe('ImportMembers', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/membershipType "Senior" is not one of probationary, regular, life or administrative/)
+        screen.getByText(/membershipType “Senior” is not one of probationary, regular, life or administrative/)
       ).toBeInTheDocument();
     });
     expect(mockCreateMember).not.toHaveBeenCalled();
@@ -381,7 +381,7 @@ describe('ImportMembers', () => {
     await clickImport();
 
     await waitFor(() => {
-      expect(screen.getByText(/role "Chief" does not match any role configured under Roles/)).toBeInTheDocument();
+      expect(screen.getByText(/role “Chief” does not match any role configured under Roles/)).toBeInTheDocument();
     });
     expect(mockCreateMember).not.toHaveBeenCalled();
   });
@@ -397,7 +397,7 @@ describe('ImportMembers', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/Emergency contact 1 "Jane Doe" is missing emergencyRelationship1 and emergencyPhone1/)
+        screen.getByText(/Emergency contact 1 “Jane Doe” is missing emergencyRelationship1 and emergencyPhone1/)
       ).toBeInTheDocument();
     });
     expect(mockCreateMember).not.toHaveBeenCalled();
@@ -493,7 +493,7 @@ describe('ImportMembers', () => {
     await clickImport();
 
     await waitFor(() => {
-      expect(screen.getByText(/dateOfBirth "March 15 1985" is not a recognized date/)).toBeInTheDocument();
+      expect(screen.getByText(/dateOfBirth “March 15 1985” is not a recognized date/)).toBeInTheDocument();
     });
     expect(mockCreateMember).not.toHaveBeenCalled();
   });
@@ -610,7 +610,7 @@ describe('ImportMembers', () => {
       );
     });
     // Both rows naming that role are reported, not just the first.
-    expect(screen.getAllByText(/role "Engine Operator" does not match any role configured under Roles/)).toHaveLength(
+    expect(screen.getAllByText(/role “Engine Operator” does not match any role configured under Roles/)).toHaveLength(
       2
     );
     expect(screen.getByRole('button', { name: /Import 0 Members/ })).toBeDisabled();
@@ -651,7 +651,7 @@ describe('ImportMembers', () => {
       await uploadCsv(UNQUOTED_COMMA);
 
       expect(
-        await screen.findByText(/email "\(555\) 111-2222" is not an email address — that looks like a phone number/)
+        await screen.findByText(/email “\(555\) 111-2222” is not an email address — that looks like a phone number/)
       ).toBeInTheDocument();
     });
 
@@ -670,7 +670,7 @@ describe('ImportMembers', () => {
       renderWithRouter(<ImportMembers />);
       await uploadCsv('firstName,lastName,email,state\nJohn,Doe,VA,');
 
-      expect(await screen.findByText(/email "VA" is not an email address/)).toBeInTheDocument();
+      expect(await screen.findByText(/email “VA” is not an email address/)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Import 0 Members/ })).toBeDisabled();
     });
   });
@@ -679,9 +679,9 @@ describe('ImportMembers', () => {
     renderWithRouter(<ImportMembers />);
     await uploadCsv('firstName,lastName,email,dateOfBirth,joinDate\nJohn,Doe,not-an-email,32/1/1985,someday');
 
-    expect(await screen.findByText(/email "not-an-email" is not an email address/)).toBeInTheDocument();
-    expect(screen.getByText(/dateOfBirth "32\/1\/1985" is not a recognized date/)).toBeInTheDocument();
-    expect(screen.getByText(/joinDate "someday" is not a recognized date/)).toBeInTheDocument();
+    expect(await screen.findByText(/email “not-an-email” is not an email address/)).toBeInTheDocument();
+    expect(screen.getByText(/dateOfBirth “32\/1\/1985” is not a recognized date/)).toBeInTheDocument();
+    expect(screen.getByText(/joinDate “someday” is not a recognized date/)).toBeInTheDocument();
   });
 
   it('flags a cell longer than the column the API stores it in', async () => {
@@ -697,7 +697,7 @@ describe('ImportMembers', () => {
       await uploadCsv('firstName,lastName,email\nJohn,Doe,dup@example.com\nJane,Roe,dup@example.com');
 
       expect(
-        await screen.findByText('email "dup@example.com" is already used on line 2 of this file')
+        await screen.findByText('email “dup@example.com” is already used on line 2 of this file')
       ).toBeInTheDocument();
     });
 
@@ -718,7 +718,7 @@ describe('ImportMembers', () => {
       renderWithRouter(<ImportMembers />);
       await uploadCsv('firstName,lastName,email\nJohn,Doe,j.doe@example.com\nJane,Doe,j.doe@other.org');
 
-      expect(await screen.findByText('username "j_doe" is already used on line 2 of this file')).toBeInTheDocument();
+      expect(await screen.findByText('username “j_doe” is already used on line 2 of this file')).toBeInTheDocument();
     });
   });
 
@@ -837,7 +837,7 @@ describe('ImportMembers', () => {
 
       expect(
         await screen.findByText(
-          'email "mary@example.com" already belongs to Mary Smith in this organization — this member is already on the roster'
+          'email “mary@example.com” already belongs to Mary Smith in this organization — this member is already on the roster'
         )
       ).toBeInTheDocument();
       await clickImport();
@@ -850,7 +850,7 @@ describe('ImportMembers', () => {
       renderWithRouter(<ImportMembers />);
       await uploadCsv('firstName,lastName,email,membershipNumber\nPat,Jones,pat@example.com,FF-001');
 
-      expect(await screen.findByText(/membershipNumber "FF-001" already belongs to Mary Smith/)).toBeInTheDocument();
+      expect(await screen.findByText(/membershipNumber “FF-001” already belongs to Mary Smith/)).toBeInTheDocument();
     });
 
     it('imports a member who collides with nobody', async () => {
@@ -928,7 +928,7 @@ describe('ImportMembers', () => {
 
       const lines = report.split('\r\n');
       expect(lines[0]).toBe('errorReason,firstName,lastName,email');
-      expect(lines[1]).toBe('"email ""not-an-email"" is not an email address",Jane,Roe,not-an-email');
+      expect(lines[1]).toBe('email “not-an-email” is not an email address,Jane,Roe,not-an-email');
       // Only the failures, so the corrected file cannot collide with the
       // members that already imported.
       expect(lines).toHaveLength(2);
@@ -1048,7 +1048,7 @@ describe('ImportMembers — a role column naming a rank', () => {
     await clickImport();
 
     await waitFor(() => {
-      expect(screen.getByText(/role "Firefighter" is a rank — put it in the rank column instead/)).toBeInTheDocument();
+      expect(screen.getByText(/role “Firefighter” is a rank — put it in the rank column instead/)).toBeInTheDocument();
     });
     expect(mockCreateMember).not.toHaveBeenCalled();
   });
@@ -1063,7 +1063,7 @@ describe('ImportMembers — a role column naming a rank', () => {
     await uploadCsv('firstName,lastName,email,role\nJohn,Doe,john@example.com,Treasurer');
 
     expect(
-      await screen.findByText(/role "Treasurer" grants access you do not have, so you cannot give it to a member/)
+      await screen.findByText(/role “Treasurer” grants access you do not have, so you cannot give it to a member/)
     ).toBeInTheDocument();
     expect(mockCreateMember).not.toHaveBeenCalled();
   });
@@ -1078,8 +1078,8 @@ describe('ImportMembers — a role column naming a rank', () => {
       'firstName,lastName,email,rank\nJohn,Doe,john@example.com,Chief of Department\nJane,Roe,jane@example.com,fire_chief'
     );
 
-    expect(await screen.findByText(/rank "Chief of Department" grants access you do not have/)).toBeInTheDocument();
-    expect(screen.getByText(/rank "fire_chief" grants access you do not have/)).toBeInTheDocument();
+    expect(await screen.findByText(/rank “Chief of Department” grants access you do not have/)).toBeInTheDocument();
+    expect(screen.getByText(/rank “fire_chief” grants access you do not have/)).toBeInTheDocument();
     expect(mockCreateMember).not.toHaveBeenCalled();
   });
 
@@ -1149,7 +1149,7 @@ describe('ImportMembers — an administrative member with a rank', () => {
     await uploadCsv(csv);
 
     expect(
-      await screen.findByText(/rank "Captain" is set on an administrative member, who holds no operational rank/)
+      await screen.findByText(/rank “Captain” is set on an administrative member, who holds no operational rank/)
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Import 0 Members' })).toBeDisabled();
   });
@@ -1401,7 +1401,7 @@ describe('ImportMembers — the department’s own values', () => {
     renderWithRouter(<ImportMembers />);
     await uploadCsv('firstName,lastName,email,memberStatus\nJohn,Doe,john@example.com,_Volunteer');
 
-    expect(await screen.findByText(/memberStatus "_Volunteer" is not a membership status or tier/)).toBeInTheDocument();
+    expect(await screen.findByText(/memberStatus “_Volunteer” is not a membership status or tier/)).toBeInTheDocument();
   });
 
   it('does not read a refused tier as the built-in status its name also spells', async () => {
@@ -1410,7 +1410,7 @@ describe('ImportMembers — the department’s own values', () => {
     await uploadCsv('firstName,lastName,email,memberStatus\nJohn,Doe,john@example.com,Regular Member');
 
     expect(
-      await screen.findByText(/memberStatus "Regular Member" is not a membership status or tier/)
+      await screen.findByText(/memberStatus “Regular Member” is not a membership status or tier/)
     ).toBeInTheDocument();
   });
 
@@ -1465,7 +1465,7 @@ describe('ImportMembers — the department’s own values', () => {
 
     expect(
       await screen.findByText(
-        'rank "Captian" is not one of this department\'s ranks — use one of: Captain, Lieutenant, Firefighter II, EMT'
+        "rank “Captian” is not one of this department's ranks — use one of: Captain, Lieutenant, Firefighter II, EMT"
       )
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Import 0 Members/ })).toBeDisabled();
@@ -1479,8 +1479,8 @@ describe('ImportMembers — the department’s own values', () => {
         'Jane,Roe,jane@example.com,EMT,Lieutenant'
     );
 
-    expect(await screen.findByText(/rank "Treasurer" is a role — put it in the role column/)).toBeInTheDocument();
-    expect(screen.getByText(/role "Lieutenant" is a rank — put it in the rank column/)).toBeInTheDocument();
+    expect(await screen.findByText(/rank “Treasurer” is a role — put it in the role column/)).toBeInTheDocument();
+    expect(screen.getByText(/role “Lieutenant” is a rank — put it in the rank column/)).toBeInTheDocument();
   });
 
   it('names the roles that can be used when one is not recognized', async () => {
@@ -1512,7 +1512,7 @@ describe('ImportMembers — the department’s own values', () => {
 
     expect(
       await screen.findByText(
-        /memberStatus "veteran" is not a membership status or tier here — use one of: prospective, .*, Senior Member$/
+        /memberStatus “veteran” is not a membership status or tier here — use one of: prospective, .*, Senior Member$/
       )
     ).toBeInTheDocument();
   });
@@ -1552,16 +1552,16 @@ describe('ImportMembers — the department’s own values', () => {
 
     expect(
       await screen.findByText(
-        'memberStatus "Administrative" is a member class — put it in the memberClass column instead'
+        'memberStatus “Administrative” is a member class — put it in the memberClass column instead'
       )
     ).toBeInTheDocument();
     for (const word of ['Life', 'Senior Member']) {
       expect(
-        screen.getByText(`memberClass "${word}" is a membership status — put it in the memberStatus column instead`)
+        screen.getByText(`memberClass “${word}” is a membership status — put it in the memberStatus column instead`)
       ).toBeInTheDocument();
     }
     expect(
-      screen.getByText('memberClass "rider" is not one of operational, administrative or social')
+      screen.getByText('memberClass “rider” is not one of operational, administrative or social')
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Import 0 Members/ })).toBeDisabled();
   });
@@ -1581,7 +1581,7 @@ describe('ImportMembers — the department’s own values', () => {
 
     expect(
       await screen.findByText(
-        'memberStatus "Long Service" is the name of more than one tier — use the id of the one you mean: senior, veteran'
+        'memberStatus “Long Service” is the name of more than one tier — use the id of the one you mean: senior, veteran'
       )
     ).toBeInTheDocument();
     await clickImport();
@@ -1600,7 +1600,7 @@ describe('ImportMembers — the department’s own values', () => {
     await uploadCsv('firstName,lastName,email,memberStatus\nJohn,Doe,john@example.com,Administrative');
 
     expect(
-      await screen.findByText(/memberStatus "Administrative" is the name of more than one tier .*: senior, veteran$/)
+      await screen.findByText(/memberStatus “Administrative” is the name of more than one tier .*: senior, veteran$/)
     ).toBeInTheDocument();
   });
 
@@ -1650,8 +1650,8 @@ describe('ImportMembers — the department’s own values', () => {
         'John,Doe,john@example.com,call me maybe,Jane Doe,Spouse,555-01'
     );
 
-    expect(await screen.findByText(/primaryPhone "call me maybe" is not a phone number/)).toBeInTheDocument();
-    expect(screen.getByText(/emergencyPhone1 "555-01" is not a phone number/)).toBeInTheDocument();
+    expect(await screen.findByText(/primaryPhone “call me maybe” is not a phone number/)).toBeInTheDocument();
+    expect(screen.getByText(/emergencyPhone1 “555-01” is not a phone number/)).toBeInTheDocument();
   });
 });
 
@@ -1711,7 +1711,7 @@ describe('ImportMembers — correcting refused rows on the page', () => {
     await user.clear(beth);
     await user.type(beth, 'ann@example.org{Enter}');
 
-    expect(screen.getByText('email "ann@example.org" is already used on line 2 of this file')).toBeInTheDocument();
+    expect(screen.getByText('email “ann@example.org” is already used on line 2 of this file')).toBeInTheDocument();
     expect(screen.getByLabelText('email, line 3')).toHaveValue('ann@example.org');
     expect(screen.getByRole('heading', { name: '2 rows will not be imported' })).toHaveFocus();
     expect(mockToast).toHaveBeenCalledWith('2 rows still need a change.', { icon: '⚠️' });
@@ -1895,7 +1895,7 @@ describe('ImportMembers — correcting refused rows on the page', () => {
     await uploadCsv(
       'firstName,lastName,email,memberStatus\nAnn,Lee,ann@example.org,administrative\nBea,Roy,bea@example.org,senior'
     );
-    expect(await screen.findByText(/memberStatus "administrative" is a member class/)).toBeInTheDocument();
+    expect(await screen.findByText(/memberStatus “administrative” is a member class/)).toBeInTheDocument();
     await clickImport();
     await waitFor(() => expect(sent().map((m) => m.member_status)).toEqual(['senior']));
   });

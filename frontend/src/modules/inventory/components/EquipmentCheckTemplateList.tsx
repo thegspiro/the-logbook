@@ -113,7 +113,7 @@ export const EquipmentCheckTemplateList: React.FC = () => {
     if (
       !(await confirm({
         title: 'Delete check template',
-        message: `Delete "${template.name}"? Every compartment and item on it goes with it, and this cannot be undone.`,
+        message: `Delete “${template.name}”? Every compartment and item on it goes with it, and this cannot be undone.`,
         confirmLabel: 'Delete',
         cancelLabel: 'Keep it',
       }))

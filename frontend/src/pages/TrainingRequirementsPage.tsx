@@ -174,7 +174,7 @@ const TrainingRequirementsPage: React.FC = () => {
 
     if (action === 'deactivate') {
       setRequirements((current) => current.map((r) => (r.id === requirement.id ? { ...r, active: false } : r)));
-      toast.success(`"${requirement.name}" was deactivated`);
+      toast.success(`“${requirement.name}” was deactivated`);
       return;
     }
 
@@ -186,9 +186,9 @@ const TrainingRequirementsPage: React.FC = () => {
       setRequirements(fresh);
       toast.success(
         fresh.some((r) => r.id === requirement.id)
-          ? `"${requirement.name}" is still in use, so it was deactivated instead of deleted`
+          ? `“${requirement.name}” is still in use, so it was deactivated instead of deleted`
           : action === 'permanent'
-            ? `"${requirement.name}" was permanently deleted`
+            ? `“${requirement.name}” was permanently deleted`
             : 'Requirement deleted'
       );
     } catch (_error) {

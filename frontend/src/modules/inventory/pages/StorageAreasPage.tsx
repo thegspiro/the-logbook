@@ -913,7 +913,7 @@ const StorageAreasPage: React.FC = () => {
     setIsDeleting(true);
     try {
       await inventoryService.deleteStorageArea(deleteTarget.id);
-      toast.success(`"${deleteTarget.name}" deleted`);
+      toast.success(`“${deleteTarget.name}” deleted`);
       setDeleteTarget(null);
       await loadStorageAreas();
     } catch (err: unknown) {

@@ -169,7 +169,7 @@ export function useTierEditor() {
       // pure, and React is free to call it twice or not when it likes — so a
       // toast raised in one is a refusal the officer may never see.
       if (config.tiers.some((t) => t.id === id)) {
-        toast.error(`A tier with the identifier "${id}" already exists`);
+        toast.error(`A tier with the identifier “${id}” already exists`);
         return;
       }
       const nextOrder = config.tiers.reduce((max, t) => Math.max(max, t.sort_order), -1) + 1;

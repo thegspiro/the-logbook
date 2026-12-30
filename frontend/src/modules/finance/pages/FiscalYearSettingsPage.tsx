@@ -168,7 +168,7 @@ const CreateFYModal: React.FC<CreateFYModalProps> = ({ onClose }) => {
     // Each missing value is named under its own field (forms review F-3),
     // rather than one toast for all three.
     const next: Partial<Record<FyField, string>> = {};
-    if (!name.trim()) next.name = 'Enter a name for the fiscal year, for example "FY 2027".';
+    if (!name.trim()) next.name = 'Enter a name for the fiscal year, for example “FY 2027”.';
     else if (name.trim().length > MAX_FY_NAME) next.name = `Keep the name to ${String(MAX_FY_NAME)} characters.`;
     if (!startDate) next.startDate = 'Enter the date the fiscal year starts.';
     if (!endDate) next.endDate = 'Enter the date the fiscal year ends.';
@@ -400,7 +400,7 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ onClose, onSaved, categor
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const refused: Partial<Record<CategoryField, string>> = {};
-    if (!name.trim()) refused.name = 'Enter a name for the category, for example "Equipment".';
+    if (!name.trim()) refused.name = 'Enter a name for the category, for example “Equipment”.';
     else if (name.trim().length > MAX_CATEGORY_NAME) {
       refused.name = `Keep the name to ${String(MAX_CATEGORY_NAME)} characters.`;
     }
@@ -1478,7 +1478,7 @@ const FiscalYearSettingsPage: React.FC = () => {
           if (deletingCategoryId) void handleDeleteCategory(deletingCategoryId);
         }}
         title="Delete Category"
-        message={`Delete ${deletingCategory ? `"${deletingCategory.name}"` : 'this category'}? If a budget line in any fiscal year, a budget request, an approval chain, a sub-category, a reimbursement type or the screening cost setting uses it, it is deactivated instead of deleted: they keep it, and new budget lines can't choose it.${subCategoryNote} Otherwise it is deleted, which can't be undone.`}
+        message={`Delete ${deletingCategory ? `“${deletingCategory.name}”` : 'this category'}? If a budget line in any fiscal year, a budget request, an approval chain, a sub-category, a reimbursement type or the screening cost setting uses it, it is deactivated instead of deleted: they keep it, and new budget lines can't choose it.${subCategoryNote} Otherwise it is deleted, which can't be undone.`}
         confirmLabel="Delete"
         variant="danger"
       />

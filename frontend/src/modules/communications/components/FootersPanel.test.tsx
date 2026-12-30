@@ -279,7 +279,7 @@ describe('FootersPanel', () => {
     await user.click(screen.getByRole('button', { name: /save/i }));
 
     expect(
-      await screen.findByText(/2 templates close with "public".*they will fall back to the default footer/)
+      await screen.findByText(/2 templates close with “public”.*they will fall back to the default footer/)
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Go back' }));
     expect(mockUpdateFooters).not.toHaveBeenCalled();

@@ -27,7 +27,7 @@ const CategorySection: React.FC<CategorySectionProps> = ({ category, fields, onT
     switch (category.toLowerCase()) {
       case 'organization':
         return (
-          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -38,7 +38,7 @@ const CategorySection: React.FC<CategorySectionProps> = ({ category, fields, onT
         );
       case 'stats':
         return (
-          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -49,7 +49,7 @@ const CategorySection: React.FC<CategorySectionProps> = ({ category, fields, onT
         );
       case 'events':
         return (
-          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -60,7 +60,7 @@ const CategorySection: React.FC<CategorySectionProps> = ({ category, fields, onT
         );
       default:
         return (
-          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -111,6 +111,7 @@ const CategorySection: React.FC<CategorySectionProps> = ({ category, fields, onT
             </span>
           </div>
           <svg
+            aria-hidden="true"
             className={`text-theme-text-muted h-5 w-5 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
             fill="none"
             stroke="currentColor"
@@ -273,7 +274,12 @@ export const DataWhitelistTab: React.FC = () => {
       <div className="border-l-4 border-yellow-400 bg-yellow-500/10 p-4">
         <div className="flex">
           <div className="shrink-0">
-            <svg className="h-5 w-5 text-yellow-700 dark:text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+            <svg
+              aria-hidden="true"
+              className="h-5 w-5 text-yellow-700 dark:text-yellow-400"
+              fill="currentColor"
+              viewBox="0 0 20 20"
+            >
               <path
                 fillRule="evenodd"
                 d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
@@ -306,7 +312,13 @@ export const DataWhitelistTab: React.FC = () => {
               <p className="text-theme-text-primary text-2xl font-semibold">{totalFields}</p>
             </div>
             <div className="rounded-lg bg-blue-100 p-3 dark:bg-blue-500/20">
-              <svg className="h-6 w-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg
+                aria-hidden="true"
+                className="h-6 w-6 text-blue-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -333,6 +345,7 @@ export const DataWhitelistTab: React.FC = () => {
             </div>
             <div className="rounded-lg bg-green-100 p-3 dark:bg-green-500/20">
               <svg
+                aria-hidden="true"
                 className="h-6 w-6 text-green-700 dark:text-green-600"
                 fill="none"
                 stroke="currentColor"
@@ -364,6 +377,7 @@ export const DataWhitelistTab: React.FC = () => {
               className={`rounded-lg p-3 ${sensitiveEnabled > 0 ? 'bg-yellow-100 dark:bg-yellow-500/20' : 'bg-theme-surface-secondary'}`}
             >
               <svg
+                aria-hidden="true"
                 className={`h-6 w-6 ${sensitiveEnabled > 0 ? 'text-yellow-700 dark:text-yellow-400' : 'text-theme-text-secondary'}`}
                 fill="none"
                 stroke="currentColor"
@@ -394,6 +408,7 @@ export const DataWhitelistTab: React.FC = () => {
             className="border-theme-surface-border focus:ring-theme-focus-ring w-full rounded-md border px-4 py-2 pl-10 focus:ring-2 focus:outline-hidden"
           />
           <svg
+            aria-hidden="true"
             className="text-theme-text-muted absolute top-2.5 left-3 h-5 w-5"
             fill="none"
             stroke="currentColor"
@@ -413,6 +428,7 @@ export const DataWhitelistTab: React.FC = () => {
       {categories.length === 0 ? (
         <div className="card-secondary p-8 text-center">
           <svg
+            aria-hidden="true"
             className="text-theme-text-muted mx-auto h-12 w-12"
             fill="none"
             stroke="currentColor"
@@ -448,7 +464,12 @@ export const DataWhitelistTab: React.FC = () => {
       <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-4">
         <div className="flex">
           <div className="shrink-0">
-            <svg className="h-5 w-5 text-blue-700 dark:text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+            <svg
+              aria-hidden="true"
+              className="h-5 w-5 text-blue-700 dark:text-blue-400"
+              fill="currentColor"
+              viewBox="0 0 20 20"
+            >
               <path
                 fillRule="evenodd"
                 d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"

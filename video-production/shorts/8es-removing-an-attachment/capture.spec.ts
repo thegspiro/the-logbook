@@ -214,7 +214,7 @@ test('capture 8es-removing-an-attachment', async ({ page }) => {
       await page.waitForTimeout(1200);
     });
 
-    const ask = page.getByRole('dialog').filter({ hasText: `Remove "${WRONG}"?` });
+    const ask = page.getByRole('dialog').filter({ hasText: `Remove “${WRONG}”?` });
     await shot('confirm', async () => {
       await tap(page, fileRow(WRONG).getByRole('button', { name: `Remove ${WRONG}` }));
       await ask.getByRole('button', { name: 'Keep it' }).waitFor();

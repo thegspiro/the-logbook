@@ -490,7 +490,7 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
           <p className="text-theme-text-muted mt-1 text-xs">
             Reported{item.restockReportedByName ? ` by ${item.restockReportedByName}` : ''}
             {item.restockReportedAt ? ` · ${formatDateTime(item.restockReportedAt, tz)}` : ''}
-            {item.restockNote ? ` · "${item.restockNote}"` : ''}
+            {item.restockNote ? ` · “${item.restockNote}”` : ''}
           </p>
         )}
       </li>

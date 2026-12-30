@@ -67,7 +67,7 @@ export const MemberIdScannerModal: React.FC<MemberIdScannerModalProps> = ({ isOp
       try {
         const match = await memberBadgeService.resolve(decoded);
         if (!match) {
-          setError(`No member found for "${decoded}"`);
+          setError(`No member found for “${decoded}”`);
           handledRef.current = false;
         } else if (!match.is_active) {
           // Gear is issued to active members only, as the member picker's own

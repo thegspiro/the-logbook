@@ -314,7 +314,7 @@ export const CardRosterTab: React.FC<CardRosterTabProps> = ({ onShowTaps, refres
           <table className="rwd-table rwd-table-wide w-full text-sm">
             <thead>
               <tr className="text-theme-text-secondary text-left">
-                <th className="w-10 p-3">
+                <th scope="col" className="w-10 p-3">
                   <input
                     type="checkbox"
                     className="form-checkbox"
@@ -324,11 +324,19 @@ export const CardRosterTab: React.FC<CardRosterTabProps> = ({ onShowTaps, refres
                     onChange={toggleAllVisible}
                   />
                 </th>
-                <th className="p-3">Member</th>
-                <th className="p-3">Card</th>
-                <th className="p-3">Status</th>
-                <th className="p-3">Last used</th>
-                <th className="p-3">
+                <th scope="col" className="p-3">
+                  Member
+                </th>
+                <th scope="col" className="p-3">
+                  Card
+                </th>
+                <th scope="col" className="p-3">
+                  Status
+                </th>
+                <th scope="col" className="p-3">
+                  Last used
+                </th>
+                <th scope="col" className="p-3">
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>

@@ -128,7 +128,7 @@ describe('ShiftEvaluationTemplateEditor', () => {
 describe('shiftEvaluationTemplateProblems', () => {
   it('flags a comment threshold that names no rating', () => {
     expect(shiftEvaluationTemplateProblems({ ...filled(), comment_required_at_or_below: 7 })).toContain(
-      '"Comment required at or below" must be one of the rating values.'
+      '“Comment required at or below” must be one of the rating values.'
     );
   });
 
@@ -146,6 +146,6 @@ describe('shiftEvaluationTemplateProblems', () => {
       header_fields: [{ label: 'Shift', type: 'choice', options: ['A', ' '], required: false }],
     });
     expect(problems).toContain('Each rating value may appear only once.');
-    expect(problems).toContain('"Shift" needs at least two options.');
+    expect(problems).toContain('“Shift” needs at least two options.');
   });
 });

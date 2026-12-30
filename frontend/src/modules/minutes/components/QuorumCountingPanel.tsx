@@ -35,7 +35,7 @@ const OPTIONS: { key: keyof Choice; label: string; help: string }[] = [
   {
     key: 'proxy_attendance',
     label: 'Use proxies',
-    help: 'The roll call offers "Represented by proxy" for a member who sent a proxy, and that member counts toward quorum. A proxy does not vote in a roll-call vote and is not counted as a member present.',
+    help: 'The roll call offers “Represented by proxy” for a member who sent a proxy, and that member counts toward quorum. A proxy does not vote in a roll-call vote and is not counted as a member present.',
   },
 ];
 

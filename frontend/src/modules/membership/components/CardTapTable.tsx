@@ -53,12 +53,32 @@ export const CardTapTable: React.FC<CardTapTableProps> = ({
   <table className="rwd-table rwd-table-wide w-full text-sm">
     <thead>
       <tr className="text-theme-text-secondary text-left">
-        <th className="p-3">Time</th>
-        <th className="p-3">Outcome</th>
-        {columns.member && <th className="p-3">Member</th>}
-        {columns.card && <th className="p-3">Card</th>}
-        {columns.where && <th className="p-3">Where</th>}
-        {columns.target && <th className="p-3">{targetLabel}</th>}
+        <th scope="col" className="p-3">
+          Time
+        </th>
+        <th scope="col" className="p-3">
+          Outcome
+        </th>
+        {columns.member && (
+          <th scope="col" className="p-3">
+            Member
+          </th>
+        )}
+        {columns.card && (
+          <th scope="col" className="p-3">
+            Card
+          </th>
+        )}
+        {columns.where && (
+          <th scope="col" className="p-3">
+            Where
+          </th>
+        )}
+        {columns.target && (
+          <th scope="col" className="p-3">
+            {targetLabel}
+          </th>
+        )}
       </tr>
     </thead>
     <tbody className="divide-theme-surface-border divide-y">

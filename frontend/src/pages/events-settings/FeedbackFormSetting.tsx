@@ -50,7 +50,7 @@ const FeedbackFormSetting: React.FC<Props> = ({ pipeline, saving, onSave }) => {
       await load();
       // The server already saved the choice; mirror it so the screen agrees.
       onSave({ feedback_form_id: made.form_id, feedback_rating_field_id: made.rating_field_id });
-      toast.success(`"${made.form_name}" is now your feedback form`);
+      toast.success(`“${made.form_name}” is now your feedback form`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'The starter form could not be created'));
     } finally {

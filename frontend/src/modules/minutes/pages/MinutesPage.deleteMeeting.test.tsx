@@ -108,7 +108,7 @@ describe('MinutesPage meeting delete', () => {
     await user.click(await screen.findByRole('button', { name: 'Delete October Business Meeting' }));
     const dialog = await screen.findByRole('dialog');
 
-    expect(within(dialog).getByText(/Delete "October Business Meeting"\?/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Delete “October Business Meeting”\?/)).toBeInTheDocument();
     expect(within(dialog).getByText(/attendance record is removed with it/)).toBeInTheDocument();
     expect(within(dialog).getByText(/membership tier/)).toBeInTheDocument();
   });

@@ -892,7 +892,7 @@ const ResultsStep: React.FC<ResultsStepProps> = ({ result, onReset }) => (
 
     {(result.notices ?? []).length > 0 && (
       <div className="card-secondary p-4">
-        <h4 className="text-theme-text-primary mb-2 font-medium">Skipped</h4>
+        <h3 className="text-theme-text-primary mb-2 font-medium">Skipped</h3>
         <ul className="text-theme-text-muted space-y-1 text-sm">
           {(result.notices ?? []).map((notice, i) => (
             <li key={i}>{notice}</li>
@@ -903,7 +903,7 @@ const ResultsStep: React.FC<ResultsStepProps> = ({ result, onReset }) => (
 
     {result.errors.length > 0 && (
       <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4">
-        <h4 className="mb-2 font-medium text-red-700 dark:text-red-400">Errors</h4>
+        <h3 className="mb-2 font-medium text-red-700 dark:text-red-400">Errors</h3>
         <ul className="text-theme-text-muted space-y-1 text-sm">
           {result.errors.map((err, i) => (
             <li key={i}>{err}</li>

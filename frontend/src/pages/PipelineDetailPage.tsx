@@ -1082,7 +1082,7 @@ const EnrollmentProgressModal: React.FC<{
     if (
       !(await confirm({
         title: 'Reset this requirement?',
-        message: `"${requirementName}" goes back to not-started and the progress accumulated against it is cleared for a new cycle.`,
+        message: `“${requirementName}” goes back to not-started and the progress accumulated against it is cleared for a new cycle.`,
         confirmLabel: 'Reset',
         cancelLabel: 'Leave it',
         variant: 'warning',
@@ -1631,7 +1631,7 @@ const PipelineDetailPage: React.FC = () => {
   const confirmDeletePhase = (phase: ProgramPhase) =>
     setConfirm({
       message:
-        `Delete phase "${phase.name}"? Its requirements and milestones are removed, ` +
+        `Delete phase “${phase.name}”? Its requirements and milestones are removed, ` +
         `and enrolled members' progress for them is cleared. This can't be undone.`,
       run: async () => {
         if (programId) await trainingProgramService.deleteProgramPhase(programId, phase.id);
@@ -1641,7 +1641,7 @@ const PipelineDetailPage: React.FC = () => {
   const confirmRemoveRequirement = (link: ProgramRequirement) =>
     setConfirm({
       message:
-        `Remove "${link.requirement?.name ?? 'this requirement'}" from the pipeline? ` +
+        `Remove “${link.requirement?.name ?? 'this requirement'}” from the pipeline? ` +
         `Enrolled members' progress for it is cleared. This can't be undone.`,
       run: async () => {
         if (programId) await trainingProgramService.removeProgramRequirement(programId, link.id);
@@ -1650,7 +1650,7 @@ const PipelineDetailPage: React.FC = () => {
 
   const confirmDeleteMilestone = (m: ProgramMilestone) =>
     setConfirm({
-      message: `Delete milestone "${m.name}"?`,
+      message: `Delete milestone “${m.name}”?`,
       run: async () => {
         if (programId) await trainingProgramService.deleteMilestone(programId, m.id);
       },
@@ -1676,7 +1676,7 @@ const PipelineDetailPage: React.FC = () => {
         title: 'Delete pipeline',
         confirmLabel: 'Delete pipeline',
         message:
-          `Delete "${program.name}"? If any member has graduated from it, it is deactivated instead of ` +
+          `Delete “${program.name}”? If any member has graduated from it, it is deactivated instead of ` +
           `deleted: it leaves the pipeline list, every enrollment is kept, and members still in progress ` +
           `are withdrawn. Otherwise its phases, requirements, milestones and enrollments are permanently ` +
           `deleted, which can't be undone.`,
@@ -1696,7 +1696,7 @@ const PipelineDetailPage: React.FC = () => {
         title: 'Deactivate pipeline',
         confirmLabel: 'Deactivate pipeline',
         message:
-          `"${program.name}" has ${plural(graduates, 'graduate')}, so it is deactivated instead of deleted: ` +
+          `“${program.name}” has ${plural(graduates, 'graduate')}, so it is deactivated instead of deleted: ` +
           `it leaves the pipeline list, and its phases, requirements and every enrollment are kept as ` +
           `the record of who finished it.${withdrawNote}`,
         run: async () => {
@@ -1716,7 +1716,7 @@ const PipelineDetailPage: React.FC = () => {
       title: 'Delete pipeline',
       confirmLabel: 'Delete pipeline',
       message:
-        `Permanently delete "${program.name}"? Its phases, requirements, milestones, ` +
+        `Permanently delete “${program.name}”? Its phases, requirements, milestones, ` +
         `and all enrollments are removed.${enrolledNote} This can't be undone.`,
       run: async () => {
         await trainingProgramService.deleteProgram(programId);
@@ -1734,7 +1734,7 @@ const PipelineDetailPage: React.FC = () => {
     const confirmed = await askConfirm({
       title: 'Reactivate pipeline',
       message:
-        `Reactivate "${program.name}"? It returns to the pipeline list and members can be enrolled in it again. ` +
+        `Reactivate “${program.name}”? It returns to the pipeline list and members can be enrolled in it again. ` +
         `Members who were withdrawn when it was deactivated are not re-enrolled; enroll them again if they should continue.`,
       confirmLabel: 'Reactivate',
       cancelLabel: 'Leave inactive',

@@ -442,7 +442,7 @@ const EquipmentKitsPage: React.FC = () => {
     try {
       const sizes = Object.fromEntries(Object.entries(sizeSelections).filter(([id]) => !skippedLines.includes(id)));
       const res = await inventoryService.issueKitToMember(kit.id, userId, sizes, skippedLines);
-      toast.success(`Issued ${res.items_issued} item${res.items_issued !== 1 ? 's' : ''} from "${kit.name}"`);
+      toast.success(`Issued ${res.items_issued} item${res.items_issued !== 1 ? 's' : ''} from “${kit.name}”`);
       // An optional line with no stock does not stop the kit, so it is named:
       // the review the quartermaster just confirmed listed it.
       if (res.lines_left_out?.length) toast.error(`Not issued: ${res.lines_left_out.join(', ')}`);
@@ -894,7 +894,7 @@ const EquipmentKitsPage: React.FC = () => {
       <MemberPickerModal
         isOpen={issueKit !== null}
         onClose={() => setIssueKit(null)}
-        title={issueKit ? `Issue "${issueKit.name}" — Select a Member` : 'Issue Kit'}
+        title={issueKit ? `Issue “${issueKit.name}” — Select a Member` : 'Issue Kit'}
         onSelect={(member) => {
           void handleIssueKit(member.userId, member.memberName);
         }}
@@ -932,9 +932,9 @@ const EquipmentKitsPage: React.FC = () => {
         {issueReview && (
           <div className="space-y-4">
             <p className="text-theme-text-secondary text-sm">
-              {`Issue ${linesToIssue} item${linesToIssue !== 1 ? 's' : ''} from "${
+              {`Issue ${linesToIssue} item${linesToIssue !== 1 ? 's' : ''} from “${
                 issueReview.kit.name
-              }" to ${issueReview.memberName}.`}
+              }” to ${issueReview.memberName}.`}
             </p>
             <ul className="space-y-2">
               {issueReview.plan.lines.map((line) => {

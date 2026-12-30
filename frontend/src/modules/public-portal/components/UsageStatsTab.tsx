@@ -135,7 +135,7 @@ export const UsageStatsTab: React.FC = () => {
           }}
           className="btn-secondary text-theme-text-secondary"
         >
-          <svg className="mr-2 inline h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg aria-hidden="true" className="mr-2 inline h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -157,7 +157,7 @@ export const UsageStatsTab: React.FC = () => {
             subtitle={`Avg: ${Math.round(stats.total_requests_24h / 24)}/hour`}
             color="blue"
             icon={
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
               </svg>
             }
@@ -168,7 +168,7 @@ export const UsageStatsTab: React.FC = () => {
             subtitle={`Avg: ${Math.round(stats.total_requests_7d / 7)}/day`}
             color="green"
             icon={
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -184,7 +184,7 @@ export const UsageStatsTab: React.FC = () => {
             subtitle={`Avg: ${Math.round(stats.total_requests_30d / 30)}/day`}
             color="purple"
             icon={
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -206,7 +206,7 @@ export const UsageStatsTab: React.FC = () => {
             value={stats.active_api_keys}
             color="indigo"
             icon={
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -221,7 +221,7 @@ export const UsageStatsTab: React.FC = () => {
             value={stats.unique_ips_24h}
             color="blue"
             icon={
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -237,7 +237,7 @@ export const UsageStatsTab: React.FC = () => {
             subtitle="Last 24 hours"
             color="yellow"
             icon={
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -253,7 +253,7 @@ export const UsageStatsTab: React.FC = () => {
             subtitle="Last 24 hours"
             color="red"
             icon={
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -275,7 +275,7 @@ export const UsageStatsTab: React.FC = () => {
             value={stats.status_2xx_24h}
             color="green"
             icon={
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -290,7 +290,7 @@ export const UsageStatsTab: React.FC = () => {
             value={stats.status_4xx_24h}
             color="yellow"
             icon={
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -305,7 +305,7 @@ export const UsageStatsTab: React.FC = () => {
             value={stats.status_5xx_24h}
             color="red"
             icon={
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -321,7 +321,7 @@ export const UsageStatsTab: React.FC = () => {
             subtitle="All time"
             color="blue"
             icon={
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -337,7 +337,7 @@ export const UsageStatsTab: React.FC = () => {
             subtitle={errorRateMeasured ? '4xx + 5xx errors' : 'No requests in 24h'}
             color={errorRateMeasured ? (errorRate > 5 ? 'red' : errorRate > 2 ? 'yellow' : 'green') : 'blue'}
             icon={
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -377,7 +377,12 @@ export const UsageStatsTab: React.FC = () => {
         <div className="border-l-4 border-yellow-400 bg-yellow-50 p-4 dark:bg-yellow-500/10">
           <div className="flex">
             <div className="shrink-0">
-              <svg className="h-5 w-5 text-yellow-700 dark:text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+              <svg
+                aria-hidden="true"
+                className="h-5 w-5 text-yellow-700 dark:text-yellow-400"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
                 <path
                   fillRule="evenodd"
                   d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"

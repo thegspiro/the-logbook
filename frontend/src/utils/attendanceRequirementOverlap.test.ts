@@ -58,7 +58,7 @@ describe('ambiguousAttendanceRequirements', () => {
 describe('ambiguousAttendanceWarning', () => {
   it('names the colliding requirements', () => {
     const warning = ambiguousAttendanceWarning(req('a', ['active']), [req('b', ['active']), req('c', ['active'])]);
-    expect(warning).toContain('"Req a" and "Req b", "Req c"');
+    expect(warning).toContain('“Req a” and “Req b”, “Req c”');
     expect(warning).toContain('no single governing requirement');
   });
 

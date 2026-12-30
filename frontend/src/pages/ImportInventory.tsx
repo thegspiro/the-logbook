@@ -119,7 +119,7 @@ const ImportInventory: React.FC = () => {
       }
 
       if (!headers.includes('name')) {
-        toast.error('The file has no "Name" column. Download the template to see the expected columns.');
+        toast.error('The file has no “Name” column. Download the template to see the expected columns.');
         setValidating(false);
         return;
       }

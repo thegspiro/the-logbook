@@ -37,7 +37,7 @@ const positionRowsToMap = (rows: PositionRow[]): { map: Record<string, string[]>
     const name = row.name.trim();
     if (!name) return { error: 'Every position needs a name.' };
     const folded = name.toLowerCase();
-    if (seen.has(folded)) return { error: `"${name}" is listed more than once.` };
+    if (seen.has(folded)) return { error: `“${name}” is listed more than once.` };
     seen.add(folded);
     map[name] = row.voterTypes;
   }

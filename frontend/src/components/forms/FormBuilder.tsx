@@ -545,12 +545,12 @@ const FormBuilder = ({
     const followUpNote =
       followUps.length > 0
         ? ` ${followUps.length === 1 ? 'One question branches' : `${followUps.length} questions branch`} from it (${followUps
-            .map((f) => `"${f.label}"`)
+            .map((f) => `“${f.label}”`)
             .join(', ')}); ${followUps.length === 1 ? 'it' : 'they'} will be shown to everyone instead.`
         : '';
     const confirmed = await confirm({
       title: 'Delete this question?',
-      message: `"${target?.label ?? 'This question'}" will be removed from the form. Answers already submitted keep their value but lose this label.${followUpNote}`,
+      message: `“${target?.label ?? 'This question'}” will be removed from the form. Answers already submitted keep their value but lose this label.${followUpNote}`,
       confirmLabel: 'Delete question',
       cancelLabel: 'Keep it',
     });

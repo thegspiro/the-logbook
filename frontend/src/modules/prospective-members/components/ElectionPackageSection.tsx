@@ -145,7 +145,7 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
     try {
       await assignPackageToElection(applicant.id, selectedElectionId);
       const electionTitle = draftElections.find((e) => e.id === selectedElectionId)?.title ?? 'election';
-      toast.success(`Application added to "${electionTitle}" ballot`);
+      toast.success(`Application added to “${electionTitle}” ballot`);
       setShowElectionPicker(false);
       setSelectedElectionId('');
     } catch (error: unknown) {

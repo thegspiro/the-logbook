@@ -270,7 +270,7 @@ const ReturnRequestsPanel: React.FC = () => {
       {/* Review Modal */}
       {reviewModal.open && reviewModal.request && (
         <div
-          className="fixed inset-0 z-50 overflow-y-auto"
+          className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
           role="dialog"
           aria-modal="true"
           aria-labelledby="return-review-title"

@@ -103,7 +103,7 @@ describe('FormsPage search', () => {
       filter: 'search',
       apply: (user: ReturnType<typeof userEvent.setup>) =>
         user.type(screen.getByRole('textbox', { name: 'Search forms' }), 'zebra'),
-      message: 'No forms match "zebra".',
+      message: 'No forms match “zebra”.',
     },
     {
       filter: 'category',

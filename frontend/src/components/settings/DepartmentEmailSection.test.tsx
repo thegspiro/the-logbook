@@ -51,7 +51,7 @@ describe('DepartmentEmailSection', () => {
     expect(save()).toBeDisabled();
   });
 
-  it('will not save "on" without a domain', async () => {
+  it('will not save “on” without a domain', async () => {
     const user = userEvent.setup();
     render(<DepartmentEmailSection />);
     await waitFor(() => expect(toggle()).toBeEnabled());
@@ -84,7 +84,7 @@ describe('DepartmentEmailSection', () => {
     await user.click(toggle());
     await user.type(domainBox(), 'https://firedept.org');
 
-    expect(screen.getByText(/without "@" or "https:\/\/"/)).toBeInTheDocument();
+    expect(screen.getByText(/without “@” or “https:\/\/”/)).toBeInTheDocument();
     expect(save()).toBeDisabled();
   });
 

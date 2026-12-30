@@ -2054,7 +2054,7 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
         onClose={() => setShowPublishConfirm(false)}
         onConfirm={() => void handlePublish()}
         title="Publish this template?"
-        message={`Saves your changes and makes "${name || 'this template'}" available to start tests from. Each test keeps a copy of the template it was taken against, so later edits never re-score a test already run.`}
+        message={`Saves your changes and makes “${name || 'this template'}” available to start tests from. Each test keeps a copy of the template it was taken against, so later edits never re-score a test already run.`}
         cancelLabel="Not yet"
         confirmLabel="Publish"
         variant="info"

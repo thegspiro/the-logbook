@@ -254,7 +254,7 @@ const SkillEvaluationsTab: React.FC = () => {
     if (skill.active) {
       const ok = await confirm({
         title: 'Deactivate skill?',
-        message: `Shift-report scores for "${skill.name}" will stop creating sign-offs. Its history is kept, and you can reactivate it later.`,
+        message: `Shift-report scores for “${skill.name}” will stop creating sign-offs. Its history is kept, and you can reactivate it later.`,
         confirmLabel: 'Deactivate',
         cancelLabel: 'Keep it active',
         variant: 'warning',
@@ -273,7 +273,7 @@ const SkillEvaluationsTab: React.FC = () => {
   const remove = async (skill: SkillEvaluation) => {
     const ok = await confirm({
       title: 'Delete skill?',
-      message: `"${skill.name}" has no sign-offs yet, so nothing is lost. This cannot be undone.`,
+      message: `“${skill.name}” has no sign-offs yet, so nothing is lost. This cannot be undone.`,
       confirmLabel: 'Delete',
       cancelLabel: 'Keep it',
       variant: 'danger',

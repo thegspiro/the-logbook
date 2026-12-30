@@ -284,7 +284,7 @@ describe('ProductFormModal options and photo', () => {
     await user.click(screen.getByRole('button', { name: 'Save item' }));
 
     expect(mockUpdateProduct).not.toHaveBeenCalled();
-    expect(mockToastError).toHaveBeenCalledWith('Add at least one option, or turn off "requires an option"');
+    expect(mockToastError).toHaveBeenCalledWith('Add at least one option, or turn off “requires an option”');
   });
 
   it('shows an uploaded photo at once', async () => {

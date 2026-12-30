@@ -87,7 +87,7 @@ const APP_PASSWORD_PLATFORMS: Record<
     passwordField: 'google_app_password',
     passwordLabel: 'Google App Password',
     placeholder: 'xxxx xxxx xxxx xxxx',
-    help: 'Signs in to smtp.gmail.com as the From address. Turn on 2-Step Verification for that Google account, then create an App Password for "Mail".',
+    help: 'Signs in to smtp.gmail.com as the From address. Turn on 2-Step Verification for that Google account, then create an App Password for “Mail”.',
     helpHref: 'https://myaccount.google.com/apppasswords',
     helpLinkLabel: 'Create a Google App Password',
   },

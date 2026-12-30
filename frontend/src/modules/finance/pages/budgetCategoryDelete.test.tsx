@@ -108,7 +108,7 @@ describe('FiscalYearSettingsPage category delete', () => {
     await user.click(screen.getByRole('button', { name: 'Delete Gear' }));
     const dialog = await screen.findByRole('dialog');
 
-    expect(within(dialog).getByText(/Delete "Gear"\?/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Delete “Gear”\?/)).toBeInTheDocument();
     expect(within(dialog).getByText(/it is deactivated instead of deleted/)).toBeInTheDocument();
     // Everything `budget_category_in_use` counts.
     expect(dialog).toHaveTextContent(
@@ -220,7 +220,7 @@ describe('FiscalYearSettingsPage inactive parent categories', () => {
     await user.click(screen.getByRole('button', { name: 'Delete Training' }));
     const dialog = await screen.findByRole('dialog');
 
-    expect(within(dialog).getByText(/Delete "Training"\?/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Delete “Training”\?/)).toBeInTheDocument();
     expect(within(dialog).queryByText(/sub-categories/)).not.toBeInTheDocument();
   });
 

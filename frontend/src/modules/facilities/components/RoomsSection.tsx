@@ -354,7 +354,7 @@ export default function RoomsSection({ facilityId, canCreate, canEdit, canDelete
     const subRooms = nested
       ? ` Its ${nested === 1 ? 'sub-room' : `${nested} sub-rooms`} will move up a level rather than be deleted.`
       : '';
-    const message = `Delete "${node.room.name}"?${subRooms} Its location is deleted too — or, if events, event templates or apparatus still use it, deactivated and kept for them, so they do not lose where they were. This cannot be undone.`;
+    const message = `Delete “${node.room.name}”?${subRooms} Its location is deleted too — or, if events, event templates or apparatus still use it, deactivated and kept for them, so they do not lose where they were. This cannot be undone.`;
     if (
       !(await confirm({
         title: 'Delete room',

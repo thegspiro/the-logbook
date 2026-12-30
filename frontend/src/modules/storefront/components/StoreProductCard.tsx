@@ -104,7 +104,7 @@ export const StoreProductCard: React.FC<StoreProductCardProps> = ({ offer, onAdd
     <div className="card flex flex-col overflow-hidden">
       <div className="bg-theme-surface-hover relative flex h-[180px] w-full items-center justify-center sm:h-[168px]">
         {offer.imageUrl ? (
-          <img src={offer.imageUrl} alt={offer.name} className="h-full w-full object-cover" />
+          <img loading="lazy" src={offer.imageUrl} alt={offer.name} className="h-full w-full object-cover" />
         ) : (
           <Glyph className="text-theme-text-muted h-10 w-10" aria-hidden="true" />
         )}

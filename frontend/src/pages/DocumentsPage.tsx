@@ -1225,7 +1225,7 @@ const DocumentsPage: React.FC = () => {
         {/* Upload Modal */}
         {canManage && showUploadModal && (
           <div
-            className="fixed inset-0 z-50 overflow-y-auto"
+            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-labelledby="upload-document-title"
@@ -1410,7 +1410,7 @@ const DocumentsPage: React.FC = () => {
 
         {canManage && showCreateFolder && (
           <div
-            className="fixed inset-0 z-50 overflow-y-auto"
+            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-folder-title"
@@ -1532,7 +1532,7 @@ const DocumentsPage: React.FC = () => {
         {/* Delete Confirmation Modal */}
         {canManage && deleteConfirm && (
           <div
-            className="fixed inset-0 z-50 overflow-y-auto"
+            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-document-title"

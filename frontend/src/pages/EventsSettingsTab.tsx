@@ -364,7 +364,7 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     const isVisible = current.includes(eventType);
 
     if (eventType === 'other' && isVisible) {
-      toast.error('"Other" must always remain visible as the catch-all category.');
+      toast.error('“Other” must always remain visible as the catch-all category.');
       return;
     }
 
@@ -462,7 +462,7 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     if (!settings) return;
     if (
       !(await confirm({
-        title: `Remove "${settings.custom_event_categories?.find((c) => c.value === categoryValue)?.label ?? categoryValue}"?`,
+        title: `Remove “${settings.custom_event_categories?.find((c) => c.value === categoryValue)?.label ?? categoryValue}”?`,
         message:
           'It is no longer offered on new events. Events already in this category are kept, and are listed under their base type.',
         confirmLabel: 'Remove',
@@ -528,12 +528,12 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
   const removeOutreachType = async (typeValue: string) => {
     if (!settings) return;
     if (typeValue === 'other') {
-      toast.error('"Other" cannot be removed.');
+      toast.error('“Other” cannot be removed.');
       return;
     }
     if (
       !(await confirm({
-        title: `Remove "${settings.outreach_event_types.find((t) => t.value === typeValue)?.label ?? typeValue}"?`,
+        title: `Remove “${settings.outreach_event_types.find((t) => t.value === typeValue)?.label ?? typeValue}”?`,
         message:
           'Requesters can no longer pick it, and the roles set for it are removed. Requests already made are kept.',
         confirmLabel: 'Remove',
@@ -580,7 +580,7 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     if (!settings) return;
     if (
       !(await confirm({
-        title: `Remove "${settings.outreach_roles.find((r) => r.value === roleValue)?.label ?? roleValue}"?`,
+        title: `Remove “${settings.outreach_roles.find((r) => r.value === roleValue)?.label ?? roleValue}”?`,
         message: 'It is no longer offered on new signup sheets. Sheets that already use it are kept.',
         confirmLabel: 'Remove',
         cancelLabel: 'Keep it',
@@ -660,7 +660,7 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     if (!settings) return;
     if (
       !(await confirm({
-        title: `Remove "${settings.request_pipeline.tasks.find((t) => t.id === taskId)?.label ?? taskId}"?`,
+        title: `Remove “${settings.request_pipeline.tasks.find((t) => t.id === taskId)?.label ?? taskId}”?`,
         message: 'The step leaves the checklist of every request, including the ones in progress.',
         confirmLabel: 'Remove',
         cancelLabel: 'Keep it',
@@ -757,7 +757,7 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
   const handleDeleteTemplate = async (templateId: string) => {
     const templateName = emailTemplates.find((t) => t.id === templateId)?.name || 'this template';
     const agreed = await confirm({
-      title: `Delete email template "${templateName}"?`,
+      title: `Delete email template “${templateName}”?`,
       message:
         'The template is removed permanently, and any automatic send that uses it stops. Emails already sent are unaffected.',
       confirmLabel: 'Delete template',

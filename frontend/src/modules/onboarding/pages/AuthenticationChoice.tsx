@@ -63,7 +63,7 @@ const AuthenticationChoice: React.FC = () => {
 
   // Google Icon
   const GoogleIcon = () => (
-    <svg className="h-10 w-10" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+    <svg aria-hidden="true" className="h-10 w-10" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
       <path
         fill="#FFC107"
         d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"
@@ -85,7 +85,7 @@ const AuthenticationChoice: React.FC = () => {
 
   // Microsoft Icon
   const MicrosoftIcon = () => (
-    <svg className="h-10 w-10" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+    <svg aria-hidden="true" className="h-10 w-10" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
       <path fill="#ff5722" d="M6 6h18v18H6z" />
       <path fill="#4caf50" d="M26 6h18v18H26z" />
       <path fill="#ffc107" d="M6 26h18v18H6z" />
@@ -95,7 +95,7 @@ const AuthenticationChoice: React.FC = () => {
 
   // Authentik Icon
   const AuthentikIcon = () => (
-    <svg className="h-10 w-10" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+    <svg aria-hidden="true" className="h-10 w-10" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
       <circle cx="24" cy="24" r="20" fill="#fd4b2d" />
       <path fill="#fff" d="M24 8l-4 12h8l-4 12 8-12h-6l4-12z" />
     </svg>

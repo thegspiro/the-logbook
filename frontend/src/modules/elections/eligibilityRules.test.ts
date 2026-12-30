@@ -104,11 +104,11 @@ describe('voterRuleExceptionText', () => {
       })
     ).toBe('Custom voter rules for the election. Reason: Art. XII');
     expect(voterRuleExceptionText({ scope: 'ballot_item', title: 'Amend Article IV', meeting_kind: 'bylaws' })).toBe(
-      '"Amend Article IV" followed the bylaws amendment rules.'
+      '“Amend Article IV” followed the bylaws amendment rules.'
     );
     expect(
       voterRuleExceptionText({ scope: 'ballot_item', title: 'Amend Article IV', meeting_kind: null, reason: 'Board' })
-    ).toBe('"Amend Article IV" had custom voter rules. Reason: Board');
+    ).toBe('“Amend Article IV” had custom voter rules. Reason: Board');
   });
 });
 

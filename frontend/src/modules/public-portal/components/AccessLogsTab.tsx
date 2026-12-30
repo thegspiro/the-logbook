@@ -230,6 +230,7 @@ export const AccessLogsTab: React.FC = () => {
       ) : logs.length === 0 ? (
         <div className="card-secondary p-8 text-center">
           <svg
+            aria-hidden="true"
             className="text-theme-text-muted mx-auto h-12 w-12"
             fill="none"
             stroke="currentColor"

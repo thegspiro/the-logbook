@@ -126,7 +126,7 @@ test('capture 16-training-03-links', async ({ page }) => {
       await centre(page, program);
       await program.selectOption(PROGRAM.id);
       await main
-        .getByText('Attendance will advance "Annual Training Hours" for members enrolled in Recruit School.')
+        .getByText('Attendance will advance “Annual Training Hours” for members enrolled in Recruit School.')
         .waitFor();
       await page.waitForTimeout(600);
     });

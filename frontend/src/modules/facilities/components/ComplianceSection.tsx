@@ -125,7 +125,7 @@ export default function ComplianceSection({ facilityId, canCreate, canEdit, canD
       !completed &&
       !(await confirm({
         title: 'Reopen checklist',
-        message: `Reopen "${checklist.checklistName}"? The date it was completed, and who completed it, are cleared.`,
+        message: `Reopen “${checklist.checklistName}”? The date it was completed, and who completed it, are cleared.`,
         confirmLabel: 'Reopen',
         cancelLabel: 'Leave completed',
       }))
@@ -147,7 +147,7 @@ export default function ComplianceSection({ facilityId, canCreate, canEdit, canD
     if (
       !(await confirm({
         title: 'Delete checklist',
-        message: `Delete the compliance checklist "${checklist.checklistName}"? This cannot be undone.`,
+        message: `Delete the compliance checklist “${checklist.checklistName}”? This cannot be undone.`,
         confirmLabel: 'Delete',
         cancelLabel: 'Keep it',
       }))

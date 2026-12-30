@@ -119,7 +119,7 @@ const RecordAttachmentsModal: React.FC<{
   const handleRemove = async (attachment: TrainingAttachment, entryId: string) => {
     const fileName = attachment.file_name || `Attachment ${attachment.index + 1}`;
     const agreed = await confirm({
-      title: `Remove "${fileName}"?`,
+      title: `Remove “${fileName}”?`,
       message: 'The file is deleted from this training record. The record itself stays.',
       confirmLabel: 'Remove file',
       cancelLabel: 'Keep it',

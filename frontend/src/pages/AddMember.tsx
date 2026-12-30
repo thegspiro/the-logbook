@@ -794,6 +794,7 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
                     </span>
                   </label>
                   <input
+                    spellCheck={false}
                     type="text"
                     id="add-zipCode"
                     autoComplete="off"

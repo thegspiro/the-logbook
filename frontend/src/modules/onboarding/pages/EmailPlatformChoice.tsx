@@ -16,13 +16,13 @@ import { ONBOARDING_CONFIG_PATHS, nextStepPath, previousStepPath } from '../conf
 
 // Email platform logos (using simple SVG icons)
 const GmailIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className="h-10 w-10">
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className="h-10 w-10">
     <path d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545l8.073-6.052C21.69 2.28 24 3.434 24 5.457z" />
   </svg>
 );
 
 const MicrosoftIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className="h-10 w-10">
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className="h-10 w-10">
     <path d="M11.4 24H0V12.6h11.4V24zM24 24H12.6V12.6H24V24zM11.4 11.4H0V0h11.4v11.4zm12.6 0H12.6V0H24v11.4z" />
   </svg>
 );
@@ -234,7 +234,13 @@ const EmailPlatformChoice: React.FC = () => {
                 {/* Selected indicator */}
                 {emailPlatform === platform.id && (
                   <div className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-full bg-red-800">
-                    <svg className="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg
+                      aria-hidden="true"
+                      className="h-5 w-5 text-white"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                     </svg>
                   </div>

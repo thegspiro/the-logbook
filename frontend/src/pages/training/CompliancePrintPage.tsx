@@ -248,10 +248,15 @@ const CompliancePrintPage: React.FC = () => {
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr>
-                      <th style={headerCell}>Member</th>
-                      <th style={{ ...headerCell, textAlign: 'center' }}>Completion</th>
+                      <th scope="col" style={headerCell}>
+                        Member
+                      </th>
+                      <th scope="col" style={{ ...headerCell, textAlign: 'center' }}>
+                        Completion
+                      </th>
                       {section.requirements.map((r) => (
                         <th
+                          scope="col"
                           key={r.id}
                           style={{
                             ...headerCell,

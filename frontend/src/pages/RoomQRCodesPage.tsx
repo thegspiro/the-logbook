@@ -406,7 +406,7 @@ export default function RoomQRCodesPage() {
       enabling &&
       !(await confirm({
         title: 'Turn on badge check-in',
-        message: `Members will be able to tap their ID card at the "${locationTitle(location)}" kiosk to check in to the event open there, or out if they are already in — with nobody signed in at the kiosk. Turn it on only where a card reader is mounted beside the display.`,
+        message: `Members will be able to tap their ID card at the “${locationTitle(location)}” kiosk to check in to the event open there, or out if they are already in — with nobody signed in at the kiosk. Turn it on only where a card reader is mounted beside the display.`,
         confirmLabel: 'Turn on',
         cancelLabel: 'Leave it off',
       }))
@@ -510,7 +510,7 @@ export default function RoomQRCodesPage() {
     if (
       !(await confirm({
         title: 'Regenerate QR code',
-        message: `Generate a new code for "${location.name}"? The current QR code and kiosk URL stop working immediately — reprint the posted code and update any kiosk tablets.`,
+        message: `Generate a new code for “${location.name}”? The current QR code and kiosk URL stop working immediately — reprint the posted code and update any kiosk tablets.`,
         confirmLabel: 'Regenerate',
         cancelLabel: 'Keep current code',
       }))
@@ -636,12 +636,12 @@ export default function RoomQRCodesPage() {
           <QrCode className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
           {hasAnyCodes ? (
             <>
-              <h3 className="text-theme-text-primary mb-1 text-lg font-medium">Nothing matches your search</h3>
+              <h2 className="text-theme-text-primary mb-1 text-lg font-medium">Nothing matches your search</h2>
               <p className="text-theme-text-muted mb-4">Try a different room, station, or apparatus name.</p>
             </>
           ) : (
             <>
-              <h3 className="text-theme-text-primary mb-1 text-lg font-medium">No QR codes yet</h3>
+              <h2 className="text-theme-text-primary mb-1 text-lg font-medium">No QR codes yet</h2>
               <p className="text-theme-text-muted mb-4">
                 QR codes are generated automatically when you add stations and rooms.
               </p>

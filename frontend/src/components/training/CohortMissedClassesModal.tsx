@@ -67,7 +67,7 @@ export const CohortMissedClassesModal: React.FC<CohortMissedClassesModalProps> =
   const handleCredit = async (item: CohortMissedClass) => {
     const ok = await confirm({
       title: 'Credit this class?',
-      message: `${memberName} will get a completed training record for "${item.title}", dated the day it was held, and its hours count toward their pipeline. Use this when they covered the material elsewhere.`,
+      message: `${memberName} will get a completed training record for “${item.title}”, dated the day it was held, and its hours count toward their pipeline. Use this when they covered the material elsewhere.`,
       confirmLabel: 'Credit as completed',
       cancelLabel: 'Keep deciding',
       // Not the danger default: crediting adds a record and deletes nothing.

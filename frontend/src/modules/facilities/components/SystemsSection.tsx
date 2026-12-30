@@ -226,7 +226,7 @@ export default function SystemsSection({ facilityId, canCreate, canEdit, canDele
         // The endpoint archives (`delete_system` sets is_active false and
         // stamps archived_at); the record and its history are kept.
         title: 'Archive system',
-        message: `Archive "${sys.name}"? It leaves this facility's systems list, but its record and history are kept.`,
+        message: `Archive “${sys.name}”? It leaves this facility's systems list, but its record and history are kept.`,
         confirmLabel: 'Archive',
         cancelLabel: 'Keep it',
       }))

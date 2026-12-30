@@ -110,7 +110,7 @@ export const SectionsEditor: React.FC<SectionsEditorProps> = ({ definition, data
     if (current.items.length > 0) {
       const ok = await confirm({
         title: 'Remove this section?',
-        message: `"${current.title}" and its ${current.items.length} item${current.items.length === 1 ? '' : 's'} will be removed from this draft.`,
+        message: `“${current.title}” and its ${current.items.length} item${current.items.length === 1 ? '' : 's'} will be removed from this draft.`,
         confirmLabel: 'Remove section',
         cancelLabel: 'Keep it',
         variant: 'danger',
@@ -138,7 +138,7 @@ export const SectionsEditor: React.FC<SectionsEditorProps> = ({ definition, data
     if (!item) return;
     const ok = await confirm({
       title: 'Remove this item?',
-      message: `"${item.label}" will be removed from this draft, with its levels and wording.`,
+      message: `“${item.label}” will be removed from this draft, with its levels and wording.`,
       confirmLabel: 'Remove item',
       cancelLabel: 'Keep it',
       variant: 'danger',

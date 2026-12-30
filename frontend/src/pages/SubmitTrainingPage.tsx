@@ -157,7 +157,7 @@ const MISSING_MESSAGES: Record<TrainingField, string> = {
   description: 'Say what it covered.',
   certification_number: 'Enter the certificate number.',
   issuing_agency: 'Enter the issuing agency.',
-  expiration_date: 'Enter the expiry date, or tick "Does not expire".',
+  expiration_date: 'Enter the expiry date, or tick “Does not expire”.',
   attachments: 'Attach the certificate.',
 };
 
@@ -1239,7 +1239,7 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
                             // not when the form is saved, so cancelling the edit
                             // afterwards does not bring it back.
                             const agreed = await confirm({
-                              title: `Remove "${fileName}"?`,
+                              title: `Remove “${fileName}”?`,
                               message:
                                 'The file is deleted from this submission right away, even if you cancel the rest of your edits.',
                               confirmLabel: 'Remove file',

@@ -397,7 +397,7 @@ const MinutesPage: React.FC = () => {
     if (
       !(await confirm({
         title: 'Delete meeting',
-        message: `Delete "${meeting.title}"? Its attendance record is removed with it, so that attendance no longer counts toward anyone's membership tier, and its action items are deleted. Minutes already created from it are kept. This cannot be undone.`,
+        message: `Delete “${meeting.title}”? Its attendance record is removed with it, so that attendance no longer counts toward anyone's membership tier, and its action items are deleted. Minutes already created from it are kept. This cannot be undone.`,
         confirmLabel: 'Delete',
         cancelLabel: 'Keep it',
       }))
@@ -967,7 +967,7 @@ const MinutesPage: React.FC = () => {
 
         {/* Create Minutes Modal */}
         {canManageMeetings && showCreateModal && (
-          <div className="fixed inset-0 z-50 overflow-y-auto">
+          <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain">
             <div className="flex min-h-screen items-center justify-center px-4">
               <div className="modal-overlay" aria-hidden="true" />
               <div
