@@ -79,6 +79,10 @@ REVIEWED = {
     ("services/scheduling_service.py", "_get_unavailable_dates_by_user"): (
         "reads MemberLeaveOfAbsence rows, not waiver periods"
     ),
+    ("services/scheduling_service.py", "_leave_refusal_with_dates"): (
+        "reads the dates of MemberLeaveOfAbsence rows for an officer's "
+        "message, not waiver periods"
+    ),
     ("services/scheduling_service.py", "_attach_on_leave"): (
         "reads MemberLeaveOfAbsence rows to mark a seated member On leave, "
         "not waiver periods"

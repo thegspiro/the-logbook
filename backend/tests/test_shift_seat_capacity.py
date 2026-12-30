@@ -21,6 +21,11 @@ import pytest
 
 from app.models.user import User
 from app.services.scheduling_service import SchedulingService
+from tests.clearance_support import _everyone_cleared
+
+__all__ = ["_everyone_cleared"]
+
+pytestmark = pytest.mark.usefixtures("_everyone_cleared")
 
 
 @pytest.fixture(autouse=True)

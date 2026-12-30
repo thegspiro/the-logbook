@@ -44,7 +44,12 @@ export function memberEditTabs(shown: MemberEditTabsShown): AdminHubCardTab<Memb
       description:
         'Number, rank, station, class and standing, years of service, earlier positions, and who they report to.',
     },
-    { id: 'staffing', icon: Award, description: 'The qualifications that decide which shift seats they are offered.' },
+    {
+      id: 'staffing',
+      icon: Award,
+      description:
+        'Whether they are cleared to staff, and the qualifications that decide which seats they are offered.',
+    },
     { id: 'account', icon: KeyRound, description: `The member's ${listed(account)}.` },
   ];
   if (shown.voting) {

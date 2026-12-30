@@ -9207,47 +9207,10 @@ export const SHOTS = [
       },
     }),
   schedulingDetailShot("03-160-crew-on-leave-badge", 779,
-    "The crew board shows an amber On leave badge beside the member who signed up",
+    "The crew board shows an amber On leave badge beside a member who is on leave that day",
     "On leave", {
       crew: [{ position: "firefighter", user_name: "Jordan Alvarez", on_leave: true }],
     }),
-  {
-    id: "03-159-signup-on-leave",
-    doc: "03-scheduling.md",
-    line: 775,
-    anchor: "03-159-signup-on-leave.png",
-    route: "/scheduling?tab=schedule&view=month",
-    auth: "member",
-    viewport: { width: 1440, height: 1100 },
-    selector: 'section:has(button:text-is("Take a seat on this shift")):visible',
-    alt: "The schedule board day panel explains that the member is on leave and can still take a seat",
-    expect: { selector: 'p[role="note"]:text-is("You are on a leave of absence on this day. You can still sign up."):visible' },
-    prepare: async (page) => {
-      const day = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
-      const id = "demo-open-shift";
-      await page.route("**/api/v1/users/leaves-of-absence/me", (route) => route.fulfill({
-        json: [{ id: "demo-leave", leave_type: "leave_of_absence", start_date: day, end_date: day, active: true }],
-      }));
-      await page.route("**/api/v1/scheduling/eligibility/positions/bulk?*", (route) => route.fulfill({
-        json: { [id]: ["firefighter"] },
-      }));
-      await page.route("**/api/v1/scheduling/calendar/month?*", (route) => route.fulfill({
-        json: [{
-          id, shift_date: day, start_time: day + "T14:00:00Z", end_time: day + "T22:00:00Z",
-          positions: [{ position: "firefighter", required: true }],
-          attendee_count: 0, call_count: 0, is_finalized: false, roster: [],
-        }],
-      }));
-      const url = new URL(page.url());
-      url.searchParams.set("date", day);
-      await page.goto(url.href, { waitUntil: "domcontentloaded" });
-      const label = new Date(day + "T12:00:00Z").toLocaleDateString("en-US", {
-        timeZone: "UTC", weekday: "long", month: "long", day: "numeric",
-      });
-      await page.getByRole("gridcell", { name: new RegExp(label + ", 1 open seat") }).filter({ visible: true }).click();
-      await page.getByRole("button", { name: "Take a seat on this shift", exact: true }).filter({ visible: true }).waitFor();
-    },
-  },
   schedulingDetailShot("03-157-assign-leave-requested", 1044,
     "The selected member is marked leave requested, and the form explains what happens if leave is approved",
     "Leave requested: this member has asked for leave", {

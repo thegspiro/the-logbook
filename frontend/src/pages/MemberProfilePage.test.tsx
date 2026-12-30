@@ -60,6 +60,11 @@ vi.mock('../components/member-profile/ElectionEligibilityCard', () => ({
     <div data-testid="election-eligibility-card" data-refresh-key={refreshKey} />
   ),
 }));
+vi.mock('../components/member-profile/ClearanceSection', () => ({
+  ClearanceSection: ({ isSelf }: { isSelf: boolean }) => (
+    <div data-testid="clearance-section">{isSelf ? 'own' : 'other'}</div>
+  ),
+}));
 vi.mock('../components/member-profile/VotingEligibilitySection', () => ({
   VotingEligibilitySection: ({ onSaved }: { onSaved?: () => void }) => (
     <div data-testid="voting-eligibility-section">
@@ -2202,12 +2207,14 @@ describe('MemberProfilePage tabs and overview', () => {
     expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { name: 'Contact Information' })).toBeVisible();
     expect(screen.getByText('Assigned Inventory')).not.toBeVisible();
+    expect(screen.getByTestId('clearance-section')).toBeVisible();
   });
 
   it('opens the tab the address names, and the overview for one this viewer does not have', async () => {
     openAt('equipment');
     const { unmount } = renderWithRouter(<MemberProfilePage />);
     expect(await screen.findByRole('heading', { name: 'Assigned Inventory' })).toBeVisible();
+    expect(screen.getByTestId('clearance-section')).not.toBeVisible();
     unmount();
 
     grantedPermissions = ['training.manage'];

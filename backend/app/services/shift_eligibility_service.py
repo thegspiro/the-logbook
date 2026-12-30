@@ -51,6 +51,11 @@ from app.services.scheduling_module_config_service import (
     load_custom_positions,
     load_trainer_cards,
 )
+from app.services.staffing_clearance_service import (
+    Clearance,
+    ClearanceReason,
+    StaffingClearanceService,
+)
 from app.services.suspension_policy import SuspensionPolicy
 from app.utils.membership import (
     effective_member_class,
@@ -68,6 +73,7 @@ from app.utils.positions import (
     CANONICAL_POSITIONS,
     normalize_training_positions,
     training_seat_token,
+    training_seat_tokens,
 )
 
 
@@ -374,6 +380,22 @@ class ShiftEligibilityService:
         allowed = SuspensionPolicy.for_org(org).shift_statuses()
         return str(raw) in {status.value for status in allowed}
 
+    @staticmethod
+    def _seats_cleared_for(
+        clearance: Clearance, shift: Optional[Shift], positions: List[str]
+    ) -> List[str]:
+        """``positions`` less the seats this clearance keeps the member out of.
+
+        Mirrors ``SchedulingService._clearance_refusal``, so no screen offers
+        a seat the signup then refuses.
+        """
+        if clearance.cleared or getattr(shift, "is_outreach", False) is True:
+            return positions
+        if clearance.stops_training_seat:
+            return []
+        training = set(training_seat_tokens(getattr(shift, "training_positions", None)))
+        return [position for position in positions if position in training]
+
     async def get_eligible_positions(
         self,
         user: User,
@@ -383,19 +405,51 @@ class ShiftEligibilityService:
         *,
         past_record: bool = False,
     ) -> List[str]:
-        """Compute the set of shift positions the user may sign up for.
+        """The shift positions the user may sign up for: those they qualify
+        for, less any their clearance to staff keeps them out of that day.
+
+        ``past_record`` is described on ``_qualified_positions``.
+        """
+        org = await self._get_org(organization_id)
+        # Account status first, ahead of the open-to-all bypass, deliberately.
+        # "Open to all members" waives the membership-type and rank checks; it
+        # does not make a dropped, suspended or archived account a member
+        # again.
+        if not org or not self._account_is_active(user, org):
+            return []
+        shift = await self._get_shift(shift_id, organization_id) if shift_id else None
+        positions = await self._qualified_positions(
+            user, organization_id, org, shift, as_of, past_record=past_record
+        )
+        if not positions:
+            return positions
+        day = as_of if shift is None and as_of else self._shift_date(shift, org)
+        clearance = await StaffingClearanceService(self.db).on_day(
+            organization_id, user, day, holds_on=self._holds_day(shift, day, org)
+        )
+        return self._seats_cleared_for(clearance, shift, positions)
+
+    async def _qualified_positions(
+        self,
+        user: User,
+        organization_id: str,
+        org: Organization,
+        shift: Optional[Shift],
+        as_of: Optional[date] = None,
+        *,
+        past_record: bool = False,
+    ) -> List[str]:
+        """Compute the set of shift positions the user is qualified for.
 
         ``past_record`` is for a manager recording who worked a past shift. A
         member who no longer rides may have ridden then, so the box is not
         read.
 
-        ``as_of`` is the day qualifications are read on when no ``shift_id``
+        ``as_of`` is the day qualifications are read on when no shift
         is given, for a caller asking about a shift's date but not its seats.
 
         Resolution order:
-        0. Check account status — a member whose account is no longer active
-           is eligible for nothing, including an open-to-all shift.
-        1. If a shift_id is provided and the shift is marked
+        1. If a shift is given and it is marked
            ``open_to_all_members``, return all positions defined on
            that shift (bypasses membership type and rank checks).
         2. Check membership type — if excluded, or the member no longer
@@ -406,21 +460,10 @@ class ShiftEligibilityService:
               to do, as of the shift date)
            c) Training-completion-unlocked positions
            d) Org-wide open positions
-        4. If a shift_id is provided, intersect with the shift's
+        4. If a shift is given, intersect with the shift's
            defined positions (only return positions that are actually
            on the shift).
         """
-        org = await self._get_org(organization_id)
-        if not org:
-            return []
-
-        # ----- Step 0: Account status -----
-        # Ahead of the open-to-all bypass, deliberately. "Open to all members"
-        # waives the membership-type and rank checks; it does not make a
-        # dropped, suspended or archived account a member again.
-        if not self._account_is_active(user, org):
-            return []
-
         administrative = is_administrative(
             getattr(user, "member_class", None),
             getattr(user, "membership_type", None),
@@ -442,12 +485,10 @@ class ShiftEligibilityService:
         )
 
         # ----- Step 1: Check for open-to-all shift -----
-        shift = None
-        if shift_id:
-            shift = await self._get_shift(shift_id, organization_id)
-            if shift and administrative:
+        if shift:
+            if administrative:
                 return self._administrative_shift_positions(shift)
-            if shift and shift.open_to_all_members and can_ride:
+            if shift.open_to_all_members and can_ride:
                 open_seats = self._open_to_all_seats(shift)
                 # "Open to all" opens the crew's seats. A training seat stays
                 # a seat for members in the program, here as anywhere.
@@ -676,6 +717,29 @@ class ShiftEligibilityService:
             if shift_positions:
                 eligible = self._seats_granted(eligible, shift_positions)
             answers[str(shift_id)] = sorted(eligible | training_seats)
+
+        # A shift whose crew is still out from yesterday is judged by today's
+        # holds, and its date's other shifts by that date's, so each kind is
+        # asked separately.
+        today = org_today(org)
+        service = StaffingClearanceService(self.db)
+        for still_out in (False, True):
+            asked = {
+                shift_id: day
+                for shift_id, shift in shifts.items()
+                for day in [self._shift_date(shift, org)]
+                if (self._holds_day(shift, day, org) > day) is still_out
+            }
+            clearances = await service.on_days(
+                organization_id,
+                user,
+                asked.values(),
+                holds_on=today if still_out else None,
+            )
+            for shift_id, day in asked.items():
+                answers[shift_id] = self._seats_cleared_for(
+                    clearances[day], shifts[shift_id], answers.get(shift_id, [])
+                )
         return answers
 
     # ------------------------------------------------------------------
@@ -686,6 +750,8 @@ class ShiftEligibilityService:
         self,
         organization_id: str,
         position: str,
+        *,
+        include_not_cleared: bool = False,
     ) -> Dict[str, Any]:
         """List every active member eligible for ``position``, and why.
 
@@ -706,6 +772,10 @@ class ShiftEligibilityService:
         per-shift narrowing is deliberately not applied for the same reason.
         Each one carries its expiry, because resolving as of today would
         otherwise show a card that lapses next week as an unqualified grant.
+
+        ``include_not_cleared`` keeps members a hold takes off a crew, for a
+        caller that then asks about one shift: they may still take an outreach
+        seat, or a training one.
         """
         org = await self._get_org(organization_id)
         if not org:
@@ -731,6 +801,18 @@ class ShiftEligibilityService:
             .order_by(User.last_name, User.first_name)
         )
         users = list(users_result.scalars().all())
+        if not include_not_cleared:
+            # As of today, like the qualifications below. A member on leave stays
+            # listed: the callers that ask about a date check leave on that date.
+            clearances = await StaffingClearanceService(self.db).for_members(
+                organization_id, users, org_today(org)
+            )
+            users = [
+                user
+                for user in users
+                if not set(clearances[str(user.id)].reasons)
+                - {ClearanceReason.ON_LEAVE}
+            ]
 
         rank_map = await self._get_rank_map(organization_id)
         slug_map = await self._get_slug_eligibility_map(organization_id)
@@ -1089,6 +1171,13 @@ class ShiftEligibilityService:
             return local_date(value, scheduling_timezone(org))
         shift_day: date = value
         return shift_day
+
+    @staticmethod
+    def _holds_day(shift: Optional[Shift], day: date, org: Organization) -> date:
+        # Imported here: the scheduling service imports this module.
+        from app.services.scheduling_service import holds_day
+
+        return holds_day(shift, day, org)
 
     async def _get_qualification_positions(
         self, user_id: str, organization_id: str, as_of: date

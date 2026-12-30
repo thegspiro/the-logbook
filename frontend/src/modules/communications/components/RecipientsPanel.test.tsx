@@ -170,7 +170,9 @@ describe('RecipientsPanel', () => {
     expect(await screen.findByText('Evaluation Overdue')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Evaluation Overdue/ })).not.toBeInTheDocument();
     expect(
-      screen.getByText('Recipients are not shown for evaluation, medical screening, leave and waiver messages.')
+      screen.getByText(
+        'Recipients are not shown for evaluation, medical screening, leave, waiver and staffing clearance messages.'
+      )
     ).toBeInTheDocument();
   });
 
@@ -226,7 +228,7 @@ describe('RecipientsPanel', () => {
     expect(within(chief).getByText(/Held by Rosa Alvarez/)).toBeInTheDocument();
     expect(within(chief).getByText(/214 emails received/)).toBeInTheDocument();
     expect(
-      screen.getByText(/7 evaluation, medical screening, leave and waiver emails are left out/)
+      screen.getByText(/7 evaluation, medical screening, leave, waiver and staffing clearance emails are left out/)
     ).toBeInTheDocument();
     await user.click(chief);
 
