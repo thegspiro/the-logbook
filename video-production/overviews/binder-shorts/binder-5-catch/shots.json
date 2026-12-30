@@ -1,0 +1,55 @@
+{
+  "title": "What’s the catch?",
+  "bpm": 128,
+  "bars": 11,
+  "corner": true,
+  "shots": [
+    {
+      "beat": 0,
+      "beats": 6,
+      "kind": "cost",
+      "word": "“What does it cost?”"
+    },
+    {
+      "beat": 6,
+      "beats": 6,
+      "kind": "claim",
+      "word": "Nothing."
+    },
+    {
+      "beat": 12,
+      "beats": 8,
+      "kind": "squinting",
+      "word": "“What’s the catch?”"
+    },
+    {
+      "beat": 20,
+      "beats": 4,
+      "kind": "claim",
+      "word": "No fee<br>per member.",
+      "behind": "requirements-after"
+    },
+    {
+      "beat": 24,
+      "beats": 4,
+      "kind": "claim",
+      "word": "Open<br>source.",
+      "behind": "schedule-1"
+    },
+    {
+      "beat": 28,
+      "beats": 8,
+      "kind": "claim",
+      "word": "You<br>run it.",
+      "line": "On your own server or cloud account.",
+      "behind": "requests-1"
+    },
+    {
+      "beat": 36,
+      "beats": 8,
+      "kind": "close",
+      "word": "thelogbook.us",
+      "line": "Install it free, or ask for help"
+    }
+  ]
+}

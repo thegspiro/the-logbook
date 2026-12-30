@@ -1,0 +1,50 @@
+{
+  "title": "Linda would know",
+  "bpm": 128,
+  "bars": 11,
+  "corner": true,
+  "shots": [
+    {
+      "beat": 0,
+      "beats": 6,
+      "kind": "rack",
+      "word": "“Who has coat 14?”"
+    },
+    {
+      "beat": 6,
+      "beats": 8,
+      "kind": "shrug",
+      "word": "Linda would know."
+    },
+    {
+      "beat": 14,
+      "beats": 6,
+      "kind": "retired",
+      "word": "Linda is retired."
+    },
+    {
+      "beat": 20,
+      "beats": 8,
+      "kind": "screen",
+      "word": "Know who|has what.",
+      "screens": ["coat-2"],
+      "crop": [285, 362, 500]
+    },
+    {
+      "beat": 28,
+      "beats": 8,
+      "kind": "screen",
+      "word": "Repairs and|inspections too.",
+      "screens": ["coat-2"],
+      "crop": [285, 520, 500],
+      "height": 640
+    },
+    {
+      "beat": 36,
+      "beats": 8,
+      "kind": "close",
+      "word": "thelogbook.us",
+      "line": "Free for fire and EMS"
+    }
+  ]
+}

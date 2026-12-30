@@ -1,0 +1,61 @@
+{
+  "title": "How many hours?",
+  "bpm": 128,
+  "bars": 11,
+  "corner": true,
+  "shots": [
+    {
+      "beat": 0,
+      "beats": 6,
+      "kind": "asked",
+      "word": "“How many training hours does Kevin have?”"
+    },
+    {
+      "beat": 6,
+      "beats": 8,
+      "kind": "flipping",
+      "word": "Give him a minute."
+    },
+    {
+      "beat": 14,
+      "beats": 6,
+      "kind": "between4",
+      "word": "“Between 4 and 40.”"
+    },
+    {
+      "beat": 20,
+      "beats": 6,
+      "kind": "phone",
+      "word": "Check in|at the drill.",
+      "screens": ["phone-1", "phone-2"],
+      "swap": 3
+    },
+    {
+      "beat": 26,
+      "beats": 4,
+      "kind": "screen",
+      "word": "Drill done.",
+      "screens": ["finalize-2"],
+      "crop": [390, 252, 500],
+      "height": 980
+    },
+    {
+      "beat": 30,
+      "beats": 6,
+      "kind": "screen",
+      "word": "Hours|on the record.",
+      "screens": ["requirements-before", "requirements-after"],
+      "swap": 2,
+      "crop": [930, 68, 290],
+      "moved": 180,
+      "height": 550
+    },
+    {
+      "beat": 36,
+      "beats": 8,
+      "kind": "close",
+      "word": "thelogbook.us",
+      "line": "Free for fire and EMS"
+    }
+  ]
+}
