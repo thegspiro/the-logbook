@@ -2299,7 +2299,7 @@ describe('EquipmentCheckTemplateBuilder replacing a saved template’s contents'
     // The old contents are named nowhere in the request: the server discards
     // whatever the template holds, so a stale id in this tab cannot make the
     // retry fail.
-    expect(JSON.stringify(payload)).not.toContain('“cab”');
+    expect(JSON.stringify(payload)).not.toContain('"cab"');
   });
 
   it('adopts the saved ids so a later save does not duplicate the preset', async () => {
