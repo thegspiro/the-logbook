@@ -153,6 +153,17 @@ describe('InterviewPage interview form', () => {
     await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith('This application is closed'));
   });
 
+  it("keeps each open form's fields named when a new one is opened beside an edit", async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<InterviewPage />);
+
+    await user.click(screen.getByTitle('Edit interview'));
+    await user.click(await screen.findByRole('button', { name: 'New Interview' }));
+
+    expect(screen.getAllByRole('combobox', { name: 'Recommendation' })).toHaveLength(2);
+    expect(screen.getAllByRole('textbox', { name: 'Interview Notes & Comments' })).toHaveLength(2);
+  });
+
   it('still omits blank fields when submitting a new interview', async () => {
     const user = userEvent.setup();
     renderWithRouter(<InterviewPage />);

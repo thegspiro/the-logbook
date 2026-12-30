@@ -174,6 +174,10 @@ class ScreeningRequirement(Base):
         comment="Days past due before flagging non-compliant.",
         server_default="30",
     )
+    # Owner decision 2026-12-30: some jurisdictions void a physical so many
+    # months after the last one that ended in clearance, whatever is under way
+    # since. NULL: the department has no such limit.
+    hard_limit_months: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     # Owner decision 2026-12-14: only requirements a department marks as
     # required for duty decide whether a member is cleared for duty. Others
     # are still tracked and reminded, but never gate a seat.
@@ -354,6 +358,15 @@ class ScreeningRecord(Base):
         nullable=True,
     )
     notes: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
+    # What the member still has to provide before the doctor can answer, in
+    # words written for the member, who can read them (2026-12-30). Open only
+    # while the record waits on the doctor or says failed: see
+    # MedicalScreeningService.follow_up_open. ``follow_up_due`` moves nobody's
+    # clearance; it only times the reminders.
+    follow_up_needed: Mapped[Optional[str]] = mapped_column(
+        EncryptedText, nullable=True
+    )
+    follow_up_due: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -443,12 +456,21 @@ class ScreeningReminderSend(Base):
 
 
 class ScreeningAwaitingReminderSend(Base):
-    """One visit still without the doctor's answer, listed to one coordinator.
+    """One reminder about an unfinished visit, sent to one person.
 
-    The unique key ``(screening_record_id, recipient_id, waited_days)`` is what
-    makes a second run send nothing (pitfall #36). ``waited_days`` is the tier
-    reached (30, 60, ...), so a visit still waiting a month later is raised
-    again. Holds no PHI: a record id, a recipient and a number of days.
+    The unique key ``(screening_record_id, recipient_id, topic, waited_days)``
+    is what makes a second run send nothing (pitfall #36). ``topic`` says what
+    the reminder was about, with the date it counts to where there is one, so
+    moving that date sends the reminders again:
+
+    * ``waiting`` -- no answer from the doctor yet; ``waited_days`` is the tier
+      reached (30, 60, ...), so a visit still waiting is raised again.
+    * ``limit:<date>`` -- clearance ends at the hard limit; ``waited_days`` is
+      the days before it.
+    * ``follow_up:<date>`` -- the member still owes something; ``waited_days``
+      is the days before it is due, 0 once it is.
+
+    Holds no PHI: a record id, a recipient, a topic and a number of days.
     """
 
     __tablename__ = "screening_awaiting_reminder_sends"
@@ -469,6 +491,9 @@ class ScreeningAwaitingReminderSend(Base):
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
     )
+    topic: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="waiting", server_default="waiting"
+    )
     waited_days: Mapped[int] = mapped_column(Integer, nullable=False)
     sent_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -478,8 +503,9 @@ class ScreeningAwaitingReminderSend(Base):
         UniqueConstraint(
             "screening_record_id",
             "recipient_id",
+            "topic",
             "waited_days",
-            name="uq_screening_awaiting_reminder",
+            name="uq_screening_awaiting_reminder_topic",
         ),
         Index("idx_screening_awaiting_reminder_org", "organization_id"),
     )

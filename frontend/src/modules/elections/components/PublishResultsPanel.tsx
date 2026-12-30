@@ -123,6 +123,8 @@ export const PublishResultsPanel: React.FC<PublishResultsPanelProps> = ({ electi
             </div>
             <button
               onClick={() => void handleSendReport()}
+              aria-label="Send Me a Copy"
+              aria-busy={sendingReport}
               disabled={sendingReport}
               className="rounded-md bg-red-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-900 disabled:opacity-50"
             >

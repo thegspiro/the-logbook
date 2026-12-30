@@ -4152,6 +4152,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                       </select>
                       {!LEVEL_UNIT_PRESETS.includes(item.levelUnit as (typeof LEVEL_UNIT_PRESETS)[number]) && (
                         <input
+                          aria-label="Custom unit"
                           type="text"
                           className={inputClass}
                           placeholder="Custom unit"
@@ -4547,6 +4548,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
             )}
             {isInlineEditing ? (
               <input
+                aria-label={`Name of ${item.name || 'item'}`}
                 ref={inlineInputRef}
                 type="text"
                 className="text-theme-text-primary focus:ring-theme-focus-ring min-h-[44px] min-w-0 flex-1 rounded-sm border-b border-blue-400 bg-transparent px-1 text-sm font-medium outline-none focus:ring-2"

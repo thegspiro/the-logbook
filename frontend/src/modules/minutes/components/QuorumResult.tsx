@@ -8,6 +8,7 @@
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 import { PromptDialog } from '../../../components/ux/PromptDialog';
+import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDateTime } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
@@ -22,8 +23,21 @@ interface QuorumResultProps {
 
 export const QuorumResult: React.FC<QuorumResultProps> = ({ minutes, canEdit, onChanged }) => {
   const tz = useTimezone();
+  const { confirm } = useConfirm();
   const [proposed, setProposed] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const clearOverride = async () => {
+    const ok = await confirm({
+      title: 'Use the calculated result?',
+      message: 'The result set by hand, and the reason given for it, are removed from these minutes.',
+      confirmLabel: 'Use the calculated result',
+      cancelLabel: 'Keep it',
+      variant: 'warning',
+    });
+    if (!ok) return;
+    await save(() => minutesService.clearQuorumOverride(minutes.id), 'Using the calculated quorum again');
+  };
 
   const met = minutes.quorum_met ?? null;
   const overridden = Boolean(minutes.quorum_override_reason);
@@ -83,9 +97,7 @@ export const QuorumResult: React.FC<QuorumResultProps> = ({ minutes, canEdit, on
             <button
               type="button"
               disabled={saving}
-              onClick={() =>
-                void save(() => minutesService.clearQuorumOverride(minutes.id), 'Using the calculated quorum again')
-              }
+              onClick={() => void clearOverride()}
               className="text-theme-text-secondary touch:min-h-11 text-xs underline"
             >
               Use the calculated result

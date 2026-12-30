@@ -941,6 +941,7 @@ const DocumentsPage: React.FC = () => {
                               )}
                               {doc.has_file && (
                                 <button
+                                  aria-label="Download document"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     void handleDownloadDocument(doc);
@@ -962,6 +963,7 @@ const DocumentsPage: React.FC = () => {
                               )}
                               {canManage && doc.source_type !== HISTORY_DOCUMENT_SOURCE && (
                                 <button
+                                  aria-label="Delete document"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setDeleteError(null);
@@ -1075,6 +1077,7 @@ const DocumentsPage: React.FC = () => {
                               )}
                               {doc.has_file && (
                                 <button
+                                  aria-label="Download document"
                                   onClick={() => void handleDownloadDocument(doc)}
                                   className="text-theme-text-muted p-1 transition-colors hover:text-amber-700 dark:hover:text-amber-400"
                                   title="Download document"
@@ -1092,6 +1095,7 @@ const DocumentsPage: React.FC = () => {
                               )}
                               {canManage && doc.source_type !== HISTORY_DOCUMENT_SOURCE && (
                                 <button
+                                  aria-label="Delete document"
                                   onClick={() => {
                                     setDeleteError(null);
                                     setDeleteConfirm(doc.id);

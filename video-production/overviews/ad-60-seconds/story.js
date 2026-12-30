@@ -193,9 +193,16 @@ window.AD_MAKERS = (kit) => {
   })();
 
   const shell = (shot, art, options = {}) => {
-    const { size = TALL ? 104 : 96, late = 0.35, lineAt } = options;
+    const { size = TALL ? 104 : 96, late = 0.35, lineAt, above = false, reveal } = options;
+    const top = above ? 236 : (window.AD.script.toldTop ?? 1455);
+    const told = reveal
+      ? shot.word
+          .split(' ')
+          .map((one) => `<span>${one}</span>`)
+          .join(' ')
+      : shot.word;
     const el = $(`<div class="scene story"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><g></g></svg>
-      <div class="told" style="font-size:${size}px;${TALL ? 'top:1455px' : 'bottom:62px'}"><span>${shot.word}</span>${shot.line ? `<small>${shot.line}</small>` : ''}</div></div>`);
+      <div class="told" style="font-size:${size}px;${TALL ? `top:${top}px` : 'bottom:62px'}"><span>${told}</span>${shot.line ? `<small>${shot.line}</small>` : ''}</div></div>`);
     const canvas = el.querySelector('g');
     const [word, line] = el.querySelector('.told').children;
     const length = shot.beats * BEAT;
@@ -208,9 +215,14 @@ window.AD_MAKERS = (kit) => {
           art(t, length) +
           (options.bright
             ? ''
-            : rect(-60, TALL ? 1290 : 780, W + 120, TALL ? 700 : 360, 'url(#under)') +
+            : (above
+                ? at(0, 760, rect(-60, 0, W + 120, 820, 'url(#under)'), { turn: 180, flat: -1 })
+                : rect(-60, TALL ? 1290 : 780, W + 120, TALL ? 700 : 360, 'url(#under)')) +
               rect(-60, -60, W + 120, H + 120, 'url(#edges)'));
-        word.style.opacity = String(out((t - late) / 0.5));
+        word.style.opacity = String(reveal ? 1 : out((t - late) / 0.5));
+        reveal?.forEach((beat, n) => {
+          word.children[n].style.opacity = String(clamp((t - beat * BEAT) / 0.08));
+        });
         if (line) line.style.opacity = String(out((t - (lineAt ?? late + 1)) / 0.5));
       },
     };
@@ -813,6 +825,27 @@ window.AD_MAKERS = (kit) => {
     );
   }
 
+  const chair = (x, inside, towel) =>
+    at(
+      x,
+      FLOOR + 60,
+      inkline('M-190 0 L-120 -130 M170 0 L120 -110 M-60 0 L-20 -100', 15) +
+        `<path d="M-230 -330 L-120 -116 L210 -116 L222 -84 L-146 -84 L-262 -316Z" fill="${towel}" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>` +
+        inside,
+      { scale: TALL ? 0.98 : 1.18 }
+    );
+
+  /** Linda, behind her paper. */
+  const linda = (t) =>
+    `<path d="M-30 -120 H200 q24 0 24 22 v14 H-40z" fill="#f59e0b" stroke="${INK}" stroke-width="6"/><path d="M200 -104 q46 -8 52 -44" stroke="#fcd9b6" stroke-width="26" fill="none" stroke-linecap="round"/>` +
+    `<path d="M-190 -236 Q-90 -300 20 -236 L46 -112 H-130Z" fill="#7c3aed" stroke="${INK}" stroke-width="6"/>` +
+    `<path d="M-262 -330 Q-90 -430 82 -330 Q-90 -290 -262 -330Z" fill="#fde68a" stroke="${INK}" stroke-width="7"/><path d="M-172 -362 Q-90 -474 -8 -362Z" fill="#fde68a" stroke="${INK}" stroke-width="7"/><path d="M-172 -360 Q-90 -336 -8 -360" stroke="#dc2626" stroke-width="16" fill="none"/>` +
+    `<g transform="rotate(${Math.sin(t * 1.6) * 2} -60 -210)"><path d="M-214 -316 L-70 -300 L74 -316 V-150 L-70 -134 L-214 -150Z" fill="#fff" stroke="${INK}" stroke-width="6"/><path d="M-70 -300 V-134" stroke="${INK}" stroke-width="4"/>${text(-142, -264, 25, INK, 'FLORIDA', MIDDLE)}${text(2, -264, 25, INK, 'NEWS', MIDDLE)}` +
+    [0, 1, 2, 3]
+      .map((n) => rect(-198, -244 + n * 22, 112, 8, '#94a3b8') + rect(-52, -244 + n * 22, 110, 8, '#94a3b8'))
+      .join('') +
+    `</g><circle cx="-214" cy="-222" r="17" fill="#fcd9b6" stroke="${INK}" stroke-width="5"/><circle cx="74" cy="-222" r="17" fill="#fcd9b6" stroke="${INK}" stroke-width="5"/>`;
+
   function beach(shot) {
     return shell(
       shot,
@@ -824,15 +857,6 @@ window.AD_MAKERS = (kit) => {
               `<path d="M-80 ${horizon + 70 + n * 62} ${Array.from({ length: 16 }, () => 'q40 -20 80 0 q40 20 80 0').join(' ')}" transform="translate(${Math.sin(t * 1.4 + n) * 40 - 40} 0)" fill="none" stroke="#fff" stroke-width="7" opacity="0.5"/>`
           )
           .join('');
-        const chair = (x, inside, towel) =>
-          at(
-            x,
-            FLOOR + 60,
-            inkline('M-190 0 L-120 -130 M170 0 L120 -110 M-60 0 L-20 -100', 15) +
-              `<path d="M-230 -330 L-120 -116 L210 -116 L222 -84 L-146 -84 L-262 -316Z" fill="${towel}" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>` +
-              inside,
-            { scale: TALL ? 0.98 : 1.18 }
-          );
         const drink = (x, y) =>
           at(
             x,
@@ -847,16 +871,6 @@ window.AD_MAKERS = (kit) => {
             binder({ shades: true, mouth: 1, brow: 0.1, stain: 1, right: [222, -250 + sip], left: [-205, -300] }),
             { turn: -17, scale: 0.8 }
           ) + drink(190, -262 + sip * 0.7);
-        // Linda, behind her paper.
-        const linda =
-          `<path d="M-30 -120 H200 q24 0 24 22 v14 H-40z" fill="#f59e0b" stroke="${INK}" stroke-width="6"/><path d="M200 -104 q46 -8 52 -44" stroke="#fcd9b6" stroke-width="26" fill="none" stroke-linecap="round"/>` +
-          `<path d="M-190 -236 Q-90 -300 20 -236 L46 -112 H-130Z" fill="#7c3aed" stroke="${INK}" stroke-width="6"/>` +
-          `<path d="M-262 -330 Q-90 -430 82 -330 Q-90 -290 -262 -330Z" fill="#fde68a" stroke="${INK}" stroke-width="7"/><path d="M-172 -362 Q-90 -474 -8 -362Z" fill="#fde68a" stroke="${INK}" stroke-width="7"/><path d="M-172 -360 Q-90 -336 -8 -360" stroke="#dc2626" stroke-width="16" fill="none"/>` +
-          `<g transform="rotate(${Math.sin(t * 1.6) * 2} -60 -210)"><path d="M-214 -316 L-70 -300 L74 -316 V-150 L-70 -134 L-214 -150Z" fill="#fff" stroke="${INK}" stroke-width="6"/><path d="M-70 -300 V-134" stroke="${INK}" stroke-width="4"/>${text(-142, -264, 25, INK, 'FLORIDA', MIDDLE)}${text(2, -264, 25, INK, 'NEWS', MIDDLE)}` +
-          [0, 1, 2, 3]
-            .map((n) => rect(-198, -244 + n * 22, 112, 8, '#94a3b8') + rect(-52, -244 + n * 22, 110, 8, '#94a3b8'))
-            .join('') +
-          `</g><circle cx="-214" cy="-222" r="17" fill="#fcd9b6" stroke="${INK}" stroke-width="5"/><circle cx="74" cy="-222" r="17" fill="#fcd9b6" stroke="${INK}" stroke-width="5"/>`;
         const gull = (n) => {
           const x = ((t * 130 + n * 420) % (W + 300)) - 150;
           const flap = Math.sin(t * 8 + n * 2) * 18;
@@ -877,7 +891,7 @@ window.AD_MAKERS = (kit) => {
             waves +
             `<path d="M-60 ${horizon + 240} Q${CX} ${horizon + 170} ${W + 60} ${horizon + 250} V${H + 60} H-60Z" fill="#fcd34d"/>` +
             palm(TALL ? 60 : 130, FLOOR + 30, TALL ? 1.9 : 1.75, Math.sin(t * 1.5) * 3) +
-            chair(CX + gap, linda, '#38bdf8') +
+            chair(CX + gap, linda(t), '#38bdf8') +
             chair(CX - gap + 30, him, '#f43f5e'),
           { from: 1.08, to: 1 }
         );
@@ -928,5 +942,24 @@ window.AD_MAKERS = (kit) => {
     );
   }
 
+  // What ../binder-shorts/shorts.js draws its own scenes with.
+  window.AD_STORY = {
+    INK,
+    MIDDLE,
+    SIZE,
+    at,
+    rect,
+    text,
+    inkline,
+    blink,
+    eyes,
+    binder,
+    helmet,
+    shell,
+    push,
+    palm,
+    chair,
+    linda,
+  };
   return { shelf, hero, class: classroom, coffee, seat, page, notes, postcard, party, beach, lost };
 };

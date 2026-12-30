@@ -205,6 +205,7 @@ such as **NFPA 1582**.
 | **When it is due**                                                   | _(2026-12-22)_ Counted from the last visit, the same date or month for all, or the end of their birth month. See [When a Screening Is Due](#when-a-screening-is-due-2026-12-22) |
 | **Applies to Positions**                                             | Members are graded on this only if they hold one of these positions; see [Role-Based Requirements](#role-based-requirements)                                                    |
 | **Grace Period (days past expiration)**                              | How many days a member stays compliant after a screening falls due; see [Grace Period](#grace-period)                                                                           |
+| **Hard limit (months since last clearance)**                         | _(2026-12-30)_ Optional. When clearance ends whatever is still under way; see [Hard Limit](#hard-limit-2026-12-30)                                                              |
 | **Standard**                                                         | Where the requirement comes from, such as NFPA 1582 or your state's code section (up to 120 characters). Shown as a badge _(2026-12-14)_                                        |
 | **Required for duty**                                                | Tick when this requirement decides whether a member is cleared for duty; see [Required for Duty](#required-for-duty-2026-12-14) _(2026-12-14)_                                  |
 | **Cost per visit**, **Prices for particular positions**, **Billing** | What a visit costs the department and how the clinic bills; see [Prices and Billing](#prices-and-billing)                                                                       |
@@ -336,13 +337,68 @@ doctor has not answered, set the record to **Waiting on the Doctor** with the
 | After that                                        | Not compliant until the doctor clears them |
 | The member has never been cleared                 | Not cleared until the doctor clears them   |
 
-There is no limit on how long a member can wait. When the doctor answers, set
+There is no limit on how long a member can wait unless the requirement has a
+[hard limit](#hard-limit-2026-12-30). When the doctor answers, set
 the record to **Passed** or **Failed**. Failed takes effect at once.
 
 **Reminder.** Everyone who manages medical screenings is emailed when a visit
 has waited 30 days, and every 30 days after that, so somebody can call the
 doctor. The email lists names and visit dates only, and links to the waiting
 list. **Waiting on the doctor** in the **Show** filter opens the same list.
+
+### Follow-up Needed From the Member _(2026-12-30)_
+
+Sometimes the doctor cannot answer until the member sends something, such as
+eye exam results. Keep the record at **Waiting on the Doctor**, so a member who
+went on time stays compliant, and fill in:
+
+- **Follow-up needed from the member:** what you need, written to the member.
+- **Follow-up due:** the date you need it by. Optional.
+- **Email the member that follow-up is needed:** ticked to start with. The
+  email does not say what is needed or name the screening.
+
+The record needs its **Linked Requirement** and the visit's **Completed Date**,
+because that is where the member's page and the reminders look for it.
+
+The fields also appear on a **Failed** record. They show only to people who can
+read clinical details.
+
+- **The member** sees what is needed, and the date, under **Your physicals** on
+  the **Physicals** page. If your department's settings hide screenings there,
+  the email asks them to contact the medical officer.
+- **The Compliance tab** shows that follow-up is needed and the date, not what
+  it is. **Follow-up needed** is also a count and a **Show** filter.
+- **Reminders:** the member is emailed 7 days before the date and on it.
+  Everyone who manages screenings is emailed on it.
+- **Missing the date does not take a member off duty.** Set the record to
+  **Failed** if they should be.
+- Follow-up closes when you save the doctor's answer as **Passed** or
+  **Completed**.
+- **Applicants** do not see follow-up and are not emailed. Contact them
+  yourself.
+
+### Hard Limit _(2026-12-30)_
+
+Some jurisdictions void a physical after a fixed time, even while a new one is
+being completed. Enter that number of months, such as 15, in **Hard limit
+(months since last clearance)** on the requirement. It is blank, meaning no
+limit, until you set it, and cannot be shorter than the frequency.
+
+- **It counts from the last physical that ended in clearance**: the visit date
+  of the latest **Passed** or **Completed** record. A visit still waiting on the
+  doctor does not restart it.
+- **It overrides the grace period and Waiting on the Doctor.** From the day
+  after the limit the member is not compliant, and not cleared for duty if the
+  requirement is required for duty.
+- **A waiver still excuses the member** while it runs.
+- **Warnings:** while a visit is waiting on the doctor, the member and everyone
+  who manages screenings are emailed 30 and 7 days before the limit. The
+  member's **Your physicals** also shows the date.
+
+Example: a 12-month physical with a 30-day grace period and a 15-month limit,
+passed January 10, 2026. The next is due January 10, 2027. The member goes on
+January 5 and waits on the doctor. They stay compliant through April 10, 2027,
+and not after it unless the doctor has cleared them.
 
 ### Grace Period
 
@@ -1008,7 +1064,8 @@ At the top of the **Physicals** page, **Your physicals** lists each
 requirement with your standing, for example **Up to date until** a date,
 **Due by** a date, **Past due …, still in the grace period** or **Not up to
 date**. A visit the doctor has not answered reads **waiting on the doctor**
-with its date. A booked appointment shows as **Booked for** the date and time. A
+with its date. _(2026-12-30)_ If the medical office needs something from you,
+it is shown here with the date it is due. A booked appointment shows as **Booked for** the date and time. A
 member with no requirement that applies to them does not see the box.
 
 _(2026-12-14)_ When a [requirement marked Required for duty](#required-for-duty-2026-12-14)
@@ -1238,7 +1295,7 @@ whose screenings expire soon.
 
 ### Compliance Summary
 
-Under **Department compliance**, five counts cover every current member and
+Under **Department compliance**, six counts cover every current member and
 open prospect:
 
 | Count                     | What it counts                                                                                              |
@@ -1248,6 +1305,7 @@ open prospect:
 | **Not compliant**         | People with any requirement not met: lapsed or never recorded                                               |
 | **Expiring soon**         | People who meet every requirement but have one expiring within 30 days, or past due inside its grace period |
 | **Waiting on the doctor** | _(2026-12-22)_ People with a visit the doctor has not answered. They are also in one of the counts above    |
+| **Follow-up needed**      | _(2026-12-30)_ People who still have to send something. They are also in one of the counts above            |
 
 Below the counts is one row per person. Each row shows "_n_ of _m_ met", how
 many are not met or expiring soon, and their standing. Prospects are marked
@@ -1262,7 +1320,7 @@ many are not met or expiring soon, and their standing. Prospects are marked
 - The **Show** filter narrows the rows to **Everyone**, **Not compliant
   (overdue or missing)**, **Expiring within 30 days** or **Compliant**. The
   counts always describe everyone. _(2026-12-22)_ It also offers **Waiting on
-  the doctor** and **Birthday needed**.
+  the doctor** and **Birthday needed**, and _(2026-12-30)_ **Follow-up needed**.
 - **View** on a row opens that person's detail. See
   [Per-Member Compliance](#per-member-compliance).
 - With no active requirements, the tab says _"No screening requirements are

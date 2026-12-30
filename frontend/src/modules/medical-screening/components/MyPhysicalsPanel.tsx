@@ -180,6 +180,21 @@ export const MyPhysicalsPanel: React.FC = () => {
                   <div className="min-w-0">
                     <p className="text-theme-text-primary font-medium">{item.requirement_name}</p>
                     <p className={`text-sm ${TONE_CLASS[state.tone]}`}>{state.text}</p>
+                    {item.awaiting_result_since && item.is_compliant && item.hard_limit_on && (
+                      <p className="text-theme-text-secondary mt-1 text-sm">
+                        This counts until {formatCalendarDate(item.hard_limit_on)} at the latest, unless the doctor
+                        clears you first.
+                      </p>
+                    )}
+                    {item.follow_up_needed && (
+                      <div className="alert-warning text-theme-text-primary mt-2 text-sm">
+                        <p className="font-medium">
+                          Your medical office needs this from you
+                          {item.follow_up_due ? ` by ${formatCalendarDate(item.follow_up_due)}` : ''}:
+                        </p>
+                        <p className="mt-1 break-words whitespace-pre-line">{item.follow_up_needed}</p>
+                      </div>
+                    )}
                     {item.appointment && (
                       <p className="text-theme-text-secondary mt-1 flex items-center gap-1.5 text-sm">
                         <CalendarClock className="h-4 w-4 shrink-0" aria-hidden="true" />

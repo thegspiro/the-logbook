@@ -261,6 +261,7 @@ export const PipelineBuilder: React.FC<PipelineBuilderProps> = ({ pipeline, onPi
                 {/* Actions */}
                 <div className="ml-auto flex shrink-0 items-center gap-1">
                   <button
+                    aria-label="Move up"
                     onClick={() => {
                       void moveStage(index, index - 1);
                     }}
@@ -271,6 +272,7 @@ export const PipelineBuilder: React.FC<PipelineBuilderProps> = ({ pipeline, onPi
                     <ArrowUp className="h-4 w-4" />
                   </button>
                   <button
+                    aria-label="Move down"
                     onClick={() => {
                       void moveStage(index, index + 1);
                     }}
@@ -281,6 +283,7 @@ export const PipelineBuilder: React.FC<PipelineBuilderProps> = ({ pipeline, onPi
                     <ArrowDown className="h-4 w-4" />
                   </button>
                   <button
+                    aria-label="Edit stage"
                     onClick={() => {
                       setEditingStage(stage);
                       setModalOpen(true);

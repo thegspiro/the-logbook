@@ -1204,10 +1204,14 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                     ) : (
                       <div className="space-y-3">
                         <div>
-                          <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">
+                          <label
+                            htmlFor="member-profile-personal-email"
+                            className="text-theme-text-muted mb-1 block text-xs font-medium uppercase"
+                          >
                             Personal Email
                           </label>
                           <input
+                            id="member-profile-personal-email"
                             type="email"
                             value={addressForm.personal_email}
                             onChange={(e) =>
@@ -1221,10 +1225,14 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                           />
                         </div>
                         <div>
-                          <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">
+                          <label
+                            htmlFor="member-profile-street"
+                            className="text-theme-text-muted mb-1 block text-xs font-medium uppercase"
+                          >
                             Street
                           </label>
                           <input
+                            id="member-profile-street"
                             type="text"
                             value={addressForm.address_street}
                             onChange={(e) =>
@@ -1238,10 +1246,14 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                         </div>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <div>
-                            <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">
+                            <label
+                              htmlFor="member-profile-city"
+                              className="text-theme-text-muted mb-1 block text-xs font-medium uppercase"
+                            >
                               City
                             </label>
                             <input
+                              id="member-profile-city"
                               type="text"
                               value={addressForm.address_city}
                               onChange={(e) =>
@@ -1254,10 +1266,14 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                             />
                           </div>
                           <div>
-                            <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">
+                            <label
+                              htmlFor="member-profile-state"
+                              className="text-theme-text-muted mb-1 block text-xs font-medium uppercase"
+                            >
                               State
                             </label>
                             <input
+                              id="member-profile-state"
                               type="text"
                               value={addressForm.address_state}
                               onChange={(e) =>
@@ -1272,10 +1288,14 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                         </div>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <div>
-                            <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">
+                            <label
+                              htmlFor="member-profile-zip"
+                              className="text-theme-text-muted mb-1 block text-xs font-medium uppercase"
+                            >
                               ZIP
                             </label>
                             <input
+                              id="member-profile-zip"
                               type="text"
                               value={addressForm.address_zip}
                               onChange={(e) =>
@@ -1288,10 +1308,14 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                             />
                           </div>
                           <div>
-                            <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">
+                            <label
+                              htmlFor="member-profile-country"
+                              className="text-theme-text-muted mb-1 block text-xs font-medium uppercase"
+                            >
                               Country
                             </label>
                             <input
+                              id="member-profile-country"
                               type="text"
                               value={addressForm.address_country}
                               onChange={(e) =>

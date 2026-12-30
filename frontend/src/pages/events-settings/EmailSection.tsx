@@ -118,6 +118,7 @@ const EmailSection: React.FC<EmailSectionProps> = ({
         {showTemplateForm && (
           <div className="border-theme-surface-border bg-theme-surface-secondary/30 mb-4 space-y-3 rounded-lg border p-4">
             <input
+              aria-label="Template name"
               type="text"
               value={newTemplateName}
               onChange={(e) => onNewTemplateNameChange(e.target.value)}
@@ -125,6 +126,7 @@ const EmailSection: React.FC<EmailSectionProps> = ({
               className="form-input placeholder-theme-text-muted text-sm"
             />
             <input
+              aria-label="Email subject"
               type="text"
               value={newTemplateSubject}
               onChange={(e) => onNewTemplateSubjectChange(e.target.value)}
@@ -132,6 +134,7 @@ const EmailSection: React.FC<EmailSectionProps> = ({
               className="form-input placeholder-theme-text-muted text-sm"
             />
             <textarea
+              aria-label="Email body"
               rows={4}
               value={newTemplateBody}
               onChange={(e) => onNewTemplateBodyChange(e.target.value)}

@@ -170,8 +170,14 @@ const ContactInfoSection: React.FC<ContactInfoSectionProps> = ({
       ) : (
         <div className="space-y-4">
           <div>
-            <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">Email</label>
+            <label
+              htmlFor="contact-info-email"
+              className="text-theme-text-muted mb-1 block text-xs font-medium uppercase"
+            >
+              Email
+            </label>
             <input
+              id="contact-info-email"
               type="email"
               value={editForm.email}
               onChange={(e) => onFormChange('email', e.target.value)}
@@ -179,8 +185,14 @@ const ContactInfoSection: React.FC<ContactInfoSectionProps> = ({
             />
           </div>
           <div>
-            <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">Phone</label>
+            <label
+              htmlFor="contact-info-phone"
+              className="text-theme-text-muted mb-1 block text-xs font-medium uppercase"
+            >
+              Phone
+            </label>
             <input
+              id="contact-info-phone"
               type="tel"
               value={editForm.phone ?? ''}
               onChange={(e) => onFormChange('phone', e.target.value)}
@@ -188,8 +200,14 @@ const ContactInfoSection: React.FC<ContactInfoSectionProps> = ({
             />
           </div>
           <div>
-            <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">Mobile</label>
+            <label
+              htmlFor="contact-info-mobile"
+              className="text-theme-text-muted mb-1 block text-xs font-medium uppercase"
+            >
+              Mobile
+            </label>
             <input
+              id="contact-info-mobile"
               type="tel"
               value={editForm.mobile ?? ''}
               onChange={(e) => onFormChange('mobile', e.target.value)}

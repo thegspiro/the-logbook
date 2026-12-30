@@ -65,7 +65,9 @@ type RecordField =
   | 'expiration_date'
   | 'provider_name'
   | 'result_summary'
-  | 'notes';
+  | 'notes'
+  | 'follow_up_needed'
+  | 'follow_up_due';
 
 /** The record schema is snake_case (no alias generator), so the keys are the API's names. */
 const RECORD_FIELDS: Record<RecordField, ServerFieldSpec> = {
@@ -80,6 +82,8 @@ const RECORD_FIELDS: Record<RecordField, ServerFieldSpec> = {
   provider_name: { label: 'Provider / facility', maxLength: 255 },
   result_summary: { label: 'Result summary' },
   notes: { label: 'Notes' },
+  follow_up_needed: { label: 'Follow-up needed from the member', maxLength: 1000 },
+  follow_up_due: { label: 'Follow-up due' },
 };
 
 /** In the order they appear, so the first failing one takes focus. */
@@ -88,6 +92,8 @@ const RECORD_FIELD_IDS: Record<RecordField, string> = {
   requirement_id: 'rec-requirement',
   screening_type: 'rec-type',
   status: 'rec-status',
+  follow_up_needed: 'rec-follow-up',
+  follow_up_due: 'rec-follow-up-due',
   scheduled_date: 'rec-scheduled',
   scheduled_time: 'rec-scheduled-time',
   completed_date: 'rec-completed',
@@ -100,6 +106,9 @@ const RECORD_FIELD_IDS: Record<RecordField, string> = {
 // A failed or expired result clears nobody, so a date it "expires" a year out
 // reads to the next officer as a clearance it never was.
 const RESULTS_WITHOUT_EXPIRATION: readonly string[] = [ScreeningStatus.FAILED, ScreeningStatus.EXPIRED];
+
+/** The statuses under which follow-up is still open (backend `follow_up_open`). */
+const FOLLOW_UP_STATUSES: readonly string[] = [ScreeningStatus.PENDING_REVIEW, ScreeningStatus.FAILED];
 
 export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
   record,
@@ -144,6 +153,9 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
   const [providerName, setProviderName] = useState(record?.provider_name ?? '');
   const [resultSummary, setResultSummary] = useState(record?.result_summary ?? '');
   const [notes, setNotes] = useState(record?.notes ?? '');
+  const [followUpNeeded, setFollowUpNeeded] = useState(record?.follow_up_needed ?? '');
+  const [followUpDue, setFollowUpDue] = useState(record?.follow_up_due ?? '');
+  const [notifyFollowUp, setNotifyFollowUp] = useState(true);
   const [notifyMember, setNotifyMember] = useState(true);
   const tz = useTimezone();
   const [isSaving, setIsSaving] = useState(false);
@@ -193,6 +205,8 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
     providerName,
     resultSummary,
     notes,
+    followUpNeeded,
+    followUpDue,
   ]);
   const [initialSnapshot] = useState(snapshot);
   // The visit cost saves on its own, so an unsaved change to it is unsaved
@@ -215,10 +229,28 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
    * refused fields, whose stored values are kept, and the dialog stays open
    * with them flagged. A create writes nothing until they are fixed.
    */
-  const save = async (data: ScreeningRecordCreate | ScreeningRecordUpdate) => {
+  const save = async (
+    values: ScreeningRecordCreate | ScreeningRecordUpdate,
+    refusedHere: Partial<Record<RecordField, string>> = {}
+  ) => {
     setFormError(null);
     setSavedExcept(false);
     setCostPending(false);
+    const flagged = Object.keys(refusedHere).length > 0;
+    const data: Record<string, unknown> = { ...values };
+    if (flagged) {
+      // The words and their date are checked as a pair, so they stay stored as one.
+      for (const field of [...Object.keys(refusedHere), 'follow_up_needed', 'follow_up_due']) {
+        delete data[field];
+      }
+      if (refusedHere.status) {
+        // These decide a clearance together. Saving a new link or date under the
+        // old status could clear a member the officer was marking as waiting.
+        for (const field of ['requirement_id', 'screening_type', 'completed_date', 'expiration_date']) {
+          delete data[field];
+        }
+      }
+    }
     try {
       // The visit cost saves on its own, so an unsaved change to it keeps the
       // dialog open after the record is written (owner rule of 2026-11-05:
@@ -231,18 +263,25 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
       ) {
         await onSave(data, { keepOpen: true });
         setCostPending(true);
+      } else if (flagged) {
+        await onSave(data, { keepOpen: true });
       } else {
         await onSave(data);
+      }
+      if (flagged) {
+        showErrors(refusedHere);
+        setSavedExcept(true);
       }
       return;
     } catch (err: unknown) {
       const mapped = mapServerFieldErrors(err, RECORD_FIELDS);
       if (!mapped) {
+        showErrors(refusedHere);
         setFormError(getErrorMessage(err, 'Failed to save record'));
         return;
       }
       const refused = Object.keys(mapped.fieldErrors) as RecordField[];
-      showErrors(mapped.fieldErrors);
+      showErrors({ ...refusedHere, ...mapped.fieldErrors });
       setFormError(mapped.unmatched.length ? mapped.unmatched.join(' ') : null);
       if (!record || refused.length === 0 || mapped.unmatched.length > 0) return;
       const rest: Record<string, unknown> = { ...data };
@@ -277,12 +316,61 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
   // default (send) applies and the key stays out of the payload.
   const notifyField = offerNotify && !notifyMember ? { notify_member: false } : {};
 
+  // The words stay on the record once the doctor has answered, so a status that
+  // closes the follow-up leaves them as they were.
+  const followUpApplies = showNarrative && FOLLOW_UP_STATUSES.includes(recordStatus);
+  const followUpText = followUpNeeded.trim();
+  const followUpChanged =
+    !record ||
+    !FOLLOW_UP_STATUSES.includes(record.status) ||
+    (record.follow_up_needed ?? '') !== followUpText ||
+    (record.follow_up_due ?? '') !== followUpDue;
+  const offerFollowUpEmail = followUpApplies && !isProspectRecord && followUpText !== '' && followUpChanged;
+  const notifyFollowUpField = offerFollowUpEmail && !notifyFollowUp ? { notify_follow_up: false } : {};
+
+  /**
+   * Follow-up the server would refuse. It must be on a dated visit linked to a
+   * requirement, which is where the member's page and the reminders read it.
+   */
+  const followUpErrors = (): Partial<Record<RecordField, string>> => {
+    if (!followUpApplies) return {};
+    if (!followUpText) return followUpDue ? { follow_up_needed: 'Say what is needed, or clear the date.' } : {};
+    const dateMissing = (status: string, date: string) => status === ScreeningStatus.PENDING_REVIEW && !date;
+    // Deleting a requirement unlinks its records; one left that way can still be edited.
+    const alreadyUnseen =
+      record?.follow_up_needed === followUpText &&
+      FOLLOW_UP_STATUSES.includes(record.status) &&
+      (!record.requirement_id || dateMissing(record.status, record.completed_date ?? ''));
+    if (alreadyUnseen) return {};
+    const found: Partial<Record<RecordField, string>> = {};
+    if (!requirementId) {
+      found.requirement_id = 'Choose the requirement, so the follow-up can be shown and reminded about.';
+    }
+    if (dateMissing(recordStatus, completedDate)) {
+      found.completed_date = 'Enter the day of the visit, so the follow-up can be shown and reminded about.';
+    }
+    // The stored values stay when these are refused. With none stored, the new
+    // status alone would open the stored follow-up out of sight, so it waits too.
+    const storedCannotHold =
+      (found.requirement_id && !record?.requirement_id) || (found.completed_date && !record?.completed_date);
+    if (record?.follow_up_needed && storedCannotHold && recordStatus !== record.status) {
+      found.status = 'Not saved, and neither were the requirement, type and dates. Fix the flagged field first.';
+    }
+    return found;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!record && !subjectId) {
       showErrors({
         subject: `Choose the ${subjectKind === 'member' ? 'member' : 'prospect'} this record is for.`,
       });
+      return;
+    }
+    const refused = followUpErrors();
+    // A create writes nothing until every field is acceptable.
+    if (!record && Object.keys(refused).length > 0) {
+      showErrors(refused);
       return;
     }
     setIsSaving(true);
@@ -303,6 +391,10 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
         completed_date: completedDate || null,
         expiration_date: expirationDate || null,
         ...notifyField,
+        ...notifyFollowUpField,
+        ...(followUpApplies
+          ? { follow_up_needed: blankToNull(followUpNeeded), follow_up_due: followUpDue || null }
+          : {}),
         // Left out entirely when the narrative is not shown: an omitted key
         // leaves the stored value alone (exclude_unset on the backend).
         ...(showNarrative
@@ -313,7 +405,7 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
             }
           : {}),
       };
-      await save(data);
+      await save(data, refused);
     } else {
       const data: ScreeningRecordCreate = {
         user_id: subjectKind === 'member' ? subjectId || undefined : undefined,
@@ -328,7 +420,10 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
         provider_name: showNarrative ? providerName.trim() || undefined : undefined,
         result_summary: showNarrative ? resultSummary.trim() || undefined : undefined,
         notes: showNarrative ? notes.trim() || undefined : undefined,
+        follow_up_needed: followUpApplies ? followUpText || undefined : undefined,
+        follow_up_due: followUpApplies ? followUpDue || undefined : undefined,
         ...notifyField,
+        ...notifyFollowUpField,
       };
       await save(data);
     }
@@ -513,8 +608,83 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
           {recordStatus === ScreeningStatus.PENDING_REVIEW && (
             <p className="text-theme-text-muted text-xs">
               Enter the day of the visit as the Completed Date. If they went before they were overdue, they stay
-              compliant until you record the doctor&apos;s answer.
+              compliant until you record the doctor&apos;s answer
+              {requirement?.hard_limit_months
+                ? `, for up to ${requirement.hard_limit_months} months after their last clearance.`
+                : '.'}
             </p>
+          )}
+
+          {followUpApplies && (
+            <div className="card-secondary space-y-4 p-4">
+              <FormField
+                label="Follow-up needed from the member"
+                optional
+                error={errors.follow_up_needed}
+                id="rec-follow-up"
+                maxLength={RECORD_FIELDS.follow_up_needed.maxLength}
+                count={followUpNeeded.length}
+                hint={
+                  isProspectRecord
+                    ? 'Applicants do not see this. Contact them yourself.'
+                    : 'The member can read this, so write it to them. It does not change whether they are cleared.'
+                }
+              >
+                {(field) => (
+                  <textarea
+                    {...field}
+                    value={followUpNeeded}
+                    onChange={(e) => {
+                      setFollowUpNeeded(e.target.value);
+                      clearError('follow_up_needed');
+                    }}
+                    placeholder="e.g., Send us your eye exam results"
+                    rows={2}
+                    className={inputClass + ' resize-none'}
+                  />
+                )}
+              </FormField>
+              <FormField
+                label="Follow-up due"
+                optional
+                error={errors.follow_up_due}
+                id="rec-follow-up-due"
+                hint={
+                  isProspectRecord
+                    ? 'You are reminded on this date.'
+                    : 'The member is reminded 7 days before and on this date. You are reminded on this date.'
+                }
+              >
+                {(field) => (
+                  <input
+                    {...field}
+                    type="date"
+                    value={followUpDue}
+                    onChange={(e) => {
+                      setFollowUpDue(e.target.value);
+                      clearError('follow_up_due');
+                    }}
+                    className={inputClass}
+                  />
+                )}
+              </FormField>
+              {offerFollowUpEmail && (
+                <label className="touch:min-h-11 flex items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="form-checkbox mt-0.5"
+                    checked={notifyFollowUp}
+                    onChange={(e) => setNotifyFollowUp(e.target.checked)}
+                  />
+                  <span>
+                    <span className="text-theme-text-primary">Email the member that follow-up is needed</span>
+                    <span className="text-theme-text-muted block text-xs">
+                      The email does not say what is needed or name the screening.
+                    </span>
+                  </span>
+                </label>
+              )}
+            </div>
           )}
 
           <div className="grid grid-cols-2 gap-4">

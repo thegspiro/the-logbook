@@ -1512,6 +1512,7 @@ export default function ComplianceRequirementsConfigPage() {
                             <option value="quarterly">Per quarter</option>
                           </select>
                           <button
+                            aria-label="Remove hours requirement"
                             onClick={() =>
                               setProfileHoursReqs((prev: AdminHoursRequirementItem[]) =>
                                 prev.filter((_: AdminHoursRequirementItem, i: number) => i !== index)
@@ -1619,6 +1620,7 @@ export default function ComplianceRequirementsConfigPage() {
                   </div>
                   <div className="flex gap-1">
                     <button
+                      aria-label="Edit"
                       onClick={() => startEditProfile(profile)}
                       className="btn-icon text-theme-text-secondary hover:bg-theme-surface-hover"
                       title="Edit"
@@ -1626,6 +1628,7 @@ export default function ComplianceRequirementsConfigPage() {
                       <Settings className="h-4 w-4" />
                     </button>
                     <button
+                      aria-label="Delete"
                       onClick={() => void handleDeleteProfile(profile)}
                       className="btn-icon text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
                       title="Delete"
@@ -1962,6 +1965,7 @@ export default function ComplianceRequirementsConfigPage() {
                   {reportsLoadFailed ? 'Report History' : `Report History (${reportsTotal})`}
                 </h2>
                 <button
+                  aria-label="Refresh"
                   onClick={() => void loadReports()}
                   className="btn-icon text-theme-text-secondary hover:bg-theme-surface-hover"
                   title="Refresh"
@@ -2040,6 +2044,7 @@ export default function ComplianceRequirementsConfigPage() {
                       </div>
                       <div className="flex gap-1">
                         <button
+                          aria-label="Email report"
                           onClick={() => {
                             setEmailModalReportId(report.id);
                             setEmailRecipients('');
@@ -2050,6 +2055,7 @@ export default function ComplianceRequirementsConfigPage() {
                           <Send className="h-4 w-4" />
                         </button>
                         <button
+                          aria-label="Delete report"
                           onClick={() => void handleDeleteReport(report.id)}
                           className="rounded p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
                           title="Delete report"

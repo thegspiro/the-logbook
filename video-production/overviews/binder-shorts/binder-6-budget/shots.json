@@ -1,0 +1,58 @@
+{
+  "title": "Budget’s due",
+  "bpm": 128,
+  "bars": 11,
+  "corner": true,
+  "shots": [
+    {
+      "beat": 0,
+      "beats": 6,
+      "kind": "hallway",
+      "word": "“I need your budget numbers.”"
+    },
+    {
+      "beat": 6,
+      "beats": 9,
+      "kind": "ducking",
+      "word": "Everyone was just leaving."
+    },
+    {
+      "beat": 15,
+      "beats": 5,
+      "kind": "lastTime",
+      "word": "“We could reuse 2019’s.”"
+    },
+    {
+      "beat": 20,
+      "beats": 5,
+      "kind": "screen",
+      "word": "Set a|deadline.",
+      "screens": ["deadline-1", "deadline-2"],
+      "crop": [745, 60, 470],
+      "height": 620
+    },
+    {
+      "beat": 25,
+      "beats": 4,
+      "kind": "claim",
+      "word": "Reminders<br>go out.",
+      "behind": "budget-requests-1"
+    },
+    {
+      "beat": 29,
+      "beats": 7,
+      "kind": "screen",
+      "word": "Every request|in one list.",
+      "screens": ["budget-requests-1", "budget-requests-2"],
+      "crop": [20, 262, 580],
+      "swap": 4
+    },
+    {
+      "beat": 36,
+      "beats": 8,
+      "kind": "close",
+      "word": "thelogbook.us",
+      "line": "Free for fire and EMS"
+    }
+  ]
+}

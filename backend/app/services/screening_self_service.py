@@ -165,9 +165,11 @@ class ScreeningSelfService:
             organization_id=organization_id, user_id=user_id
         )
         records = await self.screening.list_records(organization_id, user_id=user_id)
+        by_id = {str(record.id): record for record in records}
         items: List[MyScreeningItem] = []
         for item in summary.items:
             booked = _open_appointment(records, item.requirement_id)
+            follow_up = by_id.get(item.follow_up_record_id or "")
             items.append(
                 MyScreeningItem(
                     requirement_id=item.requirement_id,
@@ -178,6 +180,12 @@ class ScreeningSelfService:
                     in_grace_period=item.in_grace_period,
                     last_done=item.last_screening_date if item.is_compliant else None,
                     awaiting_result_since=item.awaiting_result_since,
+                    hard_limit_on=item.hard_limit_on,
+                    # Written for the member, unlike the result and the notes.
+                    follow_up_needed=(
+                        follow_up.follow_up_needed if follow_up else None
+                    ),
+                    follow_up_due=item.follow_up_due,
                     self_recorded=item.self_recorded,
                     appointment=(
                         MyScreeningAppointment(

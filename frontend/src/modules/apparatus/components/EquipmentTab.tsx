@@ -103,6 +103,7 @@ export const EquipmentTab: React.FC<EquipmentTabProps> = ({ equipment, loadingTa
                     <span className="text-theme-text-muted text-sm">Qty: {item.quantity}</span>
                     {canEdit && (
                       <button
+                        aria-label="Edit equipment"
                         onClick={() => handleEdit(item)}
                         className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface rounded-md p-1 transition-colors"
                         title="Edit equipment"
@@ -112,6 +113,7 @@ export const EquipmentTab: React.FC<EquipmentTabProps> = ({ equipment, loadingTa
                     )}
                     {canRemove && (
                       <button
+                        aria-label="Remove equipment"
                         onClick={() => setDeleteTarget(item)}
                         className="text-theme-text-muted hover:bg-theme-surface rounded-md p-1 transition-colors hover:text-red-600"
                         title="Remove equipment"

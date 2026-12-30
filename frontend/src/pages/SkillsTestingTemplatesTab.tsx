@@ -135,6 +135,7 @@ const TemplateRow: React.FC<{
     <td data-label="Actions" className="rwd-table-lead px-4 py-3">
       <div className="flex items-center justify-end gap-1 max-md:min-w-0 max-md:flex-wrap">
         <button
+          aria-label="View"
           onClick={onView}
           className="hover:bg-theme-surface-hover touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center rounded-sm p-1.5 transition-colors"
           title="View"
@@ -144,6 +145,7 @@ const TemplateRow: React.FC<{
         {/* The server refuses to change or re-archive an archived sheet. */}
         {template.status !== FormStatus.ARCHIVED && (
           <button
+            aria-label="Edit"
             onClick={onEdit}
             className="hover:bg-theme-surface-hover touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center rounded-sm p-1.5 transition-colors"
             title="Edit"
@@ -153,6 +155,7 @@ const TemplateRow: React.FC<{
         )}
         {template.status === FormStatus.DRAFT && (
           <button
+            aria-label="Publish"
             onClick={onPublish}
             className="hover:bg-theme-surface-hover touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center rounded-sm p-1.5 transition-colors"
             title="Publish"
@@ -161,6 +164,7 @@ const TemplateRow: React.FC<{
           </button>
         )}
         <button
+          aria-label="Duplicate"
           onClick={onDuplicate}
           disabled={duplicating}
           className="hover:bg-theme-surface-hover touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center rounded-sm p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
@@ -172,6 +176,7 @@ const TemplateRow: React.FC<{
             Offered on drafts too — an author proofreads a sheet far more
             easily on the printed form than in the builder. */}
         <button
+          aria-label="Print blank sheet"
           onClick={onPrint}
           className="hover:bg-theme-surface-hover touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center rounded-sm p-1.5 transition-colors"
           title="Print blank sheet"
@@ -180,6 +185,7 @@ const TemplateRow: React.FC<{
         </button>
         {template.status !== FormStatus.ARCHIVED && (
           <button
+            aria-label="Archive"
             onClick={onDelete}
             className="hover:bg-theme-surface-hover touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center rounded-sm p-1.5 transition-colors"
             title="Archive"
