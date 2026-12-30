@@ -363,6 +363,12 @@ class TestComplianceStatusReport:
         service.db.execute = AsyncMock(
             side_effect=[mock_result, mock_result, mock_rank_result, mock_unique_result]
         )
+        # load_tier_exemptions reads Organization.settings by db.scalar, not
+        # db.execute; a bare AsyncMock().scalar() resolves to another
+        # AsyncMock, and from_settings() then calls a sync .get() on it,
+        # leaving an unawaited coroutine. An org with no settings is the
+        # common, realistic case.
+        service.db.scalar = AsyncMock(return_value=None)
 
         result = await service._generate_compliance_status(org_id)
 
@@ -412,6 +418,9 @@ class TestComplianceStatusReport:
                 enrollments,
             ]
         )
+        # See test_handles_no_requirements: load_tier_exemptions reads
+        # Organization.settings by db.scalar, not db.execute.
+        service.db.scalar = AsyncMock(return_value=None)
         # Leave is looked up for the members listed; none here.
         service._leave_periods_by_member = AsyncMock(return_value={})
 

@@ -53,6 +53,7 @@ from app.schemas.public_site import (
     PublicSitePostView,
     PublicSiteSettingsUpdate,
     PublicSiteSettingsView,
+    PublicSiteTextPhotoView,
     PublicSiteThemeOption,
 )
 from app.services.forms_service import needs_sign_in
@@ -416,6 +417,38 @@ async def delete_public_site_photo(
     **Requires permission: settings.manage**
     """
     return await _delete_photo(db, request, current_user, slot=slot.value)
+
+
+@router.post(
+    "/text-photos",
+    response_model=PublicSiteTextPhotoView,
+    status_code=status.HTTP_201_CREATED,
+)
+async def add_public_site_text_photo(
+    request: Request,
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("settings.manage")),
+):
+    """
+    Upload a photo to place among the paragraphs of a page or a news post. The
+    website shows it once a saved text names it. Photos no text has named for a
+    day are discarded as new ones arrive.
+
+    **Requires permission: settings.manage**
+    """
+    picture = await _uploaded_photo(db, file, current_user)
+    if picture is None:
+        raise HTTPException(status_code=400, detail="Choose a photo to add")
+    photo = await PublicSitePhotoService(db).add_to_text(
+        str(current_user.organization_id), str(current_user.id), picture
+    )
+    view = PublicSiteTextPhotoView(id=str(photo.id))
+    await _audit_photo(
+        db, request, current_user, "public_site.photo_saved", view.id, "text"
+    )
+    await db.commit()
+    return view
 
 
 @router.get("/photo-images/{photo_id}")

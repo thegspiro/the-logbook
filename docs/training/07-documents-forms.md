@@ -813,8 +813,8 @@ form afterwards.
 <!-- /video -->
 
 If your website is the one The Logbook publishes for you, you do not need these
-steps. Use **Insert a form or button** in its editor instead: see
-[Forms and buttons on a page](./08-admin-reports.md#forms-and-buttons-on-a-page-2026-12-28).
+steps. Use **Insert a form, photo or button** in its editor instead: see
+[Forms, photos and buttons on a page](./08-admin-reports.md#forms-photos-and-buttons-on-a-page-2026-12-28).
 
 If your department already has a website, a public form can sit **inside one
 of its pages** instead of sending visitors to The Logbook. Two switches are
