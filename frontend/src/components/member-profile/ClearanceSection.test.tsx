@@ -10,6 +10,7 @@ import { renderWithRouter } from '../../test/utils';
 import type { MemberClearance } from '../../types/staffingClearance';
 
 const get = vi.fn();
+const getSettings = vi.fn();
 const markNotCleared = vi.fn();
 const endHold = vi.fn();
 const success = vi.fn();
@@ -22,6 +23,10 @@ vi.mock('../../services/staffingClearanceService', () => ({
     endHold: (...a: unknown[]) => endHold(...a) as unknown,
   },
 }));
+vi.mock('../../services/userServices', () => ({
+  organizationService: { getSettings: (...args: unknown[]) => getSettings(...args) as unknown },
+}));
+
 vi.mock('react-hot-toast', () => ({
   default: {
     success: (...a: unknown[]) => success(...a) as unknown,
@@ -38,12 +43,14 @@ const CLEARED: MemberClearance = {
   can_change: true,
   can_add: true,
   reasons: [],
+  stops: [],
   holds: [],
 };
 const HELD: MemberClearance = {
   ...CLEARED,
   cleared: false,
   reasons: ['out_of_compliance'],
+  stops: ['training_seats'],
   holds: [
     {
       id: 'hold-1',
@@ -61,6 +68,15 @@ const show = (isSelf = false) =>
 
 describe('ClearanceSection', () => {
   beforeEach(() => {
+    getSettings.mockReset();
+    getSettings.mockResolvedValue({
+      clearance: {
+        stops: {
+          in_training: { training_seats: false, events: false },
+          officer_decision: { training_seats: true, events: true, store_orders: true },
+        },
+      },
+    });
     for (const mock of [get, markNotCleared, endHold, success, failure]) mock.mockReset();
     get.mockResolvedValue(structuredClone(CLEARED));
   });
@@ -73,8 +89,30 @@ describe('ClearanceSection', () => {
       expect(screen.getByText('Out of compliance')).toBeInTheDocument();
       expect(screen.getByText('CPR card lapsed on December 1.')).toBeInTheDocument();
       expect(screen.getByText(/Dana Chief, .*2026/)).toBeInTheDocument();
-      expect(screen.getByText(/You can still sign in, attend events/)).toBeInTheDocument();
+      expect(screen.getByText(/You can still sign in and sign up for classes/)).toBeInTheDocument();
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it('tells the member what else their department stops', async () => {
+      get.mockResolvedValue({ ...HELD, can_change: false, stops: ['store_orders', 'training_seats'] });
+      show(true);
+      expect(
+        await screen.findByText(/you also cannot ride in a training seat or place a store order\./)
+      ).toBeInTheDocument();
+    });
+
+    it('does not send a member who is only on leave to an officer', async () => {
+      get.mockResolvedValue({
+        ...CLEARED,
+        cleared: false,
+        can_change: false,
+        reasons: ['on_leave'],
+        stops: ['shift_signup'],
+        leave_start: '2026-12-20',
+      });
+      show(true);
+      expect(await screen.findByText(/you also cannot sign up for a shift during the leave\./)).toBeInTheDocument();
+      expect(screen.queryByText(/has to clear each reason/)).not.toBeInTheDocument();
     });
 
     it('tells a colleague only that they are not cleared', async () => {
@@ -145,6 +183,19 @@ describe('ClearanceSection', () => {
       await screen.findByRole('dialog');
       return user;
     };
+
+    it('says what the department stops for the reason chosen', async () => {
+      get.mockResolvedValue(structuredClone(CLEARED));
+      const user = await open();
+      await user.selectOptions(screen.getByLabelText(/^Reason/), 'officer_decision');
+      expect(
+        await screen.findByText(
+          /cannot ride in a training seat, attend events other than training or place a store order\./
+        )
+      ).toBeInTheDocument();
+      await user.selectOptions(screen.getByLabelText(/^Reason/), 'in_training');
+      expect(screen.getByText(/They can still ride in a training seat/)).toBeInTheDocument();
+    });
 
     it('will not send without a reason and a message', async () => {
       const user = await open();

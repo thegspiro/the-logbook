@@ -53,9 +53,8 @@ export interface ShiftSeatListProps {
    */
   offerBlockedReason?: string | null;
   /**
-   * The member is on leave this day. On an outreach sheet, which leave does
-   * not stop, a note says they can still sign up; a shift is blocked through
-   * ``unavailableReason`` (owner decision 2026-12-27).
+   * The member is on leave this day. Where the department lets them sign up
+   * anyway, a note says so; otherwise ``unavailableReason`` blocks the seat.
    */
   onLeave?: boolean;
   /** True while a claim or release on this shift is in flight. */

@@ -13,6 +13,7 @@ const HELD = {
   can_change: true,
   can_add: true,
   reasons: ['on_leave', 'out_of_compliance'],
+  stops: ['shift_signup', 'training_seats'],
   leave_start: '2026-12-20',
   leave_end: '2027-01-10',
   holds: [

@@ -655,6 +655,9 @@ class UserListResponse(BaseModel):
     rank: Optional[str] = None
     station: Optional[str] = None
     platoon: Optional[str] = None
+    # Whether they are cleared to staff today; null when it does not apply.
+    # Never why: that is for the member, confirmers and members-managers.
+    cleared_to_staff: Optional[bool] = None
 
     model_config = _response_config
 
@@ -684,6 +687,9 @@ class MemberDirectoryEntry(BaseModel):
     email: Optional[str] = None  # Conditionally included
     phone: Optional[str] = None  # Conditionally included
     mobile: Optional[str] = None  # Conditionally included
+    # Whether they are cleared to staff today; null when it does not apply.
+    # Never why: that is for the member, confirmers and members-managers.
+    cleared_to_staff: Optional[bool] = None
 
     model_config = _response_config
 

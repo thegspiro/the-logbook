@@ -242,7 +242,9 @@ it must use two-factor authentication, with the usual grace period; the three
 built-in Chief positions already had to.
 
 A member on a leave of absence can no longer sign themselves up for a shift
-inside the leave. Seats they already hold are not changed.
+inside the leave. Seats they already hold are not changed. A department can
+allow it again, and choose what else being not cleared stops, under **Members
+Admin → Settings → Clearance to Staff**.
 
 The downgrade drops the table, and with it the record of who was not cleared
 and why.

@@ -336,6 +336,7 @@ Scheduling's and Organization's settings.
 | Operational Ranks  | `/members/admin/settings/ranks`       | The ladder, and who may fill which seat     | `settings.manage` or `members.manage`                                                      |
 | Membership Tiers   | `/members/admin/settings/tiers`       | The ladder, and what each tier confers      | `members.manage`                                                                           |
 | Leave of Absence   | `/members/admin/settings/leave`       | Ending reminders and leave requests         | `members.manage` _(added 2026-11-14)_                                                      |
+| Clearance to Staff | `/members/admin/settings/clearance`   | What a member who is not cleared cannot do  | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-27)_ |
 | Suspension         | `/members/admin/settings/suspension`  | What a suspended member may still do        | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-16)_ |
 | Leaving Members    | `/members/admin/settings/leaving`     | Who is copied when a member is dropped      | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-23)_ |
 | Hours Board        | `/members/admin/settings/hours-board` | The hours board's period, columns and lists | `members.manage` or `settings.manage` _(added 2026-12-16)_                                 |

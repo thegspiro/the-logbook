@@ -146,6 +146,11 @@ from app.schemas.scheduling import (
     TraineeReportRequirementResponse,
 )
 from app.services.call_tracking_service import CallTrackingService
+from app.services.clearance_policy import (
+    ClearanceActivity,
+    ClearanceReason,
+    load_clearance_policy,
+)
 from app.services.event_request_service import (
     OUTREACH_SEAT_POSITION,
     outreach_role_label,
@@ -4695,9 +4700,12 @@ async def _sign_up_for_shift(
             self_signup=True,
             # A shift inside the member's leave dates is refused; one before
             # or after them is not (owner decision 2026-12-27, replacing
-            # 2026-12-01). An outreach sheet is an event, which leave does
-            # not stop.
-            allow_on_leave=bool(shift.is_outreach),
+            # 2026-12-01), unless the department chose to allow it. An
+            # outreach sheet is an event, which this choice does not cover.
+            allow_on_leave=bool(shift.is_outreach)
+            or not (
+                await load_clearance_policy(db, current_user.organization_id)
+            ).stops([ClearanceReason.ON_LEAVE], ClearanceActivity.SHIFT_SIGNUP),
         )
     except CodedValueError as e:
         raise _curated_refusal(e)
