@@ -108,6 +108,10 @@ class StationCode(Base):
     # Hash of the cookie the code answers to: the unregistered screen's for a
     # setup code, the phone's for a claimed sign-in code.
     holder_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    # Hash of the key the screen that showed a sign-in code must hand back to
+    # open with it. The device cookie alone is not enough: it lasts for months,
+    # so a copy of it must not be able to collect what a member approved.
+    collector_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     # The member who approved a sign-in, and what they proved it with.
     user_id: Mapped[Optional[str]] = mapped_column(
         String(36),

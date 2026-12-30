@@ -175,7 +175,8 @@ when its screen was last seen.
   keeps its history.
 
 **If a Pi is stolen**, press **Switch off** or **Remove**. The Pi holds no password: it holds
-the key that says which station it is, and that key stops working at once. Change
+the key that says which station it is, and that key stops working at once. A copy
+of the key cannot take a sign-in that a member makes at the real screen. Change
 the Wi-Fi password too, because the Pi remembers it.
 
 The audit log records each sign-in at a station with the member, the method and

@@ -77,8 +77,10 @@ from app.services.station_service import (
     APPROVED,
     CLAIM_MINUTES,
     CLAIMED,
+    COLLECT_SECONDS,
     SETUP_CODE_MINUTES,
     SIGN_IN_CODE_REFRESH_SECONDS,
+    SIGN_IN_CODE_SECONDS,
     STATION_DEVICE_COOKIE,
     StationService,
 )
@@ -87,6 +89,13 @@ router = APIRouter()
 
 SETUP_COOKIE = "station_setup"
 CLAIM_COOKIE = "station_claim"
+# The keys of the codes this screen has shown lately, newest first. A cookie,
+# so that a reload between the scan and the approval still opens.
+COLLECTOR_COOKIE = "station_collector"
+# A code works for a while after the next one replaces it, and a second tab
+# asks for codes of its own.
+_MAX_COLLECTORS = 4
+_COLLECTOR_SECONDS = SIGN_IN_CODE_SECONDS + CLAIM_MINUTES * 60 + COLLECT_SECONDS
 # Trailing slash so each cookie reaches its own group and nothing else.
 _DEVICE_PATH = "/api/v1/station-device/"
 _CLAIM_PATH = "/api/v1/station-sign-in/"
@@ -123,6 +132,10 @@ def _set_device_secret(response: Response, secret: str) -> None:
     # redirect, is what opens a sign-in address. Lax still keeps it off another
     # site's POST, and every address it can change anything through is one.
     _set_secret(response, name, secret, _API_PATH, seconds, samesite="lax")
+
+
+def _collectors(cookie: str | None) -> list[str]:
+    return [key for key in (cookie or "").split(".") if key][:_MAX_COLLECTORS]
 
 
 async def _limit_devices(request: Request) -> None:
@@ -547,14 +560,15 @@ async def get_device_status(
 async def new_sign_in_code(
     response: Response,
     secret: str | None = Cookie(None, alias=STATION_DEVICE_COOKIE),
+    shown: str | None = Cookie(None, alias=COLLECTOR_COOKIE),
     station: Station = Depends(_require_device),
     db: AsyncSession = Depends(get_db),
 ):
     """The next sign-in code. Needs the device cookie of a station that is on."""
     service = StationService(db)
-    code = await service.new_sign_in_code(station)
+    new = await service.new_sign_in_code(station)
     await db.commit()
-    if code is None:
+    if new is None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="This station cannot show a sign-in code now.",
@@ -562,7 +576,11 @@ async def new_sign_in_code(
     await service.clear_old_codes()
     if secret:
         _set_device_secret(response, secret)
-    return SignInCodeResponse(code=code, refresh_in=SIGN_IN_CODE_REFRESH_SECONDS)
+    keys = [new.collector, *_collectors(shown)][:_MAX_COLLECTORS]
+    _set_secret(
+        response, COLLECTOR_COOKIE, ".".join(keys), _DEVICE_PATH, _COLLECTOR_SECONDS
+    )
+    return SignInCodeResponse(code=new.code, refresh_in=SIGN_IN_CODE_REFRESH_SECONDS)
 
 
 @router.post(
@@ -582,17 +600,21 @@ async def cancel_device_sign_in(
 @router.post("/station-device/open", dependencies=[Depends(_limit_devices)])
 async def open_station(
     request: Request,
+    shown: str | None = Cookie(None, alias=COLLECTOR_COOKIE),
     station: Station = Depends(_require_device),
     db: AsyncSession = Depends(get_db),
 ):
     """
     Sign this screen in as the member who approved it, once.
 
-    Needs the device cookie, and a sign-in approved for this station in the
-    last minute.
+    Needs the device cookie, the key this screen got with the code that was
+    scanned, and a sign-in approved for this station in the last minute.
     """
     opened = await StationService(db).collect_session(
-        station, get_client_ip(request), request.headers.get("user-agent")
+        station,
+        _collectors(shown),
+        get_client_ip(request),
+        request.headers.get("user-agent"),
     )
     if opened is None:
         raise HTTPException(
@@ -625,6 +647,7 @@ async def open_station(
     }
     response = JSONResponse(content=body)
     _set_auth_cookies(response, opened.access_token, opened.refresh_token)
+    response.delete_cookie(key=COLLECTOR_COOKIE, path=_DEVICE_PATH)
     return response
 
 

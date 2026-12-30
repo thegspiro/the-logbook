@@ -8,9 +8,9 @@ room rather than of being anybody:
   stations enters it, and the screen collects a device secret.
 * a **sign-in code**, on a registered screen. The first phone to open it holds
   it from then on; the member proves who they are on that phone; the screen
-  collects the session.
+  that showed the code collects the session, with a key it got with the code.
 
-Every secret (device cookie, setup cookie, phone cookie, the codes) is stored
+Every secret (device cookie, setup cookie, phone cookie, screen keys, the codes) is stored
 as a SHA-256 digest. All but the setup code are 128 random bits or more, so a
 plain digest is enough; the setup code is short enough to type, lives ten
 minutes, and is worth nothing without the permission to register a station.
@@ -79,6 +79,12 @@ class StationError(ValueError):
 class ReadyStation(NamedTuple):
     name: str
     device_secret: str
+
+
+class NewSignInCode(NamedTuple):
+    code: str
+    # Goes back to the screen that asked, and to nobody else.
+    collector: str
 
 
 class OpenedStation(NamedTuple):
@@ -358,7 +364,7 @@ class StationService:
                 return status
         return SHOWN
 
-    async def new_sign_in_code(self, station: Station) -> Optional[str]:
+    async def new_sign_in_code(self, station: Station) -> Optional[NewSignInCode]:
         """A new code for the screen. The one it replaces works until it expires.
 
         ``None`` when the screen should be showing something else: a phone has
@@ -384,17 +390,19 @@ class StationService:
             .execution_options(synchronize_session=False)
         )
         code = secrets.token_urlsafe(16)
+        collector = secrets.token_urlsafe(32)
         self.db.add(
             StationCode(
                 kind=KIND_SIGN_IN,
                 code_hash=hash_data_sha256(code),
+                collector_hash=hash_data_sha256(collector),
                 status=SHOWN,
                 station_id=station.id,
                 expires_at=_now() + timedelta(seconds=SIGN_IN_CODE_SECONDS),
             )
         )
         await self.db.flush()
-        return code
+        return NewSignInCode(code, collector)
 
     async def cancel_sign_in(self, station: Station) -> None:
         await self._drop_codes(station)
@@ -402,10 +410,15 @@ class StationService:
     async def collect_session(
         self,
         station: Station,
+        collectors: Sequence[str],
         ip_address: Optional[str],
         user_agent: Optional[str],
     ) -> Optional[OpenedStation]:
         """Open the session a member approved, once. Commits.
+
+        ``collectors`` are the keys of the codes this screen has shown lately.
+        One must belong to the code that was scanned, or the caller holds the
+        device cookie without being the screen the member is standing at.
 
         The account is checked again here rather than trusted from the
         approval: it is this moment that creates the session. So is the
@@ -426,6 +439,9 @@ class StationService:
                     StationCode.station_id == station.id,
                     StationCode.kind == KIND_SIGN_IN,
                     StationCode.status == APPROVED,
+                    StationCode.collector_hash.in_(
+                        [hash_data_sha256(key) for key in collectors]
+                    ),
                     StationCode.expires_at > _now(),
                 )
                 .with_for_update()

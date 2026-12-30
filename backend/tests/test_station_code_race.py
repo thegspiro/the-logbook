@@ -129,6 +129,7 @@ async def test_a_screen_replaced_as_it_opens_ends_signed_out(
             StationCode(
                 kind="sign_in",
                 code_hash=uuid.uuid4().hex * 2,
+                collector_hash=hash_data_sha256("shown-here"),
                 status="approved",
                 station_id=station_id,
                 user_id=user_id,
@@ -149,7 +150,7 @@ async def test_a_screen_replaced_as_it_opens_ends_signed_out(
     async def open_old():
         async with AsyncSession(engine, expire_on_commit=False) as db:
             old = await StationService(db).for_device(station_id)
-            await StationService(db).collect_session(old, None, None)
+            await StationService(db).collect_session(old, ["shown-here"], None, None)
             await db.commit()
 
     async def replace():
@@ -183,6 +184,7 @@ async def test_an_old_screen_cannot_open_once_it_was_replaced(engine, station_id
                 StationCode(
                     kind="sign_in",
                     code_hash=uuid.uuid4().hex * 2,
+                    collector_hash=hash_data_sha256("shown-here"),
                     status="approved",
                     station_id=station_id,
                     user_id=user_id,
@@ -191,7 +193,10 @@ async def test_an_old_screen_cannot_open_once_it_was_replaced(engine, station_id
                 )
             )
             await office.commit()
-        assert await StationService(screen).collect_session(old, None, None) is None
+        opened = await StationService(screen).collect_session(
+            old, ["shown-here"], None, None
+        )
+        assert opened is None
 
 
 async def test_a_screen_asks_for_a_code_as_a_phone_takes_the_last_one(
@@ -200,12 +205,13 @@ async def test_a_screen_asks_for_a_code_as_a_phone_takes_the_last_one(
     """Another code would let a second phone push the first one out."""
     async with AsyncSession(engine, expire_on_commit=False) as screen:
         station = await screen.get_one(Station, station_id)
-        code = await StationService(screen).new_sign_in_code(station)
+        shown = await StationService(screen).new_sign_in_code(station)
+        assert shown is not None
         await screen.commit()
         # What the screen's request read before the phone's arrived.
         assert await StationService(screen).sign_in_status(station) == "shown"
         async with AsyncSession(engine, expire_on_commit=False) as phone:
-            _, held = await StationService(phone).claim(code, None)
+            _, held = await StationService(phone).claim(shown.code, None)
             await phone.commit()
         assert await StationService(screen).new_sign_in_code(station) is None
         await screen.commit()
@@ -235,7 +241,7 @@ async def test_two_phones_scanning_one_screen_do_not_block_each_other(
             await StationService(db).claim(code, None)
             await db.commit()
 
-    outcomes = await _together(*(scan(code) for code in codes))
+    outcomes = await _together(*(scan(shown.code) for shown in codes))
     assert sorted(type(o).__name__ for o in outcomes) == ["NoneType", "StationError"]
     assert any(isinstance(o, StationError) for o in outcomes)
 
@@ -246,9 +252,9 @@ async def test_clearing_out_codes_spares_one_given_longer(
     """A phone can take a code in the last moment before it runs out."""
     async with AsyncSession(engine, expire_on_commit=False) as db:
         station = await db.get_one(Station, station_id)
-        code = await StationService(db).new_sign_in_code(station)
-        assert code is not None
-        mine = StationCode.code_hash == hash_data_sha256(code)
+        shown = await StationService(db).new_sign_in_code(station)
+        assert shown is not None
+        mine = StationCode.code_hash == hash_data_sha256(shown.code)
         past = datetime.now(timezone.utc) - timedelta(seconds=5)
         await db.execute(update(StationCode).where(mine).values(expires_at=past))
         await db.commit()

@@ -92,6 +92,7 @@ def upgrade() -> None:
             sa.Column("status", sa.String(20), nullable=False),
             _reference("station_id", "stations", "CASCADE", True),
             sa.Column("holder_hash", sa.String(64), nullable=True),
+            sa.Column("collector_hash", sa.String(64), nullable=True),
             _reference("user_id", "users", "CASCADE", True),
             sa.Column("proof_method", sa.String(20), nullable=True),
             sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),

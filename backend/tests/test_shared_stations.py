@@ -1010,6 +1010,69 @@ class TestSigningIn:
         screen.cookies.delete("csrf_token")
         assert (await screen.post("/station-device/open")).status_code == 409
 
+    async def test_a_copy_of_the_device_cookie_cannot_collect_a_sign_in(
+        self, client, db_session, manager, member
+    ):
+        """It lasts for months, so whoever copied it once would only have to wait."""
+        screen, _, _ = await _registered(client, db_session, manager)
+        copied = client()
+        copied.cookies.set("station_device", screen.cookies["station_device"])
+        phone, _ = await _claimed(client, db_session, screen, member)
+        ok = await phone.post("/station-sign-in/approve", json={"password": PASSWORD})
+        assert ok.status_code == 200
+        assert await _state(copied) == "approved"
+
+        taken = await copied.post("/station-device/open")
+
+        assert taken.status_code == 409
+        assert "access_token" not in copied.cookies
+        opened = await screen.post("/station-device/open")
+        assert opened.json()["user"]["id"] == member.id
+        assert "station_collector" not in screen.cookies
+
+    async def test_the_key_of_another_code_cannot_collect_a_sign_in(
+        self, client, db_session, manager, member
+    ):
+        """A copy can ask for a code of its own, but nobody scanned that one."""
+        screen, _, _ = await _registered(client, db_session, manager)
+        copied = client()
+        copied.cookies.set("station_device", screen.cookies["station_device"])
+        assert (await copied.post("/station-device/sign-in-code")).is_success
+        phone, _ = await _claimed(client, db_session, screen, member)
+        await phone.post("/station-sign-in/approve", json={"password": PASSWORD})
+        assert (await copied.post("/station-device/open")).status_code == 409
+        assert (await screen.post("/station-device/open")).status_code == 200
+
+    async def test_a_code_scanned_as_it_changes_still_opens(
+        self, client, db_session, manager, member
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        code = (await screen.post("/station-device/sign-in-code")).json()["code"]
+        after = await screen.post("/station-device/sign-in-code")
+        cookie = next(
+            c
+            for c in after.headers.get_list("set-cookie")
+            if c.startswith("station_collector=")
+        )
+        assert "HttpOnly" in cookie
+        assert "SameSite=strict" in cookie
+        assert "Path=/api/v1/station-device/" in cookie
+        phone = client()
+        await _sign_in(db_session, phone, member)
+        assert (
+            await phone.post("/station-sign-in/claim", json={"code": code})
+        ).is_success
+        await phone.post("/station-sign-in/approve", json={"password": PASSWORD})
+        assert (await screen.post("/station-device/open")).status_code == 200
+
+    async def test_a_screen_keeps_only_its_last_few_keys(
+        self, client, db_session, manager
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        for _ in range(6):
+            assert (await screen.post("/station-device/sign-in-code")).is_success
+        assert len(screen.cookies["station_collector"].split(".")) == 4
+
     async def test_a_code_belongs_to_the_first_phone(
         self, client, db_session, manager, member
     ):

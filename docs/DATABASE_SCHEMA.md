@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**487 tables · 7412 columns · 1622 foreign keys**
+**487 tables · 7413 columns · 1622 foreign keys**
 
 ---
 
@@ -894,7 +894,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`station_codes`](#station_codes) | `StationCode` | 10 | A code on a station's screen, from being shown to being used once. |
+| [`station_codes`](#station_codes) | `StationCode` | 11 | A code on a station's screen, from being shown to being used once. |
 | [`station_return_points`](#station_return_points) | `StationReturnPoint` | 5 | The page a member was on when a station signed them out for being idle. |
 | [`stations`](#stations) | `Station` | 12 |  |
 
@@ -12861,6 +12861,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `status` | VARCHAR(20) | no |  |  |  |
 | `station_id` | VARCHAR(36) | yes | FK, IDX |  | → `stations.id` ON DELETE CASCADE |
 | `holder_hash` | VARCHAR(64) | yes |  |  |  |
+| `collector_hash` | VARCHAR(64) | yes |  |  |  |
 | `user_id` | VARCHAR(36) | yes | FK, IDX |  | → `users.id` ON DELETE CASCADE |
 | `proof_method` | VARCHAR(20) | yes |  |  |  |
 | `expires_at` | DATETIME | no | IDX |  |  |
