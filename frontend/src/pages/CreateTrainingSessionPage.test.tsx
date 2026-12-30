@@ -54,10 +54,18 @@ const tzState = vi.hoisted(() => ({ value: 'UTC' }));
 vi.mock('../hooks/useTimezone', () => ({ useTimezone: () => tzState.value }));
 
 const permissions = vi.hoisted(() => ({ value: new Set<string>() }));
+const station = vi.hoisted(() => ({ value: null as { areas: string[] } | null }));
 vi.mock('../stores/authStore', () => ({
   useAuthStore: (
-    selector: (state: { user: { id: string }; checkPermission: (permission: string) => boolean }) => unknown
-  ) => selector({ user: { id: 'me' }, checkPermission: (permission: string) => permissions.value.has(permission) }),
+    selector: (state: {
+      user: { id: string; station: { areas: string[] } | null };
+      checkPermission: (permission: string) => boolean;
+    }) => unknown
+  ) =>
+    selector({
+      user: { id: 'me', station: station.value },
+      checkPermission: (permission: string) => permissions.value.has(permission),
+    }),
 }));
 
 const navigate = vi.hoisted(() => vi.fn());
@@ -1100,6 +1108,26 @@ describe('CreateTrainingSessionPage saving', () => {
       attendance_requirement_ids: [],
     });
     expect(navigate).toHaveBeenCalledWith('/events/event-1');
+  });
+
+  // The event's own page is outside a Training station's area.
+  it.each([
+    [['training'], '/training/admin'],
+    [['training', 'events'], '/events/event-1'],
+  ])('at a shared station with %j goes on to %s', async (areas, path) => {
+    station.value = { areas };
+    try {
+      const user = userEvent.setup();
+      renderWithRouter(<CreateTrainingSessionPage />);
+      await fillEventDetails(user);
+      await next(user);
+      await toReview(user);
+      await submit(user);
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(path));
+    } finally {
+      station.value = null;
+    }
   });
 
   // The page kept the picked member's id locally and sent only their name,

@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
+    StationAreas,
     get_request_enabled_modules,
     require_permission,
     user_has_permission,
@@ -44,19 +45,28 @@ _PERMISSIONS = {
     SignupReviewKind.EVENT.value: "events.manage",
 }
 
+# The shared-station area each kind belongs to.
+_STATION_AREAS = {
+    SignupReviewKind.SHIFT.value: "scheduling",
+    SignupReviewKind.EVENT.value: "events",
+}
+
 
 async def get_signup_kinds(
     current_user: User = Depends(
         require_permission("scheduling.manage", "events.manage")
     ),
     enabled: Optional[FrozenSet[str]] = Depends(get_request_enabled_modules),
+    station_areas: StationAreas = None,
 ) -> List[str]:
     """The kinds of sign-up the caller may settle. Shifts belong to
     Scheduling, so they go when the department switches it off; events cannot
-    be switched off."""
+    be switched off. A shared station settles only its own areas' kinds."""
     kinds = [k for k, p in _PERMISSIONS.items() if user_has_permission(current_user, p)]
     if enabled is not None and "scheduling" not in enabled:
         kinds = [k for k in kinds if k != SignupReviewKind.SHIFT.value]
+    if station_areas is not None:
+        kinds = [k for k in kinds if _STATION_AREAS[k] in station_areas]
     if not kinds:
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     return kinds

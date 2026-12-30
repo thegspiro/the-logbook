@@ -277,7 +277,9 @@ STATION_AREAS: dict[str, StationArea] = {
                     r"/scheduling/(apparatus-options|settings|shift-settings)",
                     r"/users/membership-tiers/names",
                 ),
-                _call("POST", r"/events/?"),
+                # Training sessions only, which the endpoint checks
+                # (``require_station_event_type``): the type is in the body.
+                _call("POST", r"/events(/recurring)?/?"),
             ),
         ),
     )

@@ -35,8 +35,10 @@ from app.api.attendance_lock import (
 )
 from app.api.dependencies import (
     AtStation,
+    StationAreas,
     get_current_user,
     require_permission,
+    require_station_event_type,
     user_has_permission,
 )
 from app.api.draft_visibility import can_see_draft, visible_draft_types
@@ -1146,6 +1148,7 @@ async def create_event(
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
+    station_areas: StationAreas = None,
 ):
     """
     Create a new event
@@ -1153,6 +1156,7 @@ async def create_event(
     **Authentication required**
     **Requires permission: events.manage**
     """
+    require_station_event_type(station_areas, event_data.event_type)
     service = EventService(db)
 
     try:
@@ -4831,6 +4835,7 @@ async def create_recurring_event(
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
+    station_areas: StationAreas = None,
 ):
     """
     Create a recurring event series
@@ -4841,6 +4846,7 @@ async def create_recurring_event(
     **Authentication required**
     **Requires permission: events.manage**
     """
+    require_station_event_type(station_areas, recurring_data.event_type)
     service = EventService(db)
     data = recurring_data.model_dump(exclude_unset=True)
 

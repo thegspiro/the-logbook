@@ -35,6 +35,7 @@ from app.core.permissions import (
     pick_duty_holders,
 )
 from app.core.station_areas import station_allows, station_prints
+from app.models.event import EventType
 from app.models.user import Organization, User
 from app.services.auth_service import AuthService
 from app.services.mfa_policy import grace_ends_at, grace_expired, is_privileged
@@ -642,6 +643,28 @@ async def is_at_station(
 # Contact details stay off every member list a station shows, because anybody
 # standing at an open screen can read it.
 AtStation = Annotated[bool, Depends(is_at_station)]
+
+
+async def get_station_areas(
+    request: Request, _user: User = Depends(get_current_user)
+) -> list[str] | None:
+    """The areas the station opens; None away from a station."""
+    return getattr(request.state, "station_areas", None)
+
+
+# For an address that serves several areas and learns which from the query or
+# the body, where the check on the address in ``get_current_user`` cannot see it.
+StationAreas = Annotated[list[str] | None, Depends(get_station_areas)]
+
+
+def require_station_event_type(areas: list[str] | None, event_type: str) -> None:
+    """Hold a Training station to training sessions, which are events too."""
+    if (
+        areas is not None
+        and "events" not in areas
+        and event_type != EventType.TRAINING.value
+    ):
+        raise _station_refusal()
 
 
 async def get_optional_current_user(

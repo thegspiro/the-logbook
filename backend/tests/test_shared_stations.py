@@ -22,6 +22,7 @@ from app.core.station_areas import STATION_AREAS, normalize_areas, station_allow
 from app.models.audit import AuditLog
 from app.models.event import Event, EventRSVP, EventType, RSVPStatus
 from app.models.event_request import EventRequest, EventRequestStatus
+from app.models.historical_import import ImportedSignupReview, SignupReviewKind
 from app.models.location import Location
 from app.models.station import Station, StationCode, StationReturnPoint
 from app.models.user import Organization, Role
@@ -1005,6 +1006,72 @@ class TestAtTheStation:
         away = await office.get(roster[1])
         assert "Celiac" in away.text
         assert "surgery" in away.text
+
+    @pytest.mark.parametrize(
+        ("area", "own", "other"),
+        [("events", "event", "shift"), ("scheduling", "shift", "event")],
+    )
+    async def test_imported_sign_ups_keep_to_the_stations_area(
+        self, client, db_session, department, manager, member, area, own, other
+    ):
+        """One address serves both kinds, whose notes may be medical."""
+        begins = datetime.now(timezone.utc) - timedelta(days=30)
+        rows = {
+            kind.value: ImportedSignupReview(
+                id=str(uuid.uuid4()),
+                organization_id=department.id,
+                source_system="roster",
+                seat_key=f"seat-{kind.value}",
+                kind=kind.value,
+                user_id=member.id,
+                activity="Engine crew",
+                title=f"An old {kind.value}",
+                starts_at=begins,
+                ends_at=begins + timedelta(hours=1),
+                has_times=True,
+            )
+            for kind in SignupReviewKind
+        }
+        db_session.add_all(rows.values())
+        await db_session.flush()
+        screen, _, _ = await _registered(client, db_session, manager, areas=[area])
+        await _opened(client, db_session, screen, manager)
+
+        listed = await screen.get(f"/signup-reviews?kind={own}")
+        assert listed.status_code == 200, listed.text
+        assert rows[own].id in listed.text
+        refused = await screen.get(f"/signup-reviews?kind={other}")
+        assert refused.status_code == 403, refused.text
+        settle = {"action": "dismiss", "ids": [rows[other].id], "note": "Not needed"}
+        await screen.post("/signup-reviews/bulk", json=settle)
+        await db_session.refresh(rows[other])
+        assert rows[other].status == "open"
+
+    @pytest.mark.parametrize("path", ["/events", "/events/recurring"])
+    async def test_a_training_station_creates_training_sessions_only(
+        self, client, db_session, department, manager, path
+    ):
+        begins = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(days=3)
+        event = {
+            "title": "Ladder drill",
+            "start_datetime": begins.isoformat(),
+            "end_datetime": (begins + timedelta(hours=1)).isoformat(),
+            "location": "Drill ground",
+        }
+        if path.endswith("recurring"):
+            event["recurrence_pattern"] = "weekly"
+            event["recurrence_end_date"] = (begins + timedelta(days=8)).isoformat()
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["training"]
+        )
+        await _opened(client, db_session, screen, manager)
+
+        refused = await screen.post(path, json={**event, "event_type": "fundraiser"})
+        assert refused.status_code == 403, refused.text
+        session = await screen.post(path, json={**event, "event_type": "training"})
+        assert session.status_code == 201, session.text
+        away = await office.post(path, json={**event, "event_type": "fundraiser"})
+        assert away.status_code == 201, away.text
 
     async def test_a_training_approval_names_attendees_without_their_email(
         self, client, db_session, manager, member, monkeypatch
