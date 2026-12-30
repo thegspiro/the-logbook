@@ -82,6 +82,16 @@ ALLOWED = {
     # without a settings grant has no business editing settings at all.
     ("organizations.py", "PATCH", "/settings", "admin.access"),
     ("organizations.py", "PATCH", "/settings/email", "admin.access"),
+    # `members.confirm_clearance` is likewise required *in addition to* the
+    # settings gate, only to turn automatic return on: it stands in for the
+    # officer who confirms, so without it a member held for something since
+    # fixed could clear themselves.
+    (
+        "organizations.py",
+        "PATCH",
+        "/settings/clearance-lapses",
+        "members.confirm_clearance",
+    ),
     # `system.manage_mail_server` is likewise required *in addition to* the
     # settings gate, to change which server or account sends email (owner
     # decision, 2026-12-27). It narrows the write; it is not a way in.
