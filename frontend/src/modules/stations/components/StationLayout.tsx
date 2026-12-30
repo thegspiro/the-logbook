@@ -20,7 +20,7 @@ import { useSignOutGuard } from '../../../hooks/useSignOutGuard';
 import type { CurrentStation } from '../../../types/auth';
 import type { PurgeResult } from '../../../utils/purgeLocalMemberData';
 import { finishSignOut } from '../../../utils/signedOutReload';
-import { checkStationSession } from '../services/stationScreenApi';
+import { checkStationSession } from '../services/api';
 import { ConnectToWifiButton } from './ConnectToWifiButton';
 import { STATION_HOME_PATH, isStationPage } from '../stationPages';
 

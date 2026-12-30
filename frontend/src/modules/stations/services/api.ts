@@ -2,14 +2,28 @@
  * Shared stations API.
  *
  * Uses the global axios instance (withCredentials and CSRF already set up).
- * The office managing stations and the member's phone. What the station's own
- * screen calls is in stationScreenApi, which every visit downloads.
+ * Four callers share this file, as they share the backend's one router: the
+ * office managing stations, the signed-out screen, the member's phone, and a
+ * member signed in at a station. `sessionApi` holds the two calls that the app
+ * downloads on every visit.
  */
 import api from '../../../services/apiClient';
 import { asArray } from '../../../utils/asArray';
 import { BACKGROUND_REQUEST_CONFIG } from '../../../utils/backgroundRequest';
+import type { SessionSettings } from '../../../types/auth';
 import type { PasskeyAssertion, PasskeyRequestOptions } from '../../../utils/passkeys';
-import type { ClaimedStation, Station, StationArea, StationCreate, StationSession, StationUpdate } from '../types';
+import type {
+  ClaimedStation,
+  DeviceStatus,
+  SetupCode,
+  SetupStatus,
+  SignInCode,
+  Station,
+  StationArea,
+  StationCreate,
+  StationSession,
+  StationUpdate,
+} from '../types';
 
 /** `background` when a timer asks rather than the member, so it never counts as activity. */
 interface PollOptions {
@@ -52,6 +66,28 @@ export const stationService = {
   },
 };
 
+export const stationDeviceService = {
+  async startSetup(): Promise<SetupCode> {
+    return (await api.post<SetupCode>('/station-device/setup')).data;
+  },
+
+  async checkSetup(): Promise<SetupStatus> {
+    return (await api.post<SetupStatus>('/station-device/setup/check')).data;
+  },
+
+  async status(): Promise<DeviceStatus> {
+    return (await api.get<DeviceStatus>('/station-device/status')).data;
+  },
+
+  async newSignInCode(): Promise<SignInCode> {
+    return (await api.post<SignInCode>('/station-device/sign-in-code')).data;
+  },
+
+  async cancel(): Promise<void> {
+    await api.post('/station-device/cancel');
+  },
+};
+
 export const stationSignInService = {
   async claim(code: string): Promise<ClaimedStation> {
     return (await api.post<ClaimedStation>('/station-sign-in/claim', { code })).data;
@@ -81,3 +117,11 @@ export const stationSignInService = {
     await api.delete(`/station-sign-in/sessions/${id}`);
   },
 };
+
+/**
+ * Ask whether this session is still open. The API client signs the browser out
+ * on the answer that it is not. Sent on a timer, so never activity.
+ */
+export async function checkStationSession(): Promise<SessionSettings> {
+  return (await api.get<SessionSettings>('/auth/session-settings', BACKGROUND_REQUEST_CONFIG)).data;
+}

@@ -15,7 +15,7 @@ import { useSessionCheckRetry } from '../../../hooks/useSessionCheckRetry';
 import { clearSignedOutNotice, readSignedOutNotice, unsyncedDiscardedMessage } from '../../../utils/signedOutNotice';
 import { setStationDevice } from '../../../utils/stationDevice';
 import { ConnectToWifiButton } from '../components/ConnectToWifiButton';
-import { stationDeviceService } from '../services/stationScreenApi';
+import { stationDeviceService } from '../services/api';
 import { STATION_HOME_PATH, isStationPage } from '../stationPages';
 import type { DeviceStatus } from '../types';
 

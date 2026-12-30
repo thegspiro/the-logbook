@@ -13,7 +13,7 @@
 import { create } from 'zustand';
 import { toast } from 'react-hot-toast';
 import { authService } from '../services/api';
-import { stationDeviceService } from '../modules/stations/services/stationScreenApi';
+import { openStation } from '../modules/stations/services/sessionApi';
 import { markLoginComplete, clearTempAccessToken } from '../services/apiClient';
 import { setPasswordChangePending } from '../services/passwordChangeGate';
 import type { CurrentUser, LoginCredentials, RegisterData } from '../types/auth';
@@ -638,7 +638,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   openStation: async () => {
     const csrfBefore = getCsrfCookie();
-    const { user, return_path } = await stationDeviceService.open();
+    const { user, return_path } = await openStation();
     localStorage.setItem('has_session', '1');
     signInPending = true;
     clearCache(); // SEC: fresh session starts with a clean cache

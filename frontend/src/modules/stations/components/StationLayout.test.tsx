@@ -16,7 +16,7 @@ const setState = vi.hoisted(() => vi.fn());
 vi.mock('../../../stores/authStore', () => ({
   useAuthStore: Object.assign((pick: (s: typeof auth.state) => unknown) => pick(auth.state), { setState }),
 }));
-vi.mock('../services/stationScreenApi', () => ({ checkStationSession }));
+vi.mock('../services/api', () => ({ checkStationSession }));
 vi.mock('../../../utils/signedOutReload', () => ({ finishSignOut }));
 vi.mock('../../../hooks/useSignOutGuard', () => ({ useSignOutGuard: () => mayLogOut }));
 vi.mock('../../../hooks/useIdleTimer', () => ({ useIdleTimer: () => () => idleLimit.ms }));
