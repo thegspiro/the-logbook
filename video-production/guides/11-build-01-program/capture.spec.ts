@@ -146,7 +146,7 @@ test('capture 11-build-01-program', async ({ page }) => {
         page,
         main.getByRole('tablist', { name: 'Training program views' }).getByRole('tab', { name: 'Programs' })
       );
-      await tap(page, main.getByRole('button', { name: 'New Pipeline' }));
+      await tap(page, main.getByRole('link', { name: 'New Pipeline' }));
       await main.getByRole('heading', { name: 'Program Information' }).waitFor();
     });
     await shot('wizard', async () => {

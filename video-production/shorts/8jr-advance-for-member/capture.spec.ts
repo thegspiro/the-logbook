@@ -591,7 +591,7 @@ test('capture 8jr-advance-for-member', async ({ page }) => {
   await recordShots(page, '8jr-advance-for-member', async (shot) => {
     await shot('hook', async () => {
       await page.waitForTimeout(1500);
-      await tap(page, main.getByRole('button', { name: 'New Check Request' }).first());
+      await tap(page, main.getByRole('link', { name: 'New Check Request' }).first());
       await main.getByRole('heading', { name: 'New Check Request' }).waitFor();
       await advanceBox.waitFor();
       await settle(page);

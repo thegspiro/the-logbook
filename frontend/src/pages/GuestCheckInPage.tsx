@@ -285,6 +285,7 @@ const GuestCheckInPage: React.FC = () => {
                 Email
               </label>
               <input
+                spellCheck={false}
                 id="guest-email"
                 type="email"
                 maxLength={255}
@@ -325,7 +326,9 @@ const GuestCheckInPage: React.FC = () => {
 
             {submitError && (
               <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10">
-                <p className="text-red-800 dark:text-red-400">{submitError}</p>
+                <p role="alert" className="text-red-800 dark:text-red-400">
+                  {submitError}
+                </p>
               </div>
             )}
 

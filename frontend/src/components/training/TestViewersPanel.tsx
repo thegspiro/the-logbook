@@ -124,7 +124,9 @@ export const TestViewersPanel: React.FC<TestViewersPanelProps> = ({ testId, cand
           <Skeleton className="h-9 w-full" />
         </div>
       ) : error ? (
-        <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {error}
+        </p>
       ) : (
         <>
           {viewers.length === 0 ? (
@@ -179,7 +181,9 @@ export const TestViewersPanel: React.FC<TestViewersPanelProps> = ({ testId, cand
             </div>
 
             {searchError ? (
-              <p className="mt-2 text-xs text-red-600 dark:text-red-400">{searchError}</p>
+              <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">
+                {searchError}
+              </p>
             ) : tooShort ? (
               // Prompted rather than reported as "no matches": the search was
               // never sent, so there is nothing to have found.

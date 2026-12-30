@@ -61,7 +61,7 @@ const BudgetGauge: React.FC<BudgetGaugeProps> = ({ label, amount, total, colorCl
         <span className="text-theme-text-primary font-medium">{formatCurrencyWhole(amount)}</span>
       </div>
       <div className="bg-theme-surface-secondary h-2.5 w-full overflow-hidden rounded-full">
-        <div className={`h-full rounded-full transition-all ${colorClass}`} style={{ width: `${String(barWidth)}%` }} />
+        <div className={`h-full rounded-full ${colorClass}`} style={{ width: `${String(barWidth)}%` }} />
       </div>
       <p className="text-theme-text-secondary mt-0.5 text-xs">
         {pct.toFixed(1)}% of {formatCurrencyWhole(total)}
@@ -82,7 +82,7 @@ interface QuickLinkProps {
 }
 
 const QuickLinkCard: React.FC<QuickLinkProps> = ({ to, icon, title, description }) => (
-  <Link to={to} className="card group flex items-center gap-3 p-4 transition-all hover:border-red-200 hover:shadow-md">
+  <Link to={to} className="card group flex items-center gap-3 p-4 transition hover:border-red-200 hover:shadow-md">
     <div className="rounded-lg bg-red-50 p-2 text-red-600 group-hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 dark:group-hover:bg-red-500/20">
       {icon}
     </div>

@@ -396,7 +396,7 @@ const BarChart: React.FC<BarChartProps> = ({ data, color, label }) => {
               <div className="text-theme-text-secondary h-4 text-[10px] leading-4">{count > 0 ? count : ''}</div>
               <div className="flex w-full flex-1 items-end">
                 <div
-                  className={`w-full ${colors.bar} ${colors.hover} rounded-t transition-all`}
+                  className={`w-full ${colors.bar} ${colors.hover} rounded-t transition-colors`}
                   style={{ height: `${Math.max(heightPercent, count > 0 ? 2 : 0)}%` }}
                   title={`${date}: ${count}`}
                 />

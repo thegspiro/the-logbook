@@ -320,7 +320,7 @@ describe('InterviewPage back arrow', () => {
     const user = userEvent.setup();
     renderWithRouter(<InterviewPage />);
 
-    await user.click(screen.getByRole('button', { name: 'Back to My Applicants' }));
+    await user.click(screen.getByRole('link', { name: 'Back to My Applicants' }));
 
     expect(window.location.pathname).toBe('/prospective-members/my-applicants');
   });
@@ -330,7 +330,7 @@ describe('InterviewPage back arrow', () => {
     const user = userEvent.setup();
     renderWithRouter(<InterviewPage />);
 
-    await user.click(screen.getByRole('button', { name: 'Back to prospective members' }));
+    await user.click(screen.getByRole('link', { name: 'Back to prospective members' }));
 
     expect(window.location.pathname).toBe('/prospective-members');
   });

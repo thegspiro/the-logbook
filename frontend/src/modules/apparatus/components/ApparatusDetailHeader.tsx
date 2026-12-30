@@ -7,7 +7,7 @@
  */
 
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { Truck, Edit, Archive, AlertTriangle } from 'lucide-react';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
 import { StatusBadge } from './StatusBadge';
@@ -33,7 +33,6 @@ export const ApparatusDetailHeader: React.FC<ApparatusDetailHeaderProps> = ({
   isArchived,
   onArchived,
 }) => {
-  const navigate = useNavigate();
   const checkPermission = useAuthStore((state) => state.checkPermission);
   const canManage = checkPermission('apparatus.manage');
   const canEdit = canManage || checkPermission('apparatus.edit');
@@ -74,13 +73,10 @@ export const ApparatusDetailHeader: React.FC<ApparatusDetailHeaderProps> = ({
           (canEdit || (canManage && !isArchived)) && (
             <>
               {canEdit && (
-                <button
-                  onClick={() => void navigate(`/apparatus/${id}/edit`)}
-                  className="btn-secondary flex items-center space-x-2"
-                >
+                <Link to={`/apparatus/${id}/edit`} className="btn-secondary flex items-center space-x-2">
                   <Edit className="h-4 w-4" />
                   <span>Edit</span>
-                </button>
+                </Link>
               )}
               {canManage && !isArchived && (
                 <button onClick={() => setArchiveOpen(true)} className="btn-secondary flex items-center space-x-2">

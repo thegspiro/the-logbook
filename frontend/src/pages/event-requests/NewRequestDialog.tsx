@@ -314,6 +314,7 @@ const NewRequestDialog: React.FC<NewRequestDialogProps> = ({ outreachTypes, coor
             <FormField id={FIELDS.email.id} label="Email" error={errors.email} maxLength={255}>
               {(field) => (
                 <input
+                  spellCheck={false}
                   {...field}
                   type="email"
                   className="form-input"

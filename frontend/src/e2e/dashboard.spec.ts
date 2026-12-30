@@ -70,7 +70,7 @@ test.describe('Dashboard', () => {
     // and clocking in are just as common, so all three sit at the same level.
     test('should offer all three primary actions', async ({ page }) => {
       for (const label of ['Log Training', 'Take a Shift', 'Clock In']) {
-        await expect(page.getByRole('button', { name: new RegExp(label, 'i') }).first()).toBeVisible({
+        await expect(page.getByRole('link', { name: new RegExp(label, 'i') }).first()).toBeVisible({
           timeout: 10000,
         });
       }
@@ -101,7 +101,7 @@ test.describe('Dashboard', () => {
     });
 
     test('should have an "All Shifts" control for the scheduling page', async ({ page }) => {
-      const allShifts = page.getByRole('button', { name: /all shifts/i });
+      const allShifts = page.getByRole('link', { name: /all shifts/i });
       await expect(allShifts.first()).toBeVisible({ timeout: 10000 });
       await expect(allShifts.first()).toHaveCSS('min-height', '44px');
     });
@@ -112,7 +112,7 @@ test.describe('Dashboard', () => {
     // while the week view fetches only seven days to fill it.
     test('should open the shift calendar on the month view', async ({ page }) => {
       await page
-        .getByRole('button', { name: /all shifts/i })
+        .getByRole('link', { name: /all shifts/i })
         .first()
         .click();
 
@@ -137,7 +137,7 @@ test.describe('Dashboard', () => {
     });
 
     test('should have an "Older Items" control for the notifications page', async ({ page }) => {
-      const olderItems = page.getByRole('button', { name: /older items/i }).first();
+      const olderItems = page.getByRole('link', { name: /older items/i }).first();
       await expect(olderItems).toBeVisible({ timeout: 10000 });
       await expect(olderItems).toHaveCSS('min-height', '44px');
     });

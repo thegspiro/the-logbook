@@ -102,7 +102,9 @@ export const RequirementDeleteDialog: React.FC<RequirementDeleteDialogProps> = (
         <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 shrink-0 text-red-700 dark:text-red-400" aria-hidden="true" />
-            <p className="text-sm text-red-700 dark:text-red-400">{loadError}</p>
+            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+              {loadError}
+            </p>
           </div>
           <button
             type="button"

@@ -230,7 +230,7 @@ const LocationKioskPage: React.FC = () => {
                   {events.map((_, idx) => (
                     <div
                       key={idx}
-                      className={`h-3 w-3 rounded-full transition-all ${
+                      className={`h-3 w-3 rounded-full transition ${
                         idx === currentEventIndex % events.length ? 'scale-110 bg-red-500' : 'bg-theme-surface-hover'
                       }`}
                     />

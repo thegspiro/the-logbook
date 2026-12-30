@@ -62,6 +62,7 @@ export const StaffingRolesEditor: React.FC<StaffingRolesEditorProps> = ({
               ))}
           </select>
           <input
+            inputMode="decimal"
             type="number"
             min={1}
             max={MAX_SHEET_SEATS}

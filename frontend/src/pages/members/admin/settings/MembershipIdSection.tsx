@@ -99,6 +99,7 @@ const NumberBox: React.FC<NumberBoxProps> = ({
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <input
+      inputMode="decimal"
       id={id}
       type="number"
       min={1}

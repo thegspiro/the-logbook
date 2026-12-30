@@ -396,6 +396,7 @@ export default function SystemsSection({ facilityId, canCreate, canEdit, canDele
               >
                 {(field) => (
                   <input
+                    inputMode="numeric"
                     {...field}
                     type="number"
                     min={1}

@@ -352,7 +352,7 @@ const SystemOwnerCreation: React.FC = () => {
                     value={formData.firstName}
                     onChange={handleChange}
                     onBlur={handleBlur}
-                    className={`form-input placeholder-theme-text-muted py-3 transition-all ${errors.firstName && touched.firstName ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
+                    className={`form-input placeholder-theme-text-muted py-3 transition ${errors.firstName && touched.firstName ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
                     placeholder="John"
                     aria-invalid={errors.firstName && touched.firstName ? 'true' : 'false'}
                     aria-describedby={errors.firstName && touched.firstName ? 'firstName-error' : undefined}
@@ -378,7 +378,7 @@ const SystemOwnerCreation: React.FC = () => {
                     value={formData.lastName}
                     onChange={handleChange}
                     onBlur={handleBlur}
-                    className={`form-input placeholder-theme-text-muted py-3 transition-all ${errors.lastName && touched.lastName ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
+                    className={`form-input placeholder-theme-text-muted py-3 transition ${errors.lastName && touched.lastName ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
                     placeholder="Doe"
                     aria-invalid={errors.lastName && touched.lastName ? 'true' : 'false'}
                     aria-describedby={errors.lastName && touched.lastName ? 'lastName-error' : undefined}
@@ -407,7 +407,7 @@ const SystemOwnerCreation: React.FC = () => {
                   maxLength={50}
                   value={formData.membershipNumber}
                   onChange={handleChange}
-                  className="form-input placeholder-theme-text-muted py-3 transition-all"
+                  className="form-input placeholder-theme-text-muted py-3 transition"
                   placeholder="e.g., FF-1234"
                   aria-describedby="membershipNumber-help"
                 />
@@ -439,7 +439,7 @@ const SystemOwnerCreation: React.FC = () => {
                   value={formData.username}
                   onChange={handleChange}
                   onBlur={handleBlur}
-                  className={`form-input placeholder-theme-text-muted py-3 transition-all ${errors.username && touched.username ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
+                  className={`form-input placeholder-theme-text-muted py-3 transition ${errors.username && touched.username ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
                   placeholder="johndoe"
                   autoComplete="username"
                   aria-invalid={errors.username && touched.username ? 'true' : 'false'}
@@ -459,13 +459,14 @@ const SystemOwnerCreation: React.FC = () => {
                   Email Address <span className="text-theme-accent-red">*</span>
                 </label>
                 <input
+                  spellCheck={false}
                   type="email"
                   id="email"
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
                   onBlur={handleBlur}
-                  className={`form-input placeholder-theme-text-muted py-3 transition-all ${errors.email && touched.email ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
+                  className={`form-input placeholder-theme-text-muted py-3 transition ${errors.email && touched.email ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
                   placeholder="itmanager@example.com"
                   autoComplete="email"
                   aria-invalid={errors.email && touched.email ? 'true' : 'false'}
@@ -492,7 +493,7 @@ const SystemOwnerCreation: React.FC = () => {
                     value={formData.password}
                     onChange={handleChange}
                     onBlur={handleBlur}
-                    className={`form-input placeholder-theme-text-muted py-3 pr-12 transition-all ${errors.password && touched.password ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
+                    className={`form-input placeholder-theme-text-muted py-3 pr-12 transition ${errors.password && touched.password ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
                     placeholder="Enter a strong password"
                     autoComplete="new-password"
                     aria-invalid={errors.password && touched.password ? 'true' : 'false'}
@@ -622,7 +623,7 @@ const SystemOwnerCreation: React.FC = () => {
                     value={formData.confirmPassword}
                     onChange={handleChange}
                     onBlur={handleBlur}
-                    className={`form-input placeholder-theme-text-muted py-3 pr-12 transition-all ${errors.confirmPassword && touched.confirmPassword ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
+                    className={`form-input placeholder-theme-text-muted py-3 pr-12 transition ${errors.confirmPassword && touched.confirmPassword ? 'border-theme-accent-red focus:ring-theme-focus-ring' : 'border-theme-input-border focus:ring-theme-focus-ring'}`}
                     placeholder="Re-enter your password"
                     autoComplete="new-password"
                     aria-invalid={errors.confirmPassword && touched.confirmPassword ? 'true' : 'false'}
@@ -674,7 +675,7 @@ const SystemOwnerCreation: React.FC = () => {
               <button
                 type="submit"
                 disabled={!isFormValid || isSaving}
-                className={`w-full rounded-lg px-8 py-4 text-lg font-semibold transition-all duration-300 ${
+                className={`w-full rounded-lg px-8 py-4 text-lg font-semibold transition duration-300 ${
                   isFormValid && !isSaving
                     ? 'transform bg-linear-to-r from-red-700 to-orange-700 text-white shadow-lg hover:scale-105 hover:from-red-800 hover:to-orange-800 hover:shadow-xl'
                     : 'bg-theme-surface text-theme-text-muted cursor-not-allowed'

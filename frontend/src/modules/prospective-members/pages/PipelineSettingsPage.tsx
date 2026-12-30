@@ -462,7 +462,7 @@ export const PipelineSettingsPage: React.FC = () => {
                   <button
                     key={p.id}
                     onClick={() => selectPipeline(p)}
-                    className={`mb-1 w-full rounded-lg p-3 text-left transition-all ${
+                    className={`mb-1 w-full rounded-lg p-3 text-left transition ${
                       currentPipeline?.id === p.id
                         ? 'border border-red-500/30 bg-red-600/20'
                         : 'hover:bg-theme-surface-secondary border border-transparent'
@@ -787,8 +787,8 @@ export const PipelineSettingsPage: React.FC = () => {
 
                 {/* Timeout Preset */}
                 <div className="space-y-5">
-                  <div>
-                    <label className="text-theme-text-muted mb-2 block text-sm">Default Inactivity Period</label>
+                  <div role="group" aria-label="Default Inactivity Period">
+                    <span className="text-theme-text-muted mb-2 block text-sm">Default Inactivity Period</span>
                     <div className="flex flex-wrap gap-2">
                       {(Object.keys(TIMEOUT_PRESET_LABELS) as InactivityTimeoutPreset[]).map((preset) => (
                         <button
@@ -830,6 +830,7 @@ export const PipelineSettingsPage: React.FC = () => {
                         Custom Timeout (days)
                       </label>
                       <input
+                        inputMode="decimal"
                         id="custom-timeout-days"
                         type="number"
                         min={1}
@@ -903,7 +904,7 @@ export const PipelineSettingsPage: React.FC = () => {
                   <div>
                     <div className="mb-3 flex items-center gap-2">
                       <Bell className="text-theme-text-muted h-3.5 w-3.5" aria-hidden="true" />
-                      <label className="text-theme-text-muted text-sm">Notifications</label>
+                      <span className="text-theme-text-muted text-sm">Notifications</span>
                     </div>
                     <div className="ml-5 space-y-2">
                       <label className="text-theme-text-secondary flex items-center gap-2 text-sm">
@@ -941,7 +942,7 @@ export const PipelineSettingsPage: React.FC = () => {
                   <div className="border-theme-surface-border border-t pt-5">
                     <div className="mb-3 flex items-center gap-2">
                       <Trash className="h-3.5 w-3.5 text-red-700 dark:text-red-400" aria-hidden="true" />
-                      <label className="text-theme-text-muted text-sm">Auto-Purge</label>
+                      <span className="text-theme-text-muted text-sm">Auto-Purge</span>
                     </div>
                     <label className="text-theme-text-secondary mb-3 flex items-center gap-2 text-sm">
                       <input
@@ -961,6 +962,7 @@ export const PipelineSettingsPage: React.FC = () => {
                       <>
                         <div className="mb-3 ml-6 flex items-center gap-3">
                           <input
+                            inputMode="decimal"
                             type="number"
                             min={30}
                             max={1095}

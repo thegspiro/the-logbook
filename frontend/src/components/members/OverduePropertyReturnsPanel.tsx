@@ -88,7 +88,11 @@ export const OverduePropertyReturnsPanel: React.FC<OverduePropertyReturnsPanelPr
   };
 
   if (error) {
-    return <div className="alert-danger mb-6 text-sm">{error}</div>;
+    return (
+      <div role="alert" className="alert-danger mb-6 text-sm">
+        {error}
+      </div>
+    );
   }
   if (members === null || (hideWhenEmpty && members.length === 0)) return null;
 

@@ -1306,6 +1306,7 @@ const StorageAreasPage: React.FC = () => {
             >
               {(field) => (
                 <input
+                  inputMode="decimal"
                   {...field}
                   type="number"
                   min="0"

@@ -177,6 +177,8 @@ const ContactInfoSection: React.FC<ContactInfoSectionProps> = ({
               Email
             </label>
             <input
+              autoComplete="off"
+              spellCheck={false}
               id="contact-info-email"
               type="email"
               value={editForm.email}
@@ -192,6 +194,7 @@ const ContactInfoSection: React.FC<ContactInfoSectionProps> = ({
               Phone
             </label>
             <input
+              autoComplete="off"
               id="contact-info-phone"
               type="tel"
               value={editForm.phone ?? ''}
@@ -207,6 +210,7 @@ const ContactInfoSection: React.FC<ContactInfoSectionProps> = ({
               Mobile
             </label>
             <input
+              autoComplete="off"
               id="contact-info-mobile"
               type="tel"
               value={editForm.mobile ?? ''}
@@ -215,10 +219,10 @@ const ContactInfoSection: React.FC<ContactInfoSectionProps> = ({
             />
           </div>
 
-          <div className="border-theme-surface-border border-t pt-4">
-            <label className="text-theme-text-muted mb-3 block text-xs font-medium uppercase">
+          <div role="group" aria-label="Notification Preferences" className="border-theme-surface-border border-t pt-4">
+            <span className="text-theme-text-muted mb-3 block text-xs font-medium uppercase">
               Notification Preferences
-            </label>
+            </span>
             <div className="space-y-2">
               <label className="flex cursor-pointer items-center">
                 <input
@@ -275,7 +279,11 @@ const ContactInfoSection: React.FC<ContactInfoSectionProps> = ({
             </button>
           </div>
 
-          {error && <div className="mt-2 text-sm text-red-700 dark:text-red-400">{error}</div>}
+          {error && (
+            <div role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
+              {error}
+            </div>
+          )}
         </div>
       )}
     </div>

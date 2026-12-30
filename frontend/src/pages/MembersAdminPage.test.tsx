@@ -647,9 +647,8 @@ describe('MembersAdminPage — reaching and naming a member (members review)', (
     const user = userEvent.setup();
     renderWithRouter(<MembersAdminPage />);
 
-    for (const name of ['Edit Jordan Avery', 'Manage positions for Jordan Avery']) {
-      expect(await screen.findByRole('button', { name })).toBeInTheDocument();
-    }
+    expect(await screen.findByRole('link', { name: 'Edit Jordan Avery' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Manage positions for Jordan Avery' })).toBeInTheDocument();
     expect(await rowMenuItem(user, 'Jordan Avery', 'Reset password for Jordan Avery')).toBeInTheDocument();
     for (const name of ['Unlock Jordan Avery', 'Reset MFA for Jordan Avery', 'Delete Jordan Avery']) {
       expect(screen.getByRole('menuitem', { name })).toBeInTheDocument();
@@ -975,7 +974,7 @@ describe('MembersAdminPage — a row says each thing once', () => {
     await screen.findByRole('row', { name: /Jordan Avery/ });
     expect(screen.getByRole('button', { name: 'More actions for Jordan Avery' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reset password for Jordan Avery' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit Cory Self' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Edit Cory Self' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'More actions for Cory Self' })).not.toBeInTheDocument();
   });
 });

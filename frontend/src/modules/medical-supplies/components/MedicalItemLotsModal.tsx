@@ -441,6 +441,7 @@ export const MedicalItemLotsModal: React.FC<MedicalItemLotsModalProps> = ({ item
                             >
                               {(field) => (
                                 <input
+                                  inputMode="numeric"
                                   {...field}
                                   type="number"
                                   min="0"
@@ -563,6 +564,7 @@ export const MedicalItemLotsModal: React.FC<MedicalItemLotsModalProps> = ({ item
               <FormField id={ADD_FIELDS.quantity.id} label="Quantity" required error={addErrors.errors.quantity}>
                 {(field) => (
                   <input
+                    inputMode="numeric"
                     {...field}
                     type="number"
                     min="1"

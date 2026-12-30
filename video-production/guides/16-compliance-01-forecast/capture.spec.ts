@@ -172,7 +172,7 @@ test('capture 16-compliance-01-forecast', async ({ page }) => {
       await page.waitForTimeout(800);
     });
     await shot('configure', async () => {
-      await centre(page, main.getByRole('button', { name: 'Configure' }));
+      await centre(page, main.getByRole('link', { name: 'Configure' }));
     });
   });
 });

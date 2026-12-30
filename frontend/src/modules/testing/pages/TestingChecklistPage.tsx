@@ -371,7 +371,7 @@ export const TestingChecklistPage: React.FC = () => {
             aria-label="Testing progress"
           >
             <div
-              className="h-full rounded-full bg-red-800 transition-all duration-300"
+              className="h-full rounded-full bg-red-800 transition-[width] duration-300"
               style={{ width: `${percent}%` }}
             />
           </div>

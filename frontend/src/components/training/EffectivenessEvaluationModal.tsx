@@ -176,6 +176,7 @@ export const EffectivenessEvaluationModal: React.FC<EffectivenessEvaluationModal
               Overall rating (1–5) *
             </label>
             <input
+              inputMode="decimal"
               id="eval-rating"
               type="number"
               min={1}
@@ -196,6 +197,7 @@ export const EffectivenessEvaluationModal: React.FC<EffectivenessEvaluationModal
                 Pre-assessment score (0–100) *
               </label>
               <input
+                inputMode="decimal"
                 id="eval-pre"
                 type="number"
                 min={0}
@@ -211,6 +213,7 @@ export const EffectivenessEvaluationModal: React.FC<EffectivenessEvaluationModal
                 Post-assessment score (0–100) *
               </label>
               <input
+                inputMode="decimal"
                 id="eval-post"
                 type="number"
                 min={0}
@@ -230,6 +233,7 @@ export const EffectivenessEvaluationModal: React.FC<EffectivenessEvaluationModal
               Behavior rating (1–5) *
             </label>
             <input
+              inputMode="decimal"
               id="eval-behavior"
               type="number"
               min={1}

@@ -154,13 +154,7 @@ test(`capture ${ID}`, async ({ page }) => {
 
     await shot('scope', async () => {
       await page.waitForTimeout(2600);
-      await tap(
-        page,
-        main
-          .getByRole('link', { name: 'Edit', exact: true })
-          .or(main.getByRole('button', { name: 'Edit', exact: true }))
-          .first()
-      );
+      await tap(page, main.getByRole('link', { name: 'Edit', exact: true }).first());
       await main.getByRole('radio', { name: 'This event only' }).waitFor();
       await settle(page);
     });

@@ -325,6 +325,7 @@ const CriterionEditor: React.FC<{
                   Max Points
                 </label>
                 <input
+                  inputMode="decimal"
                   id={maxId}
                   type="number"
                   min="1"
@@ -365,6 +366,7 @@ const CriterionEditor: React.FC<{
                     Passing Points
                   </label>
                   <input
+                    inputMode="decimal"
                     id={passingId}
                     type="number"
                     min="0"
@@ -393,6 +395,7 @@ const CriterionEditor: React.FC<{
                 Time Limit (sec)
               </label>
               <input
+                inputMode="decimal"
                 id={`criterion-time-limit-sec-${criterion.localId}`}
                 type="number"
                 min="1"
@@ -527,6 +530,7 @@ const CriterionEditor: React.FC<{
                 </select>
                 {mode === CriterionScoreMode.POINTS && (
                   <input
+                    inputMode="decimal"
                     type="number"
                     min="1"
                     step="any"
@@ -541,6 +545,7 @@ const CriterionEditor: React.FC<{
                 )}
                 {mode === CriterionScoreMode.DEDUCT && (
                   <input
+                    inputMode="decimal"
                     type="number"
                     min="0"
                     step="any"
@@ -1859,6 +1864,7 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
               >
                 {(field) => (
                   <input
+                    inputMode="numeric"
                     {...field}
                     type="number"
                     min="0"
@@ -1881,6 +1887,7 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
               >
                 {(field) => (
                   <input
+                    inputMode="decimal"
                     {...field}
                     type="number"
                     min="0"
@@ -1904,6 +1911,7 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
               >
                 {(field) => (
                   <input
+                    inputMode="numeric"
                     {...field}
                     type="number"
                     min="1"

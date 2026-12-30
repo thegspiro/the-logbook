@@ -27,16 +27,16 @@ quartermasterGuide(
       );
     });
     await shot('three', async () => {
-      await centre(page, pick('Related category'));
+      await centre(page, pick('Already has item in category'));
       await beat(1);
-      await choose(page, pick('Related category'), { label: 'Jackets' });
-      await ring(pick('Related category'));
+      await choose(page, pick('Already has item in category'), { label: 'Jackets' });
+      await ring(pick('Already has item in category'));
       await beat(3.5);
       await choose(page, pick('Size needed'), { label: 'Jacket' });
       await ring(pick('Size needed'));
       await beat(3);
-      await choose(page, pick('Stock source'), { label: 'Jackets' });
-      await ring(pick('Stock source'));
+      await choose(page, pick('Net against on-hand stock'), { label: 'Jackets' });
+      await ring(pick('Net against on-hand stock'));
       await beat(3);
       await ring(null);
       await tap(page, page.getByRole('button', { name: 'Analyze Impact' }));

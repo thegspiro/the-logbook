@@ -296,6 +296,7 @@ export const EditProgramModal: React.FC<{
             Code
           </label>
           <input
+            spellCheck={false}
             id="ep-code"
             className="form-input"
             value={code}
@@ -343,6 +344,7 @@ export const EditProgramModal: React.FC<{
             Time limit (days)
           </label>
           <input
+            inputMode="decimal"
             id="ep-limit"
             type="number"
             min={1}
@@ -359,6 +361,7 @@ export const EditProgramModal: React.FC<{
             First warning (days before the due date)
           </label>
           <input
+            inputMode="decimal"
             id="ep-warn"
             type="number"
             min={0}
@@ -387,6 +390,7 @@ export const EditProgramModal: React.FC<{
             Only remind members below this percent complete (optional)
           </label>
           <input
+            inputMode="decimal"
             id="ep-warn-below"
             type="number"
             min={0}
@@ -433,6 +437,7 @@ export const EditProgramModal: React.FC<{
                 Cycle length (months)
               </label>
               <input
+                inputMode="decimal"
                 id="ep-recert-interval"
                 type="number"
                 min={1}
@@ -467,6 +472,7 @@ export const EditProgramModal: React.FC<{
                   Reset day <span className="text-theme-text-muted">(optional)</span>
                 </label>
                 <input
+                  inputMode="decimal"
                   id="ep-recert-day"
                   type="number"
                   min={1}
@@ -584,6 +590,7 @@ export const PhaseFormModal: React.FC<{
           Time limit (days)
         </label>
         <input
+          inputMode="decimal"
           id="ph-limit"
           type="number"
           min={1}
@@ -903,6 +910,7 @@ export const RequirementFormModal: React.FC<{
                 Required hours
               </label>
               <input
+                inputMode="decimal"
                 id="rq-hours"
                 type="number"
                 min={0}
@@ -919,6 +927,7 @@ export const RequirementFormModal: React.FC<{
                 Required shifts
               </label>
               <input
+                inputMode="decimal"
                 id="rq-shifts"
                 type="number"
                 min={1}
@@ -934,6 +943,7 @@ export const RequirementFormModal: React.FC<{
                 Required calls
               </label>
               <input
+                inputMode="decimal"
                 id="rq-calls"
                 type="number"
                 min={1}
@@ -967,6 +977,7 @@ export const RequirementFormModal: React.FC<{
                   Passing score (%)
                 </label>
                 <input
+                  inputMode="decimal"
                   id="rq-pass"
                   type="number"
                   min={0}
@@ -981,6 +992,7 @@ export const RequirementFormModal: React.FC<{
                   Max attempts
                 </label>
                 <input
+                  inputMode="decimal"
                   id="rq-att"
                   type="number"
                   min={1}
@@ -1333,6 +1345,7 @@ export const MilestoneFormModal: React.FC<{
         {usePercentage && (
           <div className="flex items-center gap-2 pl-6">
             <input
+              inputMode="decimal"
               id="ms-thresh"
               aria-label="Percentage complete"
               type="number"

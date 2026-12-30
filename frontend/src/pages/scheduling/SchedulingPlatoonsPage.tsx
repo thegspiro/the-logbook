@@ -8,7 +8,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { Loader2, ShieldAlert } from 'lucide-react';
 import { schedulingService, type PlatoonOverview } from '../../modules/scheduling/services/api';
@@ -20,7 +20,6 @@ import { useRanks } from '../../hooks/useRanks';
 const STANDARD_PLATOONS = ['A', 'B', 'C', 'D'];
 
 const SchedulingPlatoonsPage: React.FC = () => {
-  const navigate = useNavigate();
   const { formatRank } = useRanks();
   const [overview, setOverview] = useState<PlatoonOverview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -110,12 +109,12 @@ const SchedulingPlatoonsPage: React.FC = () => {
                 <div className="text-sm text-amber-700 dark:text-amber-400">
                   Platoon scheduling is turned off for your department. You can still assign members here, but platoon
                   features won't appear until you enable it in{' '}
-                  <button
-                    onClick={() => void navigate('/scheduling/admin/settings/platoons')}
-                    className="font-medium underline"
+                  <Link
+                    to="/scheduling/admin/settings/platoons"
+                    className="inline-flex items-center justify-center text-center font-medium underline"
                   >
                     Scheduling Settings
-                  </button>
+                  </Link>
                   .
                 </div>
               </div>

@@ -271,7 +271,9 @@ export const QualificationsSection: React.FC<QualificationsSectionProps> = ({
           <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
         </div>
       ) : loadError ? (
-        <p className="text-sm text-red-600 dark:text-red-400">{loadError}</p>
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {loadError}
+        </p>
       ) : (
         <div className="space-y-4">
           {rows.length === 0 && !draft && (

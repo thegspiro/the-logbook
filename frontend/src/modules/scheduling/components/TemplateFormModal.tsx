@@ -636,11 +636,11 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
                 Duty templates only — an event template seats volunteers at a
                 parade, it does not put a rig in service. */}
             {(formData.category === 'standard' || formData.category === 'specialty') && inventoryOn && (
-              <div>
-                <label className="form-label mb-1.5 flex items-center gap-1.5">
+              <div role="group" aria-label="Equipment checklists">
+                <span className="form-label mb-1.5 flex items-center gap-1.5">
                   <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
                   Equipment checklists
-                </label>
+                </span>
                 {checklistsUnavailable ? (
                   <p className="text-theme-text-muted text-xs">
                     {formData.equipment_check_template_ids.length > 0
@@ -691,8 +691,8 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
             {formData.category === 'event' && (
               <>
                 {/* Event Type */}
-                <div>
-                  <label className="form-label mb-1.5">Event Type</label>
+                <div role="group" aria-label="Event Type">
+                  <span className="form-label mb-1.5">Event Type</span>
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                     {EVENT_TYPES.map((et) => {
                       const ETIcon = et.icon;
@@ -725,11 +725,11 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
                 {/* Quick-start from pre-built templates */}
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <label className="form-label mb-0">
+                    <span className="form-label mb-0">
                       <span className="flex items-center gap-1.5">
                         <Copy className="h-4 w-4" /> Quick Start
                       </span>
-                    </label>
+                    </span>
                   </div>
                   <p className="text-theme-text-muted mb-2 text-xs">
                     Start from a pre-built template, then customize. Or build from scratch below.
@@ -773,12 +773,12 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
                 </div>
 
                 {/* Resources / Units */}
-                <div>
-                  <label className="form-label">
+                <div role="group" aria-label="Resources and Staffing">
+                  <span className="form-label">
                     <span className="flex items-center gap-1.5">
                       <Users className="h-4 w-4" /> Resources &amp; Staffing
                     </span>
-                  </label>
+                  </span>
                   <p className="text-theme-text-muted mb-2 text-xs">
                     Add vehicles, first aid stations, bicycle teams, and other resources needed for this event.
                   </p>
@@ -1004,6 +1004,7 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
                     <input
                       {...field}
                       type="number"
+                      inputMode="decimal"
                       value={formData.duration_hours}
                       onChange={(e) => {
                         edited('duration');
@@ -1071,6 +1072,7 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
                     <input
                       {...field}
                       type="number"
+                      inputMode="numeric"
                       value={formData.min_staffing}
                       onChange={(e) => {
                         edited('min_staffing');
@@ -1086,12 +1088,12 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
 
             {/* Crew Positions (not shown for event templates — they use resources editor) */}
             {formData.category !== 'event' && (
-              <div>
-                <label className="form-label">
+              <div role="group" aria-label="Crew Positions">
+                <span className="form-label">
                   <span className="flex items-center gap-1.5">
                     <Users className="h-4 w-4" aria-hidden="true" /> Crew Positions
                   </span>
-                </label>
+                </span>
                 <p className="text-theme-text-muted mb-2 text-xs">
                   {/* "Toggle the switch" described a control that was never
                     built: the Required/Optional control is a button whose

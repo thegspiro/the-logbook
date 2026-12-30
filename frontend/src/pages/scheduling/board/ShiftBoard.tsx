@@ -820,7 +820,9 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
       {error && (
         <div className="alert-danger mb-3 flex items-center gap-3">
           <AlertTriangle className="h-5 w-5 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
-          <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+          <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+            {error}
+          </p>
         </div>
       )}
 

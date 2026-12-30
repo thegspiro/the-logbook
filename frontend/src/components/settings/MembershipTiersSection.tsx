@@ -255,6 +255,7 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                         Years of service
                       </label>
                       <input
+                        inputMode="decimal"
                         id={`years-${tier.id}`}
                         type="number"
                         min={0}

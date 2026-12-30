@@ -21,7 +21,7 @@ describe('AssetWidgetRegistry', () => {
     renderWithRouter(<AssetWidgetRegistry widgets={[tile({})]} />);
 
     // Named by what it shows, so saying the words on the card activates it.
-    expect(screen.getByRole('button', { name: '3 Low stock View filtered results' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '3 Low stock View filtered results' })).toBeInTheDocument();
     expect(screen.getByText('View filtered results')).toBeInTheDocument();
   });
 
@@ -36,7 +36,7 @@ describe('AssetWidgetRegistry', () => {
       />
     );
 
-    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getAllByRole('link')).toHaveLength(1);
     expect(screen.getByText('Clear: Recalled lots, Overdue returns')).toBeInTheDocument();
   });
 

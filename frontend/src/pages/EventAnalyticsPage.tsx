@@ -329,7 +329,7 @@ export const EventAnalyticsPage: React.FC = () => {
                     </div>
                     <div className="bg-theme-surface-hover h-3 w-full rounded-full">
                       <div
-                        className={`h-3 rounded-full transition-all ${barColor(d.eventType)}`}
+                        className={`h-3 rounded-full ${barColor(d.eventType)}`}
                         style={{
                           width: `${Math.round((d.count / maxTypeCount) * 100)}%`,
                         }}
@@ -360,7 +360,7 @@ export const EventAnalyticsPage: React.FC = () => {
                             the tall bars to one height: 3 and 4 drew level. */}
                         <div className="flex min-h-0 w-full flex-1 flex-col justify-end pt-5">
                           <div
-                            className="relative w-full rounded-t bg-blue-500 transition-all"
+                            className="relative w-full rounded-t bg-blue-500"
                             style={{ height: `${heightPct}%` }}
                             title={`${monthLabel(m.month)}: ${m.count} ${m.count === 1 ? 'event' : 'events'}`}
                           >

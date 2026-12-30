@@ -180,7 +180,7 @@ const DepartmentSetupPage: React.FC = () => {
         </div>
         <div className="bg-theme-surface-secondary h-3 w-full rounded-full">
           <div
-            className={`h-3 rounded-full transition-all duration-500 ${allComplete ? 'bg-emerald-500' : 'bg-red-500'}`}
+            className={`h-3 rounded-full ${allComplete ? 'bg-emerald-500' : 'bg-red-500'}`}
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -249,7 +249,7 @@ const SetupCard: React.FC<SetupCardProps> = ({ item, onNavigate, onAcknowledge, 
   // itself can't be one — nesting interactive elements is invalid HTML and
   // breaks keyboard navigation. The navigation target is its own button.
   return (
-    <div className="card group w-full transition-all hover:border-red-500/30">
+    <div className="card group w-full transition hover:border-red-500/30">
       <button onClick={() => onNavigate(item.path)} className="w-full p-4 text-left">
         <div className="flex items-center gap-4">
           {/* Status Icon */}

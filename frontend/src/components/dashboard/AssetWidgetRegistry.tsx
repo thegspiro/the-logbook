@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Building2, CheckCircle2, Package, Truck } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 
 export interface AssetWidgetData {
   id: string;
@@ -20,7 +20,6 @@ export const AssetWidgetRegistry: React.FC<{
   /** Keys "Your work" lists above this, which are not said twice. */
   listed?: ReadonlySet<string>;
 }> = ({ widgets, listed }) => {
-  const navigate = useNavigate();
   // A zero asks for nothing, so it gets a name in one line and not a tile.
   const waiting = widgets.filter((widget) => widget.count > 0 && !listed?.has(widget.id));
   const clear = widgets.filter((widget) => widget.count === 0);
@@ -36,11 +35,11 @@ export const AssetWidgetRegistry: React.FC<{
           {waiting.map((widget) => {
             const Icon = moduleIcon[widget.module];
             return (
-              <button
+              <Link
                 key={widget.id}
-                type="button"
-                onClick={() => void navigate(widget.href)}
-                className="card hover:border-theme-accent-blue min-h-32 p-4 text-left transition-colors"
+
+                to={widget.href}
+                className="card hover:border-theme-accent-blue flex min-h-32 flex-col justify-center p-4 text-left transition-colors"
               >
                 <div className="flex items-start justify-between gap-3">
                   <span className="bg-theme-surface-secondary rounded-lg p-2">
@@ -57,7 +56,7 @@ export const AssetWidgetRegistry: React.FC<{
                   <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                   View filtered results
                 </p>
-              </button>
+              </Link>
             );
           })}
         </div>

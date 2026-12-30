@@ -910,7 +910,7 @@ export const TrainingEventWizard: React.FC<TrainingEventWizardProps> = ({
               <React.Fragment key={item.title}>
                 <li className="flex flex-col items-center" aria-current={isActive ? 'step' : undefined}>
                   <span
-                    className={`flex h-10 w-10 items-center justify-center rounded-full border-2 transition-all sm:h-12 sm:w-12 ${
+                    className={`flex h-10 w-10 items-center justify-center rounded-full border-2 transition sm:h-12 sm:w-12 ${
                       isComplete
                         ? 'border-green-700 bg-green-700'
                         : isActive

@@ -73,7 +73,7 @@ test('an administrator sets up a new department without external integrations', 
   });
 
   await page.goto('/');
-  await page.getByRole('button', { name: 'Get Started' }).click();
+  await page.getByRole('link', { name: 'Get Started' }).click();
   await page.getByRole('button', { name: 'Start setup' }).click();
 
   await test.step('Create the organization and its administrator', async () => {
@@ -118,7 +118,7 @@ test('an administrator sets up a new department without external integrations', 
     await page.getByRole('button', { name: 'Finish setup' }).click();
 
     await expect(page.getByRole('heading', { name: `${department} is set up` })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Go to Department Setup' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Go to Department Setup' })).toBeVisible();
     expect(complete).toBe(true);
   });
 });

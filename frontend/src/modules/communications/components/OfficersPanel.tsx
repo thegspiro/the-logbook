@@ -320,6 +320,7 @@ const OfficerRow: React.FC<OfficerRowProps> = ({ office, members, isSaving, onSa
             >
               {(field) => (
                 <input
+                  spellCheck={false}
                   {...field}
                   type="email"
                   autoComplete="off"
@@ -465,7 +466,9 @@ const OfficersPanel: React.FC<OfficersPanelProps> = ({ members, isLoadingMembers
       {error && (
         <div className="flex items-start space-x-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-700 dark:text-red-400" />
-          <p className="flex-1 text-sm text-red-700 dark:text-red-300">{error}</p>
+          <p role="alert" className="flex-1 text-sm text-red-700 dark:text-red-300">
+            {error}
+          </p>
           <button
             onClick={clearError}
             className="text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"

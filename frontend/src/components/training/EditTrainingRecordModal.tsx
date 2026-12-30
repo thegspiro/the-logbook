@@ -155,6 +155,7 @@ export const EditTrainingRecordModal: React.FC<EditTrainingRecordModalProps> = (
             Hours completed
           </label>
           <input
+            inputMode="decimal"
             id="edit-record-hours"
             type="number"
             min={0}
@@ -169,6 +170,7 @@ export const EditTrainingRecordModal: React.FC<EditTrainingRecordModalProps> = (
             Credit hours
           </label>
           <input
+            inputMode="decimal"
             id="edit-record-credit"
             type="number"
             min={0}

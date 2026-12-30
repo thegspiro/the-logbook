@@ -1964,7 +1964,7 @@ describe('InventoryItemsPage — offering labels for items just added', () => {
     await user.click(await screen.findByRole('button', { name: 'stub-create' }));
 
     expect(await screen.findByText(/2 items added/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Print labels/ }));
+    await user.click(screen.getByRole('link', { name: /Print labels/ }));
     expect(window.location.pathname).toBe('/inventory/print-labels');
     expect(new URLSearchParams(window.location.search).get('ids')).toBe('new-1,new-2');
   });
@@ -2089,7 +2089,7 @@ describe('InventoryItemsPage — selecting every matching item for labels', () =
     expect(await screen.findByText(/600 match — select-all is limited to 500/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Select all 600/ })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Print labels for all 600 matching' }));
+    await user.click(screen.getByRole('link', { name: 'Print labels for all 600 matching' }));
     expect(window.location.pathname).toBe('/inventory/print-labels');
     expect(new URLSearchParams(window.location.search).get('all')).toBe('1');
   });
@@ -2155,7 +2155,7 @@ describe('InventoryItemsPage needs-a-label count', () => {
     const user = userEvent.setup();
     renderWithRouter(<InventoryItemsPage />);
 
-    await user.click(await screen.findByRole('button', { name: /Print their labels/ }));
+    await user.click(await screen.findByRole('link', { name: /Print their labels/ }));
 
     expect(window.location.pathname).toBe('/inventory/print-labels');
     expect(new URLSearchParams(window.location.search).get('label_printed')).toBe('false');

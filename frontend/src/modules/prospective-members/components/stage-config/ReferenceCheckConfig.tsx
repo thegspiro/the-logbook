@@ -18,6 +18,7 @@ const ReferenceCheckConfig: React.FC<ReferenceCheckConfigProps> = ({ config, set
           Required Number of References
         </label>
         <input
+          inputMode="decimal"
           id="stage-ref-count"
           type="number"
           min={1}
@@ -30,8 +31,8 @@ const ReferenceCheckConfig: React.FC<ReferenceCheckConfigProps> = ({ config, set
           <p className="mt-1 text-sm text-red-700 dark:text-red-400">{errors.required_count}</p>
         )}
       </div>
-      <div>
-        <label className="text-theme-text-muted mb-2 block text-sm">Reference Types</label>
+      <div role="group" aria-label="Reference Types">
+        <span className="text-theme-text-muted mb-2 block text-sm">Reference Types</span>
         {referenceCheckConfig.reference_types.map((refType, idx) => (
           <div key={idx} className="mb-2 flex items-center gap-2">
             <input

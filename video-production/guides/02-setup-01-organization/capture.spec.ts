@@ -210,7 +210,7 @@ test('capture 02-setup-01-organization', async ({ page }) => {
   await mockSetup(page);
   await page.goto('/');
   const main = page.getByRole('main');
-  await main.getByRole('button', { name: 'Get Started' }).waitFor();
+  await main.getByRole('link', { name: 'Get Started' }).waitFor();
   const logo = await drawLogo(page);
   await settle(page);
   await page.waitForTimeout(1200);
@@ -224,11 +224,11 @@ test('capture 02-setup-01-organization', async ({ page }) => {
   await recordShots(page, '02-setup-01-organization', async (shot) => {
     await shot('hook', async () => {
       await page.waitForTimeout(1500);
-      await centre(page, main.getByRole('button', { name: 'Get Started' }));
+      await centre(page, main.getByRole('link', { name: 'Get Started' }));
     });
 
     await shot('prepare', async () => {
-      await tap(page, main.getByRole('button', { name: 'Get Started' }));
+      await tap(page, main.getByRole('link', { name: 'Get Started' }));
       await page.getByText('Initializing The Logbook').waitFor();
       await main.getByRole('heading', { name: 'What setup will ask for' }).waitFor({ timeout: 15_000 });
       await settle(page);

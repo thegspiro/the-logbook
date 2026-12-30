@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ThemeToggle } from '../components';
 
 const Welcome: React.FC = () => {
@@ -77,7 +77,7 @@ const Welcome: React.FC = () => {
       <main id="main-content" className="w-full max-w-3xl space-y-8 text-center">
         {/* Title */}
         <h1
-          className={`text-theme-text-primary text-6xl font-bold transition-all duration-1000 md:text-7xl ${
+          className={`text-theme-text-primary text-6xl font-bold transition duration-1000 md:text-7xl ${
             showTitle ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
           }`}
         >
@@ -87,7 +87,7 @@ const Welcome: React.FC = () => {
 
         {/* Paragraph */}
         <div
-          className={`transition-all delay-300 duration-1000 ${
+          className={`transition delay-300 duration-1000 ${
             showParagraph ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
           }`}
         >
@@ -115,12 +115,12 @@ const Welcome: React.FC = () => {
 
           {/* Call to action */}
           <div className="mt-12">
-            <button
-              onClick={() => void navigate('/onboarding')}
-              className="transform rounded-lg bg-linear-to-r from-red-700 to-orange-700 px-8 py-4 text-lg font-semibold text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-red-800 hover:to-orange-800 hover:shadow-xl"
+            <Link
+              to="/onboarding"
+              className="inline-flex transform items-center justify-center rounded-lg bg-linear-to-r from-red-700 to-orange-700 px-8 py-4 text-center text-lg font-semibold text-white shadow-lg transition duration-300 hover:scale-105 hover:from-red-800 hover:to-orange-800 hover:shadow-xl"
             >
               Get Started
-            </button>
+            </Link>
           </div>
 
           {/* Footer */}

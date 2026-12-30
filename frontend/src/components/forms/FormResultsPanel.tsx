@@ -235,7 +235,9 @@ const FormResultsPanel = ({ formId }: FormResultsPanelProps) => {
     return (
       <div className="flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
         <AlertCircle className="h-4 w-4 flex-shrink-0 text-red-700 dark:text-red-400" />
-        <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          {error}
+        </p>
         <button
           onClick={() => {
             void loadData();
@@ -328,7 +330,7 @@ const FormResultsPanel = ({ formId }: FormResultsPanelProps) => {
                     </div>
                     <div className="bg-theme-surface-secondary h-2.5 w-full overflow-hidden rounded-full">
                       <div
-                        className="h-full rounded-full bg-red-800 transition-all duration-500"
+                        className="h-full rounded-full bg-red-800"
                         style={{ width: `${Math.max(choice.percent, choice.count > 0 ? 2 : 0)}%` }}
                       />
                     </div>

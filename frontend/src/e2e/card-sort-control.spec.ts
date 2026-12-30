@@ -440,7 +440,7 @@ async function openImpactPlanner(page: Page) {
       )
   );
   await page.goto('/inventory/admin/impact-planner');
-  await page.getByRole('combobox', { name: 'Related category' }).selectOption('cat-1');
+  await page.getByRole('combobox', { name: 'Already has item in category' }).selectOption('cat-1');
   await page.getByRole('button', { name: /Analyze Impact/i }).click();
 }
 

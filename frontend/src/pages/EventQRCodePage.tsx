@@ -129,7 +129,9 @@ const EventQRCodePage: React.FC = () => {
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {header}
         <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
-          <p className="text-red-700 dark:text-red-400">{error}</p>
+          <p role="alert" className="text-red-700 dark:text-red-400">
+            {error}
+          </p>
         </div>
         <Link
           to={eventId ? `/events/${eventId}` : '/events'}

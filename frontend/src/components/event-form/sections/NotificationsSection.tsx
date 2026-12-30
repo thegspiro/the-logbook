@@ -56,8 +56,8 @@ export const NotificationsSection: React.FC<NotificationsSectionProps> = ({ mode
       </div>
 
       {formData.send_reminders && (
-        <div className="space-y-3 border-l-2 border-red-500/30 pl-4">
-          <label className={labelClass}>Reminder Schedule</label>
+        <div role="group" aria-label="Reminder Schedule" className="space-y-3 border-l-2 border-red-500/30 pl-4">
+          <span className={labelClass}>Reminder Schedule</span>
 
           {(formData.reminder_schedule || [24]).length > 0 && (
             <div className="flex flex-wrap gap-2">

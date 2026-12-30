@@ -130,7 +130,9 @@ export const GuestEmailSignIn: React.FC<GuestEmailSignInProps> = ({ apiBase, onS
 
         {error && (
           <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10">
-            <p className="text-red-800 dark:text-red-400">{error}</p>
+            <p role="alert" className="text-red-800 dark:text-red-400">
+              {error}
+            </p>
           </div>
         )}
 
@@ -185,6 +187,7 @@ export const GuestEmailSignIn: React.FC<GuestEmailSignInProps> = ({ apiBase, onS
             aria-hidden="true"
           />
           <input
+            spellCheck={false}
             ref={emailInput}
             id="guest-lookup-email"
             type="email"
@@ -219,7 +222,9 @@ export const GuestEmailSignIn: React.FC<GuestEmailSignInProps> = ({ apiBase, onS
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10">
-          <p className="text-red-800 dark:text-red-400">{error}</p>
+          <p role="alert" className="text-red-800 dark:text-red-400">
+            {error}
+          </p>
         </div>
       )}
 

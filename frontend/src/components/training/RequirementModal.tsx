@@ -953,6 +953,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                       <input
                         id="req-required-hours"
                         type="number"
+                        inputMode="decimal"
                         value={formData.required_hours || ''}
                         onChange={(e) => {
                           setFormData({
@@ -1012,6 +1013,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                   <input
                     id="req-required-shifts"
                     type="number"
+                    inputMode="numeric"
                     value={formData.required_shifts || ''}
                     onChange={(e) => {
                       setFormData({
@@ -1044,6 +1046,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                   <input
                     id="req-required-calls"
                     type="number"
+                    inputMode="numeric"
                     value={formData.required_calls || ''}
                     onChange={(e) => {
                       setFormData({ ...formData, required_calls: e.target.value ? Number(e.target.value) : undefined });
@@ -1107,6 +1110,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                   <input
                     id="req-attendance-pct"
                     type="number"
+                    inputMode="numeric"
                     value={formData.required_attendance_pct || ''}
                     onChange={(e) => {
                       setFormData({
@@ -1164,6 +1168,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                     <input
                       id="req-passing-score"
                       type="number"
+                      inputMode="numeric"
                       value={formData.passing_score || ''}
                       onChange={(e) => {
                         setFormData({
@@ -1191,6 +1196,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                     <input
                       id="req-max-attempts"
                       type="number"
+                      inputMode="numeric"
                       value={formData.max_attempts || ''}
                       onChange={(e) =>
                         setFormData({ ...formData, max_attempts: e.target.value ? Number(e.target.value) : undefined })
@@ -1239,6 +1245,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                     <input
                       id="req-year"
                       type="number"
+                      inputMode="numeric"
                       value={formData.year || ''}
                       onChange={(e) => {
                         setFormData({ ...formData, year: e.target.value ? Number(e.target.value) : undefined });
@@ -1270,7 +1277,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
 
               {!isOneTime && (
                 <div>
-                  <label className="text-theme-text-secondary mb-2 block text-sm font-medium">Due Date Type</label>
+                  <span className="text-theme-text-secondary mb-2 block text-sm font-medium">Due Date Type</span>
                   <div className="grid grid-cols-2 gap-3 md:grid-cols-4" role="radiogroup" aria-label="Due date type">
                     {[
                       {
@@ -1317,6 +1324,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                   <input
                     id="req-rolling-period"
                     type="number"
+                    inputMode="numeric"
                     value={rollingMonths ?? ''}
                     onChange={(e) => {
                       setRollingMonths(e.target.value ? Number(e.target.value) : undefined);
@@ -1388,6 +1396,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                       <input
                         id="req-period-start-day"
                         type="number"
+                        inputMode="numeric"
                         value={formData.period_start_day}
                         onChange={(e) => {
                           setFormData({ ...formData, period_start_day: Number(e.target.value) });
@@ -1453,6 +1462,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                       <input
                         id="req-period-end-day"
                         type="number"
+                        inputMode="numeric"
                         value={formData.period_end_day || ''}
                         onChange={(e) => {
                           setFormData({
@@ -1729,7 +1739,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
               {/* Member Categories - shown when not applies_to_all */}
               {!formData.applies_to_all && (
                 <div>
-                  <label className="text-theme-text-secondary mb-2 block text-sm font-medium">Member Categories</label>
+                  <span className="text-theme-text-secondary mb-2 block text-sm font-medium">Member Categories</span>
                   <p className="text-theme-text-muted mb-3 text-sm">
                     Select which member categories this requirement applies to.
                   </p>

@@ -63,7 +63,11 @@ export const EventCardTapsCard: React.FC<EventCardTapsCardProps> = ({ eventId, t
         Card taps
         {total > 0 && <span className="text-theme-text-secondary text-sm font-normal">{formatNumber(total)}</span>}
       </h2>
-      {error && <p className="text-theme-alert-danger-text mt-2 text-sm">{error}</p>}
+      {error && (
+        <p role="alert" className="text-theme-alert-danger-text mt-2 text-sm">
+          {error}
+        </p>
+      )}
       {!loading && !error && taps.length === 0 && (
         <p className="text-theme-text-secondary mt-2 text-sm">No ID card has been tapped for this event yet.</p>
       )}

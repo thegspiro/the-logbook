@@ -432,7 +432,7 @@ test('capture 02-setup-04-stations', async ({ page }) => {
     });
 
     await shot('engine', async () => {
-      await tap(page, main.getByRole('button', { name: 'Add Apparatus', exact: true }));
+      await tap(page, main.getByRole('link', { name: 'Add Apparatus', exact: true }));
       const card = unitCard(0);
       await expect(card.getByRole('heading', { name: 'New Apparatus' })).toBeVisible();
       await expect(card.getByLabel('Type', { exact: true })).toHaveValue('engine');

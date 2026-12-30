@@ -322,7 +322,7 @@ describe('EventDetailPage', () => {
       renderWithRouter(<EventDetailPage />);
 
       await waitFor(() => {
-        const backButton = screen.getByRole('button', { name: /back to events/i });
+        const backButton = screen.getByRole('link', { name: /back to events/i });
         expect(backButton).toBeInTheDocument();
       });
     });
@@ -330,15 +330,9 @@ describe('EventDetailPage', () => {
     it('should navigate to events on back button click', async () => {
       vi.mocked(eventService.getEvent).mockRejectedValue(makeApiError('Event not found', 404));
 
-      const user = userEvent.setup();
       renderWithRouter(<EventDetailPage />);
 
-      await waitFor(async () => {
-        const backButton = screen.getByRole('button', { name: /back to events/i });
-        await user.click(backButton);
-      });
-
-      expect(mockNavigate).toHaveBeenCalledWith('/events');
+      expect(await screen.findByRole('link', { name: /back to events/i })).toHaveAttribute('href', '/events');
     });
   });
 
@@ -528,7 +522,7 @@ describe('EventDetailPage', () => {
 
       renderWithRouter(<EventDetailPage />);
 
-      expect(await screen.findByRole('button', { name: /view qr code/i })).toBeInTheDocument();
+      expect(await screen.findByRole('link', { name: /view qr code/i })).toBeInTheDocument();
     });
   });
 
@@ -692,7 +686,7 @@ describe('EventDetailPage', () => {
       await openTab(/^Attendance/);
 
       await waitFor(() => {
-        const editButtons = screen.getAllByRole('button', { name: /edit/i });
+        const editButtons = screen.getAllByRole('link', { name: /edit/i });
         expect(editButtons.length).toBeGreaterThan(0);
         const checkInButtons = screen.getAllByRole('button', { name: /check in/i });
         expect(checkInButtons.length).toBeGreaterThan(0);
@@ -1006,7 +1000,7 @@ describe('EventDetailPage', () => {
         // Edit stays: the API still accepts descriptive edits on a closed
         // event and refuses only the attendance-sensitive fields, so removing
         // the entry point would force a reopen just to fix a typo.
-        expect(screen.getByRole('button', { name: /^edit$/i })).toBeVisible();
+        expect(screen.getByRole('link', { name: /^edit$/i })).toBeVisible();
         expect(screen.queryByRole('button', { name: /send reminders/i })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /edit times/i })).not.toBeInTheDocument();
       });
@@ -1158,15 +1152,9 @@ describe('EventDetailPage', () => {
       vi.mocked(eventService.getEventRSVPs).mockResolvedValue([]);
       vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
 
-      const user = userEvent.setup();
       renderWithRouter(<EventDetailPage />);
 
-      await waitFor(async () => {
-        const editButton = screen.getByRole('button', { name: /edit/i });
-        await user.click(editButton);
-      });
-
-      expect(mockNavigate).toHaveBeenCalledWith('/events/evt-1/edit');
+      expect(await screen.findByRole('link', { name: /edit/i })).toHaveAttribute('href', '/events/evt-1/edit');
     });
   });
 
@@ -1295,7 +1283,7 @@ describe('EventDetailPage', () => {
 
       renderWithRouter(<EventDetailPage />);
 
-      expect(await screen.findByRole('button', { name: /^edit$/i })).toBeInTheDocument();
+      expect(await screen.findByRole('link', { name: /^edit$/i })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /finalize attendance/i })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /record times/i })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /more/i })).not.toBeInTheDocument();
@@ -3058,7 +3046,7 @@ describe('EventDetailPage', () => {
       renderWithRouter(<EventDetailPage />);
       await screen.findByRole('button', { name: 'More' });
       expect(screen.queryByRole('button', { name: /Add to Calendar/ })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /View QR Code/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /View QR Code/ })).not.toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: 'More' }));
       expect(screen.getByRole('button', { name: /Add to Calendar/ })).toBeInTheDocument();
@@ -3091,7 +3079,7 @@ describe('EventDetailPage', () => {
       await openMore();
 
       expect(screen.queryByRole('button', { name: /Add to Calendar/ })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /View QR Code/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /View QR Code/ })).not.toBeInTheDocument();
     });
 
     // A "window" event keeps accepting check-ins after its scheduled end, so
@@ -3126,7 +3114,7 @@ describe('EventDetailPage', () => {
 
       await openMore();
 
-      expect(screen.queryByRole('button', { name: /View QR Code/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /View QR Code/ })).not.toBeInTheDocument();
     });
   });
 
@@ -3305,7 +3293,7 @@ describe('EventDetailPage', () => {
 
       await user.click(await screen.findByRole('button', { name: 'More' }));
       expect(screen.getByRole('button', { name: 'Duplicate Event' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /View QR Code/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /View QR Code/ })).not.toBeInTheDocument();
     });
 
     // The API refuses reminders for a draft ("Cannot send reminders for an
@@ -3403,7 +3391,7 @@ describe('EventDetailPage', () => {
       const user = userEvent.setup();
       renderWithRouter(<EventDetailPage />);
 
-      expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument();
+      expect(await screen.findByRole('link', { name: 'Edit' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Check In' })).not.toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: 'More' }));
@@ -3430,7 +3418,7 @@ describe('EventDetailPage', () => {
 
       expect(await screen.findByRole('button', { name: 'Check In' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'End Event' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: 'More' }));
       expect(screen.getByRole('button', { name: 'Edit Event' })).toBeInTheDocument();

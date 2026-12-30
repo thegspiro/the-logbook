@@ -43,7 +43,7 @@ const BudgetLineCard: React.FC<{ line: MyBudget }> = ({ line }) => {
     <li>
       <Link
         to={`/finance/budgets/${line.id}`}
-        className="card group @container block p-4 transition-all hover:border-red-200 hover:shadow-md"
+        className="card group @container block p-4 transition hover:border-red-200 hover:shadow-md"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">

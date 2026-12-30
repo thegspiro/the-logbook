@@ -68,9 +68,9 @@ export const TopProgressBar: React.FC = () => {
       aria-valuemax={100}
     >
       <div
-        className="h-full bg-red-500 transition-all duration-200 ease-out"
+        className="h-full w-full bg-red-500 transition duration-200 ease-out"
         style={{
-          width: `${progress}%`,
+          transform: `translateX(${progress - 100}%)`,
           opacity: visible ? 1 : 0,
           boxShadow: '0 0 8px rgba(239, 68, 68, 0.5)',
         }}
