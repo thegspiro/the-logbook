@@ -20,6 +20,7 @@ import { inventoryService } from '../../../services/api';
 import { Modal } from '../../../components/Modal';
 import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import { useAuthStore } from '../../../stores/authStore';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { RETURN_CONDITION_OPTIONS } from '../../../constants/enums';
 import { inventoryWord } from '../utils/inventoryWords';
@@ -55,6 +56,9 @@ const UNSOUND: ReadonlySet<string> = new Set(['poor', 'damaged']);
 const isReturn = (disposition: ClearanceResolveDisposition) =>
   disposition === 'returned' || disposition === 'returned_damaged';
 
+// Letting gear go is refused at a shared station (endpoints/inventory.py).
+const STATION_DISPOSITIONS = CLEARANCE_DISPOSITIONS.filter(isReturn);
+
 const DISPOSITION_BADGE: Record<ClearanceLineItem['disposition'], string> = {
   pending: 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-white',
   returned: 'bg-green-100 text-green-900 dark:bg-green-900/40 dark:text-white',
@@ -76,6 +80,7 @@ interface ResolveDialogProps {
 }
 
 const ResolveDialog: React.FC<ResolveDialogProps> = ({ line, submitting, onClose, onResolve }) => {
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
   const [disposition, setDisposition] = useState<ClearanceResolveDisposition>('returned');
   const [condition, setCondition] = useState('good');
   const [notes, setNotes] = useState('');
@@ -118,7 +123,7 @@ const ResolveDialog: React.FC<ResolveDialogProps> = ({ line, submitting, onClose
     >
       <fieldset className="space-y-2">
         <legend className="text-theme-text-primary mb-2 text-sm font-medium">What happened to it?</legend>
-        {CLEARANCE_DISPOSITIONS.map((value) => (
+        {(atStation ? STATION_DISPOSITIONS : CLEARANCE_DISPOSITIONS).map((value) => (
           <label key={value} className="border-theme-surface-border flex cursor-pointer gap-2 rounded-md border p-3">
             <input
               type="radio"
@@ -138,6 +143,11 @@ const ResolveDialog: React.FC<ResolveDialogProps> = ({ line, submitting, onClose
             </span>
           </label>
         ))}
+        {atStation && (
+          <p className="text-theme-text-muted text-xs">
+            To write it off or let the member keep it, use your own phone or computer.
+          </p>
+        )}
       </fieldset>
       {isReturn(disposition) && (
         <label className="form-label mt-3 block">
@@ -174,6 +184,7 @@ const DepartureClearancePage: React.FC = () => {
   const { clearanceId = '' } = useParams<{ clearanceId: string }>();
   const tz = useTimezone();
   const { confirm } = useConfirm();
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
   const [clearance, setClearance] = useState<DepartureClearance | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -398,6 +409,10 @@ const DepartureClearancePage: React.FC = () => {
               <p className="text-theme-text-secondary text-sm" role="status">
                 {CLEARANCE_STATUS_LABELS[clearance.status]}
                 {clearance.completed_at ? ` on ${formatDate(clearance.completed_at, tz)}` : ''}. This record is closed.
+              </p>
+            ) : atStation && clearance.items_outstanding > 0 ? (
+              <p className="text-theme-text-secondary text-sm">
+                {`${clearance.items_outstanding} item${clearance.items_outstanding === 1 ? ' is' : 's are'} still outstanding. To close the clearance without them, use your own phone or computer.`}
               </p>
             ) : (
               <div className="card-secondary space-y-3 p-4">

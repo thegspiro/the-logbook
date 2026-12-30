@@ -4368,6 +4368,15 @@ async def get_user_departure_clearance(
     return clearance
 
 
+def _loss_decided_elsewhere() -> HTTPException:
+    """Letting gear go is a loss the department accepts, like a write-off."""
+    return HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Writing gear off or closing a clearance with gear still out is not "
+        "done at a shared station. Use your own phone or computer.",
+    )
+
+
 @router.post(
     "/clearances/{clearance_id}/items/{item_id}/resolve",
     response_model=ClearanceLineItemResponse,
@@ -4378,6 +4387,7 @@ async def resolve_clearance_item(
     resolve_data: ResolveClearanceItemRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
+    at_station: AtStation = False,
 ):
     """
     Resolve a single clearance line item.
@@ -4392,9 +4402,13 @@ async def resolve_clearance_item(
     operation (unassign, check-in, or pool return) is performed
     automatically.
 
+    A shared station takes returns only.
+
     **Authentication required**
     **Requires permission: inventory.manage**
     """
+    if at_station and resolve_data.disposition in ("written_off", "waived"):
+        raise _loss_decided_elsewhere()
     service = DepartureClearanceService(db)
     line_item, error = await service.resolve_line_item(
         clearance_item_id=str(item_id),
@@ -4438,6 +4452,7 @@ async def complete_departure_clearance(
     complete_data: CompleteClearanceRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
+    at_station: AtStation = False,
 ):
     """
     Complete (close) a departure clearance.
@@ -4450,9 +4465,13 @@ async def complete_departure_clearance(
     dropped status and no remaining outstanding items, they are
     automatically archived.
 
+    A shared station closes only a clearance with nothing outstanding.
+
     **Authentication required**
     **Requires permission: inventory.manage**
     """
+    if at_station and complete_data.force_close:
+        raise _loss_decided_elsewhere()
     service = DepartureClearanceService(db)
     clearance, error = await service.complete_clearance(
         clearance_id=str(clearance_id),

@@ -82,4 +82,14 @@ describe('at a shared station', () => {
     expect(areas.map((area) => area.id)).toEqual(['events', 'outreach', 'check_ins']);
     expect(resolveEventsAdminLocation('settings', areas).tab).toBe('create');
   });
+
+  it('leaves out the community’s requests, which carry their contact details', () => {
+    const outreach = eventsAdminAreasFor(() => true, true).find((area) => area.id === 'outreach');
+    expect(outreach?.destinations.map((tab) => tab.id)).toEqual([
+      'crr_activities',
+      'youth_firesetter',
+      'community',
+      'apparatus_events',
+    ]);
+  });
 });

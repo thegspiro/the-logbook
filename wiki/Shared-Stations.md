@@ -85,7 +85,7 @@ A station opens only the areas you tick, whoever signs in:
 | ---------------- | -------------------------------------------------------- |
 | Inventory        | Items, issuing, checkouts, storage areas and checklists  |
 | Medical supplies | Medical stock, lots, expiry dates and recalls            |
-| Events           | The calendar, sign-ups, attendance and outreach requests |
+| Events           | The calendar, sign-ups, attendance and outreach events   |
 | Scheduling       | Shifts, sign-ups, time off, trades and shift reports     |
 | Apparatus        | Vehicle records, maintenance, fuel and operators         |
 | Training         | Courses, records, programs, skills tests and submissions |
@@ -107,8 +107,8 @@ the resident's address, contact details and notes; you can type them in when you
 record a visit, and see them from your own phone or computer. Room display codes, mail and
 storage server settings, your private calendar link, connections to outside
 training providers and the shift history import stay off it too. So do links and
-tags that keep working after you leave: an outside preceptor's evaluation link, a
-requester's status link (you can still email it) and writing an event's NFC tag.
+tags that keep working after you leave: an outside preceptor's evaluation link and
+writing an event's NFC tag.
 
 Nothing is saved to a file at a station, because the file would still be there after
 you sign out. That covers exports, calendar downloads and attached files, such as a
@@ -126,6 +126,17 @@ turning down training or outside shifts that members logged, signing a complianc
 attestation and sending compliance reports wait for the officer's own phone or
 computer. So does the NFC tag register: at an Inventory station you can tap a tag,
 put things away and add a tag to an item, but not move, unlink or mark one lost.
+
+Some decisions also wait for your own phone or computer, because the next person at
+the screen could make them in your name:
+
+- Approving a write-off, setting or waiving a member's charge, and forgiving gear a
+  leaving member did not bring back. You can report a loss and take returns.
+- Who may drive a vehicle, who may teach, and what the department's qualifications
+  are. The lists still show.
+- Outreach requests from the community, which show the requester's name, contact
+  details and address. Outreach events and their sign-ups still work.
+- Item allowances, the inventory setup and importing past training.
 
 Reasons that may be medical stay off a shared screen as well. Training waivers,
 other members' requests to be excused, Chief overrides and leaves of absence do

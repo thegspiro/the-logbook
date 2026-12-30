@@ -195,6 +195,13 @@ export const EVENTS_ADMIN_TAB_PERMISSIONS: Readonly<Partial<Record<EventsAdminTa
   analytics: 'analytics.view',
 };
 
+/**
+ * Pages the server refuses at a shared station
+ * (backend/app/core/station_areas.py): the community's requests name the person
+ * asking, with their contact details, and the overview lists those requests.
+ */
+const CLOSED_AT_STATION: readonly EventsAdminTab[] = ['requests', 'overview'];
+
 /** The areas this viewer sees: each one's pages, less those it may not open. */
 export const eventsAdminAreasFor = (
   checkPermission: (permission: string) => boolean,
@@ -204,6 +211,7 @@ export const eventsAdminAreasFor = (
   EVENTS_ADMIN_AREAS.filter((area) => !(atStation && area.id === 'settings')).map((area) => ({
     ...area,
     destinations: area.destinations.filter((destination) => {
+      if (atStation && CLOSED_AT_STATION.includes(destination.id)) return false;
       const needed = EVENTS_ADMIN_TAB_PERMISSIONS[destination.id];
       return needed === undefined || checkPermission(needed);
     }),

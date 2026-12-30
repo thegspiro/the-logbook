@@ -25,7 +25,6 @@ from sqlalchemy.orm import selectinload
 
 from app.api.attendance_lock import attendance_lock_http_error
 from app.api.dependencies import (
-    AtStation,
     PaginationParams,
     get_current_user,
     require_all_permissions,
@@ -182,13 +181,9 @@ async def _get_location_name(
 
 
 async def _build_response(
-    db: AsyncSession, event_request: EventRequest, at_station: bool = False
+    db: AsyncSession, event_request: EventRequest
 ) -> EventRequestResponse:
-    """Build a full EventRequestResponse from a model instance.
-
-    A shared station is not given the requester's status link, which follows and
-    cancels the request without a sign-in.
-    """
+    """Build a full EventRequestResponse from a model instance."""
     assignee_name = None
     if event_request.assigned_to:
         assignee_name = await get_user_name(db, event_request.assigned_to)
@@ -262,7 +257,7 @@ async def _build_response(
         staffing_shift_id=event_request.staffing_shift_id,
         staffing_roles=event_request.staffing_roles,
         volunteer_call_sent_at=event_request.volunteer_call_sent_at,
-        status_token=None if at_station else event_request.status_token,
+        status_token=event_request.status_token,
         status_link_sent_at=event_request.status_link_sent_at,
         source=event_request.source,
         created_at=event_request.created_at,
@@ -1094,7 +1089,6 @@ async def create_staff_event_request(
     data: EventRequestStaffCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
-    at_station: AtStation = False,
 ):
     """
     Enter a request that reached the department by phone, email or in person.
@@ -1247,7 +1241,7 @@ async def create_staff_event_request(
         )
         .execution_options(populate_existing=True)
     )
-    return await _build_response(db, result.scalar_one(), at_station)
+    return await _build_response(db, result.scalar_one())
 
 
 @router.get("/outreach-roles")
@@ -1355,7 +1349,6 @@ async def get_event_request(
     request_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
-    at_station: AtStation = False,
 ):
     """Get full details of an event request."""
     result = await db.execute(
@@ -1370,7 +1363,7 @@ async def get_event_request(
     if not event_request:
         raise HTTPException(status_code=404, detail="Event request not found")
 
-    return await _build_response(db, event_request, at_station)
+    return await _build_response(db, event_request)
 
 
 @router.get(

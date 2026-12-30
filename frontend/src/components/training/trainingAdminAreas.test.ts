@@ -232,9 +232,17 @@ describe('at a shared station', () => {
       'shift-evaluations',
       'categories',
       'requirements-link',
-      'import',
     ]);
-    const closed = ['knowledge-tests', 'waivers', 'waiver-requests', 'waiver-report', 'submissions', 'attestations'];
+    const closed = [
+      'knowledge-tests',
+      'waivers',
+      'waiver-requests',
+      'waiver-report',
+      'submissions',
+      'attestations',
+      'qualifications',
+      'instructors',
+    ];
     const others = (list: typeof areas) =>
       list
         .filter((area) => area.id !== 'settings')

@@ -315,8 +315,6 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
 
   const tz = useTimezone();
   const currentUserId = useAuthStore((state) => state.user?.id);
-  // A shared station can email the status link but is never given it to copy.
-  const atStation = useAuthStore((state) => Boolean(state.user?.station));
   const { confirm } = useConfirm();
   // The request's action bar sits under its header on a wide screen and at the
   // bottom on a phone, where a thumb reaches it without scrolling back up.
@@ -1635,7 +1633,7 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                 <section className="border-theme-surface-border space-y-1 border-t pt-4">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-theme-text-muted text-xs font-semibold tracking-wider uppercase">Contact</h3>
-                    {(detail.status_token || atStation) && (
+                    {detail.status_token && (
                       <div className="flex flex-wrap items-center gap-x-3">
                         {detail.contact_email && (
                           <button
@@ -1648,17 +1646,15 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                             Email status link
                           </button>
                         )}
-                        {detail.status_token && (
-                          <button
-                            type="button"
-                            onClick={() => void copyStatusLink(detail.status_token ?? '')}
-                            className="text-theme-text-muted hover:text-theme-text-primary flex min-h-11 items-center gap-1 text-xs"
-                            title="The requester can follow progress at this link"
-                          >
-                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                            Copy status link
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => void copyStatusLink(detail.status_token ?? '')}
+                          className="text-theme-text-muted hover:text-theme-text-primary flex min-h-11 items-center gap-1 text-xs"
+                          title="The requester can follow progress at this link"
+                        >
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          Copy status link
+                        </button>
                       </div>
                     )}
                   </div>

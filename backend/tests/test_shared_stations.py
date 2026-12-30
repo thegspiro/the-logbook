@@ -28,7 +28,6 @@ from app.models.apparatus import (
 from app.models.apparatus_event import EventApparatusPlan
 from app.models.audit import AuditLog
 from app.models.event import Event, EventRSVP, EventType, RSVPStatus
-from app.models.event_request import EventRequest, EventRequestStatus
 from app.models.historical_import import ImportedSignupReview, SignupReviewKind
 from app.models.inventory import InventoryCategory, InventoryItem
 from app.models.location import Location
@@ -145,10 +144,10 @@ class TestAreas:
             "/equipment-checks/templates",
             "/equipment-checks/templates/t-1",
             "/equipment-checks/templates/t-1/compartments/replace",
-            "/event-requests/email-templates",
-            "/event-requests/email-templates/t-1",
-            "/event-requests/generate-form",
             "/events/settings",
+            "/inventory/allowances",
+            "/inventory/allowances/a-1",
+            "/inventory/setup/category-presets",
             "/scheduling/eligibility/settings",
             "/scheduling/external-hours/agencies/a-1",
             "/scheduling/settings",
@@ -416,6 +415,59 @@ class TestAreas:
     )
     def test_the_tag_register_and_the_kiosk_stay_off_stations(self, method, path):
         assert not station_allows(list(STATION_AREAS), method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("PUT", "/inventory/write-offs/w-1/review"),
+            ("PUT", "/inventory/issuances/i-1/charge"),
+            ("GET", "/inventory/charges"),
+            ("POST", "/training/import/parse"),
+            ("POST", "/training/import/confirm"),
+            ("POST", "/training/certifications/process-alerts"),
+            ("POST", "/training/certifications/process-alerts/all-orgs"),
+            ("POST", "/training/xapi/statements"),
+            ("GET", "/event-requests"),
+            ("GET", "/event-requests/r-1"),
+            ("POST", "/event-requests"),
+            ("PATCH", "/event-requests/r-1/status"),
+            ("POST", "/event-requests/r-1/send-email"),
+        ],
+    )
+    def test_losses_money_imports_and_outreach_requests_stay_off_stations(
+        self, method, path
+    ):
+        assert not station_allows(list(STATION_AREAS), method, V1 + path)
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "/apparatus/operators",
+            "/apparatus/operators/o-1",
+            "/training/instructors/qualifications",
+            "/training/instructors/qualifications/q-1",
+            "/qualifications/department",
+            "/qualifications/department/q-1",
+        ],
+    )
+    def test_who_may_drive_or_teach_can_be_read_but_not_changed(self, path):
+        areas = list(STATION_AREAS)
+        assert station_allows(areas, "GET", V1 + path)
+        for method in ("POST", "PUT", "PATCH", "DELETE"):
+            assert not station_allows(areas, method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("area", "method", "path"),
+        [
+            ("inventory", "GET", "/inventory/write-offs"),
+            ("inventory", "POST", "/inventory/write-offs"),
+            ("inventory", "POST", "/inventory/issuances/i-1/return"),
+            ("events", "GET", "/event-requests/outreach-roles"),
+            ("events", "POST", "/events/e-1/staffing"),
+        ],
+    )
+    def test_the_hands_on_part_of_that_work_stays_open(self, area, method, path):
+        assert station_allows([area], method, V1 + path)
 
     @pytest.mark.parametrize(
         ("method", "path"),
@@ -1977,7 +2029,7 @@ class TestAtTheStation:
     async def test_event_codes_that_outlive_the_visit_stay_off_it(
         self, client, db_session, department, manager
     ):
-        """Either one works later, from anywhere, for whoever copied it."""
+        """It works later, from anywhere, for whoever copied it."""
         now = datetime.now(timezone.utc)
         event = Event(
             id=str(uuid.uuid4()),
@@ -1988,33 +2040,47 @@ class TestAtTheStation:
             end_datetime=now + timedelta(hours=1),
             created_by=manager.id,
         )
-        asked = EventRequest(
-            id=str(uuid.uuid4()),
-            organization_id=department.id,
-            contact_name="Pat Lee",
-            contact_email="pat@school.example",
-            outreach_type="fire_safety_demo",
-            description="A visit to the school",
-            status=EventRequestStatus.SUBMITTED,
-            status_token="s" * 32,
-        )
-        db_session.add_all([event, asked])
+        db_session.add(event)
         await db_session.flush()
         screen, _, office = await _registered(
             client, db_session, manager, areas=["events"]
         )
         await _opened(client, db_session, screen, manager)
-        for path, key in [
-            (f"/events/{event.id}/qr-check-in-data", "nfc_tag_key"),
-            (f"/event-requests/{asked.id}", "status_token"),
-        ]:
-            here, away = await screen.get(path), await office.get(path)
-            assert here.status_code == away.status_code == 200, (here.text, away.text)
-            assert here.json()[key] is None, path
-            assert away.json()[key], path
+        path = f"/events/{event.id}/qr-check-in-data"
+        here, away = await screen.get(path), await office.get(path)
+        assert here.status_code == away.status_code == 200, (here.text, away.text)
+        assert here.json()["nfc_tag_key"] is None
+        assert away.json()["nfc_tag_key"]
         # The door code changes by itself, so a screen in the room may show it.
-        shown = (await screen.get(f"/events/{event.id}/qr-check-in-data")).json()
-        assert shown["check_in_code"]
+        assert here.json()["check_in_code"]
+
+    @pytest.mark.parametrize(
+        ("path", "decision", "return_in_hand"),
+        [
+            ("items/{line}/resolve", {"disposition": "written_off"}, None),
+            (
+                "items/{line}/resolve",
+                {"disposition": "waived"},
+                {"disposition": "returned", "return_condition": "good"},
+            ),
+            ("complete", {"force_close": True}, {"force_close": False}),
+        ],
+    )
+    async def test_a_leaving_members_gear_is_returned_here_but_forgiven_elsewhere(
+        self, client, db_session, manager, path, decision, return_in_hand
+    ):
+        """Neither record exists, so what is let through answers 400."""
+        screen, _, office = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, manager)
+        address = f"/inventory/clearances/{uuid.uuid4()}/" + path.format(
+            line=uuid.uuid4()
+        )
+        refused = await screen.post(address, json=decision)
+        assert refused.status_code == 403, refused.text
+        assert "shared station" in refused.json()["detail"]
+        assert (await office.post(address, json=decision)).status_code == 400
+        if return_in_hand:
+            assert (await screen.post(address, json=return_in_hand)).status_code == 400
 
     async def test_an_administrator_brings_no_room_codes_or_server_names(
         self, client, db_session, department, manager

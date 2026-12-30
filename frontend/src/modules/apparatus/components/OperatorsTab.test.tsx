@@ -19,10 +19,15 @@ import type { ApparatusOperator } from '../types';
 
 const mockGetUsers = vi.fn();
 let grantedPermissions = new Set<string>();
+let station: { id: string } | undefined;
 
 vi.mock('../../../stores/authStore', () => ({
-  useAuthStore: (selector: (state: { checkPermission: (permission: string) => boolean }) => unknown) =>
-    selector({ checkPermission: (permission) => grantedPermissions.has(permission) }),
+  useAuthStore: (
+    selector: (state: {
+      checkPermission: (permission: string) => boolean;
+      user: { station?: { id: string } | undefined };
+    }) => unknown
+  ) => selector({ checkPermission: (permission) => grantedPermissions.has(permission), user: { station } }),
 }));
 
 vi.mock('../../../services/api', () => ({
@@ -84,6 +89,7 @@ beforeEach(() => {
   // The operator endpoints all require apparatus.manage; blocks that test the
   // read-only view narrow this themselves.
   grantedPermissions = new Set(['apparatus.manage']);
+  station = undefined;
   mockGetUsers.mockResolvedValue([
     { id: 'u-1', first_name: 'Marcus', last_name: 'Bell', status: 'active' },
     { id: 'u-2', first_name: 'Nadia', last_name: 'Belhaj', status: 'active' },
@@ -129,6 +135,15 @@ describe('OperatorsTab controls', () => {
       expect(screen.queryByTitle('Remove operator')).not.toBeInTheDocument();
     }
   );
+
+  it('shows the roster without controls to a manager at a shared station', () => {
+    station = { id: 's1' };
+    renderTab([operator()]);
+    expect(screen.getByText('Marcus Bell')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add Operator' })).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Edit operator')).not.toBeInTheDocument();
+    expect(screen.getByText(/cannot be changed at a shared station/)).toBeInTheDocument();
+  });
 
   it('does not tell a viewer to select a button they do not have', () => {
     grantedPermissions = new Set(['apparatus.view']);

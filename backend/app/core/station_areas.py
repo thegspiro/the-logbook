@@ -119,9 +119,8 @@ _DEPARTMENT_SETTINGS = re.compile(
     r"/(apparatus/(types|statuses|maintenance-types|evoc-levels)"
     r"|compliance/config"
     r"|crr/(settings|activity-types|measures|tags)"
-    # These write what the public is sent and may fill in.
-    r"|event-requests/(email-templates|generate-form)"
     r"|events/settings"
+    r"|inventory/(allowances|setup)"
     r"|scheduling/((shift-|eligibility/)?settings|external-hours/(agencies|apparatus))"
     r"|training/(certifications/alert-settings|module-config/config"
     r"|shift-evaluation-templates|submissions/config"
@@ -132,14 +131,24 @@ _DEPARTMENT_SETTINGS = re.compile(
     rf"|items/{_ID})/?"
 )
 
+# Who may drive a rig, who may teach, and what makes a member qualified. Read at a
+# station, but granted from the officer's own phone or computer: whoever came
+# next to a screen left signed in could certify themselves.
+_QUALIFYING = re.compile(
+    r"/(apparatus/operators|training/instructors/qualifications"
+    r"|qualifications/department)(/.*)?"
+)
+
 # Never opened at a station, though an area covers the address. A member's
 # private calendar link works without a sign-in until it is reset, and so does an
-# outside preceptor's evaluation link until it expires. The other two are office
-# work whose lists show members' email addresses: matching people to
-# an outside training provider, and importing past shifts from a spreadsheet.
+# outside preceptor's evaluation link until it expires. Matching people to an
+# outside training provider and importing past shifts or training are office work,
+# with lists that show members' email addresses. The last two are run by other
+# systems and not by a page.
 _NEVER = re.compile(
     r"/(scheduling/(calendar-feed|history-import)"
-    r"|training/(external|shift-evaluations/preceptor-links))(/.*)?"
+    r"|training/(external|import|shift-evaluations/preceptor-links"
+    r"|certifications/process-alerts|xapi))(/.*)?"
 )
 
 # Why a member was excused can be a diagnosis or a treatment, so nobody reads or
@@ -213,6 +222,9 @@ _OFFICE_WORK = re.compile(
     # The self-service kiosk acts for whoever's card is tapped, not for the member
     # signed in, and is a screen of its own.
     r"|/inventory/kiosk/.+"
+    # Whether the department accepts a loss, which a second manager decides, and
+    # what a member is charged for one. Reporting a loss stays.
+    r"|/inventory/(charges|issuances/[^/]+/charge|write-offs/[^/]+/review)"
 )
 # Everybody's outside shifts share an address with logging one's own.
 _EVERYBODYS_OUTSIDE_SHIFTS = _read(r"/scheduling/external-hours/?")
@@ -257,11 +269,10 @@ STATION_AREAS: dict[str, StationArea] = {
         StationArea(
             key="events",
             label="Events",
-            description="The calendar, sign-ups, attendance and outreach requests",
+            description="The calendar, sign-ups, attendance and outreach events",
             module=None,
             rules=(
                 _everything_under("/events"),
-                _everything_under("/event-requests"),
                 _everything_under("/apparatus-events"),
                 _everything_under("/signup-reviews"),
                 _everything_under("/member-audience"),
@@ -270,6 +281,10 @@ STATION_AREAS: dict[str, StationArea] = {
                 *_ROOMS,
                 *_read(
                     r"/admin-hub/events/summary",
+                    # The roles an event can ask for. The requests themselves stay
+                    # off stations: each is a member of the public's name, contact
+                    # details and address.
+                    r"/event-requests/outreach-roles",
                     r"/integrations/connected",
                     r"/dashboard/community-engagement(/events)?",
                     r"/nfc-activity/event-taps",
@@ -416,7 +431,9 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
         _ASK_FOR_A_DRIVER_EXCEPTION, method, rest
     ):
         return False
-    if method not in _READ and _DEPARTMENT_SETTINGS.fullmatch(rest):
+    if method not in _READ and any(
+        kept.fullmatch(rest) for kept in (_DEPARTMENT_SETTINGS, _QUALIFYING)
+    ):
         return False
     if _REPAIR.fullmatch(rest) and "apparatus" not in areas:
         return False

@@ -57,6 +57,7 @@ export const STATION_PAGES: Record<string, StationPages> = {
       /^\/inventory\/kiosk$/,
       /^\/inventory\/admin\/store(\/|$)/,
       /^\/inventory\/admin\/nfc(\/tags)?$/,
+      /^\/inventory\/admin\/(allowances|charges|setup|write-offs)$/,
       /^\/inventory\/admin\/checklists\/(settings|catalog-links|templates)(\/|$)/,
     ],
     tiles: [
@@ -113,7 +114,12 @@ export const STATION_PAGES: Record<string, StationPages> = {
   events: {
     label: 'Events',
     prefix: '/events',
-    closed: [/^\/events\/youth-firesetter$/, /^\/events\/analytics$/, /^\/events\/[^/]+\/analytics$/],
+    closed: [
+      /^\/events\/admin\/requests(\/|$)/,
+      /^\/events\/youth-firesetter$/,
+      /^\/events\/analytics$/,
+      /^\/events\/[^/]+\/analytics$/,
+    ],
     tiles: [
       {
         label: 'Events',
