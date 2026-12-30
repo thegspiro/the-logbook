@@ -608,9 +608,16 @@ class TestSigningIn:
         }
         assert body["return_path"] is None
         me = (await screen.get("/auth/me")).json()
+        for seen in (body["user"], me):
+            # Nothing here for whoever stands at a screen left open.
+            assert (seen["username"], seen["email"]) == ("", "")
+            assert (seen["mfa_enabled"], seen["passkey_count"]) == (False, 0)
+            assert seen["display_name"] == "Sam Jones"
         assert me["station"]["id"] == made["id"]
         # The phone keeps its own, ordinary session.
-        assert (await phone.get("/auth/me")).json()["station"] is None
+        own = (await phone.get("/auth/me")).json()
+        assert own["station"] is None
+        assert (own["username"], own["email"]) == (member.username, member.email)
         listed = (await office.get("/stations")).json()[0]
         assert listed["signed_in_name"] == member.display_name
         logged = await db_session.scalar(

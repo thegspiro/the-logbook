@@ -307,6 +307,18 @@ async def _build_current_user_dict(
         bottom_nav_slots=normalize_bottom_nav_slots(user.bottom_nav_slots),
         station=_current_station(station),
     ).model_dump(mode="json")
+    if station is not None:
+        # Anybody can read a screen left open: it is told who is signed in, not
+        # how they sign in or how well their account is protected.
+        current_user_dict.update(
+            username="",
+            email="",
+            email_verified=False,
+            mfa_enabled=False,
+            passkey_count=0,
+            mfa_enrollment_required=False,
+            mfa_grace_ends_at=None,
+        )
     return current_user_dict
 
 
