@@ -463,6 +463,12 @@ async def send_awaiting_reminders(
             for claim in claims:
                 await db.delete(claim)
         await db.commit()
+        if delivered:
+            # A coordinator can also be the member: one key already sent would
+            # refuse every other reminder in their second email.
+            already.update(
+                (recipient_id, r.record_id, r.topic, r.step) for r in reminders
+            )
         return delivered
 
     sent = 0

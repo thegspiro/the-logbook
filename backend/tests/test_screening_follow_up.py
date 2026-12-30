@@ -343,6 +343,36 @@ class TestReminders:
             "Reyes" not in call.kwargs["html_body"] for call in outbox.await_args_list
         )
 
+    async def test_a_coordinators_own_follow_up_is_not_lost_to_their_list(
+        self, dept, outbox
+    ):
+        # Told of their own limit as the coordinator, so not twice; the
+        # follow-up, which only the member hears of early, still goes that day.
+        for days_ago, status, fields in (
+            (430, ScreeningStatus.PASSED, {}),
+            (
+                66,
+                ScreeningStatus.PENDING_REVIEW,
+                {
+                    "follow_up_needed": NEED,
+                    "follow_up_due": _today() + timedelta(days=5),
+                },
+            ),
+        ):
+            await _record(
+                dept.db,
+                dept.org_id,
+                dept.requirement,
+                _today() - timedelta(days=days_ago),
+                status,
+                user_id=dept.coordinator.id,
+                **fields,
+            )
+        await dept.remind(_today())
+        mails = _mail(outbox, dept.coordinator)
+        assert len(mails) == 2
+        assert "still needs something from you" in mails[1]["text_body"]
+
     async def test_moving_the_date_reminds_again(self, dept, outbox):
         due = _today() + timedelta(days=3)
         visit = await dept.waiting(5, follow_up_needed=NEED, follow_up_due=due)
