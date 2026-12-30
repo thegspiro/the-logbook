@@ -930,7 +930,7 @@ describe('PipelineDetailPage — enrollment progress management', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: /Delete pipeline/i }));
 
     await waitFor(() => expect(mockDeleteProgram).toHaveBeenCalledWith('prog-1'));
-    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/training/programs'));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/training/admin?page=curriculum&tab=pipelines'));
     expect(success).toHaveBeenCalledWith('Pipeline deleted');
     success.mockRestore();
   });
@@ -951,7 +951,7 @@ describe('PipelineDetailPage — enrollment progress management', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Deactivate pipeline' }));
 
     await waitFor(() => expect(mockDeleteProgram).toHaveBeenCalledWith('prog-1'));
-    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/training/programs'));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/training/admin?page=curriculum&tab=pipelines'));
     expect(success).toHaveBeenCalledWith('Pipeline deactivated');
     success.mockRestore();
   });

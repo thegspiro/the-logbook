@@ -2588,7 +2588,7 @@ The Training module manages courses, requirements, programs (pipelines), shift c
 
 **Solutions**:
 
-- Officers: Go to My Training → Member Visibility Settings and enable "Shift Reports"
+- Officers: Go to Training Administration → Settings & Data → Member Visibility and enable "Shift Reports"
 - Verify the correct trainee was selected when filing the report
 
 #### My Training Page: Missing Data Sections
@@ -2602,22 +2602,22 @@ The Training module manages courses, requirements, programs (pipelines), shift c
 
 **Solutions**:
 
-- Officers: Navigate to My Training → Member Visibility Settings to check which sections are enabled
+- Officers: Go to Training Administration → Settings & Data → Member Visibility to check which sections are enabled
 - Data sections only appear when there is data to show — an empty certification list won't show the Certifications section
 - Check that training records, shift reports, or enrollments exist for the member
 
-#### Member Visibility Settings: Changes Not Taking Effect
+#### Member Visibility: Changes Not Taking Effect
 
 **Symptoms**: After toggling visibility settings, members still see/don't see certain data
 
 **Causes**:
 
-1. Settings weren't saved (the Save button was not clicked)
+1. Settings weren't saved (the Save N Changes button was not clicked)
 2. Browser cache showing stale data
 
 **Solutions**:
 
-- Ensure the "Save Changes" button is clicked after toggling settings
+- Click "Save N Changes" in the bar at the bottom after toggling settings
 - Ask the member to refresh their browser
 - Verify the settings took effect by checking GET `/api/v1/training/module-config/visibility`
 

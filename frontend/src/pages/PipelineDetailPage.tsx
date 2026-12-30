@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { trainingProgramService } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
+import { MANAGE_PROGRAMS_HREF } from '../components/training/trainingAdminAreas';
 import { TrainingPageHeader } from '../components/training/TrainingPageHeader';
 import { ConfirmDialog } from '../components/ux/ConfirmDialog';
 import { RequirementDueDate } from '../components/training/RequirementDueDate';
@@ -1700,7 +1701,7 @@ const PipelineDetailPage: React.FC = () => {
           await trainingProgramService.deleteProgram(programId);
           toast.success('Pipeline deleted, or deactivated if anyone had graduated from it');
         },
-        after: () => void navigate('/training/programs'),
+        after: () => void navigate(MANAGE_PROGRAMS_HREF),
       });
       return;
     }
@@ -1719,7 +1720,7 @@ const PipelineDetailPage: React.FC = () => {
           await trainingProgramService.deleteProgram(programId);
           toast.success('Pipeline deactivated');
         },
-        after: () => void navigate('/training/programs'),
+        after: () => void navigate(MANAGE_PROGRAMS_HREF),
       });
       return;
     }
@@ -1738,7 +1739,7 @@ const PipelineDetailPage: React.FC = () => {
         await trainingProgramService.deleteProgram(programId);
         toast.success('Pipeline deleted');
       },
-      after: () => void navigate('/training/programs'),
+      after: () => void navigate(MANAGE_PROGRAMS_HREF),
     });
   };
 

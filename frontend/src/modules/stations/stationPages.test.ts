@@ -62,6 +62,7 @@ describe('station pages', () => {
     [['training'], '/training/integrations', false],
     [['training'], '/training/approve/tok-1', false],
     [['training'], '/training/cohorts', false],
+    [['training'], '/training/member-visibility', false],
     [['training'], '/training/cohorts/c-1', true],
     [['training'], '/training/skills-testing/templates/new', false],
     [['training'], '/training/skills-testing/test/new', true],

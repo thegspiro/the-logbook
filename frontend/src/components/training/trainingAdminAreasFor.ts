@@ -32,6 +32,7 @@ const CLOSED_AT_STATION: readonly string[] = [
   'knowledge-tests',
   'session-waivers',
   'compliance-settings',
+  'member-visibility',
   'integrations',
   'metrics',
   'waivers',

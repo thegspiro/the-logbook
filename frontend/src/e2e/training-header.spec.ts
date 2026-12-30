@@ -23,6 +23,7 @@ const SECTION_PAGES = [
   '/training/my-training',
   '/training/submit',
   '/training/record-crew',
+  '/training/courses',
   '/training/programs',
   '/training/knowledge-tests',
   '/training/skills-testing',
@@ -94,11 +95,29 @@ test.describe('Training header — training officer', () => {
     });
   }
 
-  test('Course Library, which sends an officer into the hub, opens on its page', async ({ page }) => {
+  for (const { path, link, tab } of [
+    { path: '/training/courses', link: 'Manage courses', tab: 'courses' },
+    { path: '/training/programs', link: 'Manage programs', tab: 'pipelines' },
+  ]) {
+    test(`${path} stays put for an officer, and ${link} opens its admin page`, async ({ page }) => {
+      await signIn(page, { permissions: OFFICER });
+      await page.goto(path);
+      await page.getByRole('link', { name: link }).click();
+      await expect(page).toHaveURL(new RegExp(`/training/admin\\?page=curriculum&tab=${tab}`));
+    });
+  }
+
+  test('Member Visibility opens in Training Administration', async ({ page }) => {
     await signIn(page, { permissions: OFFICER });
-    await page.goto('/training/courses');
-    await expect(page).toHaveURL(/\/training\/admin\?/);
-    await expect(page.getByTestId('admin-hub-hint')).toHaveText(/^Course/);
+    await page.goto('/training/member-visibility');
+    await expect(page).toHaveURL(/\/training\/admin\?page=settings&tab=member-visibility/);
+  });
+
+  test('someone who can only change visibility gets the settings on their own page', async ({ page }) => {
+    await signIn(page, { permissions: [...MEMBER, 'training.configure'] });
+    await page.goto('/training/member-visibility');
+    await expect(page.getByRole('heading', { level: 1, name: 'Training Visibility' })).toBeVisible();
+    await expect(page.getByText('Training Hours Summary')).toBeVisible();
   });
 
   for (const { path, api } of MISSING) {

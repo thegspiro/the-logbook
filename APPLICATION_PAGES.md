@@ -555,15 +555,15 @@ Requires `training.manage` permission. Tab-based admin interface.
 The URL is `?page=<area>&tab=<page>`. The areas and their pages are declared in
 `components/training/trainingAdminAreas.ts`.
 
-| Area                 | `?page=`       | Pages (`?tab=`)                                                                                                                                                                                                                                                                                                    |
-| -------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Overview             | `dashboard`    | Dashboard (`overview`), Compliance Matrix (`compliance`), Expiring Certs (`expiring-certs`), Training Waivers (`waivers`)                                                                                                                                                                                          |
-| Records              | `records`      | Submissions to Review (`submissions`), Waiver Requests (`waiver-requests`), Waiver Report (`waiver-report`), Sessions (`sessions`), Possible Double Credit (`double-credit`), Course Cohorts (`cohorts`), Shift Reports (`shift-reports`), Monthly Status (`member-status`)                                        |
-| Curriculum           | `curriculum`   | Requirements (`requirements`), Course Library (`courses`), Course Links (`course-links`), Programs (`pipelines`), Qualifications (`qualifications`)                                                                                                                                                                |
-| Evaluations          | `evaluations`  | Skill Evaluations (`skill-evaluations`), Knowledge Tests (`knowledge-tests`), Skills Test Templates (`templates`), Skills Test Records (`tests`)                                                                                                                                                                   |
-| Program Management   | `enhancements` | Recertification (`recertification`), Competency (`competency`), Instructors (`instructors`), Effectiveness (`effectiveness`), Multi-Agency (`multi-agency`), Reports (`reports`)                                                                                                                                   |
-| Compliance Reporting | `compliance`   | Annual Report (`annual-report`), ISO Readiness (`iso-readiness`), Record Quality (`record-completeness`), Attestations (`attestations`), Forecast (`forecast`)                                                                                                                                                     |
-| Settings & Data      | `settings`     | Manual Entry (`manual-entry`), Practical Skills (`practical-skills`), Session Waivers (`session-waivers`), Shift Evaluations (`shift-evaluations`), Requirements (`requirements-link`), Compliance (`compliance-settings`), Integrations (`integrations`), Import History (`import`), Headline Metrics (`metrics`) |
+| Area                 | `?page=`       | Pages (`?tab=`)                                                                                                                                                                                                                                                                                                                                             |
+| -------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview             | `dashboard`    | Dashboard (`overview`), Compliance Matrix (`compliance`), Expiring Certs (`expiring-certs`), Training Waivers (`waivers`)                                                                                                                                                                                                                                   |
+| Records              | `records`      | Submissions to Review (`submissions`), Waiver Requests (`waiver-requests`), Waiver Report (`waiver-report`), Sessions (`sessions`), Possible Double Credit (`double-credit`), Course Cohorts (`cohorts`), Shift Reports (`shift-reports`), Monthly Status (`member-status`)                                                                                 |
+| Curriculum           | `curriculum`   | Requirements (`requirements`), Course Library (`courses`), Course Links (`course-links`), Programs (`pipelines`), Qualifications (`qualifications`)                                                                                                                                                                                                         |
+| Evaluations          | `evaluations`  | Skill Evaluations (`skill-evaluations`), Knowledge Tests (`knowledge-tests`), Skills Test Templates (`templates`), Skills Test Records (`tests`)                                                                                                                                                                                                            |
+| Program Management   | `enhancements` | Recertification (`recertification`), Competency (`competency`), Instructors (`instructors`), Effectiveness (`effectiveness`), Multi-Agency (`multi-agency`), Reports (`reports`)                                                                                                                                                                            |
+| Compliance Reporting | `compliance`   | Annual Report (`annual-report`), ISO Readiness (`iso-readiness`), Record Quality (`record-completeness`), Attestations (`attestations`), Forecast (`forecast`)                                                                                                                                                                                              |
+| Settings & Data      | `settings`     | Manual Entry (`manual-entry`), Practical Skills (`practical-skills`), Member Visibility (`member-visibility`), Session Waivers (`session-waivers`), Shift Evaluations (`shift-evaluations`), Requirements (`requirements-link`), Compliance (`compliance-settings`), Integrations (`integrations`), Import History (`import`), Headline Metrics (`metrics`) |
 
 A department runs one practical-skills system, so Evaluations leaves out the
 pages of the other, and a page whose permission the viewer lacks is not listed.
@@ -572,7 +572,7 @@ pages of the other, and a page whose permission the viewer lacks is not listed.
 
 > The **Create Session** tab (`sessions`, under **Records**) is the training-event form _(2026-11-11)_: the same step-by-step form Events → Create Event opens for a Training event, with the type fixed to Training. It saves through `POST /events` and `/events/recurring`, which need `events.manage`, so a training manager without that permission sees a notice naming it instead of a form whose save would be refused.
 
-> The **Programs** tab (`pipelines`) lists the department's existing programs. Its New Pipeline button opens the create wizard in the same tab at `&view=new`; selecting Programs in the hub nav returns to the list. Its views are Programs and Templates. The standalone `/training/programs` page also has a Requirements view, but the hub leaves it out because the hub's own **Requirements** tab covers it, including **Import from Registry** (NFPA, Pro Board, NREMT).
+> The **Programs** tab (`pipelines`) lists the department's existing programs. Its New Pipeline button opens the create wizard in the same tab at `&view=new`; selecting Programs in the hub nav returns to the list. Its views are Programs and Templates; requirements, including **Import from Registry** (NFPA, Pro Board, NREMT), are on the hub's own **Requirements** tab. The standalone `/training/programs` and `/training/courses` pages are read-only and the same for everyone, with a Manage link to the hub for `training.manage` _(2026-12-30)_.
 
 > The **Training Waivers** page (under **Overview**) shows all training waivers with summary cards, status filtering, and source tracking (Auto LOA vs Manual).
 >
@@ -582,10 +582,11 @@ pages of the other, and a page whose permission the viewer lacks is not listed.
 
 ### Manual Shift Report _(2026-04-11)_
 
-| URL                           | Page                           | Permission          |
-| ----------------------------- | ------------------------------ | ------------------- |
-| `/training/log-shift`         | Log Shift                      | `training.manage`   |
-| `/training/compliance-config` | Compliance Requirements Config | `compliance.manage` |
+| URL                           | Page                           | Permission                                |
+| ----------------------------- | ------------------------------ | ----------------------------------------- |
+| `/training/log-shift`         | Log Shift                      | `training.manage`                         |
+| `/training/compliance-config` | Compliance Requirements Config | `compliance.manage`                       |
+| `/training/member-visibility` | Training Visibility            | `training.configure` or `training.manage` |
 
 > **`/training/manual-shift-report` was listed here and does not exist**
 > _(corrected 2026-08-16)_. No route declares it; `/training/log-shift` is the
@@ -1390,9 +1391,10 @@ switched on under Settings → Modules.
 
 ## Compliance Requirements Configuration (2026-03-13)
 
-| URL                           | Page                           | Permission          |
-| ----------------------------- | ------------------------------ | ------------------- |
-| `/training/compliance-config` | Compliance Requirements Config | `compliance.manage` |
+| URL                           | Page                           | Permission                                |
+| ----------------------------- | ------------------------------ | ----------------------------------------- |
+| `/training/compliance-config` | Compliance Requirements Config | `compliance.manage`                       |
+| `/training/member-visibility` | Training Visibility            | `training.configure` or `training.manage` |
 
 > **This was listed as `/compliance/config`, which is the API path, not a page**
 > _(corrected 2026-08-16)_. `GET`/`PUT /compliance/config` is what the screen

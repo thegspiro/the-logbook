@@ -1482,8 +1482,8 @@ template-wide grant would also open _other_ candidates' results.
 
 ### Setting the department default
 
-Open **Training → My Training** and, as an officer, the **Member Visibility
-Settings** tab. This is the same editor that controls what members see of the
+Open **Training Administration → Settings & Data → Member Visibility**
+_(moved from My Training on 2026-12-30)_. This is the same editor that controls what members see of the
 rest of their training. The **Skills-Test Results** group has two dropdowns:
 
 ![The Skills-Test Results settings: what a member sees of a result, and when they see it](./images/09-20-result-disclosure-settings.png)
@@ -1885,7 +1885,7 @@ The competency view shows the new scores
 | Cannot delete a test record                                     | **Official results cannot be deleted.** Use **Void**, which keeps the record with your reason and gives back any requirement the pass completed. Delete is only for practice runs                                                                                                                                  |
 | "Maximum attempts (N) reached for this requirement"             | The linked requirement limits attempts and the candidate has used them. Validated official tests count, pass or fail; voided results and practice runs do not. If an attempt should not count, void it. A requirement already completed, verified or waived has no limit, so recertification testing is unaffected |
 | "Someone else changed this test" / autosave has stopped         | Someone else saved the same test after you opened it. Select **Reload current results**, then re-enter anything you scored since. Autosave stops rather than retrying a save that cannot succeed                                                                                                                   |
-| A member says their result is missing                           | Check the department setting (**My Training > Member Visibility Settings > Skills-Test Results**) and the template's override. If the member sees **Nothing**, or the result waits for a release that has not happened, they see no entry at all; this is by design. Release it from **Skills Test Records**      |
+| A member says their result is missing                           | Check the department setting (**Training Administration > Settings & Data > Member Visibility > Skills-Test Results**) and the template's override. If the member sees **Nothing**, or the result waits for a release that has not happened, they see no entry at all; this is by design. Release it from **Skills Test Records**      |
 | The **Passing Points** field disappeared from a step            | It only shows on **critical** Numeric Score steps. Tick **Critical** to bring it back; the earlier value is still there                                                                                                                                                                                            |
 | A statement step will not save                                  | Choose the **Statement** type and fill in its text. A statement with no text cannot be saved ("Statement text is required")                                                                                                                                                                                        |
 | Can I score a test with no signal?                              | Yes, for a test opened on the device while it had signal; see [Scoring with no signal](#scoring-with-no-signal). The scoring is sent, and the test is scored, when the device reconnects                                                                                                                          |
