@@ -346,6 +346,42 @@ class TestChangingProvider:
         assert (resolved, reason) == (user, None)
         assert (user.oauth_provider, user.oauth_subject) == ("microsoft", "new-subject")
 
+    @pytest.mark.parametrize("linked", ["google", None])
+    async def test_a_member_with_2fa_is_linked_only_once_they_pass_it(
+        self, db_session, linked
+    ):
+        """Holding the outside account must not be enough to replace the link."""
+        org, user = await _seed(db_session, provider="microsoft", linked=linked)
+        user.mfa_enabled = True
+        user.mfa_secret = pyotp.random_base32()
+        await db_session.commit()
+        before = (user.oauth_provider, user.oauth_subject)
+
+        assert await self._link(db_session, user, org, "microsoft") == (user, None)
+        response = await auth_ep._finish_oauth_login(
+            db_session,
+            user,
+            _request("/api/v1/auth/oauth/microsoft/callback"),
+            "microsoft",
+            "new-subject",
+        )
+        token = parse_qs(urlparse(response.headers["location"]).fragment)["mfa_token"]
+        login = _request("/api/v1/auth/mfa/login")
+        with pytest.raises(HTTPException):
+            await auth_ep.mfa_login(
+                MFALogin(temp_token=token[0], code="not-it"), login, db_session
+            )
+        await db_session.refresh(user)
+        assert (user.oauth_provider, user.oauth_subject) == before
+
+        await auth_ep.mfa_login(
+            MFALogin(temp_token=token[0], code=pyotp.TOTP(user.mfa_secret).now()),
+            login,
+            db_session,
+        )
+        await db_session.refresh(user)
+        assert (user.oauth_provider, user.oauth_subject) == ("microsoft", "new-subject")
+
     async def test_a_provider_the_department_does_not_use_cannot_take_it(
         self, db_session
     ):

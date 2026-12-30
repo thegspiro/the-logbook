@@ -26,6 +26,7 @@ from app.core.audit import log_audit_event
 from app.core.config import settings
 from app.core.security import email_fingerprints
 from app.models.user import Organization, User
+from app.services.passkey_service import has_second_factor
 from app.services.suspension_policy import may_sign_in
 
 GOOGLE_AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
@@ -41,6 +42,68 @@ def chosen_provider(organization: Optional[Organization]) -> str:
 
 class GoogleOAuthError(Exception):
     """Raised for recoverable OAuth failures; message is a short error code."""
+
+
+async def _bind_provider(
+    db: AsyncSession,
+    user: User,
+    org: Organization,
+    subject: Optional[str],
+    provider: str,
+    *,
+    second_factor_passed: bool,
+) -> Optional[str]:
+    """Check the member's link and store a new one; an error code if refused.
+
+    Until a member who has a second factor passes it, a new link is accepted
+    but not stored: stored now, an outside account alone could replace theirs.
+    """
+
+    async def _may_store() -> bool:
+        return second_factor_passed or not await has_second_factor(db, user)
+
+    previous = user.oauth_provider
+    if previous and previous != provider:
+        if not subject or chosen_provider(org) != provider:
+            logger.warning(f"{provider} login: account already linked to another IdP")
+            return "account_conflict"
+        if await _may_store():
+            user.oauth_provider = provider
+            user.oauth_subject = subject
+            await log_audit_event(
+                db=db,
+                event_type="oauth_link_moved",
+                event_category="authentication",
+                severity="warning",
+                event_data={"from": previous, "to": provider},
+                user_id=str(user.id),
+                username=user.username,
+                organization_id=str(org.id),
+            )
+            await db.commit()
+        return None
+    if user.oauth_subject and subject and user.oauth_subject != subject:
+        logger.warning(f"{provider} login: subject mismatch for existing user")
+        return "account_conflict"
+    if subject and not user.oauth_subject and await _may_store():
+        user.oauth_provider = provider
+        user.oauth_subject = subject
+        await db.commit()
+    return None
+
+
+async def link_after_second_factor(
+    db: AsyncSession, user: User, subject: str, provider: str
+) -> Optional[str]:
+    """Store the link a provider sign-in left waiting for the second factor."""
+    org = (
+        await db.execute(
+            select(Organization).where(Organization.id == user.organization_id)
+        )
+    ).scalar_one()
+    return await _bind_provider(
+        db, user, org, subject, provider, second_factor_passed=True
+    )
 
 
 async def _link_existing_user(
@@ -93,33 +156,11 @@ async def _link_existing_user(
     if not await may_sign_in(db, user):
         return None, "inactive"
 
-    previous = user.oauth_provider
-    if previous and previous != provider:
-        if not subject or chosen_provider(org) != provider:
-            logger.warning(f"{provider} login: account already linked to another IdP")
-            return None, "account_conflict"
-        user.oauth_provider = provider
-        user.oauth_subject = subject
-        await log_audit_event(
-            db=db,
-            event_type="oauth_link_moved",
-            event_category="authentication",
-            severity="warning",
-            event_data={"from": previous, "to": provider},
-            user_id=str(user.id),
-            username=user.username,
-            organization_id=str(org.id),
-        )
-        await db.commit()
-        return user, None
-    if user.oauth_subject and subject and user.oauth_subject != subject:
-        logger.warning(f"{provider} login: subject mismatch for existing user")
-        return None, "account_conflict"
-    if subject and not user.oauth_subject:
-        user.oauth_provider = provider
-        user.oauth_subject = subject
-        await db.commit()
-
+    refusal = await _bind_provider(
+        db, user, org, subject, provider, second_factor_passed=False
+    )
+    if refusal:
+        return None, refusal
     return user, None
 
 

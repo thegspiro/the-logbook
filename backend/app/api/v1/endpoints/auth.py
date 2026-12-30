@@ -113,7 +113,10 @@ from app.services.auth_service import (
     session_limits,
 )
 from app.services.branding_service import get_primary_branding
-from app.services.oauth_service import sso_provider_is_live
+from app.services.oauth_service import (
+    link_after_second_factor,
+    sso_provider_is_live,
+)
 from app.services.organization_service import OrganizationService
 from app.services.security_monitoring import security_monitor
 from app.services.suspension_policy import may_sign_in
@@ -457,7 +460,11 @@ def _start_oauth(authorization_url_for_state) -> RedirectResponse:
 
 
 async def _finish_oauth_login(
-    db: AsyncSession, user: User, request: Request, provider: str
+    db: AsyncSession,
+    user: User,
+    request: Request,
+    provider: str,
+    subject: str | None = None,
 ) -> RedirectResponse:
     """Issue session cookies, audit the login, and redirect into the SPA."""
     if await passkey_service.has_second_factor(db, user):
@@ -475,7 +482,11 @@ async def _finish_oauth_login(
             ip_address=get_client_ip(request),
         )
         fragment = urlencode(
-            {"mfa_token": create_mfa_pending_token(str(user.id), provider=provider)}
+            {
+                "mfa_token": create_mfa_pending_token(
+                    str(user.id), provider=provider, subject=subject
+                )
+            }
         )
         response = RedirectResponse(
             url=f"{settings.OAUTH_SUCCESS_REDIRECT}#{fragment}",
@@ -571,7 +582,7 @@ async def oauth_google_callback(
     if not user:
         return _oauth_fail_redirect(reason or "login_failed")
 
-    return await _finish_oauth_login(db, user, request, "google")
+    return await _finish_oauth_login(db, user, request, "google", idinfo.get("sub"))
 
 
 @router.get("/oauth/microsoft")
@@ -632,7 +643,7 @@ async def oauth_microsoft_callback(
     if not user:
         return _oauth_fail_redirect(reason or "login_failed")
 
-    return await _finish_oauth_login(db, user, request, "microsoft")
+    return await _finish_oauth_login(db, user, request, "microsoft", claims.get("sub"))
 
 
 @router.get("/oauth/authentik")
@@ -699,7 +710,7 @@ async def oauth_authentik_callback(
     if not user:
         return _oauth_fail_redirect(reason or "login_failed")
 
-    return await _finish_oauth_login(db, user, request, "authentik")
+    return await _finish_oauth_login(db, user, request, "authentik", claims.get("sub"))
 
 
 @router.post(
@@ -1355,7 +1366,8 @@ async def mfa_login(
         raise invalid
 
     # What the first factor was. The token is signed, and was read above.
-    provider = decode_token(data.temp_token).get("provider")
+    challenge = decode_token(data.temp_token)
+    provider = challenge.get("provider")
     first_factor = provider or "password"
 
     verified = False
@@ -1419,6 +1431,13 @@ async def mfa_login(
     user.failed_login_attempts = 0
     user.locked_until = None
     await db.commit()
+
+    subject = challenge.get("provider_subject")
+    if provider and subject:
+        # Refused only if the link or the department's provider changed since
+        # the provider vouched for the member.
+        if await link_after_second_factor(db, user, subject, provider):
+            raise invalid
 
     # Full authentication just completed (password + second factor), so
     # reset this account/IP's brute-force tally the same way `login` does on
@@ -2625,8 +2644,8 @@ def _queue_reset_emails(
 ) -> None:
     """Email a reset link to the member, and tell the IT team it was asked for.
 
-    Background tasks run AFTER the response, once the request's DB session has
-    closed, so they open their own session and capture only primitives here,
+    The caller commits the token first. Background tasks run after the response,
+    so they open their own session and capture only primitives here,
     never the request ``db`` or detached ORM objects.
     """
     from app.services.email_service import EmailService
@@ -2810,6 +2829,10 @@ async def forgot_password(
     )
 
     if user and raw_token:
+        # Background tasks run before get_db commits. Uncommitted, the emailed
+        # link would not open yet, and withdrawing one that failed to send
+        # would wait on this request's own lock.
+        await db.commit()
         _queue_reset_emails(background_tasks, organization, user, raw_token, ip_address)
 
     # Always return the same message to prevent email enumeration
@@ -2873,6 +2896,10 @@ async def email_password_link(
         organization_id=str(organization.id),
     )
     if user and raw_token:
+        # Background tasks run before get_db commits. Uncommitted, the emailed
+        # link would not open yet, and withdrawing one that failed to send
+        # would wait on this request's own lock.
+        await db.commit()
         _queue_reset_emails(background_tasks, organization, user, raw_token, ip_address)
     return PasswordLinkResponse(
         sent=sent, expires_in_minutes=RESET_TOKEN_EXPIRY_MINUTES
