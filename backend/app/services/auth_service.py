@@ -1136,7 +1136,7 @@ class AuthService:
         return True, None
 
     async def get_user_from_token(
-        self, token: str, touch_activity: bool = True
+        self, token: str, touch_activity: bool = True, station_touch: bool = False
     ) -> Optional[User]:
         """
         Get user from access token with server-side session validation.
@@ -1150,6 +1150,9 @@ class AuthService:
 
         Args:
             token: Access token
+            touch_activity: Whether this request shows that somebody is there
+            station_touch: Whether it reports a touch of the screen, the only
+                activity that counts at a shared station
 
         Returns:
             User object if token is valid and session exists, None otherwise
@@ -1210,7 +1213,7 @@ class AuthService:
                     logger.info("Token rejected: the station is switched off")
                     return None
 
-            if touch_activity:
+            if touch_activity and (station_touch or not session.station_id):
                 session.last_activity = datetime.now(timezone.utc)
                 await self.db.flush()
 

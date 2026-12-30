@@ -34,7 +34,11 @@ from app.core.permissions import (
     permission_matches,
     pick_duty_holders,
 )
-from app.core.station_areas import station_allows, station_prints
+from app.core.station_areas import (
+    STATION_TOUCH_PATH,
+    station_allows,
+    station_prints,
+)
 from app.models.event import EventType
 from app.models.user import Organization, User
 from app.services.auth_service import AuthService
@@ -532,6 +536,7 @@ async def get_current_user(
         user = await auth_service.get_user_from_token(
             token,
             touch_activity=request.headers.get("x-background-request") != "1",
+            station_touch=request.url.path == STATION_TOUCH_PATH,
         )
         station = auth_service.sign_in.station if auth_service.sign_in else None
         if user and station is None and await in_station_browser(db, request):

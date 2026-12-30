@@ -16,6 +16,11 @@ from typing import NamedTuple, Optional
 
 _API = "/api/v1"
 
+# What a station's screen sends when somebody touches it (``useIdleTimer``), and
+# the one request that counts as activity there. Pages that reload themselves
+# would otherwise keep a station nobody is using signed in.
+STATION_TOUCH_PATH = f"{_API}/auth/session-settings"
+
 
 class Rule(NamedTuple):
     """``path`` is matched whole, against the path after ``/api/v1``."""

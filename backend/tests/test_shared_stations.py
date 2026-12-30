@@ -1328,6 +1328,38 @@ class TestAtTheStation:
         assert (await screen.get("/auth/me")).status_code == 401
         assert (await screen.post("/auth/refresh")).status_code == 401
 
+    async def test_only_a_touch_of_the_screen_counts_as_activity(
+        self, client, db_session, manager, member
+    ):
+        """A page left open that reloads itself does not keep a station open."""
+        screen, made, _ = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, member)
+        session = await db_session.scalar(
+            select(UserSession).where(UserSession.station_id == made["id"])
+        )
+        token = screen.cookies["access_token"]
+        last_touch = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(
+            minutes=4
+        )
+
+        async def last_activity_after(call):
+            session.last_activity = last_touch
+            await db_session.flush()
+            await call
+            await db_session.refresh(session)
+            return session.last_activity.replace(tzinfo=timezone.utc)
+
+        for call in (
+            screen.get("/auth/me"),
+            screen.get("/inventory/items"),
+            # The live inventory connection, which names no path.
+            AuthService(db_session).get_user_from_token(token),
+        ):
+            assert await last_activity_after(call) == last_touch
+        # What the screen's idle timer sends when somebody touches it.
+        touched = await last_activity_after(screen.get("/auth/session-settings"))
+        assert touched > last_touch
+
     async def test_an_edit_reaches_the_screen_while_somebody_is_signed_in(
         self, client, db_session, manager, member
     ):

@@ -593,7 +593,9 @@ class TestGetCurrentUserGate:
             def __init__(self, _db):
                 pass
 
-            async def get_user_from_token(self, _token, touch_activity=True):
+            async def get_user_from_token(
+                self, _token, touch_activity=True, station_touch=False
+            ):
                 return user
 
         monkeypatch.setattr(dependencies, "AuthService", _Auth)
