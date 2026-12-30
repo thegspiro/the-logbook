@@ -540,6 +540,7 @@ async function mockModules(page: Page) {
     (route) => electionsRoute(route, route.request())
   );
   await page.route('**/api/v1/training/**', (route) => trainingRoute(route, route.request()));
+  await page.route('**/api/v1/apparatus/maintenance-types**', (route) => json(route, []));
   await page.route(
     (url) => url.pathname === '/api/v1/organization/settings',
     (route) => organizationSettingsRoute(route, route.request())

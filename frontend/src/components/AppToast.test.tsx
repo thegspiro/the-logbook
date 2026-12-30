@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Toaster, toast } from 'react-hot-toast';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -41,6 +41,20 @@ describe('AppToast', () => {
       await new Promise((resolve) => setTimeout(resolve, 1100));
     });
     expect(screen.queryByText('Could not save the event')).not.toBeInTheDocument();
+  });
+
+  it('lets later notices time out after an error is closed with the mouse', async () => {
+    renderToaster();
+    act(() => {
+      toast.error('Could not save the event');
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Close this notice' }));
+
+    act(() => {
+      toast.success('Saved', { duration: 50, removeDelay: 1 });
+    });
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Saved')).not.toBeInTheDocument());
   });
 
   it('puts focus back where it was when the notice is closed by keyboard', async () => {
