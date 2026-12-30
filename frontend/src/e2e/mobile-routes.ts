@@ -357,6 +357,8 @@ export const ALL_ROUTES: RouteCheck[] = [
   // Leave of absence settings, with requests on so the approver picker and the
   // rule choice render.
   { path: '/members/admin/settings/leave', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
+  // Clearance to staff: four reasons, each with its own switches.
+  { path: '/members/admin/settings/clearance', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
   // Suspension: three switches, read from the organization settings fixture.
   { path: '/members/admin/settings/suspension', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
   // Leaving members: the positions copied, the addresses and one switch.

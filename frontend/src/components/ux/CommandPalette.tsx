@@ -2,7 +2,8 @@
  * Command Palette / Global Search Component (#18)
  *
  * Application-wide search and quick navigation.
- * Activated via Cmd+K (Mac) or Ctrl+K (Windows/Linux).
+ * CommandPaletteHost listens for the shortcut and loads this file on first use,
+ * so nothing that every visit downloads may import it.
  */
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -35,7 +36,6 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useEnabledModules } from '../../hooks/useEnabledModules';
-import { isOverlaySurfaceOpen } from '../../hooks/useOverlaySurface';
 import { FACILITY_ENTRY_PERMISSIONS } from '../../modules/facilities/routes';
 import { TRAINING_ADMIN_AREAS, isHiddenByPracticalSkills } from '../training/trainingAdminAreas';
 import { usePracticalSkillsMethod } from '../../stores/practicalSkillsStore';
@@ -449,19 +449,21 @@ const HUB_DESTINATIONS: CommandItem[] = [
 /** A destination already offered above, such as Create Event, is offered once. */
 const HUB_COMMANDS = HUB_DESTINATIONS.filter((hub) => !COMMANDS.some((command) => command.path === hub.path));
 
-export const CommandPalette: React.FC = () => {
-  const [isOpen, setIsOpen] = useState(false);
+interface CommandPaletteProps {
+  onClose: () => void;
+}
+
+/** The open palette: mounting it opens it. */
+export const CommandPalette: React.FC<CommandPaletteProps> = ({ onClose }) => {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
   const navigate = useNavigate();
   const { checkPermission } = useAuthStore();
   const { enabledModules, isModuleOn, isLoading: modulesLoading } = useEnabledModules();
-  // The palette is mounted on every page, so asking for the Training module's
-  // setting while that module is off drew a refused request on each one. With
-  // Training off there is no practical-skills command to choose between anyway.
+  // With Training off, asking for its setting draws a refused request, and there
+  // is no practical-skills command to choose between anyway.
   const practicalSkillsMethod = usePracticalSkillsMethod(!modulesLoading && isModuleOn('training'));
 
   // Filter commands by permissions, module supersession, and search query
@@ -504,33 +506,10 @@ export const CommandPalette: React.FC = () => {
     return map;
   }, [filteredCommands]);
 
-  // Keyboard shortcut to open
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        // Not over a dialog: choosing a page there would leave what it holds,
-        // and a confirmation is drawn above the palette.
-        const dialogOpen = isOverlaySurfaceOpen();
-        setIsOpen((prev) => !prev && !dialogOpen);
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    const timer = setTimeout(() => inputRef.current?.focus(), 50);
+    return () => clearTimeout(timer);
   }, []);
-
-  // Save previous focus and focus input when opened; restore focus on close
-  useEffect(() => {
-    if (isOpen) {
-      previousFocusRef.current = document.activeElement as HTMLElement | null;
-      setTimeout(() => inputRef.current?.focus(), 50);
-      setQuery('');
-      setSelectedIndex(0);
-    } else {
-      previousFocusRef.current?.focus();
-      previousFocusRef.current = null;
-    }
-  }, [isOpen]);
 
   // Scroll selected item into view
   useEffect(() => {
@@ -542,7 +521,7 @@ export const CommandPalette: React.FC = () => {
 
   const handleSelect = (item: CommandItem) => {
     void navigate(item.path);
-    setIsOpen(false);
+    onClose();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -562,21 +541,19 @@ export const CommandPalette: React.FC = () => {
         }
         break;
       case 'Escape':
-        setIsOpen(false);
+        onClose();
         break;
     }
   };
-
-  if (!isOpen) return null;
 
   let flatIndex = -1;
 
   return (
     <div className="fixed inset-0 z-60 overflow-y-auto">
-      <div className="modal-overlay backdrop-blur-xs" onClick={() => setIsOpen(false)} aria-hidden="true" />
+      <div className="modal-overlay backdrop-blur-xs" onClick={onClose} aria-hidden="true" />
       <div className="relative flex min-h-screen items-start justify-center px-4 pt-[15dvh]">
         <DialogPanel
-          onClose={() => setIsOpen(false)}
+          onClose={onClose}
           className="w-full max-w-lg overflow-hidden"
           role="dialog"
           aria-modal="true"
@@ -607,7 +584,7 @@ export const CommandPalette: React.FC = () => {
               autoComplete="off"
             />
             <button
-              onClick={() => setIsOpen(false)}
+              onClick={onClose}
               className="text-theme-text-muted hover:text-theme-text-primary p-1"
               aria-label="Close command palette"
             >

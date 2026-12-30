@@ -6513,6 +6513,21 @@ const routes = ({
       include_personal_email: true,
     }),
   ],
+  // What each clearance reason stops, as the server sends it to a department
+  // that has changed nothing.
+  [
+    '**/api/v1/organization/settings',
+    () => ({
+      clearance: {
+        stops: {
+          in_training: { training_seats: false, events: false, reimbursements: false, store_orders: false },
+          out_of_compliance: { training_seats: true, events: false, reimbursements: false, store_orders: false },
+          officer_decision: { training_seats: true, events: false, reimbursements: false, store_orders: false },
+          on_leave: { shift_signup: true, events: false, reimbursements: false, store_orders: false },
+        },
+      },
+    }),
+  ],
   // Leave settings with requests on and a vacant approver position, so the
   // section's picker, rule choice and vacancy warning are all on screen.
   [

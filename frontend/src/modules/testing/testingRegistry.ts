@@ -31,6 +31,7 @@ import {
   MEMBERS_SETTINGS_RANKS_GATE,
   MEMBERS_SETTINGS_TIERS_GATE,
   MEMBERS_SETTINGS_DEPARTURE_GATE,
+  MEMBERS_SETTINGS_CLEARANCE_GATE,
   MEMBERS_SETTINGS_LEAVE_GATE,
   MEMBERS_SETTINGS_SUSPENSION_GATE,
   MEMBERS_SETTINGS_VISIBILITY_GATE,
@@ -317,6 +318,11 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         path: '/members/admin/settings/leave',
         label: 'Members settings — leave of absence',
         anyPermission: MEMBERS_SETTINGS_LEAVE_GATE,
+      },
+      {
+        path: '/members/admin/settings/clearance',
+        label: 'Members settings — clearance to staff',
+        anyPermission: MEMBERS_SETTINGS_CLEARANCE_GATE,
       },
       {
         path: '/members/admin/settings/suspension',

@@ -830,8 +830,15 @@ during your leave, a standing claim won't seat you, and you can't take a seat by
 picking up an open swap or accepting a trade offer (the offer says _"You are
 on a leave of absence on this day. You can still decline so they know."_).
 
+**Your department can allow it.** An officer can let members on leave sign
+themselves up, under **Members Admin → Settings → Clearance to Staff** (see
+[01: Membership](./01-membership.md#what-each-reason-stops-2026-12-27)). The
+board then keeps the signup button on those days, with a note that you are on
+leave. The lists above still leave the days out, and an officer still can't
+assign you.
+
 A **community outreach** sheet is an event, so leave doesn't stop you joining
-one. It keeps its button, with the note _"You are on a leave of absence on this
+one unless your department has chosen to stop events during a leave. It keeps its button, with the note _"You are on a leave of absence on this
 day. You can still sign up."_
 
 When a leave is approved or recorded, you are taken off the shifts it covers
@@ -5890,7 +5897,7 @@ assigned, time off is approved, shifts are generated, and staffing is checked.
 | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | You cannot sign up for an open shift                                 | Check that the shift still has an open seat your rank can fill, and that your membership type is not excluded from signing up. See the rows below                                              |
 | **Sign Up** button missing, or signup shows no positions             | Your rank may not be cleared for the seats still open, or your membership type may be excluded from self-signup. An administrator checks the operational ranks in Members administration and **Eligibility** in Scheduling Administration |
-| "Member is on leave of absence for this date"                        | The member has an active leave covering the shift date. The leave must end, or be turned off, before an officer can assign them. The member cannot sign themselves up either _(2026-12-27)_    |
+| "Member is on leave of absence for this date"                        | The member has an active leave covering the shift date. The leave must end, or be turned off, before an officer can assign them. The member cannot sign themselves up either, unless the department allows it _(2026-12-27)_    |
 | Attendance hours are missing                                         | The member needs both a check-in and a check-out. If they never checked in, the officer can add hours at close-out                                                                             |
 | Shift hours do not appear in training compliance, or look wrong      | Hours come from attendance. A shift with no check-in and check-out adds no hours. Check the attendance times on the shift                                                                      |
 | Generated shifts do not appear on the calendar                       | Move the calendar to the dates you generated. Also see "Some dates got no shift" under [Edge Cases](#edge-cases)                                                                                |

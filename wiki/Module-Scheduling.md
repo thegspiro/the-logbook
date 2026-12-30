@@ -182,7 +182,9 @@ An empty department's board says shifts have not been published yet.
   2026-12-02)_. Every path refuses, the member's own signup included; shifts
   before and after the leave stay open. Only a community outreach sheet, which
   is an event, still takes a member on leave: `POST /shifts/{id}/signup` passes
-  `allow_on_leave` for `is_outreach` sheets alone. An officer's refusal gives the
+  `allow_on_leave` for `is_outreach` sheets. A department can change both under
+  **Members Admin → Settings → Clearance to Staff** (`clearance_policy.py`:
+  `on_leave.shift_signup` and `on_leave.events`). An officer's refusal gives the
   leave's dates. A leave created or extended cancels the member's seats on the
   days it adds and emails them the dates (`EmailKind.STAFFING_CLEARANCE`, which
   cannot be switched off). Seats held from before an edit stay, and the crew

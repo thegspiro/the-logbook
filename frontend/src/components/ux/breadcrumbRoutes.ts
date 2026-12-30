@@ -69,6 +69,7 @@ import {
   MEMBERS_SETTINGS_TIERS_GATE,
   MEMBERS_SETTINGS_DEPARTURE_GATE,
   MEMBERS_SETTINGS_LEAVE_GATE,
+  MEMBERS_SETTINGS_CLEARANCE_GATE,
   MEMBERS_SETTINGS_SUSPENSION_GATE,
   MEMBERS_SETTINGS_VISIBILITY_GATE,
 } from '../../modules/membership/routes';
@@ -213,6 +214,7 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
   '/members/admin/settings/ranks': { label: 'Operational Ranks', permissions: MEMBERS_SETTINGS_RANKS_GATE },
   '/members/admin/settings/tiers': { label: 'Membership Tiers', permissions: MEMBERS_SETTINGS_TIERS_GATE },
   '/members/admin/settings/leave': { label: 'Leave of Absence', permissions: MEMBERS_SETTINGS_LEAVE_GATE },
+  '/members/admin/settings/clearance': { label: 'Clearance to Staff', permissions: MEMBERS_SETTINGS_CLEARANCE_GATE },
   '/members/admin/settings/suspension': { label: 'Suspension', permissions: MEMBERS_SETTINGS_SUSPENSION_GATE },
   '/members/admin/settings/leaving': { label: 'Leaving Members', permissions: MEMBERS_SETTINGS_DEPARTURE_GATE },
   '/members/admin/settings/hours-board': { label: 'Hours Board', permissions: MEMBERS_SETTINGS_HOURS_BOARD_GATE },

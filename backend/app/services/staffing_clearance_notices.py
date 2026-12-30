@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.models.notification import NotificationChannel, NotificationLog
 from app.models.user import Organization, User
+from app.services.clearance_policy import ClearanceActivity
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -45,15 +46,35 @@ REASON_LABELS = {
     ClearanceReason.OFFICER_DECISION: "An officer's decision",
 }
 
-_MEANS = (
-    "You can still sign in, attend events and sign up for classes. You cannot "
-    "take a seat on a shift until an officer confirms you are cleared again."
-)
-_MEANS_IN_TRAINING = (
-    "You can still sign in, attend events, sign up for classes and ride in a "
-    "training seat. You cannot take any other seat on a shift until an officer "
-    "confirms you are cleared."
-)
+_STOPPED_LABELS = {
+    ClearanceActivity.EVENTS: "attend events other than training",
+    ClearanceActivity.REIMBURSEMENTS: "ask for a reimbursement",
+    ClearanceActivity.STORE_ORDERS: "place a store order",
+}
+
+
+def _means(stopped: Sequence[ClearanceActivity]) -> str:
+    """What the member can and cannot do for now, as their department chose."""
+    seats = ClearanceActivity.TRAINING_SEATS in stopped
+    text = (
+        "You can still sign in and sign up for classes. You cannot take a "
+        "seat on a shift until an officer confirms you are cleared again."
+        if seats
+        else "You can still sign in, sign up for classes and ride in a "
+        "training seat. You cannot take any other seat on a shift until an "
+        "officer confirms you are cleared."
+    )
+    others = [
+        label for activity, label in _STOPPED_LABELS.items() if activity in stopped
+    ]
+    if others:
+        listed = (
+            others[0]
+            if len(others) == 1
+            else f"{', '.join(others[:-1])} or {others[-1]}"
+        )
+        text += f" Until then you also cannot {listed}."
+    return text
 
 
 def _day(value: date) -> str:
@@ -89,11 +110,11 @@ async def send_not_cleared(
     reason: ClearanceReason,
     note: str,
     released: Sequence[date],
-    clearance: Clearance,
+    stopped: Sequence[ClearanceActivity],
 ) -> bool:
     """Tell the member they are not cleared. Returns whether the email went.
 
-    ``clearance`` is every reason an officer has to clear: another one can
+    ``stopped`` is what every reason an officer has to clear stops: another can
     stop the training seats this one alone would leave open. A leave is not
     among them, since it ends by itself.
     """
@@ -101,7 +122,7 @@ async def send_not_cleared(
         _paragraph(f"{officer_name} marked you as not cleared to staff."),
         _quoted("Reason", REASON_LABELS[reason]),
         _quoted(f"What {officer_name} wrote", note),
-        _paragraph(_MEANS if clearance.stops_training_seat else _MEANS_IN_TRAINING),
+        _paragraph(_means(stopped)),
     ]
     if released:
         days = ", ".join(_day(day) for day in released)
