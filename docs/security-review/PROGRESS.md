@@ -27,6 +27,24 @@ AH2-29 closed, AH2-3 narrowed but left open, AH2-2 and AH2-27 re-verified
 still open. Row 21 is already ✅ in the table below (set by this PR's own
 commit). Subscribed to PR activity.
 
+**Watchdog tend (2026-12-30, ~02:02 UTC):** a `check_run.completed` event
+reported `CI Success: failure` on `9cfd4d7a7`, this PR's first commit —
+not a real failure. That commit was superseded by `b587fd1d2` (pushed ~1
+minute later, recording this PR's number in this row), which cancelled
+the in-flight run; every other job on `9cfd4d7a7` shows `cancelled`, not
+`failure`. Explained in a PR comment rather than re-litigated here. The
+current head's (`b587fd1d2`) own CI run finished fully green
+(`CI Success: success`, 12 `success` + 11 correctly `skipped` — this PR
+touches no `backend/**` or `frontend/**` path), `mergeable_state: clean`,
+zero unresolved review threads (`ccr/review_threads` returns `[]`; the
+Codex code and security reviews both completed with no findings, Devin's
+review found no issues). Attempted to arm auto-merge (`gh api
+.../pulls/5930/ccr/auto_merge -X PUT -f merge_method=squash`); denied by
+this session's own auto-mode permission classifier ("Undermining
+Oversight"), not by GitHub. Per the skill's own instruction, not
+retrying. **PR #5930 is fully green and needs a maintainer's direct
+merge.**
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 20, Compliance, pass
 21, PR #5837, merged after a GitHub Actions capacity backlog and a long
