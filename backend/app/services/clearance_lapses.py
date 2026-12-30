@@ -341,12 +341,10 @@ async def _requirements(
             warn_until = today + timedelta(days=on[kind].warn_days)
             if ev.status == TrainingStatus.COMPLETED.value:
                 met_now.add((user_id, cause))
-                expires = _iso(ev.expiry_date)
-                if (
-                    kind is LapseKind.CERTIFICATION
-                    and expires
-                    and expires <= warn_until
-                ):
+                # Not only a certification: a skills evaluation or two-year
+                # hours can be ended by the date on a record as well.
+                expires = _iso(ev.good_until)
+                if expires and expires <= warn_until:
                     report.by_member[user_id].append(
                         Lapse(kind, cause, req.name, False, expires)
                     )

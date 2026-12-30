@@ -871,6 +871,126 @@ class TestWhatEachLapseReads:
         await dept.run(below + timedelta(days=61))
         assert (await dept.rows())[0].state is HoldState.PROPOSED
 
+    async def test_attendance_that_recovers_ends_a_dismissal(self, dept, monkeypatch):
+        from app.services.membership_tier_service import MembershipTierService
+
+        pct = {"alice": 45.0}
+
+        async def attendance(self, user_id, *args, **kwargs):
+            return pct["alice"] if user_id == dept.ids["alice"] else 100.0
+
+        monkeypatch.setattr(
+            MembershipTierService, "get_meeting_attendance_pct", attendance
+        )
+        await dept.configure(
+            meetings={"enabled": True, "min_pct": 50, "months": 12, "grace_days": 30}
+        )
+        start = date(2026, 3, 1)
+        await dept.run(start)
+        await dept.run(start + timedelta(days=31))
+        [row] = await dept.rows()
+        assert row.state is HoldState.PROPOSED
+        chief = await dept.db.get(User, dept.ids["chief"])
+        await StaffingClearanceService(dept.db).dismiss_proposal(
+            dept.org_id, dept.ids["alice"], row.id, "Let this one go", chief
+        )
+        await dept.db.commit()
+        dept.sent.clear()
+        # Still under the limit: it stays let go.
+        assert await dept.run(start + timedelta(days=32)) == 0
+
+        # Meets it again, though only just, so they hear they are close.
+        pct["alice"] = 55.0
+        await dept.run(start + timedelta(days=60))
+        assert "You are close to that limit" in dept.mail("alice")[0]["html"]
+        # A near miss that an officer lets go is not raised again every day.
+        row = next(r for r in await dept.rows() if r.state is HoldState.WARNED)
+        await StaffingClearanceService(dept.db).dismiss_proposal(
+            dept.org_id, dept.ids["alice"], row.id, "Known", chief
+        )
+        await dept.db.commit()
+        assert await dept.run(start + timedelta(days=61)) == 0
+        pct["alice"] = 65.0
+        await dept.run(start + timedelta(days=62))
+        pct["alice"] = 45.0
+        assert await dept.run(start + timedelta(days=90)) == 1
+        assert "an officer can mark you" in dept.mail("alice")[1]["html"]
+
+    async def _expiring(self, dept, requirement_type, frequency, **more):
+        """A requirement Alice met on January 3 with a record that expires."""
+        requirement = TrainingRequirement(
+            organization_id=dept.org_id,
+            name="Driving evaluation",
+            requirement_type=requirement_type,
+            frequency=frequency,
+            due_date_type=DueDateType.CALENDAR_PERIOD,
+            applies_to_all=True,
+            active=True,
+            **more,
+        )
+        dept.db.add(requirement)
+        dept.db.add(
+            TrainingRecord(
+                organization_id=dept.org_id,
+                user_id=dept.ids["alice"],
+                course_name="Driving evaluation",
+                training_type=TrainingType.SKILLS_PRACTICE,
+                status=TrainingStatus.COMPLETED,
+                completion_date=date(2026, 1, 3),
+                expiration_date=EXPIRES,
+                hours_completed=12,
+            )
+        )
+        await dept.db.commit()
+        await dept.configure(
+            training={
+                "enabled": True,
+                "warn_days": 30,
+                "grace_days": 0,
+                "requirement_ids": [str(requirement.id)],
+            }
+        )
+
+    @pytest.mark.parametrize(
+        ("requirement_type", "frequency", "more"),
+        [
+            (
+                RequirementType.SKILLS_EVALUATION,
+                RequirementFrequency.ANNUAL,
+                {"training_type": TrainingType.SKILLS_PRACTICE},
+            ),
+            (
+                RequirementType.HOURS,
+                RequirementFrequency.BIANNUAL,
+                {"required_hours": 10},
+            ),
+        ],
+    )
+    async def test_a_record_that_expires_is_warned_about_in_time(
+        self, dept, requirement_type, frequency, more
+    ):
+        await self._expiring(dept, requirement_type, frequency, **more)
+        await dept.run(EXPIRES - timedelta(days=31))
+        assert await dept.rows() == []
+        await dept.run(EXPIRES - timedelta(days=30))
+        [row] = await dept.rows()
+        assert (row.state, row.lapses_on) == (HoldState.WARNED, EXPIRES)
+        assert len(dept.mail("alice")) == 1
+        await dept.run(EXPIRES + timedelta(days=1))
+        assert (await dept.rows())[0].state is HoldState.PROPOSED
+
+    async def test_a_date_that_ends_nothing_is_not_warned_about(self, dept):
+        # Yearly hours still count after the class's own date has passed.
+        await self._expiring(
+            dept,
+            RequirementType.HOURS,
+            RequirementFrequency.ANNUAL,
+            required_hours=10,
+        )
+        await dept.run(EXPIRES - timedelta(days=5))
+        await dept.run(EXPIRES + timedelta(days=5))
+        assert await dept.rows() == []
+
     async def test_a_lapse_is_ignored_while_its_module_is_off(self, dept):
         await dept.configure(**_cert(await dept.cpr()))
         org = await dept.db.get(Organization, dept.org_id)

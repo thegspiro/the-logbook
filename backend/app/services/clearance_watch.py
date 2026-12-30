@@ -421,7 +421,14 @@ def _new_period(row: StaffingHold, lapse: Lapse) -> bool:
     be told about it before anything can come of it: they finished January's
     hours and February's are now due, or last year's were let go."""
     if lapse.period_end is None:
-        return False
+        # Meeting attendance: back over the limit, even if only just, after an
+        # officer let the lapse go. A row that never reached one has no notice
+        # on it, and letting that go is not undone the next morning.
+        return (
+            row.state is HoldState.DISMISSED
+            and row.grace_ends_on is not None
+            and not lapse.lapsed
+        )
     if row.state is HoldState.DISMISSED:
         if row.lapses_on is None:
             return not lapse.lapsed
