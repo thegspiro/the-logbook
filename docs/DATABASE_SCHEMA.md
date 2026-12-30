@@ -11943,7 +11943,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **PublicSitePhoto** · `app/models/public_site.py`
 
-> A photo a department put on its public website. In one of two places: a ``slot`` (one photo per place on the website), or a news post. Exactly one of ``slot`` and ``post_id`` is set, which PublicSitePhotoService holds; the two unique constraints then allow one photo per place and one per post. The pictures are kept in the database, as the store's product photos are, and re-encoded on the way in, so neither copy carries the location a phone writes into a photo. ``data`` is for a wide screen; ``small_data`` is what a phone or a thumbnail is sent.
+> A photo a department put on its public website. In one of three places. A ``slot`` (one photo per place on the website) or a news post, which the two unique constraints hold to one photo each; or, with neither ``slot`` nor ``post_id`` set, among the paragraphs of any text that names its id (``app/services/public_site_elements.py``). The pictures are kept in the database, as the store's product photos are, and re-encoded on the way in, so neither copy carries the location a phone writes into a photo. ``data`` is for a wide screen; ``small_data`` is what a phone or a thumbnail is sent.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|

@@ -90,7 +90,7 @@ for (const { name, width, height } of VIEWPORTS) {
     test('places a form in the text, where its controls can be pressed', async ({ page }) => {
       await open(page, '?tab=pages&page=contact', 'Contact page');
       await page.getByLabel(/^Contact text/).fill('Write to us.');
-      await page.getByRole('button', { name: 'Insert a form or button' }).click();
+      await page.getByRole('button', { name: 'Insert a form, photo or button' }).click();
       await page.getByRole('combobox', { name: 'Form' }).selectOption({ label: 'Request a visit or program' });
       await page.getByRole('button', { name: 'Insert', exact: true }).click();
 
@@ -111,6 +111,43 @@ for (const { name, width, height } of VIEWPORTS) {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth
       );
       expect(overflow).toBeLessThanOrEqual(0);
+    });
+
+    test('places a photo in the text, with its description', async ({ page }) => {
+      const id = '3f0c1a52-8f0e-4c53-9d0b-6d9a5b8b7f12';
+      const png = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        'base64'
+      );
+      await open(page, '?tab=pages&page=contact', 'Contact page');
+      await page.route('**/api/v1/public-site/text-photos', (route) => route.fulfill({ status: 201, json: { id } }));
+      await page.route(`**/api/v1/public-site/photo-images/${id}`, (route) =>
+        route.fulfill({ contentType: 'image/png', body: png })
+      );
+      await page.getByLabel(/^Contact text/).fill('Write to us.');
+      await page.getByRole('button', { name: 'Insert a form, photo or button' }).click();
+      await page.getByRole('radio', { name: /^Photo/ }).check();
+      await page.locator('input[type=file]').setInputFiles({ name: 'engine.png', mimeType: 'image/png', buffer: png });
+      await page.getByLabel(/^Describe the photo/).fill('Engine 2 in the bay');
+      await page.getByRole('button', { name: 'Insert', exact: true }).click();
+
+      const card = page.getByRole('group', { name: 'Photo: Engine 2 in the bay' });
+      await expect(card.getByText('Shown whole, in its place in the text.')).toBeVisible();
+      await expect
+        .poll(() => card.locator('img').evaluate((image) => (image as HTMLImageElement).naturalWidth))
+        .toBe(1);
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+
+      const saved = page.waitForRequest(
+        (request) => request.method() === 'PUT' && request.url().includes('/public-site/settings')
+      );
+      await page.getByRole('button', { name: 'Save changes' }).click();
+      const body = (await saved).postDataJSON() as { contact_text: string };
+      expect(body.contact_text).toBe(`Write to us.\n\n[[photo ${id} Engine 2 in the bay]]`);
     });
 
     test('pictures the pages, each under a switch and a way in that can be pressed', async ({ page }) => {

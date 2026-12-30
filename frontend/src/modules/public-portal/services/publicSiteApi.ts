@@ -69,6 +69,18 @@ const uploadPhoto = async (path: string, values: PublicSitePhotoValues): Promise
   return response.data;
 };
 
+/** Keeps a photo for a page's text to name. The website shows it once a saved text does. */
+export const addTextPhoto = async (file: File): Promise<string> => {
+  const form = new FormData();
+  form.append('file', file);
+  const response = await api.post<{ id: string }>('/text-photos', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data.id;
+};
+
+export const textPhotoUrl = (photoId: string): string => `${BASE}/photo-images/${encodeURIComponent(photoId)}`;
+
 /** Where a settings screen shows a photo from, whether or not the website is showing it. */
 export const photoImageUrl = (photo: PublicSitePhoto): string =>
   `${BASE}/photo-images/${photo.id}?v=${encodeURIComponent(photo.version)}`;

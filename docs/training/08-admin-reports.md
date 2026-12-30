@@ -2141,16 +2141,17 @@ a phone, select **See the page with your changes** instead. The public sees
 none of it until you save. A page that is off is previewed too, so you can
 write it before you switch it on.
 
-#### Forms and buttons on a page _(2026-12-28)_
+#### Forms, photos and buttons on a page _(2026-12-28)_
 
 You can put a form in the text of a page, and visitors fill it in right there.
-You can also put in a button that opens another page or a web address. News
-posts take both too.
+You can also put in a photo, or a button that opens another page or a web address. News
+posts take all three too.
 
 1. Open the page under **Pages** and click in its text, where the form should go.
-2. Select **Insert a form or button** under the box.
-3. Choose **Form** and pick one of your public forms, or choose **Button**, type
-   its words and say where it goes.
+2. Select **Insert a form, photo or button** under the box.
+3. Choose **Form** and pick one of your public forms. Or choose **Photo**, pick
+   the file and describe it for people who cannot see it. Or choose **Button**,
+   type its words and say where it goes.
 4. Select **Insert**. It appears as a card between two boxes of text. Use the
    arrows to move it up or down, the pencil to change it and the bin to remove it.
 5. Check the **Preview**, then select **Save changes**.

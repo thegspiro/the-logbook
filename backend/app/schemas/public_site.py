@@ -173,6 +173,12 @@ class PublicSitePhotoView(BaseModel):
     version: str
 
 
+class PublicSiteTextPhotoView(BaseModel):
+    """A photo uploaded for a text, which names it by this id."""
+
+    id: str
+
+
 class PublicSitePhotoList(BaseModel):
     """The photo in each place on the website that has one, by place."""
 

@@ -1,10 +1,17 @@
 import React, { useState } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { ElementSources } from '../pageText';
-import { PageTextEditor } from './PageTextEditor';
+
+const addTextPhoto = vi.fn<(file: File) => Promise<string>>();
+vi.mock('../services/publicSiteApi', () => ({
+  addTextPhoto: (file: File) => addTextPhoto(file),
+  textPhotoUrl: (id: string) => `/photo/${id}`,
+}));
+
+const { PageTextEditor } = await import('./PageTextEditor');
 
 const OPEN_FORM = '3f0c1a52-8f0e-4c53-9d0b-6d9a5b8b7f10';
 const MEMBERS_FORM = '3f0c1a52-8f0e-4c53-9d0b-6d9a5b8b7f11';
@@ -83,7 +90,7 @@ describe('PageTextEditor', () => {
     const user = userEvent.setup();
     show('First.\n\nSecond.');
     await user.type(screen.getByLabelText(/About text/), '!', { initialSelectionStart: 6, initialSelectionEnd: 6 });
-    await user.click(screen.getByRole('button', { name: 'Insert a form or button' }));
+    await user.click(screen.getByRole('button', { name: 'Insert a form, photo or button' }));
     await user.selectOptions(screen.getByLabelText('Form', { selector: 'select' }), 'Volunteer interest');
     await user.click(screen.getByRole('button', { name: 'Insert' }));
 
@@ -108,7 +115,7 @@ describe('PageTextEditor', () => {
   it('inserts a button once it has words and somewhere to go, and Enter does not save the page', async () => {
     const user = userEvent.setup();
     show('Hello.');
-    await user.click(screen.getByRole('button', { name: 'Insert a form or button' }));
+    await user.click(screen.getByRole('button', { name: 'Insert a form, photo or button' }));
     await user.click(screen.getByRole('radio', { name: /Button/ }));
     await user.click(screen.getByRole('button', { name: 'Insert' }));
     expect(screen.getByText('Write what the button says.')).toBeInTheDocument();
@@ -175,11 +182,107 @@ describe('PageTextEditor', () => {
     expect(lastValue()).toBe(`Hello.\n\n${button}\n\n${'x'.repeat(12)}`);
   });
 
+  it('refuses one more than a text can hold, and says so', async () => {
+    const user = userEvent.setup();
+    show(Array.from({ length: 20 }, () => '[[button join Go]]').join('\n\n'));
+    await user.click(screen.getAllByRole('button', { name: /^Insert a form/ })[0] as HTMLElement);
+    await user.selectOptions(screen.getByLabelText('Form', { selector: 'select' }), 'Volunteer interest');
+    await user.click(screen.getByRole('button', { name: 'Insert' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('already has 20 forms, photos and buttons');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('says where to make a form when there is none', async () => {
     const user = userEvent.setup();
     show('', { ...SOURCES, forms: [] });
-    await user.click(screen.getByRole('button', { name: 'Insert a form or button' }));
+    await user.click(screen.getByRole('button', { name: 'Insert a form, photo or button' }));
     expect(screen.getByRole('link', { name: 'Forms' })).toHaveAttribute('href', '/forms');
     expect(screen.queryByRole('button', { name: 'Insert' })).not.toBeInTheDocument();
+  });
+});
+
+describe('a photo in the text', () => {
+  const PHOTO = '3f0c1a52-8f0e-4c53-9d0b-6d9a5b8b7f12';
+  const OTHER = '3f0c1a52-8f0e-4c53-9d0b-6d9a5b8b7f13';
+  const file = new File(['x'], 'engine.jpg', { type: 'image/jpeg' });
+
+  beforeEach(() => {
+    onChange.mockReset();
+    onSubmit.mockReset();
+    addTextPhoto.mockReset();
+    addTextPhoto.mockResolvedValue(PHOTO);
+    Object.assign(URL, { createObjectURL: () => 'blob:chosen', revokeObjectURL: () => undefined });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(URL, 'createObjectURL');
+    Reflect.deleteProperty(URL, 'revokeObjectURL');
+  });
+
+  const choosePhoto = async (user: ReturnType<typeof userEvent.setup>, alt: string) => {
+    await user.click(screen.getByRole('button', { name: 'Insert a form, photo or button' }));
+    await user.click(screen.getByRole('radio', { name: /Photo/ }));
+    await user.upload(screen.getByLabelText(/^Photo/, { selector: 'input[type=file]' }), file);
+    if (alt) await user.type(screen.getByLabelText(/Describe the photo/), alt);
+  };
+
+  it('is sent, then placed with its description, keeping what was typed meanwhile', async () => {
+    let sent: (id: string) => void = () => undefined;
+    addTextPhoto.mockReturnValue(new Promise((resolve) => (sent = resolve)));
+    const user = userEvent.setup();
+    show('Hello.');
+    await choosePhoto(user, 'Engine 2 [[new]]');
+    await user.click(screen.getByRole('button', { name: 'Insert' }));
+    expect(screen.getByRole('button', { name: 'Adding the photo…' })).toBeDisabled();
+    await user.type(screen.getByLabelText(/About text/), ' And more.');
+
+    sent(PHOTO);
+    const card = await screen.findByRole('group', { name: 'Photo: Engine 2 new' });
+    expect(addTextPhoto).toHaveBeenCalledExactlyOnceWith(file);
+    expect(lastValue()).toBe(`Hello. And more.\n\n[[photo ${PHOTO} Engine 2 new]]`);
+    expect(within(card).getByRole('presentation')).toHaveAttribute('src', `/photo/${PHOTO}`);
+  });
+
+  it('is not sent without a photo and a description, and a refusal can be tried again', async () => {
+    addTextPhoto.mockRejectedValueOnce(new Error('This file could not be read as a photo.'));
+    const user = userEvent.setup();
+    show('');
+    await user.click(screen.getByRole('button', { name: 'Insert a form, photo or button' }));
+    await user.click(screen.getByRole('radio', { name: /Photo/ }));
+    await user.click(screen.getByRole('button', { name: 'Insert' }));
+    expect(screen.getByText('Choose a photo.')).toBeInTheDocument();
+    expect(screen.getByText('Describe the photo for people who cannot see it.')).toBeInTheDocument();
+    expect(addTextPhoto).not.toHaveBeenCalled();
+
+    await user.upload(screen.getByLabelText(/^Photo/, { selector: 'input[type=file]' }), file);
+    await user.type(screen.getByLabelText(/Describe the photo/), 'Engine 2{Enter}');
+    expect(await screen.findByText('This file could not be read as a photo.')).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Insert' }));
+    await waitFor(() => expect(lastValue()).toBe(`[[photo ${PHOTO} Engine 2]]`));
+  });
+
+  it('is described again without being sent again, and another takes its place as a new one', async () => {
+    const user = userEvent.setup();
+    show(`[[photo ${OTHER} Engine]]`);
+    await user.click(screen.getByRole('button', { name: 'Change: Photo: Engine' }));
+    await user.type(screen.getByLabelText(/Describe the photo/), ' 2');
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(lastValue()).toBe(`[[photo ${OTHER} Engine 2]]`));
+    expect(addTextPhoto).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Change: Photo: Engine 2' }));
+    await user.upload(screen.getByLabelText(/Replace it with another photo/), file);
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(lastValue()).toBe(`[[photo ${PHOTO} Engine 2]]`));
+  });
+
+  it('says when it is no longer kept', () => {
+    show(`[[photo ${OTHER} Engine]]`);
+    const card = screen.getByRole('group', { name: 'Photo: Engine' });
+    fireEvent.error(within(card).getByRole('presentation'));
+    expect(within(card).getByText(/This photo is no longer kept/)).toBeInTheDocument();
   });
 });

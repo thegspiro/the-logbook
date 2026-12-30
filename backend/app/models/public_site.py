@@ -335,10 +335,10 @@ class PublicSitePost(Base):
 class PublicSitePhoto(Base):
     """A photo a department put on its public website.
 
-    In one of two places: a ``slot`` (one photo per place on the website), or
-    a news post. Exactly one of ``slot`` and ``post_id`` is set, which
-    PublicSitePhotoService holds; the two unique constraints then allow one
-    photo per place and one per post.
+    In one of three places. A ``slot`` (one photo per place on the website) or
+    a news post, which the two unique constraints hold to one photo each; or,
+    with neither ``slot`` nor ``post_id`` set, among the paragraphs of any text
+    that names its id (``app/services/public_site_elements.py``).
 
     The pictures are kept in the database, as the store's product photos are,
     and re-encoded on the way in, so neither copy carries the location a phone
@@ -370,7 +370,8 @@ class PublicSitePhoto(Base):
         ForeignKey("public_site_posts.id", ondelete="CASCADE"),
         nullable=True,
     )
-    # What the photo shows, for somebody who cannot see it. Always required.
+    # What the photo shows, for somebody who cannot see it. Always required,
+    # except that a photo in a text is described there, and this is empty.
     alt_text: Mapped[str] = mapped_column(String(PHOTO_ALT_MAX_LENGTH), nullable=False)
     focus: Mapped[str] = mapped_column(
         String(PHOTO_FOCUS_MAX_LENGTH),

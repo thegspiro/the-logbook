@@ -1,6 +1,6 @@
 /**
  * The box a page's text is written in, with an Insert button that places a
- * form or a button among the paragraphs.
+ * form, a photo or a button among the paragraphs.
  *
  * With nothing placed it is one box of text. Each element is a card between
  * two boxes, in the order visitors see them, so where it goes is shown and not
@@ -9,17 +9,20 @@
 
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowDown, ArrowUp, FileText, MousePointerClick, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, FileText, ImageOff, MousePointerClick, Pencil, Plus, Trash2 } from 'lucide-react';
 import { FormField } from '../../../components/ux';
+import { getErrorMessage } from '../../../utils/errorHandling';
 import {
   BUTTON_LABEL_MAX_LENGTH,
   BUTTON_URL_MAX_LENGTH,
+  MAX_ELEMENTS,
   canMove,
   insertInto,
   isPage,
   isWebAddress,
   moveElement,
   partsOf,
+  plainWords,
   removeElement,
   replaceElement,
   roomFor,
@@ -29,6 +32,16 @@ import {
   type PageElement,
   type PagePart,
 } from '../pageText';
+import {
+  PHOTO_ALT_HINT,
+  PHOTO_ALT_MAX_LENGTH,
+  PHOTO_ALT_MISSING,
+  PHOTO_FILE_HINT,
+  PHOTO_TYPES,
+  photoFileError,
+  useFileUrl,
+} from '../photoFile';
+import { addTextPhoto, textPhotoUrl } from '../services/publicSiteApi';
 
 type ElementPart = Exclude<PagePart, { kind: 'text' }>;
 
@@ -50,6 +63,9 @@ const describe = (element: PageElement, sources: ElementSources): { title: strin
     const name = sources.forms.find((option) => option.id === element.formId)?.name;
     return { title: name ? `Form: ${name}` : 'Form', note: formNote(element.formId, sources) };
   }
+  if (element.kind === 'photo') {
+    return { title: `Photo: ${element.alt}`, note: 'Shown whole, in its place in the text.' };
+  }
   const page = sources.pages.find((option) => option.key === element.target);
   const note = !isPage(element.target)
     ? `Opens ${element.target}`
@@ -58,6 +74,8 @@ const describe = (element: PageElement, sources: ElementSources): { title: strin
       : `Opens the ${page?.label ?? element.target} page`;
   return { title: `Button: ${element.label}`, note };
 };
+
+type PanelField = 'form' | 'file' | 'alt' | 'label' | 'opens' | 'address';
 
 interface ElementPanelProps {
   /** The element being changed; left out, a new one is made. */
@@ -80,20 +98,57 @@ const ElementPanel: React.FC<ElementPanelProps> = ({ element, sources, onDone, o
   const placed = element?.kind === 'button' ? element.target : '';
   const [opens, setOpens] = useState(placed && !isPage(placed) ? WEB_ADDRESS : placed);
   const [address, setAddress] = useState(isPage(placed) ? '' : placed);
-  const [errors, setErrors] = useState<Partial<Record<'form' | 'label' | 'opens' | 'address', string>>>({});
+  const [file, setFile] = useState<File | null>(null);
+  const [alt, setAlt] = useState(element?.kind === 'photo' ? element.alt : '');
+  const [sending, setSending] = useState(false);
+  const [errors, setErrors] = useState<Partial<Record<PanelField, string>>>({});
+  const fileUrl = useFileUrl(file);
+  const photoUrl = fileUrl ?? (element?.kind === 'photo' ? textPhotoUrl(element.photoId) : null);
+
+  // Read once a photo has been sent, which takes long enough for the text to
+  // have been changed, or this panel closed, in the meantime.
+  const latestDone = useRef<ElementPanelProps['onDone'] | null>(null);
+  useEffect(() => {
+    latestDone.current = onDone;
+    return () => {
+      latestDone.current = null;
+    };
+  }, [onDone]);
 
   const [refusal, setRefusal] = useState<string | null>(null);
 
   useEffect(() => heading.current?.focus(), []);
 
+  const donePhoto = async () => {
+    const words = plainWords(alt);
+    const kept = element?.kind === 'photo' ? element.photoId : null;
+    const missing = {
+      // With no file, an error is of one that was refused: still a replacement
+      // somebody asked for. With one, it is of a sending to be tried again.
+      ...(file ? {} : errors.file ? { file: errors.file } : kept ? {} : { file: 'Choose a photo.' }),
+      ...(words ? {} : { alt: `${PHOTO_ALT_MISSING}.` }),
+    };
+    if (Object.keys(missing).length > 0) return setErrors(missing);
+    setErrors({});
+    setSending(true);
+    try {
+      const photoId = file ? await addTextPhoto(file) : kept;
+      if (photoId) setRefusal(latestDone.current?.({ kind: 'photo', photoId, alt: words }) ?? null);
+    } catch (err: unknown) {
+      setErrors({ file: getErrorMessage(err, 'Could not add the photo. Try again.') });
+    } finally {
+      setSending(false);
+    }
+  };
+
   const done = () => {
     setRefusal(null);
+    if (kind === 'photo') return void donePhoto();
     if (kind === 'form') {
       if (!formId) return setErrors({ form: 'Choose a form.' });
       return setRefusal(onDone({ kind, formId }));
     }
-    // The brackets are what mark an element out from the text around it.
-    const words = label.replace(/[[\]\s]+/g, ' ').trim();
+    const words = plainWords(label);
     const target = opens === WEB_ADDRESS ? address.trim() : opens;
     const missing = {
       ...(words ? {} : { label: 'Write what the button says.' }),
@@ -125,10 +180,15 @@ const ElementPanel: React.FC<ElementPanelProps> = ({ element, sources, onDone, o
         {element ? `Change this ${element.kind}` : 'Insert into the text'}
       </p>
       {!element && (
-        <div role="radiogroup" aria-label="What to insert" className="grid gap-2 sm:grid-cols-2">
+        <div
+          role="radiogroup"
+          aria-label="What to insert"
+          className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-2"
+        >
           {(
             [
               ['form', 'Form', 'One of your public forms'],
+              ['photo', 'Photo', 'From your phone or computer'],
               ['button', 'Button', 'A link to a page or a web address'],
             ] as const
           ).map(([value, title, about]) => (
@@ -142,6 +202,7 @@ const ElementPanel: React.FC<ElementPanelProps> = ({ element, sources, onDone, o
                 id={`${id}-${value}`}
                 name={`${id}-kind`}
                 checked={kind === value}
+                disabled={sending}
                 onChange={() => {
                   setKind(value);
                   setErrors({});
@@ -156,7 +217,61 @@ const ElementPanel: React.FC<ElementPanelProps> = ({ element, sources, onDone, o
           ))}
         </div>
       )}
-      {kind === 'form' ? (
+      {kind === 'photo' ? (
+        <>
+          {photoUrl && (
+            <img
+              src={photoUrl}
+              alt={plainWords(alt) || 'The photo you chose'}
+              className="max-h-64 max-w-full rounded-md object-contain"
+            />
+          )}
+          <FormField
+            id={`${id}-file`}
+            label={element ? 'Replace it with another photo' : 'Photo'}
+            {...(element ? { optional: true } : { required: true })}
+            hint={PHOTO_FILE_HINT}
+            error={errors.file}
+          >
+            {(field) => (
+              <input
+                {...field}
+                type="file"
+                accept={PHOTO_TYPES}
+                className="form-input"
+                disabled={sending}
+                onChange={(event) => {
+                  const chosen = event.target.files?.[0] ?? null;
+                  const refused = chosen && photoFileError(chosen);
+                  setErrors(refused ? { file: refused } : {});
+                  setFile(refused ? null : chosen);
+                }}
+              />
+            )}
+          </FormField>
+          <FormField
+            id={`${id}-alt`}
+            label="Describe the photo"
+            required
+            hint={PHOTO_ALT_HINT}
+            error={errors.alt}
+            maxLength={PHOTO_ALT_MAX_LENGTH}
+            count={alt.length}
+          >
+            {(field) => (
+              <input
+                {...field}
+                type="text"
+                className="form-input"
+                value={alt}
+                disabled={sending}
+                onKeyDown={onKeyDown}
+                onChange={(event) => setAlt(event.target.value)}
+              />
+            )}
+          </FormField>
+        </>
+      ) : kind === 'form' ? (
         sources.forms.length > 0 ? (
           <FormField
             id={`${id}-choose-form`}
@@ -266,16 +381,33 @@ const ElementPanel: React.FC<ElementPanelProps> = ({ element, sources, onDone, o
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        {(kind === 'button' || sources.forms.length > 0) && (
-          <button type="button" className="btn-primary" onClick={done}>
-            {element ? 'Done' : 'Insert'}
+        {(kind !== 'form' || sources.forms.length > 0) && (
+          <button type="button" className="btn-primary" disabled={sending} onClick={done}>
+            {sending ? 'Adding the photo…' : element ? 'Done' : 'Insert'}
           </button>
         )}
-        <button type="button" className="btn-secondary" onClick={onCancel}>
+        <button type="button" className="btn-secondary" disabled={sending} onClick={onCancel}>
           Cancel
         </button>
       </div>
     </div>
+  );
+};
+
+const PhotoThumb: React.FC<{ photoId: string; onMissing: () => void }> = ({ photoId, onMissing }) => {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <ImageOff className="h-5 w-5 shrink-0" aria-hidden="true" />;
+  return (
+    // Its description is the card's title, beside it.
+    <img
+      src={textPhotoUrl(photoId)}
+      alt=""
+      className="h-12 w-16 shrink-0 rounded object-cover"
+      onError={() => {
+        setFailed(true);
+        onMissing();
+      }}
+    />
   );
 };
 
@@ -311,6 +443,8 @@ export const PageTextEditor: React.FC<PageTextEditorProps> = ({
   const [known, setKnown] = useState(value);
   const [open, setOpen] = useState<string | null>(null);
   const [said, setSaid] = useState('');
+  const [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
+  const miss = (photoId: string) => setMissing((known) => new Set([...known, photoId]));
   // Where the cursor was last in each box, kept once the Insert button has the focus.
   const cursors = useRef(new Map<string, number>());
   const focusNext = useRef<string | null>(null);
@@ -346,8 +480,11 @@ export const PageTextEditor: React.FC<PageTextEditorProps> = ({
     focusNext.current = focus;
   };
 
-  // A text already over the limit may still be changed to a shorter one.
-  const tooLong = (next: PagePart[]): string | null => {
+  const whyNot = (next: PagePart[]): string | null => {
+    if (next.length > parts.length && next.filter((part) => part.kind !== 'text').length > MAX_ELEMENTS) {
+      return `This text already has ${MAX_ELEMENTS} forms, photos and buttons, the most it can hold.`;
+    }
+    // A text already over the limit may still be changed to a shorter one.
     const { length } = textOf(next);
     if (length <= maxLength || length <= value.length) return null;
     const over = length - maxLength;
@@ -359,7 +496,7 @@ export const PageTextEditor: React.FC<PageTextEditorProps> = ({
     const box = parts.find((part) => part.id === boxId);
     const end = box?.kind === 'text' ? box.text.length : 0;
     const next = insertInto(parts, boxId, cursors.current.get(boxId) ?? end, placed);
-    const refused = tooLong(next);
+    const refused = whyNot(next);
     if (refused) return refused;
     change(next);
     // The offsets are of boxes that have just been cut in two.
@@ -438,7 +575,7 @@ export const PageTextEditor: React.FC<PageTextEditorProps> = ({
             onClick={() => setOpen(part.id)}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Insert a form or button
+            Insert a form, photo or button
           </button>
         )}
       </div>
@@ -460,7 +597,7 @@ export const PageTextEditor: React.FC<PageTextEditorProps> = ({
           sources={sources}
           onDone={(element) => {
             const next = replaceElement(parts, part.id, element);
-            const refused = tooLong(next);
+            const refused = whyNot(next);
             if (refused) return refused;
             change(next);
             close(domId(part.id, 'edit'));
@@ -470,7 +607,6 @@ export const PageTextEditor: React.FC<PageTextEditorProps> = ({
         />
       );
     }
-    const Icon = part.kind === 'form' ? FileText : MousePointerClick;
     const action = (name: string, text: string, ActionIcon: typeof Pencil, onClick: () => void, off = false) => (
       <button
         type="button"
@@ -493,7 +629,13 @@ export const PageTextEditor: React.FC<PageTextEditorProps> = ({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-theme-text-primary flex min-w-0 grow basis-48 items-center gap-2 font-medium break-words">
-            <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+            {part.kind === 'photo' ? (
+              <PhotoThumb key={part.photoId} photoId={part.photoId} onMissing={() => miss(part.photoId)} />
+            ) : part.kind === 'form' ? (
+              <FileText className="h-5 w-5 shrink-0" aria-hidden="true" />
+            ) : (
+              <MousePointerClick className="h-5 w-5 shrink-0" aria-hidden="true" />
+            )}
             <span className="min-w-0">{title}</span>
           </p>
           <div className="flex">
@@ -503,7 +645,11 @@ export const PageTextEditor: React.FC<PageTextEditorProps> = ({
             {action('remove', 'Remove', Trash2, () => remove(part))}
           </div>
         </div>
-        <p className="text-theme-text-secondary mt-1 text-sm break-words">{note}</p>
+        <p className="text-theme-text-secondary mt-1 text-sm break-words">
+          {part.kind === 'photo' && missing.has(part.photoId)
+            ? 'This photo is no longer kept, so visitors see nothing here. Remove it, or change it to another.'
+            : note}
+        </p>
       </div>
     );
   };
