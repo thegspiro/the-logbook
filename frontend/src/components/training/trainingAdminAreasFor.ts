@@ -21,8 +21,8 @@ const EVALUATIONS_DESCRIPTION: Record<PracticalSkillsMethod, string> = {
 /**
  * What the server refuses from a shared station
  * (backend/app/core/station_areas.py): department settings, the answers to
- * knowledge tests, and the reasons members gave for being excused, which can be
- * medical.
+ * knowledge tests, the reasons members gave for being excused, which can be
+ * medical, and the attestations signed in an officer's name.
  */
 const CLOSED_AT_STATION: readonly string[] = [
   'manual-entry',
@@ -35,6 +35,7 @@ const CLOSED_AT_STATION: readonly string[] = [
   'waivers',
   'waiver-requests',
   'waiver-report',
+  'attestations',
 ];
 
 /** The hub as this department and this viewer see it, at a shared station or not. */

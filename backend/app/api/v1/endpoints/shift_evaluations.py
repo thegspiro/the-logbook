@@ -32,7 +32,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import get_current_user, require_permission
+from app.api.dependencies import AtStation, get_current_user, require_permission
 from app.api.v1.endpoints.shift_completion import (
     _authorize_report_filing,
     _manages_training,
@@ -88,6 +88,22 @@ async def _shift_for_filing(
     return ensure_found(
         await service.get_shift(shift_id, user.organization_id), "Shift"
     )
+
+
+def _own_form_at_station(form: ShiftEvaluationForm, user: User, at_station: bool):
+    """``form``, unless it holds another evaluator's answers at a shared station.
+
+    SEC: ``training.manage`` opens everybody's, and an officer who walks away
+    leaves the station signed in as them.
+    """
+    written = form.evaluation
+    if at_station and written and str(written.evaluator_id) != str(user.id):
+        raise HTTPException(
+            status_code=403,
+            detail="Someone else wrote this evaluation. "
+            "Open it on your own phone or computer.",
+        )
+    return form
 
 
 @router.get("/mine", response_model=list[ShiftEvaluationDetail])
@@ -163,6 +179,7 @@ async def get_shift_evaluation_form(
     template_id: Optional[UUID] = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """The form to fill out for one member, with any answers saved so far.
 
@@ -171,7 +188,7 @@ async def get_shift_evaluation_form(
     service = ShiftEvaluationService(db)
     shift = await _shift_for_filing(db, current_user, shift_id, service)
     try:
-        return await service.form(
+        form = await service.form(
             shift,
             str(member_id),
             scope_key,
@@ -179,6 +196,7 @@ async def get_shift_evaluation_form(
             str(template_id) if template_id else None,
             viewer_id=str(current_user.id),
         )
+        return _own_form_at_station(form, current_user, at_station)
     except LookupError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except ValueError as e:
@@ -196,6 +214,7 @@ async def save_shift_evaluation(
     body: ShiftEvaluationSave,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """Save a draft, or submit the evaluation.
 
@@ -204,6 +223,11 @@ async def save_shift_evaluation(
     service = ShiftEvaluationService(db)
     shift = await _shift_for_filing(db, current_user, shift_id, service)
     try:
+        if at_station:
+            form = await service.form(
+                shift, str(member_id), scope_key, current_user.organization_id
+            )
+            _own_form_at_station(form, current_user, at_station)
         evaluation = await service.save(
             shift,
             str(member_id),
@@ -306,6 +330,7 @@ async def get_outside_shift_evaluation_form(
     template_id: Optional[UUID] = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("training.manage")),
+    at_station: AtStation = False,
 ):
     """The form to enter for a logged outside shift, with any saved answers.
 
@@ -314,13 +339,14 @@ async def get_outside_shift_evaluation_form(
     service = ShiftEvaluationService(db)
     entry = await _entry(service, entry_id, current_user.organization_id)
     try:
-        return await service.entry_form(
+        form = await service.entry_form(
             entry,
             scope_key,
             current_user.organization_id,
             str(template_id) if template_id else None,
             viewer_id=str(current_user.id),
         )
+        return _own_form_at_station(form, current_user, at_station)
     except LookupError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except ValueError as e:
@@ -334,6 +360,7 @@ async def save_outside_shift_evaluation(
     body: ShiftEvaluationSave,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("training.manage")),
+    at_station: AtStation = False,
 ):
     """Save a draft of, or submit, an outside preceptor's evaluation.
 
@@ -343,6 +370,11 @@ async def save_outside_shift_evaluation(
     entry = await _entry(service, entry_id, current_user.organization_id)
     member_id = str(entry.user_id)
     try:
+        if at_station:
+            form = await service.entry_form(
+                entry, scope_key, current_user.organization_id
+            )
+            _own_form_at_station(form, current_user, at_station)
         evaluation = await service.save_for_entry(
             entry, scope_key, current_user.organization_id, body, current_user
         )
@@ -534,8 +566,9 @@ async def get_shift_evaluation(
     evaluation_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
-    """One evaluation.
+    """One evaluation. At a shared station, only one's own or one the caller wrote.
 
     **Permissions required:** training.manage; the evaluator; or the evaluated
     member once it is visible to them
@@ -552,7 +585,7 @@ async def get_shift_evaluation(
         )
     else:
         # Being the evaluator lapses with a suspension, as a position does.
-        allowed = _manages_training(current_user) or (
+        allowed = (_manages_training(current_user) and not at_station) or (
             str(evaluation.evaluator_id) == str(current_user.id)
             and not is_suspended(current_user)
         )

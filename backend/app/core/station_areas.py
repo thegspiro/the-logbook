@@ -190,6 +190,19 @@ _ASK_FOR_A_DRIVER_EXCEPTION = (
     _call("POST", r"/apparatus/driver-exceptions"),
 )
 
+# SEC: officers' work about everybody, which an officer who walks away would leave
+# open: every member's shift reports and evaluations with their comments, the
+# review of a report, and the compliance records signed in the officer's name or
+# emailed to an address typed in. What stays is writing a report, the officer's
+# own, and those about the member. ``at_station`` in shift_completion.py and
+# shift_evaluations.py holds one report or evaluation to the same.
+_OFFICE_WORK = re.compile(
+    r"/training/shift-reports/(all|by-status|pending-review|flagged|batch-review"
+    r"|trainee/.+|[^/]+/review)"
+    r"|/training/shift-evaluations/members/.+"
+    r"|/compliance/(attestations|reports|monthly-emails)(/.*)?"
+)
+
 STATION_AREAS: dict[str, StationArea] = {
     area.key: area
     for area in (
@@ -373,7 +386,7 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
     if not path.startswith(_API + "/"):
         return False
     rest = path[len(_API) :]
-    if _NEVER.fullmatch(rest) or _FILES.fullmatch(rest):
+    if any(closed.fullmatch(rest) for closed in (_NEVER, _FILES, _OFFICE_WORK)):
         return False
     if _MAY_BE_MEDICAL.fullmatch(rest) and not _matches(
         _OWN_WAIVER_REQUESTS, method, rest

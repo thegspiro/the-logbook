@@ -30,6 +30,7 @@ const mockGetOrgSettings = vi.fn();
 const mockGetReviewAccess = vi.fn();
 let canManage = true;
 let canViewAnalytics = false;
+let station: { id: string; name: string } | null = null;
 
 vi.mock('../../services/api', () => ({
   shiftCompletionService: {
@@ -86,7 +87,7 @@ vi.mock('../../hooks/useTimezone', () => ({
 
 vi.mock('../../stores/authStore', () => ({
   useAuthStore: () => ({
-    user: { id: 'user-1', first_name: 'Dana', last_name: 'Ruiz' },
+    user: { id: 'user-1', first_name: 'Dana', last_name: 'Ruiz', station },
     checkPermission: (p: string) => (p === 'training.view_analytics' ? canViewAnalytics : canManage),
   }),
 }));
@@ -112,6 +113,7 @@ beforeEach(() => {
   mockGetEvaluationRoster.mockResolvedValue({ shift_id: 'sh1', requirements: [] });
   canManage = true;
   canViewAnalytics = false;
+  station = null;
   mockGetMyReports.mockResolvedValue([]);
   mockGetFiledReports.mockResolvedValue([]);
   mockGetDraftReports.mockResolvedValue([]);
@@ -128,6 +130,32 @@ beforeEach(() => {
   mockGetOrgSettings.mockResolvedValue({});
   mockGetReviewAccess.mockReset();
   mockGetReviewAccess.mockResolvedValue({ can_review: false, by_role: false });
+});
+
+describe('ShiftReportsTab — at a shared station', () => {
+  // The server refuses the review queue and the department's reports there.
+  beforeEach(() => {
+    canViewAnalytics = true;
+    mockGetConfig.mockResolvedValue({ report_review_required: true });
+  });
+
+  it.each([
+    ['offers them on the officer’s own device', null, true],
+    ['keeps to the officer’s own reports there', { id: 's1', name: 'Bay desk' }, false],
+  ])('%s', async (_name, at, offered) => {
+    station = at;
+    searchParams = new URLSearchParams('view=pending-review');
+    renderWithRouter(<ShiftReportsTab />);
+    expect(await screen.findByRole('button', { name: 'Written by me' })).toBeInTheDocument();
+    // The review tabs wait for the department's settings.
+    await waitFor(() => expect(screen.queryAllByRole('button', { name: 'Flagged' })).toHaveLength(offered ? 1 : 0));
+    expect(screen.queryAllByText(/Only your own reports open at this station/)).toHaveLength(offered ? 0 : 1);
+    expect(mockGetConfig).toHaveBeenCalled();
+    for (const name of ['Department', 'Review Queue', 'Flagged']) {
+      expect(screen.queryAllByRole('button', { name })).toHaveLength(offered ? 1 : 0);
+    }
+    expect(mockGetPendingReview.mock.calls.length > 0).toBe(offered);
+  });
 });
 
 describe('ShiftReportsTab — a reviewer by the department role', () => {

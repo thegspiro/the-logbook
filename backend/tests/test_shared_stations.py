@@ -33,7 +33,7 @@ from app.models.historical_import import ImportedSignupReview, SignupReviewKind
 from app.models.inventory import InventoryCategory, InventoryItem
 from app.models.location import Location
 from app.models.station import Station, StationCode, StationReturnPoint
-from app.models.training import Shift, ShiftTimeOff
+from app.models.training import Shift, ShiftCompletionReport, ShiftTimeOff
 from app.models.user import LeaveType, MemberLeaveOfAbsence, Organization, Role
 from app.models.user import Session as UserSession
 from app.models.user import User, UserStatus
@@ -301,6 +301,45 @@ class TestAreas:
     def test_writing_and_grading_knowledge_tests_stay_closed(self, method, path):
         """Both show the answers."""
         assert not station_allows(["training"], method, V1 + path)
+
+    @pytest.mark.parametrize("area", ["training", "scheduling"])
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("GET", "/training/shift-reports/all"),
+            ("GET", "/training/shift-reports/by-status"),
+            ("GET", "/training/shift-reports/pending-review"),
+            ("GET", "/training/shift-reports/flagged"),
+            ("GET", f"/training/shift-reports/trainee/{A_TEST}"),
+            ("GET", f"/training/shift-reports/trainee/{A_TEST}/stats"),
+            ("POST", f"/training/shift-reports/{A_TEST}/review"),
+            ("POST", "/training/shift-reports/batch-review"),
+            ("GET", f"/training/shift-evaluations/members/{A_TEST}"),
+            ("GET", "/compliance/attestations"),
+            ("POST", "/compliance/attestations"),
+            ("GET", "/compliance/reports"),
+            ("DELETE", f"/compliance/reports/{A_TEST}"),
+            ("POST", f"/compliance/reports/{A_TEST}/email"),
+            ("POST", "/compliance/monthly-emails/preview"),
+        ],
+    )
+    def test_office_work_about_everybody_stays_closed(self, area, method, path):
+        assert not station_allows([area], method, V1 + path)
+
+    @pytest.mark.parametrize("area", ["training", "scheduling"])
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("GET", "/training/shift-reports/my-reports"),
+            ("GET", "/training/shift-reports/by-officer"),
+            ("GET", "/training/shift-reports/drafts"),
+            ("POST", "/training/shift-reports/batch"),
+            ("PUT", f"/training/shift-reports/{A_TEST}"),
+            ("POST", f"/training/shift-reports/{A_TEST}/acknowledge"),
+        ],
+    )
+    def test_an_officers_own_reports_stay_open(self, area, method, path):
+        assert station_allows([area], method, V1 + path)
 
     def test_everybodys_waiver_requests_stay_closed(self):
         assert not station_allows(
@@ -1663,6 +1702,57 @@ class TestAtTheStation:
         assert session.status_code == 201, session.text
         away = await office.post(path, json={**event, "event_type": "fundraiser"})
         assert away.status_code == 201, away.text
+
+    async def test_an_officer_opens_only_their_own_shift_reports(
+        self, client, db_session, department, manager, member
+    ):
+        """``training.manage`` opens everybody's on the officer's own device."""
+        other = await _member(db_session, department, "training.manage")
+
+        def report(officer, status):
+            return ShiftCompletionReport(
+                organization_id=department.id,
+                shift_date=date(2026, 12, 1),
+                trainee_id=member.id,
+                officer_id=officer.id if officer else None,
+                hours_on_shift=12,
+                review_status=status,
+                officer_narrative="Froze on the ladder.",
+            )
+
+        mine, theirs = report(manager, "draft"), report(other, "draft")
+        filed, nobodys = report(other, "pending_review"), report(None, "draft")
+        db_session.add_all([mine, theirs, filed, nobodys])
+        await db_session.flush()
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["scheduling"]
+        )
+        await _opened(client, db_session, screen, manager)
+        reports = "/training/shift-reports"
+
+        for browser, seen in (
+            (screen, {mine.id}),
+            (office, {mine.id, theirs.id, nobodys.id}),
+        ):
+            drafts = await browser.get(f"{reports}/drafts")
+            assert drafts.status_code == 200, drafts.text
+            assert {row["id"] for row in drafts.json()} == seen
+        assert (await screen.get(f"{reports}/{mine.id}")).status_code == 200
+        for row in (theirs, filed, nobodys):
+            assert (await screen.get(f"{reports}/{row.id}")).status_code == 404
+            assert (await office.get(f"{reports}/{row.id}")).status_code == 200
+        change = {"officer_narrative": "Did well."}
+        saved = await screen.put(f"{reports}/{mine.id}", json=change)
+        assert saved.status_code == 200, saved.text
+        refused = await screen.put(f"{reports}/{nobodys.id}", json=change)
+        assert refused.status_code == 400, refused.text
+
+        everyone = f"{reports}/officer-analytics?scope=department"
+        assert (await screen.get(everyone)).status_code == 403
+        assert (await office.get(everyone)).status_code == 200
+        access = f"{reports}/review-access"
+        assert (await screen.get(access)).json()["can_review"] is False
+        assert (await office.get(access)).json()["can_review"] is True
 
     async def test_an_officer_sits_a_knowledge_test_and_sees_no_answers(
         self, client, db_session, manager

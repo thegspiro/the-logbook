@@ -120,6 +120,11 @@ A knowledge test can be taken at a station, but its answers never show there, ev
 a training officer or after the test is handed in. See them, and write or grade
 tests, on your own phone or computer.
 
+An officer can write shift reports at a station and see the ones they wrote. Reviewing
+other officers' reports, reading a member's shift evaluations, signing a compliance
+attestation and sending compliance reports wait for the officer's own phone or
+computer.
+
 Reasons that may be medical stay off a shared screen as well. Training waivers,
 other members' requests to be excused, Chief overrides and leaves of absence do
 not open there. Time off lists only your own requests, without their
