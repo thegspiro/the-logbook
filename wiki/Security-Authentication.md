@@ -591,7 +591,7 @@ Settings → Authentication → MFA Policy**).
 count) must enroll in two-factor authentication whatever the organization
 chose: `*`, `settings.manage`, `security.manage`, `integrations.manage`,
 `users.create`, `users.edit`, `users.delete`, `users.update_positions`,
-`audit.export`, `audit.manage`, `medical_screening.view`,
+`audit.export`, `audit.manage`, `members.confirm_clearance`, `medical_screening.view`,
 `medical_screening.view_details`, `medical_screening.manage`. The list is computed from permissions, so it
 follows role changes. In the seeded positions that is the fire, deputy and
 assistant chiefs, the president, the secretary, the membership coordinator and

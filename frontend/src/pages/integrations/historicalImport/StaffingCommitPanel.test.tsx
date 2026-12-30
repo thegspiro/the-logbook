@@ -147,13 +147,14 @@ describe('StaffingCommitPanel', () => {
 
   it('names what the last write left out', async () => {
     mockPreview.mockResolvedValue(
-      preview({ result: { rsvps: 2, member_missing: 3, shifts_deleted_since: 1, already_on_shift: 4 } })
+      preview({ result: { rsvps: 2, member_missing: 3, seats_left_open_not_cleared: 1, already_on_shift: 4 } })
     );
     renderWithRouter(<StaffingCommitPanel importId="hist-1" />);
     expect(
       await screen.findByText(
         'Last written: 2 sign-ups for upcoming events, 4 already in their seat. ' +
-          'Not written: 3 seats whose member is not in the department, 1 shift deleted since the last write.'
+          'Not written: 3 seats whose member is not in the department, ' +
+          '1 seat left open because its member was not cleared to staff or on leave.'
       )
     ).toBeInTheDocument();
   });

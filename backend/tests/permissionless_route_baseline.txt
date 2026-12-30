@@ -643,6 +643,10 @@ app/api/v1/endpoints/skills_testing.py::list_templates
 app/api/v1/endpoints/skills_testing.py::list_tests
 app/api/v1/endpoints/skills_testing.py::update_test
 
+# Any member who may open the profile learns cleared or not; the handler checks
+# self or a directory permission, and blanks the reasons, notes and history for
+# everyone but the member, confirmers and members-managers.
+app/api/v1/endpoints/staffing_clearance.py::get_member_clearance
 app/api/v1/endpoints/station_documents.py::preview_station_document
 app/api/v1/endpoints/station_documents.py::print_station_document
 

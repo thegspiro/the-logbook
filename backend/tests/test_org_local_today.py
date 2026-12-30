@@ -859,6 +859,8 @@ class TestScheduling:
         db = MagicMock()
         db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org()), _scalars([])])
+        # Shifts that name them officer without a seat: none.
+        db.scalars = AsyncMock(return_value=MagicMock(all=MagicMock(return_value=[])))
 
         await SchedulingService(db).cancel_member_assignments_in_range(
             "org-1", "u1", LOCAL_TODAY - timedelta(days=3)

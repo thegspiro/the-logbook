@@ -20,6 +20,11 @@ from app.services.shift_eligibility_service import (
     ShiftEligibilityService,
 )
 from app.utils.positions import normalize_stored_positions
+from tests.clearance_support import _everyone_cleared
+
+__all__ = ["_everyone_cleared"]
+
+pytestmark = pytest.mark.usefixtures("_everyone_cleared")
 
 
 def _one(obj):

@@ -652,6 +652,14 @@ def user_has_permission(user: User, permission: str) -> bool:
     return _has_permission(permission, _collect_user_permissions(user))
 
 
+def may_see_clearance_history(user: User) -> bool:
+    """Whether ``user`` may learn when and why other members were not cleared
+    to staff (owner decision 2026-12-27)."""
+    return user_has_permission(
+        user, "members.confirm_clearance"
+    ) or user_has_permission(user, "members.manage")
+
+
 def duty_holders(users: Iterable[User], *permissions: str) -> list[User]:
     """The members among ``users`` who own the duty behind ``permissions``.
 

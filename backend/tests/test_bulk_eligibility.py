@@ -11,7 +11,14 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
+import pytest
+
 from app.services.shift_eligibility_service import ShiftEligibilityService
+from tests.clearance_support import _everyone_cleared
+
+__all__ = ["_everyone_cleared"]
+
+pytestmark = pytest.mark.usefixtures("_everyone_cleared")
 
 ORG = str(uuid4())
 

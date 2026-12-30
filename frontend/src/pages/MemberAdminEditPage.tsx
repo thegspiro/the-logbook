@@ -38,6 +38,7 @@ import { MemberClass, MemberStatus, UserStatus, userStatusLabel } from '../const
 import { MemberPhoto } from '../components/member-profile/MemberPhoto';
 import { MemberStatusControls } from '../components/member-profile/MemberStatusControls';
 import { MemberStatusDialogs } from '../components/member-profile/MemberStatusDialogs';
+import { ClearanceSection } from '../components/member-profile/ClearanceSection';
 import { PastPositionsEditor } from '../components/member-profile/PastPositionsEditor';
 import { QualificationsSection } from '../components/member-profile/QualificationsSection';
 import { ServiceHistorySection } from '../components/member-profile/ServiceHistorySection';
@@ -1420,7 +1421,8 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
               </div>
               <SupervisorSection userId={user.id} memberName={memberDisplayName} canEdit tz={tz} />
             </div>
-            <div hidden={activeTab !== 'staffing'}>
+            <div className="space-y-6" hidden={activeTab !== 'staffing'}>
+              <ClearanceSection userId={user.id} memberName={memberDisplayName} isSelf={isSelf} tz={tz} />
               <QualificationsSection
                 userId={user.id}
                 memberName={memberDisplayName}

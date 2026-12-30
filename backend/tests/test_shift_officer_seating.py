@@ -46,9 +46,11 @@ def mock_db():
 @pytest.fixture
 def service(mock_db):
     service = SchedulingService(mock_db)
-    # Leave, time off and eligibility are tested against the database, in
-    # test_shift_officer_checks.py.
+    # Leave, time off, eligibility and clearance are tested against the
+    # database, in test_shift_officer_checks.py and
+    # test_not_cleared_shift_paths.py.
     service._officer_move_refusal = AsyncMock(return_value=None)
+    service._unseated_officer_refusal = AsyncMock(return_value=None)
     return service
 
 
