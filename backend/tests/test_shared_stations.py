@@ -1209,6 +1209,53 @@ class TestAtTheStation:
         kept = (await office.get(path)).json()[0]
         assert {key: kept[key] for key in details} == details
 
+    async def test_a_residents_details_stay_off_the_screen(
+        self, client, db_session, department
+    ):
+        """Recording a visit still stores them; no answer shows them back."""
+        lead = await _member(db_session, department, "*")
+        screen, _, office = await _registered(
+            client, db_session, lead, areas=["events"]
+        )
+        await _opened(client, db_session, screen, lead)
+        options = (await screen.get("/crr/form-options")).json()
+        assert options["can_view_contact"] is False
+        assert (await office.get("/crr/form-options")).json()["can_view_contact"]
+        details = {
+            "street_address": "12 Elm Street",
+            "resident_name": "Robin Vale",
+            "resident_phone": "555-0100",
+            "resident_email": "resident@example.org",
+            "notes": "Dog in the yard",
+        }
+        when = datetime.now(timezone.utc) - timedelta(hours=1)
+        visit = {
+            "activity_type_id": options["activity_types"][0]["id"],
+            "occurred_at": when.isoformat(),
+            "zip_code": "22046",
+            "has_resident_details": True,
+            **details,
+        }
+        added = await screen.post("/crr/activities", json=visit)
+        assert added.status_code == 200, added.text
+        path = f"/crr/activities/{added.json()['id']}"
+        moved = await screen.patch(path, json={"city": "Falls Church"})
+        assert moved.status_code == 200, moved.text
+        listed = (await screen.get("/crr/activities")).json()["items"][0]
+        opened = (await screen.get(path)).json()
+        for answer in (added.json(), moved.json(), listed, opened):
+            assert {key: answer[key] for key in details} == dict.fromkeys(details)
+            assert answer["earlier_visits"] is None
+            assert answer["has_resident_details"] is True
+
+        for change in ({"notes": None}, {"resident_name": None}):
+            assert (await screen.patch(path, json=change)).status_code == 403
+        home = {"street_address": "12 Elm Street", "zip_code": "22046"}
+        looked_up = await screen.post("/crr/repeat-visits", json=home)
+        assert looked_up.status_code == 403
+        kept = (await office.get(path)).json()
+        assert {key: kept[key] for key in details} == details
+
     @pytest.mark.parametrize("areas", [["events"], ["events", "scheduling"]])
     async def test_an_events_station_reaches_only_sign_up_sheets(
         self, client, db_session, department, manager, member, areas

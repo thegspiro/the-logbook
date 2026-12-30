@@ -99,7 +99,9 @@ Checklists work the same way: you can do a check, count items and print a check
 sheet at an Inventory station, but not create, edit or delete a checklist.
 Member lists at a station show names, numbers and ranks, without phone numbers,
 email addresses, hire dates or former members. An event's guest list leaves out
-guests' contact details and notes. Room display codes, mail and
+guests' contact details and notes. A community risk reduction activity leaves out
+the resident's address, contact details and notes; you can type them in when you
+record a visit, and see them from your own phone or computer. Room display codes, mail and
 storage server settings, your private calendar link, connections to outside
 training providers and the shift history import stay off it too. So do links and
 tags that keep working after you leave: an outside preceptor's evaluation link, a

@@ -158,7 +158,7 @@ const ActivityCard: React.FC<{
       ) : activity.has_resident_details ? (
         <p className="text-theme-text-muted mt-3 text-sm">
           Resident details recorded. The Community Outreach Manager, the chiefs, the president and system administrators
-          can see them.
+          can see them, but not at a shared station.
         </p>
       ) : null}
     </li>
