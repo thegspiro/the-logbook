@@ -428,8 +428,8 @@ describe('LegalDocumentsPage', () => {
       renderWithRouter(<LegalDocumentsPage />);
 
       await screen.findByRole('heading', { name: 'Published history' });
-      // No proposals are open, so the history holds the only list items.
-      const entries = screen.getAllByRole('listitem');
+      // No proposals are open, so the history holds the panel's only list items.
+      const entries = within(screen.getByRole('tabpanel')).getAllByRole('listitem');
       expect(entries).toHaveLength(2);
       expect(entries[0]).toHaveTextContent('Built-in text restored by Pat Lee');
       expect(within(entries[0] as HTMLElement).queryByText('Read this version')).not.toBeInTheDocument();

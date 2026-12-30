@@ -171,7 +171,7 @@ says _"Each visit takes its price from here when it is recorded, and
 Finance uses the prices to forecast screening costs. No one is billed from
 them."_ Since 2026-12-18 a visit that takes place copies its price onto
 its own **Visit cost** (see [2](#2-record-a-screening)).
-**Finance → Reports → Screening costs** prices booked screenings and every
+**Finance Administration → Reports → Screening costs** prices booked screenings and every
 current member's due screenings and renewals, by the month the clinic bills
 them (see [Finance](Module-Finance#reports)). Prices sit on the requirement,
 never on a member's record, and the report carries no names or results. A

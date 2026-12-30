@@ -166,3 +166,13 @@ export const FINANCE_HUB_CARDS: FinanceHubCard[] = [
     requiresModule: 'finance',
   },
 ];
+
+/** The cards a viewer's grants open. Each card resolves its own gate: none of the finance grants implies another. */
+export const financeHubCardsFor = (checkPermission: (permission: string) => boolean): FinanceHubCard[] =>
+  FINANCE_HUB_CARDS.filter((card) =>
+    card.anyPermission
+      ? card.anyPermission.some((permission) => checkPermission(permission))
+      : card.permission
+        ? checkPermission(card.permission)
+        : true
+  );

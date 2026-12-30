@@ -4,7 +4,7 @@
  * the module switch plus `fundraising.view`.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, act } from '@testing-library/react';
+import { screen, act, fireEvent } from '@testing-library/react';
 import { renderWithRouter } from '../../test/utils';
 import { TopNavigation } from './TopNavigation';
 import { OPEN_MOBILE_NAV_EVENT } from './BottomNavigation';
@@ -58,19 +58,24 @@ describe('Grants & Fundraising navigation', () => {
   it('is offered to a member who can view fundraising', () => {
     granted = new Set(['fundraising.view']);
     openMobileMenu();
-    expect(screen.getAllByText('Grants & Fundraising').length).toBeGreaterThan(0);
+    // In the Administration menu, not a group of its own.
+    expect(screen.queryByText('Grants & Fundraising')).not.toBeInTheDocument();
+    const toggles = screen.getAllByRole('button', { name: /^Admin/, expanded: false });
+    fireEvent.click(toggles[toggles.length - 1] ?? document.body);
+    expect(screen.getByRole('link', { name: 'Grants & Fundraising' })).toHaveAttribute('href', '/grants');
+    expect(screen.getByRole('link', { name: 'Grants Reports' })).toHaveAttribute('href', '/grants/reports');
   });
 
   it('is not offered without fundraising.view', () => {
     openMobileMenu();
-    expect(screen.queryByText('Grants & Fundraising')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Admin/ })).not.toBeInTheDocument();
   });
 
   it('is not offered when the module is off', () => {
     granted = new Set(['fundraising.view']);
     grantsModuleOn = false;
     openMobileMenu();
-    expect(screen.queryByText('Grants & Fundraising')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Admin/ })).not.toBeInTheDocument();
   });
 
   it('lists every routed grants page', () => {

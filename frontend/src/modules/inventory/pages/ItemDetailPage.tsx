@@ -438,6 +438,7 @@ const ItemDetailPage: React.FC = () => {
       {/* No header Back: a manager's trail leads to Inventory, and a member
           who came from their own gear has My Issued Gear in the strip. */}
       <OperationsPageHeader
+        underHub="/inventory/admin"
         icon={typeIcon(itemType)}
         title={
           <span className="flex min-w-0 items-center gap-2">

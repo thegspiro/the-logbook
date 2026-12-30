@@ -34,7 +34,7 @@ Modules → Additional Modules**, where it is listed as **Short Links**. Added 2
 <!-- video: 8cb-short-links-vertical.mp4 -->
 <!-- /video -->
 
-Open **Short Links** in the navigation (`/links`) and choose **New link**.
+Open **Administration → Forms & Comms → Short Links** in the navigation (`/links`) and choose **New link**.
 A member-facing walkthrough is in
 [guide 08, Short Links](https://github.com/thegspiro/the-logbook/blob/main/docs/training/08-admin-reports.md#short-links-2026-12-04),
 and the module reference in

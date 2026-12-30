@@ -157,9 +157,20 @@ describe('one current entry per page', () => {
     ['/inventory/admin/members', 'Quartermaster'],
     ['/inventory/checkouts', 'Quartermaster'],
     ['/inventory/admin/items', 'Inventory Administration'],
-    ['/inventory', 'Inventory'],
+    ['/inventory', 'Inventory Administration'],
+    ['/inventory/storage-areas', 'Inventory Administration'],
+    ['/inventory/my-equipment', 'My Issued Gear'],
+    ['/finance', 'Finance Administration'],
+    ['/finance/budgets', 'Finance Administration'],
+    ['/finance/budget-requests/review', 'Finance Administration'],
+    ['/finance/approvals', 'Finance Administration'],
+    ['/finance/my-dues', 'My Dues'],
+    ['/finance/budget-requests', "Next year's budget"],
+    ['/governance/legal', 'Legal Documents'],
+    ['/links', 'Short Links'],
     ['/scheduling', 'Shift Scheduling'],
-  ])('%s marks only %s', (path, label) => {
+    // Both full menus again, so the same room as the parity walk below.
+  ])('%s marks only %s', { timeout: 20_000 }, (path, label) => {
     expect({ side: currentRows('side', path), top: currentRows('top', path) }).toEqual({ side: [label], top: [label] });
   });
 });
@@ -200,6 +211,15 @@ describe('side and top navigation parity', () => {
     ['medical_screening.view', ['/medical-screening']],
     ['medical_screening.approve_gap', ['/medical-screening/first-annuals']],
     ['prospective_members.manage', ['/prospective-members', '/prospective-members/settings']],
+    // Each opens the section by itself (owner decision, 2026-12-30: officer
+    // pages are listed under Administration).
+    ['finance.view', ['/finance']],
+    ['finance.budget_review', ['/finance/budget-requests/review']],
+    ['finance.approve', ['/finance/approvals']],
+    ['finance.configure_approvals', ['/finance/settings/approval-chains']],
+    ['fundraising.view', ['/grants', '/grants/reports']],
+    ['links.view', ['/links']],
+    ['legal.propose', ['/governance/legal']],
   ])('offers the %s holder their page in both layouts', (permission, paths) => {
     granted = new Set([permission]);
     const side = sideDestinations();

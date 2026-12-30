@@ -5,11 +5,10 @@
  * page used to render Add / Manage classes / Edit / Delete unconditionally, so
  * a regular member saw four controls that could only ever answer 403.
  *
- * `/training/courses` sends a training officer to the admin hub instead
- * (CourseLibraryRoute), so the standalone page is precisely the read-only
- * audience — but the same component is also mounted `embedded` inside
- * TrainingAdminPage, where the officer does hold the permission, so the gate
- * lives on the component rather than on the route.
+ * The standalone page at `/training/courses` is read-only for everyone, a
+ * training officer included, who gets a link to the hub (owner decision,
+ * 2026-12-30). The same component is mounted `embedded` inside
+ * TrainingAdminPage, and only there does the permission show the controls.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -67,7 +66,7 @@ const course: TrainingCourse = {
 };
 
 const renderPage = async () => {
-  renderWithRouter(<CourseLibraryPage />);
+  renderWithRouter(<CourseLibraryPage embedded />);
   expect(await screen.findByText('Fire Officer I')).toBeInTheDocument();
 };
 
@@ -109,7 +108,7 @@ describe('CourseLibraryPage management controls', () => {
 
     it('explains the empty catalog without the call to action', async () => {
       mockGetCourses.mockResolvedValue([]);
-      renderWithRouter(<CourseLibraryPage />);
+      renderWithRouter(<CourseLibraryPage embedded />);
       expect(await screen.findByText('Your department has not added any courses yet')).toBeInTheDocument();
       expect(screen.getByText(/Once a training officer adds them/)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /add your first course/i })).not.toBeInTheDocument();
@@ -139,7 +138,7 @@ describe('CourseLibraryPage management controls', () => {
 
     it('shows the empty-state call to action when the catalog is empty', async () => {
       mockGetCourses.mockResolvedValue([]);
-      renderWithRouter(<CourseLibraryPage />);
+      renderWithRouter(<CourseLibraryPage embedded />);
       expect(await screen.findByRole('button', { name: /add your first course/i })).toBeInTheDocument();
     });
 
@@ -160,6 +159,29 @@ describe('CourseLibraryPage management controls', () => {
 
       await user.click(screen.getByRole('button', { name: 'Reactivate Hazmat Ops' }));
       expect(mockUpdateCourse).toHaveBeenCalledWith('course-2', { active: true });
+    });
+  });
+
+  describe('on the Training menu’s own page', () => {
+    it('gives a training officer the member view and a link to manage courses', async () => {
+      hasManagePermission = true;
+      renderWithRouter(<CourseLibraryPage />);
+      expect(await screen.findByText('Fire Officer I')).toBeInTheDocument();
+
+      expect(screen.getByRole('link', { name: 'Manage courses' })).toHaveAttribute(
+        'href',
+        '/training/admin?page=curriculum&tab=courses'
+      );
+      expect(screen.queryByRole('button', { name: /add course/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Edit Fire Officer I' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: /filters/i }));
+      expect(screen.queryByRole('checkbox', { name: 'Show inactive courses' })).not.toBeInTheDocument();
+    });
+
+    it('offers a member no link to manage courses', async () => {
+      renderWithRouter(<CourseLibraryPage />);
+      expect(await screen.findByText('Fire Officer I')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Manage courses' })).not.toBeInTheDocument();
     });
   });
 
@@ -409,7 +431,7 @@ describe('CourseLibraryPage cards and loads', () => {
   it('says the courses could not be loaded, not that there are none', async () => {
     mockGetCourses.mockRejectedValueOnce(new Error('Server error'));
     const user = userEvent.setup();
-    renderWithRouter(<CourseLibraryPage />);
+    renderWithRouter(<CourseLibraryPage embedded />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
     expect(screen.queryByText('No courses in your library yet')).not.toBeInTheDocument();

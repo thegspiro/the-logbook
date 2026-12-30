@@ -139,7 +139,7 @@ the donation; a full refund marks it refunded) and for event revenue (exactly
 what was added is taken back). **A refund of dues is not**: undoing a payment a
 member was told was received is a decision for the treasurer. The payment shows
 **Needs review** with the amounts. The treasurer reverses it from the member's
-payment history in **Finance > Dues** _(2026-12-26)_, records the part that was
+payment history in **Finance Administration > Dues** _(2026-12-26)_, records the part that was
 kept if the refund was partial, and marks the payment as handled. When an
 overpayment was split, the detail names the part recorded as a donation, which
 reversing the dues does not touch.

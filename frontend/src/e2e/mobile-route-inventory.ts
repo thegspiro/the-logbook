@@ -2233,6 +2233,12 @@ export const MOBILE_ROUTE_COVERAGE: readonly MobileRouteCoverage[] = [
     detail: 'all four sections, measured through the mobile presentation ratchet',
   },
   {
+    path: '/training/member-visibility',
+    source: 'src/modules/training/routes.tsx',
+    coverage: 'ratchet',
+    detail: 'measured through the mobile presentation ratchet as a training.configure holder',
+  },
+  {
     path: '/training/officer',
     source: 'src/modules/training/routes.tsx',
     coverage: 'exempt',

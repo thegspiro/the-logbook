@@ -517,6 +517,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     expectText: 'Create Training Pipeline',
   },
   {
+    path: '/training/admin?page=settings&tab=member-visibility',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['training.manage'],
+    expectText: 'Training Hours Summary',
+  },
+  {
     path: '/training/admin?page=setup&tab=manual-entry',
     maxSmallTargets: 0,
     maxTinyText: 0,
@@ -737,11 +744,18 @@ export const ALL_ROUTES: RouteCheck[] = [
   { path: '/training/my-training', maxSmallTargets: 0, maxTinyText: 0 },
   { path: '/training/submit', maxSmallTargets: 0, maxTinyText: 0 },
   { path: '/training/courses', maxSmallTargets: 0, maxTinyText: 0 },
-  // manage: so its header buttons render — see the note on /events.
+  // manage: so its Manage programs link renders.
   { path: '/training/programs', maxSmallTargets: 0, maxTinyText: 0, permissions: ['training.manage'] },
   // The rest of the member and officer training screens. Each `expectText`
   // is drawn only from its populated fixture (helpers.ts) or its own form,
   // never by an empty state or the "shift officers only" notice.
+  {
+    path: '/training/member-visibility',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['training.configure'],
+    expectText: 'Training Hours Summary',
+  },
   {
     path: '/training/record-crew',
     maxSmallTargets: 0,

@@ -481,6 +481,13 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         permission: 'compliance.manage',
         module: 'training',
       },
+      {
+        path: '/training/member-visibility',
+        label: 'Training visibility',
+        anyPermission: ['training.configure', 'training.manage'],
+        module: 'training',
+        note: 'Sends a training.manage holder to Training Administration → Settings & Data → Member Visibility',
+      },
       { path: '/training/skills-testing', label: 'Skills testing', module: 'training' },
       { path: '/training/skills-testing/test/new', label: 'Start a skill test', module: 'training' },
       { path: '/training/skills-testing/test/:testId', label: 'Skill test', module: 'training' },

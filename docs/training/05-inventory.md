@@ -3672,7 +3672,7 @@ check-submit grants; they need a grant a position is given on purpose
 `inventory.check_view` for Apparatus Inventory). An Apparatus Manager's access is
 unchanged.
 
-Every Operations page (My Issued Gear, Inventory, Medical Supplies, My
+Every Operations page (My Issued Gear, Medical Supplies, My
 Checklists, Fleet Readiness, Apparatus Inventory, Apparatus and Facilities) now
 opens with the same title row: icon, title, a one-line description and the page's
 actions on the right. Under it, a strip of **Operations sections** links to the
@@ -3681,6 +3681,10 @@ has its own address you can bookmark, and it shows only what your permissions
 allow. On a page below a section, such as one apparatus, the strip shows a trail
 in Operations' terms. The side and top navigation draw from the same list, so
 the three can no longer offer different sections.
+
+_(2026-12-30)_ The department's gear list is no longer in the Operations menu.
+Open **Inventory Administration → Catalog → All Items** in the Administration menu; it is the
+same list, and only an officer who manages inventory could open it.
 
 ![Fleet Readiness at laptop width: the Operations sections strip with Fleet Readiness marked as the current section, and under it the page title row with its description and actions](./images/05-128-operations-section-strip.png)
 

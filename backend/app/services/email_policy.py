@@ -715,8 +715,8 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
             "A budget amendment or reversal waiting for your confirmation",
         ),
         rationale=(
-            "Finance > Budget requests and Finance > Approvals list every "
-            "request waiting."
+            "Finance Administration > Budgets and Finance Administration > "
+            "Approvals list every request waiting."
         ),
     ),
     EmailKind.DOCUMENT_DUTIES: EmailPolicy(

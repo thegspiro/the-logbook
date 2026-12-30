@@ -62,7 +62,7 @@ const unprocessable = (field: string, msg: string) =>
   });
 
 const openPage = async () => {
-  renderWithRouter(<CourseLibraryPage />);
+  renderWithRouter(<CourseLibraryPage embedded />);
   expect(await screen.findByText('Fire Officer I')).toBeInTheDocument();
 };
 

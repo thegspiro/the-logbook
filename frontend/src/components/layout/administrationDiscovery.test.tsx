@@ -220,6 +220,43 @@ describe('the scheduling officer can find the schedule they administer', () => {
   });
 });
 
+describe('someone who may only change training visibility can find the settings', () => {
+  beforeEach(() => {
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockImplementation((permission: string) => permission === 'training.configure');
+  });
+
+  it('offers Training Visibility in the side navigation, and not the hub they cannot open', () => {
+    renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
+
+    expect(screen.getByText('Administration')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Training Visibility/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Training Administration/ })).not.toBeInTheDocument();
+  });
+
+  it('offers Training Visibility in the top navigation', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<TopNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
+    act(() => {
+      window.dispatchEvent(new CustomEvent(OPEN_MOBILE_NAV_EVENT));
+    });
+    await user.click(screen.getAllByRole('button', { name: 'Admin' })[0] as HTMLElement);
+
+    expect(screen.getByRole('link', { name: /Training Visibility/ })).toHaveAttribute(
+      'href',
+      '/training/member-visibility'
+    );
+  });
+
+  it('leaves the row out for a training manager, whose hub holds the settings', () => {
+    mockCheckPermission.mockImplementation((permission: string) => permission.startsWith('training.'));
+    renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: /Training Administration/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Training Visibility/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('a training officer is not an administrator of the schedule', () => {
   beforeEach(() => {
     mockCheckPermission.mockReset();

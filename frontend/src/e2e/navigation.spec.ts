@@ -83,24 +83,19 @@ test.describe('Navigation', () => {
       await expect(page).toHaveURL(/\/events/, { timeout: 10000 });
     });
 
-    test('should navigate to the Inventory section via the Operations menu', async ({ page }) => {
+    test('should open the gear list from Inventory Administration, not Operations', async ({ page }) => {
       // Signs in again with a grant the shared beforeEach does not give: the
       // fixture user has NO permissions (`signIn` sets `permissions: []`, which
-      // overrides TEST_USER's list), and the gear catalogue is manager-only, so
-      // the row this test clicks does not render for a plain member. That is
-      // the behaviour, not an obstacle to it — the assertion below is about
-      // where the row leads, and someone has to be able to see it first.
+      // overrides TEST_USER's list), and the gear catalogue is manager-only.
       await gotoDashboard(page, { permissions: ['inventory.manage'] });
 
-      // Inventory is a child of the collapsible "Operations" group. The
-      // label is not "Inventory": that word covers gear and medical supplies
-      // both, which are separate pages under separate permissions, so the nav
-      // names the one this route actually opens.
       await openNavigation(page);
       await navItem(page, 'Operations').click();
-      await navItem(page, 'Inventory').click();
+      await expect(navItem(page, 'My Issued Gear')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Inventory', exact: true })).toHaveCount(0);
+      await navItem(page, 'Inventory Administration').click();
 
-      await expect(page).toHaveURL(/\/inventory/, { timeout: 10000 });
+      await expect(page).toHaveURL(/\/inventory\/admin/, { timeout: 10000 });
     });
 
     test('should navigate to the Training section', async ({ page }) => {
