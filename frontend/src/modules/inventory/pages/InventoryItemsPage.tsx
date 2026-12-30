@@ -1938,7 +1938,7 @@ const InventoryItemsPage: React.FC = () => {
           <Settings className="h-4 w-4" aria-hidden="true" /> Administration
         </Link>
       )}
-      <button onClick={refresh} className="btn-secondary btn-icon-sm" title="Refresh">
+      <button aria-label="Refresh" onClick={refresh} className="btn-secondary btn-icon-sm" title="Refresh">
         <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
       </button>
       <button

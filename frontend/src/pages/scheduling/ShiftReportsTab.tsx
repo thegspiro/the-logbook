@@ -1899,8 +1899,14 @@ export const ShiftReportsTab: React.FC = () => {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">Hours on Shift</label>
+                    <label
+                      htmlFor="shift-reports-hours-on-shift"
+                      className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                    >
+                      Hours on Shift
+                    </label>
                     <input
+                      id="shift-reports-hours-on-shift"
                       type="number"
                       step="0.25"
                       min="0"
@@ -1910,8 +1916,14 @@ export const ShiftReportsTab: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">Calls Responded</label>
+                    <label
+                      htmlFor="shift-reports-calls-responded"
+                      className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                    >
+                      Calls Responded
+                    </label>
                     <input
+                      id="shift-reports-calls-responded"
                       type="number"
                       min="0"
                       value={draftForm.calls_responded ?? 0}
@@ -2265,6 +2277,7 @@ export const ShiftReportsTab: React.FC = () => {
               <div className="relative mb-2">
                 <Search className="text-theme-text-muted absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                 <input
+                  aria-label="Search shifts by apparatus, date or officer"
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
@@ -2514,6 +2527,7 @@ export const ShiftReportsTab: React.FC = () => {
                           {/* Member header row */}
                           <div className="flex flex-wrap items-center gap-3 px-4 py-3">
                             <input
+                              aria-label={`Include ${member.user_name}`}
                               type="checkbox"
                               checked={isSelected}
                               onChange={() => toggleCrewMember(member.user_id)}
@@ -2578,6 +2592,7 @@ export const ShiftReportsTab: React.FC = () => {
                             {/* Remarks for non-trainees */}
                             {!isTrainee && isSelected && (
                               <input
+                                aria-label={`Remarks for ${member.user_name} (optional)`}
                                 type="text"
                                 placeholder="Remarks (optional)"
                                 value={crewRemarks[member.user_id] || ''}
@@ -2607,10 +2622,14 @@ export const ShiftReportsTab: React.FC = () => {
                             <div className="border-theme-surface-border space-y-4 border-t px-4 pt-3 pb-4">
                               {/* Per-trainee remarks */}
                               <div>
-                                <label className="text-theme-text-secondary mb-1 block text-xs font-medium">
+                                <label
+                                  htmlFor={`shift-reports-remarks-for-${member.user_id}`}
+                                  className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                                >
                                   Remarks for {member.user_name}
                                 </label>
                                 <input
+                                  id={`shift-reports-remarks-for-${member.user_id}`}
                                   type="text"
                                   placeholder="Individual remarks for this trainee..."
                                   value={crewRemarks[member.user_id] || ''}
@@ -2643,10 +2662,14 @@ export const ShiftReportsTab: React.FC = () => {
                                 <div className="form-grid-2">
                                   {(config?.form_show_areas_of_strength ?? true) && (
                                     <div>
-                                      <label className="text-theme-text-secondary mb-1 block text-xs font-medium">
+                                      <label
+                                        htmlFor={`shift-reports-areas-of-strength-${member.user_id}`}
+                                        className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                                      >
                                         Areas of Strength
                                       </label>
                                       <textarea
+                                        id={`shift-reports-areas-of-strength-${member.user_id}`}
                                         rows={2}
                                         value={eval_?.areas_of_strength || ''}
                                         onChange={(e) =>
@@ -2659,10 +2682,14 @@ export const ShiftReportsTab: React.FC = () => {
                                   )}
                                   {(config?.form_show_areas_for_improvement ?? true) && (
                                     <div>
-                                      <label className="text-theme-text-secondary mb-1 block text-xs font-medium">
+                                      <label
+                                        htmlFor={`shift-reports-areas-for-improvement-${member.user_id}`}
+                                        className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                                      >
                                         Areas for Improvement
                                       </label>
                                       <textarea
+                                        id={`shift-reports-areas-for-improvement-${member.user_id}`}
                                         rows={2}
                                         value={eval_?.areas_for_improvement || ''}
                                         onChange={(e) =>
@@ -2801,6 +2828,7 @@ export const ShiftReportsTab: React.FC = () => {
                                   {(eval_?.tasks_performed || []).map((task, i) => (
                                     <div key={i} className="mb-1 flex items-center gap-2">
                                       <input
+                                        aria-label={`Task ${i + 1} performed by ${member.user_name}`}
                                         type="text"
                                         placeholder="Task name"
                                         value={task.task}
@@ -2813,6 +2841,7 @@ export const ShiftReportsTab: React.FC = () => {
                                       />
                                       <button
                                         type="button"
+                                        aria-label={`Remove ${task.task || `task ${i + 1}`}`}
                                         onClick={() => {
                                           updateTraineeEval(
                                             member.user_id,
@@ -3114,6 +3143,7 @@ export const ShiftReportsTab: React.FC = () => {
                   </div>
                   {selectedReportIds.size > 0 && (
                     <input
+                      aria-label="Comment for all selected reports"
                       type="text"
                       placeholder={
                         viewMode === 'pending-review'

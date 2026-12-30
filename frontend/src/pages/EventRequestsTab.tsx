@@ -1510,6 +1510,7 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                           onCount={setVolunteerCallCount}
                         />
                         <textarea
+                          aria-label="Note to the members you email (optional)"
                           value={volunteerCallMessage}
                           onChange={(e) => setVolunteerCallMessage(e.target.value)}
                           rows={3}
@@ -1798,6 +1799,7 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                     <button
                       type="button"
                       onClick={() => void handleAddComment(detail.id)}
+                      aria-label="Post comment"
                       disabled={actionLoading || !commentText.trim()}
                       className="btn-primary flex min-w-11 items-center justify-center px-3 text-sm font-medium"
                     >

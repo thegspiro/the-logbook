@@ -900,6 +900,8 @@ const NotificationsPage: React.FC = () => {
               <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
             </div>
             <button
+              type="button"
+              aria-label="Dismiss error"
               onClick={() => setError(null)}
               className="text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
             >

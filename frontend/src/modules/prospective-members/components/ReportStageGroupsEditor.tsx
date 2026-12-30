@@ -135,6 +135,7 @@ export const ReportStageGroupsEditor: React.FC<Props> = ({ pipeline, onSaved }) 
           <div className="mb-3 flex items-center gap-3">
             <GripVertical className="text-theme-text-muted h-4 w-4 shrink-0" />
             <input
+              aria-label={`Name of group ${groupIndex + 1}`}
               type="text"
               value={group.name}
               onChange={(e) => updateGroupName(groupIndex, e.target.value)}
@@ -142,6 +143,7 @@ export const ReportStageGroupsEditor: React.FC<Props> = ({ pipeline, onSaved }) 
               className={inputClass}
             />
             <button
+              aria-label="Remove group"
               type="button"
               onClick={() => removeGroup(groupIndex)}
               className="text-theme-text-muted shrink-0 transition-colors hover:text-red-500"
@@ -175,6 +177,7 @@ export const ReportStageGroupsEditor: React.FC<Props> = ({ pipeline, onSaved }) 
             {/* Add stage dropdown */}
             {unassignedStages.length > 0 && (
               <select
+                aria-label={`Add a stage to ${group.name || `group ${groupIndex + 1}`}`}
                 value=""
                 onChange={(e) => {
                   if (e.target.value) {

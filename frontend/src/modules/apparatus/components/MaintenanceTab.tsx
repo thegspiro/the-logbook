@@ -129,6 +129,7 @@ export const MaintenanceTab: React.FC<MaintenanceTabProps> = ({
                     <div className="flex flex-col gap-1">
                       {canRecord && (
                         <button
+                          aria-label="Edit record"
                           onClick={() => handleEdit(record)}
                           className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-secondary touch-target-phone rounded-md p-1.5 transition-colors"
                           title="Edit record"
@@ -138,6 +139,7 @@ export const MaintenanceTab: React.FC<MaintenanceTabProps> = ({
                       )}
                       {canRemove && (
                         <button
+                          aria-label="Delete record"
                           onClick={() => setDeleteTarget(record)}
                           className="text-theme-text-muted hover:bg-theme-surface-secondary touch-target-phone rounded-md p-1.5 transition-colors hover:text-red-600"
                           title="Delete record"

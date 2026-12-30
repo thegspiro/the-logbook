@@ -1255,6 +1255,7 @@ const ConfigEditor: React.FC<{
             >
               <div className="flex min-w-0 flex-1 items-center space-x-3">
                 <input
+                  aria-label={`Show ${fc.label || name} on the form`}
                   type="checkbox"
                   checked={fc.visible}
                   onChange={(e) => updateField(name, 'visible', e.target.checked)}
@@ -1267,7 +1268,7 @@ const ConfigEditor: React.FC<{
                   maxLength={FIELD_LABEL_MAX_LENGTH}
                   aria-label={`Label shown for ${name}`}
                   onChange={(e) => updateField(name, 'label', e.target.value)}
-                  className="text-theme-text-secondary min-w-0 flex-1 border-none bg-transparent text-sm focus:outline-hidden"
+                  className="text-theme-text-secondary focus:ring-theme-focus-ring min-w-0 flex-1 rounded-sm border-none bg-transparent text-sm focus:ring-2 focus:outline-hidden"
                 />
               </div>
               <label className="ml-4 flex shrink-0 items-center space-x-2">
@@ -1594,7 +1595,12 @@ const ReviewSubmissionsPage: React.FC<{ onQueueChanged?: () => void }> = ({ onQu
         {activeView === 'all' && (
           <div className="mb-4 flex items-center space-x-2">
             <Filter className="text-theme-text-muted h-4 w-4" />
-            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="form-input-sm">
+            <select
+              aria-label="Filter by status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="form-input-sm"
+            >
               <option value="">All Statuses</option>
               <option value={SubmissionStatus.PENDING_REVIEW}>Pending Review</option>
               <option value={SubmissionStatus.APPROVED}>Approved</option>

@@ -667,7 +667,15 @@ const StepPhases: React.FC<{
               className="flex cursor-pointer items-center justify-between p-4"
               onClick={() => onToggleExpand(phase.id)}
             >
-              <div className="flex items-center space-x-3">
+              <button
+                type="button"
+                aria-expanded={phase.isExpanded}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleExpand(phase.id);
+                }}
+                className="touch:min-h-11 flex items-center space-x-3 text-left"
+              >
                 <GripVertical className="text-theme-text-muted h-4 w-4" />
                 <span className="text-sm font-bold text-red-700 dark:text-red-400">Phase {phase.phase_number}</span>
                 <span className="text-theme-text-primary font-medium">{phase.name || 'Untitled Phase'}</span>
@@ -676,7 +684,7 @@ const StepPhases: React.FC<{
                     {phase.requirements.length} req{phase.requirements.length !== 1 ? 's' : ''}
                   </span>
                 )}
-              </div>
+              </button>
               <div className="flex items-center space-x-2">
                 <button
                   onClick={(e) => {

@@ -253,6 +253,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({ id }) => {
                     <span className="text-theme-text-muted text-xs">{formatDate(photo.uploadedAt, tz)}</span>
                     {canRemove && (
                       <button
+                        aria-label="Delete photo"
                         onClick={() =>
                           setDeleteTarget({ type: 'photo', id: photo.id, name: photo.title || photo.fileName })
                         }
@@ -437,6 +438,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({ id }) => {
                   )}
                   {canRemove && (
                     <button
+                      aria-label="Delete document"
                       onClick={() => setDeleteTarget({ type: 'document', id: doc.id, name: doc.title })}
                       className="text-theme-text-muted p-1 transition-colors hover:text-red-600"
                       title="Delete document"

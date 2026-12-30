@@ -128,6 +128,23 @@ test('asks even when Back is pressed as the first question appears', async ({ pa
   expect(leaves).toHaveLength(0);
 });
 
+test('counts a switch to another app made as the first question appears', async ({ page }) => {
+  const leaves = await openStartDialog(page);
+  await page.evaluate(() => {
+    new MutationObserver((_, observer) => {
+      if (!document.querySelector('main input')) return;
+      observer.disconnect();
+      for (const state of ['hidden', 'visible']) {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.getByRole('button', { name: 'Start the test' }).click();
+  await expect(page.getByRole('dialog', { name: 'You left the test' })).toBeVisible();
+  await expectLeaves(leaves, 1);
+});
+
 test.describe('an open knowledge test', () => {
   let leaves: string[];
 

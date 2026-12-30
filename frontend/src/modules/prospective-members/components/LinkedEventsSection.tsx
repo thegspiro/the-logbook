@@ -145,7 +145,7 @@ const LinkedEventsSection: React.FC<LinkedEventsSectionProps> = ({ applicant, tz
       {showEventPicker && (
         <div className="card mb-3 overflow-hidden shadow-lg">
           <div className="border-theme-surface-border border-b p-2">
-            <div className="bg-theme-input-bg border-theme-surface-border flex items-center gap-2 rounded-sm border px-2 py-1.5">
+            <div className="bg-theme-input-bg border-theme-surface-border focus-within:ring-theme-focus-ring flex items-center gap-2 rounded-sm border px-2 py-1.5 focus-within:ring-2">
               <Search className="text-theme-text-muted h-3.5 w-3.5" />
               <input
                 type="text"

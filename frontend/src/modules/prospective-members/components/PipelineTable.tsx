@@ -306,9 +306,18 @@ export const PipelineTable: React.FC<PipelineTableProps> = ({
                           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-red-600 to-red-700 text-xs font-bold text-white">
                             {getInitials(applicant.first_name, applicant.last_name)}
                           </div>
-                          <span className="text-theme-text-primary text-sm font-medium">
+                          {/* The cells stay clickable for a mouse; this button is
+                              what a keyboard and a screen reader open the row with. */}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onApplicantClick(applicant);
+                            }}
+                            className="text-theme-text-primary touch:min-h-11 text-left text-sm font-medium"
+                          >
                             {applicant.first_name} {applicant.last_name}
-                          </span>
+                          </button>
                         </div>
                       </td>
                       <td

@@ -571,6 +571,7 @@ const FieldEditor = ({
                     {validationPreset === 'custom' && (
                       <div className="mt-2">
                         <input
+                          aria-label="Custom validation pattern"
                           id="field-validation-pattern"
                           type="text"
                           value={validationPattern}
