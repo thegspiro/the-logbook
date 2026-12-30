@@ -204,7 +204,7 @@ test('capture 8d-qr-check-in', async ({ page }) => {
     });
     await shot('qr', async () => {
       await tap(page, page.getByRole('button', { name: 'More', exact: true }).locator('visible=true').first());
-      await tap(page, page.getByRole('link', { name: 'View QR Code' }));
+      await tap(page, page.getByRole('button', { name: 'View QR Code' }));
       await page.waitForURL(`**/events/${EVENT_ID}/qr-code`);
       await settle(page);
       // The real code encodes this capture's check-in link; a viewer must not

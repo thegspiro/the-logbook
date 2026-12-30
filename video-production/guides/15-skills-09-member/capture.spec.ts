@@ -36,7 +36,7 @@ test('capture 15-skills-09-member', async ({ page }) => {
 
   const main = page.getByRole('main');
   const section = main.getByRole('button', { name: /^Skills Tests/ });
-  const row = (examiner: string) => main.getByRole('button', { name: new RegExp(`Examiner: ${examiner}`) });
+  const row = (examiner: string) => main.getByRole('link', { name: new RegExp(`Examiner: ${examiner}`) });
   const openList = async () => {
     await page.goto('/training/my-training');
     await section.waitFor();

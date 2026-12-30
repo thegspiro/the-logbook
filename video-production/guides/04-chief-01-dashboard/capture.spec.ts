@@ -189,8 +189,8 @@ test('capture 04-chief-01-dashboard', async ({ page }) => {
       // Open the disclosure only when it is shut.
       if ((await fold.getAttribute('open')) === null) await tap(page, fold.locator('summary'));
       await expect(fold).toHaveAttribute('open', '');
-      await expect(exceptions.getByRole('button', { name: /^Shifts without an officer/ })).toContainText('None');
-      await expect(exceptions.getByRole('button', { name: /^Notification failures/ })).toBeVisible();
+      await expect(exceptions.getByRole('link', { name: /^Shifts without an officer/ })).toContainText('None');
+      await expect(exceptions.getByRole('link', { name: /^Notification failures/ })).toBeVisible();
       await centre(page, exceptions);
     });
 

@@ -1513,7 +1513,7 @@ test('capture 04-chief-08-daily', async ({ page }) => {
       async () => {
         await expect(summaryValue('Checked In')).toHaveText(String(EARLY.length));
         await tap(page, main.getByRole('button', { name: 'More', exact: true }));
-        await tap(page, main.getByRole('link', { name: 'View QR Code', exact: true }));
+        await tap(page, main.getByRole('button', { name: 'View QR Code', exact: true }));
         await page.waitForURL(`**/events/${DRILL_ID}/qr-code`);
         await settle(page);
         await expect(main.getByText('Check-in is Active')).toBeVisible();
