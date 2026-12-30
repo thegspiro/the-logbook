@@ -27,6 +27,7 @@ from app.models.notification import NotificationLog
 from app.models.training import Shift, ShiftAssignment, TimeOffStatus, TrainingWaiver
 from app.models.user import MemberLeaveOfAbsence, UserStatus
 from app.services.admin_hub_service import _members_on_leave
+from app.services.email_service import EmailService
 from app.services.member_leave_service import newly_covered_days
 from app.services.scheduling_service import SchedulingService
 from tests.clock_support import reread_each_test
@@ -141,6 +142,35 @@ async def _leaves(db, member) -> list[tuple]:
         .execution_options(populate_existing=True)
     )
     return [(row.start_date, row.end_date) for row in rows]
+
+
+@pytest.mark.integration
+class TestTheMemberIsEmailed:
+    async def test_which_shifts_a_leave_took_them_off_whatever_they_muted(
+        self, db_session, rostered, monkeypatch
+    ):
+        """Owner decision 2026-12-27: never taken off a shift in silence."""
+        sent = []
+
+        async def send_email(self, to_emails, subject, html_body, **kwargs):
+            sent.append((to_emails, subject, html_body))
+            return len(to_emails), 0
+
+        monkeypatch.setattr(EmailService, "send_email", send_email)
+        member = rostered["colleague"]
+        member.notification_preferences = {
+            "email_notifications": False,
+            "email_kinds": {"shift_notices": False, "staffing_clearance": False},
+        }
+        await db_session.flush()
+        first, *_ = await _held(db_session, member)
+
+        await _grant(db_session, rostered, first, first)
+
+        (mail,) = [m for m in sent if m[1].startswith("You were taken off")]
+        assert mail[0] == [member.email]
+        assert first.strftime("%b %d, %Y") in mail[2]
+        assert "before or after your leave" in mail[2]
 
 
 @pytest.mark.integration

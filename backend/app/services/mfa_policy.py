@@ -17,8 +17,9 @@ from app.core.config import settings
 from app.core.permissions import permission_matches
 
 #: Permissions that make a member privileged. Chosen to cover administration
-#: of accounts and security, and the health-record views, without reaching every
-#: officer who merely manages a module. Deliberately absent: ``audit.view`` and
+#: of accounts and security, the health-record views, and staffing clearance
+#: (its notes can be medical, and it takes members off their shifts), without
+#: reaching every officer who merely manages a module. Deliberately absent: ``audit.view`` and
 #: ``members.manage`` (held by captains, lieutenants and the treasurer in the
 #: seeded positions) and the inventory medical permissions (item and drug
 #: expiry only, no patient data). ``tests/test_mfa_policy.py`` pins which
@@ -34,6 +35,7 @@ PRIVILEGED_PERMISSIONS: tuple[str, ...] = (
     "users.update_positions",
     "audit.export",
     "audit.manage",
+    "members.confirm_clearance",
     "medical_screening.view",
     "medical_screening.view_details",
     "medical_screening.manage",

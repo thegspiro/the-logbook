@@ -63,6 +63,7 @@ from app.models.organization_officer import OrganizationOfficer
 from app.models.qualification import MemberQualification
 from app.models.reimbursement_request import ReimbursementRequest
 from app.models.skills_testing import SkillTemplate, SkillTest
+from app.models.staffing_hold import StaffingHold
 from app.models.storefront import StoreOrder, StoreOrderItem
 from app.models.suggestion import Suggestion
 from app.models.training import (
@@ -142,6 +143,7 @@ _EXPORT_SECTIONS: list[tuple[str, type[Any], str]] = [
     ("meeting_attendance", MeetingAttendee, "user_id"),
     ("admin_hours", AdminHoursEntry, "user_id"),
     ("leaves_of_absence", MemberLeaveOfAbsence, "user_id"),
+    ("staffing_holds", StaffingHold, "user_id"),
     ("medical_screening_records", ScreeningRecord, "user_id"),
     ("dues", MemberDues, "user_id"),
     ("size_preferences", MemberSizePreferences, "user_id"),

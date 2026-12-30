@@ -118,6 +118,7 @@ from app.models.membership_pipeline import (
 )
 from app.models.notification import PushSubscription
 from app.models.pending_file_deletion import PendingDeletionReason
+from app.models.staffing_hold import StaffingHold
 from app.models.training import (
     ExternalUserMapping,
     ShiftTimeOff,
@@ -346,6 +347,7 @@ class MemberAnonymizationService:
         # --- free-text reasons (frequently medical/family detail) ------
         for label, model, values in (
             ("leave_reasons", MemberLeaveOfAbsence, {"reason": None}),
+            ("staffing_hold_notes", StaffingHold, {"note": None, "end_note": None}),
             ("training_waiver_reasons", TrainingWaiver, {"reason": None}),
             ("tier_deferral_notes", MembershipTierDeferral, {"note": None}),
             (

@@ -76,6 +76,7 @@ import { MemberIdCardsPanel } from '../modules/membership/components/MemberIdCar
 import { GoogleAccountPanel } from '../modules/membership/components/GoogleAccountPanel';
 import { DIRECTORY_INTEGRATIONS } from '../modules/membership/constants/googleAccount';
 import { useMemberGoogleAccount } from '../modules/membership/hooks/useMemberGoogleAccount';
+import { ClearanceSection } from '../components/member-profile/ClearanceSection';
 import { ServiceHistorySection } from '../components/member-profile/ServiceHistorySection';
 import { SupervisorSection } from '../components/member-profile/SupervisorSection';
 import { MemberPhoto } from '../components/member-profile/MemberPhoto';
@@ -1352,6 +1353,12 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                 )}
               </div>
               <div className="space-y-6">
+                {/* Whether they may take a seat on a shift. For everyone, since the
+                endpoint keeps the reason from those who may not see it. */}
+                {userId && (
+                  <ClearanceSection userId={userId} memberName={displayNameOf(user)} isSelf={isSelf} tz={tz} />
+                )}
+
                 {/* Active Leaves of Absence, and on one's own profile the way to
                 ask for one when the department takes requests. */}
                 {(activeLeaves.length > 0 || leavesFailed || (isSelf && leaveRequestsEnabled)) && (

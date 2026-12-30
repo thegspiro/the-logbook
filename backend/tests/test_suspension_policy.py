@@ -6,7 +6,7 @@ scheduled for shifts. A suspended member who may sign in holds only
 ``SUSPENDED_MEMBER_PERMISSIONS``, never their positions' or rank's grants.
 """
 
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
@@ -820,6 +820,10 @@ class TestReleasingWhatThePolicyForbids:
         ]
 
 
+# The last query of a release: shifts naming the member officer with no seat.
+_NO_OFFICER_POSTS = MagicMock(all=MagicMock(return_value=[]))
+
+
 class TestReleasingOneMemberUnderAChangingPolicy:
     """Each release commits and so ends the sweep's locks: the reason is
     asked again before every commitment (PR #5328 review)."""
@@ -833,12 +837,33 @@ class TestReleasingOneMemberUnderAChangingPolicy:
         seats = MagicMock()
         duty = "00000000-0000-0000-0000-0000000000a1"
         outreach = "00000000-0000-0000-0000-0000000000a2"
-        seats.all.return_value = [(duty, False), (outreach, True)]
+        seats.all.return_value = [
+            (
+                seat,
+                "firefighter",
+                SimpleNamespace(id=f"s-{seat}", is_outreach=sheet, shift_date=day),
+            )
+            for seat, sheet, day in (
+                (duty, False, date(2026, 12, 1)),
+                (outreach, True, date(2026, 12, 2)),
+            )
+        ]
         db = AsyncMock()
-        db.execute.side_effect = [claims, seats]
+        db.execute.side_effect = [claims, seats, _NO_OFFICER_POSTS]
         end_claim = AsyncMock()
         delete = AsyncMock(return_value=(True, None))
+        ahead = datetime.now(timezone.utc) + timedelta(days=1)
+
+        async def locked(shift_id, *_, **__):
+            return SimpleNamespace(
+                start_time=ahead,
+                shift_date=ahead.date(),
+                is_outreach=shift_id == f"s-{outreach}",
+            )
+
+        lock_shift = AsyncMock(side_effect=locked)
         monkeypatch.setattr(service.StandingShiftService, "end_claim", end_claim)
+        monkeypatch.setattr(service.SchedulingService, "get_shift_by_id", lock_shift)
         monkeypatch.setattr(service.SchedulingService, "delete_assignment", delete)
         monkeypatch.setattr(service, "log_audit_event", AsyncMock())
 
@@ -863,6 +888,10 @@ class TestReleasingOneMemberUnderAChangingPolicy:
         assert [str(c.args[0]) for c in delete.await_args_list] == [outreach]
         assert summary.standing_claims_ended == 1
         assert summary.assignments_released == 1
+        assert [c.kwargs["for_update"] for c in lock_shift.await_args_list] == [
+            True,
+            True,
+        ]
 
 
 class TestTheReleaseLockOrder:
@@ -878,7 +907,7 @@ class TestTheReleaseLockOrder:
         claims.scalars.return_value.all.return_value = [SimpleNamespace(id="c1")]
         seats = MagicMock()
         seats.all.return_value = []
-        results = iter([claims, seats])
+        results = iter([claims, seats, _NO_OFFICER_POSTS])
         db = AsyncMock()
 
         async def execute(statement):
@@ -925,6 +954,8 @@ class TestTheReleaseLockOrder:
             still_forbidden=still_forbidden,
         )
         end_claim.assert_not_awaited()
+        # The check's member lock goes before any seat's shift is locked.
+        db.commit.assert_awaited_once()
         assert all(
             "standing_shift_claims" not in str(c.args[0])
             for c in db.execute.await_args_list
@@ -948,7 +979,7 @@ class TestEndingSeveralClaimsUnderOneAnswer:
         seats = MagicMock()
         seats.all.return_value = []
         db = AsyncMock()
-        db.execute.side_effect = [claims, seats]
+        db.execute.side_effect = [claims, seats, _NO_OFFICER_POSTS]
         db.commit.side_effect = lambda: order.append("commit")
 
         async def end_claim(self, claim, **kwargs):

@@ -549,7 +549,7 @@ export interface StaffingCommitPreview {
   members: AdminMember[];
   member_options: StaffingMemberOption[];
   can_commit: boolean;
-  /** Counts by outcome, plus when and by whom; `reseated` is the record undo reads. */
+  /** Counts by outcome, plus when and by whom; `reseated` is for undo. */
   result?: Record<string, unknown> | null;
 }
 

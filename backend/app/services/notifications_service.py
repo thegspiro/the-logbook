@@ -33,6 +33,7 @@ from app.models.notification import (
 )
 from app.models.user import User
 from app.schemas.notifications import NotificationLogResponse
+from app.services.staffing_clearance_notices import not_a_clearance_message
 from app.utils.cursor_pagination import (
     keyset_before,
     pinned_keyset_before,
@@ -312,6 +313,7 @@ class NotificationsService:
         cursor: Optional[str] = None,
         failed_only: bool = False,
         days: Optional[int] = None,
+        hide_clearance: bool = False,
     ) -> Tuple[Sequence[NotificationLog | NotificationLogResponse], int, Optional[str]]:
         """Get notification logs, by cursor when given and by offset otherwise.
 
@@ -331,6 +333,9 @@ class NotificationsService:
         those sent within that many days. The operations dashboard's
         Notification failures tile counts by both (``recent_failures``), so
         the list that tile opens holds exactly what it counted.
+
+        ``hide_clearance`` leaves staffing clearance messages out of the
+        organization-wide view, for a viewer who may not read that history.
 
         Raises :class:`~app.utils.cursor_pagination.InvalidCursor` for a cursor
         this application did not issue.
@@ -357,6 +362,8 @@ class NotificationsService:
         query = select(NotificationLog).where(
             NotificationLog.organization_id == str(organization_id)
         )
+        if hide_clearance:
+            query = query.where(not_a_clearance_message(NotificationLog.category))
 
         if failed_only:
             query = query.where(NotificationLog.error.is_not(None))
@@ -755,13 +762,16 @@ class NotificationsService:
         self,
         organization_id: UUID | str,
         recipient_id: Optional[UUID | str] = None,
+        *,
+        hide_clearance: bool = False,
     ) -> int:
         """Mark unread notification logs as read.
 
         ``recipient_id`` restricts the write to that member's own logs, which
         is what the Send Log's "Mark all as read" does — it must clear exactly
         the rows the tab showed. Omitting it keeps the org-wide sweep, gated
-        on ``notifications.manage``.
+        on ``notifications.manage``, less the rows ``hide_clearance`` left out
+        of the list (see :meth:`get_logs`).
 
         Unlike :meth:`mark_all_user_notifications_read` this covers every
         channel, not just in-app: an email row carries a ``read`` flag too and
@@ -779,6 +789,10 @@ class NotificationsService:
         if recipient_id is not None:
             statement = statement.where(
                 NotificationLog.recipient_id == str(recipient_id)
+            )
+        elif hide_clearance:
+            statement = statement.where(
+                not_a_clearance_message(NotificationLog.category)
             )
         result = await self.db.execute(
             statement.values(
