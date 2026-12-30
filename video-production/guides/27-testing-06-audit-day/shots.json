@@ -23,8 +23,8 @@
     },
     {
       "id": "profile",
-      "say": "Walt Brennan drives Engine 1. Open Walt's profile, and go to Qualifications. Driver operator. In force. It shows the day it was granted, the day it runs out, and that it came from a training record.",
-      "speak": "Walt Brennan drives Engine One. Open Walt's profile, and go to Qualifications. Driver operator. In force. It shows the day it was granted, the day it runs out, and that it came from a training record."
+      "say": "Walt Brennan drives Engine 1. Open Walt's profile, and on the Training tab, find Qualifications. Driver operator. In force. It shows the day it was granted, the day it runs out, and that it came from a training record.",
+      "speak": "Walt Brennan drives Engine One. Open Walt's profile, and on the Training tab, find Qualifications. Driver operator. In force. It shows the day it was granted, the day it runs out, and that it came from a training record."
     },
     {
       "id": "record",

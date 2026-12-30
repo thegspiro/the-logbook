@@ -1,5 +1,12 @@
-import { describe, it, expect } from 'vitest';
-import { DEFAULT_POST_LOGIN_PATH, loginPathReturningTo, postLoginRedirect, signInLanding } from './postLoginRedirect';
+import { beforeEach, describe, it, expect } from 'vitest';
+import {
+  DEFAULT_POST_LOGIN_PATH,
+  loginPathReturningTo,
+  postLoginRedirect,
+  providerReturnSearch,
+  rememberReturnForProvider,
+  signInLanding,
+} from './postLoginRedirect';
 
 describe('postLoginRedirect', () => {
   it('returns to the page, its query and its anchor', () => {
@@ -118,5 +125,25 @@ describe('signInLanding', () => {
   it('otherwise returns where the member was going', () => {
     expect(signInLanding(ordinary, { from: { pathname: '/events' } })).toEqual({ to: '/events' });
     expect(signInLanding(null, null)).toEqual({ to: DEFAULT_POST_LOGIN_PATH });
+  });
+});
+
+describe('returning from a sign-in provider', () => {
+  beforeEach(() => sessionStorage.clear());
+
+  it('carries the page, its query and its anchor across the redirect', () => {
+    rememberReturnForProvider({ from: { pathname: '/events', search: '?view=calendar', hash: '#today' } }, '');
+    expect(postLoginRedirect(null, providerReturnSearch())).toBe('/events?view=calendar#today');
+  });
+
+  it('forgets an earlier page when the next sign-in names none', () => {
+    rememberReturnForProvider(null, '?from=%2Fstation-sign-in');
+    rememberReturnForProvider(null, '');
+    expect(providerReturnSearch()).toBe('');
+  });
+
+  it('never carries a page outside the app', () => {
+    rememberReturnForProvider(null, '?from=%2F%2Fevil.example%2Fphish');
+    expect(providerReturnSearch()).toBe('');
   });
 });

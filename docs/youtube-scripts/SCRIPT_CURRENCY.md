@@ -11,7 +11,13 @@ nothing was recorded.
   has not been changed.
 - **03-admin-09, 12-elections-03, 16-compliance-06 and shorts 8V, 8BB, 8CV and
   8FN**: the footage shows the old page around the same card. Their capture
-  scripts now open the right tab, but have not been run.
+  scripts now open the right tab.
+- **`03-admin-10-quick-reference`**: "the pencil beside Status" is now **Change
+  status**, at the top of the profile.
+
+**Updated 2026-12-29:** every capture above except `04-chief-04` has been run
+against the new page. The narration of 03-admin-09, 03-admin-10, 12-elections-03,
+16-compliance-06, 8V and 8CV now names the tab or button to open.
 
 ## 2026-12-29 documentation pass
 
@@ -37,6 +43,11 @@ was not watched, and nothing was recorded.
 None of these six has a YouTube link yet, so correct them before uploading.
 Replacement lines are in the production notes of scripts 02 and 08, and in the
 text of script 03.
+
+**Updated 2026-12-29:** `02-setup-03`, `03-admin-02` and 8T are rewritten, both
+narration and capture. 03-admin-02 now corrects two rejected rows on the page and
+ends with eight members, so 03-admin-03's count is eight as well. 8KA, 8JV and
+8GD are still to do.
 
 **Narration still true, with something to change at the next re-record:**
 

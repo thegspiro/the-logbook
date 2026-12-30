@@ -18,8 +18,11 @@ from app.services.org_chart_service import _member_name
 from app.services.scheduled_tasks import run_inventory_overdue_alerts
 from app.services.scheduling_service import SchedulingService
 from app.services.user_service import UserService
+from tests.clearance_support import _everyone_cleared
 
-pytestmark = [pytest.mark.unit]
+__all__ = ["_everyone_cleared"]
+
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("_everyone_cleared")]
 
 
 def _terry(**extra) -> User:

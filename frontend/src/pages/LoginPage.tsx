@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router';
 import { lockedUntilFor, useAuthStore } from '../stores/authStore';
-import { signInLanding } from '../utils/postLoginRedirect';
+import { providerReturnSearch, rememberReturnForProvider, signInLanding } from '../utils/postLoginRedirect';
 import { authService } from '../services/api';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -125,14 +125,14 @@ export const LoginPage: React.FC = () => {
     }
   }, [discardedAtSignOut, clearLogoutPurgeNotice]);
 
-  // If user is already authenticated, redirect to dashboard — or straight to
+  // If user is already authenticated, redirect to where they were going — or straight to
   // /account when their password must change or MFA must be set up first.
   useEffect(() => {
     if (isAuthenticated) {
-      const landing = signInLanding(useAuthStore.getState().user, null);
+      const landing = signInLanding(useAuthStore.getState().user, location.state, location.search);
       void navigate(landing.to, landing.state ? { replace: true, state: landing.state } : { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, navigate, location.state, location.search]);
 
   // Guard /login against unconfigured installations: if onboarding hasn't been
   // completed there is nothing to log into, so send the user to onboarding
@@ -244,7 +244,7 @@ export const LoginPage: React.FC = () => {
     };
     setOAuthError(messages[code] || 'Sign-in failed. Try again.');
     // Strip the error param so a refresh doesn't re-show it.
-    void navigate('/login', { replace: true });
+    void navigate({ pathname: '/login', search: providerReturnSearch() }, { replace: true });
   }, [location.search, navigate]);
 
   const validateForm = (): boolean => {
@@ -377,15 +377,18 @@ export const LoginPage: React.FC = () => {
 
   const handleGoogleLogin = () => {
     // Redirect to Google OAuth endpoint
+    rememberReturnForProvider(location.state, location.search);
     window.location.href = authService.getGoogleOAuthUrl();
   };
 
   const handleMicrosoftLogin = () => {
     // Redirect to Microsoft OAuth endpoint
+    rememberReturnForProvider(location.state, location.search);
     window.location.href = authService.getMicrosoftOAuthUrl();
   };
 
   const handleAuthentikLogin = () => {
+    rememberReturnForProvider(location.state, location.search);
     window.location.href = authService.getAuthentikOAuthUrl();
   };
 

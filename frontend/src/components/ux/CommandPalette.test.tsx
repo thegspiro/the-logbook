@@ -7,11 +7,10 @@
  * last surface still making those offers after the navigation stopped.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, fireEvent } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
 import { CommandPalette } from './CommandPalette';
-import { ConfirmDialog } from './ConfirmDialog';
 
 const enabledModules = { current: null as Set<string> | null };
 const permissions = { current: new Set<string>() };
@@ -36,11 +35,6 @@ vi.mock('../../hooks/useEnabledModules', () => ({
     isLoading: false,
   }),
 }));
-
-/** Ctrl+K is the only way in. */
-const open = () => {
-  fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
-};
 
 const ALL = new Set([
   'members',
@@ -74,8 +68,7 @@ describe('CommandPalette module gating', () => {
     permissions.current = new Set(grants);
     enabledModules.current = ALL;
     const user = userEvent.setup();
-    renderWithRouter(<CommandPalette />);
-    open();
+    renderWithRouter(<CommandPalette onClose={vi.fn()} />);
 
     await user.type(screen.getByRole('combobox', { name: 'Search commands' }), 'facilities');
     return user;
@@ -105,8 +98,7 @@ describe('CommandPalette module gating', () => {
     permissions.current = new Set([grant]);
     enabledModules.current = new Set(['members']);
     const user = userEvent.setup();
-    renderWithRouter(<CommandPalette />);
-    open();
+    renderWithRouter(<CommandPalette onClose={vi.fn()} />);
 
     await user.type(screen.getByRole('combobox', { name: 'Search commands' }), 'Check-In QR Codes');
     await user.click(screen.getByText('Check-In QR Codes'));
@@ -115,8 +107,7 @@ describe('CommandPalette module gating', () => {
 
   it('offers a module command when the module is on', () => {
     enabledModules.current = ALL;
-    renderWithRouter(<CommandPalette />);
-    open();
+    renderWithRouter(<CommandPalette onClose={vi.fn()} />);
 
     expect(screen.getByText('My Training')).toBeInTheDocument();
     expect(screen.getByText('Elections')).toBeInTheDocument();
@@ -126,8 +117,7 @@ describe('CommandPalette module gating', () => {
     const withoutTraining = new Set(ALL);
     withoutTraining.delete('training');
     enabledModules.current = withoutTraining;
-    renderWithRouter(<CommandPalette />);
-    open();
+    renderWithRouter(<CommandPalette onClose={vi.fn()} />);
 
     // Both the navigation entry and the action that lands in the same module.
     expect(screen.queryByText('My Training')).not.toBeInTheDocument();
@@ -142,8 +132,7 @@ describe('CommandPalette module gating', () => {
     // has to show the command rather than hide it — the same call the
     // navigation makes.
     enabledModules.current = null;
-    renderWithRouter(<CommandPalette />);
-    open();
+    renderWithRouter(<CommandPalette onClose={vi.fn()} />);
 
     expect(screen.getByText('My Training')).toBeInTheDocument();
     expect(screen.getByText('Meeting Minutes')).toBeInTheDocument();
@@ -153,8 +142,7 @@ describe('CommandPalette module gating', () => {
     // The pre-existing hideWhenModuleOn rule, which runs in the same filter
     // and must not have been displaced by the one added beside it.
     enabledModules.current = ALL;
-    renderWithRouter(<CommandPalette />);
-    open();
+    renderWithRouter(<CommandPalette onClose={vi.fn()} />);
 
     expect(screen.queryByText('Locations & Rooms')).not.toBeInTheDocument();
     expect(screen.getByText('Facilities')).toBeInTheDocument();
@@ -171,8 +159,7 @@ describe('CommandPalette hub destinations', () => {
 
   const search = async (text: string) => {
     const user = userEvent.setup();
-    renderWithRouter(<CommandPalette />);
-    open();
+    renderWithRouter(<CommandPalette onClose={vi.fn()} />);
     await user.type(screen.getByRole('combobox', { name: 'Search commands' }), text);
     return user;
   };
@@ -180,8 +167,7 @@ describe('CommandPalette hub destinations', () => {
   // Some fifty of them; listed up front they would bury the pages the empty
   // palette is for.
   it('keeps them out of the palette until something is typed', () => {
-    renderWithRouter(<CommandPalette />);
-    open();
+    renderWithRouter(<CommandPalette onClose={vi.fn()} />);
 
     expect(screen.queryByText('Training Admin')).not.toBeInTheDocument();
     expect(screen.queryByText('Submissions to Review')).not.toBeInTheDocument();
@@ -332,8 +318,8 @@ describe('CommandPalette hub destinations', () => {
   });
 });
 
-// The palette is on every page; asking for the Training module's setting while
-// that module is off drew a refused request on each one.
+// Asking for the Training module's setting while that module is off draws a
+// refused request.
 describe('CommandPalette practical-skills lookup', () => {
   beforeEach(() => {
     practicalSkillsAsked.mockReset();
@@ -342,7 +328,7 @@ describe('CommandPalette practical-skills lookup', () => {
 
   it('does not ask for the setting while Training is off', () => {
     enabledModules.current = new Set(['members', 'events']);
-    renderWithRouter(<CommandPalette />);
+    renderWithRouter(<CommandPalette onClose={vi.fn()} />);
 
     expect(practicalSkillsAsked).toHaveBeenCalled();
     expect(practicalSkillsAsked.mock.calls.every(([enabled]) => enabled === false)).toBe(true);
@@ -350,36 +336,8 @@ describe('CommandPalette practical-skills lookup', () => {
 
   it('asks while Training is on', () => {
     enabledModules.current = new Set(['members', 'training']);
-    renderWithRouter(<CommandPalette />);
+    renderWithRouter(<CommandPalette onClose={vi.fn()} />);
 
     expect(practicalSkillsAsked).toHaveBeenLastCalledWith(true);
-  });
-});
-
-describe('CommandPalette shortcut', () => {
-  const palette = () => screen.queryByRole('combobox', { name: 'Search commands' });
-
-  it('opens and closes the palette', () => {
-    renderWithRouter(<CommandPalette />);
-    open();
-    expect(palette()).toBeInTheDocument();
-    open();
-    expect(palette()).not.toBeInTheDocument();
-  });
-
-  // Under a confirmation, the palette would take the keyboard while out of sight.
-  it('does nothing while a dialog is open', () => {
-    const page = (asking: boolean) => (
-      <>
-        <CommandPalette />
-        <ConfirmDialog isOpen={asking} onClose={vi.fn()} onConfirm={vi.fn()} message="Sign out?" />
-      </>
-    );
-    const { rerender } = renderWithRouter(page(true));
-    open();
-    expect(palette()).not.toBeInTheDocument();
-    rerender(page(false));
-    open();
-    expect(palette()).toBeInTheDocument();
   });
 });

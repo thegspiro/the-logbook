@@ -30,6 +30,7 @@ from app.schemas.staffing_clearance import (
     ClearanceHoldResponse,
     ClearanceResponse,
 )
+from app.services.clearance_policy import ClearanceActivity, load_clearance_policy
 from app.services.member_shift_release_service import release_future_shift_commitments
 from app.services.staffing_clearance_notices import (
     send_not_cleared,
@@ -106,6 +107,7 @@ async def _response(
     if not can_see:
         return response
     response.reasons = list(clearance.reasons)
+    response.stops = clearance.stopped_activities
     if ClearanceReason.ON_LEAVE in clearance.reasons:
         leave = await service.leave_on(org_id, str(member.id), today)
         if leave is not None:
@@ -251,6 +253,9 @@ async def mark_member_not_cleared(
     await db.commit()
     await _audit(db, current_user, "member_not_cleared", user_id, hold_id)
 
+    reason = ClearanceReason(request.reason.value)
+    policy = await load_clearance_policy(db, org_id)
+
     async def still_held(_outreach: bool) -> bool:
         # Each release commits, so another officer may clear the member
         # between two of them. Asked under the seat's shift lock, and locks
@@ -266,7 +271,9 @@ async def mark_member_not_cleared(
         performed_by_id=viewer.id,
         performed_by_username=username,
         crew_only=True,
-        keep_training_seats=request.reason.value == ClearanceReason.IN_TRAINING.value,
+        keep_training_seats=not policy.stops(
+            [reason], ClearanceActivity.TRAINING_SEATS
+        ),
         still_forbidden=still_held,
     )
     # Read before the rest, so what the member is told matches it.
@@ -279,10 +286,10 @@ async def mark_member_not_cleared(
             db,
             member,
             viewer.name,
-            ClearanceReason(request.reason.value),
+            reason,
             request.note,
             released.released_days,
-            clearance.outside_leave,
+            clearance.outside_leave.stopped_activities,
         )
     else:
         leave = await service.leave_on(org_id, str(user_id), today)
@@ -290,7 +297,7 @@ async def mark_member_not_cleared(
             db,
             member,
             viewer.name,
-            ClearanceReason(request.reason.value),
+            reason,
             request.note,
             released.released_days,
             clearance,

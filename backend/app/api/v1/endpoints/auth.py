@@ -5,6 +5,7 @@ Endpoints for user authentication, registration, and session management.
 """
 
 import copy
+import math
 from datetime import datetime, timezone
 from typing import Annotated
 from urllib.parse import urlencode
@@ -58,6 +59,7 @@ from app.core.security import (
     create_mfa_pending_token,
     decode_token,
     email_fingerprint,
+    hash_data_sha256,
     verify_password,
 )
 from app.core.security_middleware import (
@@ -121,6 +123,7 @@ from app.services.organization_service import OrganizationService
 from app.services.security_monitoring import security_monitor
 from app.services.suspension_policy import may_sign_in
 from app.utils.constant_time import text_equals
+from app.utils.counted import counted
 from app.utils.password_expiry import is_password_expired
 from app.utils.security_notifications import notify_security_event
 
@@ -912,22 +915,47 @@ async def _login_attempt_account(request: Request) -> str | None:
 
 
 async def _mfa_attempt_account(request: Request) -> str | None:
-    """``/mfa/login``: the member the pending-MFA token was issued to.
+    """``/mfa/login``: the member the pending-MFA token was issued to."""
+    return _signed_token_member(await _json_field(request, "temp_token"), "mfa_pending")
 
-    Read from the token's claims alone (it is signed), without the database.
+
+def _signed_token_member(token: str | None, token_type: str) -> str | None:
+    """The member a signed token names, without the database.
+
     A token that does not decode has no account, so forged ones share the
     address's unattributed allowance rather than each getting their own.
     """
-    token = await _json_field(request, "temp_token")
     if token is None:
         return None
     try:
         payload = decode_token(token)
     except Exception:
         return None
-    if payload.get("type") != "mfa_pending" or not payload.get("sub"):
+    if payload.get("type") != token_type or not payload.get("sub"):
         return None
     return f"user:{payload['sub']}"
+
+
+async def _refresh_account(
+    request: Request,
+    refresh_token_cookie: str | None = Cookie(None, alias="refresh_token"),
+) -> str | None:
+    """``/refresh``: the member the refresh token was issued to."""
+    token = refresh_token_cookie or await _json_field(request, "refresh_token")
+    return _signed_token_member(token, "refresh")
+
+
+async def _reset_request_account(request: Request) -> str | None:
+    """``/forgot-password``: the address typed in, real or not, as for sign-in."""
+    email = await _json_field(request, "email")
+    return login_account_key(email[:254]) if email else None
+
+
+async def _reset_link(request: Request) -> str | None:
+    """The link being opened or used, as a digest: it is a credential, and this
+    becomes a key in the limiter's store."""
+    token = await _json_field(request, "token")
+    return hash_data_sha256(token) if token else None
 
 
 async def _session_account(
@@ -1343,8 +1371,10 @@ async def mfa_login(
     # Per-user brute-force protection: the second factor shares the account's
     # failed-login counter/lockout so that guessing TOTP codes is throttled and
     # eventually locks the account. Previously only the password step enforced
-    # lockout, leaving MFA guessable at the per-IP rate limit alone. A generic
-    # error is returned for the locked state so it does not confirm the account.
+    # lockout, leaving MFA guessable at the per-IP rate limit alone. The locked
+    # state is said plainly, unlike at the password step: only somebody who
+    # passed the first step gets here, so it confirms nothing they don't know,
+    # and "expired challenge" sent the member back to sign in and meet it again.
     now = datetime.now(timezone.utc)
     locked_until = user.locked_until
     if locked_until and locked_until.tzinfo is None:
@@ -1363,7 +1393,15 @@ async def mfa_login(
             ),
             stage="second_factor",
         )
-        raise invalid
+        minutes = max(1, math.ceil((locked_until - now).total_seconds() / 60))
+        raise CodedHTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=(
+                "This account is locked after too many wrong tries. Try again in "
+                f"{counted(minutes, 'minute')}, or ask an administrator to unlock it."
+            ),
+            error_code=ErrorCode.AUTH_INVALID_CREDENTIALS,
+        )
 
     # What the first factor was. The token is signed, and was read above.
     challenge = decode_token(data.temp_token)
@@ -2279,7 +2317,11 @@ async def set_mfa_policy(
     )
 
 
-@router.post("/refresh", response_model=dict, dependencies=[rate_limit_token_refresh()])
+@router.post(
+    "/refresh",
+    response_model=dict,
+    dependencies=[rate_limit_token_refresh(_refresh_account)],
+)
 async def refresh_token(
     token_data: TokenRefresh | None = None,
     refresh_token_cookie: str | None = Cookie(None, alias="refresh_token"),
@@ -2294,7 +2336,8 @@ async def refresh_token(
     and the old one is invalidated.  Clients MUST store and use the new
     refresh_token from the response for subsequent refreshes.
 
-    Rate limited to 10 requests per minute per IP address.
+    Rate limited to 10 requests a minute per member at an address, and 120 per
+    address.
     """
     # Prefer cookie, fall back to body
     rt = refresh_token_cookie or (token_data.refresh_token if token_data else None)
@@ -2724,7 +2767,10 @@ def _queue_reset_emails(
 
 @router.post(
     "/forgot-password",
-    dependencies=[rate_limit_password_reset(), Depends(require_captcha)],
+    dependencies=[
+        rate_limit_password_reset(_reset_request_account),
+        Depends(require_captcha),
+    ],
 )
 async def forgot_password(
     reset_request: PasswordResetRequest,
@@ -2848,7 +2894,7 @@ async def forgot_password(
 @router.post(
     "/password-link",
     response_model=PasswordLinkResponse,
-    dependencies=[rate_limit_password_reset()],
+    dependencies=[rate_limit_password_reset(_session_account)],
 )
 async def email_password_link(
     request: Request,
@@ -2906,7 +2952,9 @@ async def email_password_link(
     )
 
 
-@router.post("/reset-password", dependencies=[rate_limit_password_reset_token()])
+@router.post(
+    "/reset-password", dependencies=[rate_limit_password_reset_token(_reset_link)]
+)
 async def reset_password(
     reset_data: PasswordReset,
     request: Request,
@@ -2981,7 +3029,9 @@ async def reset_password(
     }
 
 
-@router.post("/validate-reset-token", dependencies=[rate_limit_password_reset_token()])
+@router.post(
+    "/validate-reset-token", dependencies=[rate_limit_password_reset_token(_reset_link)]
+)
 async def validate_reset_token(
     token_data: ValidateResetToken,
     db: AsyncSession = Depends(get_db),

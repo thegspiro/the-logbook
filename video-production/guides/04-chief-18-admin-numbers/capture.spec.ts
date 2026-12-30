@@ -324,7 +324,48 @@ const TRAINING_DASHBOARD: TrainingDashboardSummary = {
   requirements_at_risk: [],
 };
 
+/** The first of the members the numbers count, as GET /users/with-roles lists them. */
+const ROSTER = (
+  [
+    ['Avery', 'Brooks', 'fire_chief', 'life'],
+    ['Dana', 'Whitfield', 'captain', 'regular'],
+    ['Jordan', 'Reyes', 'lieutenant', 'regular'],
+    ['Sam', 'Okafor', 'firefighter', 'regular'],
+    ['Casey', 'Morgan', 'firefighter', 'regular'],
+    ['Riley', 'Park', 'firefighter', 'probationary'],
+  ] as const
+).map(([first, last, rank, standing], i) => ({
+  id: `m-${String(i + 1)}`,
+  organization_id: 'org-1',
+  username: `${first}_${last}`.toLowerCase(),
+  email: `${first}.${last}@example.com`.toLowerCase(),
+  first_name: first,
+  middle_name: null,
+  last_name: last,
+  preferred_name: null,
+  full_name: `${first} ${last}`,
+  display_name: `${first} ${last}`,
+  membership_number: `OFD-0${String(141 + i)}`,
+  phone: null,
+  mobile: null,
+  photo_url: null,
+  status: standing === 'probationary' ? 'probationary' : 'active',
+  membership_type: standing === 'regular' ? 'active' : standing,
+  member_class: 'operational',
+  member_status: standing,
+  compliance_exempt: false,
+  hire_date: ymd(-400 * (7 - i)),
+  rank,
+  station: i % 2 ? 'Station 2' : 'Station 1',
+  platoon: null,
+  roles: [],
+}));
+
 async function mockHubs(page: Page) {
+  await page.route(
+    (url) => ['/api/v1/users', '/api/v1/users/with-roles'].includes(url.pathname),
+    (route) => json(route, ROSTER)
+  );
   await page.route('**/api/v1/training/dashboard-summary**', (route) => json(route, TRAINING_DASHBOARD));
   await page.route('**/api/v1/admin-hub/*/summary**', (route: Route) => {
     const moduleKey = new URL(route.request().url()).pathname.split('/').at(-2) ?? '';
@@ -380,6 +421,7 @@ test('capture 04-chief-18-admin-numbers', async ({ page }) => {
       'members',
       async () => {
         await expect(figure('Probationary')).toBeVisible();
+        await expect(main.getByText('No current members.')).toHaveCount(0);
         await page.waitForTimeout(2500);
         await openAttention(page);
         await expect(main.getByText('4 members not compliant with medical screening')).toBeVisible();

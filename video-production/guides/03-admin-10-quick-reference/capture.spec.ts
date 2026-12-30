@@ -1840,7 +1840,7 @@ test('capture 03-admin-10-quick-reference', async ({ page }) => {
     });
 
     const statusDialog = page.getByRole('dialog', { name: 'Change Member Status', exact: true });
-    const changeStatus = main.getByRole('button', { name: 'Change status', exact: true });
+    const changeStatus = main.getByRole('button', { name: 'Change status, currently Active', exact: true });
 
     await shot('status-open', async () => {
       await toastsGone();

@@ -65,6 +65,7 @@ import {
 } from '../utils/shiftReportOfflineStore';
 import { flushSkillsEntry, type SkillsTransport } from '../utils/skillsTestFlush';
 import { STORE_PENDING, allRows, type SkillsPendingEntry } from '../utils/skillsTestOfflineStore';
+import { withRefreshLock } from '../utils/refreshLock';
 import { BACKGROUND_SYNC_MESSAGE, type BackgroundSyncSummary } from './backgroundSyncProtocol';
 
 const API_BASE = '/api/v1';
@@ -331,10 +332,12 @@ async function request(env: BackgroundSyncEnv, method: string, path: string, bod
  * try again later instead of reading it as a sign-out.
  */
 async function refreshSession(env: BackgroundSyncEnv): Promise<'renewed' | 'ended' | Response> {
-  const headers: Record<string, string> = {};
-  const csrf = await env.csrfToken();
-  if (csrf) headers['X-CSRF-Token'] = csrf;
-  const response = await env.fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include', headers });
+  const response = await withRefreshLock(async () => {
+    const headers: Record<string, string> = {};
+    const csrf = await env.csrfToken();
+    if (csrf) headers['X-CSRF-Token'] = csrf;
+    return env.fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include', headers });
+  });
   if (response.ok) return 'renewed';
   if (response.status === 401 || response.status === 403) return 'ended';
   if (response.status !== 409) return response;

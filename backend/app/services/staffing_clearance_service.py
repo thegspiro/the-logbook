@@ -16,8 +16,7 @@ a lapse where there is none.
 
 from __future__ import annotations
 
-import enum
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timezone
 from typing import Dict, Iterable, List, Optional, Sequence
 
@@ -26,17 +25,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.staffing_hold import HoldReason, HoldState, StaffingHold
 from app.models.user import CURRENT_MEMBER_STATUSES, MemberLeaveOfAbsence, User
+from app.services.clearance_policy import (
+    ClearanceActivity,
+    ClearancePolicy,
+    ClearanceReason,
+    load_clearance_policy,
+)
+from app.services.suspension_policy import load_suspension_policy
 from app.utils.membership import effective_member_class, is_operational
-from app.utils.org_timezone import local_date, resolve_scheduling_timezone, today_in
-
-
-class ClearanceReason(str, enum.Enum):
-    """Every reason a member can be told, including the one read from leave."""
-
-    IN_TRAINING = "in_training"
-    ON_LEAVE = "on_leave"
-    OUT_OF_COMPLIANCE = "out_of_compliance"
-    OFFICER_DECISION = "officer_decision"
+from app.utils.org_timezone import (
+    local_date,
+    resolve_org_today,
+    resolve_scheduling_timezone,
+    today_in,
+)
 
 
 @dataclass(frozen=True)
@@ -45,10 +47,25 @@ class Clearance:
 
     applies: bool
     reasons: tuple[ClearanceReason, ...] = ()
+    policy: ClearancePolicy = field(default_factory=ClearancePolicy)
 
     @property
     def cleared(self) -> bool:
         return not self.reasons
+
+    def stops(self, activity: ClearanceActivity) -> bool:
+        return self.policy.stops(self.reasons, activity)
+
+    @property
+    def stopped_activities(self) -> List[ClearanceActivity]:
+        """Everything these reasons stop, for telling the member. A crew seat
+        is not listed: it is what "not cleared" already says."""
+        return [activity for activity in ClearanceActivity if self.stops(activity)]
+
+    @property
+    def held(self) -> bool:
+        """Whether anything but leave holds the member."""
+        return any(r is not ClearanceReason.ON_LEAVE for r in self.reasons)
 
     @property
     def outside_leave(self) -> Clearance:
@@ -60,12 +77,19 @@ class Clearance:
 
     @property
     def stops_crew_seat(self) -> bool:
-        return bool(self.reasons)
+        """Whether the member may not take a crew seat by their own sign-up.
+
+        Leave counts only while the department says it stops one. Paths where
+        somebody else seats the member refuse a leave on their own.
+        """
+        return self.held or self.stops(ClearanceActivity.SHIFT_SIGNUP)
 
     @property
     def stops_training_seat(self) -> bool:
-        """A recruit may ride to train; any other reason stops that too."""
-        return any(r is not ClearanceReason.IN_TRAINING for r in self.reasons)
+        """The same for a training seat, which a recruit may usually take."""
+        return self.stops(ClearanceActivity.TRAINING_SEATS) or self.stops(
+            ClearanceActivity.SHIFT_SIGNUP
+        )
 
 
 #: Says nothing about why: whoever is seating the member may not be someone who
@@ -75,6 +99,24 @@ NOT_CLEARED_SELF = (
     "You are not cleared to staff on this date. Your profile says why and "
     "what to do next."
 )
+
+
+NOT_CLEARED_EVENTS = (
+    "Your department does not let members attend events while they are not "
+    "cleared to staff. Your profile says why you are not cleared."
+)
+_STOPPED = {
+    ClearanceActivity.EVENTS: NOT_CLEARED_EVENTS,
+    ClearanceActivity.REIMBURSEMENTS: (
+        "Your department does not take reimbursement requests from members "
+        "while they are not cleared to staff. Your profile says why you are "
+        "not cleared."
+    ),
+    ClearanceActivity.STORE_ORDERS: (
+        "Your department does not take store orders from members while they "
+        "are not cleared to staff. Your profile says why you are not cleared."
+    ),
+}
 
 
 class StaffingClearanceService:
@@ -130,8 +172,9 @@ class StaffingClearanceService:
             organization_id, [str(user.id)], wanted[0], wanted[-1], lock=lock
         )
         zone = await self._zone(organization_id) if holds else None
+        policy = await self._policy(organization_id, holds, leaves)
         return {
-            day: self._answer(holds, leaves, day, zone, holds_on=holds_on)
+            day: self._answer(holds, leaves, day, zone, policy, holds_on=holds_on)
             for day in wanted
         }
 
@@ -153,14 +196,35 @@ class StaffingClearanceService:
             return answers
         leaves = await self._leaves(organization_id, crew, day, day)
         zone = await self._zone(organization_id) if holds else None
+        policy = await self._policy(organization_id, holds, leaves)
         for user_id in crew:
             answers[user_id] = self._answer(
                 [hold for hold in holds if str(hold.user_id) == user_id],
                 [leave for leave in leaves if str(leave.user_id) == user_id],
                 day,
                 zone,
+                policy,
             )
         return answers
+
+    async def cleared_today(
+        self, organization_id: str, users: Sequence[User]
+    ) -> Dict[str, bool]:
+        """Whether each current member who staffs, or whom a hold still keeps
+        off, is cleared today, for a roster. Anybody else is left out: they
+        have nothing to be cleared for. A suspended member counts as current
+        only where the department lets them work shifts.
+        """
+        policy = await load_suspension_policy(self.db, organization_id)
+        statuses = policy.shift_statuses()
+        current = [
+            user for user in users if user.status in statuses and not user.deleted_at
+        ]
+        if not current:
+            return {}
+        today = await resolve_org_today(self.db, organization_id)
+        answers = await self.for_members(organization_id, current, today)
+        return {uid: a.cleared for uid, a in answers.items() if a.applies}
 
     async def held_on(
         self,
@@ -203,7 +267,10 @@ class StaffingClearanceService:
         if not holds:
             return set()
         zone = await self._zone(organization_id)
-        answers = {uid: self._answer(own, [], day, zone) for uid, own in holds.items()}
+        policy = await load_clearance_policy(self.db, organization_id)
+        answers = {
+            uid: self._answer(own, [], day, zone, policy) for uid, own in holds.items()
+        }
         return {
             uid
             for uid, answer in answers.items()
@@ -330,6 +397,22 @@ class StaffingClearanceService:
                 )
             ).all()
         )
+
+    async def refusal(
+        self, organization_id: str, user: User, activity: ClearanceActivity
+    ) -> Optional[str]:
+        """Why the member may not do *activity* today, or None.
+
+        For things a member does for themselves, so it is addressed to them.
+        """
+        # Most departments stop none of these, and then nothing about the
+        # member needs reading.
+        policy = await load_clearance_policy(self.db, organization_id)
+        if not policy.stops(ClearanceReason, activity):
+            return None
+        today = await resolve_org_today(self.db, organization_id)
+        clearance = await self.on_day(organization_id, user, today)
+        return _STOPPED[activity] if clearance.stops(activity) else None
 
     async def place_hold(
         self,
@@ -482,6 +565,12 @@ class StaffingClearanceService:
     async def _zone(self, organization_id: str):
         return await resolve_scheduling_timezone(self.db, organization_id)
 
+    async def _policy(self, organization_id: str, holds, leaves) -> ClearancePolicy:
+        """The department's choices, read only when something needs them."""
+        if not holds and not leaves:
+            return ClearancePolicy()
+        return await load_clearance_policy(self.db, organization_id)
+
     async def _holds(
         self, organization_id: str, user_ids: List[str], *, lock: bool = False
     ) -> List[StaffingHold]:
@@ -519,7 +608,13 @@ class StaffingClearanceService:
 
     @staticmethod
     def _answer(
-        holds, leaves, day: date, zone, *, holds_on: Optional[date] = None
+        holds,
+        leaves,
+        day: date,
+        zone,
+        policy: ClearancePolicy,
+        *,
+        holds_on: Optional[date] = None,
     ) -> Clearance:
         held_day = max(day, holds_on or day)
         found = {
@@ -537,5 +632,7 @@ class StaffingClearanceService:
         ):
             found.add(ClearanceReason.ON_LEAVE)
         return Clearance(
-            applies=True, reasons=tuple(r for r in ClearanceReason if r in found)
+            applies=True,
+            reasons=tuple(r for r in ClearanceReason if r in found),
+            policy=policy,
         )

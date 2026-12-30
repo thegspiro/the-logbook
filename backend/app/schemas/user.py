@@ -19,6 +19,7 @@ from pydantic import (
 )
 
 from app.models.history import DatePrecision
+from app.schemas.auth import SIGN_IN_USERNAME_PATTERN
 from app.schemas.base import RefusesNull, UTCResponseBase
 from app.utils.membership import MemberClass, MemberStatus, canonical_member_status
 from app.utils.phone_numbers import validate_contact_phone, validate_member_phone
@@ -346,6 +347,19 @@ class AdminUserCreate(MembershipClassificationFields):
     """Schema for admin/secretary creating a new member"""
 
     username: str = Field(..., min_length=3, max_length=100)
+
+    @field_validator("username")
+    @classmethod
+    def _username_can_sign_in(cls, v: str) -> str:
+        # Sign-in refuses anything else, and reads a name holding "@" as an
+        # email address, which another member may have.
+        if not SIGN_IN_USERNAME_PATTERN.fullmatch(v):
+            raise ValueError(
+                "Username can only contain letters, numbers, dots, hyphens, "
+                "and underscores"
+            )
+        return v
+
     email: EmailStr
     first_name: str = Field(..., min_length=1, max_length=100)
     middle_name: Optional[str] = Field(None, max_length=100)
@@ -655,6 +669,9 @@ class UserListResponse(BaseModel):
     rank: Optional[str] = None
     station: Optional[str] = None
     platoon: Optional[str] = None
+    # Whether they are cleared to staff today; null when it does not apply.
+    # Never why: that is for the member, confirmers and members-managers.
+    cleared_to_staff: Optional[bool] = None
 
     model_config = _response_config
 
@@ -684,6 +701,9 @@ class MemberDirectoryEntry(BaseModel):
     email: Optional[str] = None  # Conditionally included
     phone: Optional[str] = None  # Conditionally included
     mobile: Optional[str] = None  # Conditionally included
+    # Whether they are cleared to staff today; null when it does not apply.
+    # Never why: that is for the member, confirmers and members-managers.
+    cleared_to_staff: Optional[bool] = None
 
     model_config = _response_config
 
