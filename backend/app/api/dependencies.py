@@ -13,6 +13,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import Cookie, Depends, Header, HTTPException, Query, Request, status
 from loguru import logger
@@ -36,10 +37,12 @@ from app.core.permissions import (
 )
 from app.core.station_areas import (
     STATION_TOUCH_PATH,
+    sheet_only_shift,
     station_allows,
     station_prints,
 )
 from app.models.event import EventType
+from app.models.training import Shift
 from app.models.user import Organization, User
 from app.services.auth_service import AuthService
 from app.services.mfa_policy import grace_ends_at, grace_expired, is_privileged
@@ -461,6 +464,26 @@ def require_station_prints(request: Request, name: str) -> None:
         raise _station_refusal()
 
 
+async def require_station_sheet(
+    db: AsyncSession, areas: Iterable[str] | None, user: User, shift_id: UUID | str
+) -> None:
+    """Hold a station without Scheduling to the sign-up sheets of events.
+
+    A sheet is stored as a shift, so the address alone cannot tell it from a
+    crew's own. Does nothing away from a station.
+    """
+    if areas is None or "scheduling" in areas:
+        return
+    is_sheet = await db.scalar(
+        select(Shift.is_outreach).where(
+            Shift.id == str(shift_id),
+            Shift.organization_id == str(user.organization_id),
+        )
+    )
+    if not is_sheet:
+        raise _station_refusal()
+
+
 async def get_current_user(
     request: Request,
     authorization: str | None = Header(None),
@@ -566,6 +589,10 @@ async def get_current_user(
         station.areas, request.method, request.url.path
     ):
         raise _station_refusal()
+    if station is not None:
+        shift_id = sheet_only_shift(station.areas, request.url.path)
+        if shift_id is not None:
+            await require_station_sheet(db, station.areas, user, shift_id)
     request.state.station_areas = station.areas if station is not None else None
 
     # Enforce a required password change server-side: a user flagged

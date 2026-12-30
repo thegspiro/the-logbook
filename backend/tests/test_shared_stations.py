@@ -26,6 +26,7 @@ from app.models.historical_import import ImportedSignupReview, SignupReviewKind
 from app.models.inventory import InventoryCategory, InventoryItem
 from app.models.location import Location
 from app.models.station import Station, StationCode, StationReturnPoint
+from app.models.training import Shift
 from app.models.user import Organization, Role
 from app.models.user import Session as UserSession
 from app.models.user import User, UserStatus
@@ -140,6 +141,17 @@ class TestAreas:
         assert station_allows(areas, "GET", V1 + path)
         for method in ("POST", "PUT", "PATCH", "DELETE"):
             assert not station_allows(areas, method, V1 + path)
+
+    def test_a_rule_for_one_record_does_not_open_the_lists_beside_it(self):
+        for area, path in (
+            ("events", "/scheduling/shifts/open"),
+            ("events", "/scheduling/shifts/needing-closeout"),
+            ("inventory", "/medical-supplies/items/export"),
+            ("inventory", "/medical-supplies/items/import-template"),
+        ):
+            assert not station_allows([area], "GET", V1 + path), path
+            one = path.rsplit("/", 1)[0] + f"/{uuid.uuid4()}"
+            assert station_allows([area], "GET", V1 + one), one
 
     @pytest.mark.parametrize(
         ("method", "path"),
@@ -1153,6 +1165,54 @@ class TestAtTheStation:
         await screen.post("/signup-reviews/bulk", json=settle)
         await db_session.refresh(rows[other])
         assert rows[other].status == "open"
+
+    @pytest.mark.parametrize("areas", [["events"], ["events", "scheduling"]])
+    async def test_an_events_station_reaches_only_sign_up_sheets(
+        self, client, db_session, department, manager, member, areas
+    ):
+        """A crew's shift opens where the station has Scheduling."""
+        begins = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(days=3)
+        sheet, duty = (
+            Shift(
+                organization_id=department.id,
+                shift_date=begins.date(),
+                start_time=begins,
+                end_time=begins + timedelta(hours=2),
+                is_outreach=is_outreach,
+            )
+            for is_outreach in (True, False)
+        )
+        db_session.add_all([sheet, duty])
+        await db_session.flush()
+        screen, _, _ = await _registered(client, db_session, manager, areas=areas)
+        await _opened(client, db_session, screen, manager)
+
+        async def calls(shift):
+            path = f"/scheduling/shifts/{shift.id}"
+            for method, url, body in (
+                ("GET", path, None),
+                ("GET", f"{path}/standing-claim", None),
+                ("GET", f"{path}/trade-candidates", None),
+                ("POST", f"{path}/signup", {}),
+                ("DELETE", f"{path}/signup", None),
+                ("POST", f"{path}/waitlist", {"outreach_role": "guide"}),
+                (
+                    "POST",
+                    f"{path}/assignments",
+                    {"user_id": member.id, "position": "volunteer"},
+                ),
+                (
+                    "POST",
+                    "/scheduling/swap-requests",
+                    {"offering_shift_id": shift.id},
+                ),
+            ):
+                answer = await screen.request(method, url, json=body)
+                yield url, "shared station" in answer.text
+
+        assert [url async for url, refused in calls(sheet) if refused] == []
+        open_to_duty = [url async for url, refused in calls(duty) if not refused]
+        assert len(open_to_duty) == (8 if "scheduling" in areas else 0), open_to_duty
 
     @pytest.mark.parametrize("path", ["/events", "/events/recurring"])
     async def test_a_training_station_creates_training_sessions_only(

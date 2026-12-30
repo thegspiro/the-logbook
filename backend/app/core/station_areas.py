@@ -66,6 +66,9 @@ ALWAYS: tuple[Rule, ...] = (
 )
 
 _ID = r"[^/]+"
+# Where lists share the address of one record ("/items/export" beside
+# "/items/{id}"), so that a rule for the record does not open them.
+_UUID = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 
 
 def _read(*paths: str) -> tuple[Rule, ...]:
@@ -165,7 +168,7 @@ STATION_AREAS: dict[str, StationArea] = {
                     r"/scheduling/apparatus-options",
                     # A checklist line can name a medical supply.
                     r"/medical-supplies/(categories|summary)",
-                    rf"/medical-supplies/items(/{_ID})?",
+                    rf"/medical-supplies/items(/{_UUID})?",
                     r"/users/property-return-reminders/overdue",
                 ),
                 _call("POST", r"/medical-supplies/items/create-if-absent"),
@@ -202,7 +205,8 @@ STATION_AREAS: dict[str, StationArea] = {
                     r"/outreach-goals/?",
                     r"/roles/?",
                     r"/scheduling/apparatus-options",
-                    rf"/scheduling/shifts/{_ID}(/(standing-claim|trade-candidates))?",
+                    rf"/scheduling/shifts/{_UUID}"
+                    r"(/(standing-claim|trade-candidates))?",
                     r"/training/(categories|courses|requirements)/?",
                     # What a reply starts from: the member's own saved needs.
                     r"/users/me/event-needs",
@@ -210,12 +214,14 @@ STATION_AREAS: dict[str, StationArea] = {
                     rf"/training/sessions/by-event/{_ID}(/approval)?",
                 ),
                 *_ASK_TO_BE_EXCUSED,
-                # The seats on an event's shift.
+                # The seats on an event's sign-up sheet. A sheet is a shift, and
+                # ``get_current_user`` refuses the crews' own shifts here
+                # (``sheet_only_shift``).
                 Rule(
                     frozenset({"POST", "DELETE"}),
-                    re.compile(rf"/scheduling/shifts/{_ID}/(signup|waitlist)"),
+                    re.compile(rf"/scheduling/shifts/{_UUID}/(signup|waitlist)"),
                 ),
-                _call("POST", rf"/scheduling/shifts/{_ID}/assignments"),
+                _call("POST", rf"/scheduling/shifts/{_UUID}/assignments"),
                 _call("POST", r"/scheduling/swap-requests"),
                 _call("POST", rf"/meetings/from-event/{_ID}"),
             ),
@@ -295,6 +301,9 @@ STATION_AREAS: dict[str, StationArea] = {
 }
 
 
+_SHIFT = re.compile(rf"{_API}/scheduling/shifts/({_UUID})(?:/|$)")
+
+
 def normalize_areas(areas: Iterable[str]) -> list[str]:
     """The canonical stored shape: known keys, once each, in this file's order."""
     wanted = set(areas)
@@ -332,6 +341,16 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
         if area is not None:
             rules.extend(area.rules)
     return _matches(rules, method, rest)
+
+
+def sheet_only_shift(areas: Iterable[str], path: str) -> Optional[str]:
+    """The shift a request names, where the station opens only sign-up sheets.
+
+    None when the address names no shift, or when the station has Scheduling and
+    so opens every shift.
+    """
+    named = _SHIFT.match(path)
+    return named[1] if named and "scheduling" not in areas else None
 
 
 def station_prints(areas: Iterable[str], name: str) -> bool:

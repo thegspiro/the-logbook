@@ -29,8 +29,10 @@ from app.api.dependencies import (
     AtStation,
     PaginationParams,
     ShiftScopeParams,
+    StationAreas,
     get_current_user,
     require_permission,
+    require_station_sheet,
     user_has_permission,
 )
 from app.core.audit import AUDIT_EVENT_SEAT_CLEARANCE_OVERRIDE, log_audit_event
@@ -3735,8 +3737,12 @@ async def create_swap_request(
     swap_request: ShiftSwapRequestCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("scheduling.swap")),
+    station_areas: StationAreas = None,
 ):
     """Create a shift swap request"""
+    for named in (swap_request.offering_shift_id, swap_request.requesting_shift_id):
+        if named is not None:
+            await require_station_sheet(db, station_areas, current_user, named)
     service = SchedulingService(db)
     request_data = swap_request.model_dump(exclude_none=True)
     try:
