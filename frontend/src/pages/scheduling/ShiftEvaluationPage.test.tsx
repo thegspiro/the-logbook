@@ -525,7 +525,7 @@ describe('ShiftEvaluationPage — keeping the officer’s work', () => {
     const { unmount } = renderWithRouter(<ShiftEvaluationPage />);
 
     await user.type(await screen.findByLabelText('Number of Transports'), '3');
-    let saved = false;
+    let saved: boolean | 'stay' = false;
     await act(async () => {
       saved = await saveBeforeSignOut();
     });
@@ -547,7 +547,7 @@ describe('ShiftEvaluationPage — keeping the officer’s work', () => {
     renderWithRouter(<ShiftEvaluationPage />);
 
     await user.type(await screen.findByLabelText('Number of Transports'), '3');
-    let saved = true;
+    let saved: boolean | 'stay' = true;
     await act(async () => {
       saved = await saveBeforeSignOut();
     });

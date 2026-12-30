@@ -21,8 +21,11 @@ export function mayHaveUnsavedEntries(): boolean {
   return isOverlaySurfaceOpen() || pageHasUnsavedEntries();
 }
 
-/** Saves what is on screen; false when some of it is still unsaved. */
-export type SignOutSaver = () => Promise<boolean>;
+/**
+ * Saves what is on screen; false when some of it is still unsaved, and 'stay'
+ * when the page asked the member itself and they chose not to leave.
+ */
+export type SignOutSaver = () => Promise<boolean | 'stay'>;
 
 const signOutSavers = new Set<SignOutSaver>();
 
@@ -39,7 +42,8 @@ export function onSignOut(saver: SignOutSaver): () => void {
 }
 
 /** Run every registered save. False when anything entered would be lost by signing out now. */
-export async function saveBeforeSignOut(): Promise<boolean> {
+export async function saveBeforeSignOut(): Promise<boolean | 'stay'> {
   const saved = await Promise.all([...signOutSavers].map((saver) => saver().catch(() => false)));
+  if (saved.includes('stay')) return 'stay';
   return saved.every(Boolean) && !pageHasUnsavedEntries();
 }

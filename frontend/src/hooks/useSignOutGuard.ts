@@ -12,8 +12,10 @@ export function useSignOutGuard(): () => Promise<boolean> {
   const { confirm } = useConfirm();
   const skillsMayGo = useSkillsLogoutGuard();
   return useCallback(async () => {
+    const saved = await saveBeforeSignOut();
+    if (saved === 'stay') return false;
     if (
-      !(await saveBeforeSignOut()) &&
+      !saved &&
       !(await confirm({
         title: 'Sign out without saving?',
         message: 'What you entered on this page has not been saved. Signing out discards it.',

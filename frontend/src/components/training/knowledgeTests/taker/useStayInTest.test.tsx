@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router';
 import { useState } from 'react';
 import { ConfirmProvider } from '@/contexts/ConfirmContext';
+import { useSignOutGuard } from '@/hooks/useSignOutGuard';
 import type { KnowledgeAnswers, KnowledgeAttempt, KnowledgeAttemptLeave } from '@/types/knowledgeTest';
 
 const reportLeave = vi.fn();
@@ -13,6 +14,8 @@ vi.mock('@/services/knowledgeTestService', () => ({
     reportReturn: (...args: unknown[]) => reportReturn(...args) as unknown,
   },
 }));
+
+vi.mock('@/hooks/useSkillsLogoutGuard', () => ({ useSkillsLogoutGuard: () => () => Promise.resolve(true) }));
 
 import { LeftTestDialog } from './LeftTestDialog';
 import { leaveWarning, useStayInTest } from './useStayInTest';
@@ -34,12 +37,23 @@ const attempt = (over: Partial<KnowledgeAttempt> = {}) =>
 let unsaved: KnowledgeAnswers | undefined;
 const getUnsaved = () => unsaved;
 
+const signedOut = vi.fn<() => void>();
+function SignOut() {
+  const mayGo = useSignOutGuard();
+  return (
+    <button type="button" onClick={() => void mayGo().then((yes) => (yes ? signedOut() : undefined))}>
+      Done
+    </button>
+  );
+}
+
 function Harness({ start }: { start: KnowledgeAttempt }) {
   const [current, adopt] = useState(start);
   const stay = useStayInTest({ attempt: current, adopt, unsaved: getUnsaved, mayBeSaved: () => [current.answers] });
   return (
     <>
       <p>{current.status}</p>
+      <SignOut />
       <label>
         Evidence
         <input type="file" />
@@ -229,6 +243,50 @@ describe('useStayInTest', () => {
     const { unmount } = renderTest();
     unmount();
     await waitFor(() => expect(reportLeave).toHaveBeenCalledTimes(1));
+  });
+
+  describe('when the member signs out', () => {
+    beforeEach(() => signedOut.mockReset());
+    const press = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }));
+
+    it('reports the leave, with the unsaved answers, before the session ends', async () => {
+      let arrived: (next: KnowledgeAttempt) => void = () => undefined;
+      reportLeave.mockImplementation(() => new Promise((resolve) => (arrived = resolve)));
+      unsaved = { q1: 'Two' };
+      renderTest();
+      await press('Done');
+      expect(await screen.findByText(/This counts as leaving/)).toBeInTheDocument();
+      expect(reportLeave).not.toHaveBeenCalled();
+      await press('Leave the test');
+      await waitFor(() => expect(reportLeave).toHaveBeenCalledTimes(1));
+      expect(sent(0).answers).toEqual({ q1: 'Two' });
+      expect(signedOut).not.toHaveBeenCalled();
+      await act(async () => {
+        arrived(attempt({ leave_count: 1, open_leave_id: sent(0).leave_id }));
+        await Promise.resolve();
+      });
+      // Asked once: the answers went with the report.
+      await waitFor(() => expect(signedOut).toHaveBeenCalledTimes(1));
+    });
+
+    it('counts nothing when they choose to stay', async () => {
+      renderTest();
+      await press('Done');
+      await press('Stay in the test');
+      await waitFor(() => expect(screen.queryByText(/This counts as leaving/)).toBeNull());
+      expect(screen.queryByText('Sign out without saving?')).toBeNull();
+      expect(reportLeave).not.toHaveBeenCalled();
+      expect(signedOut).not.toHaveBeenCalled();
+    });
+
+    it('asks again when the leave could not be reported', async () => {
+      reportLeave.mockRejectedValue(new Error('Network Error'));
+      renderTest();
+      await press('Done');
+      await press('Leave the test');
+      expect(await screen.findByText('Sign out without saving?')).toBeInTheDocument();
+      expect(signedOut).not.toHaveBeenCalled();
+    });
   });
 
   it('says what leaving again will do', () => {
