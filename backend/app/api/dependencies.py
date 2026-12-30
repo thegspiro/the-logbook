@@ -41,6 +41,7 @@ from app.services.auth_service import AuthService
 from app.services.mfa_policy import grace_ends_at, grace_expired, is_privileged
 from app.services.passkey_service import has_passkey
 from app.services.shift_scope import MAX_SCOPE_WINDOW_DAYS, ShiftScope
+from app.services.station_service import STATION_DEVICE_COOKIE, StationService
 from app.services.suspension_policy import (
     SUSPENDED_MEMBER_PERMISSIONS,
     SUSPENDED_READ_ONLY,
@@ -428,6 +429,12 @@ def _forget_grace_notices(session: Session, previous_transaction: Any) -> None:
     ]
 
 
+async def in_station_browser(db: AsyncSession, request: HTTPConnection) -> bool:
+    """Whether the browser asking is a shared station's own screen."""
+    secret = request.cookies.get(STATION_DEVICE_COOKIE)
+    return await StationService(db).for_device(secret) is not None
+
+
 def _station_refusal() -> CodedHTTPException:
     return CodedHTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
@@ -526,6 +533,12 @@ async def get_current_user(
             token,
             touch_activity=request.headers.get("x-background-request") != "1",
         )
+        station = auth_service.sign_in.station if auth_service.sign_in else None
+        if user and station is None and await in_station_browser(db, request):
+            # Setting a station up ends the session it finds, but a refresh
+            # already on its way can put one back. The row stays, so that the
+            # refresh that follows this 401 ends it (see refresh_access_token).
+            raise credentials_exception
     except Exception as e:
         if is_transient_db_error(e):
             # Database is temporarily unreachable (e.g. MySQL restart).
@@ -544,7 +557,6 @@ async def get_current_user(
         raise credentials_exception
 
     # A shared station opens only its own areas, whatever the member holds.
-    station = auth_service.sign_in.station if auth_service.sign_in else None
     if station is not None and not station_allows(
         station.areas, request.method, request.url.path
     ):

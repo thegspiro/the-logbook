@@ -117,7 +117,11 @@ from app.services.branding_service import get_primary_branding
 from app.services.oauth_service import sso_provider_is_live
 from app.services.organization_service import OrganizationService
 from app.services.security_monitoring import security_monitor
-from app.services.station_service import StationService, forget_return_point
+from app.services.station_service import (
+    STATION_DEVICE_COOKIE,
+    StationService,
+    forget_return_point,
+)
 from app.services.suspension_policy import may_sign_in
 from app.utils.constant_time import text_equals
 from app.utils.password_expiry import is_password_expired
@@ -199,9 +203,6 @@ def _clear_auth_cookies(response: Response) -> None:
     response.delete_cookie(key="refresh_token", path="/api/v1/auth")
     response.delete_cookie(key="refresh_token", path="/api/v1/auth/")
     response.delete_cookie(key="csrf_token", path="/")
-
-
-STATION_DEVICE_COOKIE = "station_device"
 
 
 async def refuse_at_station(
@@ -2331,6 +2332,7 @@ async def set_mfa_policy(
 async def refresh_token(
     token_data: TokenRefresh | None = None,
     refresh_token_cookie: str | None = Cookie(None, alias="refresh_token"),
+    station_secret: Annotated[str | None, Cookie(alias=STATION_DEVICE_COOKIE)] = None,
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -2357,7 +2359,8 @@ async def refresh_token(
 
     try:
         new_access_token, new_refresh_token = await auth_service.refresh_access_token(
-            rt
+            rt,
+            at_station=await StationService(db).for_device(station_secret) is not None,
         )
     except RefreshTokenSuperseded:
         # 409, not 401: the session is alive and the shared cookie jar already

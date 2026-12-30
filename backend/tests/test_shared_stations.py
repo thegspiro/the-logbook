@@ -437,7 +437,7 @@ class TestSettingUp:
         self, client, db_session, manager
     ):
         screen, made, _ = await _registered(client, db_session, manager)
-        secret = screen.cookies.get("station_device", path=f"{V1}/station-device/")
+        secret = screen.cookies.get("station_device", path=f"{V1}/")
         station = await db_session.get(Station, made["id"])
         assert secret
         assert secret != station.device_secret_hash
@@ -449,12 +449,48 @@ class TestSettingUp:
             if c.startswith("station_device=")
         ]
         assert all("HttpOnly" in c for c in cookies)
-        # Lax for the sign-in addresses, which another site can open: Strict
-        # left the cookie off, and a station looked like any other computer.
+        # Sent to every address, so each can refuse an ordinary session. Lax
+        # because another site can open the sign-in ones: Strict left the cookie
+        # off, and a station looked like any other computer.
         assert {
             re.search(r"Path=([^;]+)", c)[1]: re.search(r"SameSite=(\w+)", c)[1]
             for c in cookies
-        } == {"/api/v1/auth/": "lax", "/api/v1/station-device/": "strict"}
+        } == {"/api/v1/": "lax"}
+
+    async def test_an_ordinary_session_put_back_after_setup_opens_nothing(
+        self, client, db_session, manager, member
+    ):
+        """A refresh already on its way when setup finished restores cookies."""
+        screen, _, _ = await _registered(client, db_session, manager)
+        elsewhere = client()
+        await _sign_in(db_session, elsewhere, member)
+        await _sign_in(db_session, screen, member)
+        token = screen.cookies["access_token"]
+        headers = {"X-CSRF-Token": screen.cookies["csrf_token"]}
+
+        for path in ("/auth/me", "/inventory/categories", "/users"):
+            assert (await screen.get(path)).status_code == 401, path
+
+        refused = await screen.post("/auth/refresh", headers=headers)
+        assert refused.status_code == 401
+        assert await AuthService(db_session).get_session_for_token(token) is None
+        # Trying the ended session again is not read as a stolen token, which
+        # would sign the member out everywhere.
+        again = await screen.post("/auth/refresh", headers=headers)
+        assert again.status_code == 401
+        assert (await elsewhere.get("/auth/me")).status_code == 200
+
+    async def test_a_station_session_still_refreshes(
+        self, client, db_session, manager, member
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, member)
+        renewed = await screen.post(
+            "/auth/refresh",
+            headers={"X-CSRF-Token": screen.cookies["csrf_token"]},
+        )
+        assert renewed.status_code == 200, renewed.text
+        assert (await screen.get("/auth/me")).status_code == 200
 
     async def test_an_ordinary_sign_in_is_refused_at_a_station(
         self, client, db_session, manager, member

@@ -623,7 +623,7 @@ class AuthService:
         return access_token, refresh_token
 
     async def refresh_access_token(
-        self, refresh_token: str
+        self, refresh_token: str, at_station: bool = False
     ) -> Tuple[Optional[str], Optional[str]]:
         """
         Refresh an access token using a refresh token.
@@ -635,6 +635,7 @@ class AuthService:
 
         Args:
             refresh_token: Refresh token string
+            at_station: The request comes from a shared station's own browser
 
         Returns:
             Tuple of (new_access_token, new_refresh_token) or (None, None)
@@ -662,6 +663,17 @@ class AuthService:
             session = result.scalar_one_or_none()
 
             station_id = payload.get("station")
+            if at_station and not station_id:
+                # An ordinary session left in a browser that has since become a
+                # station would open everything the member may see. It ends here
+                # and is not read as a replay, which would cost the member the
+                # sessions on their own devices.
+                logger.info(f"Refresh refused for user {user_id}: at a station")
+                if session:
+                    await self.db.delete(session)
+                    await self.db.commit()
+                return None, None
+
             if not session and station_id:
                 # A station's session is routinely ended from elsewhere: the
                 # member's phone, or whoever manages the station. The screen

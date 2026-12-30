@@ -46,6 +46,9 @@ SHOWN = "shown"
 CLAIMED = "claimed"
 APPROVED = "approved"
 
+# The cookie that makes a browser a station's screen; it holds the secret.
+STATION_DEVICE_COOKIE = "station_device"
+
 SETUP_CODE_MINUTES = 10
 # The screen asks for a new code this often, and each works a little longer
 # than it is shown so that one scanned as it changes still opens.

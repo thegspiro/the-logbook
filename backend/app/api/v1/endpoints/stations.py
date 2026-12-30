@@ -31,7 +31,6 @@ from app.api.dependencies import (
     require_stepup,
 )
 from app.api.v1.endpoints.auth import (
-    STATION_DEVICE_COOKIE,
     _audit_sign_in,
     _build_current_user_dict,
     _clear_auth_cookies,
@@ -80,6 +79,7 @@ from app.services.station_service import (
     CLAIMED,
     SETUP_CODE_MINUTES,
     SIGN_IN_CODE_REFRESH_SECONDS,
+    STATION_DEVICE_COOKIE,
     StationService,
 )
 
@@ -93,9 +93,9 @@ _CLAIM_PATH = "/api/v1/station-sign-in/"
 # Browsers cap a cookie at 400 days. Set again with every sign-in code, so a
 # station in use never reaches it.
 _DEVICE_COOKIE_SECONDS = 400 * 86400
-# The sign-in endpoints get the device cookie too, so they can refuse an
-# ordinary sign-in at a station (see ``refuse_at_station``).
-_AUTH_PATH = "/api/v1/auth/"
+# Every address gets the device cookie, so each can refuse an ordinary session
+# in a station's browser (see ``get_current_user`` and ``refuse_at_station``).
+_API_PATH = "/api/v1/"
 
 
 def _set_secret(
@@ -119,10 +119,10 @@ def _set_secret(
 
 def _set_device_secret(response: Response, secret: str) -> None:
     name, seconds = STATION_DEVICE_COOKIE, _DEVICE_COOKIE_SECONDS
-    _set_secret(response, name, secret, _DEVICE_PATH, seconds)
     # Lax, so that it is there when a link on another site, or an SSO provider's
-    # redirect, is what opens the sign-in address. There it only ever refuses.
-    _set_secret(response, name, secret, _AUTH_PATH, seconds, samesite="lax")
+    # redirect, is what opens a sign-in address. Lax still keeps it off another
+    # site's POST, and every address it can change anything through is one.
+    _set_secret(response, name, secret, _API_PATH, seconds, samesite="lax")
 
 
 async def _limit_devices(request: Request) -> None:

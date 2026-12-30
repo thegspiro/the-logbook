@@ -34,6 +34,7 @@ from app.api.dependencies import (
     _collect_user_permissions,
     _has_permission,
     get_current_user,
+    in_station_browser,
     require_permission,
     user_has_permission,
 )
@@ -6577,6 +6578,9 @@ async def inventory_websocket(
                 station.areas, "GET", websocket.url.path
             ):
                 await websocket.close(code=4003, reason="Not open on this station")
+                return
+            if station is None and await in_station_browser(db, websocket):
+                await websocket.close(code=4001, reason="Not signed in here")
                 return
             org_id = user.organization_id
             # The stream names which member is issued, assigned or checked out
