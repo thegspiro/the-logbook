@@ -246,6 +246,15 @@ inside the leave. Seats they already hold are not changed. A department can
 allow it again, and choose what else being not cleared stops, under **Members
 Admin → Settings → Clearance to Staff**.
 
+Migration `f7b3c58d2e14` adds the columns that hold a warning before anyone is
+marked. A new daily task, `clearance_watch`, runs at 05:50 department time. It
+does nothing until a department turns on something under **What counts against
+clearance** on the same settings page.
+
+The **Grace Period (days)** box is gone from the Compliance settings page. It
+was saved and never used. Each lapse now has its own grace period on the
+Clearance to Staff page.
+
 The downgrade drops the table, and with it the record of who was not cleared
 and why.
 

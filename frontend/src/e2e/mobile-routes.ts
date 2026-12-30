@@ -261,6 +261,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     expectText: 'Waivers',
   },
   {
+    path: '/members/admin/clearance',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['members.confirm_clearance'],
+    expectText: 'CPR and AED for the Professional Rescuer',
+  },
+  {
     path: '/members/admin/reporting-lines',
     maxSmallTargets: 0,
     maxTinyText: 0,

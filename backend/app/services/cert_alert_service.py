@@ -37,6 +37,7 @@ from app.models.email_template import EmailTemplateType
 from app.models.notification import NotificationCategory, NotificationChannel
 from app.models.training import TrainingRecord, TrainingStatus
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
+from app.services.clearance_watch import WarnedToday
 from app.services.email_policy import (
     DepartmentRequired,
     EmailKind,
@@ -402,6 +403,7 @@ class CertAlertService:
         today = org_today(org)
         expiring = await self.get_expiring_certifications(organization_id, today=today)
 
+        warned = await WarnedToday.load(self.db, org) if expiring else WarnedToday()
         for record in expiring:
             # get_expiring_certifications selects only dated records.
             expiration_date = record.expiration_date
@@ -493,8 +495,12 @@ class CertAlertService:
                     to_emails: List[str] = []
                     cc_emails: List[str] = []
                     if not expiry_email_off:
-                        if member.email and self._member_has_email_enabled(
-                            member, department_required_kinds(org)
+                        if (
+                            member.email
+                            and self._member_has_email_enabled(
+                                member, department_required_kinds(org)
+                            )
+                            and (str(member.id), expiration_date) not in warned.dates
                         ):
                             to_emails.append(member.email)
                         cc_emails = list(

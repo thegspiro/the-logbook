@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**484 tables · 7378 columns · 1613 foreign keys**
+**484 tables · 7382 columns · 1613 foreign keys**
 
 ---
 
@@ -886,7 +886,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`staffing_holds`](#staffing_holds) | `StaffingHold` | 16 | One reason a member is, was, or may be, not cleared to staff. |
+| [`staffing_holds`](#staffing_holds) | `StaffingHold` | 20 | One reason a member is, was, or may be, not cleared to staff. |
 
 ### Stored_File_Scan
 
@@ -12807,13 +12807,17 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `user_id` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE CASCADE |
 | `reason` | ENUM(`in_training`, `out_of_compliance`, `officer_decision`) | no |  |  |  |
-| `state` | ENUM(`proposed`, `in_effect`, `dismissed`, `ended`) | no |  |  |  |
+| `state` | ENUM(`warned`, `proposed`, `in_effect`, `dismissed`, `ended`) | no |  |  |  |
 | `cause` | VARCHAR(64) | no |  | `` |  |
 | `open_key` | VARCHAR(128) | yes | UQ |  |  |
 | `note` | TEXT | yes |  |  |  |
 | `end_note` | TEXT | yes |  |  |  |
+| `label` | TEXT | yes |  |  |  |
+| `lapses_on` | DATE | yes |  |  |  |
 | `warned_at` | DATETIME | yes |  |  |  |
 | `grace_ends_on` | DATE | yes |  |  |  |
+| `fixed_at` | DATETIME | yes |  |  |  |
+| `officers_told_at` | DATETIME | yes |  |  |  |
 | `effective_at` | DATETIME | yes |  |  |  |
 | `confirmed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `ended_at` | DATETIME | yes |  |  |  |

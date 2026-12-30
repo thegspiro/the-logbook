@@ -48,6 +48,7 @@ import {
   HandCoins,
   Landmark,
   Link2,
+  BadgeCheck,
   Wallet,
 } from 'lucide-react';
 import { Sun, Moon, Monitor, Contrast, WifiOff, RefreshCw, Loader2, CalendarOff, Trophy } from 'lucide-react';
@@ -504,6 +505,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
               'members.manage',
               'members.check_in',
               'members.manage_id_cards',
+              'members.confirm_clearance',
               'prospective_members.manage',
               'medical_screening.view',
               'medical_screening.approve_gap',
@@ -563,6 +565,12 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                 path: '/members/admin/waivers',
                 icon: ShieldCheck,
                 permission: 'members.manage',
+              },
+              {
+                label: 'Clearance to Staff',
+                path: '/members/admin/clearance',
+                icon: BadgeCheck,
+                permission: 'members.confirm_clearance',
               },
               {
                 label: 'Reporting Lines',

@@ -3,6 +3,9 @@ import { INTEGRATIONS_ENTRY_PERMISSIONS } from '../../modules/integrations/route
 /** Permissions that make at least one item in the Administration section visible. */
 export const ADMIN_NAVIGATION_PERMISSIONS = [
   'members.manage',
+  // Opens Clearance to Staff on its own: the chief officers who confirm it
+  // need not manage the roster.
+  'members.confirm_clearance',
   'prospective_members.manage',
   'events.manage',
   'training.manage',

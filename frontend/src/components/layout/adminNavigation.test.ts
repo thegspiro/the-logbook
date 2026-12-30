@@ -11,12 +11,16 @@ describe('hasAdministrationAccess', () => {
     expect(hasAdministrationAccess(checkerFor('forms.view'))).toBe(false);
   });
 
-  it.each(['forms.manage', 'reports.view', 'settings.manage', 'users.view_consents', 'users.edit'])(
-    'recognizes %s as administrative access',
-    (permission) => {
-      expect(hasAdministrationAccess(checkerFor(permission))).toBe(true);
-    }
-  );
+  it.each([
+    'forms.manage',
+    'members.confirm_clearance',
+    'reports.view',
+    'settings.manage',
+    'users.view_consents',
+    'users.edit',
+  ])('recognizes %s as administrative access', (permission) => {
+    expect(hasAdministrationAccess(checkerFor(permission))).toBe(true);
+  });
 
   // Evaluation setup is reached from the Evaluations entry every member has,
   // so these grants alone would open an Administration heading with nothing

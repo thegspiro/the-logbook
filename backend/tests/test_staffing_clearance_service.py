@@ -176,6 +176,9 @@ class TestTheAnswer:
         assert listed[member.id].reasons == (DECISION,)
         held = await svc.held_on(org_id, date.max, training_seats=False)
         assert held == {str(member.id)}
+        # So the officers can still find it, though no new lapse is looked for.
+        assert [str(h.id) for h, _ in await svc.waiting(org_id)] == [str(hold.id)]
+        assert svc.staffs(member) is False
         await svc.end_hold(org_id, member.id, hold.id, None, chief)
         assert (await svc.on_day(org_id, member, date.max)).applies is False
 

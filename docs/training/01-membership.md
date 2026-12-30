@@ -2890,7 +2890,7 @@ A member is not cleared for one or more of these reasons:
 | Reason                    | How it starts                   | How it ends                             | Training seats |
 | ------------------------- | ------------------------------- | --------------------------------------- | -------------- |
 | **Still in training**     | An officer marks it             | An officer confirms it is resolved      | Allowed        |
-| **Out of compliance**     | An officer marks it             | An officer confirms it is resolved      | Not allowed    |
+| **Out of compliance**     | An officer marks or confirms it | An officer confirms it is resolved      | Not allowed    |
 | **An officer's decision** | An officer marks it             | An officer confirms it is resolved      | Not allowed    |
 | **On a leave of absence** | By itself, on the leave's dates | By itself, the day after the leave ends | Not allowed    |
 
@@ -2940,8 +2940,93 @@ that is all they may take. The platoon roster on a shift marks them **Not
 cleared to staff**. Each change is recorded in the audit log without the reason
 or the message.
 
+If the reason came from a lapse the app watches, the card also names what
+lapsed. A lapsed physical reads "A department requirement" to anyone who may
+not see medical screening.
+
 **On the member list**, a member who is not cleared has a **Not cleared** badge
 beside their status. It never says why.
+
+### What Counts Against Clearance _(2026-12-27)_
+
+The app can watch for things that lapse, warn the member, and ask an officer
+to decide when they run out of time. **Every one of them starts off.** Until
+your department turns one on, nobody is warned or put forward.
+
+**To set it, or change it later:** open **Members Admin → Settings → Clearance
+to Staff**. Under **What counts against clearance**, turn on what matters to
+your department and fill in the days. Each change saves by itself.
+
+| What lapses                            | Warned, to start with                               | Grace period, to start with               | You also choose                                       |
+| -------------------------------------- | --------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------- |
+| **A certification expires**            | 90 days before                                      | None                                      | Which certification requirements count                |
+| **A physical or screening is overdue** | 90 days before                                      | The one set on each screening requirement | Nothing: every screening marked **Required for duty** |
+| **Training is behind**                 | 30 days before                                      | 30 days                                   | Which training requirements count                     |
+| **Too few shifts or calls**            | 30 days before                                      | 30 days                                   | Which shift, call, transport or refusal ones count    |
+| **Meeting attendance is too low**      | Within 10 points of the lowest attendance you allow | 30 days                                   | The lowest attendance (50%) and over how many months  |
+| **Dues are unpaid**                    | 7 days before the due date                          | 60 days                                   | Nothing                                               |
+
+A row is shown only while the module it is read from is on. A department that
+does not use Finance never sees dues.
+
+**Shortest notice anyone gets** (14 days to start with) protects a member whose
+lapse is already old when you turn it on. Nobody is put forward sooner than
+that after they were told.
+
+**Clear a member as soon as everything is fixed** is off to start with, so an
+officer confirms each return. Turn it on to clear a member by itself when
+everything the app put them forward for is fixed. A reason an officer wrote
+themselves always needs an officer.
+
+**What happens, in order:**
+
+1. The member is emailed what is about to lapse, and the date by which to fix
+   it. It is on their profile too. They are still cleared.
+2. If it is not fixed by that date, the officers who confirm clearance get a
+   bell alert and an email. The member is still cleared.
+3. An officer decides. If they mark the member not cleared, the member is
+   emailed the reason and taken off their coming shifts.
+4. When the member fixes it, the officers are told so they can clear them. If
+   something else still holds the member, the member is told what is left
+   instead.
+
+A member on a leave of absence is not warned or put forward until they return.
+
+**Example.** Your department watches CPR with a 90-day warning and a 14-day
+grace period. Sam's card is good through June 30. Sam is emailed on April 1. If
+no new card is recorded by July 14, the Chief is asked to decide on July 15.
+Sam takes the class on July 20, the Chief is told, and confirms the return.
+
+**If you change your mind.** Turning a lapse off withdraws its warnings and
+anything still waiting for a decision, with the next daily check. It does not
+undo a decision an officer already made. Changing the days never brings
+forward a date a member was already given.
+
+### Deciding Who Is Cleared _(2026-12-27)_
+
+Open **Members → Clearance to Staff** in the Administration menu
+(`/members/admin/clearance`). You need the **Confirm whether a member is
+cleared to staff** permission. The page has up to three lists:
+
+| List                       | Who is on it                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Waiting for an officer** | Their time to fix something ran out, they fixed what held them, or no warning reached them by email |
+| **Not cleared**            | Members who cannot take a crew seat now                                                             |
+| **Warned**                 | Members who are still cleared and have been told what to fix, and by when                           |
+
+- **Mark not cleared** puts a lapse into effect. The member is emailed, and the
+  box says how many shifts they are taken off. If they fixed it that same day,
+  the app refuses and leaves them cleared.
+- **Keep them cleared** lets this lapse go. You are asked again only if the
+  member fixes it and it lapses another time. Your note stays on the record and
+  is not emailed.
+- **I told them myself** is for a member the email did not reach, such as one
+  with no address. Their time to fix it starts that day. Nobody can be marked
+  not cleared for a lapse they were never told about.
+- **This is resolved** confirms a fix. If you clear a member while the lapse is
+  still there, the app warns them again and their notice starts over.
+
+You cannot decide about yourself. Another officer sees you on their list.
 
 ### What Each Reason Stops _(2026-12-27)_
 
@@ -2954,7 +3039,8 @@ training rides in one every week.
 1. Open **Members Admin → Settings → Clearance to Staff**
    (`/members/admin/settings/clearance`). You need to be able to manage members
    or the department's settings.
-2. Find the reason. Each has its own switches.
+2. Under **What a member who is not cleared cannot do**, find the reason. Each
+   has its own switches.
 3. Turn on what that reason should stop. Each switch saves when you change it.
 
 | Switch                                  | What it stops when it is on                                                                              | Starts                                                       |

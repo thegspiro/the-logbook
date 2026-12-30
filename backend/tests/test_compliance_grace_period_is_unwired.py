@@ -4,19 +4,17 @@ Pitfall #19: a setting whose only effect is being stored invites somebody to
 believe a deadline is being extended when it is not. Its siblings on the same
 screen are wired — `at_risk_threshold` is read by
 `admin_hours_service`, `include_current_month` by `training_compliance`
-— and this one is not, so an officer setting it gets a success toast and no
-change in who counts as non-compliant.
+— and this one never was, so an officer setting it got a success toast and no
+change in who counted as non-compliant.
 
-Removing it would discard values departments have already saved, and wiring it
-means deciding what a grace period *means* for compliance — which changes who
-is non-compliant on every installation holding a nonzero value. So the screen
-says so instead, and this test keeps the two halves honest: it fails when a
-reader appears (delete the notice and this file), and it fails if the notice
-is removed while the gap remains.
+So the screen stopped offering it (2026-12-27): each lapse that counts against
+a member's clearance to staff has its own grace period instead, on the
+Clearance to Staff settings page. The column keeps what departments saved.
+This test keeps the two halves honest: it fails when a reader appears, and it
+fails if the box comes back while nothing reads it.
 """
 
 import ast
-import re
 from pathlib import Path
 
 import pytest
@@ -70,17 +68,15 @@ def test_no_compliance_calculation_reads_the_grace_period():
 
     assert not sites, (
         "A reader for compliance_configs.grace_period_days now exists: "
-        f"{sites}. Remove the 'Not in effect yet' notice from "
-        "ComplianceRequirementsConfigPage.tsx and delete this test."
+        f"{sites}. Offer the setting on ComplianceRequirementsConfigPage.tsx "
+        "again and delete this file."
     )
 
 
-def test_the_screen_says_the_setting_is_not_in_effect():
+def test_the_screen_does_not_offer_the_setting():
     source = _CONFIG_PAGE.read_text(encoding="utf-8")
-    grace_block = re.search(r"Grace Period \(days\)(.*?)</div>", source, re.S)
-    assert grace_block, "Grace Period field not found on the config screen"
 
-    assert "Not in effect yet" in grace_block.group(1), (
-        "The Grace Period field no longer tells the officer it does nothing, "
-        "and no backend reader has appeared. One of the two has to be true."
+    assert "Grace Period" not in source, (
+        "The Grace Period box is back on the compliance settings page, and "
+        "nothing reads what it saves."
     )

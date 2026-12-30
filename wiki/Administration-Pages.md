@@ -329,18 +329,18 @@ Five settings that lived in three different places are now sections of one
 screen at `/members/admin/settings`, on the same shared settings frame as
 Scheduling's and Organization's settings.
 
-| Section            | Route                                 | What it sets                                | Permission the **endpoint** wants                                                          |
-| ------------------ | ------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Contact Visibility | `/members/admin/settings/visibility`  | What members see of each other              | `settings.manage`, `settings.manage_contact_visibility` or `organization.update_settings`  |
-| Membership IDs     | `/members/admin/settings/ids`         | Numbering and prefixes                      | `settings.edit` or `organization.update_settings`                                          |
-| Operational Ranks  | `/members/admin/settings/ranks`       | The ladder, and who may fill which seat     | `settings.manage` or `members.manage`                                                      |
-| Membership Tiers   | `/members/admin/settings/tiers`       | The ladder, and what each tier confers      | `members.manage`                                                                           |
-| Leave of Absence   | `/members/admin/settings/leave`       | Ending reminders and leave requests         | `members.manage` _(added 2026-11-14)_                                                      |
-| Clearance to Staff | `/members/admin/settings/clearance`   | What a member who is not cleared cannot do  | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-27)_ |
-| Suspension         | `/members/admin/settings/suspension`  | What a suspended member may still do        | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-16)_ |
-| Leaving Members    | `/members/admin/settings/leaving`     | Who is copied when a member is dropped      | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-23)_ |
-| Hours Board        | `/members/admin/settings/hours-board` | The hours board's period, columns and lists | `members.manage` or `settings.manage` _(added 2026-12-16)_                                 |
-| EVOC Levels        | `/members/admin/settings/evoc`        | Driver certification ladder                 | `apparatus.manage`                                                                         |
+| Section            | Route                                 | What it sets                                 | Permission the **endpoint** wants                                                          |
+| ------------------ | ------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Contact Visibility | `/members/admin/settings/visibility`  | What members see of each other               | `settings.manage`, `settings.manage_contact_visibility` or `organization.update_settings`  |
+| Membership IDs     | `/members/admin/settings/ids`         | Numbering and prefixes                       | `settings.edit` or `organization.update_settings`                                          |
+| Operational Ranks  | `/members/admin/settings/ranks`       | The ladder, and who may fill which seat      | `settings.manage` or `members.manage`                                                      |
+| Membership Tiers   | `/members/admin/settings/tiers`       | The ladder, and what each tier confers       | `members.manage`                                                                           |
+| Leave of Absence   | `/members/admin/settings/leave`       | Ending reminders and leave requests          | `members.manage` _(added 2026-11-14)_                                                      |
+| Clearance to Staff | `/members/admin/settings/clearance`   | What counts against clearance, what it stops | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-27)_ |
+| Suspension         | `/members/admin/settings/suspension`  | What a suspended member may still do         | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-16)_ |
+| Leaving Members    | `/members/admin/settings/leaving`     | Who is copied when a member is dropped       | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-23)_ |
+| Hours Board        | `/members/admin/settings/hours-board` | The hours board's period, columns and lists  | `members.manage` or `settings.manage` _(added 2026-12-16)_                                 |
+| EVOC Levels        | `/members/admin/settings/evoc`        | Driver certification ladder                  | `apparatus.manage`                                                                         |
 
 `/members/admin/settings` itself redirects to the first section.
 

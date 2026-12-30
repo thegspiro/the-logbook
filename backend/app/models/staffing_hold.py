@@ -31,6 +31,11 @@ class HoldReason(str, enum.Enum):
 
 
 class HoldState(str, enum.Enum):
+    """``WARNED`` and ``PROPOSED`` stop nothing: the member is still cleared
+    until an officer confirms. ``DISMISSED`` stays open while the lapse lasts,
+    so the daily run does not propose again what an officer turned down."""
+
+    WARNED = "warned"
     PROPOSED = "proposed"
     IN_EFFECT = "in_effect"
     DISMISSED = "dismissed"
@@ -73,11 +78,29 @@ class StaffingHold(Base):
     # Encrypted at rest: an officer's explanation is often medical detail.
     note: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
     end_note: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
+    # What lapsed, in words. Encrypted, and kept apart from the note, because
+    # the name of a screening is not for everyone who may read the note.
+    label: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
 
+    # The last day it was, or will be, good. NULL while nothing dates it.
+    lapses_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # When the member was told, by an email that went out or by an officer in
+    # person. NULL means not told, and then nothing is ever proposed.
     warned_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # The last day before it can be proposed, as the member was told. Only
+    # ever moved later: a date a member was given is kept.
     grace_ends_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # When the daily run found the lapse behind a hold in effect was fixed.
+    fixed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # When officers were emailed about the row as it stands now. Cleared on
+    # each change they have to hear about.
+    officers_told_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     effective_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

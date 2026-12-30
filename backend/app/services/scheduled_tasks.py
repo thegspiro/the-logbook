@@ -135,6 +135,9 @@ Recommended crontab (add to host or container cron):
 30 6 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=compliance_auto_reports
 40 13 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=compliance_member_notices
 
+# Daily at 5:50 AM — clearance to staff: warn members about lapses, propose, tell officers
+50 5 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=clearance_watch
+
 # Daily at 9:15 AM — monthly training emails, sent in the first week for the month before
 15 9 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=monthly_training_emails
 50 12 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=saved_report_delivery
@@ -877,6 +880,12 @@ SCHEDULE = {
         "frequency": "daily",
         "recommended_time": "13:40",
         "cron": "40 13 * * *",
+    },
+    "clearance_watch": {
+        "description": "Warn members before something they need to staff shifts lapses, propose those past their grace period to the officers who confirm clearance, and tell those officers when a member has fixed what held them (Clearance to Staff settings)",
+        "frequency": "daily",
+        "recommended_time": "05:50",
+        "cron": "50 5 * * *",
     },
     "monthly_training_emails": {
         "description": "Email last month's training summary to each member, the out-of-compliance report to the training officer, and members past a requirement's escalation limit to the chief (first week of the month; Compliance configuration > Monthly emails)",
@@ -8164,6 +8173,16 @@ async def run_compliance_member_notices(db: AsyncSession) -> Dict[str, Any]:
     )
 
 
+async def run_clearance_watch(db: AsyncSession) -> Dict[str, Any]:
+    """Clearance to staff: warnings, proposals and officers' notices. Email
+    only (CLAUDE.md pitfall #18); what makes a rerun send nothing twice is in
+    ``clearance_watch``.
+    """
+    from app.services.clearance_watch import watch_lapses
+
+    return await _for_each_org(db, "clearance_watch", watch_lapses)
+
+
 async def run_monthly_training_emails(db: AsyncSession) -> Dict[str, Any]:
     """The monthly training emails: member summary, officer report, chief's
     escalation. Email only (CLAUDE.md pitfall #18); the send window and the
@@ -10341,6 +10360,7 @@ TASK_RUNNERS = {
     "weather_alert_poll": run_weather_alert_poll,
     "compliance_auto_reports": run_compliance_auto_reports,
     "compliance_member_notices": run_compliance_member_notices,
+    "clearance_watch": run_clearance_watch,
     "monthly_training_emails": run_monthly_training_emails,
     "event_count_reminders": run_event_count_reminders,
     "saved_report_delivery": run_saved_report_delivery,
@@ -10484,6 +10504,8 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     # Daily; idempotent per (requirement, deadline, offset) and per unmet set
     # through a sent-log (compliance_member_notices).
     "compliance_member_notices": 86400,
+    # Runs before the reminders it takes the place of (WarnedToday).
+    "clearance_watch": 86400,
     # Daily; sends only in the first week of the month, at most once per
     # recipient, kind and period through monthly_training_email_sends.
     "monthly_training_emails": 86400,

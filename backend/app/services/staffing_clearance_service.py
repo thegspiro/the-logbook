@@ -24,7 +24,12 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.staffing_hold import HoldReason, HoldState, StaffingHold
-from app.models.user import CURRENT_MEMBER_STATUSES, MemberLeaveOfAbsence, User
+from app.models.user import (
+    ACTIVE_ACCOUNT_STATUSES,
+    CURRENT_MEMBER_STATUSES,
+    MemberLeaveOfAbsence,
+    User,
+)
 from app.services.clearance_policy import (
     ClearanceActivity,
     ClearancePolicy,
@@ -468,6 +473,80 @@ class StaffingClearanceService:
         await self.db.flush()
         return hold
 
+    async def confirm_proposal(
+        self,
+        organization_id: str,
+        user_id: str,
+        hold_id: str,
+        note: Optional[str],
+        officer: User,
+    ) -> StaffingHold:
+        """Put a proposed hold in effect from now. Does not commit.
+
+        The caller checks first that the lapse is still there.
+        """
+        hold = await self.undecided(organization_id, user_id, hold_id, officer)
+        if hold.state is not HoldState.PROPOSED:
+            raise ValueError(
+                "This member is still inside the time they were given to fix it."
+            )
+        hold.state = HoldState.IN_EFFECT
+        hold.note = (note or "").strip() or None
+        hold.effective_at = datetime.now(timezone.utc)
+        hold.confirmed_by = str(officer.id)
+        hold.officers_told_at = None
+        await self.db.flush()
+        return hold
+
+    async def dismiss_proposal(
+        self,
+        organization_id: str,
+        user_id: str,
+        hold_id: str,
+        note: Optional[str],
+        officer: User,
+    ) -> StaffingHold:
+        """Leave the member cleared. Does not commit.
+
+        The row stays open, so the same lapse is not proposed again. It is
+        ``ended_by`` the officer who decided, though the state is not ended.
+        """
+        hold = await self.undecided(organization_id, user_id, hold_id, officer)
+        hold.state = HoldState.DISMISSED
+        hold.end_note = (note or "").strip() or None
+        hold.ended_at = datetime.now(timezone.utc)
+        hold.ended_by = str(officer.id)
+        await self.db.flush()
+        return hold
+
+    async def waiting(self, organization_id: str) -> List[tuple[StaffingHold, User]]:
+        """Every open lapse and every hold in effect that came from one or has
+        been fixed, with its member, for the confirming officers' list."""
+        rows = await self.db.execute(
+            select(StaffingHold, User)
+            .join(User, User.id == StaffingHold.user_id)
+            .where(
+                StaffingHold.organization_id == str(organization_id),
+                StaffingHold.state.in_(
+                    (HoldState.WARNED, HoldState.PROPOSED, HoldState.IN_EFFECT)
+                ),
+                User.organization_id == str(organization_id),
+                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                User.deleted_at.is_(None),
+            )
+            .order_by(User.last_name, User.first_name, User.id, StaffingHold.created_at)
+        )
+        return [
+            (hold, user)
+            for hold, user in rows.all()
+            if hold.state == HoldState.IN_EFFECT or self._applies(user)
+        ]
+
+    def staffs(self, user: User) -> bool:
+        """Whether this member's class staffs, hold or no hold: whether a new
+        reason may be given, or a new lapse is worth warning them about."""
+        return self._applies(user)
+
     async def end_hold(
         self,
         organization_id: str,
@@ -513,9 +592,32 @@ class StaffingClearanceService:
 
     # ------------------------------------------------------------------
 
-    def staffs(self, user: User) -> bool:
-        """Whether this member's class staffs, so a new reason may be given."""
-        return self._applies(user)
+    async def undecided(
+        self, organization_id: str, user_id: str, hold_id: str, officer: User
+    ) -> StaffingHold:
+        """A warned or proposed lapse this officer may act on, locked."""
+        if str(officer.id) == str(user_id):
+            raise ValueError(
+                "You cannot change your own clearance. Ask another officer who "
+                "can confirm clearance."
+            )
+        # Nobody decides a former member's lapse: they have left the list.
+        await self._member_to_change(organization_id, user_id, may_manage=False)
+        hold = await self.db.scalar(
+            select(StaffingHold)
+            .where(
+                StaffingHold.id == str(hold_id),
+                StaffingHold.organization_id == str(organization_id),
+                StaffingHold.user_id == str(user_id),
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if hold is None:
+            raise LookupError("Clearance record not found")
+        if hold.state not in (HoldState.WARNED, HoldState.PROPOSED):
+            raise ValueError("This has already been decided.")
+        return hold
 
     @staticmethod
     def _applies(user: User) -> bool:

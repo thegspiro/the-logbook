@@ -346,7 +346,11 @@ class MemberAnonymizationService:
         # --- free-text reasons (frequently medical/family detail) ------
         for label, model, values in (
             ("leave_reasons", MemberLeaveOfAbsence, {"reason": None}),
-            ("staffing_hold_notes", StaffingHold, {"note": None, "end_note": None}),
+            (
+                "staffing_hold_notes",
+                StaffingHold,
+                {"note": None, "end_note": None, "label": None},
+            ),
             ("training_waiver_reasons", TrainingWaiver, {"reason": None}),
             ("tier_deferral_notes", MembershipTierDeferral, {"note": None}),
             (

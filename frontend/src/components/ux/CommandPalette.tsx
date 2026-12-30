@@ -32,6 +32,7 @@ import {
   X,
   Flame,
   Link2,
+  BadgeCheck,
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useEnabledModules } from '../../hooks/useEnabledModules';
@@ -217,6 +218,16 @@ const COMMANDS: CommandItem[] = [
     section: 'Navigation',
     keywords: ['nfc', 'badge', 'kiosk', 'reader', 'tap'],
     anyPermission: ['locations.manage', 'facilities.manage', 'locations.manage_nfc_tags'],
+  },
+  {
+    id: 'clearance-to-staff',
+    label: 'Clearance to Staff',
+    description: 'Decide who may take a crew seat',
+    path: '/members/admin/clearance',
+    icon: BadgeCheck,
+    section: 'Navigation',
+    keywords: ['cleared', 'inactive', 'lapse', 'expired', 'compliance'],
+    permission: 'members.confirm_clearance',
   },
   {
     id: 'member-id-cards',

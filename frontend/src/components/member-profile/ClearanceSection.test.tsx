@@ -45,6 +45,7 @@ const CLEARED: MemberClearance = {
   reasons: [],
   stops: [],
   holds: [],
+  lapses: [],
 };
 const HELD: MemberClearance = {
   ...CLEARED,
@@ -113,6 +114,51 @@ describe('ClearanceSection', () => {
       show(true);
       expect(await screen.findByText(/you also cannot sign up for a shift during the leave\./)).toBeInTheDocument();
       expect(screen.queryByText(/has to clear each reason/)).not.toBeInTheDocument();
+    });
+
+    it('says what lapsed and that a fix is waiting for an officer', async () => {
+      get.mockResolvedValue({
+        ...HELD,
+        holds: [{ ...HELD.holds[0], label: 'CPR certification', fixed_at: '2026-12-29T17:00:00Z' }],
+      });
+      show(true);
+      expect(await screen.findByText('CPR certification')).toBeInTheDocument();
+      expect(screen.getByText(/Fixed on .*29.*2026\. An officer has to confirm it\./)).toBeInTheDocument();
+    });
+
+    it('warns a cleared member what to fix and by when', async () => {
+      get.mockResolvedValue({
+        ...CLEARED,
+        can_change: false,
+        lapses: [
+          {
+            id: 'lapse-1',
+            state: 'warned',
+            label: 'CPR certification',
+            lapses_on: '2027-01-10',
+            warned_at: '2026-12-27T17:00:00Z',
+            grace_ends_on: '2027-01-24',
+          },
+        ],
+      });
+      show(true);
+      expect(await screen.findByRole('heading', { name: 'Fix these to stay cleared' })).toBeInTheDocument();
+      expect(screen.getByText('Good through Jan 10, 2027.')).toBeInTheDocument();
+      expect(screen.getByText(/asked to decide if it is not fixed by Jan 24, 2027/)).toBeInTheDocument();
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    it('sends an officer to the page where a lapse is decided', async () => {
+      get.mockResolvedValue({
+        ...CLEARED,
+        lapses: [{ id: 'lapse-1', state: 'proposed', label: 'CPR certification', warned_at: '2026-12-01T17:00:00Z' }],
+      });
+      show();
+      expect(await screen.findByText(/The time to fix it has run out/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /Clearance to Staff page/ })).toHaveAttribute(
+        'href',
+        '/members/admin/clearance'
+      );
     });
 
     it('tells a colleague only that they are not cleared', async () => {

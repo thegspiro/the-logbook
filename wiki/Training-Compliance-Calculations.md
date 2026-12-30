@@ -419,8 +419,9 @@ already showed it as expired.
 
 ## Settings that do not change the calculation
 
-- **Grace Period (days)** on the Thresholds tab is saved but **not read** by
-  any compliance calculation; the screen says so.
+- `compliance_configs.grace_period_days` is stored but **not read** by any
+  compliance calculation. Its box on the Thresholds tab was removed on
+  2026-12-27.
 - **Optional Requirements** on a profile are listed but not graded — except
   that a profile with no required list set (API only) leaves them out of what
   it grades.

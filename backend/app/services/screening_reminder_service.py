@@ -59,6 +59,8 @@ from app.models.medical_screening import ScreeningReminderSend
 from app.models.notification import NotificationTrigger
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
 from app.services import email_templates_medical_screening as templates
+from app.services.clearance_lapses import screening_cause
+from app.services.clearance_watch import WarnedToday
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -96,6 +98,8 @@ class _Due:
     member_email: Optional[str]
     member_name: str
     receives_email: bool
+    #: Today's clearance warning already named this screening.
+    already_warned: bool
 
 
 def _due_when(days_until: int) -> str:
@@ -213,6 +217,7 @@ class ScreeningReminderService:
             "reminders_sent": 0,
             "skipped_opted_out": 0,
             "skipped_switched_off": 0,
+            "skipped_already_warned": 0,
             "errors": 0,
         }
         org: Optional[Organization] = await self.db.get(Organization, org_id)
@@ -230,6 +235,7 @@ class ScreeningReminderService:
             org_id, {str(r.user_id) for r, _, _ in candidates if r.user_id}
         )
         department_required = department_required_kinds(org)
+        warned = await WarnedToday.load(self.db, org)
         items: List[_Due] = []
         for record, requirement, deadline in candidates:
             member = members.get(str(record.user_id))
@@ -247,6 +253,11 @@ class ScreeningReminderService:
                         EmailKind.TRAINING_REMINDERS,
                         department_required,
                     ),
+                    already_warned=(
+                        str(record.user_id),
+                        screening_cause(requirement.id),
+                    )
+                    in warned.causes,
                 )
             )
         email_service = EmailService(org)
@@ -267,6 +278,10 @@ class ScreeningReminderService:
                 if switched_off:
                     # Spent unsent: the department switched the email off.
                     counts["skipped_switched_off"] += 1
+                    await self.db.commit()
+                    continue
+                if item.already_warned:
+                    counts["skipped_already_warned"] += 1
                     await self.db.commit()
                     continue
                 if not item.member_email or not item.receives_email:

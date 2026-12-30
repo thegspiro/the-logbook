@@ -446,9 +446,21 @@ async def _remind(
         template_type="compliance_deadline_reminder",
     ):
         return False
+    _record_reminded(db, str(org.id), member, subject, due, today)
+    return True
+
+
+def _record_reminded(
+    db: AsyncSession,
+    org_id: str,
+    member: User,
+    subject: str,
+    due: Sequence[_DueReminder],
+    today: date,
+) -> None:
     _record(
         db,
-        str(org.id),
+        org_id,
         member,
         category=REMINDER_LOG_CATEGORY,
         subject=subject,
@@ -464,7 +476,6 @@ async def _remind(
             ],
         },
     )
-    return True
 
 
 async def _notify_non_compliant(
@@ -569,6 +580,11 @@ async def send_member_compliance_notices(db: AsyncSession, org: Organization) ->
     ]
     logs = await _sent_logs(db, org_id, (str(g.member.id) for g in recipients))
 
+    # Imported here: clearance_watch reads this module's deadline rule.
+    from app.services.clearance_lapses import requirement_cause
+    from app.services.clearance_watch import WarnedToday
+
+    warned = await WarnedToday.load(db, org)
     sent = 0
     for graded in recipients:
         member_logs = logs.get(str(graded.member.id), [])
@@ -585,6 +601,23 @@ async def send_member_compliance_notices(db: AsyncSession, org: Organization) ->
                 if (str(req.id), deadline.isoformat(), offset) in reminded:
                     continue
                 due.append(_DueReminder(req, ev, deadline, offset))
+            replaced = [
+                r
+                for r in due
+                if (str(graded.member.id), requirement_cause(r.requirement.id))
+                in warned.causes
+            ]
+            if replaced:
+                _record_reminded(
+                    db,
+                    org_id,
+                    graded.member,
+                    "Covered by today's clearance warning",
+                    replaced,
+                    today,
+                )
+                await db.commit()
+                due = [r for r in due if r not in replaced]
             if due and await _remind(db, org, graded.member, due, today):
                 sent += 1
                 await db.commit()

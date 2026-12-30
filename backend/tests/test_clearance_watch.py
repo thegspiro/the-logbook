@@ -1,0 +1,674 @@
+"""From the first warning about a lapse to an officer's decision.
+
+What must hold, by owner decision of 2026-12-27: nothing happens until the
+department turns a lapse on; nobody is proposed before they were told and given
+their time; an officer decides, never the application; and once the lapse is
+fixed the officers hear about it, unless something else still holds the member.
+
+The days are fixed literals and the run is told what day it is, so nothing here
+depends on when it runs.
+"""
+
+import json
+import uuid
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import select, text
+
+from app.models.finance import DuesFrequency, DuesSchedule, DuesStatus, MemberDues
+from app.models.medical_screening import (
+    ScreeningRecord,
+    ScreeningRequirement,
+    ScreeningStatus,
+    ScreeningType,
+)
+from app.models.notification import NotificationLog
+from app.models.staffing_hold import HoldReason, HoldState, StaffingHold
+from app.models.training import (
+    DueDateType,
+    RequirementFrequency,
+    RequirementType,
+    TrainingRecord,
+    TrainingRequirement,
+    TrainingStatus,
+    TrainingType,
+)
+from app.models.user import MemberLeaveOfAbsence, Organization, Position, User
+from app.services import clearance_watch
+from app.services.clearance_lapses import LapseSettings
+from app.services.clearance_watch import record_told_in_person, watch_lapses
+from app.services.email_service import EmailService
+from app.services.staffing_clearance_service import StaffingClearanceService
+
+EXPIRES = date(2026, 6, 30)
+
+
+@pytest.mark.unit
+class TestReadingTheSettings:
+    def test_nothing_is_on_until_the_department_says_so(self):
+        for stored in (None, {}, {"clearance_lapses": "yes"}):
+            settings = LapseSettings.from_settings(stored)
+            assert not any(rule.enabled for rule in settings.rules.values())
+            assert settings.minimum_notice_days == 14
+            assert settings.automatic_return is False
+
+    def test_one_bad_value_costs_only_itself(self):
+        settings = LapseSettings.from_settings(
+            {
+                "clearance_lapses": {
+                    "minimum_notice_days": "soon",
+                    "dues": {"enabled": True, "warn_days": -4, "grace_days": 10},
+                    "meetings": {"enabled": "true", "min_pct": 400},
+                }
+            }
+        )
+        dues = settings.rules[_kind("dues")]
+        assert (dues.enabled, dues.warn_days, dues.grace_days) == (True, 7, 10)
+        assert settings.minimum_notice_days == 14
+        assert settings.rules[_kind("meetings")].enabled is False
+        assert settings.meetings_min_pct == 50
+
+
+def _kind(value):
+    from app.services.clearance_lapses import LapseKind
+
+    return LapseKind(value)
+
+
+class _Dept:
+    def __init__(self, db, org, users, sent, monkeypatch):
+        self.db = db
+        self.org = org
+        self.org_id = str(org.id)
+        self.users = users
+        self.ids = {name: str(user.id) for name, user in users.items()}
+        self.emails = {name: user.email for name, user in users.items()}
+        self.sent = sent
+        self._monkeypatch = monkeypatch
+
+    async def configure(self, **lapses):
+        modules = {"finance": True, "medical_screening": True, "minutes": True}
+        org = await self.db.get(Organization, self.org_id)
+        org.settings = {"modules": modules, "clearance_lapses": lapses}
+        await self.db.commit()
+
+    async def run(self, day: date) -> int:
+        self._monkeypatch.setattr(clearance_watch, "org_today", lambda _org: day)
+        org = await self.db.get(Organization, self.org_id)
+        return await watch_lapses(self.db, org)
+
+    async def rows(self, name="alice") -> list[StaffingHold]:
+        rows = await self.db.scalars(
+            select(StaffingHold)
+            .where(StaffingHold.user_id == self.ids[name])
+            .order_by(StaffingHold.created_at, StaffingHold.id)
+            .execution_options(populate_existing=True)
+        )
+        return list(rows)
+
+    def mail(self, name) -> list[dict]:
+        return [m for m in self.sent if m["to"] == [self.emails[name]]]
+
+    async def cleared(self, day: date, name="alice") -> bool:
+        member = await self.db.get(User, self.ids[name])
+        answer = await StaffingClearanceService(self.db).on_day(
+            self.org_id, member, day
+        )
+        return answer.cleared
+
+    async def cpr(self, expires=EXPIRES) -> TrainingRequirement:
+        requirement = TrainingRequirement(
+            organization_id=self.org_id,
+            name="CPR card",
+            requirement_type=RequirementType.CERTIFICATION,
+            frequency=RequirementFrequency.ONE_TIME,
+            training_type=TrainingType.CERTIFICATION,
+            applies_to_all=True,
+            active=True,
+        )
+        self.db.add(requirement)
+        await self.renew(expires)
+        # Everybody else holds one that outlasts the test.
+        for name in ("chief", "deputy", "bob"):
+            await self.renew(date(2030, 1, 1), name)
+        return requirement
+
+    async def renew(self, expires: date, name="alice"):
+        self.db.add(
+            TrainingRecord(
+                organization_id=self.org_id,
+                user_id=self.ids[name],
+                course_name="CPR card",
+                certification_number="C-1",
+                training_type=TrainingType.CERTIFICATION,
+                status=TrainingStatus.COMPLETED,
+                completion_date=min(expires - timedelta(days=730), date(2026, 1, 3)),
+                expiration_date=expires,
+                hours_completed=0,
+            )
+        )
+        await self.db.commit()
+
+    async def confirm(self, name="alice"):
+        row = next(r for r in await self.rows(name) if r.state is HoldState.PROPOSED)
+        await StaffingClearanceService(self.db).confirm_proposal(
+            self.org_id,
+            self.ids[name],
+            row.id,
+            None,
+            await self.db.get(User, self.ids["chief"]),
+        )
+        await self.db.commit()
+
+    async def cpr_confirmed(self) -> TrainingRequirement:
+        """Alice's card lapsed and the Chief confirmed it."""
+        requirement = await self.cpr()
+        await self.configure(**_cert(requirement))
+        await self.run(EXPIRES - timedelta(days=30))
+        await self.run(EXPIRES + timedelta(days=1))
+        await self.confirm()
+        self.sent.clear()
+        return requirement
+
+
+def _cert(requirement, **more):
+    return {
+        "certification": {
+            "enabled": True,
+            "warn_days": 90,
+            "grace_days": 0,
+            "requirement_ids": [str(requirement.id)],
+        },
+        **more,
+    }
+
+
+@pytest.fixture
+async def dept(db_session, monkeypatch):
+    org_id = str(uuid.uuid4())
+    await db_session.execute(
+        text(
+            "INSERT INTO organizations "
+            "(id, name, organization_type, slug, timezone, settings) VALUES "
+            "(:id, 'Watch FD', 'fire_department', :slug, 'UTC', :settings)"
+        ),
+        {"id": org_id, "slug": f"watch-{org_id[:8]}", "settings": json.dumps({})},
+    )
+    users = {}
+    for name in ("chief", "deputy", "alice", "bob"):
+        user = User(
+            organization_id=org_id,
+            username=f"{name}-{uuid.uuid4().hex[:6]}",
+            first_name=name.title(),
+            last_name="Member",
+            email=f"{name}-{uuid.uuid4().hex[:6]}@example.org",
+            password_hash="x",
+            hire_date=date(2020, 1, 1),
+        )
+        user.positions = [
+            Position(
+                organization_id=org_id,
+                name=name,
+                slug=name,
+                permissions=(
+                    ["members.confirm_clearance"]
+                    if name in ("chief", "deputy")
+                    else ["members.view"]
+                ),
+            )
+        ]
+        db_session.add(user)
+        users[name] = user
+    await db_session.flush()
+
+    sent = []
+
+    async def send_email(self, to_emails, subject, html_body, **kwargs):
+        sent.append({"to": to_emails, "subject": subject, "html": html_body})
+        return len(to_emails), 0
+
+    monkeypatch.setattr(EmailService, "send_email", send_email)
+    org = await db_session.get(Organization, org_id)
+    await db_session.commit()
+    return _Dept(db_session, org, users, sent, monkeypatch)
+
+
+@pytest.mark.integration
+class TestWarningFirst:
+    async def test_a_lapse_that_is_off_does_nothing(self, dept):
+        await dept.cpr()
+        await dept.configure()
+        assert await dept.run(EXPIRES + timedelta(days=400)) == 0
+        assert await dept.rows() == []
+
+    async def test_warned_once_then_proposed_the_day_after_it_expires(self, dept):
+        await dept.configure(**_cert(await dept.cpr()))
+        assert await dept.run(EXPIRES - timedelta(days=91)) == 0
+
+        assert await dept.run(EXPIRES - timedelta(days=90)) == 1
+        [mail] = dept.mail("alice")
+        assert "CPR card: good through June 30, 2026." in mail["html"]
+        assert "After June 30, 2026 an officer can mark you" in mail["html"]
+        assert await dept.run(EXPIRES - timedelta(days=89)) == 0
+        assert await dept.run(EXPIRES) == 0
+
+        await dept.run(EXPIRES + timedelta(days=1))
+        [row] = await dept.rows()
+        assert row.state is HoldState.PROPOSED
+        assert await dept.cleared(EXPIRES + timedelta(days=1))
+        # Both officers hear, by name only, and only once.
+        for officer in ("chief", "deputy"):
+            [mail] = dept.mail(officer)
+            assert "Alice Member" in mail["html"]
+            assert "CPR" not in mail["html"]
+        assert await dept.run(EXPIRES + timedelta(days=2)) == 0
+
+    async def test_a_lapse_entered_late_still_gets_the_minimum_notice(self, dept):
+        await dept.configure(**_cert(await dept.cpr()))
+        found = EXPIRES + timedelta(days=200)
+        assert await dept.run(found) == 1
+        await dept.run(found + timedelta(days=14))
+        assert (await dept.rows())[0].state is HoldState.WARNED
+        await dept.run(found + timedelta(days=15))
+        assert (await dept.rows())[0].state is HoldState.PROPOSED
+
+    async def test_an_unsent_warning_never_becomes_a_proposal(self, dept, monkeypatch):
+        await dept.configure(**_cert(await dept.cpr()))
+
+        async def refused(self, to_emails, **kwargs):
+            return 0, len(to_emails)
+
+        with monkeypatch.context() as broken:
+            broken.setattr(EmailService, "send_email", refused)
+            for days in (0, 1, 100):
+                await dept.run(EXPIRES + timedelta(days=days))
+        [row] = await dept.rows()
+        assert (row.state, row.warned_at) == (HoldState.WARNED, None)
+        bells = await dept.db.scalars(
+            select(NotificationLog).where(
+                NotificationLog.recipient_id == dept.ids["alice"]
+            )
+        )
+        assert bells.all() == []
+
+        # Told in person, their time starts that day.
+        told = EXPIRES + timedelta(days=100)
+        await record_told_in_person(dept.db, dept.org, row)
+        await dept.db.commit()
+        await dept.run(told + timedelta(days=14))
+        assert (await dept.rows())[0].state is HoldState.WARNED
+        await dept.run(told + timedelta(days=15))
+        assert (await dept.rows())[0].state is HoldState.PROPOSED
+        with pytest.raises(ValueError, match="already been told"):
+            await record_told_in_person(dept.db, dept.org, (await dept.rows())[0])
+
+    async def test_a_date_already_given_is_not_brought_forward(self, dept):
+        requirement = await dept.cpr()
+        slow = _cert(requirement)
+        slow["certification"]["grace_days"] = 60
+        await dept.configure(**slow)
+        await dept.run(EXPIRES - timedelta(days=30))
+        await dept.configure(**_cert(requirement))
+        await dept.run(EXPIRES + timedelta(days=60))
+        assert (await dept.rows())[0].state is HoldState.WARNED
+        await dept.run(EXPIRES + timedelta(days=61))
+        assert (await dept.rows())[0].state is HoldState.PROPOSED
+
+    async def test_a_member_on_leave_is_passed_over(self, dept):
+        await dept.configure(**_cert(await dept.cpr()))
+        dept.db.add(
+            MemberLeaveOfAbsence(
+                organization_id=dept.org_id,
+                user_id=dept.ids["alice"],
+                start_date=EXPIRES - timedelta(days=100),
+                end_date=EXPIRES + timedelta(days=100),
+                active=True,
+            )
+        )
+        await dept.db.commit()
+        assert await dept.run(EXPIRES + timedelta(days=1)) == 0
+        assert await dept.rows() == []
+
+
+@pytest.mark.integration
+class TestWhatEndsIt:
+    async def test_renewing_in_time_closes_it_quietly(self, dept):
+        await dept.configure(**_cert(await dept.cpr()))
+        await dept.run(EXPIRES - timedelta(days=30))
+        dept.sent.clear()
+        await dept.renew(date(2028, 6, 30))
+        assert await dept.run(EXPIRES + timedelta(days=1)) == 0
+        [row] = await dept.rows()
+        assert (row.state, row.open_key) == (HoldState.ENDED, None)
+        # The next lapse, two years on, is warned about afresh.
+        assert await dept.run(date(2028, 6, 1)) == 1
+        assert len(await dept.rows()) == 2
+
+    async def test_turning_the_lapse_off_withdraws_the_proposal(self, dept):
+        await dept.configure(**_cert(await dept.cpr()))
+        await dept.run(EXPIRES - timedelta(days=30))
+        await dept.run(EXPIRES + timedelta(days=1))
+        await dept.configure()
+        await dept.run(EXPIRES + timedelta(days=2))
+        assert (await dept.rows())[0].state is HoldState.ENDED
+
+    async def test_a_dismissed_lapse_is_not_proposed_again(self, dept):
+        await dept.configure(**_cert(await dept.cpr()))
+        await dept.run(EXPIRES - timedelta(days=30))
+        await dept.run(EXPIRES + timedelta(days=1))
+        [row] = await dept.rows()
+        chief = await dept.db.get(User, dept.ids["chief"])
+        await StaffingClearanceService(dept.db).dismiss_proposal(
+            dept.org_id, dept.ids["alice"], row.id, "Card is in the mail", chief
+        )
+        await dept.db.commit()
+        dept.sent.clear()
+        assert await dept.run(EXPIRES + timedelta(days=40)) == 0
+        [row] = await dept.rows()
+        assert row.state is HoldState.DISMISSED
+
+
+@pytest.mark.integration
+class TestOnceItIsFixed:
+    async def test_the_officers_are_asked_to_clear_them(self, dept):
+        await dept.cpr_confirmed()
+        assert not await dept.cleared(EXPIRES + timedelta(days=3650))
+        await dept.renew(date(2028, 6, 30))
+        await dept.run(EXPIRES + timedelta(days=20))
+        for officer in ("chief", "deputy"):
+            [mail] = dept.mail(officer)
+            assert "have fixed everything that held them" in mail["html"]
+        assert dept.mail("alice") == []
+        [row] = await dept.rows()
+        # Still an officer's to confirm.
+        assert row.state is HoldState.IN_EFFECT
+        assert row.fixed_at is not None
+        assert await dept.run(EXPIRES + timedelta(days=21)) == 0
+
+    async def test_the_member_hears_instead_when_something_else_holds_them(self, dept):
+        await dept.cpr_confirmed()
+        await StaffingClearanceService(dept.db).place_hold(
+            dept.org_id,
+            dept.ids["alice"],
+            HoldReason.OFFICER_DECISION,
+            "Ride-along review",
+            await dept.db.get(User, dept.ids["chief"]),
+        )
+        await dept.renew(date(2028, 6, 30))
+        await dept.run(EXPIRES + timedelta(days=20))
+        assert dept.mail("chief") + dept.mail("deputy") == []
+        [mail] = dept.mail("alice")
+        assert mail["subject"] == "You are still not cleared to staff"
+        assert "CPR card" in mail["html"]
+        assert "officer&#x27;s decision" in mail["html"]
+
+    async def test_a_department_can_choose_to_clear_them_at_once(self, dept):
+        requirement = await dept.cpr_confirmed()
+        await dept.renew(date(2028, 6, 30))
+        # Found fixed while an officer still had to confirm, then switched.
+        await dept.run(EXPIRES + timedelta(days=20))
+        dept.sent.clear()
+        await dept.configure(**_cert(requirement, automatic_return=True))
+        await dept.run(EXPIRES + timedelta(days=21))
+        assert (await dept.rows())[0].state is HoldState.ENDED
+        [mail] = dept.mail("alice")
+        assert mail["subject"] == "You are cleared to staff"
+
+    async def test_nobody_is_asked_about_themselves(self, dept):
+        requirement = await dept.cpr()
+        await dept.renew(EXPIRES, "chief")
+        for record in await dept.db.scalars(
+            select(TrainingRecord).where(
+                TrainingRecord.user_id == dept.ids["chief"],
+                TrainingRecord.expiration_date > EXPIRES,
+            )
+        ):
+            await dept.db.delete(record)
+        await dept.renew(date(2030, 1, 1), "alice")
+        await dept.configure(**_cert(requirement))
+        await dept.run(EXPIRES - timedelta(days=30))
+        dept.sent.clear()
+        await dept.run(EXPIRES + timedelta(days=1))
+        assert dept.mail("chief") == []
+        assert "Chief Member" in dept.mail("deputy")[0]["html"]
+
+
+@pytest.mark.integration
+class TestWhatEachLapseReads:
+    async def test_hours_not_done_by_new_year_stay_open_until_made_up(self, dept):
+        """The new year's requirement has only just begun, which must not read
+        as last year's having been met."""
+        requirement = TrainingRequirement(
+            organization_id=dept.org_id,
+            name="Annual hours",
+            requirement_type=RequirementType.HOURS,
+            required_hours=10,
+            frequency=RequirementFrequency.ANNUAL,
+            due_date_type=DueDateType.CALENDAR_PERIOD,
+            applies_to_all=True,
+            active=True,
+        )
+        dept.db.add(requirement)
+        await dept.db.commit()
+        await dept.configure(
+            training={
+                "enabled": True,
+                "warn_days": 30,
+                "grace_days": 30,
+                "requirement_ids": [str(requirement.id)],
+            }
+        )
+        await dept.run(date(2025, 12, 10))
+        assert "good through December 31, 2025" in dept.mail("alice")[0]["html"]
+        await dept.run(date(2026, 1, 30))
+        assert (await dept.rows())[0].state is HoldState.WARNED
+        await dept.run(date(2026, 1, 31))
+        assert (await dept.rows())[0].state is HoldState.PROPOSED
+        # Last year's class, written up late, settles it.
+        dept.db.add(
+            TrainingRecord(
+                organization_id=dept.org_id,
+                user_id=dept.ids["alice"],
+                course_name="Hose",
+                training_type=TrainingType.CONTINUING_EDUCATION,
+                status=TrainingStatus.COMPLETED,
+                completion_date=date(2025, 11, 1),
+                hours_completed=12,
+            )
+        )
+        await dept.db.commit()
+        await dept.run(date(2026, 2, 1))
+        assert (await dept.rows())[0].state is HoldState.ENDED
+        assert (await dept.rows("bob"))[0].state is HoldState.PROPOSED
+
+    async def test_a_physical_waits_out_its_own_grace(self, dept):
+        requirement = ScreeningRequirement(
+            organization_id=dept.org_id,
+            name="Annual physical",
+            screening_type=ScreeningType.PHYSICAL_EXAM,
+            frequency_months=12,
+            grace_period_days=20,
+            required_for_duty=True,
+        )
+        dept.db.add(requirement)
+        await dept.db.flush()
+        for name in dept.ids:
+            dept.db.add(
+                ScreeningRecord(
+                    organization_id=dept.org_id,
+                    user_id=dept.ids[name],
+                    requirement_id=requirement.id,
+                    screening_type=ScreeningType.PHYSICAL_EXAM,
+                    status=ScreeningStatus.PASSED,
+                    completed_date=date(2025, 3, 10),
+                    expiration_date=(
+                        date(2026, 3, 10) if name == "alice" else date(2027, 3, 10)
+                    ),
+                )
+            )
+        await dept.db.commit()
+        await dept.configure(physical={"enabled": True, "warn_days": 30})
+        assert await dept.run(date(2026, 2, 1)) == 0
+        await dept.run(date(2026, 2, 10))
+        assert "Annual physical" in dept.mail("alice")[0]["html"]
+        await dept.run(date(2026, 3, 30))
+        assert (await dept.rows())[0].state is HoldState.WARNED
+        await dept.run(date(2026, 3, 31))
+        assert (await dept.rows())[0].state is HoldState.PROPOSED
+        assert "physical" not in dept.mail("chief")[0]["html"].lower()
+
+    async def test_dues_are_one_lapse_however_many_bills(self, dept):
+        for number, due in enumerate((date(2026, 3, 1), date(2026, 4, 1))):
+            due_at = datetime(due.year, due.month, due.day, tzinfo=timezone.utc)
+            schedule = DuesSchedule(
+                organization_id=dept.org_id,
+                name=f"Dues {number}",
+                amount=Decimal("50.00"),
+                frequency=DuesFrequency.ANNUAL,
+                due_date=due_at,
+                created_by=dept.ids["chief"],
+            )
+            dept.db.add(schedule)
+            await dept.db.flush()
+            dept.db.add(
+                MemberDues(
+                    organization_id=dept.org_id,
+                    dues_schedule_id=schedule.id,
+                    billing_period="2026",
+                    user_id=dept.ids["alice"],
+                    amount_due=Decimal("50.00"),
+                    amount_paid=Decimal("0.00"),
+                    status=DuesStatus.PENDING,
+                    due_date=due_at,
+                )
+            )
+        await dept.db.commit()
+        await dept.configure(dues={"enabled": True, "warn_days": 7, "grace_days": 60})
+        assert await dept.run(date(2026, 2, 21)) == 0
+        assert await dept.run(date(2026, 2, 22)) == 1
+        await dept.run(date(2026, 4, 30))
+        assert (await dept.rows())[0].state is HoldState.WARNED
+        await dept.run(date(2026, 5, 1))
+        [row] = await dept.rows()
+        assert row.state is HoldState.PROPOSED
+
+    async def test_meetings_warn_near_the_limit_and_date_it_when_it_is_passed(
+        self, dept, monkeypatch
+    ):
+        from app.services.membership_tier_service import MembershipTierService
+
+        pct = {"alice": 58.0}
+
+        async def attendance(self, user_id, *args, **kwargs):
+            return pct["alice"] if user_id == dept.ids["alice"] else 100.0
+
+        monkeypatch.setattr(
+            MembershipTierService, "get_meeting_attendance_pct", attendance
+        )
+        await dept.configure(
+            meetings={"enabled": True, "min_pct": 50, "months": 12, "grace_days": 30}
+        )
+        start = date(2026, 3, 1)
+        assert await dept.run(start) == 1
+        assert "You are close to that limit" in dept.mail("alice")[0]["html"]
+        assert await dept.run(start + timedelta(days=90)) == 0
+
+        pct["alice"] = 45.0
+        below = start + timedelta(days=100)
+        assert await dept.run(below) == 1
+        assert "an officer can mark you" in dept.mail("alice")[1]["html"]
+        await dept.run(below + timedelta(days=30))
+        assert (await dept.rows())[0].state is HoldState.WARNED
+        await dept.run(below + timedelta(days=31))
+        assert (await dept.rows())[0].state is HoldState.PROPOSED
+
+    async def test_a_lapse_is_ignored_while_its_module_is_off(self, dept):
+        await dept.configure(**_cert(await dept.cpr()))
+        org = await dept.db.get(Organization, dept.org_id)
+        org.settings = {
+            **org.settings,
+            "modules": {"training": False, "scheduling": True},
+        }
+        await dept.db.commit()
+        assert await dept.run(EXPIRES + timedelta(days=1)) == 0
+
+
+@pytest.mark.unit
+def test_the_task_is_registered_daily():
+    from app.services.scheduled_tasks import (
+        SCHEDULE,
+        TASK_INTERVALS_SECONDS,
+        TASK_RUNNERS,
+        run_clearance_watch,
+    )
+
+    assert TASK_RUNNERS["clearance_watch"] is run_clearance_watch
+    assert TASK_INTERVALS_SECONDS["clearance_watch"] == 86400
+    assert SCHEDULE["clearance_watch"]["frequency"] == "daily"
+
+
+@pytest.mark.integration
+class TestOneEmailAboutOneThing:
+    """A clearance warning stands in for the older reminder that would have
+    gone out the same day. These senders read the real clock."""
+
+    @pytest.fixture
+    async def upcoming(self, dept):
+        """Alice's card and physical are both good for 80 more days."""
+        good_through = datetime.now(timezone.utc).date() + timedelta(days=80)
+        requirement = await dept.cpr(good_through)
+        physical = ScreeningRequirement(
+            organization_id=dept.org_id,
+            name="Annual physical",
+            screening_type=ScreeningType.PHYSICAL_EXAM,
+            frequency_months=12,
+            required_for_duty=True,
+        )
+        dept.db.add(physical)
+        await dept.db.flush()
+        dept.db.add(
+            ScreeningRecord(
+                organization_id=dept.org_id,
+                user_id=dept.ids["alice"],
+                requirement_id=physical.id,
+                screening_type=ScreeningType.PHYSICAL_EXAM,
+                status=ScreeningStatus.PASSED,
+                completed_date=good_through - timedelta(days=365),
+                expiration_date=good_through,
+            )
+        )
+        await dept.db.commit()
+        return requirement
+
+    async def _older_reminders(self, dept) -> int:
+        from app.services.cert_alert_service import CertAlertService
+        from app.services.screening_reminder_service import ScreeningReminderService
+
+        org = await dept.db.get(Organization, dept.org_id)
+        org.settings = {**org.settings, "cert_alert_config": {"enabled": True}}
+        await dept.db.commit()
+        dept.sent.clear()
+        await CertAlertService(dept.db).process_alerts(dept.org_id)
+        await ScreeningReminderService(dept.db).process_reminders(dept.org_id)
+        return len(dept.mail("alice"))
+
+    async def test_without_a_warning_both_reminders_go(self, dept, upcoming):
+        await dept.configure()
+        assert await self._older_reminders(dept) == 2
+
+    async def test_the_warning_replaces_both_for_good(self, dept, upcoming):
+        await dept.configure(
+            **_cert(upcoming), physical={"enabled": True, "warn_days": 90}
+        )
+        org = await dept.db.get(Organization, dept.org_id)
+        await watch_lapses(dept.db, org)
+        assert len(dept.mail("alice")) == 1
+        assert await self._older_reminders(dept) == 0
+        # Tomorrow the warning is no longer today's, and they still count as
+        # sent.
+        for row in await dept.rows():
+            row.warned_at = row.warned_at - timedelta(days=1)
+        await dept.db.commit()
+        assert await self._older_reminders(dept) == 0

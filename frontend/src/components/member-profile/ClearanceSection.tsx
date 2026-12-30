@@ -8,9 +8,12 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { CheckCircle2, ShieldAlert } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Modal } from '../Modal';
+import { ClearanceDialogButtons, EndHoldDialog, NOTE_MAX_LENGTH, type ClearanceDialogProps } from './ClearanceDialogs';
+import { ClearanceLapseDates } from './ClearanceLapseDates';
 import { FormField } from '../ux/FormField';
 import { staffingClearanceService } from '../../services/staffingClearanceService';
 import { CLEARANCE_ACTIVITY_LABELS, ClearanceActivity } from '../../constants/clearance';
@@ -23,11 +26,11 @@ import type {
   ClearanceHoldReason,
   MemberClearance,
 } from '../../types/staffingClearance';
-import { formatCalendarDate, formatDate } from '../../utils/dateFormatting';
+import { formatCalendarDate, formatDateCustom } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
-import { blankToNull } from '../../utils/formValues';
 
-const NOTE_MAX_LENGTH = 2000;
+/** The same style as the calendar days beside them. */
+const DAY = { month: 'short', day: 'numeric', year: 'numeric' } as const;
 
 const HOLD_REASONS: readonly { value: ClearanceHoldReason; hint: string }[] = [
   { value: ClearanceReason.OUT_OF_COMPLIANCE, hint: 'A certification, physical or training requirement has lapsed.' },
@@ -136,12 +139,18 @@ export const ClearanceSection: React.FC<ClearanceSectionProps> = ({ userId, memb
           {current.map((hold) => (
             <li key={hold.id} className="border-theme-surface-border rounded-lg border p-3 text-sm">
               <p className="text-theme-text-primary font-medium">{CLEARANCE_REASON_LABELS[hold.reason]}</p>
+              {hold.label && <p className="text-theme-text-primary mt-1 break-words">{hold.label}</p>}
+              {hold.fixed_at && (
+                <p className="text-theme-text-secondary mt-1">
+                  Fixed on {formatDateCustom(hold.fixed_at, DAY, tz)}. An officer has to confirm it.
+                </p>
+              )}
               {hold.note && (
                 <p className="text-theme-text-secondary mt-1 break-words whitespace-pre-line">{hold.note}</p>
               )}
               <p className="text-theme-text-muted mt-1 text-xs">
                 {hold.placed_by_name ?? 'A former member'}
-                {hold.effective_at && `, ${formatDate(hold.effective_at, tz)}`}
+                {hold.effective_at && `, ${formatDateCustom(hold.effective_at, DAY, tz)}`}
               </p>
               {data.can_change && (
                 <button type="button" className="btn-secondary mt-2 text-sm" onClick={() => setEnding(hold)}>
@@ -162,6 +171,30 @@ export const ClearanceSection: React.FC<ClearanceSectionProps> = ({ userId, memb
         </p>
       )}
 
+      {data.lapses.length > 0 && (
+        <div className="mt-4">
+          <h3 className="text-theme-text-primary text-sm font-semibold">
+            {isSelf ? 'Fix these to stay cleared' : 'Could cost them their clearance'}
+          </h3>
+          <ul className="mt-2 space-y-2">
+            {data.lapses.map((lapse) => (
+              <li key={lapse.id} className="border-theme-surface-border rounded-lg border p-3 text-sm">
+                <p className="text-theme-text-primary font-medium break-words">{lapse.label}</p>
+                <ClearanceLapseDates lapse={lapse} tz={tz} />
+              </li>
+            ))}
+          </ul>
+          {data.can_change && (
+            <Link
+              to="/members/admin/clearance"
+              className="touch:min-h-11 mt-2 inline-flex items-center text-sm font-medium text-blue-800 hover:underline dark:text-blue-300"
+            >
+              Decide on the Clearance to Staff page
+            </Link>
+          )}
+        </div>
+      )}
+
       {data.can_add && (
         <button type="button" className="btn-secondary mt-3 text-sm" onClick={() => setMarking(true)}>
           {data.cleared ? 'Mark not cleared' : 'Add another reason'}
@@ -175,9 +208,10 @@ export const ClearanceSection: React.FC<ClearanceSectionProps> = ({ userId, memb
             {past.map((hold) => (
               <li key={hold.id} className="text-theme-text-secondary">
                 <span className="text-theme-text-primary">{CLEARANCE_REASON_LABELS[hold.reason]}</span>
+                {hold.label && ` (${hold.label})`}
                 {hold.effective_at && hold.ended_at && (
                   <>
-                    , {formatDate(hold.effective_at, tz)} to {formatDate(hold.ended_at, tz)}
+                    , {formatDateCustom(hold.effective_at, DAY, tz)} to {formatDateCustom(hold.ended_at, DAY, tz)}
                   </>
                 )}
                 {hold.note && <p className="break-words whitespace-pre-line">{hold.note}</p>}
@@ -222,29 +256,7 @@ export const ClearanceSection: React.FC<ClearanceSectionProps> = ({ userId, memb
   );
 };
 
-interface DialogProps {
-  userId: string;
-  memberName: string;
-  onClose: () => void;
-  onDone: (change: ClearanceChange) => void;
-}
-
-const DialogButtons: React.FC<{ saving: boolean; label: string; onClose: () => void }> = ({
-  saving,
-  label,
-  onClose,
-}) => (
-  <div className="flex flex-wrap justify-end gap-2">
-    <button type="button" className="btn-secondary btn-md" onClick={onClose} disabled={saving}>
-      Cancel
-    </button>
-    <button type="submit" className="btn-primary" disabled={saving}>
-      {saving ? 'Saving…' : label}
-    </button>
-  </div>
-);
-
-const MarkNotClearedDialog: React.FC<DialogProps & { taken: ClearanceHoldReason[] }> = ({
+const MarkNotClearedDialog: React.FC<ClearanceDialogProps & { taken: ClearanceHoldReason[] }> = ({
   userId,
   memberName,
   taken,
@@ -299,7 +311,7 @@ const MarkNotClearedDialog: React.FC<DialogProps & { taken: ClearanceHoldReason[
       isDirty={Boolean(reason || note)}
       onSubmit={(event) => void submit(event)}
       noValidate
-      footer={<DialogButtons saving={saving} label="Mark not cleared and email them" onClose={onClose} />}
+      footer={<ClearanceDialogButtons saving={saving} label="Mark not cleared and email them" onClose={onClose} />}
     >
       <div className="space-y-4">
         <p className="text-theme-text-secondary text-sm">
@@ -348,79 +360,6 @@ const MarkNotClearedDialog: React.FC<DialogProps & { taken: ClearanceHoldReason[
               {...field}
               className="form-input"
               rows={4}
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
-          )}
-        </FormField>
-        {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {error}
-          </p>
-        )}
-      </div>
-    </Modal>
-  );
-};
-
-const EndHoldDialog: React.FC<DialogProps & { hold: ClearanceHold; lastReason: boolean }> = ({
-  userId,
-  memberName,
-  hold,
-  lastReason,
-  onClose,
-  onDone,
-}) => {
-  const [note, setNote] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    try {
-      setSaving(true);
-      setError(null);
-      onDone(await staffingClearanceService.endHold(userId, hold.id, { note: blankToNull(note) }));
-    } catch (err: unknown) {
-      setError(getErrorMessage(err, 'The change was not saved.'));
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Modal
-      isOpen
-      onClose={onClose}
-      title={lastReason ? `Clear ${memberName} to staff` : 'Confirm this is resolved'}
-      isDirty={Boolean(note)}
-      onSubmit={(event) => void submit(event)}
-      footer={
-        <DialogButtons
-          saving={saving}
-          label={lastReason ? 'Clear and email them' : 'Confirm and email them'}
-          onClose={onClose}
-        />
-      }
-    >
-      <div className="space-y-4">
-        <p className="text-theme-text-secondary text-sm">
-          Reason: {CLEARANCE_REASON_LABELS[hold.reason]}.{' '}
-          {lastReason
-            ? 'This is the only reason, so they will be cleared to staff. Shifts they were taken off are not put back.'
-            : 'They stay not cleared until the other reasons end too.'}
-        </p>
-        <FormField
-          label="Message to the member"
-          optional
-          maxLength={NOTE_MAX_LENGTH}
-          count={note.length}
-          hint="Added to their email and kept on the record. For example, how you checked."
-        >
-          {(field) => (
-            <textarea
-              {...field}
-              className="form-input"
-              rows={3}
               value={note}
               onChange={(event) => setNote(event.target.value)}
             />
