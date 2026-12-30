@@ -84,6 +84,42 @@ kick a queue that isn't scheduling anyone's jobs. **PR #5947 is waiting on
 GitHub Actions capacity to clear; re-check once it has, then arm auto-merge
 per Step 0 bullet 5 if the head is still `1e424dbac3` and still green.**
 
+**Watchdog tend (2026-12-30, ~21:49 UTC):** picked up by the same 30-minute
+check-in routine; the dedicated loop session was again unreachable via
+`ListAgents` (no reachable agents). `gh api
+repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100` reconfirmed
+PR #5947 as the only open `claude/security-review-` PR. This time
+`mergeable: false`, `mergeable_state: dirty` — a real conflict, not the
+capacity backlog the previous tend found: `main` had advanced past #5931
+("Stop Google sign-in asking for a password the member never had") since
+the last tend, and that PR's own CI-timeout fix
+(`frontend/src/controlNameIntegrity.test.ts`'s single test's timeout,
+30s → 120s) collided with this branch's own prior, different fix for the
+exact same timeout (batching the test into one-`it`-per-100-files, from the
+~19:49 UTC tend's note above). Resolved by merging `origin/main` into the PR
+branch and keeping this branch's batched version over main's timeout bump —
+the batching already subsumes what the timeout bump was for, so nothing from
+main's side of the hunk was needed. Confirmed the resolution rather than
+assuming it: ran `npx vitest run src/controlNameIntegrity.test.ts` against
+the merged tree (first repairing an unrelated local sandbox problem — this
+container's installed `typescript` had drifted to a stray nested
+`frontend/node_modules/typescript@7.0.2`, not the lockfile's pinned 6.0.3 at
+the root per CLAUDE.md's "Two TypeScript installs" section; `npm ci` from
+the repo root, which trusts the committed lockfile rather than
+re-resolving, put it back and was not itself a push-worthy change since
+nothing under version control changed) — 18 of 18 tests passed. Pushed the
+merge commit (`da48b609`, merge parents `f418f038` + `01bfba6a`) directly to
+`claude/security-review-medical-supplies-p27` per Step 0 bullet 2 (no rebase,
+no force-push). Re-fetched the PR afterward: `mergeable: true`,
+`mergeable_state: blocked` (the new head's CI just started — `queued`/
+`pending` across all 13 check-runs, nothing red yet, and this time real
+workflow activity rather than the stuck-queue backlog, so no capacity note
+needed here). `ccr/review_threads` still returns `[]`. Subscribed this
+session to the PR's GitHub activity so a CI result or review event wakes it
+directly rather than waiting for the next 30-minute check-in. **Not arming
+auto-merge yet — CI on `da48b609` had not finished as of this tend. Arm it
+per Step 0 bullet 5 once it is green and review threads are still clear.**
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 21, Admin hours, pass 21,
 PR #5930, merged after a GitHub Actions capacity backlog and a maintainer's
