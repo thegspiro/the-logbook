@@ -1227,9 +1227,11 @@ async def open_repair_from_check(
             username=current_user.username,
             organization_id=str(current_user.organization_id),
         )
-        await db.commit()
     else:
         response.status_code = 200
+    # One commit for the repair and its audit row (the service only flushed),
+    # which also releases the lock on the check.
+    await db.commit()
     return CheckRepairResponse(
         maintenance_id=str(record.id),
         apparatus_id=str(record.apparatus_id),

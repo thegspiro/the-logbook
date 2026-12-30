@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import datetime, timedelta, timezone
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi import FastAPI
@@ -11,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_user
 from app.api.v1.endpoints import equipment_check as endpoint
+from app.core.config import settings as app_settings
 from app.core.database import get_db
 from app.models.apparatus import (
     Apparatus,
@@ -28,25 +30,18 @@ from app.models.training import (
     ShiftEquipmentCheckItem,
 )
 from app.models.user import Organization, User
+from app.services.email_service import EmailService
 from app.services.equipment_check_service import EquipmentCheckService
 from app.services.organization_service import OrganizationService
-from tests.clock_support import reread_each_test
 from tests.test_finance_budget_owners import _position, _user
 
 pytestmark = pytest.mark.integration
 
 
-def _clock() -> dict[str, datetime]:
-    # 15:00 UTC is the same calendar day in America/Chicago, so the
-    # description's date does not depend on when the suite runs.
-    today = datetime.now(timezone.utc).replace(
-        hour=15, minute=0, second=0, microsecond=0
-    )
-    return {"CHECKED_AT": today - timedelta(days=1)}
-
-
-(CHECKED_AT,) = _clock().values()
-_reread_clock = reread_each_test(__name__, _clock)
+# A fixed instant: nothing here needs a recent check, and a single-digit day
+# is what tells "Dec 5" from a zero-padded "Dec 05". 15:00 UTC is the same
+# calendar day in America/Chicago.
+CHECKED_AT = datetime(2026, 12, 5, 15, 0, tzinfo=timezone.utc)
 
 
 def _uid() -> str:
@@ -210,7 +205,7 @@ class TestOpenRepair:
         assert record.maintenance_type_id == dept.repair_type.id
         assert record.is_completed is False
         assert record.created_by == dept.mechanic.id
-        day = CHECKED_AT.strftime("%b %d, %Y")
+        day = "Dec 5, 2026"
         assert record.description == (
             f"Found on the Engine Daily check, {day}:\n"
             "- Headlight\n"
@@ -362,8 +357,27 @@ class TestOpenRepair:
         ]
 
 
+class TestOneTransaction:
+    async def test_a_failed_audit_write_leaves_no_repair(self, dept):
+        check_id = await dept.check(FAILED)
+
+        with patch.object(
+            endpoint, "log_audit_event", AsyncMock(side_effect=RuntimeError("lost"))
+        ):
+            with pytest.raises(RuntimeError):
+                await dept.post(dept.mechanic, check_id)
+        await dept.db.rollback()
+
+        assert await dept.records(check_id) == []
+
+
+FINDINGS_LINE = "Open a repair or take the rig out of service from its Findings tab."
+
+
 class TestTheFailureAlert:
-    async def test_failure_alert_links_to_findings_tab(self, dept):
+    async def _alert(self, dept, apparatus_id):
+        org = await dept.db.get(Organization, dept.org_id)
+        org.settings = {"equipment_check_alerts": {"send_email": True}}
         captain_position = await _position(dept.db, dept.org_id, "Captain", [])
         captain = await _user(dept.db, dept.org_id, "captain", [captain_position])
         shift = Shift(
@@ -372,21 +386,24 @@ class TestTheFailureAlert:
             shift_date=CHECKED_AT.date(),
             start_time=CHECKED_AT,
             end_time=CHECKED_AT + timedelta(hours=12),
-            apparatus_id=dept.rig.id,
+            apparatus_id=apparatus_id,
             shift_officer_id=captain.id,
         )
         dept.db.add(shift)
         await dept.db.flush()
 
-        await EquipmentCheckService(dept.db)._send_check_failure_notification(
-            organization_id=dept.org_id,
-            shift=shift,
-            checked_by=dept.member.id,
-            template_id=dept.template.id,
-            failed_count=1,
-            total_count=3,
-            warning_items=[{"name": "Headlight"}],
-        )
+        with patch.object(
+            EmailService, "send_email", AsyncMock(return_value=(1, 0))
+        ) as send:
+            await EquipmentCheckService(dept.db)._send_check_failure_notification(
+                organization_id=dept.org_id,
+                shift=shift,
+                checked_by=dept.member.id,
+                template_id=dept.template.id,
+                failed_count=1,
+                total_count=3,
+                warning_items=[{"name": "Headlight"}],
+            )
 
         [alert] = (
             await dept.db.scalars(
@@ -396,12 +413,35 @@ class TestTheFailureAlert:
                 )
             )
         ).all()
+        send.assert_awaited_once()
+        return alert, send.await_args.kwargs["html_body"]
+
+    async def test_failure_alert_links_to_findings_tab(self, dept):
+        alert, _html = await self._alert(dept, dept.rig.id)
+
         assert alert.action_url == (
             f"/inventory/checklists/apparatus/{dept.rig.id}?tab=findings"
         )
-        assert alert.message.splitlines()[-1] == (
-            "Open a repair or take the rig out of service from its Findings tab."
+        assert alert.message.splitlines()[-1] == FINDINGS_LINE
+
+    async def test_failure_email_links_to_findings_tab(self, dept):
+        _alert, html = await self._alert(dept, dept.rig.id)
+
+        url = (
+            f"{app_settings.FRONTEND_URL}/inventory/checklists/apparatus/"
+            f"{dept.rig.id}?tab=findings"
         )
+        assert FINDINGS_LINE in html
+        assert f'href="{url}"' in html
+        assert "Please log in to review" not in html
+
+    async def test_a_check_on_no_rig_keeps_the_log_link(self, dept):
+        alert, html = await self._alert(dept, None)
+
+        assert alert.action_url == "/inventory/checklists/log"
+        assert FINDINGS_LINE not in alert.message
+        assert FINDINGS_LINE not in html
+        assert "Please log in to review the failed items" in html
 
 
 class TestTheRepairTypeSetting:

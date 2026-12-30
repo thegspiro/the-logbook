@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
+from app.core.config import settings
 from app.core.database import async_session_factory
 from app.core.utils import generate_uuid, list_within_detail_limit
 from app.models.apparatus import (
@@ -100,10 +101,10 @@ from app.utils.model_updates import apply_updates
 from app.utils.name_matching import EXACT, STRONG, best_matches, normalize_name
 from app.utils.org_scoping import is_in_org
 from app.utils.org_timezone import (
-    format_in_org_timezone,
     local_day_start_utc,
     resolve_org_today,
     resolve_scheduling_timezone,
+    scheduling_timezone,
     today_in,
 )
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
@@ -7820,7 +7821,8 @@ class EquipmentCheckService:
         "Open a repair" make one record; a completed repair does not count,
         since a later tap means the fault is back.
 
-        Raises ``LookupError`` for a check outside the organization and
+        Nothing is committed; the caller commits, which also releases the lock
+        on the check. Raises ``LookupError`` for a check outside the organization and
         ``ValueError`` for a request that cannot be filed.
         """
         # Lock the check first: it is the parent both taps contend on, and
@@ -7867,7 +7869,6 @@ class EquipmentCheckService:
             .with_for_update()
         )
         if existing is not None:
-            await self.db.commit()
             return existing, False
 
         org = await self.db.get(Organization, str(organization_id))
@@ -7900,9 +7901,14 @@ class EquipmentCheckService:
                 )
             ) or template_name
         checked_at = check.checked_at or check.created_at or datetime.now(timezone.utc)
+        # Day without zero padding ("Dec 5"), as the shift notice writes it.
+        # MySQL can hand the timestamp back naive; it is stored as UTC.
+        if checked_at.tzinfo is None:
+            checked_at = checked_at.replace(tzinfo=timezone.utc)
+        local_day = checked_at.astimezone(scheduling_timezone(org))
         lines = [
             f"Found on the {template_name} check, "
-            f"{format_in_org_timezone(checked_at, org, '%b %d, %Y')}:"
+            f"{local_day:%b} {local_day.day}, {local_day.year}:"
         ]
         for item in failed:
             suffix = " (out of service)" if item.status == "out_of_service" else ""
@@ -7916,9 +7922,10 @@ class EquipmentCheckService:
             description="\n".join(lines),
             created_by=str(created_by),
         )
+        # Flushed, not committed: the caller writes the audit row and commits
+        # both together, so a repair is never saved without its audit entry.
         self.db.add(record)
-        await self.db.commit()
-        await self.db.refresh(record)
+        await self.db.flush()
         return record, True
 
     # ============================================
@@ -8231,14 +8238,25 @@ class EquipmentCheckService:
                             f"on {_esc(str(shift_date_str))}."
                             f"{' Some items were not checked.' if unfinished else ''}"
                         )
+                        next_step_html = (
+                            "<p>Please log in to review "
+                            "the failed items and take "
+                            "corrective action.</p>"
+                        )
+                        if shift.apparatus_id:
+                            findings_url = _esc(settings.FRONTEND_URL + action_url)
+                            next_step_html = (
+                                "<p>Open a repair or take the rig out of "
+                                "service from its Findings tab.</p>"
+                                f'<p><a href="{findings_url}">'
+                                "Open the Findings tab</a></p>"
+                            )
                         html_body = wrap_email_body(
                             org,
                             "Equipment Check Failed",
                             f"<p>{summary_line}</p>"
                             f"{items_table}"
-                            "<p>Please log in to review "
-                            "the failed items and take "
-                            "corrective action.</p>",
+                            f"{next_step_html}",
                             header_color=(ACCENT_RED if has_critical else ACCENT_AMBER),
                             chip="Critical" if has_critical else "Check failed",
                             subtitle=f"{template_name}{apparatus_label}",

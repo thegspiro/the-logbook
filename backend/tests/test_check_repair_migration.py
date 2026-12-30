@@ -158,10 +158,25 @@ class TestAgainstARealDatabase:
 
     def test_upgrade_twice_is_a_no_op(self, database):
         engine, _ids = database
+        _run(engine, MIGRATION.downgrade)
         _run(engine, MIGRATION.upgrade)
         _run(engine, MIGRATION.upgrade)
 
         assert COLUMN in _columns(engine)
+        with engine.connect() as conn:
+            inspector = sa.inspect(conn)
+            keys = [
+                fk
+                for fk in inspector.get_foreign_keys(TABLE)
+                if fk["constrained_columns"] == [COLUMN]
+            ]
+            indexes = [
+                ix
+                for ix in inspector.get_indexes(TABLE)
+                if ix["column_names"] == [COLUMN]
+            ]
+        assert len(keys) == 1
+        assert len(indexes) == 1
 
     def test_downgrade_drops_key_index_and_column(self, database):
         engine, _ids = database
