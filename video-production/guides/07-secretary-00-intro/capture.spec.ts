@@ -16,8 +16,8 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * Administration part then offers what those grants open, and nothing more:
  * Members (Prospective Members, Pipeline Settings, Member Management, Scan
  * Member ID, Waivers), Manage Events, Forms & Comms (Photo Use Consent and
- * Forms only) and Reports — no Department Setup, Organization Settings,
- * Scheduling Admin, Admin Hours approval, Email Templates or Suggestion Boxes,
+ * Forms only), Reports and Organization Settings (Legal Documents only) — no
+ * Department Setup, Scheduling Admin, Admin Hours approval, Email Templates or Suggestion Boxes,
  * which is what the "grants" shot asserts and narrates.
  *
  * Each stop is reached from the sidebar: Member Management, Events
@@ -1126,12 +1126,7 @@ test('capture 07-secretary-00-intro', async ({ page }) => {
       for (const id of ['Members', 'Forms-Comms']) await expect(group(id)).toBeVisible();
       await expect(navButton('Events Administration')).toBeVisible();
       await expect(navButton('Reports')).toBeVisible();
-      for (const absent of [
-        'Department Setup',
-        'Organization Settings',
-        'Scheduling Administration',
-        'Training Administration',
-      ]) {
+      for (const absent of ['Department Setup', 'Scheduling Administration', 'Training Administration']) {
         await expect(navButton(absent)).toHaveCount(0);
       }
       await page.waitForTimeout(900);

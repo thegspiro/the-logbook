@@ -15,7 +15,7 @@
     },
     {
       "id": "set",
-      "say": "My Training, then Member Visibility Settings. Set what the member sees to scores only, and save.",
+      "say": "In Training Administration, open Settings and Data, then Member Visibility. Set what the member sees to scores only, and save.",
       "caption": "What the member sees: scores only"
     },
     {

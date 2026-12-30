@@ -87,10 +87,7 @@ test('capture 8bj-look-under-more', async ({ page }) => {
       'bold',
       async () => {
         await tap(page, topBar.getByRole('group', { name: 'Training' }).getByRole('link', { name: 'Course Library' }));
-        // An administrator holds training.manage, so CourseLibraryRoute
-        // replaces /training/courses with the hub's Course Library tab. Wait
-        // for that destination: the standalone URL may already be gone.
-        await page.waitForURL((url) => url.pathname === '/training/admin' && url.searchParams.get('tab') === 'courses');
+        await page.waitForURL((url) => url.pathname === '/training/courses');
         await settle(page);
       },
       async () => {
