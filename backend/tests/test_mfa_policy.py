@@ -63,6 +63,7 @@ class TestPrivilegedSet:
             {"*"},
             {"settings.*"},
             {"audit.export"},
+            {"members.confirm_clearance"},
             {"medical_screening.view"},
             {"users.update_positions"},
         ],

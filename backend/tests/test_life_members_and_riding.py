@@ -29,7 +29,10 @@ from app.services.training_compliance import (
     requirement_applies_to_user,
 )
 from app.utils.membership import member_rides, membership_words
+from tests.clearance_support import _everyone_cleared
 from tests.fake_request import fake_request
+
+__all__ = ["_everyone_cleared"]
 
 pytestmark = pytest.mark.unit
 
@@ -143,6 +146,7 @@ class TestLifeTierExemption:
         assert rule.tier_exempts("life", self.REQ) is True
 
 
+@pytest.mark.usefixtures("_everyone_cleared")
 class TestShiftSignup:
     ORG = SimpleNamespace(id="org-1", settings={})
     SHIFT = SimpleNamespace(

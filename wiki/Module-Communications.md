@@ -936,7 +936,8 @@ fails is left to the hourly `PendingFileDeletionSweep`, and the delete answers
 each email to a member's account as **required** (account and security,
 election ballots, department messages, leaving the department, store receipts,
 skills test results, overdue equipment, performance evaluations, training
-record changes, the weekly security report and critical security alerts) or **optional** (event and training
+record changes, whether you are cleared to staff shifts, the weekly security
+report and critical security alerts) or **optional** (event and training
 reminders, shift notices, equipment and inventory updates, store announcements,
 your store balance, dues and finance requests, severe weather, action items,
 minutes for review, the monthly training summary, volunteer calls, election
@@ -1011,17 +1012,17 @@ it cannot disagree with what was actually sent.
 
 What it does and does not count:
 
-| Case                                         | How it is shown                                                                            |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| A member in To                               | Counted once per message                                                                   |
-| A member in CC or BCC                        | Counted once per email sent: a send to 40 members with one CC is 40 emails to that CC      |
-| A template test ("Send Test to Me")          | Not counted                                                                                |
-| An address that is not a member              | One "Not matched to a member" count per message; the address is never listed               |
-| A failed send                                | Not counted; a bulk send that partly failed counts every address it tried                  |
-| Evaluation, medical screening, leave, waiver | Counted in the totals; no recipient, position or subject is shown, in either view          |
-| A message not sent in the period             | Not listed                                                                                 |
-| A position that changed hands                | Credited only with what was sent while each member held it, from the position term history |
-| A current holder's messages as a member      | Counted under their position: the log records who received a message, not why              |
+| Case                                                             | How it is shown                                                                            |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| A member in To                                                   | Counted once per message                                                                   |
+| A member in CC or BCC                                            | Counted once per email sent: a send to 40 members with one CC is 40 emails to that CC      |
+| A template test ("Send Test to Me")                              | Not counted                                                                                |
+| An address that is not a member                                  | One "Not matched to a member" count per message; the address is never listed               |
+| A failed send                                                    | Not counted; a bulk send that partly failed counts every address it tried                  |
+| Evaluation, medical screening, leave, waiver, staffing clearance | Counted in the totals; no recipient, position or subject is shown, in either view          |
+| A message not sent in the period                                 | Not listed                                                                                 |
+| A position that changed hands                                    | Credited only with what was sent while each member held it, from the position term history |
+| A current holder's messages as a member                          | Counted under their position: the log records who received a message, not why              |
 
 Opening the report writes a `recipient_report_viewed` audit event. What the
 log cannot show is listed under "Email Recipients Tab" in
@@ -1059,6 +1060,12 @@ explicit `scope=organization` request on `GET /notifications/logs` and
 `POST /notifications/logs/read-all`. It requires **`notifications.manage`**,
 matching the org-wide "mark all read" it sits beside rather than the read-only
 permission that let the leak happen.
+
+**Staffing clearance messages are left out of both department-wide lists**, this
+view and `GET /message-history`, unless the reader also holds
+`members.confirm_clearance` or `members.manage`. Having been sent one says a
+member was not cleared to staff, and when. "Mark all read" leaves the same rows
+alone.
 
 > **⚠️ API change:** `POST /notifications/logs/read-all` previously **always**
 > swept the whole organization and now defaults to the caller. Pass

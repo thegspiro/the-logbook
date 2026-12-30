@@ -30,6 +30,7 @@ vi.mock('../services/api', () => ({
 }));
 
 // The parts of the record that save on their own have their own tests.
+vi.mock('../components/member-profile/ClearanceSection', () => ({ ClearanceSection: () => null }));
 vi.mock('../components/member-profile/ServiceHistorySection', () => ({ ServiceHistorySection: () => null }));
 vi.mock('../components/member-profile/SupervisorSection', () => ({ SupervisorSection: () => null }));
 vi.mock('../components/member-profile/QualificationsSection', () => ({ QualificationsSection: () => null }));

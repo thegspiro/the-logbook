@@ -119,6 +119,14 @@ MEMBERS_CHECK_IN = Permission(
     "Check members in at an ID card check-in station",
     PermissionCategory.MEMBERS,
 )
+# Taking a member off the crew, and putting them back, is the Chief's call and
+# its own grant (owner decision 2026-12-27): an officer who edits profiles does
+# not thereby decide who may staff an apparatus.
+MEMBERS_CONFIRM_CLEARANCE = Permission(
+    "members.confirm_clearance",
+    "Confirm whether a member is cleared to staff",
+    PermissionCategory.MEMBERS,
+)
 
 PROSPECTIVE_MEMBERS_VIEW = Permission(
     "prospective_members.view",
@@ -955,6 +963,7 @@ ALL_PERMISSIONS: list[Permission] = [
     MEMBERS_ASSIGN_POSITIONS,
     MEMBERS_MANAGE_ID_CARDS,
     MEMBERS_CHECK_IN,
+    MEMBERS_CONFIRM_CLEARANCE,
     # Positions
     POSITIONS_VIEW,
     POSITIONS_CREATE,
@@ -1715,6 +1724,7 @@ OPERATIONAL_RANKS: dict[str, dict] = {
             MEMBERS_MANAGE.name,
             MEMBERS_MANAGE_ID_CARDS.name,
             MEMBERS_CHECK_IN.name,
+            MEMBERS_CONFIRM_CLEARANCE.name,
             PROSPECTIVE_MEMBERS_MANAGE.name,
             MEMBERS_ASSIGN_POSITIONS.name,
             MEMBERS_CREATE.name,
@@ -1828,6 +1838,7 @@ OPERATIONAL_RANKS: dict[str, dict] = {
             MEMBERS_MANAGE.name,
             MEMBERS_MANAGE_ID_CARDS.name,
             MEMBERS_CHECK_IN.name,
+            MEMBERS_CONFIRM_CLEARANCE.name,
             PROSPECTIVE_MEMBERS_MANAGE.name,
             MEMBERS_ASSIGN_POSITIONS.name,
             MEMBERS_CREATE.name,
@@ -1899,6 +1910,7 @@ OPERATIONAL_RANKS: dict[str, dict] = {
             MEMBERS_MANAGE.name,
             MEMBERS_MANAGE_ID_CARDS.name,
             MEMBERS_CHECK_IN.name,
+            MEMBERS_CONFIRM_CLEARANCE.name,
             PROSPECTIVE_MEMBERS_MANAGE.name,
             MEMBERS_ASSIGN_POSITIONS.name,
             MEMBERS_CREATE.name,
