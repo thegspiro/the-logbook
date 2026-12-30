@@ -434,6 +434,10 @@ test('capture 6-member-07-profile', async ({ page }) => {
       await centre(page, seen(main.getByText('Member since')));
     });
     await shot('history', async () => {
+      await toTop();
+      await tap(page, main.getByRole('tab', { name: 'Shifts and hours', exact: true }));
+      await seen(main.getByText('Shift & Call History')).waitFor();
+      await settle(page);
       await centre(page, seen(main.getByText('Shift & Call History')));
       await page.waitForTimeout(800);
     });
