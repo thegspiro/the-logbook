@@ -1,5 +1,49 @@
 # Script currency
 
+## 2026-12-30 documentation pass
+
+Covers what merged after `d9739435`, through #5929. The recorded narration was
+searched for what changed and the matching lines were read. Footage was not
+watched, and nothing was recorded. #5928 had already brought the captures up to
+date with the tabbed profile, the Life tier and the roster import.
+
+**Re-record: the narration is now wrong or leaves out a step**
+
+- **`18-historian-03-person`**: "Start record copies their name and badge
+  number." It now copies rank, service dates and offices too (#5854).
+- **`21-physicals-03-require`**: "Last, the grace period." **Hard limit** comes
+  after it (#5929).
+- **`21-physicals-08-result`**: "they stay compliant while you wait" now has an
+  exception, the hard limit, and the new follow-up boxes are not mentioned.
+
+None of the three has a YouTube link. Replacement lines are in the production
+notes of scripts 18 and 21.
+
+**Narration still true, with something to change at the next re-record**
+
+- **`21-physicals-09-behind`**: the Compliance tab has a sixth count.
+- **`04-chief-20-override`**: **Revoke** asks first (#5935).
+- **`19-events-16-leave`**: the member is also emailed the shifts they came off.
+- **Short 8HB (`8hb-rig-deficiency`)**: the alert now leads to **Open a repair**
+  and **Take the rig out of service** (#5933). A repair still does not clear the
+  badge.
+- **Short 8IF (`8if-generate-dues`)**: members on a tier with **No dues** are
+  recorded as Exempt, not billed. The demo department has no such tier.
+
+**Still to film, from #5928:** `04-chief-04-members`, `6-member-07` and
+`07-secretary-05` stop in the capture run and waited on #5854 and #5873. Both
+have merged, so they can be done now.
+
+**Promotional:** #5937 added sources for eight Binder shorts and a 30-second cut
+of the ad. #5936 made every capture point at a control before pressing it;
+videos already rendered do not change until they are rendered again.
+
+**Edited:** 04, 18, 19 and 21.
+
+**Candidate new shorts:** marking a member not cleared to staff and clearing them
+again; choosing what each reason stops; confirming a life member; opening a repair
+from a failed check; entering an earlier position; putting a form on the website.
+
 ## 2026-12-29 tabbed member profile
 
 A member's profile now opens on an overview, with Training, Shifts and hours,

@@ -3619,8 +3619,10 @@ Members admin page also lists it under **Needs attention**.
 
 - **Confirm** asks for the **Date granted** and an optional note. Use the date
   of the vote if it was earlier; it cannot be in the future or before the
-  member's hire date. The member gets the tier's rights right away, and a voter
-  waiting period counts from the date you enter.
+  member's hire date. The member gets the tier's rights right away. A voter
+  waiting period counts from the date you enter only if you can also manage
+  elections. From anyone else a past date is kept on record, the wait counts
+  from today, and the window says so.
 - **Not now** moves the member to **Set aside**, with an optional reason, so
   they stop appearing among those waiting. They keep their current tier.
 - **Put back** returns them to the waiting list.

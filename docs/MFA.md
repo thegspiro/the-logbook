@@ -58,7 +58,10 @@ password step uses; at `MAX_LOGIN_ATTEMPTS` (default 5) the account locks for
 `ACCOUNT_LOCKOUT_DURATION_MINUTES` (default 15). Only a successful second
 factor clears the count. With `ACCOUNT_LOCKOUT_REVEAL` off (the default) the
 member sees only the generic wrong-credentials message, so a help-desk report
-reads "my password stopped working". An administrator's password reset clears
+reads "my password stopped working". _(2026-12-30)_ At the code step itself the
+member is told that the account is locked and for how long, since only somebody
+who passed the first step gets there. The count is kept when the lock runs out;
+for an account with no second factor it starts again. An administrator's password reset clears
 the lock, as does `backend/scripts/reset_login_lockout.py <username> --unlock`.
 Password-only accounts are unchanged: a correct password clears the count.
 

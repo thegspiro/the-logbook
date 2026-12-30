@@ -767,6 +767,10 @@ a transaction reference cannot be recorded twice.
   half-year, quarter or month, once per member per period. The treasurer picks
   the period; nothing bills by itself. Someone exempt last period starts the
   next one exempt.
+- **A tier that pays no dues** _(2026-12-26)_. Tick **No dues** on a membership
+  tier and its members are generated Exempt on every schedule, until they leave
+  the tier. Changing it takes `finance.manage`. Dues already generated stay as
+  they are.
 - **Schedules from before 2026-11-06** keep billing every active member with no
   late fee until saved; the form warns first.
 - **Finance → My Dues** shows every member their own dues, and members are

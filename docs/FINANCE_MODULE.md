@@ -2491,6 +2491,7 @@ Enums:
 - Periods offered run from the first to the one after the last billed, or the first still to fall due, whichever is later. With a fiscal year on the schedule, only those due inside it.
 - The frequency cannot change once anyone has been billed (400): a year and a quarter of it are different periods.
 - A member whose latest earlier dues on the schedule are Exempt starts the new period Exempt, with the same reason, officer and date. A waiver does not carry over.
+- _(2026-12-26)_ A member whose membership tier has **No dues** (`benefits.dues_exempt`) is generated Exempt, on every schedule, with the reason "No dues for the <tier> tier". That exemption is not carried forward once the member leaves the tier. Changing the right needs `finance.manage`, and so does any change to a tier that has it that would let more members reach it.
 - Nothing bills by itself. A treasurer runs each period.
 
 **Schedule terms** _(owner decision 2026-11-01, built 2026-11-06; `app/services/dues_terms.py`)_. A schedule's grace period, late fee, fiscal year and membership types apply once `dues_schedules.terms_effective_at` is set — on create, and on the first save of a schedule that existed at upgrade (migration `ba80cc574948` leaves those NULL, so they keep billing every active member and charging nothing until saved):
