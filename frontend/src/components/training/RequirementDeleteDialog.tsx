@@ -94,7 +94,7 @@ export const RequirementDeleteDialog: React.FC<RequirementDeleteDialogProps> = (
       {loading && (
         <div className="flex items-center justify-center py-8" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" aria-hidden="true" />
-          <span className="text-theme-text-muted ml-2 text-sm">Checking what uses this requirement...</span>
+          <span className="text-theme-text-muted ml-2 text-sm">Checking what uses this requirement…</span>
         </div>
       )}
 
@@ -129,7 +129,7 @@ export const RequirementDeleteDialog: React.FC<RequirementDeleteDialogProps> = (
               disabled={working}
               className="btn-primary text-sm font-medium"
             >
-              {working ? 'Deleting...' : 'Delete'}
+              {working ? 'Deleting…' : 'Delete'}
             </button>
           </div>
         </div>
@@ -219,7 +219,7 @@ export const RequirementDeleteDialog: React.FC<RequirementDeleteDialogProps> = (
                     disabled={working}
                     className="btn-warning text-sm font-medium"
                   >
-                    {working ? 'Deactivating...' : 'Deactivate'}
+                    {working ? 'Deactivating…' : 'Deactivate'}
                   </button>
                 )}
               </div>
@@ -309,7 +309,7 @@ export const RequirementDeleteDialog: React.FC<RequirementDeleteDialogProps> = (
                   disabled={working || !nameMatches}
                   className="btn-primary text-sm font-medium disabled:opacity-50"
                 >
-                  {working ? 'Deleting...' : 'Permanently delete'}
+                  {working ? 'Deleting…' : 'Permanently delete'}
                 </button>
               </div>
             </div>

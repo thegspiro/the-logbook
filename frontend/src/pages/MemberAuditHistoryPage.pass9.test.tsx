@@ -82,7 +82,7 @@ describe('MemberAuditHistoryPage — app review B23 pass 9', () => {
     expect(await screen.findByText('Status change 1001')).toBeInTheDocument();
 
     olderPageTwo.resolve(page(51, 'Unfiltered'));
-    await waitFor(() => expect(screen.queryByText('Loading...')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('Loading…')).not.toBeInTheDocument());
 
     expect(screen.queryByText('Unfiltered 51')).not.toBeInTheDocument();
     expect(screen.getByText('Showing 50 entries')).toBeInTheDocument();
@@ -102,7 +102,7 @@ describe('MemberAuditHistoryPage — app review B23 pass 9', () => {
     await user.selectOptions(screen.getByLabelText(/filter/i), 'status_change');
     await screen.findByText('Status change 1001');
     olderPageTwo.resolve(page(51, 'Unfiltered'));
-    await waitFor(() => expect(screen.queryByText('Loading...')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('Loading…')).not.toBeInTheDocument());
 
     await user.click(screen.getByRole('button', { name: 'Load More' }));
 

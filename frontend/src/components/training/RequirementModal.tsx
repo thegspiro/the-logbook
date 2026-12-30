@@ -851,7 +851,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                       edited('description');
                     }}
                     className="form-input placeholder-theme-text-muted"
-                    placeholder="Describe the requirement..."
+                    placeholder="Describe the requirement…"
                     rows={3}
                   />
                 )}
@@ -1936,7 +1936,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                 Cancel
               </button>
               <button type="submit" disabled={saving} className="btn-success">
-                {saving ? 'Saving...' : requirement ? 'Update Requirement' : 'Create Requirement'}
+                {saving ? 'Saving…' : requirement ? 'Update Requirement' : 'Create Requirement'}
               </button>
             </div>
           </form>

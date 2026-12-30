@@ -119,7 +119,7 @@ const CompliancePrintPage: React.FC = () => {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-gray-500">Loading compliance data...</p>
+        <p className="text-gray-500">Loading compliance data…</p>
       </div>
     );
   }

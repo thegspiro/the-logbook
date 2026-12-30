@@ -160,7 +160,7 @@ const ReimbursementRequestDetailPage: React.FC = () => {
       <div className="space-y-6">
         <Breadcrumbs />
         <div className="card space-y-4 p-6" role="status" aria-live="polite">
-          <span className="sr-only">Loading...</span>
+          <span className="sr-only">Loading…</span>
           <Skeleton className="h-6 w-64" />
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-24 w-full" />
@@ -556,7 +556,7 @@ const ReimbursementRequestDetailPage: React.FC = () => {
               }`}
             >
               <Paperclip className="h-4 w-4" aria-hidden="true" />
-              {uploading ? 'Attaching...' : 'Attach a file'}
+              {uploading ? 'Attaching…' : 'Attach a file'}
             </label>
             <input
               id={`${uploadId}-file`}

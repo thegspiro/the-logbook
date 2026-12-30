@@ -1281,7 +1281,7 @@ describe('ImportMembers — a file is not swapped mid-check', () => {
       input,
       new File(['firstName,lastName,email\nAda,Lovelace,ada@example.com\n'], 'first.csv', { type: 'text/csv' })
     );
-    await screen.findByText('Checking file...');
+    await screen.findByText('Checking file…');
     expect(screen.queryByRole('button', { name: 'Remove file' })).not.toBeInTheDocument();
     await user.upload(
       input,

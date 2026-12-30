@@ -184,7 +184,7 @@ const AdminHoursClockInPage: React.FC = () => {
   if (loading) {
     return (
       <div className="bg-theme-surface-secondary flex min-h-screen items-center justify-center">
-        <div className="text-theme-text-secondary">Loading...</div>
+        <div className="text-theme-text-secondary">Loading…</div>
       </div>
     );
   }
@@ -265,7 +265,7 @@ const AdminHoursClockInPage: React.FC = () => {
                 disabled={processing}
                 className="btn-primary w-full px-8 py-4 text-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {processing ? 'Clocking Out...' : 'Clock Out'}
+                {processing ? 'Clocking Out…' : 'Clock Out'}
               </button>
               <Link
                 to="/admin-hours"
@@ -430,7 +430,7 @@ const AdminHoursClockInPage: React.FC = () => {
               disabled={processing}
               className="btn-primary mt-4 w-full px-6 py-3 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {processing ? 'Clocking Out...' : `Clock out of ${otherSession.categoryName}`}
+              {processing ? 'Clocking Out…' : `Clock out of ${otherSession.categoryName}`}
             </button>
           </div>
         )}
@@ -460,7 +460,7 @@ const AdminHoursClockInPage: React.FC = () => {
           disabled={processing || Boolean(otherSession)}
           className="btn-success w-full px-8 py-4 text-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {processing ? 'Clocking In...' : 'Clock In'}
+          {processing ? 'Clocking In…' : 'Clock In'}
         </button>
 
         <p className="text-theme-text-muted mt-4 text-center text-sm">

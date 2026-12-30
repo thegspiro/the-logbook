@@ -280,7 +280,7 @@ export const OperatorModal: React.FC<OperatorModalProps> = ({
       footer={
         <>
           <button type="submit" disabled={saving} className="btn-primary px-6 py-2">
-            {saving ? 'Saving...' : editOperator ? 'Save Changes' : 'Add Operator'}
+            {saving ? 'Saving…' : editOperator ? 'Save Changes' : 'Add Operator'}
           </button>
           <button
             type="button"
@@ -306,7 +306,7 @@ export const OperatorModal: React.FC<OperatorModalProps> = ({
           <FormField label="Member" required error={errors.userId} id={IDS.userId}>
             {(field) => (
               <select {...field} className={inputClass} value={f.userId} onChange={(e) => up('userId', e.target.value)}>
-                <option value="">Select a member...</option>
+                <option value="">Select a member…</option>
                 {members.map((member) => (
                   <option key={member.id} value={member.id}>
                     {displayNameOf(member)}
@@ -451,7 +451,7 @@ export const OperatorModal: React.FC<OperatorModalProps> = ({
                     {...field}
                     className={inputClass}
                     rows={2}
-                    placeholder="Describe restrictions..."
+                    placeholder="Describe restrictions…"
                     value={f.restrictionNotes}
                     onChange={(e) => up('restrictionNotes', e.target.value)}
                   />

@@ -365,7 +365,7 @@ const InterviewForm: React.FC<InterviewFormProps> = ({
         <textarea
           id={notesId}
           className={`${inputClass} min-h-[120px]`}
-          placeholder="Record your observations, questions asked, and the applicant's responses..."
+          placeholder="Record your observations, questions asked, and the applicant's responses…"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={6}
@@ -383,7 +383,7 @@ const InterviewForm: React.FC<InterviewFormProps> = ({
           value={recommendation}
           onChange={(e) => setRecommendation(e.target.value as InterviewRecommendation | '')}
         >
-          <option value="">Select a recommendation...</option>
+          <option value="">Select a recommendation…</option>
           {Object.entries(INTERVIEW_RECOMMENDATION_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -401,7 +401,7 @@ const InterviewForm: React.FC<InterviewFormProps> = ({
           <textarea
             id={recommendationNotesId}
             className={`${inputClass} min-h-[80px]`}
-            placeholder="Provide additional context for your recommendation..."
+            placeholder="Provide additional context for your recommendation…"
             value={recommendationNotes}
             onChange={(e) => setRecommendationNotes(e.target.value)}
             rows={3}

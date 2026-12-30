@@ -419,8 +419,8 @@ const ReviewPanel: React.FC<{
         aria-label={action === 'approve' ? 'Notes for the member' : 'Reason for the member (required)'}
         placeholder={
           action === 'approve'
-            ? 'Optional notes for the member...'
-            : 'Explain why (required for rejection or revision request)...'
+            ? 'Optional notes for the member…'
+            : 'Explain why (required for rejection or revision request)…'
         }
         className="form-input mb-3 text-sm"
         required={action !== 'approve'}
@@ -497,7 +497,7 @@ const ReviewPanel: React.FC<{
         className="btn-primary w-full text-sm font-medium disabled:cursor-not-allowed"
       >
         {submitting
-          ? 'Processing...'
+          ? 'Processing…'
           : `Confirm ${action === 'approve' ? 'Approval' : action === 'reject' ? 'Rejection' : 'Revision Request'}`}
       </button>
     </div>
@@ -802,7 +802,7 @@ const EditRecordPanel: React.FC<{
           className="btn-success flex items-center space-x-1 px-3 py-1.5 text-sm font-medium"
         >
           <Save className="h-4 w-4" />
-          <span>{saving ? 'Saving...' : 'Save Changes'}</span>
+          <span>{saving ? 'Saving…' : 'Save Changes'}</span>
         </button>
         <button
           onClick={closeEditor}
@@ -1240,7 +1240,7 @@ const ConfigEditor: React.FC<{
           onChange={(e) => setInstructions(e.target.value)}
           rows={3}
           aria-label="Member instructions"
-          placeholder="Optional instructions displayed to members when submitting training..."
+          placeholder="Optional instructions displayed to members when submitting training…"
           className="form-input text-sm"
         />
       </div>
@@ -1300,7 +1300,7 @@ const ConfigEditor: React.FC<{
           className="btn-primary flex items-center space-x-2 text-sm font-medium"
         >
           <Save className="h-4 w-4" />
-          <span>{saving ? 'Saving...' : 'Save Configuration'}</span>
+          <span>{saving ? 'Saving…' : 'Save Configuration'}</span>
         </button>
       </div>
     </div>
@@ -1625,13 +1625,13 @@ const ReviewSubmissionsPage: React.FC<{ onQueueChanged?: () => void }> = ({ onQu
           ) : (
             <div className="py-12 text-center" role="status">
               <div className="inline-block h-8 w-8 animate-spin rounded-full border-b-2 border-red-500" />
-              <p className="text-theme-text-muted mt-4">Loading settings...</p>
+              <p className="text-theme-text-muted mt-4">Loading settings…</p>
             </div>
           )
         ) : loading ? (
           <div className="py-12 text-center">
             <div className="inline-block h-8 w-8 animate-spin rounded-full border-b-2 border-red-500" />
-            <p className="text-theme-text-muted mt-4">Loading submissions...</p>
+            <p className="text-theme-text-muted mt-4">Loading submissions…</p>
           </div>
         ) : loadFailed ? (
           <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">

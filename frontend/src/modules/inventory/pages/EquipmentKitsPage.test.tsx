@@ -300,7 +300,7 @@ describe('EquipmentKitsPage', () => {
       within(itemSelect)
         .getAllByRole('option')
         .map((o) => o.textContent)
-    ).toEqual(['Select or type custom...', 'Blauer Jacket']);
+    ).toEqual(['Select or type custom…', 'Blauer Jacket']);
     await user.selectOptions(itemSelect, 'vg:jackets');
     expect(within(dialog).getByRole('combobox', { name: 'Size' })).toHaveValue('__member__');
     await user.click(screen.getByRole('button', { name: 'Create Kit' }));

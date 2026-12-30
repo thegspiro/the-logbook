@@ -424,7 +424,7 @@ describe('PipelineDetailPage — enrollment progress management', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Move phase down' })[0] as HTMLElement);
     await waitFor(() => expect(mockGetProgram.mock.calls.length).toBeGreaterThan(reads));
 
-    expect(screen.queryByText('Loading pipeline...')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading pipeline…')).not.toBeInTheDocument();
     await act(async () => {
       finish(program);
       await Promise.resolve();

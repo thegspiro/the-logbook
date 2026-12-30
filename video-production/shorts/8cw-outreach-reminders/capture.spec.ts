@@ -332,7 +332,7 @@ test('capture 8cw-outreach-reminders', async ({ page }) => {
     );
 
     await shot('template', async () => {
-      // The list, with this template picked under Events & Scheduling...
+      // The list, with this template picked under Events & Scheduling…
       const listed = main.getByText(row.name, { exact: true }).locator('visible=true').first();
       await centre(page, listed);
       await page.waitForTimeout(800);

@@ -681,7 +681,7 @@ const SystemOwnerCreation: React.FC = () => {
                     : 'bg-theme-surface text-theme-text-muted cursor-not-allowed'
                 }`}
               >
-                {isSaving ? 'Creating System Owner Account...' : 'Create Account & Continue'}
+                {isSaving ? 'Creating System Owner Account…' : 'Create Account & Continue'}
               </button>
 
               {/* Help Text */}

@@ -27,7 +27,7 @@ inventoryGuide(
         await ring(radio.getByRole('cell', { name: /Barcode/ }));
       },
       async () => {
-        await page.getByPlaceholder('Search items...').fill('');
+        await page.getByPlaceholder('Search items…').fill('');
         await page.waitForTimeout(1200);
         await settle(page);
         await top(page.getByRole('heading', { name: 'Inventory Items', exact: true }));

@@ -87,7 +87,7 @@ const PlatformAnalyticsPage: React.FC = () => {
   if (loading) {
     return (
       <div className="mx-auto max-w-7xl p-6">
-        <div className="text-theme-text-secondary">Loading platform analytics...</div>
+        <div className="text-theme-text-secondary">Loading platform analytics…</div>
       </div>
     );
   }

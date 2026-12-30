@@ -2,7 +2,7 @@
  * DOC2-8: every keystroke in the search box discarded the request in flight,
  * and when the trimmed query ended up unchanged — a space typed, or a letter
  * typed and deleted inside the debounce — nothing fetched again. The
- * discarded request's own cleanup was skipped, so "Loading documents..."
+ * discarded request's own cleanup was skipped, so "Loading documents…"
  * stayed on screen for good.
  *
  * DOC2-9: a refused delete put its reason in the page banner, under the
@@ -92,7 +92,7 @@ describe('DocumentsPage search and delete', () => {
     renderWithRouter(<DocumentsPage />);
 
     await user.click(await screen.findByRole('button', { name: /all documents/i }));
-    const search = screen.getByPlaceholderText('Search all documents...');
+    const search = screen.getByPlaceholderText('Search all documents…');
     await user.type(search, ' ');
     await act(async () => {
       release(page);
@@ -100,7 +100,7 @@ describe('DocumentsPage search and delete', () => {
     });
 
     expect(await screen.findAllByText('Hose receipt.pdf')).not.toHaveLength(0);
-    expect(screen.queryByText('Loading documents...')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading documents…')).not.toBeInTheDocument();
   });
 
   it('names the document and shows a refusal inside the dialog', async () => {

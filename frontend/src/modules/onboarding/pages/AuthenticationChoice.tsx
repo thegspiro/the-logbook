@@ -348,7 +348,7 @@ const AuthenticationChoice: React.FC = () => {
               }`}
               aria-label="Continue to next step"
             >
-              {isSaving ? 'Saving...' : 'Continue'}
+              {isSaving ? 'Saving…' : 'Continue'}
             </button>
           </div>
 

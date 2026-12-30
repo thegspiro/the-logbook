@@ -239,7 +239,7 @@ export const EquipmentModal: React.FC<EquipmentModalProps> = ({
       footer={
         <>
           <button type="submit" disabled={saving} className="btn-primary px-6 py-2">
-            {saving ? 'Saving...' : editEquipment ? 'Save Changes' : 'Add Equipment'}
+            {saving ? 'Saving…' : editEquipment ? 'Save Changes' : 'Add Equipment'}
           </button>
           <button
             type="button"

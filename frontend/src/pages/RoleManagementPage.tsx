@@ -367,7 +367,7 @@ export const RoleManagementPage: React.FC = () => {
         <div data-page-main className="mx-auto max-w-7xl">
           <div className="flex h-64 items-center justify-center">
             <div className="text-theme-text-muted" role="status" aria-live="polite">
-              Loading...
+              Loading…
             </div>
           </div>
         </div>

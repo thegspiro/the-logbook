@@ -586,7 +586,7 @@ export const ElectionsSettingsPage: React.FC = () => {
                 onChange={(e) => setSelectedTestElection(e.target.value)}
                 aria-describedby="test-ballot-help"
               >
-                <option value="">Select a draft election...</option>
+                <option value="">Select a draft election…</option>
                 {elections.map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.title}

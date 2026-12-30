@@ -84,7 +84,7 @@ const EventPostponeModal: React.FC<EventPostponeModalProps> = ({
             disabled={submitting || reason.trim().length < 10}
             className="btn-primary inline-flex w-full justify-center rounded-md text-base font-medium sm:ml-3 sm:w-auto sm:text-sm"
           >
-            {submitting ? 'Postponing...' : 'Postpone Event'}
+            {submitting ? 'Postponing…' : 'Postpone Event'}
           </button>
           <button
             type="button"

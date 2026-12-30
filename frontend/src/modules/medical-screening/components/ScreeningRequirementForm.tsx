@@ -479,7 +479,7 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
                   setDescription(e.target.value);
                   clearError('description');
                 }}
-                placeholder="Describe the screening requirement..."
+                placeholder="Describe the screening requirement…"
                 rows={2}
                 className={inputClass + ' resize-none'}
               />
@@ -974,7 +974,7 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
               disabled={isSaving}
               className="touch:min-h-11 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-900 disabled:opacity-50"
             >
-              {isSaving ? 'Saving...' : requirement ? 'Save Changes' : 'Add Requirement'}
+              {isSaving ? 'Saving…' : requirement ? 'Save Changes' : 'Add Requirement'}
             </button>
           </div>
         </form>

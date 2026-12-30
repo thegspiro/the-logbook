@@ -74,7 +74,7 @@ describe('GuestCheckInPage', () => {
 
       renderWithRouter(<GuestCheckInPage />);
 
-      expect(screen.getByText('Loading event...')).toBeInTheDocument();
+      expect(screen.getByText('Loading event…')).toBeInTheDocument();
     });
 
     it('explains that sign-in is unavailable on a 404', async () => {

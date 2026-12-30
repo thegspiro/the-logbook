@@ -837,7 +837,7 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
                       setResultSummary(e.target.value);
                       clearError('result_summary');
                     }}
-                    placeholder="Brief summary of results..."
+                    placeholder="Brief summary of results…"
                     rows={2}
                     className={inputClass + ' resize-none'}
                   />
@@ -853,7 +853,7 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
                       setNotes(e.target.value);
                       clearError('notes');
                     }}
-                    placeholder="Additional notes..."
+                    placeholder="Additional notes…"
                     rows={2}
                     className={inputClass + ' resize-none'}
                   />
@@ -881,7 +881,7 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
               disabled={isSaving || (!record && !subjects)}
               className="touch:min-h-11 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-900 disabled:opacity-50"
             >
-              {isSaving ? 'Saving...' : record ? 'Save Changes' : 'Add Record'}
+              {isSaving ? 'Saving…' : record ? 'Save Changes' : 'Add Record'}
             </button>
           </div>
         </form>

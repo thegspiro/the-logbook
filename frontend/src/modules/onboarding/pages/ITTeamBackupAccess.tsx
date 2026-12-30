@@ -634,7 +634,7 @@ const ITTeamBackupAccess: React.FC = () => {
                     : 'transform bg-linear-to-r from-red-700 to-orange-700 text-white shadow-lg hover:scale-105 hover:from-red-800 hover:to-orange-800 hover:shadow-xl'
                 }`}
               >
-                {isSaving ? 'Saving...' : `Continue to ${nextStepName('it_team')}`}
+                {isSaving ? 'Saving…' : `Continue to ${nextStepName('it_team')}`}
               </button>
               <button
                 type="button"

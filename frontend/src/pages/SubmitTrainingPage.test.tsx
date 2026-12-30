@@ -806,7 +806,7 @@ describe('SubmitTrainingPage', () => {
 
     expect(await screen.findByText('Training Submitted')).toBeInTheDocument();
     // The refresh is still in flight — the page must not swap to the spinner.
-    expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
     finishRefresh([]);
     expect(await screen.findByText('Training Submitted')).toBeInTheDocument();
   });

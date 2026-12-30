@@ -192,7 +192,7 @@ const AnalyticsDashboardPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
       <div className={`mx-auto min-h-screen max-w-7xl ${shellPadding}`}>
         {header}
         <StatGrid columns={4} gap={4} className="mb-6">
-          <span className="sr-only">Loading analytics...</span>
+          <span className="sr-only">Loading analytics…</span>
           {['Total Scans', 'Successful Check-Ins', 'Success Rate', 'Avg Time to Check-In'].map((label) => (
             <div key={label} className="bg-theme-surface rounded-lg p-4 shadow-md backdrop-blur-xs sm:p-6">
               <div className="text-theme-text-muted mb-1 text-sm font-medium">{label}</div>

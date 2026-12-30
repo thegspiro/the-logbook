@@ -450,7 +450,7 @@ export const PipelineSettingsPage: React.FC = () => {
             {isLoadingPipelines ? (
               <div className="flex items-center justify-center py-8" role="status" aria-live="polite">
                 <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" aria-hidden="true" />
-                <span className="sr-only">Loading pipelines...</span>
+                <span className="sr-only">Loading pipelines…</span>
               </div>
             ) : visiblePipelines.length === 0 && error ? (
               <LoadFailedNotice className="m-2" message={error} onRetry={() => void fetchPipelines()} />
@@ -497,7 +497,7 @@ export const PipelineSettingsPage: React.FC = () => {
           {isLoadingPipeline ? (
             <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
               <Loader2 className="h-8 w-8 animate-spin text-red-700 dark:text-red-500" aria-hidden="true" />
-              <span className="sr-only">Loading pipeline...</span>
+              <span className="sr-only">Loading pipeline…</span>
             </div>
           ) : !currentPipeline ? (
             <div className="card bg-theme-input-bg border-dashed px-4 py-20 text-center">
@@ -1059,8 +1059,8 @@ export const PipelineSettingsPage: React.FC = () => {
                   <h3 className="text-theme-text-primary text-sm font-semibold">Public Application Status Page</h3>
                 </div>
                 <p className="text-theme-text-muted mb-4 text-xs">
-                  When on, applicants get a link to check their application status. Only stages set to &quot;Show this
-                  stage on the public status page&quot; appear. An Enable Status Page stage overrides this for each
+                  When on, applicants get a link to check their application status. Only stages set to &ldquo;Show this
+                  stage on the public status page&rdquo; appear. An Enable Status Page stage overrides this for each
                   applicant who reaches it.
                 </p>
                 <label className="text-theme-text-secondary flex items-center gap-2 text-sm">
@@ -1152,7 +1152,7 @@ export const PipelineSettingsPage: React.FC = () => {
               </div>
               <div className="p-6">
                 <p className="text-theme-text-muted mb-4 text-sm">
-                  Create a copy of &quot;{currentPipeline?.name}&quot; with all its stages.
+                  Create a copy of &ldquo;{currentPipeline?.name}&rdquo; with all its stages.
                 </p>
                 <label htmlFor="clone-pipeline-name" className="text-theme-text-muted mb-1 block text-sm">
                   New Pipeline Name <span aria-hidden="true">*</span>
@@ -1222,7 +1222,7 @@ export const PipelineSettingsPage: React.FC = () => {
               </div>
               <div className="p-6">
                 <p className="text-theme-text-muted mb-4 text-sm">
-                  Save &quot;{currentPipeline?.name}&quot; as a reusable template for future pipelines.
+                  Save &ldquo;{currentPipeline?.name}&rdquo; as a reusable template for future pipelines.
                 </p>
                 <label htmlFor="template-name" className="text-theme-text-muted mb-1 block text-sm">
                   Template Name <span aria-hidden="true">*</span>
@@ -1401,7 +1401,7 @@ export const PipelineSettingsPage: React.FC = () => {
                     id="create-pipeline-description"
                     value={newPipelineDescription}
                     onChange={(e) => setNewPipelineDescription(e.target.value)}
-                    placeholder="Describe this pipeline's purpose..."
+                    placeholder="Describe this pipeline's purpose…"
                     rows={3}
                     className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary placeholder-theme-text-muted focus:ring-theme-focus-ring w-full resize-none rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:outline-hidden"
                   />

@@ -112,7 +112,7 @@ describe('BallotVotingPage', () => {
       await user.click(screen.getByRole('button', { name: 'Submit Ballot' }));
       await user.click(screen.getByRole('button', { name: 'Cast Ballot' }));
 
-      expect(screen.getByRole('button', { name: 'Submitting...' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Submitting…' })).toBeDisabled();
       await user.keyboard('{Escape}');
 
       expect(screen.getByRole('heading', { name: 'Confirm Your Ballot' })).toBeInTheDocument();

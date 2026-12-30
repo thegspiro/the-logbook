@@ -23,7 +23,7 @@ interface EditableTagListProps {
 const EditableTagList: React.FC<EditableTagListProps> = ({
   items,
   onItemsChange,
-  placeholder = 'Add item...',
+  placeholder = 'Add item…',
   defaultSuggestions,
   suggestionsLabel,
   tagColorClass = 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20',

@@ -1090,7 +1090,7 @@ describe('EquipmentCheckTemplateBuilder count settings', () => {
       within(picker)
         .getAllByRole('option')
         .map((o) => o.textContent)
-    ).toEqual(['each', 'rolls', 'boxes', 'pairs', 'packs', 'bottles', 'Custom or none...']);
+    ).toEqual(['each', 'rolls', 'boxes', 'pairs', 'packs', 'bottles', 'Custom or none…']);
     await user.selectOptions(picker, 'rolls');
 
     await waitFor(
@@ -1132,7 +1132,7 @@ describe('EquipmentCheckTemplateBuilder count settings', () => {
 
 describe('EquipmentCheckTemplateBuilder saving a NOT NULL column left blank', () => {
   // container_type and expiration_warning_days are NOT NULL columns with no
-  // cleared state. A blank in either (a "Custom..." storage type nobody typed
+  // cleared state. A blank in either (a "Custom…" storage type nobody typed
   // a label into; a warning-days box emptied by hand) used to travel as an
   // explicit null, which the backend can only refuse -- so Save failed for that
   // row. Omitting the key leaves the stored value alone, which is what the

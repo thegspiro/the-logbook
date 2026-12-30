@@ -42,7 +42,7 @@ export default function FacilityRoomPicker({
   onChange,
   facilityId,
   roomType,
-  placeholder = 'Select a room...',
+  placeholder = 'Select a room…',
   disabled = false,
   className = '',
 }: FacilityRoomPickerProps) {
@@ -130,7 +130,7 @@ export default function FacilityRoomPicker({
             className={`${inputCls} pl-9`}
             aria-label="Select facility"
           >
-            <option value="">Select a facility...</option>
+            <option value="">Select a facility…</option>
             {facilities.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
@@ -147,7 +147,7 @@ export default function FacilityRoomPicker({
         {isLoading && (selectedFacilityId || facilityId) ? (
           <div className={`${inputCls} text-theme-text-muted flex items-center gap-2 pl-9`}>
             <Loader2 className="h-4 w-4 animate-spin" />
-            Loading rooms...
+            Loading rooms…
           </div>
         ) : (
           <select

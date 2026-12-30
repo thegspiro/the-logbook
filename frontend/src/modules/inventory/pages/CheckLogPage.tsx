@@ -356,7 +356,7 @@ export const CheckLogPage: React.FC<CheckLogPageProps> = ({ apparatusId, showHea
             spellCheck={false}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter by rig, member, item..."
+            placeholder="Filter by rig, member, item…"
             className="form-input-sm pr-3 pl-8"
           />
         </div>
@@ -439,7 +439,7 @@ export const CheckLogPage: React.FC<CheckLogPageProps> = ({ apparatusId, showHea
       {loading ? (
         <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" aria-hidden="true" />
-          <span className="text-theme-text-muted ml-2 text-sm">Loading check log...</span>
+          <span className="text-theme-text-muted ml-2 text-sm">Loading check log…</span>
         </div>
       ) : loadError ? (
         <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">

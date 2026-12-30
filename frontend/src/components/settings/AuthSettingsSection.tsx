@@ -196,7 +196,7 @@ const AuthSettingsSection: React.FC<AuthSettingsSectionProps> = ({
           className="btn-info inline-flex items-center gap-2 rounded-md text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
         >
           {savingAuth && <Loader2 className="h-4 w-4 animate-spin" />}
-          {savingAuth ? 'Saving...' : 'Save Authentication Settings'}
+          {savingAuth ? 'Saving…' : 'Save Authentication Settings'}
         </button>
       </div>
     </div>

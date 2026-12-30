@@ -93,7 +93,7 @@ describe('RemindNonVotersModal while sending', () => {
     renderModal({ sending: true });
 
     expect(screen.getByRole('status')).toHaveTextContent(/If you leave this page the send carries on/);
-    expect(screen.getByRole('button', { name: 'Sending...' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Sending…' })).toBeDisabled();
   });
 
   it('says nothing about progress before the send starts', () => {

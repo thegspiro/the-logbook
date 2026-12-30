@@ -320,7 +320,7 @@ const NavigationChoice: React.FC = () => {
                   : 'bg-theme-surface text-theme-text-muted cursor-not-allowed'
               }`}
             >
-              {isSaving ? 'Saving...' : 'Finish setup'}
+              {isSaving ? 'Saving…' : 'Finish setup'}
             </button>
 
             {/* Help Text */}

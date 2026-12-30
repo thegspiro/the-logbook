@@ -182,7 +182,7 @@ export const MemberScanPage: React.FC = () => {
       {/* Status Messages */}
       {lookingUp && (
         <div role="status" className="mb-4 rounded-lg border border-blue-500/30 bg-blue-500/10 p-4 text-center">
-          <p className="text-sm text-blue-700 dark:text-blue-400">Looking up member...</p>
+          <p className="text-sm text-blue-700 dark:text-blue-400">Looking up member…</p>
         </div>
       )}
 

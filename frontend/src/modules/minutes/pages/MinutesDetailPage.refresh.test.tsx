@@ -1,7 +1,7 @@
 /**
  * MM6-3: recording a motion, changing an action item, applying a suggestion
  * — every change on the detail page reloaded through `fetchMinutes`, which
- * swaps the whole page for "Loading minutes...". Every panel unmounted and
+ * swaps the whole page for "Loading minutes…". Every panel unmounted and
  * lost its own state: a motion half-typed in another section, the decisions
  * made in the suggestions panel, the scroll position.
  *
@@ -110,7 +110,7 @@ describe('MinutesDetailPage after a change, and across records', () => {
     await user.selectOptions(select, 'in_progress');
 
     await waitFor(() => expect(mockGetMinutes).toHaveBeenCalledTimes(2));
-    expect(screen.queryByText('Loading minutes...')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading minutes…')).not.toBeInTheDocument();
     expect(screen.getByText('Get three SCBA quotes')).toBeInTheDocument();
     release(record({ action_items: [item('in_progress')] }));
   });

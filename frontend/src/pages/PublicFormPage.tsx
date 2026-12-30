@@ -327,7 +327,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
             onChange={(e) => handleFieldChange(field.id, e.target.value)}
             required={field.required}
           >
-            <option value="">{field.placeholder || 'Select an option...'}</option>
+            <option value="">{field.placeholder || 'Select an option…'}</option>
             {field.options?.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
@@ -436,7 +436,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
       <main id="main-content" className={statusScreenClass}>
         <div className="text-center">
           <div className="mb-4 inline-block h-10 w-10 animate-spin rounded-full border-t-3 border-b-3 border-blue-500"></div>
-          <p className="text-theme-text-secondary">Loading form...</p>
+          <p className="text-theme-text-secondary">Loading form…</p>
         </div>
       </main>
     );
@@ -719,7 +719,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
                         d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
                       />
                     </svg>
-                    Submitting...
+                    Submitting…
                   </span>
                 ) : (
                   'Submit'

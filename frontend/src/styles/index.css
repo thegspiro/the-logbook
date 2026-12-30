@@ -3302,6 +3302,15 @@ table {
   thead th {
     text-align: left;
   }
+  /* The style longhand, so `truncate` and `whitespace-nowrap` still hold. */
+  h1,
+  h2,
+  h3 {
+    text-wrap-style: balance;
+  }
+  p {
+    text-wrap-style: pretty;
+  }
 }
 thead th {
   @apply text-theme-text-muted text-xs font-semibold tracking-wider uppercase;

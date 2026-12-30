@@ -141,7 +141,7 @@ export const MemberPickerModal: React.FC<MemberPickerModalProps> = ({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Search by name, username, or membership number..."
+                placeholder="Search by name, username, or membership number…"
                 className="form-input pl-9"
                 aria-label="Search members"
                 autoComplete="off"
@@ -162,7 +162,7 @@ export const MemberPickerModal: React.FC<MemberPickerModalProps> = ({
           {loading ? (
             <div className="flex items-center justify-center py-10" role="status" aria-live="polite">
               <Loader2 className="text-theme-text-muted mr-2 h-5 w-5 animate-spin" />
-              <span className="text-theme-text-muted text-sm">Loading members...</span>
+              <span className="text-theme-text-muted text-sm">Loading members…</span>
             </div>
           ) : error ? (
             <div className="flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-3">

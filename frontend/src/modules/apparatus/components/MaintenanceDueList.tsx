@@ -50,7 +50,7 @@ export const MaintenanceDueList: React.FC = () => {
     return (
       <div className="card p-12 text-center" role="status" aria-live="polite">
         <Loader2 className="text-theme-text-muted mx-auto h-8 w-8 animate-spin" />
-        <p className="text-theme-text-secondary mt-3">Loading maintenance due...</p>
+        <p className="text-theme-text-secondary mt-3">Loading maintenance due…</p>
       </div>
     );
   }

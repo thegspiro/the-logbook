@@ -336,7 +336,7 @@ export default function CreateFacilityModal({ facilityTypes, facilityStatuses, o
                   value={formData.facility_type_id}
                   onChange={(e) => setField('facility_type_id', e.target.value)}
                 >
-                  <option value="">Select type...</option>
+                  <option value="">Select type…</option>
                   {facilityTypes.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name}
@@ -355,7 +355,7 @@ export default function CreateFacilityModal({ facilityTypes, facilityStatuses, o
                   value={formData.status_id}
                   onChange={(e) => setField('status_id', e.target.value)}
                 >
-                  <option value="">Select status...</option>
+                  <option value="">Select status…</option>
                   {facilityStatuses.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
@@ -372,7 +372,7 @@ export default function CreateFacilityModal({ facilityTypes, facilityStatuses, o
               {...field}
               className={inputCls + ' resize-none'}
               rows={3}
-              placeholder="Optional notes..."
+              placeholder="Optional notes…"
               value={formData.notes}
               onChange={(e) => setField('notes', e.target.value)}
             />

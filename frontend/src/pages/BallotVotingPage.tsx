@@ -337,7 +337,7 @@ export const BallotVotingPage: React.FC = () => {
       >
         <div className="text-center" role="status" aria-live="polite">
           <div className="mb-4 inline-block h-10 w-10 animate-spin rounded-full border-t-4 border-b-4 border-red-600"></div>
-          <p className="text-theme-text-secondary">Loading your ballot...</p>
+          <p className="text-theme-text-secondary">Loading your ballot…</p>
         </div>
       </main>
     );
@@ -613,7 +613,7 @@ export const BallotVotingPage: React.FC = () => {
                 disabled={submitting}
                 className="mobile-touch-target rounded-md bg-red-800 px-6 py-2 font-semibold text-white hover:bg-red-900 disabled:opacity-50"
               >
-                {submitting ? 'Submitting...' : 'Cast Ballot'}
+                {submitting ? 'Submitting…' : 'Cast Ballot'}
               </button>
             </div>
           </DialogPanel>

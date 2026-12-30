@@ -470,7 +470,7 @@ const ChargeManagementPanel: React.FC = () => {
                     actionModal.action === 'charged' ? 'bg-red-800 hover:bg-red-900' : 'bg-gray-600 hover:bg-gray-700'
                   }`}
                 >
-                  {submitting ? 'Processing...' : actionLabel}
+                  {submitting ? 'Processing…' : actionLabel}
                 </button>
               </div>
             </DialogPanel>

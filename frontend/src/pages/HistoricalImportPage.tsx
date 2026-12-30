@@ -461,8 +461,8 @@ const MapCoursesStep: React.FC<MapCoursesStepProps> = ({
                       spellCheck={false}
                       id={`course-search-${uc.csv_course_name}`}
                       type="text"
-                      aria-label="Search existing courses..."
-                      placeholder="Search existing courses..."
+                      aria-label="Search existing courses…"
+                      placeholder="Search existing courses…"
                       value={searchVal}
                       onChange={(e) => setCourseSearch((prev) => ({ ...prev, [uc.csv_course_name]: e.target.value }))}
                       className="form-input placeholder-theme-text-muted pr-4 pl-10 text-sm"
@@ -822,7 +822,7 @@ const PreviewStep: React.FC<PreviewStepProps> = ({
             {confirming ? (
               <>
                 <span className="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                Importing...
+                Importing…
               </>
             ) : (
               <>Confirm Import</>

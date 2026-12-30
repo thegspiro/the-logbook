@@ -193,7 +193,7 @@ describe('MemberIdCardPage', () => {
 
       renderWithRouter(<MemberIdCardPage />);
 
-      expect(screen.getByText('Loading ID card...')).toBeInTheDocument();
+      expect(screen.getByText('Loading ID card…')).toBeInTheDocument();
     });
   });
 

@@ -995,7 +995,7 @@ export const EventsPage: React.FC = () => {
                               Create from Template
                             </p>
                             {templatesLoading ? (
-                              <p className="text-theme-text-secondary px-3 py-2 text-sm">Loading templates...</p>
+                              <p className="text-theme-text-secondary px-3 py-2 text-sm">Loading templates…</p>
                             ) : templates.length === 0 ? (
                               <p className="text-theme-text-secondary px-3 py-2 text-sm">No templates available</p>
                             ) : (
@@ -1190,8 +1190,8 @@ export const EventsPage: React.FC = () => {
                 autoCorrect="off"
                 spellCheck={false}
                 type="text"
-                aria-label="Search events..."
-                placeholder="Search events..."
+                aria-label="Search events…"
+                placeholder="Search events…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="form-input pr-4 pl-10"
@@ -1290,7 +1290,7 @@ export const EventsPage: React.FC = () => {
                               setPresetName('');
                             }
                           }}
-                          placeholder="Preset name..."
+                          placeholder="Preset name…"
                           className="form-input-sm flex-1"
                           autoFocus
                         />
@@ -1478,7 +1478,7 @@ export const EventsPage: React.FC = () => {
               disabled={loadingOlder}
               className="btn-secondary text-sm font-medium"
             >
-              {loadingOlder ? 'Loading...' : 'Load older events'}
+              {loadingOlder ? 'Loading…' : 'Load older events'}
             </button>
           </div>
         )}
@@ -1612,7 +1612,7 @@ export const EventsPage: React.FC = () => {
                               d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
                             />
                           </svg>
-                          Importing...
+                          Importing…
                         </>
                       ) : (
                         <>
@@ -1732,7 +1732,7 @@ export const EventsPage: React.FC = () => {
                 disabled={bulkActionLoading}
                 className="rounded-md bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900 disabled:opacity-50"
               >
-                {bulkActionLoading ? 'Cancelling...' : 'Cancel Events'}
+                {bulkActionLoading ? 'Cancelling…' : 'Cancel Events'}
               </button>
             </div>
           </DialogPanel>

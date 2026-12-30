@@ -116,7 +116,7 @@ const getDeadlineBadgeColor = (deadlineDate: string | null, timezone: string): s
 
 const DashboardSkeleton: React.FC = () => (
   <div className="space-y-6" aria-label="Loading dashboard" role="status" aria-live="polite">
-    <span className="sr-only">Loading...</span>
+    <span className="sr-only">Loading…</span>
 
     {/* KPI Row 1 */}
     <StatGrid columns={4}>

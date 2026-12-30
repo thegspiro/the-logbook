@@ -849,7 +849,7 @@ const SchedulingPage: React.FC = () => {
                             autoCorrect="off"
                             spellCheck={false}
                             type="text"
-                            placeholder="Search templates..."
+                            placeholder="Search templates…"
                             aria-label="Search shift templates"
                             value={templateSearch}
                             onChange={(e) => setTemplateSearch(e.target.value)}
@@ -1131,7 +1131,7 @@ const SchedulingPage: React.FC = () => {
                                 }}
                                 className="form-input focus:ring-violet-500"
                               >
-                                <option value="">{needsApparatus ? 'Select apparatus...' : 'No apparatus'}</option>
+                                <option value="">{needsApparatus ? 'Select apparatus…' : 'No apparatus'}</option>
                                 {apparatusList.map((a) => (
                                   <option key={a.id} value={a.id}>
                                     {a.unit_number} — {a.name}
@@ -1309,7 +1309,7 @@ const SchedulingPage: React.FC = () => {
                                   }}
                                   rows={2}
                                   className="form-input resize-none focus:ring-violet-500"
-                                  placeholder="Optional notes for this shift..."
+                                  placeholder="Optional notes for this shift…"
                                 />
                               )}
                             </FormField>
@@ -1347,7 +1347,7 @@ const SchedulingPage: React.FC = () => {
                       }`}
                     >
                       {creating && <Loader2 className="h-4 w-4 animate-spin" />}
-                      <span>{creating ? 'Creating...' : 'Create Shift'}</span>
+                      <span>{creating ? 'Creating…' : 'Create Shift'}</span>
                     </button>
                   </div>
                 </form>

@@ -1224,7 +1224,7 @@ const OrganizationSetup: React.FC = () => {
             {expandedSections.logo && (
               <div className="bg-theme-surface-secondary p-4">
                 <div className="relative">
-                  <LoadingOverlay isVisible={isProcessingFile} message="Processing image..." />
+                  <LoadingOverlay isVisible={isProcessingFile} message="Processing image…" />
 
                   {!formData.logo ? (
                     <div
@@ -1359,7 +1359,7 @@ const OrganizationSetup: React.FC = () => {
               {isSaving ? (
                 <span className="flex items-center justify-center gap-2">
                   <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  Creating Organization...
+                  Creating Organization…
                 </span>
               ) : (
                 <span className="flex items-center justify-center gap-2">

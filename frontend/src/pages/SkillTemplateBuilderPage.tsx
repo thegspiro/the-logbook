@@ -456,7 +456,7 @@ const CriterionEditor: React.FC<{
                   onFieldEdit(statementId);
                 }}
                 rows={3}
-                placeholder="Enter the statement the evaluator must read or announce..."
+                placeholder="Enter the statement the evaluator must read or announce…"
                 className="form-input resize-none px-3 text-sm"
                 aria-required="true"
                 {...aria(statementId)}
@@ -1607,7 +1607,7 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
                 className="btn-secondary flex items-center gap-2 font-medium"
               >
                 <Save className="h-4 w-4" />
-                {isSaving ? 'Saving...' : isPublished ? 'Save Changes' : 'Save Draft'}
+                {isSaving ? 'Saving…' : isPublished ? 'Save Changes' : 'Save Draft'}
               </button>
               {isEditing && !isPublished && (
                 <button
@@ -1852,7 +1852,7 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   rows={2}
-                  placeholder="Brief description of the evaluation..."
+                  placeholder="Brief description of the evaluation…"
                   className="form-input resize-none px-3"
                 />
               </div>
@@ -2043,7 +2043,7 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
             </button>
             <button type="submit" disabled={isSaving} className="btn-primary flex items-center gap-2 px-6 font-medium">
               <Save className="h-4 w-4" />
-              {isSaving ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Template'}
+              {isSaving ? 'Saving…' : isEditing ? 'Save Changes' : 'Create Template'}
             </button>
           </div>
         </form>

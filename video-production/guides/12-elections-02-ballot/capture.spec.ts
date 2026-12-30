@@ -1010,7 +1010,7 @@ test('capture 12-elections-02-ballot', async ({ page }) => {
     await shot('one-per-office', async () => {
       await tap(page, useTemplate);
       await addFromTemplate('Board/Administrative Election', async (field) => {
-        await expect(field.locator('option')).toHaveText(['Select position...', 'Vice President', 'Treasurer']);
+        await expect(field.locator('option')).toHaveText(['Select position…', 'Vice President', 'Treasurer']);
         await page.waitForTimeout(900);
         await choose(page, field, 'Vice President');
       });
@@ -1067,7 +1067,7 @@ test('capture 12-elections-02-ballot', async ({ page }) => {
       await expect(voteType).toHaveValue('approval');
       await choose(page, voteType, 'candidate_selection');
       const position = custom.locator('#ballot-custom-position');
-      await expect(position.locator('option')).toHaveText(['Select position...', 'Treasurer']);
+      await expect(position.locator('option')).toHaveText(['Select position…', 'Treasurer']);
       await page.waitForTimeout(1500);
       await choose(page, voteType, 'approval');
       await expect(position).toHaveCount(0);

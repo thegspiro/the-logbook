@@ -70,7 +70,7 @@ const FormSection: React.FC<FormSectionProps> = ({
       {loadingForms ? (
         <div className="text-theme-text-muted flex items-center gap-2 py-4 text-sm" role="status" aria-live="polite">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading event request forms...
+          Loading event request forms…
         </div>
       ) : eventRequestForms.length > 0 ? (
         <div className="space-y-4">
@@ -211,7 +211,7 @@ const FormSection: React.FC<FormSectionProps> = ({
             {generatingForm ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Generating...
+                Generating…
               </>
             ) : (
               <>

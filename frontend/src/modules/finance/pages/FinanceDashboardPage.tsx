@@ -100,7 +100,7 @@ const QuickLinkCard: React.FC<QuickLinkProps> = ({ to, icon, title, description 
 
 const DashboardSkeleton: React.FC = () => (
   <div className="space-y-6" aria-label="Loading dashboard" role="status" aria-live="polite">
-    <span className="sr-only">Loading...</span>
+    <span className="sr-only">Loading…</span>
     <StatGrid columns={4}>
       {Array.from({ length: 4 }).map((_, i) => (
         <div key={`kpi-${String(i)}`} className="card p-4">

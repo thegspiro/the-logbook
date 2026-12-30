@@ -234,22 +234,22 @@ describe('RoomQRCodesPage', () => {
       expect(screen.getByText('Annex Hall')).toBeInTheDocument();
     });
 
-    await user.type(screen.getByRole('textbox', { name: 'Search rooms or apparatus...' }), 'training');
+    await user.type(screen.getByRole('textbox', { name: 'Search rooms or apparatus…' }), 'training');
 
     expect(screen.getByText('Training Room #101')).toBeInTheDocument();
     expect(screen.queryByText('Annex Hall')).not.toBeInTheDocument();
     expect(screen.queryByText('Meeting Room')).not.toBeInTheDocument();
     expect(screen.queryByText('E-3 — Engine 3')).not.toBeInTheDocument();
 
-    await user.clear(screen.getByRole('textbox', { name: 'Search rooms or apparatus...' }));
-    await user.type(screen.getByRole('textbox', { name: 'Search rooms or apparatus...' }), 'engine');
+    await user.clear(screen.getByRole('textbox', { name: 'Search rooms or apparatus…' }));
+    await user.type(screen.getByRole('textbox', { name: 'Search rooms or apparatus…' }), 'engine');
 
     // Apparatus are searchable by unit number and name
     expect(screen.getByText('E-3 — Engine 3')).toBeInTheDocument();
     expect(screen.queryByText('Training Room #101')).not.toBeInTheDocument();
 
-    await user.clear(screen.getByRole('textbox', { name: 'Search rooms or apparatus...' }));
-    await user.type(screen.getByRole('textbox', { name: 'Search rooms or apparatus...' }), 'zzz-no-match');
+    await user.clear(screen.getByRole('textbox', { name: 'Search rooms or apparatus…' }));
+    await user.type(screen.getByRole('textbox', { name: 'Search rooms or apparatus…' }), 'zzz-no-match');
 
     expect(screen.getByText('Nothing matches your search')).toBeInTheDocument();
     // Not the "no codes yet" empty state — codes exist, the search just excluded them

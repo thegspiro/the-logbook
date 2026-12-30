@@ -106,7 +106,7 @@ export const MemberViewSetting: React.FC<MemberViewSettingProps> = ({ canManage 
                 disabled={saving || selected === saved}
                 className="btn-primary text-sm font-medium disabled:opacity-50"
               >
-                {saving ? 'Saving...' : 'Save'}
+                {saving ? 'Saving…' : 'Save'}
               </button>
             </div>
           )}

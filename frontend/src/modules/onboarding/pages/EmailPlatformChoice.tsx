@@ -281,7 +281,7 @@ const EmailPlatformChoice: React.FC = () => {
               }`}
               aria-label="Continue to next step"
             >
-              {isLoading ? 'Saving...' : 'Continue'}
+              {isLoading ? 'Saving…' : 'Continue'}
             </button>
 
             {/* Help Text */}

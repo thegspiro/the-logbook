@@ -315,7 +315,7 @@ const SubmissionViewer = ({
     return (
       <div className="bg-theme-surface-secondary rounded-lg p-8 text-center">
         <RefreshCw className="text-theme-text-muted mx-auto mb-2 h-6 w-6 animate-spin" />
-        <p className="text-theme-text-muted text-sm">Loading submissions...</p>
+        <p className="text-theme-text-muted text-sm">Loading submissions…</p>
       </div>
     );
   }
@@ -367,7 +367,7 @@ const SubmissionViewer = ({
               className="text-theme-text-muted hover:text-theme-text-primary bg-theme-surface-secondary hover:bg-theme-surface-hover flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors disabled:opacity-50"
             >
               {exporting ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-              {exporting ? 'Exporting...' : 'Export CSV'}
+              {exporting ? 'Exporting…' : 'Export CSV'}
             </button>
             {formId && (
               <button

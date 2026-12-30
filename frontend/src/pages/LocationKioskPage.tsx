@@ -103,7 +103,7 @@ const LocationKioskPage: React.FC = () => {
       } catch {
         setConnected(false);
         if (!isRefresh) {
-          setError('Unable to connect. Retrying...');
+          setError('Unable to connect. Retrying…');
         }
       } finally {
         setLoading(false);
@@ -166,7 +166,7 @@ const LocationKioskPage: React.FC = () => {
       >
         <div className="text-center">
           <div className="mb-6 inline-block h-16 w-16 animate-spin rounded-full border-t-4 border-b-4 border-red-500" />
-          <p className="text-theme-text-primary text-xl">Loading display...</p>
+          <p className="text-theme-text-primary text-xl">Loading display…</p>
         </div>
       </main>
     );

@@ -1669,8 +1669,8 @@ export default function LocationsPage() {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          aria-label="Search stations or rooms..."
-          placeholder="Search stations or rooms..."
+          aria-label="Search stations or rooms…"
+          placeholder="Search stations or rooms…"
           className="form-input placeholder-theme-text-muted py-2.5 pr-4 pl-10"
         />
       </div>
@@ -1975,7 +1975,7 @@ export default function LocationsPage() {
                       value={stationForm.description}
                       onChange={(e) => setStationField('description', e.target.value)}
                       rows={2}
-                      placeholder="Optional notes about this station..."
+                      placeholder="Optional notes about this station…"
                       className={inputCls + ' resize-none'}
                     />
                   )}
@@ -2117,7 +2117,7 @@ export default function LocationsPage() {
                       value={roomForm.description}
                       onChange={(e) => setRoomField('description', e.target.value)}
                       rows={2}
-                      placeholder="Equipment, amenities, or notes about this room..."
+                      placeholder="Equipment, amenities, or notes about this room…"
                       className={inputCls + ' resize-none'}
                     />
                   )}

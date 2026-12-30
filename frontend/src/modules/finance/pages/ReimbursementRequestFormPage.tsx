@@ -662,7 +662,7 @@ const ReimbursementRequestFormPage: React.FC = () => {
               className="btn-primary inline-flex items-center gap-2 text-sm"
             >
               <Save className="h-4 w-4" aria-hidden="true" />
-              {isSubmitting ? 'Saving...' : 'Save draft'}
+              {isSubmitting ? 'Saving…' : 'Save draft'}
             </button>
           </div>
         </form>

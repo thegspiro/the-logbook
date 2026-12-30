@@ -162,7 +162,7 @@ export const EventCreatePage: React.FC = () => {
         {/* A template starts the form afresh from its values. */}
         {awaitingTemplate ? (
           <p className="text-theme-text-secondary" role="status">
-            Loading the template...
+            Loading the template…
           </p>
         ) : (
           <EventComposer

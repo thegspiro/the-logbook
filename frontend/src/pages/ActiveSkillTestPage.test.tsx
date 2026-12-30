@@ -1336,7 +1336,7 @@ describe('ActiveSkillTestPage', () => {
       mockUpdateTest.mockResolvedValueOnce(mockFullyScoredTest);
       renderWithRouter(<ActiveSkillTestPage />);
       await user.click(screen.getByRole('button', { name: /finish/i }));
-      const [notes] = await screen.findAllByPlaceholderText('Add notes for this section...');
+      const [notes] = await screen.findAllByPlaceholderText('Add notes for this section…');
       await user.type(notes as HTMLElement, 'Repeat the equipment check');
       mockUpdateTest.mockReturnValueOnce(new Promise(() => undefined));
 

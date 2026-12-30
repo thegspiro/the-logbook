@@ -45,7 +45,7 @@ export function storeroomGuide(
       const find = async (words: string) => {
         await open('/inventory/admin/items');
         await page.getByRole('table').first().waitFor();
-        await page.getByPlaceholder('Search items...').fill(words);
+        await page.getByPlaceholder('Search items…').fill(words);
         // The list searches a moment after the typing stops.
         await page.waitForTimeout(1200);
         await settle(page);

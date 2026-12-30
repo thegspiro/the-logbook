@@ -175,7 +175,7 @@ export const InventoryCheckoutsPage: React.FC = () => {
       <div className="flex min-h-screen items-center justify-center">
         <div className="flex flex-col items-center space-y-4" role="status" aria-live="polite">
           <RefreshCw className="text-theme-text-muted h-10 w-10 animate-spin" aria-hidden="true" />
-          <p className="text-theme-text-secondary text-sm">Loading temporary loans...</p>
+          <p className="text-theme-text-secondary text-sm">Loading temporary loans…</p>
         </div>
       </div>
     );
@@ -267,8 +267,8 @@ export const InventoryCheckoutsPage: React.FC = () => {
               spellCheck={false}
               id="checkout-search"
               type="text"
-              aria-label="Search by item or member name..."
-              placeholder="Search by item or member name..."
+              aria-label="Search by item or member name…"
+              placeholder="Search by item or member name…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="form-input placeholder-theme-text-muted pr-4 pl-10"
@@ -486,7 +486,7 @@ export const InventoryCheckoutsPage: React.FC = () => {
                         rows={3}
                         value={damageNotes}
                         onChange={(e) => setDamageNotes(e.target.value)}
-                        placeholder="Describe any damage or issues..."
+                        placeholder="Describe any damage or issues…"
                         className="form-input"
                       />
                     </div>
@@ -508,7 +508,7 @@ export const InventoryCheckoutsPage: React.FC = () => {
                     className="btn-info inline-flex items-center space-x-2"
                   >
                     {submitting && <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                    <span>{submitting ? 'Checking In...' : 'Check In'}</span>
+                    <span>{submitting ? 'Checking In…' : 'Check In'}</span>
                   </button>
                 </div>
               </DialogPanel>
@@ -574,7 +574,7 @@ export const InventoryCheckoutsPage: React.FC = () => {
                     disabled={submitting || !extendDate}
                     className="rounded-lg bg-emerald-700 px-4 py-2 text-white transition-colors hover:bg-emerald-800 disabled:opacity-50"
                   >
-                    {submitting ? 'Extending...' : 'Extend'}
+                    {submitting ? 'Extending…' : 'Extend'}
                   </button>
                 </div>
               </DialogPanel>

@@ -87,7 +87,7 @@ const ShiftReportPrintPage: React.FC = () => {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <p className="text-gray-500" role="status" aria-live="polite">
-          Loading report...
+          Loading report…
         </p>
       </div>
     );

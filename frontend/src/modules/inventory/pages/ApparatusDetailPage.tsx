@@ -186,7 +186,7 @@ export const ApparatusDetailPage: React.FC = () => {
     return (
       <div className="flex items-center justify-center py-16" role="status" aria-live="polite">
         <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" aria-hidden="true" />
-        <span className="text-theme-text-muted ml-2 text-sm">Loading apparatus...</span>
+        <span className="text-theme-text-muted ml-2 text-sm">Loading apparatus…</span>
       </div>
     );
   }

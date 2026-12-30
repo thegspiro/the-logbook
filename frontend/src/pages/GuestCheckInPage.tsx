@@ -139,7 +139,7 @@ const GuestCheckInPage: React.FC = () => {
   if (loading) {
     return (
       <main id="main-content" className="bg-theme-surface-secondary flex min-h-screen items-center justify-center">
-        <div className="text-theme-text-secondary">Loading event...</div>
+        <div className="text-theme-text-secondary">Loading event…</div>
       </main>
     );
   }
@@ -337,7 +337,7 @@ const GuestCheckInPage: React.FC = () => {
               disabled={submitting || !firstName.trim() || !lastName.trim()}
               className="btn-success w-full px-8 py-4 text-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {submitting ? 'Signing in...' : 'Sign In'}
+              {submitting ? 'Signing in…' : 'Sign In'}
             </button>
 
             <p className="text-theme-text-muted text-center text-sm">

@@ -325,7 +325,7 @@ export const EligibilityRoster: React.FC<EligibilityRosterProps> = ({ electionId
           {loading && (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
-              <span className="text-theme-text-muted ml-2 text-sm">Loading roster...</span>
+              <span className="text-theme-text-muted ml-2 text-sm">Loading roster…</span>
             </div>
           )}
 
@@ -403,7 +403,7 @@ export const EligibilityRoster: React.FC<EligibilityRosterProps> = ({ electionId
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search by name, email, or membership type..."
+                    placeholder="Search by name, email, or membership type…"
                     aria-label="Search members"
                     className="form-input pr-3 pl-9"
                   />

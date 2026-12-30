@@ -1167,7 +1167,7 @@ test('capture 03-admin-02-members', async ({ page }) => {
       await main.getByRole('heading', { name: 'Members', level: 1, exact: true }).waitFor();
       await settle(page);
       await expect(main.locator('td[data-label="Member"]')).toHaveCount(8);
-      const search = main.getByRole('textbox', { name: 'Search by name or membership number...' });
+      const search = main.getByRole('textbox', { name: 'Search by name or membership number…' });
       await expect(search).toBeVisible();
       await tap(page, search);
       await search.pressSequentially('OFD-0103', { delay: 120 });

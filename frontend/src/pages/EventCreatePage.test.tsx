@@ -408,7 +408,7 @@ describe('EventCreatePage templates', () => {
     window.history.pushState({}, '', '/events/admin?tab=create&template=tpl-meeting');
     renderWithRouter(<EventCreatePage />);
 
-    expect(await screen.findByText('Loading the template...')).toBeInTheDocument();
+    expect(await screen.findByText('Loading the template…')).toBeInTheDocument();
     expect(screen.queryByLabelText(/title/i)).not.toBeInTheDocument();
 
     fail(new Error('Network Error'));

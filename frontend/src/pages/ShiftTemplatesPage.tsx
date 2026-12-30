@@ -244,7 +244,7 @@ export const ShiftTemplatesPage: React.FC = () => {
       {loading ? (
         <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
           <RefreshCw className="text-theme-text-muted h-8 w-8 animate-spin" aria-hidden="true" />
-          <span className="sr-only">Loading...</span>
+          <span className="sr-only">Loading…</span>
         </div>
       ) : (
         <div>

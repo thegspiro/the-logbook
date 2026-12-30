@@ -349,7 +349,7 @@ const TrainingRequirementsPage: React.FC = () => {
         <div className="py-8">
           <div className="flex h-64 items-center justify-center">
             <div className="text-theme-text-primary" role="status" aria-live="polite">
-              Loading requirements...
+              Loading requirements…
             </div>
           </div>
         </div>
@@ -410,8 +410,8 @@ const TrainingRequirementsPage: React.FC = () => {
                   spellCheck={false}
                   id="req-search"
                   type="text"
-                  aria-label="Search requirements..."
-                  placeholder="Search requirements..."
+                  aria-label="Search requirements…"
+                  placeholder="Search requirements…"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="form-input placeholder-theme-text-muted pr-4 pl-10 focus:border-transparent"

@@ -62,7 +62,7 @@ const ConfigurationTab: React.FC = () => {
   };
 
   if (loading) {
-    return <div>Loading...</div>;
+    return <div>Loading…</div>;
   }
 
   // A failed load drew the form from its default of 1000, and Save wrote that
@@ -174,7 +174,7 @@ const ConfigurationTab: React.FC = () => {
           className="btn-info flex items-center space-x-2 px-6 disabled:cursor-not-allowed"
         >
           <Save className="h-4 w-4" />
-          <span>{saving ? 'Saving...' : 'Save Configuration'}</span>
+          <span>{saving ? 'Saving…' : 'Save Configuration'}</span>
         </button>
       </div>
     </div>

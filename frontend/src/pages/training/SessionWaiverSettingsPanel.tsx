@@ -735,7 +735,7 @@ export const SessionWaiverSettingsPanel: React.FC<SessionWaiverSettingsPanelProp
           className="btn-primary inline-flex items-center gap-2 text-sm font-medium disabled:opacity-50"
         >
           <Save className="h-4 w-4" aria-hidden="true" />
-          {saving ? 'Saving...' : 'Save'}
+          {saving ? 'Saving…' : 'Save'}
         </button>
         {unchanged && <span className="text-theme-text-muted text-sm">No unsaved changes</span>}
       </div>

@@ -351,8 +351,8 @@ const SkillsTestingTemplatesTab: React.FC = () => {
             autoCorrect="off"
             spellCheck={false}
             type="text"
-            aria-label="Search templates..."
-            placeholder="Search templates..."
+            aria-label="Search templates…"
+            placeholder="Search templates…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="form-input placeholder:text-theme-text-muted pr-4 pl-10"

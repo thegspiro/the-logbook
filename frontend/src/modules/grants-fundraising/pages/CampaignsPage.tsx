@@ -624,7 +624,7 @@ const CampaignsPage: React.FC = () => {
                   rows={3}
                   value={formData.description}
                   onChange={handleFormChange}
-                  placeholder="Describe this campaign..."
+                  placeholder="Describe this campaign…"
                   className={inputClass}
                 />
               )}
@@ -702,7 +702,7 @@ const CampaignsPage: React.FC = () => {
             spellCheck={false}
             type="text"
             aria-label="Search campaigns by name"
-            placeholder="Search campaigns by name..."
+            placeholder="Search campaigns by name…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className={`${inputClass} pl-10`}

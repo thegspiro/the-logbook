@@ -119,7 +119,7 @@ describe('AnalyticsDashboardPage', () => {
     });
 
     // The refresh sets `loading` too, and used to swap the whole page for a
-    // bare "Loading analytics..." every ten seconds.
+    // bare "Loading analytics…" every ten seconds.
     it('keeps the figures on screen through the ten-second refresh', async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       vi.mocked(analyticsService.getOverallMetrics)

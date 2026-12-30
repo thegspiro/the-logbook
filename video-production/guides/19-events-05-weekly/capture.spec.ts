@@ -142,7 +142,7 @@ test(`capture ${ID}`, async ({ page }) => {
     await shot(
       'room',
       async () => {
-        await type(page, main.getByPlaceholder('Search events...'), 'Apparatus Bay');
+        await type(page, main.getByPlaceholder('Search events…'), 'Apparatus Bay');
         await expect(main.getByText('Pancake Breakfast')).toHaveCount(0);
         await expect(main.getByText('Pump Testing').first()).toBeVisible();
       },

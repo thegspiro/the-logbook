@@ -4078,7 +4078,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                               {u}
                             </option>
                           ))}
-                          <option value="__custom__">Custom or none...</option>
+                          <option value="__custom__">Custom or none…</option>
                         </select>
                         {!COUNT_UNIT_PRESETS.includes(item.countUnit as (typeof COUNT_UNIT_PRESETS)[number]) && (
                           <input
@@ -4152,7 +4152,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                             {u}
                           </option>
                         ))}
-                        <option value="__custom__">Custom...</option>
+                        <option value="__custom__">Custom…</option>
                       </select>
                       {!LEVEL_UNIT_PRESETS.includes(item.levelUnit as (typeof LEVEL_UNIT_PRESETS)[number]) && (
                         <input
@@ -5992,7 +5992,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                 id="template-description"
                 className={inputClass}
                 rows={2}
-                placeholder="Describe what this template covers..."
+                placeholder="Describe what this template covers…"
                 value={form.description}
                 onChange={(e) => updateForm({ description: e.target.value })}
               />
@@ -6109,7 +6109,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                 </select>
               </div>
               <p className="text-theme-text-muted mt-1 text-xs">
-                Leave as &quot;All of type&quot; to use this template as the default for all{' '}
+                Leave as &ldquo;All of type&rdquo; to use this template as the default for all{' '}
                 {form.apparatusType ? apparatusTypeLabel(form.apparatusType) : 'apparatus'} units
               </p>
             </div>
@@ -6578,7 +6578,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         className="btn-secondary touch:min-h-11 touch:min-w-11 flex min-h-10 items-center justify-center gap-2 px-3 text-sm font-medium"
       >
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-        <span className="hidden sm:inline">{saving ? 'Saving...' : 'Save draft'}</span>
+        <span className="hidden sm:inline">{saving ? 'Saving…' : 'Save draft'}</span>
       </button>
     </>
   );
@@ -7393,7 +7393,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                             {entry.entityName && (
                               <span className="text-theme-text-primary font-medium">
                                 {' '}
-                                &quot;{entry.entityName}&quot;
+                                &ldquo;{entry.entityName}&rdquo;
                               </span>
                             )}
                           </div>

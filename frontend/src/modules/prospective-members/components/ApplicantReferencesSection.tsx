@@ -270,7 +270,7 @@ const ApplicantReferencesSection: React.FC<ApplicantReferencesSectionProps> = ({
           Cancel
         </button>
         <button type="submit" className="btn-primary" disabled={isSaving}>
-          {isSaving ? 'Saving...' : 'Save reference'}
+          {isSaving ? 'Saving…' : 'Save reference'}
         </button>
       </div>
     </form>

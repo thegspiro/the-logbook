@@ -179,7 +179,7 @@ const SkillTestScorecardPrintPage: React.FC = () => {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-gray-500">Loading scorecard...</p>
+        <p className="text-gray-500">Loading scorecard…</p>
       </div>
     );
   }

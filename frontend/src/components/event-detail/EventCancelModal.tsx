@@ -37,7 +37,7 @@ const EventCancelModal: React.FC<EventCancelModalProps> = ({ submitting, submitE
             disabled={submitting || cancelReason.trim().length < 10}
             className="btn-primary inline-flex w-full justify-center rounded-md text-base font-medium sm:ml-3 sm:w-auto sm:text-sm"
           >
-            {submitting ? 'Cancelling...' : 'Cancel Event'}
+            {submitting ? 'Cancelling…' : 'Cancel Event'}
           </button>
           <button
             type="button"

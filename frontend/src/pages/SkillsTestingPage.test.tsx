@@ -136,7 +136,7 @@ describe('SkillsTestingPage', () => {
       renderWithRouter(<SkillsTestingPage />);
 
       await user.click(screen.getByText('My Results'));
-      await user.type(screen.getByPlaceholderText('Search your results...'), 'SCBA');
+      await user.type(screen.getByPlaceholderText('Search your results…'), 'SCBA');
 
       await waitFor(() =>
         expect(mockLoadTests).toHaveBeenLastCalledWith({
@@ -168,7 +168,7 @@ describe('SkillsTestingPage', () => {
     it('should have a search input', () => {
       renderWithRouter(<SkillsTestingPage />);
 
-      const searchInput = screen.getByPlaceholderText('Search available tests...');
+      const searchInput = screen.getByPlaceholderText('Search available tests…');
       expect(searchInput).toBeInTheDocument();
     });
 
@@ -183,7 +183,7 @@ describe('SkillsTestingPage', () => {
       const user = userEvent.setup();
       renderWithRouter(<SkillsTestingPage />);
 
-      const searchInput = screen.getByPlaceholderText('Search available tests...');
+      const searchInput = screen.getByPlaceholderText('Search available tests…');
       await user.type(searchInput, 'Ladder');
 
       expect(screen.getByText('Ladder Operations')).toBeInTheDocument();

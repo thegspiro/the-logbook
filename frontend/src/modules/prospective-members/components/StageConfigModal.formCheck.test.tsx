@@ -131,7 +131,7 @@ describe('StageConfigModal form check', () => {
     answers.get('form-1')?.(incomplete);
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(screen.getByText('Checking field compatibility...')).toBeInTheDocument();
+    expect(screen.getByText('Checking field compatibility…')).toBeInTheDocument();
     expect(screen.queryByText('Missing required fields')).not.toBeInTheDocument();
   });
 });

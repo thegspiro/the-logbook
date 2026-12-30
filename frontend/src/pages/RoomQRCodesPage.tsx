@@ -580,8 +580,8 @@ export default function RoomQRCodesPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="Search rooms or apparatus..."
-              placeholder="Search rooms or apparatus..."
+              aria-label="Search rooms or apparatus…"
+              placeholder="Search rooms or apparatus…"
               className="form-input placeholder-theme-text-muted py-2 pr-4 pl-10"
             />
           </div>

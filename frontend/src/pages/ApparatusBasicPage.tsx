@@ -455,8 +455,8 @@ export default function ApparatusBasicPage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            aria-label="Search apparatus..."
-            placeholder="Search apparatus..."
+            aria-label="Search apparatus…"
+            placeholder="Search apparatus…"
             className="form-input placeholder-theme-text-muted py-2.5 pr-4 pl-10"
           />
         </div>
@@ -504,7 +504,7 @@ export default function ApparatusBasicPage() {
         </div>
       ) : filtered.length === 0 ? (
         <div className="py-12 text-center">
-          <p className="text-theme-text-muted">No apparatus matching "{searchQuery}"</p>
+          <p className="text-theme-text-muted">No apparatus matching &ldquo;{searchQuery}&rdquo;</p>
         </div>
       ) : (
         <div className="card-grid gap-4">

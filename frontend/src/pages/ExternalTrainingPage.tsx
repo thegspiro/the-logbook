@@ -609,7 +609,7 @@ const CreateProviderModal: React.FC<CreateProviderModalProps> = ({ isOpen, onClo
                   Cancel
                 </button>
                 <button type="submit" disabled={isSubmitting} className="btn-primary px-6">
-                  {isSubmitting ? 'Creating...' : 'Create Provider'}
+                  {isSubmitting ? 'Creating…' : 'Create Provider'}
                 </button>
               </div>
             </div>
@@ -1204,7 +1204,7 @@ const EditProviderModal: React.FC<EditProviderModalProps> = ({ isOpen, provider,
               Cancel
             </button>
             <button type="submit" disabled={isSubmitting} className="btn-primary px-6">
-              {isSubmitting ? 'Saving...' : 'Save Changes'}
+              {isSubmitting ? 'Saving…' : 'Save Changes'}
             </button>
           </div>
         </form>
@@ -1446,7 +1446,7 @@ const MappingsModal: React.FC<MappingsModalProps> = ({ isOpen, onClose, provider
         <div className="min-h-0 flex-1 overflow-y-auto p-6" role="tabpanel">
           {loading ? (
             <div className="text-theme-text-muted py-8 text-center" role="status" aria-live="polite">
-              Loading mappings...
+              Loading mappings…
             </div>
           ) : loadFailed ? (
             <LoadFailedNotice
@@ -1768,7 +1768,7 @@ const AllMappingsPanel: React.FC<AllMappingsPanelProps> = ({ providers, refreshK
     return (
       <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
         <RefreshCw className="text-theme-text-muted h-8 w-8 animate-spin" aria-hidden="true" />
-        <span className="sr-only">Loading mappings...</span>
+        <span className="sr-only">Loading mappings…</span>
       </div>
     );
   }
@@ -1955,7 +1955,7 @@ const ImportQueuePanel: React.FC<ImportQueuePanelProps> = ({ providers, refreshK
     return (
       <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
         <RefreshCw className="text-theme-text-muted h-8 w-8 animate-spin" aria-hidden="true" />
-        <span className="sr-only">Loading import queue...</span>
+        <span className="sr-only">Loading import queue…</span>
       </div>
     );
   }
@@ -1994,7 +1994,7 @@ const ImportQueuePanel: React.FC<ImportQueuePanelProps> = ({ providers, refreshK
                   className="btn-primary flex shrink-0 items-center gap-2"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
-                  {importingProvider === provider.id ? 'Importing...' : 'Import matching pending records'}
+                  {importingProvider === provider.id ? 'Importing…' : 'Import matching pending records'}
                 </button>
                 <button
                   onClick={() => onOpenMappings(provider.id)}
@@ -2258,7 +2258,7 @@ const ExternalTrainingPage: React.FC = () => {
         {loading ? (
           <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
             <RefreshCw className="text-theme-text-muted h-8 w-8 animate-spin" aria-hidden="true" />
-            <span className="sr-only">Loading providers...</span>
+            <span className="sr-only">Loading providers…</span>
           </div>
         ) : providersFailed ? (
           <LoadFailedNotice

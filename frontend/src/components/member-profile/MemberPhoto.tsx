@@ -101,7 +101,7 @@ export const MemberPhoto: React.FC<MemberPhotoProps> = ({ member, canEdit, isSel
           />
           {uploading ? (
             <div className="absolute inset-0 flex items-center justify-center rounded-full bg-slate-900">
-              <span className="text-xs text-white">Uploading...</span>
+              <span className="text-xs text-white">Uploading…</span>
             </div>
           ) : (
             // The whole circle is the target; the badge at its edge says so

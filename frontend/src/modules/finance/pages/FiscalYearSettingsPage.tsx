@@ -280,7 +280,7 @@ const CreateFYModal: React.FC<CreateFYModalProps> = ({ onClose }) => {
               disabled={submitting}
               className="rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900 disabled:opacity-50"
             >
-              {submitting ? 'Creating...' : 'Create'}
+              {submitting ? 'Creating…' : 'Create'}
             </button>
           </div>
         </form>
@@ -706,7 +706,7 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ onClose, onSaved, categor
               disabled={submitting}
               className="rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900 disabled:opacity-50"
             >
-              {isEdit ? (submitting ? 'Saving...' : 'Save') : submitting ? 'Creating...' : 'Create'}
+              {isEdit ? (submitting ? 'Saving…' : 'Save') : submitting ? 'Creating…' : 'Create'}
             </button>
           </div>
         </form>
@@ -840,7 +840,7 @@ const NextYearPlanning: React.FC<NextYearPlanningProps> = ({ fy, sources, onChan
                 className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover touch:min-h-11 inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium disabled:opacity-50"
               >
                 <Copy className="h-3.5 w-3.5" />
-                {copying ? 'Copying...' : 'Copy lines'}
+                {copying ? 'Copying…' : 'Copy lines'}
               </button>
             </div>
           )}

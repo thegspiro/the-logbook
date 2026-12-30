@@ -126,7 +126,7 @@ export const MeetingAttendance: React.FC<MeetingAttendanceProps> = ({ electionId
   if (loading) {
     return (
       <div className="bg-theme-surface rounded-lg p-6 backdrop-blur-xs">
-        <div className="text-theme-text-muted py-4 text-center">Loading attendance...</div>
+        <div className="text-theme-text-muted py-4 text-center">Loading attendance…</div>
       </div>
     );
   }
@@ -214,7 +214,7 @@ export const MeetingAttendance: React.FC<MeetingAttendanceProps> = ({ electionId
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Search members to check in"
               className="form-input shadow-xs"
-              placeholder="Search by name or membership number..."
+              placeholder="Search by name or membership number…"
             />
           </div>
 
@@ -256,7 +256,7 @@ export const MeetingAttendance: React.FC<MeetingAttendanceProps> = ({ electionId
                     aria-label={`Check in ${formatMemberName(member)}`}
                     className="btn-info rounded-sm px-3 py-1 text-xs"
                   >
-                    {checking === member.id ? 'Checking in...' : 'Check In'}
+                    {checking === member.id ? 'Checking in…' : 'Check In'}
                   </button>
                 </div>
               ))}

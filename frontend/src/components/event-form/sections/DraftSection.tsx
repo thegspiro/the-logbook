@@ -35,7 +35,7 @@ export const DraftSection: React.FC<DraftSectionProps> = ({ model, onCancel, isS
           disabled={isSubmitting}
           className="btn-primary border border-transparent px-5 py-3 text-sm font-medium disabled:cursor-not-allowed sm:px-8"
         >
-          {isSubmitting ? 'Saving...' : submitLabel}
+          {isSubmitting ? 'Saving…' : submitLabel}
         </button>
       </div>
     </div>

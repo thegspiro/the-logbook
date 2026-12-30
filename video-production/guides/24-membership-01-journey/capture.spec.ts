@@ -461,7 +461,7 @@ test('capture 24-membership-01-journey', async ({ page }) => {
       'package',
       async () => {
         await beat(page, 5);
-        await type(drawer.getByPlaceholder('Statement shown to voters on the ballot...'), STATEMENT);
+        await type(drawer.getByPlaceholder('Statement shown to voters on the ballot…'), STATEMENT);
         await tap(page, button(drawer, 'Mark Ready for Ballot'));
         await page.getByText('Election package marked as ready for ballot').first().waitFor();
       },

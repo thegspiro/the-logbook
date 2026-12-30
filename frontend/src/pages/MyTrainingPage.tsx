@@ -488,8 +488,8 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                 <div className="px-4 py-3">
                   <p className="text-theme-text-primary mb-1 text-sm font-medium">Rating Label</p>
                   <p className="text-theme-text-muted mb-2 text-xs">
-                    How the rating field is labeled to officers (e.g. &quot;Performance Rating&quot;, &quot;Skills
-                    Assessment&quot;)
+                    How the rating field is labeled to officers (e.g. &ldquo;Performance Rating&rdquo;, &ldquo;Skills
+                    Assessment&rdquo;)
                   </p>
                   <input
                     type="text"
@@ -573,7 +573,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
             disabled={saving}
             className="btn-primary text-sm font-medium disabled:opacity-60"
           >
-            {saving ? 'Saving...' : `Save ${changeCount} Change${changeCount > 1 ? 's' : ''}`}
+            {saving ? 'Saving…' : `Save ${changeCount} Change${changeCount > 1 ? 's' : ''}`}
           </button>
         </div>
       )}

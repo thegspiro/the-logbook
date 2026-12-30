@@ -148,7 +148,7 @@ export const ElectionResults: React.FC<ElectionResultsProps> = ({ electionId, el
   if (loading) {
     return (
       <div className="flex items-center justify-center py-8">
-        <div className="text-theme-text-muted">Loading results...</div>
+        <div className="text-theme-text-muted">Loading results…</div>
       </div>
     );
   }

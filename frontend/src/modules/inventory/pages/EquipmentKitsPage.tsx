@@ -714,7 +714,7 @@ const EquipmentKitsPage: React.FC = () => {
                           onChange={(e) => selectProduct(idx, e.target.value)}
                           className={inputClass + ' text-sm'}
                         >
-                          <option value="">Select or type custom...</option>
+                          <option value="">Select or type custom…</option>
                           {productKey === CURRENT_ITEM && (
                             <option value={CURRENT_ITEM}>
                               {li.item_name}

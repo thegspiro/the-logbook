@@ -2011,7 +2011,7 @@ const Dashboard: React.FC = () => {
     <div className="flex min-h-screen flex-col">
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {loadingNotifications || loadingMyShifts || loadingHours || loadingTraining
-          ? 'Loading dashboard content...'
+          ? 'Loading dashboard content…'
           : 'Dashboard content loaded.'}
       </div>
       <div data-page-main className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-6 sm:py-8 lg:px-8">

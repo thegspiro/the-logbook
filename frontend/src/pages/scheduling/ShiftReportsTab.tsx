@@ -1793,7 +1793,7 @@ export const ShiftReportsTab: React.FC = () => {
                         </span>
                       </div>
                       {entry.notes && (
-                        <p className="text-theme-text-muted mt-0.5 text-xs italic">&quot;{entry.notes}&quot;</p>
+                        <p className="text-theme-text-muted mt-0.5 text-xs italic">&ldquo;{entry.notes}&rdquo;</p>
                       )}
                     </div>
                   ))}
@@ -1997,7 +1997,7 @@ export const ShiftReportsTab: React.FC = () => {
                       rows={3}
                       value={draftForm.officer_narrative || ''}
                       onChange={(e) => setDraftForm((p) => ({ ...p, officer_narrative: e.target.value }))}
-                      placeholder="Summary of trainee performance during this shift..."
+                      placeholder="Summary of trainee performance during this shift…"
                       className="form-input resize-none text-sm focus:ring-violet-500"
                     />
                   </div>
@@ -2284,7 +2284,7 @@ export const ShiftReportsTab: React.FC = () => {
                   autoCorrect="off"
                   spellCheck={false}
                   type="text"
-                  placeholder="Search shifts by apparatus, date or officer..."
+                  placeholder="Search shifts by apparatus, date or officer…"
                   value={shiftSearchQuery}
                   onChange={(e) => setShiftSearchQuery(e.target.value)}
                   className="form-input pr-3 pl-9 text-sm focus:ring-violet-500"
@@ -2292,7 +2292,7 @@ export const ShiftReportsTab: React.FC = () => {
               </div>
               {loadingShifts ? (
                 <div className="text-theme-text-muted flex items-center gap-2 py-4 text-sm" role="status">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Loading recent shifts...
+                  <Loader2 className="h-4 w-4 animate-spin" /> Loading recent shifts…
                 </div>
               ) : (
                 <div className="max-h-60 space-y-1 overflow-y-auto">
@@ -2416,7 +2416,7 @@ export const ShiftReportsTab: React.FC = () => {
                   rows={3}
                   value={form.officer_narrative || ''}
                   onChange={(e) => setForm((prev) => ({ ...prev, officer_narrative: e.target.value }))}
-                  placeholder="General observations about the shift for leadership review..."
+                  placeholder="General observations about the shift for leadership review…"
                   className="form-input resize-none text-sm focus:ring-violet-500"
                 />
               </div>
@@ -2433,7 +2433,7 @@ export const ShiftReportsTab: React.FC = () => {
                 </span>
                 {loadingCrew ? (
                   <div className="text-theme-text-muted flex items-center gap-2 py-4 text-sm" role="status">
-                    <Loader2 className="h-4 w-4 animate-spin" /> Loading crew...
+                    <Loader2 className="h-4 w-4 animate-spin" /> Loading crew…
                   </div>
                 ) : crewLoadError ? (
                   <div className="flex items-center gap-3 py-4 text-sm">
@@ -2634,7 +2634,7 @@ export const ShiftReportsTab: React.FC = () => {
                                 <input
                                   id={`shift-reports-remarks-for-${member.user_id}`}
                                   type="text"
-                                  placeholder="Individual remarks for this trainee..."
+                                  placeholder="Individual remarks for this trainee…"
                                   value={crewRemarks[member.user_id] || ''}
                                   onChange={(e) =>
                                     setCrewRemarks((prev) => ({ ...prev, [member.user_id]: e.target.value }))
@@ -3154,8 +3154,8 @@ export const ShiftReportsTab: React.FC = () => {
                       type="text"
                       placeholder={
                         viewMode === 'pending-review'
-                          ? 'Add a comment for all selected reports (required for flagging)...'
-                          : 'Add a comment (optional)...'
+                          ? 'Add a comment for all selected reports (required for flagging)…'
+                          : 'Add a comment (optional)…'
                       }
                       value={batchReviewNotes}
                       onChange={(e) => setBatchReviewNotes(e.target.value)}
@@ -3206,7 +3206,7 @@ export const ShiftReportsTab: React.FC = () => {
                 rows={3}
                 value={ackComments}
                 onChange={(e) => setAckComments(e.target.value)}
-                placeholder="Any feedback or comments..."
+                placeholder="Any feedback or comments…"
                 className="form-input resize-none text-sm focus:ring-violet-500"
               />
             </div>
@@ -3345,7 +3345,7 @@ export const ShiftReportsTab: React.FC = () => {
                     rows={3}
                     value={reviewNotes}
                     onChange={(e) => setReviewNotes(e.target.value)}
-                    placeholder="Add a comment about this report (visible to the filing officer)..."
+                    placeholder="Add a comment about this report (visible to the filing officer)…"
                     className="form-input resize-none text-sm focus:ring-violet-500"
                   />
                   <p className="text-theme-text-muted mt-1 text-xs">

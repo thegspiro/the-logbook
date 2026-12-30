@@ -77,7 +77,7 @@ describe('CommandPalette module gating', () => {
   it('does not let an ordinary member discover Facilities', async () => {
     await searchFacilities([]);
     expect(screen.queryByText('Facilities')).not.toBeInTheDocument();
-    expect(screen.getByText('No results found for "facilities"')).toBeInTheDocument();
+    expect(screen.getByText('No results found for “facilities”')).toBeInTheDocument();
   });
 
   it('lets read-only leadership discover and navigate to Facilities', async () => {
@@ -239,7 +239,7 @@ describe('CommandPalette hub destinations', () => {
     permissions.current = new Set(['events.manage']);
     await search('submissions');
 
-    expect(screen.getByText('No results found for "submissions"')).toBeInTheDocument();
+    expect(screen.getByText('No results found for “submissions”')).toBeInTheDocument();
   });
 
   it('withholds the QR code figures from an events manager without analytics.view', async () => {

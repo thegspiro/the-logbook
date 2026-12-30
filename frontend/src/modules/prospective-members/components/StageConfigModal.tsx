@@ -496,7 +496,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
   const renderEventsLoading = () => (
     <div className="text-theme-text-muted mt-2 flex items-center gap-2 text-sm">
       <Loader2 className="h-3.5 w-3.5 animate-spin" />
-      Loading events...
+      Loading events…
     </div>
   );
 
@@ -898,7 +898,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                 id="stage-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe what happens at this stage..."
+                placeholder="Describe what happens at this stage…"
                 rows={2}
                 className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary placeholder-theme-text-muted focus:ring-theme-focus-ring w-full resize-none rounded-lg border px-4 py-2.5 focus:ring-2 focus:outline-hidden"
               />

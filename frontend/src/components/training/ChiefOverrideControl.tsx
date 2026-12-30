@@ -186,7 +186,7 @@ const ChiefOverrideControl: React.FC<ChiefOverrideControlProps> = ({
           Close
         </button>
         <button type="button" className="btn-primary btn-sm" disabled={!canSave} onClick={() => void grant()}>
-          {busy ? 'Saving...' : 'Record override'}
+          {busy ? 'Saving…' : 'Record override'}
         </button>
       </div>
     </div>

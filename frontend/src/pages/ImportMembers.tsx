@@ -1576,7 +1576,7 @@ const ImportMembers: React.FC = () => {
           {validating && (
             <div className="mt-4 flex items-center justify-center space-x-2 text-blue-700 dark:text-blue-400">
               <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-blue-700 dark:border-blue-400"></div>
-              <span>Checking file...</span>
+              <span>Checking file…</span>
             </div>
           )}
         </div>
@@ -1742,7 +1742,7 @@ const ImportMembers: React.FC = () => {
                 {importing ? (
                   <>
                     <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-white"></div>
-                    <span>Importing...</span>
+                    <span>Importing…</span>
                   </>
                 ) : (
                   <>

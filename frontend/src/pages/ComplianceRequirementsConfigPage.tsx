@@ -1213,7 +1213,7 @@ export default function ComplianceRequirementsConfigPage() {
                 className="flex min-h-11 items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900 disabled:opacity-50"
               >
                 <Save className="h-4 w-4" />
-                {isSaving ? 'Saving...' : 'Save Configuration'}
+                {isSaving ? 'Saving…' : 'Save Configuration'}
               </button>
             </div>
           </div>
@@ -1513,7 +1513,7 @@ export default function ComplianceRequirementsConfigPage() {
                             }
                             aria-label="Admin hours category"
                           >
-                            <option value="">Select category...</option>
+                            <option value="">Select category…</option>
                             {activeAdminHoursCategories.map((cat: AdminHoursCategory) => (
                               <option key={cat.id} value={cat.id}>
                                 {cat.name}
@@ -1618,7 +1618,7 @@ export default function ComplianceRequirementsConfigPage() {
                     className="flex items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900 disabled:opacity-50"
                   >
                     <Save className="h-4 w-4" />
-                    {isSaving ? 'Saving...' : editingProfileId ? 'Update Profile' : 'Create Profile'}
+                    {isSaving ? 'Saving…' : editingProfileId ? 'Update Profile' : 'Create Profile'}
                   </button>
                 </div>
               </div>
@@ -1877,7 +1877,7 @@ export default function ComplianceRequirementsConfigPage() {
                 className="flex min-h-11 items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900 disabled:opacity-50"
               >
                 <Save className="h-4 w-4" />
-                {isSaving ? 'Saving...' : 'Save Schedule'}
+                {isSaving ? 'Saving…' : 'Save Schedule'}
               </button>
             </div>
           </div>
@@ -1996,7 +1996,7 @@ export default function ComplianceRequirementsConfigPage() {
                   className="flex min-h-11 items-center gap-2 rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-50"
                 >
                   {isGenerating ? <RefreshCw className="h-4 w-4 animate-spin" /> : <BarChart3 className="h-4 w-4" />}
-                  {isGenerating ? 'Generating...' : 'Generate Report'}
+                  {isGenerating ? 'Generating…' : 'Generate Report'}
                 </button>
               </div>
             </div>

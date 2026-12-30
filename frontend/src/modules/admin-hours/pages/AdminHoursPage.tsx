@@ -596,7 +596,7 @@ const AdminHoursPage: React.FC = () => {
               className="btn-primary flex w-full items-center justify-center gap-2 rounded-xl px-8 py-4 text-lg font-semibold transition focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:w-auto"
             >
               <LogOut className="h-5 w-5" />
-              {clockingOut ? 'Clocking Out...' : 'Clock Out'}
+              {clockingOut ? 'Clocking Out…' : 'Clock Out'}
             </button>
           </div>
         </div>
@@ -881,7 +881,7 @@ const AdminHoursPage: React.FC = () => {
                     }}
                     className="form-input md:max-w-sm"
                   >
-                    <option value="">Select category...</option>
+                    <option value="">Select category…</option>
                     {categories.map((cat) => (
                       <option key={cat.id} value={cat.id}>
                         {cat.name}
@@ -964,7 +964,7 @@ const AdminHoursPage: React.FC = () => {
                 disabled={!manualFormValid || isSubmitting}
                 className="btn-info transition disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {isSubmitting ? 'Submitting...' : 'Submit for review'}
+                {isSubmitting ? 'Submitting…' : 'Submit for review'}
               </button>
               <button
                 type="button"
@@ -1038,7 +1038,7 @@ const AdminHoursPage: React.FC = () => {
           <span className="text-theme-text-muted text-xs">{periodOption.label}</span>
         </div>
         {entriesLoading ? (
-          <div className="text-theme-text-secondary py-8 text-center">Loading...</div>
+          <div className="text-theme-text-secondary py-8 text-center">Loading…</div>
         ) : myEntriesLoadFailed ? (
           <div className="p-4">
             <LoadFailedNotice message="Your entries could not be loaded." onRetry={refreshEntriesAndSummary} />

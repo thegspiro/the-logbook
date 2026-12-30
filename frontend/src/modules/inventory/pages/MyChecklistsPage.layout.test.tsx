@@ -223,7 +223,7 @@ describe('MyChecklistsPage — phone layout', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderWithRouter(<MyChecklistsPage />);
     await user.click(await screen.findByRole('button', { name: /Completed checklists/ }));
-    const box = await screen.findByLabelText('Search history...');
+    const box = await screen.findByLabelText('Search history…');
     const rows = () => screen.queryAllByRole('button', { name: /24 of 24 items/ });
     expect(rows()).toHaveLength(2);
 

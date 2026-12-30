@@ -125,7 +125,7 @@ const AllEntriesTab: React.FC = () => {
       </div>
 
       {entriesLoading ? (
-        <div className="text-theme-text-secondary py-8 text-center">Loading...</div>
+        <div className="text-theme-text-secondary py-8 text-center">Loading…</div>
       ) : loadFailed ? (
         <LoadFailedNotice message="The entries could not be loaded." onRetry={loadPage} />
       ) : allEntries.length === 0 ? (

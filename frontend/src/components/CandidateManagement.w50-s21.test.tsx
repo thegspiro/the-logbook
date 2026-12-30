@@ -71,7 +71,7 @@ describe('CandidateManagement edit clears a field (S21)', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Edit Jane Doe' }));
 
-    await user.clear(screen.getByPlaceholderText('Statement...'));
+    await user.clear(screen.getByPlaceholderText('Statement…'));
     await user.selectOptions(screen.getByRole('combobox'), '');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 

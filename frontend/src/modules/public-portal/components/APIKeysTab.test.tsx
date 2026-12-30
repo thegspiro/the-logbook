@@ -226,7 +226,7 @@ describe('APIKeysTab', () => {
       const dialog = screen.getByRole('dialog', { name: 'Revoke API Key?' });
       await user.click(within(dialog).getByRole('button', { name: 'Revoke Key' }));
 
-      expect(within(dialog).getByRole('button', { name: 'Revoking...' })).toBeDisabled();
+      expect(within(dialog).getByRole('button', { name: 'Revoking…' })).toBeDisabled();
       fail(new Error('403 step-up required'));
       expect(await within(dialog).findByRole('button', { name: 'Revoke Key' })).toBeEnabled();
       expect(mockRevokeAPIKey).toHaveBeenCalledTimes(1);

@@ -146,7 +146,7 @@ const SyncRun: React.FC<SyncRunProps> = ({ run, memberNames }) => {
         <div id={panelId} className="mt-4">
           {classes === null || classes.loading ? (
             <p className="text-theme-text-muted text-sm" role="status">
-              Loading classes...
+              Loading classes…
             </p>
           ) : classes.error ? (
             <p className="alert-danger text-sm" role="alert">
@@ -327,7 +327,7 @@ const ExternalSyncHistoryPanel: React.FC<ExternalSyncHistoryPanelProps> = ({ pro
       {loading ? (
         <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
           <RefreshCw className="text-theme-text-muted h-8 w-8 animate-spin" aria-hidden="true" />
-          <span className="sr-only">Loading sync history...</span>
+          <span className="sr-only">Loading sync history…</span>
         </div>
       ) : error ? (
         <p className="alert-danger text-sm" role="alert">

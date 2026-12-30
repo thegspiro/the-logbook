@@ -52,7 +52,7 @@ const EventOverrideAttendanceModal: React.FC<EventOverrideAttendanceModalProps> 
             disabled={submitting}
             className="btn-primary inline-flex w-full justify-center rounded-md text-base font-medium sm:ml-3 sm:w-auto sm:text-sm"
           >
-            {submitting ? 'Saving...' : 'Save Times'}
+            {submitting ? 'Saving…' : 'Save Times'}
           </button>
           <button
             type="button"

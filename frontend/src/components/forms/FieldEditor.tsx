@@ -64,7 +64,7 @@ const VALIDATION_PRESETS = [
   { value: '^https?://.+', label: 'URL (http:// or https://)' },
   { value: '^\\d{10}$', label: '10-digit number' },
   { value: '^[A-Z]{2}\\d{6,8}$', label: 'Certification ID (e.g., FF123456)' },
-  { value: 'custom', label: 'Custom pattern...' },
+  { value: 'custom', label: 'Custom pattern…' },
 ] as const;
 
 /** Represents another field in the form that can be referenced as a condition source. */
@@ -405,7 +405,7 @@ const FieldEditor = ({
                   type="text"
                   value={placeholder}
                   onChange={(e) => setPlaceholder(e.target.value)}
-                  placeholder="Placeholder text..."
+                  placeholder="Placeholder text…"
                   className={inputClass}
                 />
               </div>
@@ -707,7 +707,7 @@ const FieldEditor = ({
               <div className="space-y-3">
                 <div>
                   <label htmlFor="condition-field" className="text-theme-text-muted mb-1 block text-xs font-medium">
-                    Show when this field...
+                    Show when this field…
                   </label>
                   <select
                     id="condition-field"
@@ -778,7 +778,7 @@ const FieldEditor = ({
                         onChange={(e) => setConditionValue(e.target.value)}
                         className="form-input"
                       >
-                        <option value="">Select a value...</option>
+                        <option value="">Select a value…</option>
                         {selectedConditionField.options.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
@@ -818,7 +818,7 @@ const FieldEditor = ({
             Cancel
           </button>
           <button type="button" onClick={handleSave} disabled={saving} className="btn-primary">
-            {saving ? 'Saving...' : isEditing ? 'Update Field' : 'Add Field'}
+            {saving ? 'Saving…' : isEditing ? 'Update Field' : 'Add Field'}
           </button>
         </div>
       </div>

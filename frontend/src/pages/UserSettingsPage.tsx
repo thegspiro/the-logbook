@@ -858,7 +858,7 @@ export const UserSettingsPage: React.FC = () => {
 
               {loadingProfile ? (
                 <div className="flex h-32 items-center justify-center">
-                  <div className="text-theme-text-muted">Loading profile...</div>
+                  <div className="text-theme-text-muted">Loading profile…</div>
                 </div>
               ) : profileLoadFailed ? (
                 <ProfileLoadFailure what="your profile" onRetry={() => setProfileReloadToken((n) => n + 1)} />
@@ -1179,7 +1179,7 @@ export const UserSettingsPage: React.FC = () => {
                       disabled={savingProfile}
                       className="btn-primary flex w-full justify-center rounded-md text-sm font-medium disabled:cursor-not-allowed"
                     >
-                      {savingProfile ? 'Saving...' : 'Save Profile'}
+                      {savingProfile ? 'Saving…' : 'Save Profile'}
                     </button>
                     {profileErrors.formError && (
                       <p role="alert" className="mt-2 text-sm text-red-800 dark:text-red-300">
@@ -1373,7 +1373,7 @@ export const UserSettingsPage: React.FC = () => {
                     disabled={changingPassword || !passwordValidation.isValid || newPassword !== confirmPassword}
                     className="btn-primary flex w-full justify-center rounded-md text-sm font-medium disabled:cursor-not-allowed"
                   >
-                    {changingPassword ? 'Changing Password...' : 'Change Password'}
+                    {changingPassword ? 'Changing Password…' : 'Change Password'}
                   </button>
                 </div>
               </form>
@@ -1580,7 +1580,7 @@ export const UserSettingsPage: React.FC = () => {
 
               {loadingProfile ? (
                 <div className="flex h-32 items-center justify-center">
-                  <div className="text-theme-text-muted">Loading contacts...</div>
+                  <div className="text-theme-text-muted">Loading contacts…</div>
                 </div>
               ) : profileLoadFailed ? (
                 <ProfileLoadFailure
@@ -1737,7 +1737,7 @@ export const UserSettingsPage: React.FC = () => {
                         disabled={savingContacts}
                         className="btn-primary flex w-full justify-center rounded-md text-sm font-medium disabled:cursor-not-allowed"
                       >
-                        {savingContacts ? 'Saving...' : 'Save Emergency Contacts'}
+                        {savingContacts ? 'Saving…' : 'Save Emergency Contacts'}
                       </button>
                     </div>
                   )}
@@ -1995,7 +1995,7 @@ export const UserSettingsPage: React.FC = () => {
                   disabled={savingPreferences || preferencesLoadFailed}
                   className="btn-primary flex w-full justify-center rounded-md text-sm font-medium disabled:cursor-not-allowed"
                 >
-                  {savingPreferences ? 'Saving...' : 'Save Preferences'}
+                  {savingPreferences ? 'Saving…' : 'Save Preferences'}
                 </button>
               </div>
             </div>

@@ -901,7 +901,7 @@ export const GrantDetailPage: React.FC = () => {
       <div className="flex min-h-screen items-center justify-center">
         <div className="text-center">
           <Loader2 className="mx-auto mb-4 h-12 w-12 animate-spin text-red-500" />
-          <p className="text-theme-text-secondary">Loading grant application...</p>
+          <p className="text-theme-text-secondary">Loading grant application…</p>
         </div>
       </div>
     );
@@ -1919,7 +1919,7 @@ export const GrantDetailPage: React.FC = () => {
                         setNewNoteContent(e.target.value);
                         noteErrors.clear('content');
                       }}
-                      placeholder="Add an update or a call summary..."
+                      placeholder="Add an update or a call summary…"
                       className={`${inputClass} resize-none`}
                     />
                   )}
@@ -1983,7 +1983,7 @@ export const GrantDetailPage: React.FC = () => {
                 }}
                 className={selectClass}
               >
-                <option value="">Select category...</option>
+                <option value="">Select category…</option>
                 {/* The values are the backend's category codes; it refuses the labels. */}
                 {BUDGET_CATEGORY_ORDER.map((category) => (
                   <option key={category} value={category}>
@@ -2290,7 +2290,7 @@ export const GrantDetailPage: React.FC = () => {
                   setComplianceDescription(e.target.value);
                   complianceErrors.clear('description');
                 }}
-                placeholder="Additional details..."
+                placeholder="Additional details…"
                 className={`${inputClass} resize-none`}
               />
             )}

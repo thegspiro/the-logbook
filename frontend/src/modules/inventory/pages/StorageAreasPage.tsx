@@ -1049,8 +1049,8 @@ const StorageAreasPage: React.FC = () => {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          aria-label="Search storage areas by name across all rooms..."
-          placeholder="Search storage areas by name across all rooms..."
+          aria-label="Search storage areas by name across all rooms…"
+          placeholder="Search storage areas by name across all rooms…"
           className={inputClass + ' pl-9'}
         />
       </div>

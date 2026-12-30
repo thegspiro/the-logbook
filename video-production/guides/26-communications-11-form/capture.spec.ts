@@ -76,7 +76,7 @@ communicationsGuide(
       async () => {
         await beat(1);
         await tap(page, page.getByRole('button', { name: 'Edit Experience Details' }));
-        const when = dialog.getByLabel('Show when this field...');
+        const when = dialog.getByLabel('Show when this field…');
         await when.waitFor();
         await centre(page, when);
         await beat(5);

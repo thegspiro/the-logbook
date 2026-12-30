@@ -138,7 +138,7 @@ const ExpenseReportsPage: React.FC = () => {
           spellCheck={false}
           type="text"
           aria-label="Search expense reports"
-          placeholder="Search by report number or title..."
+          placeholder="Search by report number or title…"
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           className="form-input placeholder:text-theme-text-secondary pr-10 pl-10 text-sm focus:border-red-500 focus:ring-1 focus:ring-red-500"

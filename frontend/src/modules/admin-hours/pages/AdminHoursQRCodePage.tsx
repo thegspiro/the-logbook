@@ -60,7 +60,7 @@ const AdminHoursQRCodePage: React.FC = () => {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <div className="text-theme-text-secondary">Loading...</div>
+        <div className="text-theme-text-secondary">Loading…</div>
       </div>
     );
   }
@@ -133,7 +133,7 @@ const AdminHoursQRCodePage: React.FC = () => {
             <ol className="list-inside list-decimal space-y-1 text-blue-700 dark:text-blue-300">
               <li>Print and post this QR code at the relevant work area</li>
               <li>Members scan with their phone camera when starting work</li>
-              <li>Log in if prompted, then tap &quot;Clock In&quot;</li>
+              <li>Log in if prompted, then tap &ldquo;Clock In&rdquo;</li>
               <li>Scan the same QR code again when done to clock out</li>
             </ol>
           </div>

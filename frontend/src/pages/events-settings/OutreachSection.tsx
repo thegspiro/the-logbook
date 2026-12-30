@@ -90,7 +90,7 @@ const OutreachSection: React.FC<OutreachSectionProps> = ({
         <h2 className="text-theme-text-primary text-lg font-semibold">Outreach Roles</h2>
         <p className="text-theme-text-muted mt-1 mb-4 text-sm">
           The jobs members sign up for at a community event. These are deliberately not the riding positions used on a
-          duty shift — nobody is taking a seat on an engine at a school visit, and &quot;Driver&quot; tells a member
+          duty shift — nobody is taking a seat on an engine at a school visit, and &ldquo;Driver&rdquo; tells a member
           nothing about what they would be doing.
         </p>
 

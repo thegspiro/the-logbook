@@ -860,7 +860,7 @@ describe('EquipmentCheckForm quantity seeding', () => {
     await user.click(screen.getByRole('button', { name: 'Add a note for 4x4 Gauze' }));
 
     expect(await screen.findByRole('button', { name: /Add photo/ })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Notes for this item...')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Notes for this item…')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Hide the note for 4x4 Gauze' })).toHaveAttribute(
       'aria-expanded',
       'true'

@@ -17,7 +17,7 @@ testingGuide(
   '/members',
   async ({ page, shot, open, top, ring, beat, type, hub }) => {
     const heading = (name: string | RegExp) => page.getByRole('heading', { name }).first();
-    const search = page.getByLabel('Search tests...');
+    const search = page.getByLabel('Search tests…');
     const admin = async (area: string, tab: string) => {
       await open(`/training/admin?page=${area}&tab=${tab}`);
       await page.waitForTimeout(500);
@@ -62,7 +62,7 @@ testingGuide(
           label: 'All Time',
         });
         await settle(page);
-        await type(page.getByLabel('Search courses...'), 'Pump');
+        await type(page.getByLabel('Search courses…'), 'Pump');
         const row = page.getByRole('list', { name: 'Training records' }).getByRole('listitem').first();
         await centre(page, row);
         await ring(row);

@@ -144,7 +144,7 @@ export const BudgetRequestDecisionDialog: React.FC<BudgetRequestDecisionDialogPr
       footer={
         <>
           <button type="submit" disabled={saving} className="btn-primary">
-            {saving ? 'Saving...' : 'Record decision'}
+            {saving ? 'Saving…' : 'Record decision'}
           </button>
           <button type="button" onClick={requestClose} className="btn-secondary">
             Cancel

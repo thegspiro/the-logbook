@@ -177,7 +177,7 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
   if (loading) {
     return (
       <div className="bg-theme-surface rounded-lg p-6 backdrop-blur-xs">
-        <div className="text-theme-text-muted py-4 text-center">Loading proxy authorizations...</div>
+        <div className="text-theme-text-muted py-4 text-center">Loading proxy authorizations…</div>
       </div>
     );
   }
@@ -358,7 +358,7 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
                 }
                 className="btn-info rounded-md text-sm"
               >
-                {submitting ? 'Adding...' : 'Add Authorization'}
+                {submitting ? 'Adding…' : 'Add Authorization'}
               </button>
             </div>
           </div>
@@ -416,7 +416,7 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
                     aria-label={`Revoke proxy authorization for ${auth.delegating_user_name || auth.delegating_user_id}`}
                     className="ml-4 rounded-sm bg-red-500/20 px-3 py-1 text-xs text-red-800 hover:bg-red-500/30 disabled:opacity-50 dark:text-red-300"
                   >
-                    {revokingId === auth.id ? 'Revoking...' : 'Revoke'}
+                    {revokingId === auth.id ? 'Revoking…' : 'Revoke'}
                   </button>
                 )}
               </div>

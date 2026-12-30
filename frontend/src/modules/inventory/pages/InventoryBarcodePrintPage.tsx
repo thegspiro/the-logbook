@@ -1355,7 +1355,7 @@ const InventoryBarcodePrintPage: React.FC = () => {
     return (
       <div className="flex min-h-screen items-center justify-center" role="status" aria-live="polite">
         <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
-        <span className="text-theme-text-secondary ml-2">Loading items...</span>
+        <span className="text-theme-text-secondary ml-2">Loading items…</span>
       </div>
     );
   }
@@ -1818,8 +1818,8 @@ const InventoryBarcodePrintPage: React.FC = () => {
               </p>
               <p className="mt-1 text-xs text-blue-600 dark:text-blue-400">
                 Barcodes must print at exact size to scan correctly. In the print dialog, set <strong>Scale</strong> to{' '}
-                <strong>100%</strong> (or disable &quot;Fit to page&quot; / &quot;Shrink to fit&quot;). Set margins to{' '}
-                <strong>{isThermal ? 'None' : '0.5" top/bottom, 0.19" sides'}</strong> and paper size to{' '}
+                <strong>100%</strong> (or disable &ldquo;Fit to page&rdquo; / &ldquo;Shrink to fit&rdquo;). Set margins
+                to <strong>{isThermal ? 'None' : '0.5" top/bottom, 0.19" sides'}</strong> and paper size to{' '}
                 <strong>
                   {preset.pageWidth} x {preset.pageHeight}
                 </strong>
@@ -2134,8 +2134,8 @@ const InventoryBarcodePrintPage: React.FC = () => {
                     <li>
                       Set your printer&apos;s paper size to match ({preset.width} x {preset.height})
                     </li>
-                    <li>In the print dialog, set margins to &quot;None&quot; or &quot;Minimum&quot;</li>
-                    <li>Disable &quot;Scale to fit&quot; or set scaling to 100%</li>
+                    <li>In the print dialog, set margins to &ldquo;None&rdquo; or &ldquo;Minimum&rdquo;</li>
+                    <li>Disable &ldquo;Scale to fit&rdquo; or set scaling to 100%</li>
                     <li>For Dymo: select the correct label type in Dymo Print Utility</li>
                     <li>
                       For Rollo: the printer finds the gap between labels, but the driver&apos;s paper size must still
@@ -2149,7 +2149,7 @@ const InventoryBarcodePrintPage: React.FC = () => {
                   <ul className="text-theme-text-muted space-y-0.5 text-xs">
                     <li>Use Avery 5160 or compatible label sheets (30 labels per page)</li>
                     <li>Set margins to 0.5&quot; top/bottom, 0.19&quot; left/right</li>
-                    <li>Disable &quot;Scale to fit&quot; or set scaling to 100%</li>
+                    <li>Disable &ldquo;Scale to fit&rdquo; or set scaling to 100%</li>
                   </ul>
                 )}
               </div>

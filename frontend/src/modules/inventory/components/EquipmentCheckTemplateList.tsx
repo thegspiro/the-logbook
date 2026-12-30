@@ -181,7 +181,7 @@ export const EquipmentCheckTemplateList: React.FC = () => {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter templates..."
+              placeholder="Filter templates…"
               className="form-input-sm pr-3 pl-8"
             />
           </div>

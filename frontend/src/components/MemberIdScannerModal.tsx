@@ -233,7 +233,7 @@ export const MemberIdScannerModal: React.FC<MemberIdScannerModalProps> = ({ isOp
           {lookingUp && (
             <div className="flex items-center justify-center gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 p-3">
               <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
-              <p className="text-sm text-blue-600 dark:text-blue-400">Looking up member...</p>
+              <p className="text-sm text-blue-600 dark:text-blue-400">Looking up member…</p>
             </div>
           )}
 

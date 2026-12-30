@@ -66,7 +66,7 @@ describe('CandidateManagement statement length (W50-67)', () => {
 
     await user.click(await screen.findByRole('button', { name: /add candidate/i }));
 
-    const textarea = screen.getByPlaceholderText("Candidate's statement or platform...");
+    const textarea = screen.getByPlaceholderText("Candidate's statement or platform…");
     expect(textarea).toHaveAttribute('maxlength', '5000');
     expect(screen.getByText('5000 characters remaining')).toBeInTheDocument();
 
@@ -80,7 +80,7 @@ describe('CandidateManagement statement length (W50-67)', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Edit Jane Doe' }));
 
-    const textarea = screen.getByPlaceholderText('Statement...');
+    const textarea = screen.getByPlaceholderText('Statement…');
     expect(textarea).toHaveAttribute('maxlength', '5000');
     // "Vote for me" is 11 characters
     expect(screen.getByText('4989 characters remaining')).toBeInTheDocument();

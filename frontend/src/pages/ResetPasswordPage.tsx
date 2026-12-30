@@ -155,7 +155,7 @@ export const ResetPasswordPage: React.FC = () => {
       >
         <div className="text-center">
           <div className="mb-4 inline-block h-12 w-12 animate-spin rounded-full border-t-4 border-b-4 border-red-500"></div>
-          <p className="text-theme-text-primary text-lg">Validating reset link...</p>
+          <p className="text-theme-text-primary text-lg">Validating reset link…</p>
         </div>
       </main>
     );
@@ -467,7 +467,7 @@ export const ResetPasswordPage: React.FC = () => {
                         d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                       ></path>
                     </svg>
-                    Resetting Password...
+                    Resetting Password…
                   </>
                 ) : (
                   'Reset Password'

@@ -153,7 +153,7 @@ const EventSelfCheckInPage: React.FC = () => {
   if (loading) {
     return (
       <div className="bg-theme-surface-secondary flex min-h-screen items-center justify-center">
-        <div className="text-theme-text-secondary">Loading event...</div>
+        <div className="text-theme-text-secondary">Loading event…</div>
       </div>
     );
   }
@@ -250,7 +250,7 @@ const EventSelfCheckInPage: React.FC = () => {
                     disabled={checkingIn}
                     className="btn-primary w-full px-8 py-4 text-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {checkingIn ? 'Checking Out...' : 'Check Out of This Event'}
+                    {checkingIn ? 'Checking Out…' : 'Check Out of This Event'}
                   </button>
 
                   <p className="text-theme-text-muted text-center text-sm">
@@ -496,7 +496,7 @@ const EventSelfCheckInPage: React.FC = () => {
                   disabled={checkingIn}
                   className="btn-success w-full px-8 py-4 text-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {checkingIn ? 'Checking In...' : 'Check In to This Event'}
+                  {checkingIn ? 'Checking In…' : 'Check In to This Event'}
                 </button>
 
                 <p className="text-theme-text-muted mt-4 text-center text-sm">

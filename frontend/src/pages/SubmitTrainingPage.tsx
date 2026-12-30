@@ -780,7 +780,7 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
       className={`btn-primary flex w-full items-center justify-center gap-2 text-sm font-semibold ${extraClass}`}
     >
       <Send className="h-4 w-4" />
-      <span>{isSubmitting ? 'Submitting...' : label}</span>
+      <span>{isSubmitting ? 'Submitting…' : label}</span>
     </button>
   );
 
@@ -912,7 +912,7 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
                       }}
                       className={`form-input ${invalidClass('category_id')}`}
                     >
-                      <option value="">Select...</option>
+                      <option value="">Select…</option>
                       {parentCategories.map((category) => (
                         <option key={category.id} value={category.id}>
                           {category.name}
@@ -1159,7 +1159,7 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
                           edited('issuing_agency');
                           setIssuingAgency(e.target.value);
                         }}
-                        placeholder="VDFP, NREMT..."
+                        placeholder="VDFP, NREMT…"
                         className={`form-input ${invalidClass('issuing_agency')}`}
                       />
                     )}
@@ -1386,7 +1386,7 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
             disabled={isSubmitting || isSavingDraft}
             className="btn-secondary w-full text-sm"
           >
-            {isSavingDraft ? 'Saving...' : 'Save Draft'}
+            {isSavingDraft ? 'Saving…' : 'Save Draft'}
           </button>
         )}
         <p className="text-theme-text-muted text-xs">
@@ -1539,7 +1539,7 @@ const SubmitTrainingPage: React.FC = () => {
           <div className="flex items-center justify-center py-24">
             <div className="text-center">
               <div className="inline-block h-10 w-10 animate-spin rounded-full border-b-2 border-red-500" />
-              <p className="text-theme-text-muted mt-4">Loading...</p>
+              <p className="text-theme-text-muted mt-4">Loading…</p>
             </div>
           </div>
         </div>

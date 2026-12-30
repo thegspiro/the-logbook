@@ -653,7 +653,7 @@ const FormBuilder = ({
     return (
       <div className="bg-theme-surface-secondary rounded-lg p-8 text-center">
         <RefreshCw className="text-theme-text-muted mx-auto mb-2 h-6 w-6 animate-spin" />
-        <p className="text-theme-text-muted text-sm">Loading form builder...</p>
+        <p className="text-theme-text-muted text-sm">Loading form builder…</p>
       </div>
     );
   }
@@ -682,7 +682,7 @@ const FormBuilder = ({
           {saving && (
             <span className="text-theme-text-muted flex items-center gap-1 text-xs">
               <RefreshCw className="h-3 w-3 animate-spin" />
-              Saving...
+              Saving…
             </span>
           )}
         </div>

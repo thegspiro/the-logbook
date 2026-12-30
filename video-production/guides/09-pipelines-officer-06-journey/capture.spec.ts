@@ -356,7 +356,7 @@ test('training pipelines: a trainee’s journey', async ({ page }) => {
       await beat(0.5);
       await tap(page, report);
       await tap(page, page.getByRole('button', { name: 'Complete Draft' }));
-      const narrative = page.getByPlaceholder('Summary of trainee performance during this shift...');
+      const narrative = page.getByPlaceholder('Summary of trainee performance during this shift…');
       await centre(page, narrative);
       await tap(page, page.getByRole('button', { name: '4 stars' }));
       await type(narrative, 'Good radio work, and spotted every backing move.');

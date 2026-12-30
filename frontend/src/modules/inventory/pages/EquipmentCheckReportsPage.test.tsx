@@ -131,7 +131,7 @@ describe('EquipmentCheckReportsPage failures that could not load', () => {
       .mockImplementationOnce(() => new Promise((_, reject) => (failOld = reject)))
       .mockResolvedValue({ items: [], total: 0 });
     renderAt('/inventory/admin/checklists/reports?tab=failures');
-    const search = await screen.findByLabelText('Search by item name...');
+    const search = await screen.findByLabelText('Search by item name…');
 
     fireEvent.change(search, { target: { value: 'r' } });
     fireEvent.change(search, { target: { value: 'ra' } });

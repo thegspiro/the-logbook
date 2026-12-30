@@ -520,7 +520,7 @@ export const DonorsPage: React.FC = () => {
             spellCheck={false}
             type="text"
             aria-label="Search donors by name or email"
-            placeholder="Search by name or email..."
+            placeholder="Search by name or email…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className={`${inputClass} pl-10`}

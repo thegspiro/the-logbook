@@ -258,7 +258,7 @@ export const AdoptStandardDialog: React.FC<AdoptStandardDialogProps> = ({ onAdop
                 disabled={saving || chosenKeys.length === 0}
                 className="btn-primary text-sm font-medium disabled:opacity-50"
               >
-                {saving ? 'Adding...' : `Add ${chosenKeys.length} requirement${chosenKeys.length === 1 ? '' : 's'}`}
+                {saving ? 'Adding…' : `Add ${chosenKeys.length} requirement${chosenKeys.length === 1 ? '' : 's'}`}
               </button>
             </div>
           </form>

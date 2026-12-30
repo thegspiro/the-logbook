@@ -389,8 +389,8 @@ export const StartSkillTestPage: React.FC = () => {
                   autoCorrect="off"
                   spellCheck={false}
                   type="text"
-                  aria-label="Search templates..."
-                  placeholder="Search templates..."
+                  aria-label="Search templates…"
+                  placeholder="Search templates…"
                   value={templateSearch}
                   onChange={(e) => setTemplateSearch(e.target.value)}
                   className="form-input placeholder:text-theme-text-muted py-3 pr-4 pl-10"
@@ -542,7 +542,7 @@ export const StartSkillTestPage: React.FC = () => {
                   spellCheck={false}
                   type="text"
                   aria-label="Search candidates by name"
-                  placeholder="Type a name to search..."
+                  placeholder="Type a name to search…"
                   value={memberSearch}
                   onChange={(e) => setMemberSearch(e.target.value)}
                   className="form-input placeholder:text-theme-text-muted py-3 pr-4 pl-10"
@@ -662,7 +662,7 @@ export const StartSkillTestPage: React.FC = () => {
             onChange={(e) => setNotes(e.target.value)}
             rows={3}
             aria-label="Notes"
-            placeholder="Any notes for this test session..."
+            placeholder="Any notes for this test session…"
             className="form-input placeholder:text-theme-text-muted resize-none px-3 py-3"
           />
         </div>
@@ -679,7 +679,7 @@ export const StartSkillTestPage: React.FC = () => {
         >
           <Play className="h-6 w-6" />
           {isStarting
-            ? 'Starting...'
+            ? 'Starting…'
             : isBatch
               ? `Start ${candidates.length} Evaluations`
               : isPractice

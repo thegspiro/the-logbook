@@ -756,7 +756,7 @@ export const MyChecklistsPage: React.FC = () => {
         {loading ? (
           <div className="flex items-center justify-center py-8" role="status" aria-live="polite">
             <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
-            <span className="text-theme-text-muted ml-2 text-sm">Loading checklists...</span>
+            <span className="text-theme-text-muted ml-2 text-sm">Loading checklists…</span>
           </div>
         ) : activeLoadFailed && activeChecklists.length === 0 ? (
           <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
@@ -966,8 +966,8 @@ export const MyChecklistsPage: React.FC = () => {
                 spellCheck={false}
                 id="history-search"
                 type="text"
-                aria-label="Search history..."
-                placeholder="Search history..."
+                aria-label="Search history…"
+                placeholder="Search history…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="form-input placeholder:text-theme-text-muted pr-4 pl-9 text-sm focus:ring-blue-500"
@@ -977,7 +977,7 @@ export const MyChecklistsPage: React.FC = () => {
             {historyLoading ? (
               <div className="flex items-center justify-center py-6" role="status" aria-live="polite">
                 <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
-                <span className="text-theme-text-muted ml-2 text-sm">Loading history...</span>
+                <span className="text-theme-text-muted ml-2 text-sm">Loading history…</span>
               </div>
             ) : historyLoadFailed && history.length === 0 ? (
               <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
@@ -1083,7 +1083,7 @@ export const MyChecklistsPage: React.FC = () => {
                   <div className="flex items-center justify-center py-8" role="status" aria-live="polite">
                     <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
                     <span className="text-theme-text-muted ml-2 text-sm">
-                      {trucksLoading ? 'Loading apparatus...' : 'Loading templates...'}
+                      {trucksLoading ? 'Loading apparatus…' : 'Loading templates…'}
                     </span>
                   </div>
                 ) : truckChoice ? (

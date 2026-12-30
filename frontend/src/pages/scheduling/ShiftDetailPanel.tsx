@@ -1690,7 +1690,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               type="text"
               value={editingNotesValue}
               onChange={(e) => setEditingNotesValue(e.target.value)}
-              placeholder="Assignment notes..."
+              placeholder="Assignment notes…"
               className="form-input-sm flex-1 text-xs"
               autoFocus
               aria-label="Assignment notes"
@@ -2694,7 +2694,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       ))}
                     </select>
                     {memberOptions.length === 0 && pending.loadingMembers && (
-                      <p className="text-theme-text-muted mt-1 text-xs">Loading members...</p>
+                      <p className="text-theme-text-muted mt-1 text-xs">Loading members…</p>
                     )}
                   </div>
                   <PositionListEditor
@@ -3120,7 +3120,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                           id="assign-member-search"
                           type="text"
                           aria-label="Search members"
-                          placeholder="Search members..."
+                          placeholder="Search members…"
                           value={memberSearch}
                           onChange={(e) => setMemberSearch(e.target.value)}
                           className={inputCls}
@@ -3131,7 +3131,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                             role="status"
                             aria-live="polite"
                           >
-                            <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> Loading members...
+                            <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> Loading members…
                           </div>
                         ) : (
                           <select
@@ -3243,7 +3243,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                           }
                           className="rounded-lg bg-violet-700 px-3 py-1.5 text-sm text-white hover:bg-violet-800 disabled:opacity-50"
                         >
-                          {pending.assigning ? 'Assigning...' : 'Assign'}
+                          {pending.assigning ? 'Assigning…' : 'Assign'}
                         </button>
                       </div>
                     </div>
@@ -3304,7 +3304,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                           className="rounded-lg bg-violet-700 px-3 py-1.5 text-sm text-white hover:bg-violet-800 disabled:opacity-50"
                         >
                           {pending.bulkAssigning
-                            ? 'Assigning...'
+                            ? 'Assigning…'
                             : `Assign ${bulkSelections.length} ${bulkSelections.length === 1 ? 'Member' : 'Members'}`}
                         </button>
                       </div>

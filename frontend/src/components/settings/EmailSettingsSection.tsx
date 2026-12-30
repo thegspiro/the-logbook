@@ -844,7 +844,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
           className="btn-secondary inline-flex items-center gap-2 rounded-md text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
         >
           {testingEmail && <Loader2 className="h-4 w-4 animate-spin" />}
-          {testingEmail ? 'Testing...' : 'Test Connection'}
+          {testingEmail ? 'Testing…' : 'Test Connection'}
         </button>
         <button
           type="button"
@@ -853,7 +853,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
           className="btn-info inline-flex items-center gap-2 rounded-md text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
         >
           {savingEmail && <Loader2 className="h-4 w-4 animate-spin" />}
-          {savingEmail ? 'Saving...' : 'Save Email Settings'}
+          {savingEmail ? 'Saving…' : 'Save Email Settings'}
         </button>
       </div>
     </div>

@@ -447,7 +447,7 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder={`Search ${visibleTab}...`}
+              placeholder={`Search ${visibleTab}…`}
               className="form-input pr-4 pl-10"
             />
           </div>

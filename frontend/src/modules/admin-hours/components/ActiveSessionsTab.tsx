@@ -72,7 +72,7 @@ const ActiveSessionsTab: React.FC = () => {
         </button>
       </div>
       {activeSessionsLoading ? (
-        <div className="text-theme-text-secondary py-8 text-center">Loading active sessions...</div>
+        <div className="text-theme-text-secondary py-8 text-center">Loading active sessions…</div>
       ) : loadFailed ? (
         // Not "nobody is clocked in": an officer would stop looking for a session left running.
         <LoadFailedNotice

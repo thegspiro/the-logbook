@@ -34,7 +34,7 @@ const EventSaveTemplateModal: React.FC<EventSaveTemplateModalProps> = ({
             disabled={submitting || !templateName.trim()}
             className="btn-primary inline-flex w-full justify-center rounded-md text-base font-medium disabled:opacity-50 sm:ml-3 sm:w-auto sm:text-sm"
           >
-            {submitting ? 'Saving...' : 'Save Template'}
+            {submitting ? 'Saving…' : 'Save Template'}
           </button>
           <button
             type="button"
@@ -77,7 +77,7 @@ const EventSaveTemplateModal: React.FC<EventSaveTemplateModalProps> = ({
             onChange={(e) => onTemplateDescriptionChange(e.target.value)}
             rows={3}
             className="form-input"
-            placeholder="Brief description of this template..."
+            placeholder="Brief description of this template…"
           />
         </div>
         {/* What belongs to one date, so event_templates has no column for it. */}

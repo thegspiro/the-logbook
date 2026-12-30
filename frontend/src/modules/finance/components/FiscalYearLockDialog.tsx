@@ -157,7 +157,7 @@ export const FiscalYearLockDialog: React.FC<FiscalYearLockDialogProps> = ({ fisc
       footer={
         <>
           <button type="submit" disabled={saving || blocked} className="btn-primary">
-            {saving ? 'Locking...' : 'Lock the year'}
+            {saving ? 'Locking…' : 'Lock the year'}
           </button>
           <button type="button" onClick={requestClose} className="btn-secondary">
             Cancel

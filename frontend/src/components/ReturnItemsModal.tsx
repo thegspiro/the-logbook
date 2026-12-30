@@ -283,7 +283,7 @@ export const ReturnItemsModal: React.FC<ReturnItemsModalProps> = ({
         {loading && (
           <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
             <Loader2 className="text-theme-text-muted mr-2 h-6 w-6 animate-spin" />
-            <span className="text-theme-text-muted text-sm">Loading inventory...</span>
+            <span className="text-theme-text-muted text-sm">Loading inventory…</span>
           </div>
         )}
 

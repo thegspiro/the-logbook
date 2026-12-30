@@ -186,7 +186,7 @@ export const ReportStageGroupsEditor: React.FC<Props> = ({ pipeline, onSaved }) 
                 }}
                 className={`${inputClass} mt-1`}
               >
-                <option value="">+ Add a stage to this group...</option>
+                <option value="">+ Add a stage to this group…</option>
                 {unassignedStages.map((stage) => (
                   <option key={stage.id} value={stage.id}>
                     {stage.name}

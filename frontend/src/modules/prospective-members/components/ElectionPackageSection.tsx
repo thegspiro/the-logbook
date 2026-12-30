@@ -252,7 +252,7 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
                   id="election-package-coordinator-notes"
                   value={pkgNotes}
                   onChange={(e) => setPkgNotes(e.target.value)}
-                  placeholder="Internal notes about this applicant..."
+                  placeholder="Internal notes about this applicant…"
                   rows={2}
                   className="form-input placeholder-theme-text-muted resize-none px-3 text-sm"
                 />
@@ -268,7 +268,7 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
                   id="election-package-supporting-statement"
                   value={pkgStatement}
                   onChange={(e) => setPkgStatement(e.target.value)}
-                  placeholder="Statement shown to voters on the ballot..."
+                  placeholder="Statement shown to voters on the ballot…"
                   rows={2}
                   className="form-input placeholder-theme-text-muted resize-none px-3 text-sm"
                 />
@@ -328,7 +328,7 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
                       aria-live="polite"
                     >
                       <Loader2 className="h-3 w-3 animate-spin" />
-                      Loading draft elections...
+                      Loading draft elections…
                     </div>
                   ) : electionsError ? (
                     <div className="flex flex-wrap items-center gap-2" role="alert">
@@ -353,7 +353,7 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
                         onChange={(e) => setSelectedElectionId(e.target.value)}
                         className="form-input px-2 py-1.5 text-xs"
                       >
-                        <option value="">Select a draft election...</option>
+                        <option value="">Select a draft election…</option>
                         {draftElections.map((el) => (
                           <option key={el.id} value={el.id}>
                             {el.title}

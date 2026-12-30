@@ -117,7 +117,7 @@ export const RunoffChain: React.FC<RunoffChainProps> = ({ election }) => {
       {loading ? (
         <div className="text-theme-text-muted flex items-center gap-2 py-2 text-sm">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading election chain...
+          Loading election chain…
         </div>
       ) : (
         <div className="flex items-center gap-1 overflow-x-auto pb-1">

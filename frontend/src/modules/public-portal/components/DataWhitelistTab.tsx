@@ -390,7 +390,7 @@ export const DataWhitelistTab: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             aria-label="Search by field name, category, or description"
-            placeholder="Search by field name, category, or description..."
+            placeholder="Search by field name, category, or description…"
             className="border-theme-surface-border focus:ring-theme-focus-ring w-full rounded-md border px-4 py-2 pl-10 focus:ring-2 focus:outline-hidden"
           />
           <svg

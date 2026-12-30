@@ -90,7 +90,7 @@ const PastEventsTab: React.FC = () => {
     return (
       <div className="flex h-64 items-center justify-center" role="status" aria-live="polite">
         <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-red-600"></div>
-        <span className="sr-only">Loading past events...</span>
+        <span className="sr-only">Loading past events…</span>
       </div>
     );
   }
@@ -300,7 +300,7 @@ const PastEventsTab: React.FC = () => {
             disabled={loadingOlder}
             className="btn-secondary text-sm font-medium"
           >
-            {loadingOlder ? 'Loading...' : 'Load older events'}
+            {loadingOlder ? 'Loading…' : 'Load older events'}
           </button>
         </div>
       )}

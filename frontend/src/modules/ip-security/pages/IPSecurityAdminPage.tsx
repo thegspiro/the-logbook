@@ -483,7 +483,7 @@ const IPSecurityAdminPage: React.FC = () => {
                 disabled={isSaving}
                 className="btn-success text-sm font-medium"
               >
-                {isSaving ? 'Approving...' : 'Approve'}
+                {isSaving ? 'Approving…' : 'Approve'}
               </button>
             </div>
           </div>
@@ -521,7 +521,7 @@ const IPSecurityAdminPage: React.FC = () => {
                 disabled={isSaving || !rejectionReason.trim()}
                 className="btn-primary text-sm font-medium"
               >
-                {isSaving ? 'Rejecting...' : 'Reject'}
+                {isSaving ? 'Rejecting…' : 'Reject'}
               </button>
             </div>
           </div>
@@ -559,7 +559,7 @@ const IPSecurityAdminPage: React.FC = () => {
                 disabled={isSaving || !revokeReason.trim()}
                 className="btn-warning text-sm font-medium"
               >
-                {isSaving ? 'Revoking...' : 'Revoke'}
+                {isSaving ? 'Revoking…' : 'Revoke'}
               </button>
             </div>
           </div>
@@ -646,7 +646,7 @@ const IPSecurityAdminPage: React.FC = () => {
                 disabled={isSaving || !newCountry.countryCode.trim() || !newCountry.reason.trim()}
                 className="btn-primary text-sm font-medium"
               >
-                {isSaving ? 'Adding...' : 'Add Country'}
+                {isSaving ? 'Adding…' : 'Add Country'}
               </button>
             </div>
           </div>

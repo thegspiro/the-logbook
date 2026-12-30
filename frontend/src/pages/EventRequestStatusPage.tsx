@@ -136,7 +136,7 @@ const EventRequestStatusPage: React.FC = () => {
             its implicit landmark role and leave the skip link's target inert. */}
         <div role="status" aria-live="polite">
           <Loader2 className="text-theme-accent-red h-8 w-8 animate-spin" />
-          <span className="sr-only">Loading request status...</span>
+          <span className="sr-only">Loading request status…</span>
         </div>
       </main>
     );
@@ -401,7 +401,7 @@ const EventRequestStatusPage: React.FC = () => {
                       disabled={cancelling}
                       className="btn-primary text-sm font-medium"
                     >
-                      {cancelling ? 'Cancelling...' : 'Yes, Cancel Request'}
+                      {cancelling ? 'Cancelling…' : 'Yes, Cancel Request'}
                     </button>
                     <button
                       type="button"

@@ -260,7 +260,7 @@ export const MemberGearPanel: React.FC<MemberGearPanelProps> = ({
                 </button>
               </p>
             ) : sizes === undefined ? (
-              <p className="text-theme-text-muted text-sm">Loading sizes...</p>
+              <p className="text-theme-text-muted text-sm">Loading sizes…</p>
             ) : savedSizes.length === 0 ? (
               <p className="text-theme-text-muted text-sm">No sizes saved yet.</p>
             ) : (

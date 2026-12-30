@@ -698,7 +698,7 @@ export const ReportsPage: React.FC = () => {
                   {isGenerating ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      <span>Generating...</span>
+                      <span>Generating…</span>
                     </>
                   ) : (
                     <>

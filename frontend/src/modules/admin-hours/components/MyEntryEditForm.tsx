@@ -249,7 +249,7 @@ const MyEntryEditForm: React.FC<MyEntryEditFormProps> = ({ entry, categories, ti
           disabled={durationMinutes === null || isSaving}
           className="btn-info transition disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isSaving ? 'Saving...' : isResubmit ? 'Resubmit' : 'Save changes'}
+          {isSaving ? 'Saving…' : isResubmit ? 'Resubmit' : 'Save changes'}
         </button>
         <button
           type="button"

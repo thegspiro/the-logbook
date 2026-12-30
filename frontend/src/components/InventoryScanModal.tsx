@@ -1027,7 +1027,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
                       onFocus={() => {
                         if (searchResults.length > 0) setShowDropdown(true);
                       }}
-                      placeholder="Search by name, barcode, serial, or asset tag..."
+                      placeholder="Search by name, barcode, serial, or asset tag…"
                       aria-label="Item to add: name, barcode, serial or asset tag"
                       className="form-input pr-8 pl-9 text-sm focus:border-transparent"
                       autoComplete="off"

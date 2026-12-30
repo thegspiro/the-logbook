@@ -142,7 +142,7 @@ describe('StartSkillTestPage', () => {
       await waitFor(() => expect(templateChangeButton()).toBeInTheDocument(), SELECTION_TIMEOUT);
 
       expect(screen.getByText('Ladder Operations')).toBeInTheDocument();
-      expect(screen.queryByPlaceholderText('Search templates...')).not.toBeInTheDocument();
+      expect(screen.queryByPlaceholderText('Search templates…')).not.toBeInTheDocument();
     });
 
     it('should let the user change a pre-selected template', async () => {
@@ -153,7 +153,7 @@ describe('StartSkillTestPage', () => {
       await waitFor(() => expect(templateChangeButton()).toBeInTheDocument(), SELECTION_TIMEOUT);
       await user.click(templateChangeButton() as HTMLElement);
 
-      expect(screen.getByPlaceholderText('Search templates...')).toBeInTheDocument();
+      expect(screen.getByPlaceholderText('Search templates…')).toBeInTheDocument();
       expect(templateChangeButton()).not.toBeInTheDocument();
     });
 
@@ -164,13 +164,13 @@ describe('StartSkillTestPage', () => {
       await waitFor(() => {
         expect(mockToastError).toHaveBeenCalledWith('That test is no longer available — choose one below.');
       }, SELECTION_TIMEOUT);
-      expect(screen.getByPlaceholderText('Search templates...')).toBeInTheDocument();
+      expect(screen.getByPlaceholderText('Search templates…')).toBeInTheDocument();
     });
 
     it('should show the picker when no template is passed', async () => {
       renderWithRouter(<StartSkillTestPage />);
 
-      expect(await screen.findByPlaceholderText('Search templates...')).toBeInTheDocument();
+      expect(await screen.findByPlaceholderText('Search templates…')).toBeInTheDocument();
       expect(templateChangeButton()).not.toBeInTheDocument();
     });
     it('names its fields and says which test mode is chosen', async () => {
@@ -197,7 +197,7 @@ describe('StartSkillTestPage', () => {
       const user = userEvent.setup();
       renderWithRouter(<StartSkillTestPage />);
 
-      await user.type(screen.getByPlaceholderText('Type a name to search...'), 'a');
+      await user.type(screen.getByPlaceholderText('Type a name to search…'), 'a');
 
       // Long enough to outlast the debounce, so this is "never fired" rather
       // than "not fired yet".
@@ -211,7 +211,7 @@ describe('StartSkillTestPage', () => {
       mockSearchCandidates.mockResolvedValue([{ id: 'user-9', name: 'Dana Whitfield' }]);
       renderWithRouter(<StartSkillTestPage />);
 
-      await user.type(await screen.findByPlaceholderText('Type a name to search...'), 'whit');
+      await user.type(await screen.findByPlaceholderText('Type a name to search…'), 'whit');
 
       expect(await screen.findByText('Dana Whitfield')).toBeInTheDocument();
       // The query goes to the server — the page never holds a roster to filter.
@@ -223,7 +223,7 @@ describe('StartSkillTestPage', () => {
       mockSearchCandidates.mockResolvedValue([{ id: 'user-9', name: 'Dana Whitfield' }]);
       renderWithRouter(<StartSkillTestPage />);
 
-      await user.type(await screen.findByPlaceholderText('Type a name to search...'), 'whit');
+      await user.type(await screen.findByPlaceholderText('Type a name to search…'), 'whit');
       await user.click(await screen.findByText('Dana Whitfield'));
 
       // Picking clears the search box, which empties the results — the name has
@@ -231,7 +231,7 @@ describe('StartSkillTestPage', () => {
       // stays: adding the next of a squad is one more tap, not a trip back
       // through this page.
       expect(await screen.findByRole('button', { name: 'Remove Dana Whitfield' })).toBeInTheDocument();
-      expect(screen.getByPlaceholderText('Type a name to search...')).toBeInTheDocument();
+      expect(screen.getByPlaceholderText('Type a name to search…')).toBeInTheDocument();
     });
 
     it('should default a members practice run to themselves without a lookup', async () => {
@@ -295,8 +295,8 @@ describe('StartSkillTestPage', () => {
       if (self) await user.click(self);
       for (const name of names) {
         mockSearchCandidates.mockResolvedValue([{ id: `user-${name}`, name }]);
-        await user.clear(screen.getByPlaceholderText('Type a name to search...'));
-        await user.type(screen.getByPlaceholderText('Type a name to search...'), name.slice(0, 3));
+        await user.clear(screen.getByPlaceholderText('Type a name to search…'));
+        await user.type(screen.getByPlaceholderText('Type a name to search…'), name.slice(0, 3));
         await user.click(await screen.findByText(name));
       }
     };
@@ -308,7 +308,7 @@ describe('StartSkillTestPage', () => {
       );
       currentSearchParams = new URLSearchParams('template=tpl-1');
       renderWithRouter(<StartSkillTestPage />);
-      await screen.findByPlaceholderText('Type a name to search...');
+      await screen.findByPlaceholderText('Type a name to search…');
 
       await pickCandidates(user, ['Ana', 'Bem']);
       await user.click(screen.getByRole('button', { name: /start 2 evaluations/i }));
@@ -322,7 +322,7 @@ describe('StartSkillTestPage', () => {
       mockCreateTest.mockResolvedValue({ id: 'test-1' });
       currentSearchParams = new URLSearchParams('template=tpl-1');
       renderWithRouter(<StartSkillTestPage />);
-      await screen.findByPlaceholderText('Type a name to search...');
+      await screen.findByPlaceholderText('Type a name to search…');
 
       await pickCandidates(user, ['Ana', 'Bem']);
       await user.click(screen.getByRole('button', { name: /start 2 evaluations/i }));
@@ -345,7 +345,7 @@ describe('StartSkillTestPage', () => {
         .mockResolvedValueOnce({ id: 'test-3' });
       currentSearchParams = new URLSearchParams('template=tpl-1');
       renderWithRouter(<StartSkillTestPage />);
-      await screen.findByPlaceholderText('Type a name to search...');
+      await screen.findByPlaceholderText('Type a name to search…');
 
       await pickCandidates(user, ['Ana', 'Bem', 'Cal']);
       await user.click(screen.getByRole('button', { name: /start 3 evaluations/i }));
@@ -361,7 +361,7 @@ describe('StartSkillTestPage', () => {
       mockCreateTest.mockRejectedValue(new Error('No attempts remaining'));
       currentSearchParams = new URLSearchParams('template=tpl-1');
       renderWithRouter(<StartSkillTestPage />);
-      await screen.findByPlaceholderText('Type a name to search...');
+      await screen.findByPlaceholderText('Type a name to search…');
 
       await pickCandidates(user, ['Ana']);
       await user.click(screen.getByRole('button', { name: /begin/i }));
@@ -374,7 +374,7 @@ describe('StartSkillTestPage', () => {
       const user = userEvent.setup();
       currentSearchParams = new URLSearchParams('template=tpl-1');
       renderWithRouter(<StartSkillTestPage />);
-      await screen.findByPlaceholderText('Type a name to search...');
+      await screen.findByPlaceholderText('Type a name to search…');
 
       await pickCandidates(user, ['Ana', 'Ana']);
 
@@ -385,7 +385,7 @@ describe('StartSkillTestPage', () => {
       const user = userEvent.setup();
       currentSearchParams = new URLSearchParams('template=tpl-1');
       renderWithRouter(<StartSkillTestPage />);
-      await screen.findByPlaceholderText('Type a name to search...');
+      await screen.findByPlaceholderText('Type a name to search…');
 
       await pickCandidates(user, ['Ana', 'Bem']);
       await user.click(screen.getByRole('button', { name: 'Remove Ana' }));
@@ -402,7 +402,7 @@ describe('StartSkillTestPage', () => {
       const self = screen.queryByRole('button', { name: 'Remove Alex Rivera' });
       if (self) await user.click(self);
       mockSearchCandidates.mockResolvedValue([{ id: 'user-9', name: 'Dana Whitfield' }]);
-      await user.type(screen.getByPlaceholderText('Type a name to search...'), 'whit');
+      await user.type(screen.getByPlaceholderText('Type a name to search…'), 'whit');
       await user.click(await screen.findByText('Dana Whitfield'));
     };
 
@@ -413,7 +413,7 @@ describe('StartSkillTestPage', () => {
     it('will not let a member start one on a colleague', async () => {
       const user = userEvent.setup();
       renderWithRouter(<StartSkillTestPage />);
-      await screen.findByPlaceholderText('Type a name to search...');
+      await screen.findByPlaceholderText('Type a name to search…');
 
       await pickColleague(user);
 
@@ -433,7 +433,7 @@ describe('StartSkillTestPage', () => {
       mockCheckPermission.mockReturnValue(true);
       const user = userEvent.setup();
       renderWithRouter(<StartSkillTestPage />);
-      await screen.findByPlaceholderText('Type a name to search...');
+      await screen.findByPlaceholderText('Type a name to search…');
 
       await pickColleague(user);
 

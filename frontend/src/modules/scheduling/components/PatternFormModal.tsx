@@ -372,7 +372,7 @@ const PatternFormModal: React.FC<PatternFormModalProps> = ({
               Cancel
             </button>
             <button type="submit" disabled={isSubmitting} className="btn-primary px-6">
-              {isSubmitting ? 'Saving...' : 'Save Pattern'}
+              {isSubmitting ? 'Saving…' : 'Save Pattern'}
             </button>
           </div>
         </form>

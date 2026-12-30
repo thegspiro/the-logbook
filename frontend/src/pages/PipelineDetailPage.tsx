@@ -545,7 +545,7 @@ const EnrollModal: React.FC<{
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search members by name or number..."
+              placeholder="Search members by name or number…"
               className="form-input pl-9 text-sm"
               aria-label="Search members"
               autoComplete="off"
@@ -579,7 +579,7 @@ const EnrollModal: React.FC<{
                 aria-live="polite"
               >
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                <span className="text-sm">Loading members...</span>
+                <span className="text-sm">Loading members…</span>
               </div>
             ) : membersError ? (
               <div role="alert" className="p-3 text-sm text-red-600 dark:text-red-400">
@@ -663,7 +663,7 @@ const EnrollModal: React.FC<{
             </button>
             <button type="submit" className="btn-primary text-sm" disabled={isSubmitting || selected.size === 0}>
               {isSubmitting
-                ? 'Enrolling...'
+                ? 'Enrolling…'
                 : `Enroll ${selected.size || ''} Member${selected.size === 1 ? '' : 's'}`.trim()}
             </button>
           </div>
@@ -1252,7 +1252,7 @@ const EnrollmentProgressModal: React.FC<{
                       disabled={reopening || !newDeadline}
                       className="btn-primary px-3 text-xs disabled:opacity-50"
                     >
-                      {reopening ? 'Reopening...' : 'Reopen enrollment'}
+                      {reopening ? 'Reopening…' : 'Reopen enrollment'}
                     </button>
                   </div>
                 )}
@@ -1273,7 +1273,7 @@ const EnrollmentProgressModal: React.FC<{
                     className="btn-primary flex items-center gap-1 px-3 text-xs disabled:opacity-50"
                   >
                     <ArrowUpRight className="h-3.5 w-3.5" />
-                    {advancing ? 'Advancing...' : hasNextPhase ? 'Advance to next phase' : 'Final phase reached'}
+                    {advancing ? 'Advancing…' : hasNextPhase ? 'Advance to next phase' : 'Final phase reached'}
                   </button>
                 )}
                 <button
@@ -1286,7 +1286,7 @@ const EnrollmentProgressModal: React.FC<{
                   className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover flex items-center gap-1 rounded-lg border px-3 py-2 text-xs disabled:opacity-50"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  {resettingCycle ? 'Resetting...' : 'Start new cycle'}
+                  {resettingCycle ? 'Resetting…' : 'Start new cycle'}
                 </button>
                 {canMarkPipelineComplete(data?.enrollment.status) && (
                   <button
@@ -1310,7 +1310,7 @@ const EnrollmentProgressModal: React.FC<{
                 aria-live="polite"
               >
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                <span className="text-sm">Loading progress...</span>
+                <span className="text-sm">Loading progress…</span>
               </div>
             ) : error ? (
               <div role="alert" className="p-3 text-sm text-red-600 dark:text-red-400">
@@ -1800,7 +1800,7 @@ const PipelineDetailPage: React.FC = () => {
             className="inline-block h-10 w-10 animate-spin rounded-full border-b-2 border-red-500"
             aria-hidden="true"
           />
-          <p className="text-theme-text-muted mt-4">Loading pipeline...</p>
+          <p className="text-theme-text-muted mt-4">Loading pipeline…</p>
         </div>
       </div>
     );
@@ -1937,7 +1937,7 @@ const PipelineDetailPage: React.FC = () => {
                   className="btn-secondary flex items-center space-x-1 text-sm"
                 >
                   <Copy className="h-4 w-4" />
-                  <span>{isDuplicating ? 'Copying...' : 'Duplicate'}</span>
+                  <span>{isDuplicating ? 'Copying…' : 'Duplicate'}</span>
                 </button>
               )}
               {canManage && (

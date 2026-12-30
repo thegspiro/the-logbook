@@ -122,7 +122,7 @@ test('capture 8af-room-qr', async ({ page }) => {
 
   await recordShots(page, '8af-room-qr', async (shot) => {
     await shot('find', async () => {
-      const search = seen(page.getByRole('textbox', { name: 'Search rooms or apparatus...' }));
+      const search = seen(page.getByRole('textbox', { name: 'Search rooms or apparatus…' }));
       await centre(page, search);
       await tap(page, search);
       await search.pressSequentially('training', { delay: 90 });

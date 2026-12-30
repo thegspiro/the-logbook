@@ -1109,7 +1109,7 @@ const NotificationsPage: React.FC = () => {
                       {loadingMore ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" />
-                          Loading...
+                          Loading…
                         </>
                       ) : (
                         'Load more'
@@ -1141,7 +1141,7 @@ const NotificationsPage: React.FC = () => {
                   id="notif-search"
                   type="text"
                   aria-label="Search notification rules"
-                  placeholder="Search notification rules..."
+                  placeholder="Search notification rules…"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="form-input placeholder-theme-text-muted pr-4 pl-10"
@@ -1479,7 +1479,7 @@ const NotificationsPage: React.FC = () => {
                   {loadingMoreLogs ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Loading...
+                      Loading…
                     </>
                   ) : (
                     'Load more'
