@@ -125,11 +125,13 @@ export const historyService = {
   async replacePeriods(
     id: string,
     periods: ServicePeriodWrite[],
+    expectedRevisionNumber: number,
     editKind: EditKind,
     editNote?: string
   ): Promise<HistoricalMemberFullView> {
     const { data } = await api.put<HistoricalMemberFullView>(`${BASE}/people/${id}/periods`, {
       periods,
+      expected_revision_number: expectedRevisionNumber,
       edit_kind: editKind,
       edit_note: editNote || undefined,
     });

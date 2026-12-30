@@ -8,13 +8,14 @@ back when a drop is undone.
 """
 
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from uuid import UUID
 
 import pytest
 from fastapi import BackgroundTasks
-from sqlalchemy import func, select, text
+from sqlalchemy import event, func, select, text, update
 
+from app.api.v1.endpoints.history import create_person_from_member
 from app.api.v1.endpoints.member_status import (
     ArchiveMemberRequest,
     MemberStatusChangeRequest,
@@ -35,8 +36,10 @@ from app.models.history import (
     MediaKind,
     PublicationLevel,
 )
+from app.models.member_position_term import MemberPositionTerm
 from app.models.operational_rank import OperationalRank
-from app.models.user import User, UserStatus
+from app.models.user import Organization, User, UserStatus
+from app.services.history_member_sync import HistoryMemberSync, _period_values
 from app.services.history_service import HistoryService
 from tests.test_history_module import _org, _position, _user
 
@@ -443,3 +446,498 @@ class TestUndoingADrop:
         await _undo(db_session, officer, member)
         (person,) = await _records(db_session, org_id)
         assert _spans(person) == [(HIRED, None, True)]
+
+
+async def _held(db, org_id, member, name, start, end, **extra) -> None:
+    def noon(day):
+        return day and datetime(day.year, day.month, day.day, 17, tzinfo=timezone.utc)
+
+    db.add(
+        MemberPositionTerm(
+            organization_id=org_id,
+            user_id=member.id,
+            position_name=name,
+            position_kind="office",
+            started_at=noon(start),
+            ended_at=noon(end),
+            **extra,
+        )
+    )
+    await db.flush()
+
+
+def _titles(period) -> dict:
+    return {
+        t.title.name: (t.held_from_date, t.held_to_date)
+        for t in period.titles
+        if t.held_from_date
+    }
+
+
+class TestOffices:
+    """The record starts with the offices the member is known to have held."""
+
+    async def test_leaving_carries_the_offices_and_their_dates(self, db_session, dept):
+        org_id, officer, member = dept
+        left = date.today() - timedelta(days=3)
+        await _held(
+            db_session,
+            org_id,
+            member,
+            "Second Assistant Chief",
+            date(2016, 1, 1),
+            date(2018, 12, 31),
+            started_precision=DatePrecision.YEAR,
+            started_circa=True,
+            ended_precision=DatePrecision.YEAR,
+        )
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await _change(db_session, officer, member, "retired", separation_date=left)
+
+        (person,) = await _records(db_session, org_id)
+        (period,) = person.service_periods
+        assert _titles(period) == {
+            "Second Assistant Chief": (date(2016, 1, 1), date(2018, 1, 1)),
+            "Treasurer": (date(2020, 2, 3), left),
+        }
+        chief = next(
+            t for t in period.titles if t.title.name == "Second Assistant Chief"
+        )
+        assert (chief.held_from_precision, chief.held_from_circa) == (
+            DatePrecision.YEAR,
+            True,
+        )
+        assert "Firefighter" in {t.title.name for t in period.titles}
+
+    async def test_the_draft_is_still_taken_back_when_the_drop_is_undone(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        await _held(
+            db_session, org_id, member, "Treasurer", date(2016, 1, 1), date(2017, 1, 1)
+        )
+        await _change(db_session, officer, member, "dropped_voluntary")
+        assert len(await _records(db_session, org_id)) == 1
+        await _undo(db_session, officer, member)
+        assert await _records(db_session, org_id) == []
+
+    async def test_a_second_spell_and_a_retired_title_go_in_the_notes(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        history = HistoryService(db_session)
+        foreman = await history.create_title(org_id, "Foreman", officer.id)
+        foreman.is_retired = True
+        await _held(
+            db_session, org_id, member, "Treasurer", date(2016, 1, 1), date(2017, 1, 1)
+        )
+        await _held(
+            db_session, org_id, member, "Treasurer", date(2019, 1, 1), date(2020, 1, 1)
+        )
+        await _held(
+            db_session, org_id, member, "Foreman", date(2018, 5, 1), date(2018, 6, 1)
+        )
+        await _change(db_session, officer, member, "retired")
+
+        (person,) = await _records(db_session, org_id)
+        (period,) = person.service_periods
+        assert _titles(period) == {"Treasurer": (date(2019, 1, 1), date(2020, 1, 1))}
+        assert period.notes == (
+            "Also held: Foreman, May 1, 2018 to June 1, 2018; "
+            "Treasurer, January 1, 2016 to January 1, 2017."
+        )
+
+    async def test_an_office_given_after_a_backdated_leaving_date_does_not_block_it(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        given = date.today() - timedelta(days=2)
+        await _held(db_session, org_id, member, "Treasurer", given, None)
+        await _change(
+            db_session,
+            officer,
+            member,
+            "retired",
+            separation_date=given - timedelta(days=5),
+        )
+        (person,) = await _records(db_session, org_id)
+        assert _titles(person.service_periods[0]) == {"Treasurer": (given, None)}
+
+    async def test_an_office_kept_through_a_return_ends_at_the_last_departure(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        away, back = (date.today() - timedelta(days=n) for n in (90, 60))
+        left = date.today() - timedelta(days=3)
+        await _modules(db_session, org_id, history=False)
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await _change(db_session, officer, member, "retired", separation_date=away)
+        await _change(db_session, officer, member, "active", rejoin_date=back)
+        await _modules(db_session, org_id, history=True)
+        await db_session.refresh(await db_session.get(Organization, org_id))
+        await _change(db_session, officer, member, "retired", separation_date=left)
+
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(HIRED, away, False), (back, left, False)]
+        assert _titles(person.service_periods[0]) == {
+            "Treasurer": (date(2020, 2, 3), left)
+        }
+
+    async def test_an_office_copied_while_held_ends_when_they_leave(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+        (person,) = await _records(db_session, org_id)
+        # The Historian's own entry has no end they know of. It stays open.
+        title = await HistoryService(db_session).create_title(
+            org_id, "Chaplain", officer.id
+        )
+        period = _period_values(person.service_periods[0])
+        period["titles"].append(
+            {"title_id": title.id, "held_from_date": date(2019, 1, 1)}
+        )
+        await HistoryService(db_session).replace_periods(
+            person, [period], edit_kind="minor", edit_note=None, actor_id=officer.id
+        )
+        left = date.today() - timedelta(days=3)
+        await _change(db_session, officer, member, "retired", separation_date=left)
+
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(HIRED, left, False)]
+        assert _titles(person.service_periods[0]) == {
+            "Treasurer": (date(2020, 2, 3), left),
+            "Chaplain": (date(2019, 1, 1), None),
+        }
+
+    async def test_an_office_renamed_since_it_was_copied_still_ends(
+        self, db_session, dept
+    ):
+        """The record keeps the name the office had when it was copied."""
+        org_id, officer, member = dept
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await _held(db_session, org_id, member, "Secretary", date(2020, 2, 3), None)
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+        await db_session.execute(
+            update(MemberPositionTerm)
+            .where(MemberPositionTerm.position_name == "Treasurer")
+            .where(MemberPositionTerm.user_id == member.id)
+            .values(position_name="Finance Officer")
+        )
+        left = date(2025, 6, 30)
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=left
+        )
+
+        (person,) = await _records(db_session, org_id)
+        assert _titles(person.service_periods[0]) == {
+            "Treasurer": (date(2020, 2, 3), left),
+            "Secretary": (date(2020, 2, 3), left),
+        }
+
+    async def test_an_office_corrected_since_it_was_copied_ends_on_its_own_day(
+        self, db_session, dept
+    ):
+        """Its name and its end were both corrected, and the record's own title
+        for another office was taken up on the same day."""
+        org_id, officer, member = dept
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await _held(db_session, org_id, member, "Secretary", date(2020, 2, 3), None)
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+        (person,) = await _records(db_session, org_id)
+        # As the Historian's editor sends it back: with no word of the office.
+        period = _period_values(person.service_periods[0])
+        for title in period["titles"]:
+            title.pop("position_term_id", None)
+        await HistoryService(db_session).replace_periods(
+            person, [period], edit_kind="minor", edit_note=None, actor_id=officer.id
+        )
+        await db_session.execute(
+            update(MemberPositionTerm)
+            .where(MemberPositionTerm.position_name == "Treasurer")
+            .where(MemberPositionTerm.user_id == member.id)
+            .values(
+                position_name="Finance Officer",
+                ended_at=datetime(2021, 5, 31, 17, tzinfo=timezone.utc),
+            )
+        )
+        left = date(2025, 6, 30)
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=left
+        )
+
+        (person,) = await _records(db_session, org_id)
+        assert _titles(person.service_periods[0]) == {
+            "Treasurer": (date(2020, 2, 3), date(2021, 5, 31)),
+            "Secretary": (date(2020, 2, 3), left),
+        }
+
+    async def test_an_office_listed_under_two_periods_ends_where_it_is_open(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+        (person,) = await _records(db_session, org_id)
+        current = _period_values(person.service_periods[0])
+        # The Historian split the service and dated the office on the later half.
+        first = {
+            **current,
+            "is_ongoing": False,
+            "end_date": date(2022, 1, 1),
+            "end_precision": DatePrecision.DAY,
+        }
+        later = {
+            **current,
+            "start_date": date(2022, 1, 2),
+            "titles": [
+                {**title, "held_to_date": date(2023, 1, 1), "held_to_precision": "day"}
+                for title in current["titles"]
+                if title["held_from_date"]
+            ],
+        }
+        await HistoryService(db_session).replace_periods(
+            person,
+            [first, later],
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=officer.id,
+        )
+        left = date(2025, 6, 30)
+        await _change(db_session, officer, member, "retired", separation_date=left)
+
+        (person,) = await _records(db_session, org_id)
+        assert [_titles(period)["Treasurer"] for period in person.service_periods] == [
+            (date(2020, 2, 3), left),
+            (date(2020, 2, 3), date(2023, 1, 1)),
+        ]
+
+    @pytest.mark.parametrize("exact", [True, False])
+    async def test_an_office_ends_with_service_the_historian_already_closed(
+        self, db_session, dept, exact
+    ):
+        """And undoing the drop gives it back, but never the Historian's end."""
+        org_id, officer, member = dept
+        left = date.today()
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+        (person,) = await _records(db_session, org_id)
+        period = {
+            **_period_values(person.service_periods[0]),
+            "is_ongoing": False,
+            "end_date": left if exact else date(left.year, 1, 1),
+            "end_precision": DatePrecision.DAY if exact else DatePrecision.YEAR,
+        }
+        await HistoryService(db_session).replace_periods(
+            person, [period], edit_kind="minor", edit_note=None, actor_id=officer.id
+        )
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=left
+        )
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(HIRED, period["end_date"], False)]
+        assert _titles(person.service_periods[0]) == {
+            "Treasurer": (date(2020, 2, 3), left)
+        }
+
+        await _undo(db_session, officer, member)
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(HIRED, period["end_date"], False)]
+        assert _titles(person.service_periods[0]) == {
+            "Treasurer": (date(2020, 2, 3), None)
+        }
+
+    @pytest.mark.parametrize("closed_service", [True, False])
+    async def test_undoing_a_drop_keeps_an_office_end_the_historian_wrote(
+        self, db_session, dept, closed_service
+    ):
+        """Even on the day of the drop, for an office still on the roster."""
+        org_id, officer, member = dept
+        left = date.today()
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await _held(db_session, org_id, member, "Secretary", date(2021, 2, 3), None)
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+        (person,) = await _records(db_session, org_id)
+        period = _period_values(person.service_periods[0])
+        if closed_service:
+            period.update(is_ongoing=False, end_date=date(left.year, 1, 1))
+            period["end_precision"] = DatePrecision.YEAR
+        for title in period["titles"]:
+            if title["held_from_date"] == date(2020, 2, 3):
+                title.update(held_to_date=left, held_to_precision=DatePrecision.DAY)
+        await HistoryService(db_session).replace_periods(
+            person, [period], edit_kind="minor", edit_note=None, actor_id=officer.id
+        )
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=left
+        )
+        (person,) = await _records(db_session, org_id)
+        assert _titles(person.service_periods[0])["Secretary"][1] == left
+
+        await _undo(db_session, officer, member)
+        (person,) = await _records(db_session, org_id)
+        assert _titles(person.service_periods[0]) == {
+            "Treasurer": (date(2020, 2, 3), left),
+            "Secretary": (date(2021, 2, 3), None),
+        }
+
+    async def test_an_office_entered_later_does_not_end_the_historians_own_title(
+        self, db_session, dept
+    ):
+        """The Historian's Chaplain began the day an office entered since did."""
+        org_id, officer, member = dept
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+        (person,) = await _records(db_session, org_id)
+        title = await HistoryService(db_session).create_title(
+            org_id, "Chaplain", officer.id
+        )
+        period = _period_values(person.service_periods[0])
+        period["titles"].append(
+            {
+                "title_id": title.id,
+                "held_from_date": date(2020, 2, 3),
+                "held_from_precision": DatePrecision.DAY,
+            }
+        )
+        await HistoryService(db_session).replace_periods(
+            person, [period], edit_kind="minor", edit_note=None, actor_id=officer.id
+        )
+        await _held(
+            db_session,
+            org_id,
+            member,
+            "Safety Committee",
+            date(2020, 2, 3),
+            date(2021, 6, 30),
+        )
+        await _change(
+            db_session,
+            officer,
+            member,
+            "dropped_voluntary",
+            separation_date=date(2025, 6, 30),
+        )
+
+        (person,) = await _records(db_session, org_id)
+        assert _titles(person.service_periods[0]) == {
+            "Chaplain": (date(2020, 2, 3), None)
+        }
+
+    async def test_undoing_a_drop_reopens_only_the_offices_it_ended(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        today = date.today()
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await _held(db_session, org_id, member, "Secretary", date(2018, 2, 3), today)
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=today
+        )
+        (person,) = await _records(db_session, org_id)
+        await HistoryService(db_session).update_person(
+            person,
+            {"biography": "Drove the first aerial."},
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=officer.id,
+        )
+        await _undo(db_session, officer, member)
+
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(HIRED, None, True)]
+        assert _titles(person.service_periods[0]) == {
+            "Treasurer": (date(2020, 2, 3), None),
+            "Secretary": (date(2018, 2, 3), today),
+        }
+
+    @pytest.mark.parametrize("hired", [HIRED, None])
+    async def test_a_former_member_with_no_stints_on_file_brings_their_offices(
+        self, db_session, dept, hired
+    ):
+        org_id, officer, member = dept
+        member.hire_date = hired
+        member.status = UserStatus.RETIRED
+        member.status_changed_at = datetime(2022, 6, 1, 17, tzinfo=timezone.utc)
+        await _held(
+            db_session, org_id, member, "Treasurer", date(2016, 1, 1), date(2017, 1, 1)
+        )
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(hired, date(2022, 6, 1), False)]
+        (period,) = person.service_periods
+        assert period.end_circa is True
+        assert _titles(period) == {"Treasurer": (date(2016, 1, 1), date(2017, 1, 1))}
+
+    @pytest.mark.parametrize("hired", [HIRED, None])
+    async def test_an_account_made_for_a_former_member_does_not_date_their_leaving(
+        self, db_session, dept, hired
+    ):
+        """The shift history import archives the account as it makes it, so the
+        status date is the day of the import."""
+        org_id, officer, member = dept
+        made = datetime(2026, 3, 2, 17, tzinfo=timezone.utc)
+        member.hire_date = hired
+        member.status = UserStatus.ARCHIVED
+        member.created_at = member.status_changed_at = member.archived_at = made
+        await _held(db_session, org_id, member, "Treasurer", date(2016, 1, 1), None)
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(hired, None, False)]
+        (period,) = person.service_periods
+        assert period.end_circa is False
+        assert _titles(period) == {"Treasurer": (date(2016, 1, 1), None)}
+
+    async def test_the_member_is_locked_before_their_stints(self, db_session, dept):
+        """The service editor locks in that order, and the reverse deadlocks."""
+        org_id, officer, member = dept
+        statements: list[str] = []
+
+        def record(_conn, _cursor, statement, *_):
+            if "FOR UPDATE" in statement:
+                statements.append(" ".join(statement.split()))
+
+        engine = db_session.bind.sync_engine
+        event.listen(engine, "before_cursor_execute", record)
+        try:
+            await HistoryMemberSync(db_session).start_record(
+                org_id, member.id, officer.id
+            )
+        finally:
+            event.remove(engine, "before_cursor_execute", record)
+        assert "FROM users" in statements[0]
+        # The closed stints, then the one still running: both as they are once
+        # the member's row is held, not as they were before the wait for it.
+        assert "FROM member_service_periods" in statements[1]
+        assert "FROM member_service_periods" in statements[2]
+
+    async def test_starting_from_the_member_list_brings_service_and_offices(
+        self, db_session, dept
+    ):
+        org_id, _officer, member = dept
+        position = await _position(
+            db_session,
+            org_id,
+            "Historian",
+            DEFAULT_POSITIONS["historian"]["permissions"],
+        )
+        historian = await _user(db_session, org_id, "Hal", position)
+        await _held(
+            db_session, org_id, member, "Secretary", date(2016, 1, 1), date(2017, 1, 1)
+        )
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await create_person_from_member(member.id, db_session, historian)
+
+        (person,) = await _records(db_session, org_id)
+        (period,) = person.service_periods
+        assert (period.start_date, period.end_date, period.is_ongoing) == (
+            HIRED,
+            None,
+            True,
+        )
+        assert _titles(period) == {
+            "Secretary": (date(2016, 1, 1), date(2017, 1, 1)),
+            "Treasurer": (date(2020, 2, 3), None),
+        }

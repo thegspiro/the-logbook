@@ -290,6 +290,7 @@ class HistoryMergeService:
         choices: dict[str, str],
         actor_id: str,
     ) -> HistoricalMember:
+        await self.history.lock_linked_accounts(organization_id, [keep_id, other_id])
         # Both rows locked, in id order so two merges of the same pair started
         # from opposite ends cannot deadlock.
         await self.db.execute(
@@ -301,8 +302,12 @@ class HistoryMergeService:
             .order_by(HistoricalMember.id)
             .with_for_update()
         )
-        keep = await self.history.get_person(organization_id, keep_id)
-        other = await self.history.get_person(organization_id, other_id)
+        # Locking reads: a plain one could still show an office that has been
+        # removed, and copying that link would fail its foreign key.
+        keep = await self.history.get_person(organization_id, keep_id, for_update=True)
+        other = await self.history.get_person(
+            organization_id, other_id, for_update=True
+        )
         if keep is None or other is None:
             raise LookupError("Person not found")
         refusal = self._refusal(keep, other)
@@ -403,19 +408,28 @@ class HistoryMergeService:
                 )
                 order += 1
                 continue
-            held = {t.title_id for t in twin.titles}
+            held = {t.title_id: t for t in twin.titles}
             for link in period.titles:
-                if link.title_id not in held:
+                kept = held.get(link.title_id)
+                if kept is not None:
+                    # Still the member's office, whichever row is kept.
+                    if (
+                        kept.position_term_id is None
+                        and kept.held_from_date == link.held_from_date
+                        and kept.held_from_precision == link.held_from_precision
+                    ):
+                        kept.position_term_id = link.position_term_id
+                else:
                     # The dates a title was held move with it; a title the
                     # kept period already has keeps the kept record's dates.
-                    self.db.add(
-                        HistoricalMemberPeriodTitle(
-                            period_id=twin.id,
-                            title_id=link.title_id,
-                            **title_dates(link),
-                        )
+                    moved = HistoricalMemberPeriodTitle(
+                        period_id=twin.id,
+                        title_id=link.title_id,
+                        position_term_id=link.position_term_id,
+                        **title_dates(link),
                     )
-                    held.add(link.title_id)
+                    self.db.add(moved)
+                    held[link.title_id] = moved
             await self.db.execute(
                 delete(HistoricalMemberServicePeriod).where(
                     HistoricalMemberServicePeriod.id == period.id
