@@ -434,10 +434,11 @@ Membership Tiers' box is headed "Check this ladder against your bylaws". The
 box can be filmed again.]**
 
 **[PRODUCTION NOTE — 2026-12-29. Under **Exempt from training requirements** is a
-new box, **Only members who don't ride**, ticked on the Life stage. The recorded
-guide `02-setup-03-positions` says "Life Members aren't graded for training".
-Re-record it as: "Life Members who no longer ride aren't graded for
-training."]**
+new box, **Only members who don't ride**, ticked on the Life
+stage, which also starts with **An officer confirms each member** ticked. Guide
+`02-setup-03-positions` now says "Life Members who no longer ride aren't graded
+for training", and "Life Member starts out different: an officer confirms each
+one."]**
 
 > "This is the one to check against your bylaws, and I'd stop the video and go
 > and get them. Departments that leave the shipped arrangement alone usually

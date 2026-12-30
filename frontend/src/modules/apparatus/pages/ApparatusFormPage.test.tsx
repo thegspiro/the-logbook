@@ -465,6 +465,20 @@ describe('ApparatusFormPage status reason', () => {
     expect(payload).toMatchObject({ statusId: 'st-in', statusReason: null });
   });
 
+  it('limits the reason, but shows and resends a longer one already stored', async () => {
+    const stored = 'x'.repeat(1500);
+    Object.assign(store, { currentApparatus: { ...existing, statusReason: stored } });
+    const user = userEvent.setup();
+    renderEdit();
+    const reason = await screen.findByRole('textbox', { name: /Reason/ });
+    expect(reason).toHaveAttribute('maxlength', '1000');
+    expect(reason).toHaveValue(stored);
+    await user.click(screen.getByRole('button', { name: /Save|Update/ }));
+    await waitFor(() => expect(apparatusService.updateApparatus).toHaveBeenCalled());
+    const [, payload] = vi.mocked(apparatusService.updateApparatus).mock.calls[0] ?? [];
+    expect(payload).toMatchObject({ statusReason: stored });
+  });
+
   it('sends a typed reason with the status', async () => {
     const user = userEvent.setup();
     renderEdit();

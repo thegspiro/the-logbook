@@ -433,8 +433,21 @@ class ApparatusBase(BaseModel):
     notes: Optional[str] = None
 
 
+# A status reason is repeated on every shift scheduled on the rig, so its length
+# is multiplied by up to a thousand rows in one schedule response. Checked where
+# a reason is written and never on a response: a longer one stored before the
+# limit is still served. The frontend's STATUS_REASON_MAX mirrors it.
+STATUS_REASON_MAX_LENGTH = 1000
+
+
 class ApparatusCreate(ApparatusBase):
     """Schema for creating apparatus"""
+
+    status_reason: Optional[str] = Field(
+        None,
+        max_length=STATUS_REASON_MAX_LENGTH,
+        description="Reason for current status",
+    )
 
 
 class ApparatusUpdate(BaseModel):
@@ -454,6 +467,8 @@ class ApparatusUpdate(BaseModel):
     # Type and Status
     apparatus_type_id: Optional[str] = None
     status_id: Optional[str] = None
+    # Limited in ApparatusService.update_apparatus, which can tell a new reason
+    # from the stored one the edit form sends back untouched.
     status_reason: Optional[str] = None
 
     # Vehicle Specifications
@@ -660,7 +675,11 @@ class ApparatusStatusChange(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
     status_id: str = Field(..., description="New status ID")
-    reason: Optional[str] = Field(None, description="Reason for status change")
+    reason: Optional[str] = Field(
+        None,
+        max_length=STATUS_REASON_MAX_LENGTH,
+        description="Reason for status change",
+    )
     current_mileage: Optional[int] = Field(
         None, ge=0, description="Current mileage at time of change", le=INT32_MAX
     )

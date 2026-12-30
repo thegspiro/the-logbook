@@ -2,6 +2,7 @@ import { expect, test, type Page, type Request, type Route } from '@playwright/t
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
 import { NOTHING_WAITING } from '../../lib/dashboardWork';
+import { mockPastMeetings } from '../../lib/pastMeetings';
 import { SCALE, ZONE, centre, choose, prepare, recordShots, settle, tap } from '../../lib/recorder';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
@@ -528,6 +529,8 @@ async function mockModules(page: Page) {
   // The side navigation asks whether the Hours Board is switched on.
   await page.route('**/api/v1/hours-board/status', (route) => json(route, { enabled: false }));
   // The routes below are registered later, so they win where they overlap.
+  // Nothing imported is waiting to be confirmed, so no notice on Elections.
+  await mockPastMeetings(page, { pending: [], members: [], confirmed: [] });
   await page.route(
     (url) => url.pathname === '/api/v1/events' || url.pathname.startsWith('/api/v1/events/'),
     (route) => eventsRoute(route, route.request())

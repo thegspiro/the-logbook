@@ -1,9 +1,47 @@
 # Security Review — Auth & Session Lifecycle
 
-**Prefix:** `AUTH` · **Iteration:** 01 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-15 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19), 2026-12-04 (pass 20), 2026-12-08 (pass 21, watchdog pickup), 2026-12-18 (pass 22, watchdog pickup) · **PR:** #1804 (pass 1), #1929 (pass 2), #2133 (pass 3), #2389 (pass 4), #2536 (pass 5), #2593 (pass 6), #2924 (pass 7 — the header's own "this PR" placeholder was never filled in after merge; corrected here the way pass 7 corrected pass 6's), #3096 (pass 8, corrected here the same way), #3210 (pass 9, corrected here the same way), #3397 (pass 10, corrected here the same way), #3556 (pass 11, corrected here the same way), #3684 (pass 12, corrected here the same way), #3802 (pass 13, corrected here the same way), #3870 (pass 14), #4021 (pass 15, corrected here the same way), #4332 (pass 16, corrected here the same way), #4625 (pass 17, corrected here the same way), #4713 (pass 18, corrected here the same way), #4847 (pass 19), #4916 (pass 20), #5070 (pass 21, corrected here the same way), this PR (pass 22)
+**Prefix:** `AUTH` · **Iteration:** 01 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8, watchdog pickup), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12, watchdog pickup), 2026-10-28 (pass 13), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-15 (pass 16, watchdog pickup), 2026-11-23 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19), 2026-12-04 (pass 20), 2026-12-08 (pass 21, watchdog pickup), 2026-12-18 (pass 22, watchdog pickup), 2026-12-30 (pass 23, owner request) · **PR:** #1804 (pass 1), #1929 (pass 2), #2133 (pass 3), #2389 (pass 4), #2536 (pass 5), #2593 (pass 6), #2924 (pass 7 — the header's own "this PR" placeholder was never filled in after merge; corrected here the way pass 7 corrected pass 6's), #3096 (pass 8, corrected here the same way), #3210 (pass 9, corrected here the same way), #3397 (pass 10, corrected here the same way), #3556 (pass 11, corrected here the same way), #3684 (pass 12, corrected here the same way), #3802 (pass 13, corrected here the same way), #3870 (pass 14), #4021 (pass 15, corrected here the same way), #4332 (pass 16, corrected here the same way), #4625 (pass 17, corrected here the same way), #4713 (pass 18, corrected here the same way), #4847 (pass 19), #4916 (pass 20), #5070 (pass 21, corrected here the same way), #5429 (pass 22, corrected here the same way), this PR (pass 23)
 
 Passes are recorded in this one file rather than a new `AUTH<n>-01-*.md` per
 lap, matching what passes 2 and 3 already did here. Newest pass first.
+
+---
+
+## Pass 23 (2026-12-30, owner request): 11 fixed, 2 open behind PR #5931
+
+The owner asked for another line-by-line read of every way in: password,
+provider, passkey, second factor, session renewal, lockout and unlock, reset
+links, and the screens for each. It looked for members getting stuck as well as
+for attackers getting in. Read at `a38ea8ff9`, together with the unmerged
+changes in #5931 (password rules after a provider sign-in) and #5926 (shared
+stations). No defect was found in the changes themselves.
+
+Each fix has a test that failed on the code before it.
+
+| Id      | Severity | What happened                                                                                                                                                                           | Fix                                                                                                                                                                  |
+| ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AUTH-25 | MED      | A browser left open on a session that had ended (signed out, timed out, password changed) presented its old refresh token. That read as theft and signed the member out on every device | The refresh token names its session (`sid`). A used token still ends every session while its session is open; a token whose session is gone is only refused          |
+| AUTH-26 | MED      | A password link already sent stayed usable after the member's email was changed, so whoever reads the old mailbox could set the password                                                | Changing the address clears the outstanding link                                                                                                                     |
+| AUTH-27 | MED      | An administrator's password reset ended browser sessions but left the member's Claude (MCP) connections open; a self-service change ended both                                          | The administrator's reset ends them too                                                                                                                              |
+| AUTH-28 | LOW      | After a lockout ran out, one more wrong password locked the member again for 15 minutes                                                                                                 | A lapsed lock restarts the count for a member with no second factor. One with a second factor keeps it on purpose: codes share the count, and this would add guesses |
+| AUTH-29 | LOW      | Renewal and reset limits counted the network address only, so a busy station could use up ten renewals a minute, or three reset requests, between its members                           | Counted per member (or per link) and per address, as sign-in is                                                                                                      |
+| AUTH-30 | LOW      | A member locked at the code step was told their sign-in had expired, went back, and met it again                                                                                        | The code step says the account is locked and for how long. Only somebody past the first step sees it                                                                 |
+| AUTH-31 | LOW      | A new member could be given a username sign-in refuses, or one equal to another member's email, which made that address match two people                                                | The create endpoint accepts what sign-in accepts; the member import names the row; the shift-history import makes a name instead                                     |
+| AUTH-32 | LOW      | A provider sign-in always ended on the dashboard. A member who had tapped a room tag, or scanned a station's code, lost the page they were going to                                     | The page is kept in the tab across the redirect, vetted by the same open-redirect check on the way in and out                                                        |
+| AUTH-33 | LOW      | A brief outage as the provider handed back left only "Back to sign in", though the session was open                                                                                     | "Try again" finishes the same sign-in, and still clears a previous member's work                                                                                     |
+| AUTH-34 | LOW      | A tab that renewed just after another tab sent the replaced token, which ends every session                                                                                             | Tabs and the service worker take turns under one Web Lock and read the cookies inside it. No server grace period, per the earlier decision                           |
+| AUTH-35 | LOW      | Five sign-in tries during an outage counted as five wrong passwords, so the screen kept the member waiting after the server was back                                                    | Only a refusal counts; a server's own `Retry-After` is still honoured                                                                                                |
+
+**Open, both in code #5931 is changing:**
+
+- **AUTH-36 (LOW).** A provider the department has switched off still signs
+  members in at its address (`/auth/oauth/{provider}`) while the server's
+  `.env` has it configured. The switch hides the button only.
+- **AUTH-37 (LOW).** A refused provider sign-in (inactive, no account, account
+  conflict, domain not allowed) writes a log line but no audit event, unlike a
+  refused password.
+
+AUTH-24 (no OIDC `nonce`) is unchanged.
 
 ---
 

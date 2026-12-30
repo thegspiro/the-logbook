@@ -12,7 +12,8 @@
  * own and left it in place to be synced under their name.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 const mockGetCurrentUser = vi.fn();
 vi.mock('../services/api', () => ({
@@ -44,6 +45,7 @@ vi.mock('react-router', () => ({ useNavigate: () => mockNavigate }));
 // Repository convention: the mocked dependencies above are in place first.
 import { OAuthCallbackPage } from './OAuthCallbackPage';
 import { useAuthStore } from '../stores/authStore';
+import { rememberReturnForProvider } from '../utils/postLoginRedirect';
 
 const fakeUser = {
   id: 'u1',
@@ -61,6 +63,9 @@ describe('OAuthCallbackPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    sessionStorage.clear();
+    mockGetCurrentUser.mockReset();
+    window.history.replaceState(null, '', '/auth/callback');
     mockPurgeLocalMemberData.mockResolvedValue({ ...emptyPurge });
     useAuthStore.setState({ user: null, isAuthenticated: false, isLoading: false, error: null });
   });
@@ -83,5 +88,45 @@ describe('OAuthCallbackPage', () => {
 
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/dashboard', { replace: true }));
     expect(mockPurgeLocalMemberData).not.toHaveBeenCalled();
+  });
+
+  it('returns the member to the page they were stopped at', async () => {
+    rememberReturnForProvider(null, '?from=%2Flocations%2Froom-7%2Fcheck-in%3Ftag%3Ddoor');
+    mockGetCurrentUser.mockResolvedValue(fakeUser);
+
+    render(<OAuthCallbackPage />);
+
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith('/locations/room-7/check-in?tag=door', { replace: true })
+    );
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps that page through the second sign-in step', async () => {
+    rememberReturnForProvider(null, '?from=%2Fstation-sign-in');
+    window.history.replaceState(null, '', '/auth/callback#mfa_token=pending-token');
+
+    render(<OAuthCallbackPage />);
+
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith(
+        { pathname: '/login', search: '?from=%2Fstation-sign-in' },
+        { replace: true }
+      )
+    );
+    expect(window.location.hash).toBe('');
+  });
+
+  it('lets a member finish once a server that gave no answer is back', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockGetCurrentUser.mockRejectedValueOnce({ response: { status: 503, data: {} } });
+    mockGetCurrentUser.mockResolvedValue(fakeUser);
+
+    render(<OAuthCallbackPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/dashboard', { replace: true }));
+    // Still a sign-in on the second try, so the last member's work is cleared.
+    expect(mockPurgeLocalMemberData).toHaveBeenCalled();
   });
 });

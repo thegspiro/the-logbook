@@ -161,6 +161,14 @@ export interface TrainingSeat {
   trainer_can_evaluate?: boolean;
 }
 
+/** The shift's rig cannot respond to calls. Decided by the server. */
+export interface ShiftApparatusUnavailable {
+  status_name: string;
+  since: string | null;
+  /** Null when the viewer holds no apparatus permission. */
+  reason: string | null;
+}
+
 export interface ShiftRecord {
   id: string;
   organization_id: string;
@@ -171,6 +179,8 @@ export interface ShiftRecord {
   apparatus_name?: string;
   apparatus_unit_number?: string;
   apparatus_type?: string;
+  /** Set only when the rig's status says it cannot respond. */
+  apparatus_unavailable?: ShiftApparatusUnavailable | null;
   platoon?: string | null;
   positions?: PositionSlot[] | null;
   apparatus_positions?: PositionSlot[] | null;

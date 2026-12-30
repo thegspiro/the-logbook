@@ -26,6 +26,7 @@ from starlette.requests import Request
 from app.api.v1.endpoints import auth as auth_ep
 from app.core.database import get_db
 from app.core.security import create_mfa_pending_token, hash_password
+from app.models.mcp_oauth import McpOAuthClient, McpOAuthGrant
 from app.models.user import Organization, User
 from app.schemas.auth import (
     MFALogin,
@@ -88,6 +89,40 @@ def _reset_link(user: User) -> str:
     return token
 
 
+async def _administrator_reset(db, user):
+    from app.api.v1.endpoints import users as users_ep
+
+    admin = MagicMock(id=str(uuid.uuid4()), organization_id=user.organization_id)
+
+    # Sent as a request, so FastAPI supplies whatever the endpoint asks for.
+    app = FastAPI()
+    app.include_router(users_ep.router, prefix="/users")
+    signature = inspect.signature(users_ep.admin_reset_password)
+    for name in ("current_user", "_stepup"):
+        guard = signature.parameters[name].default.dependency
+        app.dependency_overrides[guard] = lambda: admin
+    app.dependency_overrides[users_ep._rate_limit_admin_reset] = lambda: None
+    app.dependency_overrides[get_db] = lambda: db
+
+    with (
+        patch.object(users_ep, "_enforce_account_reset_ceiling", AsyncMock()),
+        patch.object(users_ep, "log_audit_event", AsyncMock()),
+        # A notice is delivered on its own session, which would wait on the
+        # rows this test has not committed.
+        patch(
+            "app.utils.security_notifications.deliver_security_notice",
+            AsyncMock(),
+        ),
+    ):
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            return await client.post(
+                f"/users/{user.id}/reset-password",
+                json={"new_password": _NEW_PASSWORD, "force_change": True},
+            )
+
+
 class TestLastSignedIn:
     async def test_a_correct_password_alone_is_not_a_sign_in(self, db_session):
         user = await _member(db_session, mfa_enabled=True)
@@ -134,46 +169,48 @@ class TestPasswordReset:
         assert await service.validate_reset_token(token) == (False, None)
 
     async def test_an_administrator_reset_ends_an_open_link(self, db_session):
-        from app.api.v1.endpoints import users as users_ep
-
         user = await _member(db_session)
         token = _reset_link(user)
         await db_session.flush()
-        admin = MagicMock(id=str(uuid.uuid4()), organization_id=user.organization_id)
 
-        # Sent as a request, so FastAPI supplies whatever the endpoint asks for.
-        app = FastAPI()
-        app.include_router(users_ep.router, prefix="/users")
-        signature = inspect.signature(users_ep.admin_reset_password)
-        for name in ("current_user", "_stepup"):
-            guard = signature.parameters[name].default.dependency
-            app.dependency_overrides[guard] = lambda: admin
-        app.dependency_overrides[users_ep._rate_limit_admin_reset] = lambda: None
-        app.dependency_overrides[get_db] = lambda: db_session
-
-        with (
-            patch.object(users_ep, "_enforce_account_reset_ceiling", AsyncMock()),
-            patch.object(users_ep, "log_audit_event", AsyncMock()),
-            # A notice is delivered on its own session, which would wait on the
-            # rows this test has not committed.
-            patch(
-                "app.utils.security_notifications.deliver_security_notice",
-                AsyncMock(),
-            ),
-        ):
-            async with AsyncClient(
-                transport=ASGITransport(app=app), base_url="http://test"
-            ) as client:
-                response = await client.post(
-                    f"/users/{user.id}/reset-password",
-                    json={"new_password": _NEW_PASSWORD, "force_change": True},
-                )
+        response = await _administrator_reset(db_session, user)
 
         assert response.status_code == 200, response.text
         assert await AuthService(db_session).validate_reset_token(token) == (
             False,
             None,
         )
+
+    async def test_an_administrator_reset_ends_the_members_claude_connections(
+        self, db_session
+    ):
+        """The reset answers "someone has this account"; changing the password
+        oneself already ended these, and an administrator doing it did not."""
+        user = await _member(db_session)
+        client = McpOAuthClient(
+            organization_id=user.organization_id,
+            client_id=uuid.uuid4().hex,
+            name="Claude",
+            redirect_uris=["https://claude.ai/callback"],
+        )
+        db_session.add(client)
+        await db_session.flush()
+        grant = McpOAuthGrant(
+            organization_id=user.organization_id,
+            client_pk=client.id,
+            user_id=user.id,
+            scope="mcp:read",
+            resource="https://example.org/api/mcp",
+            expires_at=datetime.now(timezone.utc) + timedelta(days=30),
+        )
+        db_session.add(grant)
+        await db_session.flush()
+
+        response = await _administrator_reset(db_session, user)
+
+        assert response.status_code == 200, response.text
+        await db_session.refresh(grant)
+        assert grant.revoked_at is not None
 
     async def test_the_member_is_told_a_link_changed_their_password(self, db_session):
         user = await _member(db_session)
@@ -251,6 +288,51 @@ def _first_organization(db, org):
     return execute
 
 
+class TestLockoutThatHasRunOut:
+    """Five wrong tries lock the account for 15 minutes. The count used to
+    survive the lock, so one more typo locked the member out all over again."""
+
+    @staticmethod
+    async def _just_unlocked(db, **fields) -> User:
+        user = await _member(
+            db,
+            failed_login_attempts=5,
+            locked_until=datetime.now(timezone.utc) - timedelta(minutes=1),
+            **fields,
+        )
+        return user
+
+    async def test_the_next_typo_is_the_first_of_a_new_five(self, db_session):
+        user = await self._just_unlocked(db_session)
+        service = AuthService(db_session)
+
+        await service.authenticate_user(user.username, "a-typo")
+
+        assert user.failed_login_attempts == 1
+        found, _ = await service.authenticate_user(user.username, _PASSWORD)
+        assert found is not None
+
+    async def test_five_more_lock_it_again(self, db_session):
+        user = await self._just_unlocked(db_session)
+        service = AuthService(db_session)
+
+        for _ in range(5):
+            await service.authenticate_user(user.username, "a-guess")
+
+        assert user.is_locked
+        found, _ = await service.authenticate_user(user.username, _PASSWORD)
+        assert found is None
+
+    async def test_a_member_with_a_second_factor_keeps_the_count(self, db_session):
+        """Their wrong codes share it. A fresh five every 15 minutes would make
+        a six-digit code guessable to whoever has the password."""
+        user = await self._just_unlocked(db_session, mfa_enabled=True)
+
+        await AuthService(db_session).authenticate_user(user.username, "a-typo")
+
+        assert user.is_locked
+
+
 class TestSecondFactor:
     async def test_a_recovery_code_works_typed_without_its_dashes(self, db_session):
         code = mfa_service.generate_recovery_codes(1)[0]
@@ -298,6 +380,9 @@ class TestSecondFactor:
             )
 
         assert exc.value.status_code == 401
+        # Whoever holds the challenge has passed the first step, so telling
+        # them discloses nothing; "expired" sent them round it for no reason.
+        assert "locked" in exc.value.detail
 
 
 class TestMfaPolicySave:

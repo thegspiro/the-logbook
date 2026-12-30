@@ -690,6 +690,10 @@ class EquipmentCheckAlertSettings(BaseModel):
     notify_shift_officer: bool = True
     send_email: bool = False
     cc_emails: List[EmailStr] = Field(default_factory=list)
+    # The maintenance type "Open a repair" files a failed check under. None
+    # means the repair form asks for one. Checked against the department's
+    # types (and the system ones) on save, in OrganizationService.
+    repair_maintenance_type_id: Optional[str] = None
 
     @classmethod
     def from_stored(cls, stored: Any) -> "EquipmentCheckAlertSettings":
@@ -713,6 +717,9 @@ class EquipmentCheckAlertSettings(BaseModel):
         emails = stored.get("cc_emails")
         if isinstance(emails, list):
             fields["cc_emails"] = [e for e in emails if _is_email(e)]
+        repair_type = stored.get("repair_maintenance_type_id")
+        if isinstance(repair_type, str) and repair_type:
+            fields["repair_maintenance_type_id"] = repair_type
         return cls(**fields)
 
 

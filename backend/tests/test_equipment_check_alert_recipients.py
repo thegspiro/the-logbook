@@ -134,6 +134,7 @@ async def test_settings_read_reports_the_defaults_the_sender_uses(db_session):
         "notify_shift_officer": True,
         "send_email": False,
         "cc_emails": [],
+        "repair_maintenance_type_id": None,
     }
 
 
@@ -146,6 +147,7 @@ async def test_settings_read_keeps_saved_values_and_drops_malformed_ones(db_sess
                 "send_email": True,
                 "notify_shift_officer": "yes",
                 "cc_emails": ["qm@example.com", "not-an-address"],
+                "repair_maintenance_type_id": "repair-type-id",
             }
         },
     )
@@ -158,4 +160,5 @@ async def test_settings_read_keeps_saved_values_and_drops_malformed_ones(db_sess
         "notify_shift_officer": True,
         "send_email": True,
         "cc_emails": ["qm@example.com"],
+        "repair_maintenance_type_id": "repair-type-id",
     }

@@ -10,7 +10,7 @@
   "shots": [
     {
       "id": "hook",
-      "say": "Could you vote at the next meeting? Open your own profile and scroll down to the Election eligibility card.",
+      "say": "Could you vote at the next meeting? Open your own profile, and select the Voting tab.",
       "caption": "Your profile → Election eligibility"
     },
     {

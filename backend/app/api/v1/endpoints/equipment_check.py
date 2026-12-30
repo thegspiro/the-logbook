@@ -10,7 +10,15 @@ import base64
 from datetime import date, datetime, timezone
 from typing import Annotated, Any, List, Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+)
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
@@ -33,6 +41,8 @@ from app.schemas.equipment_check import (
     AutoLinkResponse,
     ChecklistApparatusOption,
     CheckLogResponse,
+    CheckRepairRequest,
+    CheckRepairResponse,
     CheckTemplateCompartmentClone,
     CheckTemplateCompartmentCreate,
     CheckTemplateCompartmentResponse,
@@ -1160,6 +1170,73 @@ async def get_check(
     if not check:
         raise HTTPException(status_code=404, detail="Check not found")
     return check
+
+
+@router.post(
+    "/checks/{check_id}/repair",
+    response_model=CheckRepairResponse,
+    status_code=201,
+)
+async def open_repair_from_check(
+    check_id: str,
+    response: Response,
+    body: CheckRepairRequest | None = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission(
+            "apparatus.maintenance", "apparatus.edit", "apparatus.manage"
+        )
+    ),
+) -> CheckRepairResponse:
+    """
+    Open a repair on the check's rig, listing the items the check failed.
+
+    Returns 201 with the new maintenance record, or 200 with the check's open
+    repair when one exists already, so a second tap does not make a second
+    record. The type is the body's ``maintenanceTypeId``, else the
+    department's configured repair type.
+
+    **Permissions required:** apparatus.maintenance, apparatus.edit, or apparatus.manage
+    """
+    service = EquipmentCheckService(db)
+    try:
+        record, created = await service.open_repair_from_check(
+            check_id,
+            str(current_user.organization_id),
+            str(current_user.id),
+            body.maintenance_type_id if body else None,
+        )
+    except LookupError:
+        raise HTTPException(status_code=404, detail="Check not found")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+
+    if created:
+        await log_audit_event(
+            db=db,
+            event_type="apparatus.repair_opened_from_check",
+            event_category="apparatus",
+            severity="info",
+            event_data={
+                "check_id": check_id,
+                "maintenance_id": str(record.id),
+                "apparatus_id": str(record.apparatus_id),
+                "maintenance_type_id": str(record.maintenance_type_id),
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+            organization_id=str(current_user.organization_id),
+        )
+    else:
+        response.status_code = 200
+    # One commit for the repair and its audit row (the service only flushed),
+    # which also releases the lock on the check.
+    await db.commit()
+    return CheckRepairResponse(
+        maintenance_id=str(record.id),
+        apparatus_id=str(record.apparatus_id),
+        created=created,
+    )
 
 
 @router.get("/items/{item_id}/history")

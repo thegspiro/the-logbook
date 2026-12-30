@@ -27,7 +27,7 @@ import { firstRefused, saveExceptRefused } from '@/utils/saveExceptRefused';
 import { useApparatusStore } from '../store/apparatusStore';
 import { apparatusService, evocLevelService } from '../services/api';
 import { useApparatusNfpaSettings } from '../hooks/useApparatusNfpaSettings';
-import { FUEL_TYPE_LABELS } from '../types';
+import { FUEL_TYPE_LABELS, STATUS_REASON_MAX } from '../types';
 import type { Apparatus, ApparatusCreate, ApparatusUpdate, EvocLevel, FuelType } from '../types';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
 
@@ -925,6 +925,8 @@ export const ApparatusFormPage: React.FC = () => {
                     optional={!selectedStatus?.requiresReason}
                     error={errors.statusReason}
                     hint="Shown next to the status on the apparatus page."
+                    maxLength={STATUS_REASON_MAX}
+                    count={(formData.statusReason ?? '').length}
                   >
                     {(props) => (
                       <input

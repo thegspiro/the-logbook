@@ -17877,3 +17877,67 @@ chain and keep the title. A meeting that is made private later keeps its real
 title in the entries written while it was open. The reason typed when
 attendance, a meeting or minutes are reopened, or minutes are rejected, is
 stored as typed.
+
+## Scheduling and Apparatus — Out-of-Service Rigs and Repairs From Checks (2026-12-30)
+
+### A unit from the basic apparatus list never warns
+
+A `BasicApparatus` has no status, so a shift on one shows no out-of-service
+warning and no schedulers' email is ever sent for it. Its Findings tab offers
+neither **Open a repair** nor **Take the rig out of service**. Use the full
+Apparatus module to get them.
+
+### The schedulers' email covers only the 14 days after the change
+
+It is sent once, when the rig goes from available to unavailable, and lists the
+shifts starting in the next 14 days. A shift added to a down rig later, or one
+further out, shows the on-screen warning but sends no email, and nothing sends
+one as that shift draws nearer.
+
+A rig sends at most one of these notices in 30 minutes _(owner decision,
+2026-12-29)_. One that returns to service and goes down again inside that time
+sends nothing the second time, and nothing is sent later to make up for it.
+
+### A custom position without apparatus.view sees no out-of-service button
+
+**Take the rig out of service** needs the rig's current status, which takes
+`apparatus.view` or `apparatus.manage` to read. A custom position holding
+`apparatus.edit` or `apparatus.maintenance` without `apparatus.view` therefore
+does not see it (`apparatus.maintenance` alone never changes status). Without
+`apparatus.view` or `apparatus.manage`, the repair-type picker also cannot load
+its list, so **Open a repair** works for them only once a default **Repair
+type** is set. Every seeded position holding `apparatus.edit` or
+`apparatus.maintenance` also holds `apparatus.view`.
+
+### A scheduling-only officer can open the Notifications settings but save none of them
+
+Pre-existing, surfaced by this feature. **Scheduling → Settings →
+Notifications** is routed at `scheduling.manage`, but every section on it saves
+through `PATCH /organization/settings`, which takes `settings.manage` or
+`organization.update_settings`. An officer holding `scheduling.manage` alone
+opens the page, edits any section — the decline, assignment and reminder
+settings as well as the new **Repair type** — and is refused on Save. The
+repair-type list is not widened to `scheduling.manage` for the same reason: it
+would let them load a choice they still could not save.
+
+**The decision:** give `scheduling.manage` a write path for the scheduling
+sections of the organization settings, or route the page at the settings
+permissions so it is not offered to an officer who cannot save it.
+
+### A check run on demand cannot open a repair from the Findings tab
+
+The Findings tab takes its checks from the rig's check log, which lists the
+checks its shifts expected and so leaves out a check run on demand (no shift).
+The failure alert for such a check still links to the tab, but does not say to
+open a repair there, since the tab has no check to open it from; until a shift's
+check finds the same fault, the repair is added by hand on the rig's
+**Maintenance** tab in the Apparatus module. Listing on-demand checks in the
+per-rig log means deciding how they count against the log's
+expected-versus-done summary, which the fleet board and compliance report
+share.
+
+### The prefilled out-of-service reason names at most five items
+
+The check log lists at most five findings per check, and the reason is filled
+from it. When the check found more, the dialog says so and the reason can be
+edited. The repair's description lists every failed item.

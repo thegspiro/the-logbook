@@ -377,6 +377,17 @@ In brief:
   capped at the deployed quantity it replaces and requires the replaced lot to
   be aboard.
 
+### Repairs and out of service
+
+The alert for a failed check links to the rig's **Findings** tab
+(`/inventory/checklists/apparatus/{id}?tab=findings`), which offers **Open a
+repair** (`apparatus.maintenance`, `.edit` or `.manage`) and **Take the rig out
+of service** (`apparatus.edit` or `.manage`). Neither happens on its own, and
+neither is offered for a unit from the basic apparatus list. A rig that is out
+of service is flagged on its shifts and, if it has any in the next 14 days, the
+schedulers are emailed. Details:
+[Repairs from a failed equipment check](https://github.com/thegspiro/the-logbook/blob/main/docs/APPARATUS_MODULE.md#repairs-from-a-failed-equipment-check).
+
 ### Pages
 
 | URL                                                 | Page                                    | Permission (any one)                                               |

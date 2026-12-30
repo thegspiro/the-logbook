@@ -16,7 +16,7 @@ has no value for them. None of those members was marked not cleared, so
 nobody's clearance changes, but the record that they were warned is lost.
 
 Revision ID: f7b3c58d2e14
-Revises: e2f60b8a37d5
+Revises: e512cc4b37ce
 Create Date: 2026-12-27 18:30:00.000000
 
 """
@@ -27,7 +27,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "f7b3c58d2e14"
-down_revision: Union[str, None] = "e2f60b8a37d5"
+down_revision: Union[str, None] = "e512cc4b37ce"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -772,25 +772,21 @@ runs nearer 35 seconds.]**
 > column and the value, not just 'invalid'. Bad date, role that doesn't match
 > anything, and a duplicate email? You see all three."
 
-**[SCREEN: Click Download error report; open the CSV showing the errorReason
-column]**
+**[SCREEN: The same row opened for correction: type the right date and email, pick
+the role from the list, press "Do the same for 1 other row", then Check
+Corrections; the row leaves the list]**
 
-> "Download the rejects. It's your original rows, unchanged, with the reasons in
-> the first column — and **only** the failures, so you fix them and re-upload that
-> same file. No collisions with what already went in."
+> "Fix them right here on the page, and select **Check Corrections**. The same
+> mistake on other rows? Fix them all at once."
 
-**[CALLOUT: "Delete the example row from the template"]**
+**[CALLOUT: "Delete the example rows"]**
 
-> "One thing: the template ships a filled-in John Doe so the columns explain
-> themselves. Delete it. If you don't, the import catches it and rejects that row
-> — but it used to create him, with a live password link."
+> "One more thing. Delete the template's example rows. Left in, they're
+> rejected."
 
-**[PRODUCTION NOTE — 2026-12-29. Two lines are out of date. Rejected rows can now
-be corrected on the page: replace the "Download the rejects" line with "Fix them
-right here on the page, and select Check Corrections. The same mistake on other
-rows? Fix them all at once." The template now ships ten example members, so the
-last line becomes "Delete the template's example rows. Left in, they're
-rejected." Change the callout to "Delete the example rows".]**
+**[PRODUCTION NOTE — 2026-12-29. Rewritten for corrections made on the page and a
+template with ten example members. **Download Error Report** is still beside
+Check Corrections, for a list long enough to fix in a spreadsheet.]**
 
 ---
 
@@ -847,13 +843,14 @@ requests]**
 > have requested or filed them. You can't just blank out who did that without
 > making the record a lie."
 
-**[SCREEN: The member's profile, Membership card, Status "Dropped Voluntary"
+**[SCREEN: The member's profile, Membership tab, Account status "Dropped Voluntary"
 → **Anonymize member** → the **Anonymize Member** dialog with the name typed.
 — REWRITTEN 2026-09-30; "Deactivate, then Anonymize" was wrong: a deactivated
 member is gone from the app, so there is nothing left to anonymize]**
 
 > "The right move is to drop them — once their gear's back they're archived —
-> then **Anonymize member** from their profile. The refusal itself now says so:
+> then **Anonymize member** from the Membership tab on their profile. The
+> refusal itself now says so:
 > archive, then anonymize. It strips their personal information and leaves those
 > records owned, so your financial trail still makes sense."
 
@@ -4473,11 +4470,11 @@ your profile, 2026-12-15)
 **Audience:** Every member; secretaries answering "can I vote?"
 **Added:** 2026-12-19
 
-**[0:00 — SCREEN: The member's own profile, scrolled down past **Service
-History** and **Reports To** to the **Election eligibility** card.]**
+**[0:00 — SCREEN: The member's own profile, then its **Voting** tab and the
+**Election eligibility** card.]**
 
-> "Could you vote at the next meeting? Open your own profile and scroll down
-> to the Election eligibility card."
+> "Could you vote at the next meeting? Open your own profile, and select the
+> Voting tab."
 
 **[0:06 — SCREEN: **Member type** "Regular · Administrative" and **Since**,
 then down past the four meeting kinds: **Regular business meeting**
