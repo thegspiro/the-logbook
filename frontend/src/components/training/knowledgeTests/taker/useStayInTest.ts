@@ -119,7 +119,9 @@ export function useStayInTest({
   const leave = useRef<Leave | null>(null);
   const pickerSince = useRef<number | null>(null);
   const latest = useRef({ attempt, unsaved, mayBeSaved });
-  useEffect(() => {
+  // Layout effects here and for the listeners below, so both are in place before
+  // the member sees the questions: a leave ahead of them went uncounted.
+  useLayoutEffect(() => {
     latest.current = { attempt, unsaved, mayBeSaved };
   });
 
@@ -174,8 +176,9 @@ export function useStayInTest({
     return next;
   }, [adopt, attemptId, key]);
 
-  // Opened again after leaving: pick up the leave this tab or the server has.
-  useEffect(() => {
+  // Opened again after leaving: pick up the leave this tab or the server has,
+  // before a listener below can start another in its place.
+  useLayoutEffect(() => {
     if (!active || leave.current) return;
     const stored = readLeave(key, latest.current.attempt);
     const open = latest.current.attempt?.open_leave_id;
@@ -188,7 +191,7 @@ export function useStayInTest({
 
   const pickingFile = () => pickerSince.current !== null && Date.now() - pickerSince.current < FILE_PICKER_MS;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return;
     let blurTimer: ReturnType<typeof setTimeout> | undefined;
     const touch = window.matchMedia('(pointer: coarse)').matches;
