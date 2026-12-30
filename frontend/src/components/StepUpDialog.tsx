@@ -8,7 +8,7 @@
  * StepUpProvider, so it is not part of what every visit downloads.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { Fingerprint, Loader2 } from 'lucide-react';
 import { Modal } from './Modal';
 import { authService } from '../services/api';
@@ -57,7 +57,8 @@ export const StepUpDialog: React.FC<StepUpDialogProps> = ({ onSettled }) => {
 
   // The help text sends the member to another tab to add a second factor. Once
   // they have one the server refuses the password, so ask again on their return.
-  useEffect(() => {
+  // A layout effect, so the listener is in place as soon as the text is shown.
+  useLayoutEffect(() => {
     if (!explainPassword) return;
     const refresh = () => {
       if (document.visibilityState === 'visible') void useAuthStore.getState().loadUser({ background: true });
