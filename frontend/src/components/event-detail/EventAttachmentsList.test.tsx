@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { EventAttachment } from '../../types/event';
+import { STATION_DEVICE_KEY } from '../../utils/stationDevice';
 import { EventAttachmentsList } from './EventAttachmentsList';
 
 const ATTACHMENT: EventAttachment = {
@@ -24,6 +25,17 @@ describe('EventAttachmentsList', () => {
     expect(screen.getByText('Drill plan.pdf')).toBeInTheDocument();
     expect(screen.queryByLabelText('Attach a file')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument();
+  });
+
+  it('does not follow the download link at a shared station', () => {
+    render(<EventAttachmentsList attachments={[ATTACHMENT]} eventId="e1" getAttachmentDownloadUrl={url} />);
+    localStorage.setItem(STATION_DEVICE_KEY, '1');
+    try {
+      // fireEvent answers false when the click's default was prevented.
+      expect(fireEvent.click(screen.getByRole('link', { name: 'Download' }))).toBe(false);
+    } finally {
+      localStorage.removeItem(STATION_DEVICE_KEY);
+    }
   });
 
   it('attaches the chosen file', async () => {

@@ -8,7 +8,7 @@ import { downloadICSFile } from './eventHelpers';
 import { saveFile } from './fileDownload';
 import { saveBlob } from './saveBlob';
 import { STATION_DEVICE_KEY } from './stationDevice';
-import { NO_FILES_AT_STATIONS } from './stationFiles';
+import { keepFileOffStation, NO_FILES_AT_STATIONS } from './stationFiles';
 
 const WAYS_TO_SAVE: [string, () => void][] = [
   ['downloadCsv', () => downloadCsv('a,b', 'a.csv')],
@@ -51,5 +51,16 @@ describe('saving a file at a shared station', () => {
 
     expect(click).toHaveBeenCalledTimes(1);
     expect(mockToastError).not.toHaveBeenCalled();
+  });
+
+  it('stops a link to a file at a station, and only there', () => {
+    const preventDefault = vi.fn();
+    keepFileOffStation({ preventDefault });
+    expect(preventDefault).not.toHaveBeenCalled();
+
+    localStorage.setItem(STATION_DEVICE_KEY, '1');
+    keepFileOffStation({ preventDefault });
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    expect(mockToastError).toHaveBeenCalledWith(NO_FILES_AT_STATIONS);
   });
 });

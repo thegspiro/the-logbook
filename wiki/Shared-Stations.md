@@ -111,8 +111,10 @@ tags that keep working after you leave: an outside preceptor's evaluation link, 
 requester's status link (you can still email it) and writing an event's NFC tag.
 
 Nothing is saved to a file at a station, because the file would still be there after
-you sign out. Exports and calendar downloads say so; use your own phone or computer
-for them. Labels and check sheets still print.
+you sign out. That covers exports, calendar downloads and attached files, such as a
+training certificate, an event's attachment or a vehicle's document. Use your own
+phone or computer for them. Labels and check sheets still print, and vehicle photos
+still show.
 
 Reasons that may be medical stay off a shared screen as well. Training waivers,
 other members' requests to be excused, Chief overrides and leaves of absence do

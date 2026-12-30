@@ -41,6 +41,7 @@ import { getTrainingStatusLabel } from '../utils/trainingColors';
 import { TRAINING_TYPE_LABELS } from '../constants/enums';
 import { StatGrid } from '../components/ux/StatGrid';
 import { SignatureLinesOption } from '../components/SignatureLinesOption';
+import { keepFileOffStation } from '@/utils/stationFiles';
 
 /**
  * Imported course names often end with their code — "CAPCE HIPAA Awareness
@@ -191,6 +192,7 @@ const RecordAttachmentsModal: React.FC<{
                   <div className="flex shrink-0 items-center gap-2">
                     <a
                       href={documentService.getAttachmentDownloadUrl(recordId, a)}
+                      onClick={keepFileOffStation}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex shrink-0 items-center gap-1 text-sm text-red-600 hover:text-red-500"

@@ -46,6 +46,7 @@ import type {
   ProgramEnrollment,
   RequirementProgressRecord,
 } from '../types/training';
+import { keepFileOffStation } from '@/utils/stationFiles';
 
 // ==================== Helpers ====================
 
@@ -960,6 +961,7 @@ const SubmissionCard: React.FC<{
                         <Paperclip className="text-theme-text-muted h-3 w-3 shrink-0" />
                         <a
                           href={trainingSubmissionService.getAttachmentDownloadUrl(submission.id, attachment)}
+                          onClick={keepFileOffStation}
                           target="_blank"
                           rel="noreferrer"
                           className="text-theme-text-secondary link-underline truncate"

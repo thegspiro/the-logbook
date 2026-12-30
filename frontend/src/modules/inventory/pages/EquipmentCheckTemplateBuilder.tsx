@@ -141,6 +141,7 @@ import { useOverlaySurface } from '../../../hooks/useOverlaySurface';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { formatItemSummary } from './itemSummary';
 import { POSITION_LABELS } from '../../../constants/enums';
+import { keepFileOffStation } from '@/utils/stationFiles';
 
 /** Move-to value for "Directly on the checklist" when no such group exists yet. */
 const MOVE_TO_NEW_INLINE = -1;
@@ -6508,6 +6509,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         </button>
         <a
           href={equipmentCheckService.getCsvSampleUrl()}
+          onClick={keepFileOffStation}
           download
           className="hover:bg-theme-surface-secondary touch:min-h-11 flex min-h-10 items-center gap-2 rounded-md px-3 text-sm"
         >
