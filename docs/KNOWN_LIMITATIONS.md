@@ -17875,3 +17875,36 @@ chain and keep the title. A meeting that is made private later keeps its real
 title in the entries written while it was open. The reason typed when
 attendance, a meeting or minutes are reopened, or minutes are rejected, is
 stored as typed.
+
+## Scheduling and Apparatus — Out-of-Service Rigs and Repairs From Checks (2026-12-30)
+
+### A unit from the basic apparatus list never warns
+
+A `BasicApparatus` has no status, so a shift on one shows no out-of-service
+warning and no schedulers' email is ever sent for it. Its Findings tab offers
+neither **Open a repair** nor **Take the rig out of service**. Use the full
+Apparatus module to get them.
+
+### The schedulers' email covers only the 14 days after the change
+
+It is sent once, when the rig goes from available to unavailable, and lists the
+shifts starting in the next 14 days. A shift added to a down rig later, or one
+further out, shows the on-screen warning but sends no email, and nothing sends
+one as that shift draws nearer.
+
+### A custom position without apparatus.view sees no out-of-service button
+
+**Take the rig out of service** needs the rig's current status, which takes
+`apparatus.view` or `apparatus.manage` to read. A custom position holding
+`apparatus.edit` or `apparatus.maintenance` without `apparatus.view` therefore
+does not see it (`apparatus.maintenance` alone never changes status). Without
+`apparatus.view`, the repair-type picker also cannot load its list unless the
+position holds `scheduling.manage`, so **Open a repair** works for them only
+once a default **Repair type** is set. Every seeded position holding
+`apparatus.edit` or `apparatus.maintenance` also holds `apparatus.view`.
+
+### The prefilled out-of-service reason names at most five items
+
+The check log lists at most five findings per check, and the reason is filled
+from it. When the check found more, the dialog says so and the reason can be
+edited. The repair's description lists every failed item.
