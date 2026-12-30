@@ -314,7 +314,16 @@ async def send_lapse_fixed(
     done = _paragraph("This is now taken care of: " + "; ".join(fixed) + ".")
     if still:
         left = "".join(
-            f"<li>{html.escape(hold.label or REASON_LABELS[ClearanceReason(hold.reason.value)])}</li>"
+            "<li>"
+            + html.escape(
+                hold.label or REASON_LABELS[ClearanceReason(hold.reason.value)]
+            )
+            + (
+                " (fixed, and waiting for an officer to confirm)"
+                if hold.fixed_at is not None
+                else ""
+            )
+            + "</li>"
             for hold in still
         )
         return await _send(

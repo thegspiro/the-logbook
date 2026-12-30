@@ -583,10 +583,13 @@ async def _tell_fixed(
                 StaffingHold.organization_id == org_id,
                 StaffingHold.user_id == member_id,
                 StaffingHold.state == HoldState.IN_EFFECT,
-                StaffingHold.fixed_at.is_(None),
             )
         )
     )
+    if not ended:
+        holds = [hold for hold in holds if hold.fixed_at is None]
+    # Otherwise one fixed earlier can remain: a lapse the department has since
+    # stopped counting still waits for an officer, and so is not cleared.
     if not holds and not ended:
         return 0
     fixed = [

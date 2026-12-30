@@ -513,6 +513,32 @@ class TestOnceItIsFixed:
         [mail] = dept.mail("alice")
         assert mail["subject"] == "You are cleared to staff"
 
+    async def test_nobody_is_told_they_are_cleared_while_a_fixed_hold_waits(self, dept):
+        """The card was fixed while an officer had to confirm, and is no longer
+        counted, so clearing members at once leaves it to that officer."""
+        requirement = await dept.cpr_confirmed()
+        march, april = await _two_bills(dept)
+        dues = {"enabled": True, "warn_days": 7, "grace_days": 5}
+        await dept.configure(**_cert(requirement, dues=dues))
+        await dept.run(EXPIRES + timedelta(days=2))
+        await dept.run(EXPIRES + timedelta(days=30))
+        await dept.confirm()
+        await dept.renew(date(2028, 6, 30))
+        await dept.run(EXPIRES + timedelta(days=31))
+        for bill in (march, april):
+            bill.status, bill.amount_paid = DuesStatus.PAID, bill.amount_due
+        await dept.configure(dues=dues, automatic_return=True)
+        dept.sent.clear()
+        await dept.run(EXPIRES + timedelta(days=32))
+        assert sorted(r.state.value for r in await dept.rows()) == [
+            "ended",
+            "in_effect",
+        ]
+        [mail] = dept.mail("alice")
+        assert mail["subject"] == "You are still not cleared to staff"
+        assert "CPR card (fixed, and waiting for an officer to confirm)" in mail["html"]
+        assert "Alice Member" in dept.mail("chief")[0]["html"]
+
     async def test_nobody_is_asked_about_themselves(self, dept):
         requirement = await dept.cpr()
         await dept.renew(EXPIRES, "chief")
