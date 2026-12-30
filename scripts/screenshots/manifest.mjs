@@ -28886,13 +28886,13 @@ export const SHOTS = [
     prepare: async (page) => {
       await page.waitForTimeout(2500);
       const group = page
-        .locator("div:has(> h4:text-is('Skills-Test Results'))")
+        .locator("div:has(> h3:text-is('Skills-Test Results'))")
         .last();
       await group.waitFor({ timeout: 20_000 });
       await group.evaluate((el) => el.scrollIntoView({ block: "center" }));
       await page.waitForTimeout(600);
     },
-    selector: "div:has(> h4:text-is('Skills-Test Results'))",
+    selector: "div:has(> h3:text-is('Skills-Test Results'))",
   },
   {
     id: "09-19-failed-test-result",
