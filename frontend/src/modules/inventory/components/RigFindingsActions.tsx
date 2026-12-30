@@ -53,7 +53,12 @@ export const RigFindingsActions: React.FC<RigFindingsActionsProps> = ({
     checkPermission('apparatus.maintenance') ||
     checkPermission('apparatus.edit') ||
     checkPermission('apparatus.manage');
-  const canChangeStatus = checkPermission('apparatus.edit') || checkPermission('apparatus.manage');
+  const mayChangeStatus = checkPermission('apparatus.edit') || checkPermission('apparatus.manage');
+  // A shift moved to another rig after its check brings the check along, and
+  // what it found is on the first rig: this one must not be taken down for it.
+  // The repair is still offered, because the server files it on the checked rig.
+  const checkedThisRig = check.checkedApparatusId === apparatusId;
+  const canChangeStatus = mayChangeStatus && checkedThisRig;
 
   const [statuses, setStatuses] = useState<ApparatusStatus[]>([]);
   // Null until read. A status that could not be read hides the button rather
@@ -186,7 +191,8 @@ export const RigFindingsActions: React.FC<RigFindingsActionsProps> = ({
 
   const showStatusChange = canChangeStatus && currentStatus?.isAvailable === true && unavailable.length > 0;
   const showStatusLoadFailed = canChangeStatus && statusLoadFailed;
-  if (!canOpenRepair && !showStatusChange && !showStatusLoadFailed) return null;
+  const showOtherRig = mayChangeStatus && !checkedThisRig;
+  if (!canOpenRepair && !showStatusChange && !showStatusLoadFailed && !showOtherRig) return null;
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -214,6 +220,12 @@ export const RigFindingsActions: React.FC<RigFindingsActionsProps> = ({
           <PowerOff className="h-4 w-4" aria-hidden="true" />
           Take the rig out of service
         </button>
+      )}
+      {showOtherRig && (
+        <p className="text-theme-text-secondary w-full text-sm">
+          The latest check with findings was done on a different rig, before its shift was moved to {unitLabel}. To take
+          that rig out of service, open it in Apparatus.
+        </p>
       )}
       {showStatusLoadFailed && (
         <div className="alert-warning flex w-full flex-wrap items-center gap-2 text-sm" role="alert">

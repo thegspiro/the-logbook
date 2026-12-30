@@ -1378,6 +1378,8 @@ export interface CheckLogEntry {
   shiftId: string | null;
   shiftDate: string;
   apparatusId: string;
+  /** The Apparatus the check was made on; `apparatusId` is the rig its shift is on now. */
+  checkedApparatusId?: string | null;
   unitLabel: string;
   templateId: string;
   templateName: string;

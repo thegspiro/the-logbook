@@ -92,6 +92,7 @@ def make_check(
         checked_by=checked_by,
         checked_at=checked_at or datetime(2026, 8, 16, 7, 12, tzinfo=timezone.utc),
         items=[SimpleNamespace(status=s, item_name=n) for s, n in items],
+        apparatus_id="e1",
     )
 
 

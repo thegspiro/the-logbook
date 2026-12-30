@@ -87,6 +87,7 @@ const entry = (over: Record<string, unknown>) => ({
   shiftId: 's-1',
   shiftDate: '2026-12-29',
   apparatusId: 'a-1',
+  checkedApparatusId: 'a-1',
   unitLabel: 'E-1',
   templateId: 't-1',
   templateName: 'Morning',
@@ -317,6 +318,29 @@ describe('ApparatusDetailPage findings actions', () => {
       'href',
       '/apparatus/a-2?tab=maintenance'
     );
+  });
+
+  it('does not offer to take this rig down for what a check found on another', async () => {
+    grant('apparatus.manage');
+    mockGetCheckLog.mockResolvedValue({
+      entries: [
+        entry({
+          checkId: 'c-moved',
+          checkedApparatusId: 'a-2',
+          status: 'fail',
+          findingCount: 1,
+          findings: ['Pump primer'],
+        }),
+      ],
+    });
+    renderPage();
+
+    // The server files the repair on the rig that was checked, so it stays.
+    expect(await screen.findByRole('button', { name: 'Open a repair' })).toBeInTheDocument();
+    await expect(
+      screen.findByRole('button', { name: 'Take the rig out of service' }, { timeout: 500 })
+    ).rejects.toThrow();
+    expect(screen.getByText(/was done on a different rig/)).toBeInTheDocument();
   });
 
   it('opens the repair on the later of two failed checks on one day, whatever the log order', async () => {

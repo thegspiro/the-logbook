@@ -413,10 +413,10 @@ repair or take the rig out of service only for a shift's check on an
 Apparatus-module rig; for a `basic_apparatus` unit or a check run on demand it
 keeps the link and leaves that sentence out.
 
-| Button                          | Who sees it                                   | What it does                                                                                       |
-| ------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| **Open a repair**               | `apparatus.maintenance` / `.edit` / `.manage` | Opens one maintenance record listing the failed and out-of-service items                           |
-| **Take the rig out of service** | `apparatus.edit` / `.manage`                  | Sets an unavailable status, with a prefilled, editable reason; only on a rig that is available now |
+| Button                          | Who sees it                                   | What it does                                                                                                                              |
+| ------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Open a repair**               | `apparatus.maintenance` / `.edit` / `.manage` | Opens one maintenance record listing the failed and out-of-service items                                                                  |
+| **Take the rig out of service** | `apparatus.edit` / `.manage`                  | Sets an unavailable status, with a prefilled, editable reason; only on a rig that is available now, and only for a check made on that rig |
 
 `POST /api/v1/equipment-checks/checks/{check_id}/repair` answers `201` with the
 new record, or `200` with the check's repair that is still open, so a second

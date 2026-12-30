@@ -1552,6 +1552,9 @@ class CheckLogEntry(UTCResponseBase):
     shift_id: Optional[str] = None
     shift_date: str
     apparatus_id: str
+    # The full Apparatus the check was made on. ``apparatus_id`` is the rig the
+    # shift is on now, which differs once a checked shift is moved to another.
+    checked_apparatus_id: Optional[str] = None
     unit_label: str
     template_id: str
     template_name: str
