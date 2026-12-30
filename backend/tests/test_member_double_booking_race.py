@@ -21,6 +21,7 @@ from sqlalchemy import select
 
 from app.api.v1.endpoints import scheduling as scheduling_endpoint
 from app.core.database import database_manager
+from app.models.staffing_hold import HoldReason, HoldState, StaffingHold
 from app.models.training import Shift, ShiftAssignment
 from app.models.user import Organization, User, UserStatus
 from app.services.scheduling_service import SchedulingService
@@ -69,7 +70,7 @@ async def crew(_initialize_database):
         yield made
     finally:
         async with factory() as cleanup:
-            for model in (ShiftAssignment, Shift, User):
+            for model in (StaffingHold, ShiftAssignment, Shift, User):
                 await cleanup.execute(
                     model.__table__.delete().where(model.organization_id == made.org_id)
                 )
@@ -168,6 +169,48 @@ class TestTwoClaimsAtOnce:
 
         assert [error for _seated, error in results] == [None, None]
         assert len(await _seats(crew)) == 2
+
+
+@pytest.mark.integration
+class TestMovingAShiftWhileItsCrewChanges:
+    async def test_a_member_seated_since_the_snapshot_is_checked(self, crew):
+        factory = database_manager.session_factory
+        async with factory() as moving, factory() as other:
+            await _pin_snapshot(moving, crew)
+            other.add_all(
+                [
+                    ShiftAssignment(
+                        organization_id=crew.org_id,
+                        shift_id=crew.shift_ids[0],
+                        user_id=crew.user_id,
+                        position="firefighter",
+                    ),
+                    StaffingHold(
+                        organization_id=crew.org_id,
+                        user_id=crew.user_id,
+                        reason=HoldReason.OFFICER_DECISION,
+                        state=HoldState.IN_EFFECT,
+                        effective_at=datetime.now(timezone.utc),
+                    ),
+                ]
+            )
+            await other.commit()
+
+            start = crew.start + timedelta(days=1)
+            moved, error = await SchedulingService(moving).update_shift(
+                uuid.UUID(crew.shift_ids[0]),
+                uuid.UUID(crew.org_id),
+                {
+                    "shift_date": start.date(),
+                    "start_time": start,
+                    "end_time": start + timedelta(hours=8),
+                },
+            )
+            await moving.rollback()
+
+        assert moved is None
+        assert "not cleared to staff" in error
+        assert "Jane Doe" in error
 
 
 @pytest.mark.unit

@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**483 tables · 7362 columns · 1609 foreign keys**
+**484 tables · 7378 columns · 1613 foreign keys**
 
 ---
 
@@ -879,6 +879,14 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`skill_templates`](#skill_templates) | `SkillTemplate` | 22 | Skill Template model |
 | [`skill_test_viewers`](#skill_test_viewers) | `SkillTestViewer` | 5 | A person granted sight of one specific test's result. |
 | [`skill_tests`](#skill_tests) | `SkillTest` | 34 | Skill Test model |
+
+### Staffing_Hold
+
+<sub>`app/models/staffing_hold.py`</sub>
+
+| Table | Model | Columns | Purpose |
+|---|---|---|---|
+| [`staffing_holds`](#staffing_holds) | `StaffingHold` | 16 | One reason a member is, was, or may be, not cleared to staff. |
 
 ### Stored_File_Scan
 
@@ -11945,7 +11953,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **PublicSitePhoto** · `app/models/public_site.py`
 
-> A photo a department put on its public website. In one of two places: a ``slot`` (one photo per place on the website), or a news post. Exactly one of ``slot`` and ``post_id`` is set, which PublicSitePhotoService holds; the two unique constraints then allow one photo per place and one per post. The pictures are kept in the database, as the store's product photos are, and re-encoded on the way in, so neither copy carries the location a phone writes into a photo. ``data`` is for a wide screen; ``small_data`` is what a phone or a thumbnail is sent.
+> A photo a department put on its public website. In one of three places. A ``slot`` (one photo per place on the website) or a news post, which the two unique constraints hold to one photo each; or, with neither ``slot`` nor ``post_id`` set, among the paragraphs of any text that names its id (``app/services/public_site_elements.py``). The pictures are kept in the database, as the store's product photos are, and re-encoded on the way in, so neither copy carries the location a phone writes into a photo. ``data`` is for a wide screen; ``small_data`` is what a phone or a thumbnail is sent.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
@@ -12784,6 +12792,41 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_skill_test_template_candidate` (`template_id`, `candidate_id`)
 - `ix_skill_tests_candidate_id` (`candidate_id`)
 - `ix_skill_tests_requirement_id` (`requirement_id`)
+
+## Staffing_Hold
+
+### `staffing_holds`
+
+**StaffingHold** · `app/models/staffing_hold.py`
+
+> One reason a member is, was, or may be, not cleared to staff.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `user_id` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE CASCADE |
+| `reason` | ENUM(`in_training`, `out_of_compliance`, `officer_decision`) | no |  |  |  |
+| `state` | ENUM(`proposed`, `in_effect`, `dismissed`, `ended`) | no |  |  |  |
+| `cause` | VARCHAR(64) | no |  | `` |  |
+| `open_key` | VARCHAR(128) | yes | UQ |  |  |
+| `note` | TEXT | yes |  |  |  |
+| `end_note` | TEXT | yes |  |  |  |
+| `warned_at` | DATETIME | yes |  |  |  |
+| `grace_ends_on` | DATE | yes |  |  |  |
+| `effective_at` | DATETIME | yes |  |  |  |
+| `confirmed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `ended_at` | DATETIME | yes |  |  |  |
+| `ended_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `idx_staffing_holds_org_user_state` (`organization_id`, `user_id`, `state`)
+
+**Constraints**
+
+- UNIQUE `uq_staffing_holds_open_key` (`open_key`)
 
 ## Stored_File_Scan
 
@@ -16170,7 +16213,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (565 references)
+### → `users` (568 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16672,6 +16715,9 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `skill_tests` | `returned_by` | SET NULL | yes |
 | `skill_tests` | `validated_by` | SET NULL | yes |
 | `skill_tests` | `voided_by` | SET NULL | yes |
+| `staffing_holds` | `confirmed_by` | SET NULL | yes |
+| `staffing_holds` | `ended_by` | SET NULL | yes |
+| `staffing_holds` | `user_id` | CASCADE | no |
 | `standing_shift_claims` | `user_id` | CASCADE | no |
 | `storage_areas` | `created_by` | RESTRICT | yes |
 | `store_order_events` | `created_by` | SET NULL | yes |
@@ -16740,7 +16786,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 | `zeffy_payments` | `handled_by` | SET NULL | yes |
 
-### → `organizations` (390 references)
+### → `organizations` (391 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -17083,6 +17129,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `skill_evaluations` | `organization_id` | CASCADE | no |
 | `skill_templates` | `organization_id` | CASCADE | no |
 | `skill_tests` | `organization_id` | CASCADE | no |
+| `staffing_holds` | `organization_id` | CASCADE | no |
 | `standing_shift_claims` | `organization_id` | CASCADE | no |
 | `storage_areas` | `organization_id` | CASCADE | no |
 | `store_order_events` | `organization_id` | CASCADE | no |

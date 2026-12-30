@@ -396,7 +396,7 @@ class TestTrainingStats:
         from app.services.training_service import TrainingService
 
         cert = SimpleNamespace(
-            id="record-1",
+            id="0b6f1a52-6f0e-4c57-9d5c-2f1d8f3f6a11",
             user_id="user-1",
             course_id=None,
             course_name="CPR",
@@ -859,6 +859,8 @@ class TestScheduling:
         db = MagicMock()
         db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[_one(_org()), _scalars([])])
+        # Shifts that name them officer without a seat: none.
+        db.scalars = AsyncMock(return_value=MagicMock(all=MagicMock(return_value=[])))
 
         await SchedulingService(db).cancel_member_assignments_in_range(
             "org-1", "u1", LOCAL_TODAY - timedelta(days=3)

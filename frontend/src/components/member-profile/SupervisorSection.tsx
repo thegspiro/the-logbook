@@ -26,9 +26,11 @@ interface SupervisorSectionProps {
   memberName: string;
   canEdit: boolean;
   tz: string;
+  /** Called with what is shown whenever it is read or changed, so a summary elsewhere on the page needs no request of its own. */
+  onLoaded?: ((supervisor: MemberSupervisor) => void) | undefined;
 }
 
-export const SupervisorSection: React.FC<SupervisorSectionProps> = ({ userId, memberName, canEdit, tz }) => {
+export const SupervisorSection: React.FC<SupervisorSectionProps> = ({ userId, memberName, canEdit, tz, onLoaded }) => {
   const { confirm } = useConfirm();
   const today = getTodayLocalDate(tz);
   const [data, setData] = useState<MemberSupervisor | null>(null);
@@ -58,6 +60,10 @@ export const SupervisorSection: React.FC<SupervisorSectionProps> = ({ userId, me
     setEditing(false);
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (data) onLoaded?.(data);
+  }, [data, onLoaded]);
 
   const startEditing = async () => {
     setSupervisorId('');

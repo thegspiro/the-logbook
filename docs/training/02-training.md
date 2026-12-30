@@ -4877,7 +4877,7 @@ emailed copy comes from the **Meeting Waiver Decided** template's CC positions.
 
 ## Compliance Summary
 
-Each member's profile page has a **compliance summary card** showing their
+The **Training** tab of each member's profile has a **compliance summary card** showing their
 training status at a glance. Its colour is the member's standing on the
 **Compliance Matrix**, so the two always agree _(2026-11-20)_. The thresholds
 are those of the member's compliance profile when it sets its own, otherwise

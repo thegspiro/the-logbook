@@ -48,6 +48,9 @@ vi.mock('../stores/authStore', () => ({
 }));
 
 vi.mock('../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
+vi.mock('../components/member-profile/ClearanceSection', () => ({
+  ClearanceSection: ({ isSelf }: { isSelf: boolean }) => <div>{isSelf ? 'Own clearance' : 'Clearance'}</div>,
+}));
 vi.mock('../components/member-profile/ServiceHistorySection', () => ({
   ServiceHistorySection: ({ onSaved, canEdit }: { onSaved: () => void; canEdit: boolean }) => (
     <button type="button" onClick={onSaved}>
@@ -350,6 +353,9 @@ describe('MemberAdminEditPage › what the profile can also edit', () => {
 
   it('offers the sections each permission allows', async () => {
     await renderPage();
+    expect(screen.getByText('Clearance')).not.toBeVisible();
+    await openTab('Staffing');
+    expect(screen.getByText('Clearance')).toBeVisible();
     expect(screen.getByText('Edit supervisor')).toBeInTheDocument();
     expect(screen.getByText('Qualifications')).toBeInTheDocument();
     expect(screen.queryByText('Voting eligibility')).not.toBeInTheDocument();

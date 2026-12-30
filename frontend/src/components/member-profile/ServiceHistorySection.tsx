@@ -115,6 +115,8 @@ interface ServiceHistorySectionProps {
   refreshKey?: string | undefined;
   /** Called after a save, which can change the member's hire date. */
   onSaved?: (() => void) | undefined;
+  /** Called with what is shown whenever it is read or changed, so a summary elsewhere on the page needs no request of its own. */
+  onLoaded?: ((history: ServiceHistory) => void) | undefined;
 }
 
 export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({
@@ -123,6 +125,7 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({
   tz,
   refreshKey,
   onSaved,
+  onLoaded,
 }) => {
   const today = getTodayLocalDate(tz);
   const [history, setHistory] = useState<ServiceHistory | null>(null);
@@ -149,6 +152,10 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({
       setLoading(false);
     }
   }, [userId]);
+
+  useEffect(() => {
+    if (history) onLoaded?.(history);
+  }, [history, onLoaded]);
 
   useEffect(() => setEditing(false), [userId]);
 

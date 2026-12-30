@@ -257,6 +257,9 @@ class TestWhoCannotBeAssigned:
             async def get_leave_requested_user_ids(self, organization_id, shift_id):
                 return []
 
+            async def get_training_seat_only_user_ids(self, organization_id, shift_id):
+                return []
+
         monkeypatch.setattr(scheduling_endpoint, "SchedulingService", _Service)
 
     async def test_the_sheet_grant_reads_it_for_a_sheet(self, monkeypatch):

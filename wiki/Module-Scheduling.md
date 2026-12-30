@@ -178,16 +178,15 @@ An empty department's board says shifts have not been published yet.
   per window. For a member without `scheduling.manage` it also leaves out days
   they are on a leave of absence (`_drop_leave_days`, 2026-12-02); the
   dashboard reads the same list.
-- **A member on leave may sign themselves up** _(2026-12-02, #4861)_. Only
-  `POST /shifts/{id}/signup` passes `allow_on_leave`, and only with
-  `self_signup`, so `_validate_assignment_candidate` skips the leave check for
-  that path alone. Officer assignment, standing claims, open-swap pickups,
-  offers and trades still refuse with "Member is on leave of absence for this
-  date"; approved time off refuses every path. The board keeps the seat open
-  with the note "You are on a leave of absence on this day. You can still sign
-  up.", and each enriched assignment carries `on_leave`, which the crew board
-  shows as an amber **On leave** badge. A leave created, or one whose dates are
-  edited, still cancels the member's seats in its range, self-signups included.
+- **A member on leave takes no shift inside the leave** _(2026-12-27, replacing
+  2026-12-02)_. Every path refuses, the member's own signup included; shifts
+  before and after the leave stay open. Only a community outreach sheet, which
+  is an event, still takes a member on leave: `POST /shifts/{id}/signup` passes
+  `allow_on_leave` for `is_outreach` sheets alone. An officer's refusal gives the
+  leave's dates. A leave created or extended cancels the member's seats on the
+  days it adds and emails them the dates (`EmailKind.STAFFING_CLEARANCE`, which
+  cannot be switched off). Seats held from before an edit stay, and the crew
+  board marks them with an amber **On leave** badge (`on_leave`).
 - The dashboard's **Next 30 Days** list asks the bulk eligibility endpoint once
   for every open shift it shows and labels a shift the member cannot take **Not
   eligible** instead of offering Sign Up. A failed lookup leaves the button,

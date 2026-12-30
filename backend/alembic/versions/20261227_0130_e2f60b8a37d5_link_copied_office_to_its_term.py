@@ -11,7 +11,7 @@ day, as before. The downgrade drops both columns: the links are lost,
 and undoing a drop made before it leaves the ended offices as they are.
 
 Revision ID: e2f60b8a37d5
-Revises: c5e1a7d3b9f4
+Revises: a5d17c3e9f42
 Create Date: 2026-12-27 01:30:00.000000
 
 """
@@ -23,7 +23,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "e2f60b8a37d5"
-down_revision: Union[str, None] = "c5e1a7d3b9f4"
+down_revision: Union[str, None] = "a5d17c3e9f42"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

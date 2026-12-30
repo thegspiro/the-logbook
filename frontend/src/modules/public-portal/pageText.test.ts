@@ -13,6 +13,7 @@ import {
 
 const FORM = '3f0c1a52-8f0e-4c53-9d0b-6d9a5b8b7f10';
 const FORM_MARK = `[[form ${FORM}]]`;
+const PHOTO_MARK = `[[photo ${FORM} Engine 2, in the bay]]`;
 const BUTTON_MARK = '[[button join How to join]]';
 
 const shape = (parts: PagePart[]) => parts.map((part) => (part.kind === 'text' ? part.text : part.kind));
@@ -26,14 +27,16 @@ describe('reading a page’s text', () => {
   });
 
   it('puts a box of text before, between and after the elements', () => {
-    const parts = partsOf(`${FORM_MARK}\r\n\r\nMiddle\n\nStill middle\n\n${BUTTON_MARK}`);
-    expect(shape(parts)).toEqual(['', 'form', 'Middle\n\nStill middle', 'button', '']);
-    expect(textOf(parts)).toBe(`${FORM_MARK}\n\nMiddle\n\nStill middle\n\n${BUTTON_MARK}`);
+    const parts = partsOf(`${FORM_MARK}\r\n\r\nMiddle\n\nStill middle\n\n${BUTTON_MARK}\n\n${PHOTO_MARK}`);
+    expect(shape(parts)).toEqual(['', 'form', 'Middle\n\nStill middle', 'button', '', 'photo', '']);
+    expect(textOf(parts)).toBe(`${FORM_MARK}\n\nMiddle\n\nStill middle\n\n${BUTTON_MARK}\n\n${PHOTO_MARK}`);
   });
 
   it.each([
     '[[form 12]]',
     `See ${FORM_MARK} here`,
+    `[[photo ${FORM}]]`,
+    `[[photo ${FORM} ${'x'.repeat(201)}]]`,
     '[[button nowhere Go]]',
     '[[button http://example.org Go]]',
     '[[button https://user:pass@example.org Go]]',

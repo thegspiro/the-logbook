@@ -492,15 +492,93 @@ either opens a colleague's card anyway, the page says "You can only view your
 own ID card." and points them to the badge scanner. The scanner checks a
 member in without showing their card.
 
-**Left column:**
+**Below that, tabs** _(2026-12-29)_. The profile opens on **Overview**. Each
+other tab holds one part of the record, and shows only if there is something in
+it for you. On a colleague's profile most members have nothing beyond the
+overview, so they see no tabs at all. Before, every section sat on one long
+page.
+
+| Tab                  | What is on it                                                                                  |
+| -------------------- | ---------------------------------------------------------------------------------------------- |
+| **Overview**         | The headline figures, **Needs attention**, contact details, membership and the latest training |
+| **Training**         | Compliance, certifications, recent training and **Qualifications**                             |
+| **Shifts and hours** | Shift and call history, administrative hours and event attendance                              |
+| **Equipment**        | Everything signed out to the member                                                            |
+| **Membership**       | **Account status**, **Service History**, **Reports To**, ID cards and the Google account       |
+| **Voting**           | Election and voting eligibility                                                                |
+
+The open tab is part of the page's address (`?tab=training`), so you can
+bookmark it or send it to another officer. A form you have started keeps what
+you typed while you look at another tab.
+
+**The figures** across the top of the overview are requirements met, training
+this year, shifts this year, administrative hours and equipment held. You see
+only the ones you may see. Select one to open the tab behind it.
+
+**Needs attention** lists what is missing or running out, by name:
+
+- each requirement the member has not met, with how far along they are, such as
+  "8.5 of 24 hrs, due Dec 31, 2026", or **Not recorded** for a certificate;
+- certificates about to expire that have not been renewed;
+- equipment past its return date; and
+- no phone number, or no emergency contact. These two show only to the member
+  and to officers who can manage members.
+
+**View** opens the tab where you deal with it, and **Add** opens the form. A
+requirement still inside its catch-up period is not listed, and neither are the
+requirements of an exempt member. For someone who has left, only equipment is
+listed. With nothing to report, the list is not shown. That can also mean a
+section could not be loaded, so check its tab if you expected something.
+
+### On the Overview tab
+
+| Section                 | What it shows                                                                                                                                                                                                            | Who sees it                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| **Contact Information** | Email, personal email, phone, mobile                                                                                                                                                                                     | Depends on the department setting and the member's own choices (see below)                |
+| **Address**             | Home address                                                                                                                                                                                                             | Where visible                                                                             |
+| **Emergency Contacts**  | The member's emergency contacts                                                                                                                                                                                          | **Only the member and officers who can manage members.** No setting can show it to others |
+| **Leave of Absence**    | Any active leave periods. On your own profile, **Ask for leave** when your department takes requests _(2026-11-14)_                                                                                                      | The member, and officers who can manage members                                           |
+| **Membership**          | Rank, **Member type** (class and membership status on one line), station, platoon and "Member since". Below those, the short answers from the other tabs: credited service, **Reports to**, **Qualified for** and voting | Everyone sees the first group. Each short answer shows to whoever sees its full section   |
+
+### On the other tabs
+
+**Training**
+
+| Section                       | What it shows                                                                                                    | Who sees it                                              |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| **Training & Certifications** | A green, yellow or red compliance summary, requirements met, hours this year, certifications and recent training | The member, and officers who can manage training records |
+| **Qualifications**            | What the member is certified to do (EMT, Paramedic, Driver / Operator, Firefighter I/II)                         | Officers who can manage members or training              |
+
+**Shifts and hours**
 
 | Section                                          | What it shows                                                                                                     | Who sees it                                                        |
 | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| **Training & Certifications**                    | A green, yellow or red compliance summary, requirements met, hours this year, certifications and recent training  | The member, and officers who can manage training records           |
 | **Shift & Call History**                         | Shift hours and calls by month and year, on-call hours, and hours with other departments                          | The member, and officers who can see scheduling reports            |
 | **Administrative Hours**                         | The member's administrative hours                                                                                 | The member, and officers who can manage administrative hours       |
 | **Event Attendance Requirements** _(2026-12-19)_ | Events attended toward each requirement, such as 3 community outreach events a year, with the events that counted | The member, and officers who can view or manage compliance records |
-| **Assigned Inventory**                           | Equipment currently signed out to the member                                                                      | The member, and officers who can manage gear and equipment         |
+
+**Equipment**
+
+| Section                | What it shows                                | Who sees it                                                |
+| ---------------------- | -------------------------------------------- | ---------------------------------------------------------- |
+| **Assigned Inventory** | Equipment currently signed out to the member | The member, and officers who can manage gear and equipment |
+
+**Membership**
+
+| Section             | What it shows                                                                                                                                             | Who sees it                                     |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| **Account status**  | Active, on leave, dropped and so on, with the reason for the last change, **Preview property return** and, for someone who has left, **Anonymize member** | Officers who can manage members                 |
+| **Service History** | Credited and earlier length of service, stint by stint                                                                                                    | The member, and officers who can manage members |
+| **Reports To**      | Who the member reports to now, and who they reported to before                                                                                            | The member, and officers who can manage members |
+
+**Voting**
+
+| Section                  | What it shows                                                                                                                                                                      | Who sees it                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Election eligibility** | Whether you can usually vote at each kind of meeting, and on which positions _(2026-12-15)_. See [Elections](./14-elections.md#what-a-member-sees-on-their-own-profile-2026-12-15) | Only the member, on their own profile, while Elections is on |
+| **Voting eligibility**   | The member's voting waiting period, and the secretary's override of it                                                                                                             | Officers who can manage elections                            |
+
+### More about these sections
 
 _(2026-12-15)_ **Administrative Hours** marks a requirement met when the
 server grades it met. A met target that is not a whole quarter hour shows as
@@ -520,22 +598,6 @@ your department's module switches _(2026-11-27)_: with Training or Scheduling
 turned off, that section is left off every profile. Before, a department with
 Training off saw an empty Training card on each one.
 
-**Right column:**
-
-| Section                  | What it shows                                                                                                                                                                      | Who sees it                                                                               |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **Contact Information**  | Email, personal email, phone, mobile                                                                                                                                               | Depends on the department setting and the member's own choices (see below)                |
-| **Address**              | Home address                                                                                                                                                                       | Where visible                                                                             |
-| **Emergency Contacts**   | The member's emergency contacts                                                                                                                                                    | **Only the member and officers who can manage members.** No setting can show it to others |
-| **Membership**           | Rank, **Member type** (class and membership status on one line), station, platoon and "Member since"                                                                               | Everyone; officers also see the status here                                               |
-| **Service History**      | Credited and earlier length of service, stint by stint                                                                                                                             | The member, and officers who can manage members                                           |
-| **Reports To**           | Who the member reports to now, and who they reported to before                                                                                                                     | The member, and officers who can manage members                                           |
-| **Qualifications**       | What the member is certified to do (EMT, Paramedic, Driver / Operator, Firefighter I/II)                                                                                           | Officers who can manage members or training                                               |
-| **Election eligibility** | Whether you can usually vote at each kind of meeting, and on which positions _(2026-12-15)_. See [Elections](./14-elections.md#what-a-member-sees-on-their-own-profile-2026-12-15) | Only the member, on their own profile, while Elections is on                              |
-| **Voting eligibility**   | The member's voting waiting period, and the secretary's override of it                                                                                                             | Officers who can manage elections                                                         |
-| **Quick Stats**          | Training, hours and equipment counts                                                                                                                                               | Only the counts you are allowed to see                                                    |
-| **Leave of Absence**     | Any active leave periods. On your own profile, **Ask for leave** when your department takes requests _(2026-11-14)_                                                                | The member, and officers who can manage members                                           |
-
 Date of birth is restricted the same way as emergency contacts.
 
 **Certifications** _(2026-11-23)_. **Training & Certifications** now opens
@@ -548,6 +610,9 @@ records, so a certificate earned two years ago was usually missing, and
 now print dates as "Mar 14, 2027" instead of "3/14/2027". If the department
 hides certification status from members, a member does not see the list on
 their own profile.
+
+A member with no shifts on record at all sees one line, **No shifts or calls
+recorded yet**, in place of the empty charts _(2026-12-29)_.
 
 **Shift & Call History** _(2026-11-04)_ shows, for the member, the same
 figures as their own **My Hours** screen in Scheduling: hours, shifts and calls
@@ -666,10 +731,10 @@ breathing-apparatus mask a colleague signed for is not part of their
 directory card. Every member can browse the inventory catalog and their own
 kit, so that permission alone does not show a colleague's gear. You need the
 permission to manage gear and equipment. When you do not have it, The Logbook
-does not even ask for the information. The Quick Stats equipment count
-follows the same rule.
+does not even ask for the information. The **Equipment held** figure on the
+overview follows the same rule.
 
-![Member profile page with the photo, compliance summary, and detail panels](./images/01-02-member-profile.png)
+![A member's profile on its Overview tab: the photo and name, the row of tabs, the figures, what needs attention, and the contact and membership details](./images/01-02-member-profile.png)
 
 ### Earlier Positions _(2026-12-26)_
 
@@ -1337,7 +1402,10 @@ one long page)_. Choose a tab across the top:
   **Member class**, **Membership status**, **No longer rides** and **Exempt
   from Compliance**. Below it, **Service History**, **Earlier Positions**
   and **Reports To** (the supervisor).
-- **Staffing:** the member's **Qualifications.**
+- **Staffing:** the member's **Qualifications**, and above them **Cleared to
+  Staff**, which everyone who opens this page can read and only an officer who
+  may confirm it can change. See
+  [Cleared to Staff](#cleared-to-staff-2026-12-27).
 - **Account:** **Account Status**, where you change the status or reactivate an
   archived member. If your department uses them, also **ID cards** (for
   officers who manage them) and the member's **Google** or **Microsoft
@@ -1354,9 +1422,9 @@ opens the tab it is on and flags the box.
 
 **These save on their own**, the same way as on the member's profile
 _(2026-12-26)_: the photo, service history, earlier positions, the supervisor,
-qualifications, account status, ID cards, the Google or Microsoft account and
-voting eligibility. Saving one of them keeps whatever you have typed and not
-saved yet.
+qualifications, clearance to staff, account status, ID cards, the Google or
+Microsoft account and voting eligibility. Saving one of them keeps whatever you
+have typed and not saved yet.
 
 You can also select **Change** beside the status under the page title, and
 **View History** at the top of the page, whichever tab is open.
@@ -2444,8 +2512,8 @@ Use this for a licence a member held before your department used The Logbook,
 such as an old Paramedic card or a county Driver / Operator certificate. You do
 not need to invent a training record to match it.
 
-**On the member's profile.** The **Qualifications** card lists what the member
-holds.
+**On the member's profile.** The **Qualifications** card, on the **Training**
+tab, lists what the member holds.
 
 1. Select **Add**.
 2. Pick the qualification.
@@ -2607,7 +2675,7 @@ says _"The status was changed, but the property return letter could not be
 created or emailed. Contact the member about their department property."_
 
 **Previewing what they would return.** Before dropping a member, select
-**Preview property return** under **Status** on their profile (members.manage
+**Preview property return** on the **Membership** tab of their profile (members.manage
 only, shown while the member is still serving). It lists everything the drop's
 report would ask them to return (each item's name, serial number or asset tag,
 how it is held, quantity and value, with the total) and saves, sends and
@@ -2810,6 +2878,68 @@ to confirm. It never repeats a reminder, so running it early does no harm.
 
 ---
 
+## Cleared to Staff _(2026-12-27)_
+
+Whether a member may take a seat on a shift is separate from their status. A
+member who is **not cleared to staff** still signs in, attends events and signs
+up for classes, because a class is often how they get cleared again. They can't
+take a crew seat until an officer clears them.
+
+A member is not cleared for one or more of these reasons:
+
+| Reason                    | How it starts                   | How it ends                             | Training seats |
+| ------------------------- | ------------------------------- | --------------------------------------- | -------------- |
+| **Still in training**     | An officer marks it             | An officer confirms it is resolved      | Allowed        |
+| **Out of compliance**     | An officer marks it             | An officer confirms it is resolved      | Not allowed    |
+| **An officer's decision** | An officer marks it             | An officer confirms it is resolved      | Not allowed    |
+| **On a leave of absence** | By itself, on the leave's dates | By itself, the day after the leave ends | Not allowed    |
+
+They are cleared once no reason is left. Community outreach sign-up sheets are
+events, so a member who is not cleared can still join one. Only operational
+members have a clearance; administrative and social members never staff a shift.
+Moving a member out of the operational class does not end a reason they already
+have: it stays until an officer confirms it is resolved.
+
+**Who can do this:** anyone with the **Confirm whether a member is cleared to
+staff** permission. The Chief, Deputy Chief and Assistant Chief have it. To let
+someone else do it, add it to their position under **Role Management**. Nobody
+can change their own clearance.
+
+**To mark a member not cleared:**
+
+1. Open the member's profile (the **Overview** tab) or their **Edit Member** page
+   (the **Staffing** tab) and find **Cleared to staff**.
+2. Select **Mark not cleared** (or **Add another reason**).
+3. Choose the reason and write the **Message to the member**. Say what is wrong
+   and what they need to do. It is emailed to them as you write it.
+4. Select **Mark not cleared and email them**.
+
+They are taken off every shift that has not started, and those seats open
+again. Outreach seats stay, and a member who is still in training keeps their
+training seats. Standing shifts are kept but seat nobody until the member is
+cleared. A shift already under way keeps its crew, but it can't be moved to a
+later time or another day until the member is taken off it.
+
+**To clear a member:** select **This is resolved** under the reason, add a
+message if you like, and confirm. When it was the only reason, the member is
+cleared. When something else is left, they stay not cleared. Shifts they were
+taken off are not put back.
+
+**The member is always told.** Each change is emailed to them with the reason,
+and they can't switch that email off. If it could not be sent, you see _"The
+email to … did not go out, so please tell them yourself."_
+
+**Who sees why.** The member, officers who can confirm clearance, and officers
+who can manage members see the reason, the message and the history. Everyone
+else sees only **Not cleared to staff**. An officer assigning a shift is told
+_"Member is not cleared to staff on this date"_, without the reason, and the
+assign list leaves the member out, or offers them only for a training seat when
+that is all they may take. The platoon roster on a shift marks them **Not
+cleared to staff**. Each change is recorded in the audit log without the reason
+or the message.
+
+---
+
 ## Leave of Absence
 
 <!-- video: 19-events-16-leave.mp4 -->
@@ -2850,9 +2980,9 @@ to confirm. It never repeats a reminder, so running it early does no harm.
 Record a leave of absence when a member takes time away. The Logbook then
 reduces their training, meeting and shift requirements for that time, and
 removes them from any shifts they were assigned during the leave. Those seats
-then show as open. The member can still sign themselves up for a shift during
-the leave, and the shift's crew board marks them **On leave**; an officer
-cannot assign them _(2026-12-02)_. See
+then show as open, and the member is emailed the dates. During the leave they
+cannot sign up for a shift and an officer cannot assign them to one; shifts
+before and after the leave stay open to them _(2026-12-27)_. See
 [Scheduling > Open Shifts](./03-scheduling.md#open-shifts).
 
 ### Managing Leaves
@@ -3425,7 +3555,7 @@ actually in the department:
 - A member who has never left is counted from their **hire date**.
 - A member who was dropped or retired and later came back is not credited for
   the time away. Each unbroken stretch of membership (a _stint_) is listed in
-  the **Service History** card on their profile.
+  the **Service History** card on the **Membership** tab of their profile.
 - Leave of absence, suspension and inactive status still count as membership,
   so that time keeps counting.
 - A stint's end date is the member's last day of service, and it counts as a
@@ -3699,7 +3829,7 @@ card to check in to a shift, an event or admin hours.
 **Who can do this:** officers with the **Issue and revoke member ID card (NFC)
 credentials** permission.
 
-Open the member's profile and find the **ID Cards** panel. Select **Issue
+Open the **Membership** tab of the member's profile and find the **ID Cards** panel. Select **Issue
 card**. There are two ways to link a card to the member:
 
 | Option                           | Use it when                              | What the card carries              |

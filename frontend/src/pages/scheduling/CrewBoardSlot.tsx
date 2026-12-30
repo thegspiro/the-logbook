@@ -138,8 +138,8 @@ export const CrewBoardSlot: React.FC<CrewBoardSlotProps> = ({
               />
               <SeatClearanceBadge state={clearance} />
               {assignment.on_leave && (
-                // Signed up while on a leave of absence, which a member may
-                // (owner decision 2026-12-01).
+                // A seat held from before the leave was edited, or an
+                // outreach sheet, which leave does not stop.
                 <span className="mt-0.5 mr-1 inline-block rounded-full border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-400">
                   On leave
                 </span>

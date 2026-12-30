@@ -50,8 +50,8 @@ export interface Assignment {
   training_evaluator_id?: string | null;
   training_evaluator_name?: string | null;
   /**
-   * The member is on a leave of absence that shift's day: they signed
-   * themselves up anyway, which a member may (owner decision 2026-12-01).
+   * The member is on a leave of absence that shift's day: a seat they held
+   * before the leave was edited, or an outreach sheet they joined.
    */
   on_leave?: boolean;
 }

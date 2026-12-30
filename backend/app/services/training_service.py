@@ -148,8 +148,11 @@ class TrainingService:
             if r.expiration_date and r.expiration_date >= today
         )
 
-        expiring_soon = sum(
-            1
+        # Ordered by date and id only. The name can be a private meeting's,
+        # which this reader may not be allowed to see, and its place among
+        # known names would give it away.
+        expiring = sorted(
+            (r.expiration_date, str(r.id))
             for r in certifications
             if r.expiration_date and today <= r.expiration_date <= ninety_days
         )
@@ -164,7 +167,8 @@ class TrainingService:
             hours_this_year=hours_this_year,
             total_certifications=total_certifications,
             active_certifications=active_certifications,
-            expiring_soon=expiring_soon,
+            expiring_soon=len(expiring),
+            expiring_certificate_ids=[UUID(record_id) for _, record_id in expiring],
             expired=expired,
             completed_courses=len(records),
         )

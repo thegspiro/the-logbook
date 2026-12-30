@@ -47,7 +47,7 @@ test('capture 16-compliance-06-withdraw', async ({ page }) => {
   await signIn(page, { permissions: PERMISSIONS });
   await page.waitForLoadState('networkidle');
   await mock(page);
-  await page.goto(`/members/${MEMBER.id}`);
+  await page.goto(`/members/${MEMBER.id}?tab=training`);
 
   const main = page.getByRole('main');
   const card = main.locator('div.card', { has: page.getByRole('heading', { name: 'Qualifications', exact: true }) });
