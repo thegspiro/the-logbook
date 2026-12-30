@@ -112,9 +112,10 @@ requester's status link (you can still email it) and writing an event's NFC tag.
 
 Reasons that may be medical stay off a shared screen as well. Training waivers,
 other members' requests to be excused, Chief overrides and leaves of absence do
-not open there, and an event's roster leaves out dietary and accessibility
-answers and says so. A member can still ask to be excused and follow their own
-requests.
+not open there. Time off lists only your own requests, so an officer or
+supervisor decides other members' from their own phone or computer. An event's
+roster leaves out dietary and accessibility answers and says so. A member can
+still ask to be excused and follow their own requests.
 
 ## Wi-Fi with a sign-in page
 

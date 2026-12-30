@@ -38,10 +38,11 @@ vi.mock('../../modules/scheduling/services/api', () => ({
 }));
 
 const mockCheckPermission = vi.fn();
+const session: { station: { id: string; name: string; areas: string[] } | null } = { station: null };
 vi.mock('../../stores/authStore', () => {
   const state = () => ({
     checkPermission: mockCheckPermission,
-    user: { id: 'user-1', first_name: 'Test', last_name: 'User' },
+    user: { id: 'user-1', first_name: 'Test', last_name: 'User', station: session.station },
   });
   // getState as well as the hook: the open-swap cards label seats through
   // positionLabel, whose settings cache reads the organization from the store.
@@ -67,6 +68,7 @@ describe('RequestsTab', () => {
     mockRespondToSwapOffer.mockReset();
     mockCheckPermission.mockReset();
     mockCheckPermission.mockReturnValue(false);
+    session.station = null;
     mockGetOpenSwaps.mockReset();
     mockGetOpenSwaps.mockResolvedValue([]);
     mockGetSwapRequests.mockResolvedValue({ items: [], total: 0, skip: 0, limit: 20 });
@@ -388,6 +390,36 @@ describe('RequestsTab', () => {
     await waitFor(() => {
       expect(mockReviewTimeOff).toHaveBeenCalledWith('crew-leave', { status: 'approved' });
     });
+  });
+
+  it("keeps other members' time off, and deciding it, off a shared station", async () => {
+    session.station = { id: 'station-1', name: 'Watch office', areas: ['scheduling'] };
+    mockCheckPermission.mockReturnValue(true);
+    mockGetTimeOffRequests.mockResolvedValue({
+      items: [
+        { id: 'mine', user_id: 'user-1', status: 'pending', reason: 'My own reason' },
+        {
+          id: 'crew-leave',
+          user_id: 'user-2',
+          user_name: 'Crew Member',
+          status: 'pending',
+          reason: 'Crew leave',
+          reviewable_as_supervisor: true,
+        },
+      ],
+      total: 2,
+      skip: 0,
+      limit: 20,
+    });
+
+    renderWithRouter(<RequestsTab />);
+    await userEvent.click(screen.getByText(/Time Off/));
+
+    expect(await screen.findByText('My own reason')).toBeInTheDocument();
+    expect(screen.getByText(/Only your own time off is listed at a station/)).toBeInTheDocument();
+    expect(screen.queryByText('Crew leave')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Approve time off/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancel time-off request' })).toBeInTheDocument();
   });
 
   it('should switch to time off view', async () => {

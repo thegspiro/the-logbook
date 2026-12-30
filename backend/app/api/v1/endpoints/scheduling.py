@@ -4050,11 +4050,15 @@ async def list_time_off_requests(
         require_permission("scheduling.view", "scheduling.manage")
     ),
     shift_scope: ShiftScopeParams = ShiftScope(),
+    at_station: AtStation = False,
 ):
     """List time-off requests.
 
     The staffing-tile filters keep requests that overlap the window, from
     members rostered on a matching shift when they name a platoon.
+
+    At a shared station everyone, a scheduling officer included, reads only
+    their own: a reason can be medical or about the member's family.
     """
     service = SchedulingService(db)
     time_off_status = None
@@ -4066,7 +4070,7 @@ async def list_time_off_requests(
                 status_code=400, detail=f"Invalid status: {status_filter}"
             )
     bound_scope = await shift_scope.bind(db, current_user.organization_id)
-    if user_has_permission(current_user, "scheduling.manage"):
+    if not at_station and user_has_permission(current_user, "scheduling.manage"):
         requests, total = await service.get_time_off_requests(
             current_user.organization_id,
             status=time_off_status,
@@ -4082,8 +4086,12 @@ async def list_time_off_requests(
         # decisions 2026-11-01 and 2026-12-15). A user_id narrows that scope
         # and never widens it -- one outside it reads the caller's own, as it
         # always has.
-        crew = await MemberSupervisorService(db).current_crew_ids(
-            str(current_user.organization_id), str(current_user.id)
+        crew = (
+            []
+            if at_station
+            else await MemberSupervisorService(db).current_crew_ids(
+                str(current_user.organization_id), str(current_user.id)
+            )
         )
         one_member = user_id is not None and str(user_id) in crew
         if one_member or (user_id is None and crew):
@@ -4175,10 +4183,11 @@ async def get_time_off_request(
     current_user: User = Depends(
         require_permission("scheduling.view", "scheduling.manage")
     ),
+    at_station: AtStation = False,
 ):
-    """Get a specific time-off request"""
+    """Get a specific time-off request, only one's own at a shared station"""
     service = SchedulingService(db)
-    if user_has_permission(current_user, "scheduling.manage"):
+    if not at_station and user_has_permission(current_user, "scheduling.manage"):
         result = await service.get_time_off_by_id(
             time_off_id, current_user.organization_id
         )
@@ -4186,7 +4195,7 @@ async def get_time_off_request(
         result = await service.get_time_off_for_user_by_id(
             time_off_id, current_user.organization_id, current_user.id
         )
-        if result is None:
+        if result is None and not at_station:
             # Not the caller's own: their supervisor today may read it too.
             # Anyone else is told it does not exist, as before.
             crew = await MemberSupervisorService(db).current_crew_ids(

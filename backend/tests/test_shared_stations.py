@@ -33,11 +33,12 @@ from app.models.historical_import import ImportedSignupReview, SignupReviewKind
 from app.models.inventory import InventoryCategory, InventoryItem
 from app.models.location import Location
 from app.models.station import Station, StationCode, StationReturnPoint
-from app.models.training import Shift
+from app.models.training import Shift, ShiftTimeOff
 from app.models.user import Organization, Role
 from app.models.user import Session as UserSession
 from app.models.user import User, UserStatus
 from app.services.auth_service import AuthService
+from app.services.member_supervisor_service import MemberSupervisorService
 from app.services.station_service import (
     MAX_PENDING_SETUPS,
     StationError,
@@ -226,6 +227,7 @@ class TestAreas:
             "/training/waivers/requests/report/export",
             "/training/requirements/r-1/overrides",
             "/training/requirements/r-1/overrides/o-1/revoke",
+            "/scheduling/time-off/t-1/review",
             "/users/leaves-of-absence",
         ],
     )
@@ -1069,6 +1071,77 @@ class TestAtTheStation:
 
         eligible = (await screen.get(reads[0][1])).json()
         assert {m["id"]: m for m in eligible}[member.id]["membership_number"] == "42"
+
+    async def test_time_off_lists_only_the_members_own(
+        self, client, db_session, department, manager, member
+    ):
+        """An officer sees everyone's reasons away from the station, not at it."""
+        day = datetime.now(timezone.utc).date()
+        mine, theirs = [
+            ShiftTimeOff(
+                id=str(uuid.uuid4()),
+                organization_id=department.id,
+                user_id=person.id,
+                start_date=day,
+                end_date=day,
+                reason=reason,
+            )
+            for person, reason in ((manager, "Moving house"), (member, "Surgery"))
+        ]
+        db_session.add_all([mine, theirs])
+        await db_session.flush()
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["scheduling"]
+        )
+        await _opened(client, db_session, screen, manager)
+
+        for query in ("", f"?user_id={member.id}"):
+            page = (await screen.get(f"/scheduling/time-off{query}")).json()
+            assert [row["id"] for row in page["items"]] == [mine.id], query
+            assert page["total"] == 1
+        away = (await office.get("/scheduling/time-off")).json()
+        assert {row["id"] for row in away["items"]} == {mine.id, theirs.id}
+
+        one = f"/scheduling/time-off/{theirs.id}"
+        assert (await screen.get(one)).status_code == 404
+        assert (await office.get(one)).json()["reason"] == "Surgery"
+        own = await screen.get(f"/scheduling/time-off/{mine.id}")
+        assert own.json()["reason"] == "Moving house"
+
+        decision = {"status": "approved"}
+        refused = await screen.post(f"{one}/review", json=decision)
+        assert refused.status_code == 403
+        decided = await office.post(f"{one}/review", json=decision)
+        assert decided.status_code == 200, decided.text
+
+    async def test_a_supervisor_sees_only_their_own_time_off(
+        self, client, db_session, department, manager, member, monkeypatch
+    ):
+        async def crew(*_args):
+            return [str(member.id)]
+
+        monkeypatch.setattr(MemberSupervisorService, "current_crew_ids", crew)
+        day = datetime.now(timezone.utc).date()
+        theirs = ShiftTimeOff(
+            id=str(uuid.uuid4()),
+            organization_id=department.id,
+            user_id=member.id,
+            start_date=day,
+            end_date=day,
+            reason="Surgery",
+        )
+        db_session.add(theirs)
+        supervisor = await _member(db_session, department, "scheduling.view")
+        screen, _, _ = await _registered(
+            client, db_session, manager, areas=["scheduling"]
+        )
+        phone, _ = await _opened(client, db_session, screen, supervisor)
+
+        assert (await phone.get("/scheduling/time-off")).json()["total"] == 1
+        assert (await screen.get("/scheduling/time-off")).json()["total"] == 0
+        one = f"/scheduling/time-off/{theirs.id}"
+        assert (await phone.get(one)).status_code == 200
+        assert (await screen.get(one)).status_code == 404
 
     async def test_attendees_medical_answers_stay_off_the_roster(
         self, client, db_session, department, manager, member

@@ -145,7 +145,11 @@ _NEVER = re.compile(
 # Why a member was excused can be a diagnosis or a treatment, so nobody reads or
 # decides it from a screen in a shared room. A member's own requests
 # (``_OWN_WAIVER_REQUESTS``) are the exception.
-_MAY_BE_MEDICAL = re.compile(r"/training/(waivers|requirements/[^/]+/overrides)(/.*)?")
+# The time-off list and one request answer with the member's own at a station.
+_MAY_BE_MEDICAL = re.compile(
+    r"/training/(waivers|requirements/[^/]+/overrides)(/.*)?"
+    r"|/scheduling/time-off/[^/]+/review"
+)
 
 # An exception lets a member drive without the certification their rig requires,
 # and the list gives everyone's reasons and restrictions. Asking for one grants
