@@ -34,7 +34,7 @@ import {
  * The keyboard's Tab and Enter stand in for a reader's swipe and double tap:
  * both move the same focus point.
  *
- * Shots: the bottom bar's Events button announces "Events" and keeps the
+ * Shots: the bottom bar's Events link announces "Events" and keeps the
  * focus, since it stays on screen; the event page's own record is held until
  * the spinner and its "Event" placeholder title have been on screen, and the
  * announcer stays empty until the meeting's title is there; the meeting's row
@@ -333,7 +333,7 @@ test('capture 8cx-screen-reader', async ({ page }) => {
   const said = page.locator('#video-sr-said');
   const focus = page.locator('#video-sr-focus');
   const main = page.locator('#main-content');
-  const events = await bottomMost(page.getByRole('button', { name: 'Events', exact: true }));
+  const events = await bottomMost(page.getByRole('link', { name: 'Events', exact: true }));
   const clear = () => page.evaluate(() => (window as unknown as { __videoSrClear: () => void }).__videoSrClear());
   const tabs = main.getByRole('tablist', { name: 'Event sections' });
 
@@ -350,7 +350,7 @@ test('capture 8cx-screen-reader', async ({ page }) => {
     await shot('stay', async () => {
       // The bottom bar's Events stays on screen, and so does the focus.
       await expect(events).toBeFocused();
-      await expect(focus).toHaveText('Events, button');
+      await expect(focus).toHaveText('Events, link');
       await page.waitForTimeout(800);
     });
 

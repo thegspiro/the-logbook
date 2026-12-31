@@ -399,7 +399,7 @@ test('capture 8dp-volunteer-for-outreach', async ({ page }) => {
     });
 
     await shot('back', async () => {
-      await tap(page, await bottomMost(page.getByRole('button', { name: 'Events', exact: true })));
+      await tap(page, await bottomMost(page.getByRole('link', { name: 'Events', exact: true })));
       await page.waitForURL('**/events');
       await settle(page);
       const badge = main.getByText('Volunteers needed · 2 open', { exact: true });

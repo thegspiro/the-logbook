@@ -159,7 +159,7 @@ test('capture 8h-schedule-board', async ({ page }) => {
       await page.waitForTimeout(600);
     });
     await shot('open', async () => {
-      await tap(page, await bottomMost(page.getByRole('button', { name: 'Schedule', exact: true })));
+      await tap(page, await bottomMost(page.getByRole('link', { name: 'Schedule', exact: true })));
       await settle(page);
       await centre(page, grid);
     });

@@ -1,14 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { BottomNavigation, OPEN_MOBILE_NAV_EVENT } from './BottomNavigation';
 
-const mockNavigate = vi.fn();
-vi.mock('react-router', async () => {
-  const actual = await vi.importActual<typeof import('react-router')>('react-router');
-  return { ...actual, useNavigate: () => mockNavigate };
-});
+/** Shows where the router is, so a tap is checked by the page it lands on. */
+const LocationProbe = () => <output data-testid="path">{useLocation().pathname}</output>;
+const currentPath = () => screen.getByTestId('path').textContent;
+
+/** The bar's labels in screen order. Page tabs are links; Add and More act. */
+const barLabels = () => screen.getAllByRole('listitem').map((item) => item.textContent);
 
 let mockEnabled: Set<string> | null = null;
 vi.mock('../../hooks/useEnabledModules', () => ({
@@ -68,6 +69,7 @@ function renderBar(props: { hidden?: boolean } = {}, initialPath = '/dashboard')
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
       <BottomNavigation {...props} />
+      <LocationProbe />
     </MemoryRouter>
   );
 }
@@ -84,19 +86,13 @@ describe('BottomNavigation', () => {
 
   it('keeps Home, the two stable member slots and Quick Add when all modules are on', () => {
     renderBar();
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Home',
-      'Events',
-      'Add',
-      'Schedule',
-      'More',
-    ]);
+    expect(barLabels()).toEqual(['Home', 'Events', 'Add', 'Schedule', 'More']);
   });
 
   it('uses the same-slot fallback without reordering unrelated destinations', () => {
     mockEnabled = new Set(['training', 'members', 'events']);
     renderBar();
-    const labels = screen.getAllByRole('button').map((button) => button.textContent);
+    const labels = barLabels();
     expect(screen.queryByText('Schedule')).not.toBeInTheDocument();
     expect(labels).toEqual(['Home', 'Events', 'Add', 'Training', 'More']);
   });
@@ -107,64 +103,46 @@ describe('BottomNavigation', () => {
     renderBar();
     // Schedule is off, so the second slot walks its default chain to Training;
     // the saved choice itself is untouched and returns when the module does.
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Home',
-      'Members',
-      'Add',
-      'Training',
-      'More',
-    ]);
+    expect(barLabels()).toEqual(['Home', 'Members', 'Add', 'Training', 'More']);
   });
 
   it("prefers the member's choice over the administrator defaults", () => {
     mockPermissions.add('settings.manage');
     mockChosenSlots = ['/documents', '/learning'];
     renderBar();
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Home',
-      'Documents',
-      'Add',
-      'Learning',
-      'More',
-    ]);
+    expect(barLabels()).toEqual(['Home', 'Documents', 'Add', 'Learning', 'More']);
   });
 
   it('uses an administrator priority only while its permission is present', () => {
     mockPermissions.add('settings.manage');
     const { unmount } = renderBar();
-    expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument();
     unmount();
 
     mockPermissions = new Set(['storefront.view']);
     renderBar();
-    expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Schedule' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Schedule' })).toBeInTheDocument();
   });
 
   it("points Settings at the member's own account, not the organization's", async () => {
     const user = userEvent.setup();
     mockPermissions.add('settings.manage');
     renderBar();
-    await user.click(screen.getByRole('button', { name: 'Settings' }));
-    expect(mockNavigate).toHaveBeenCalledWith('/account');
+    await user.click(screen.getByRole('link', { name: 'Settings' }));
+    expect(currentPath()).toBe('/account');
   });
 
   it('offers Settings to a member without settings.manage who chose it', () => {
     mockChosenSlots = ['/events', '/account'];
     renderBar();
-    expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument();
   });
 
   it('ignores a saved path that is not a tab rather than rendering a dead button', () => {
     mockChosenSlots = ['/settings', '/not-a-tab'];
     renderBar();
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Home',
-      'Events',
-      'Add',
-      'Schedule',
-      'More',
-    ]);
+    expect(barLabels()).toEqual(['Home', 'Events', 'Add', 'Schedule', 'More']);
   });
 
   // /store requires storefront.view, and a department seeded before the
@@ -173,25 +151,19 @@ describe('BottomNavigation', () => {
   it('drops the Store tab when the member lacks storefront.view', () => {
     mockPermissions = new Set();
     renderBar();
-    expect(screen.queryByRole('button', { name: 'Store' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Home',
-      'Events',
-      'Add',
-      'Schedule',
-      'More',
-    ]);
+    expect(screen.queryByRole('link', { name: 'Store' })).not.toBeInTheDocument();
+    expect(barLabels()).toEqual(['Home', 'Events', 'Add', 'Schedule', 'More']);
   });
 
   it('never renders more than five slots', () => {
     mockEnabled = null;
     renderBar();
-    expect(screen.getAllByRole('button')).toHaveLength(5);
+    expect(barLabels()).toHaveLength(5);
   });
 
   it('puts Quick Add in the centre, under the thumb', () => {
     renderBar();
-    const labels = screen.getAllByRole('button').map((button) => button.textContent);
+    const labels = barLabels();
     expect(labels.indexOf('Add')).toBe(2);
   });
 
@@ -203,7 +175,7 @@ describe('BottomNavigation', () => {
     await user.click(screen.getByRole('button', { name: 'Add' }));
 
     expect(screen.getByTestId('quick-add-sheet')).toBeInTheDocument();
-    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(currentPath()).toBe('/dashboard');
   });
 
   // The bar is hidden while any overlay is open, and the sheet is what makes
@@ -253,30 +225,35 @@ describe('BottomNavigation', () => {
     mockQuickAddEmpty = true;
     renderBar();
     expect(screen.queryByRole('button', { name: 'Add' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Home',
-      'Events',
-      'Schedule',
-      'More',
-    ]);
+    expect(barLabels()).toEqual(['Home', 'Events', 'Schedule', 'More']);
   });
 
   it('navigates on tap', async () => {
     const user = userEvent.setup();
     renderBar();
     await user.click(screen.getByText('Events'));
-    expect(mockNavigate).toHaveBeenCalledWith('/events');
+    expect(currentPath()).toBe('/events');
+  });
+
+  it('makes every page tab a link, so it can be opened in a new tab', () => {
+    renderBar();
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/dashboard',
+      '/events',
+      '/scheduling',
+    ]);
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Add', 'More']);
   });
 
   it('marks the active route with aria-current', () => {
     renderBar({}, '/events');
-    expect(screen.getByRole('button', { name: 'Events' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: 'Home' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Events' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
   });
 
   it('treats nested routes as active', () => {
     renderBar({}, '/events/abc123');
-    expect(screen.getByRole('button', { name: 'Events' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Events' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('marks More active when the current route is not a visible tab', () => {
@@ -312,7 +289,7 @@ describe('BottomNavigation', () => {
     await user.click(screen.getByText('More'));
 
     expect(listener).toHaveBeenCalledWith(expect.objectContaining({ type: OPEN_MOBILE_NAV_EVENT }));
-    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(currentPath()).toBe('/dashboard');
     window.removeEventListener(OPEN_MOBILE_NAV_EVENT, listener);
   });
 
