@@ -756,7 +756,8 @@ async def sign_in_with_card(
     if outcome.owes is not None:
         detail = (
             f"Your PIN is right, but you need to {outcome.owes} first. Sign in to "
-            "The Logbook on your own phone or computer to do that, then come back."
+            "The Logbook on your own phone or computer to do that. If you change your "
+            "password, set a new station PIN afterwards."
         )
     return JSONResponse({"detail": detail}, status_code=status.HTTP_400_BAD_REQUEST)
 

@@ -4,6 +4,7 @@ The screen and the phone are two HTTP clients with their own cookie jars, since
 who holds which cookie is what these rules are made of.
 """
 
+import hashlib
 import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
@@ -3645,6 +3646,25 @@ class TestMyStationPin:
         await _sign_in(db_session, other, manager)
         kept = await other.put("/station-sign-in/pin", json={"pin": PIN})
         assert kept.status_code == 200, kept.text
+
+    @pytest.mark.parametrize("way", ["changed", "reset by email"])
+    async def test_a_new_password_removes_it(self, client, db_session, member, way):
+        """Whoever held the account may have set it, and may hold the card."""
+        await _with_pin(db_session, member)
+        new = "Another-Safe-Phrase-58!"
+        auth = AuthService(db_session)
+        if way == "changed":
+            done, error = await auth.change_password(member, PASSWORD, new)
+        else:
+            token = "emailed-link"
+            member.password_reset_token = hashlib.sha256(token.encode()).hexdigest()
+            member.password_reset_expires_at = datetime.now(timezone.utc) + timedelta(
+                minutes=10
+            )
+            await db_session.flush()
+            done, error = await auth.reset_password_with_token(token, new)
+        assert done, error
+        assert await StationPinService(db_session).get(member.id) is None
 
     @pytest.mark.parametrize("pin", ["48291", "4829133", "48291a", "４８２９１３"])
     async def test_only_six_digits_are_taken(self, client, db_session, member, pin):

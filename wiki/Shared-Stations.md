@@ -49,8 +49,9 @@ Security → Station PIN**. The Logbook asks you to confirm it is you first.
 - An ID card printed before cards carried their own random code holds only a
   membership number, which other members can see. It is not accepted: ask for a new card.
 - A card that is replaced, or an NFC card marked lost or suspended, stops working at
-  once. When an administrator resets your password or two-factor sign-in, your PIN is
-  removed too.
+  once.
+- Changing or resetting your password removes your PIN, and so does an administrator
+  resetting your two-factor or provider sign-in. Set a new one afterwards.
 
 A station that is not connected does not ask for a card or a PIN. It goes back to
 its code after a minute if nobody finishes.

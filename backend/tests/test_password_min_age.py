@@ -33,6 +33,7 @@ def _min_age_enabled(monkeypatch):
 @pytest.fixture
 def _patched_helpers(monkeypatch):
     """Stub out the DB-touching helpers so change_password runs in isolation."""
+    monkeypatch.setattr(auth_module, "forget_station_pin", AsyncMock())
     monkeypatch.setattr(
         auth_module, "_check_password_history", AsyncMock(return_value=False)
     )
