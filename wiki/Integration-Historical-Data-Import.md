@@ -351,8 +351,11 @@ into past meetings.
   first start to their last end; its date and times are the department's wall
   clock, as `MeetingsService.create_from_event` gives them.
 - **Which dates.** The last 24 months, counted back from today on the
-  department's calendar, and only dates at least `min_members` distinct
-  members logged (default 3, 1 to 50). A row whose member resolves to nobody
+  department's calendar, unless **How far back** says otherwise
+  (`meeting_settings.lookback_months`: 24, 36, 60, 120, or 0 for the whole
+  file, from 1900) _(2026-12-31)_. A meeting already made stays if the setting
+  is shortened later. Only dates at least `min_members` distinct
+  members logged are taken (default 3, 1 to 50). A row whose member resolves to nobody
   the department has yet is skipped and counted; run this step after the
   hours steps that create former members.
 - **What it writes.** Per date, a `business_meeting` event (or the one already

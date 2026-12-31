@@ -28,6 +28,8 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
+from dateutil.relativedelta import relativedelta
+
 from app.services import shift_history_import_engine as shift_engine
 from app.services.external_course_mapping import normalize_course_title
 
@@ -1049,9 +1051,14 @@ def drill_source_id(day: date) -> str:
 MEETING_MODE_COLUMN = "column"
 MEETING_MODE_SCHEDULE = "schedule"
 MEETING_MODES = (MEETING_MODE_COLUMN, MEETING_MODE_SCHEDULE)
-# The owner's look-back (2026-12-15): two years is as far as a secretary is
-# expected to review, and twice the voting rule's default 12-month period.
-MEETING_LOOKBACK_MONTHS = 24
+# The owner's default look-back (2026-12-15): two years is as far as a secretary
+# is expected to review, and twice the voting rule's default 12-month period.
+# Further back is the officer's choice (owner, 2026-12-31), up to the whole file.
+DEFAULT_MEETING_LOOKBACK_MONTHS = 24
+MEETING_LOOKBACK_WHOLE_FILE = 0
+MEETING_LOOKBACKS = (24, 36, 60, 120, MEETING_LOOKBACK_WHOLE_FILE)
+# The whole file stops here: an earlier year is a typing mistake ("0024").
+EARLIEST_MEETING_DATE = date(1900, 1, 1)
 # -1 is the last such weekday of the month, which is the fourth or the fifth.
 MEETING_WEEKS = (1, 2, 3, 4, -1)
 DEFAULT_MEETING_WEEK = 2
@@ -1092,6 +1099,13 @@ class MeetingSettings:
     start: time = DEFAULT_MEETING_START
     end: time = DEFAULT_MEETING_END
     min_members: int = DEFAULT_DRILL_MIN_MEMBERS
+    lookback_months: int = DEFAULT_MEETING_LOOKBACK_MONTHS
+
+    def earliest(self, today: date) -> date:
+        """The first date a meeting is taken from."""
+        if self.lookback_months == MEETING_LOOKBACK_WHOLE_FILE:
+            return EARLIEST_MEETING_DATE
+        return today - relativedelta(months=self.lookback_months)
 
     @classmethod
     def from_stored(cls, value: Any) -> "MeetingSettings":
@@ -1111,6 +1125,12 @@ class MeetingSettings:
             min_members = int(value.get("min_members", DEFAULT_DRILL_MIN_MEMBERS))
         except (TypeError, ValueError):
             min_members = DEFAULT_DRILL_MIN_MEMBERS
+        try:
+            lookback = int(
+                value.get("lookback_months", DEFAULT_MEETING_LOOKBACK_MONTHS)
+            )
+        except (TypeError, ValueError):
+            lookback = DEFAULT_MEETING_LOOKBACK_MONTHS
         start = _stored_time(value.get("start"), DEFAULT_MEETING_START)
         end = _stored_time(value.get("end"), DEFAULT_MEETING_END)
         if end <= start:
@@ -1123,6 +1143,11 @@ class MeetingSettings:
             start=start,
             end=end,
             min_members=min(max(min_members, 1), MAX_DRILL_MIN_MEMBERS),
+            lookback_months=(
+                lookback
+                if lookback in MEETING_LOOKBACKS
+                else DEFAULT_MEETING_LOOKBACK_MONTHS
+            ),
         )
 
     def to_stored(self) -> Dict[str, Any]:
@@ -1134,6 +1159,7 @@ class MeetingSettings:
             "start": self.start.strftime("%H:%M"),
             "end": self.end.strftime("%H:%M"),
             "min_members": self.min_members,
+            "lookback_months": self.lookback_months,
         }
 
 

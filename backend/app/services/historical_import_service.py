@@ -31,7 +31,6 @@ from typing import (
 )
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from dateutil.relativedelta import relativedelta
 from loguru import logger
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
@@ -2015,8 +2014,9 @@ class HistoricalImportService:
                 current[key] = (
                     value.strftime("%H:%M") if isinstance(value, time) else value
                 )
-        if payload.get("min_members") is not None:
-            current["min_members"] = payload["min_members"]
+        for key in ("min_members", "lookback_months"):
+            if payload.get(key) is not None:
+                current[key] = payload[key]
         # Checked on the merged window, since a change may carry one bound:
         # reading stored settings puts a reversed window back to the default,
         # which here would save a time other than the one the user chose.
@@ -2061,7 +2061,7 @@ class HistoricalImportService:
         attend.
         """
         settings = self.meeting_settings(record)
-        earliest = today - relativedelta(months=engine.MEETING_LOOKBACK_MONTHS)
+        earliest = settings.earliest(today)
         rows, routings = await self.route(record)
         raw_by_id = {r.id: r.raw for r in rows}
         members = await self._member_resolver(record)
