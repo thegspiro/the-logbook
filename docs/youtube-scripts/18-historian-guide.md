@@ -181,6 +181,15 @@ correct.]**
 
 **[CALLOUT: "Year only + Approximate beats a made-up date"]**
 
+**[PRODUCTION NOTE — 2026-12-31. The person's page now has tabs, and dates and
+positions are entered apart. At the next recording: on **Overview** choose **Edit
+dates**, enter Joined and Left, and **Save dates**; **They left and came back** adds a
+second pair. Then on **Positions** choose **Add a position**, find Chief, Held from
+1964, Held to 1969, **Save position**. The button to change the biography is now
+**Edit name and biography**. Say: "Now their service. On their page, choose Edit
+dates." and, for the titles, "Then open Positions, and add each one they held, with
+its own dates."]**
+
 ### TELL THEIR STORY (1:45 – 2:00)
 
 **[SCREEN: Edit → Biography. A few plain sentences. Preview. Then How this was verified, filled in. Save changes.]**
@@ -263,6 +272,8 @@ the import added to records that were already there.]**
 **[SCREEN: A person's page → Family links. "Raymond Hollis is the…" Parent of; Other person: Daniel Hollis; Add family link. Then Daniel's page, showing the link from the other side.]**
 
 > "In a lot of departments, the job runs in families. A grandfather, his daughter, and her two kids, all on the same roster."
+
+**[PRODUCTION NOTE — 2026-12-31. Family links are on the page's **Family** tab.]**
 
 > "On a person's page, go to Family links. Choose how they're related, find the other person, and choose Add family link. You only do it once. It shows on both of their pages."
 

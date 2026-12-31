@@ -542,7 +542,7 @@ class HistoryTimelineService:
                 label=f"{display_name(person)} became {title.name}",
                 record_type="member",
                 record_id=person.id,
-                key_suffix=f":{row.period_id}:{title.id}",
+                key_suffix=f":{row.period_id}:{row.id}",
                 publication_level=person.publication_level,
             )
             for row, title, person in result.all()

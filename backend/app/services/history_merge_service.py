@@ -50,6 +50,7 @@ from app.services.history_service import (
     RECORD_MEMBER,
     HistoryService,
     display_name,
+    same_term,
     service_years,
     title_dates,
 )
@@ -408,9 +409,18 @@ class HistoryMergeService:
                 )
                 order += 1
                 continue
-            held = {t.title_id: t for t in twin.titles}
+            # Only what the kept record held before this: two terms in one
+            # office on the other record both move.
+            held = list(twin.titles)
             for link in period.titles:
-                kept = held.get(link.title_id)
+                kept = next(
+                    (
+                        t
+                        for t in held
+                        if t.title_id == link.title_id and same_term(t, link)
+                    ),
+                    None,
+                )
                 if kept is not None:
                     # Still the member's office, whichever row is kept.
                     if (
@@ -420,16 +430,16 @@ class HistoryMergeService:
                     ):
                         kept.position_term_id = link.position_term_id
                 else:
-                    # The dates a title was held move with it; a title the
+                    # The dates a title was held move with it; a term the
                     # kept period already has keeps the kept record's dates.
-                    moved = HistoricalMemberPeriodTitle(
-                        period_id=twin.id,
-                        title_id=link.title_id,
-                        position_term_id=link.position_term_id,
-                        **title_dates(link),
+                    self.db.add(
+                        HistoricalMemberPeriodTitle(
+                            period_id=twin.id,
+                            title_id=link.title_id,
+                            position_term_id=link.position_term_id,
+                            **title_dates(link),
+                        )
                     )
-                    self.db.add(moved)
-                    held[link.title_id] = moved
             await self.db.execute(
                 delete(HistoricalMemberServicePeriod).where(
                     HistoricalMemberServicePeriod.id == period.id

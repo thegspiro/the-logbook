@@ -410,6 +410,47 @@ class TestTitles:
         ]
         assert await service.get_title(dept.org_id, typo.id) is None
 
+    async def test_merging_keeps_terms_held_at_different_times(self, db_session, dept):
+        """One period carrying both titles: the terms years apart both stay,
+        and the one describing the same years is the same term."""
+        service = HistoryService(db_session)
+        actor = str(dept.historian.id)
+        typo = await service.create_title(dept.org_id, "Capt", actor)
+        right = await service.create_title(dept.org_id, "Captain", actor)
+        person = await _person(db_session, dept)
+        await service.replace_periods(
+            person,
+            [
+                {
+                    "start_date": date(1950, 1, 1),
+                    "titles": [
+                        {
+                            "title_id": title.id,
+                            "held_from_date": date(began, 1, 1),
+                            "held_to_date": date(ended, 1, 1),
+                        }
+                        for title, began, ended in (
+                            (right, 1952, 1955),
+                            (typo, 1953, 1954),
+                            (typo, 1960, 1963),
+                        )
+                    ],
+                }
+            ],
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=actor,
+        )
+
+        await service.merge_title(typo, right)
+
+        reloaded = await service.get_person(dept.org_id, person.id)
+        view = service.period_view(reloaded.service_periods[0])
+        assert [(t["name"], t["held_from_date"].year) for t in view["titles"]] == [
+            ("Captain", 1952),
+            ("Captain", 1960),
+        ]
+
     async def test_a_title_from_another_department_is_refused(self, db_session, dept):
         other_org = await _org(db_session)
         service = HistoryService(db_session)

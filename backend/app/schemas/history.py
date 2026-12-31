@@ -645,6 +645,16 @@ class EventSummary(BaseModel):
     publication_level: PublicationLevel
 
 
+class PersonEvent(EventSummary):
+    """An event on a person's record, with what they did there."""
+
+    role: Optional[str]
+
+
+class PersonEventWrite(BaseModel):
+    role: Optional[str] = Field(default=None, max_length=100)
+
+
 class ApparatusTagsReplace(BaseModel):
     apparatus_ids: list[str] = Field(max_length=200)
 

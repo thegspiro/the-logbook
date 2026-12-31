@@ -3,6 +3,7 @@
  * of"), and the other person's page shows it from their side automatically.
  */
 import React, { useState } from 'react';
+import { Link } from 'react-router';
 import { Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -71,7 +72,13 @@ export const RelationsEditor: React.FC<RelationsEditorProps> = ({ person, onChan
           {person.relations.map((r) => (
             <li key={r.id} className="flex items-center justify-between gap-2 py-2">
               <span className="text-theme-text-primary text-sm">
-                {r.other_display_name} <span className="text-theme-text-secondary">({r.relationship})</span>
+                <Link
+                  to={`/history/people/${r.other_member_id}`}
+                  className="touch-target-phone link-underline inline-flex items-center"
+                >
+                  {r.other_display_name}
+                </Link>{' '}
+                <span className="text-theme-text-secondary">({r.relationship})</span>
               </span>
               <button
                 type="button"

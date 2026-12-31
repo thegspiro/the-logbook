@@ -20,6 +20,7 @@ import type {
   PeopleQuery,
   PersonCreate,
   PersonUpdate,
+  PersonEvent,
   PersonWarning,
   RelationType,
   Revision,
@@ -895,7 +896,24 @@ export const historyEventService = {
     return asArray(data);
   },
 
-  async relatedTo(query: { member_id?: string; apparatus_id?: string }): Promise<EventSummary[]> {
+  /** The events a person took part in, each with what they did there. */
+  async personEvents(personId: string): Promise<PersonEvent[]> {
+    const { data } = await api.get<PersonEvent[]>(`${BASE}/people/${personId}/events`);
+    return asArray(data);
+  },
+
+  /** Add a person to an event, or change what they did there. */
+  async setPersonEvent(personId: string, eventId: string, role: string | null): Promise<PersonEvent[]> {
+    const { data } = await api.put<PersonEvent[]>(`${BASE}/people/${personId}/events/${eventId}`, { role });
+    return asArray(data);
+  },
+
+  async removePersonEvent(personId: string, eventId: string): Promise<PersonEvent[]> {
+    const { data } = await api.delete<PersonEvent[]>(`${BASE}/people/${personId}/events/${eventId}`);
+    return asArray(data);
+  },
+
+  async relatedTo(query: { apparatus_id?: string }): Promise<EventSummary[]> {
     const { data } = await api.get<EventList>(`${BASE}/events`, { params: { ...query, limit: 200 } });
     return asArray(data.items);
   },

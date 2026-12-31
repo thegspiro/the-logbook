@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**488 tables · 7429 columns · 1623 foreign keys**
+**488 tables · 7430 columns · 1623 foreign keys**
 
 ---
 
@@ -407,7 +407,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`historical_member_period_titles`](#historical_member_period_titles) | `HistoricalMemberPeriodTitle` | 9 | A title held during one service period. |
+| [`historical_member_period_titles`](#historical_member_period_titles) | `HistoricalMemberPeriodTitle` | 10 | A title held during one service period. |
 | [`historical_member_relations`](#historical_member_relations) | `HistoricalMemberRelation` | 8 | A family link between two people, stored once and read from both ends. |
 | [`historical_member_service_periods`](#historical_member_service_periods) | `HistoricalMemberServicePeriod` | 12 | One stretch of service. A person who left and rejoined has several. |
 | [`historical_members`](#historical_members) | `HistoricalMember` | 42 | A person who served the department, as the archive records them. |
@@ -6769,8 +6769,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
-| `period_id` | VARCHAR(36) | no | PK, FK |  | → `historical_member_service_periods.id` ON DELETE CASCADE |
-| `title_id` | VARCHAR(36) | no | PK, FK |  | → `history_titles.id` ON DELETE RESTRICT |
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `period_id` | VARCHAR(36) | no | FK, IDX |  | → `historical_member_service_periods.id` ON DELETE CASCADE |
+| `title_id` | VARCHAR(36) | no | FK, IDX |  | → `history_titles.id` ON DELETE RESTRICT |
 | `held_from_date` | DATE | yes |  |  |  |
 | `held_from_precision` | ENUM(`day`, `month`, `year`) | no |  | `year` |  |
 | `held_from_circa` | BOOL | no |  | `0` |  |
@@ -6778,6 +6779,11 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `held_to_precision` | ENUM(`day`, `month`, `year`) | no |  | `year` |  |
 | `held_to_circa` | BOOL | no |  | `0` |  |
 | `position_term_id` | VARCHAR(36) | yes | FK |  | → `member_position_terms.id` ON DELETE SET NULL |
+
+**Indexes**
+
+- `ix_hist_period_titles_period` (`period_id`)
+- `ix_hist_period_titles_title` (`title_id`)
 
 ### `historical_member_relations`
 

@@ -99,14 +99,20 @@ the officer's own. Their history record stays and gains a new period of service.
 Undoing a drop removes the record it started, unless somebody has already
 worked on it.
 
-**Held-title dates** _(2026-11-21)_. Under **Edit periods of service and
-titles**, each title held now has optional **_Title_: held from** and
-**_Title_: held to** dates (partial and approximate like any other date). A
+**A person's page has tabs** _(2026-12-31)_: **Overview**, **Positions**,
+**Events**, **Family**, **Photos and documents** and **Timeline**. **Edit
+dates** on Overview changes when they joined and left. **Add a position** on
+Positions records what they held and when, apart from those dates, and the same
+position can be added again for a second spell in it. **Add to an event** on
+Events puts them on an event, with what they did there, without opening the
+event.
+
+**Position dates** _(2026-11-21)_. Each position has optional **Held from** and
+**Held to** dates (partial and approximate like any other date). A
 title reaches the timeline only through its own "held from" date, never the
 service period's start: someone who served 1950–1990 and was Chief from 1975
 is not "Chief, 1950". Titles entered before 2026-11-21 have no dates until you
-add them. A person's page now also lists the **Events** they took part in and
-their own **Timeline**.
+add them.
 
 ## Publication levels
 

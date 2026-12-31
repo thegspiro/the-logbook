@@ -670,6 +670,106 @@ class HistoryEventService(PublishedRecordService[HistoryEvent]):
     # Person merge
     # ------------------------------------------------------------------
 
+    async def person_events(
+        self, viewer: Viewer, person_id: str
+    ) -> list[dict[str, Any]]:
+        """The events a person took part in that the caller may read, each
+        with what they did there."""
+        items = await self.related(viewer, member_id=person_id)
+        # A list does not load who else was on each event.
+        links = await self.db.execute(
+            select(HistoryEventMember.event_id, HistoryEventMember.role).where(
+                HistoryEventMember.member_id == person_id,
+                HistoryEventMember.event_id.in_([item.id for item in items]),
+            )
+        )
+        roles = {link.event_id: link.role for link in links}
+        return [{**self.summary(item), "role": roles.get(item.id)} for item in items]
+
+    async def _lock_event(
+        self, organization_id: str, event_id: str
+    ) -> Optional[HistoryEvent]:
+        # The lock is taken before anything about the event is read, and the
+        # link itself is read with a locking read, so two people added at once
+        # are both kept (pitfall #27).
+        locked = await self.db.scalar(
+            select(HistoryEvent.id)
+            .where(
+                HistoryEvent.id == str(event_id),
+                HistoryEvent.organization_id == str(organization_id),
+            )
+            .with_for_update()
+        )
+        if locked is None:
+            return None
+        return await self.get_event(organization_id, event_id)
+
+    async def link_person(
+        self,
+        organization_id: str,
+        event_id: str,
+        person: HistoricalMember,
+        role: Optional[str],
+        actor_id: str,
+    ) -> Optional[HistoryEvent]:
+        """Put one person on an event, or change what they did there, and
+        leave everyone else on it alone. None where there is no such event."""
+        item = await self._lock_event(organization_id, event_id)
+        if item is None:
+            return None
+        wanted = (role or "").strip()[:ROLE_MAX] or None
+        link = await self._link(item.id, person.id)
+        if link is not None and link.role == wanted:
+            return item
+        if link is not None:
+            link.role = wanted
+        else:
+            self.db.add(
+                HistoryEventMember(
+                    event_id=item.id,
+                    member_id=person.id,
+                    role=wanted,
+                    created_by=actor_id,
+                )
+            )
+        return await self._people_changed(item, actor_id)
+
+    async def unlink_person(
+        self,
+        organization_id: str,
+        event_id: str,
+        person: HistoricalMember,
+        actor_id: str,
+    ) -> Optional[HistoryEvent]:
+        """Take one person off an event. None where they are not on it."""
+        item = await self._lock_event(organization_id, event_id)
+        link = await self._link(item.id, person.id) if item is not None else None
+        if item is None or link is None:
+            return None
+        await self.db.delete(link)
+        return await self._people_changed(item, actor_id)
+
+    async def _link(
+        self, event_id: str, person_id: str
+    ) -> Optional[HistoryEventMember]:
+        link: Optional[HistoryEventMember] = await self.db.scalar(
+            select(HistoryEventMember)
+            .where(
+                HistoryEventMember.event_id == event_id,
+                HistoryEventMember.member_id == person_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return link
+
+    async def _people_changed(self, item: HistoryEvent, actor_id: str) -> HistoryEvent:
+        # Substantial, as it is from the event's own form: it changes what the
+        # event shows.
+        item.updated_by = actor_id
+        await self.db.flush()
+        return await self._after_edit(await self._reload(item), True, None, actor_id)
+
     async def move_members(self, from_member_id: str, to_member_id: str) -> None:
         """A person merge's part: the removed person's event links move to the
         kept person. Where both were on one event, the kept person's link and

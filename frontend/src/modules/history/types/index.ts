@@ -1083,6 +1083,11 @@ export interface EventSummary {
   publication_level: PublicationLevel;
 }
 
+/** An event on a person's record, with what they did there. */
+export interface PersonEvent extends EventSummary {
+  role: string | null;
+}
+
 export interface EventList {
   items: EventSummary[];
   total: number;

@@ -11,7 +11,8 @@
  * so the only reliable way to know a section is empty is to let its cards
  * render and see that none did. A section with nothing in it gets no tab, and
  * a page with one section gets no tab bar at all, which is what a member sees
- * on an ordinary event.
+ * on an ordinary event. A past member's record in History is drawn the same
+ * way, for the same reasons.
  *
  * The selected section is mirrored into `?tab=`, so it survives a refresh and
  * can be linked to, as ApparatusDetailPage's is.
@@ -29,9 +30,17 @@ export interface EventDetailTab {
 
 export interface EventDetailTabsProps {
   tabs: EventDetailTab[];
+  /** Names the tab bar for a screen reader. */
+  label?: string;
+  /** Prefix for element ids, unique on the page. */
+  idPrefix?: string;
 }
 
-export const EventDetailTabs: React.FC<EventDetailTabsProps> = ({ tabs }) => {
+export const EventDetailTabs: React.FC<EventDetailTabsProps> = ({
+  tabs,
+  label = 'Event sections',
+  idPrefix = 'event',
+}) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const tablist = useTablist();
   const panelRefs = useRef(new Map<string, HTMLDivElement>());
@@ -69,15 +78,15 @@ export const EventDetailTabs: React.FC<EventDetailTabsProps> = ({ tabs }) => {
   return (
     <>
       {visibleTabs.length > 1 && (
-        <div className="tab-scroll mb-6" role="tablist" aria-label="Event sections" {...tablist}>
+        <div className="tab-scroll mb-6" role="tablist" aria-label={label} {...tablist}>
           {visibleTabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               role="tab"
-              id={`event-tab-${tab.id}`}
+              id={`${idPrefix}-tab-${tab.id}`}
               aria-selected={activeId === tab.id}
-              aria-controls={`event-panel-${tab.id}`}
+              aria-controls={`${idPrefix}-panel-${tab.id}`}
               onClick={() => setTab(tab.id)}
               className={`flex h-11 items-center border-b-2 px-3 text-sm font-medium transition-colors ${
                 activeId === tab.id
@@ -97,9 +106,9 @@ export const EventDetailTabs: React.FC<EventDetailTabsProps> = ({ tabs }) => {
             if (node) panelRefs.current.set(tab.id, node);
             else panelRefs.current.delete(tab.id);
           }}
-          id={`event-panel-${tab.id}`}
+          id={`${idPrefix}-panel-${tab.id}`}
           role={visibleTabs.length > 1 ? 'tabpanel' : undefined}
-          aria-labelledby={visibleTabs.length > 1 ? `event-tab-${tab.id}` : undefined}
+          aria-labelledby={visibleTabs.length > 1 ? `${idPrefix}-tab-${tab.id}` : undefined}
           hidden={activeId !== tab.id}
           className="space-y-6"
         >

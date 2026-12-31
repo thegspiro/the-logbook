@@ -262,6 +262,41 @@ class TestMerge:
         await db_session.refresh(kept)
         assert kept.position_term_id == (term.id if same_start else None)
 
+    async def test_both_records_terms_in_one_office_are_kept(self, db_session, dept):
+        service = HistoryService(db_session)
+        title = await service.create_title(dept.org_id, "Captain", dept.actor)
+
+        async def record(*years):
+            return await service.replace_periods(
+                await _person(db_session, dept),
+                [
+                    {
+                        "start_date": date(1950, 1, 1),
+                        "titles": [
+                            {
+                                "title_id": title.id,
+                                "held_from_date": date(began, 1, 1),
+                                "held_to_date": date(began + 2, 1, 1),
+                            }
+                            for began in years
+                        ],
+                    }
+                ],
+                edit_kind="minor",
+                edit_note=None,
+                actor_id=dept.actor,
+            )
+
+        merged = await _merge(
+            db_session, dept, await record(1952), await record(1952, 1958, 1964)
+        )
+        (period,) = merged.service_periods
+        assert sorted(t.held_from_date.year for t in period.titles) == [
+            1952,
+            1958,
+            1964,
+        ]
+
     async def test_family_links_move_and_self_or_duplicate_links_drop(
         self, db_session, dept
     ):

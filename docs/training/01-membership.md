@@ -4564,17 +4564,33 @@ If the badge number or name matches another record, a **Worth a second look**
 warning appears. You can still save. Badge numbers were reissued and names
 repeat.
 
-**Periods of service.** On the person's page, under **Edit service**, select
-**Edit periods of service and titles**. Add as many periods as the person
-served, with **Add a period of service**. Each period has **Joined** and
-**Left** dates, **Still serving**, **Titles held** and **Notes**. A date can
-be an **Exact day**, **Month and year** or **Year only**, and you can tick
-**Approximate**. Select **Save service** when you are done.
+The person's page has a tab for each part of the record: **Overview**,
+**Positions**, **Events**, **Family**, **Photos and documents** and
+**Timeline**.
 
-**Family links.** Under **Family links** on the person's page, choose the
+**Dates of service.** On **Overview**, select **Edit dates**. Enter **Joined**
+and **Left**, or tick **Still serving**. If they left and came back, select
+**They left and came back** and enter the second pair of dates. A date can be
+an **Exact day**, **Month and year** or **Year only**, and you can tick
+**Approximate**. Select **Save dates**. The positions they held do not change.
+
+**Positions held.** On **Positions**, select **Add a position**. Find the
+position, enter **Held from** and **Held to** if you know them, and select
+**Save position**. Add a position again if they held it more than once, such as
+Captain from 2008 to 2010 and from 2014 to 2017. If they served more than once
+and the dates do not show which time it was, you are asked. The pencil and bin
+beside a position change or remove it. Their dates of service do not change.
+
+**Events.** On **Events**, select **Add to an event**. Find the event, say what
+they did there if you like ("Commanded", "Drove Engine 2"), and select **Add to
+event**. If the event is not in the archive yet, select **Create it**; the new
+event starts with this person on it. Adding or removing somebody changes the
+event, so a public event waits for clearance before the public sees it.
+
+**Family links.** On **Family**, choose the
 **Relationship** and the **Other person**, then select **Add family link**.
-You add a link once, from one side. It shows on both people's pages, under
-**Family in the department**. Members see a family link only when they can
+You add a link once, from one side. It shows on both people's pages, on the
+**Family** tab. Members see a family link only when they can
 read both records.
 
 **Every save is recorded.** When you edit a record, choose **Minor (spelling,

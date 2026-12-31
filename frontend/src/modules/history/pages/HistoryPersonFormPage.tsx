@@ -242,7 +242,7 @@ export const HistoryPersonFormPage: React.FC = () => {
     try {
       const created = await historyService.createFromMember(memberId);
       toast.success('Record started from the member list');
-      void navigate(`/history/people/${created.id}/edit`);
+      void navigate(`/history/people/${created.id}`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not start a record from this member'));
     } finally {

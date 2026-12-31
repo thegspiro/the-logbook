@@ -279,6 +279,23 @@ def title_dates(link: HistoricalMemberPeriodTitle) -> dict[str, Any]:
     return {field: getattr(link, field) for field in TITLE_DATE_FIELDS}
 
 
+def same_term(
+    one: HistoricalMemberPeriodTitle, other: HistoricalMemberPeriodTitle
+) -> bool:
+    """Whether two entries for one title describe the same time in it.
+
+    They do where they start together, where their dates overlap, and where
+    either has no start to tell them apart by. A term that ends in the year
+    the next begins does not overlap it.
+    """
+    if one.held_from_date is None or other.held_from_date is None:
+        return True
+    return one.held_from_date == other.held_from_date or (
+        one.held_from_date < (other.held_to_date or date.max)
+        and other.held_from_date < (one.held_to_date or date.max)
+    )
+
+
 def _held_title_values(values: dict[str, Any]) -> dict[str, Any]:
     """The dates a client sent for one held title, settled to their stored
     form. A blank date is stored as none, never guessed."""
@@ -484,25 +501,37 @@ class HistoryService:
             raise ValueError("Choose a different title to merge into")
         if source.organization_id != target.organization_id:
             raise ValueError("Title not found")
-        # A period carrying both keeps the one row it already has for target.
+        # A period carrying both keeps the row it already has for target,
+        # unless the two were held at different times: those are two terms.
         # The ids are read first rather than used as a subquery: MySQL refuses
         # a DELETE whose WHERE selects from the table being deleted from
         # (error 1093), though MariaDB accepts it.
-        already = list(
-            (
-                await self.db.execute(
-                    select(HistoricalMemberPeriodTitle.period_id).where(
-                        HistoricalMemberPeriodTitle.title_id == target.id
+        held: dict[str, list[HistoricalMemberPeriodTitle]] = {}
+        for link in await self.db.scalars(
+            select(HistoricalMemberPeriodTitle).where(
+                HistoricalMemberPeriodTitle.title_id == target.id
+            )
+        ):
+            held.setdefault(link.period_id, []).append(link)
+        repeats = (
+            [
+                link.id
+                for link in await self.db.scalars(
+                    select(HistoricalMemberPeriodTitle).where(
+                        HistoricalMemberPeriodTitle.title_id == source.id,
+                        HistoricalMemberPeriodTitle.period_id.in_(list(held)),
                     )
                 )
-            ).scalars()
+                if any(same_term(link, kept) for kept in held[link.period_id])
+            ]
+            if held
+            else []
         )
-        if already:
+        if repeats:
             await self.db.execute(
-                delete(HistoricalMemberPeriodTitle).where(
-                    HistoricalMemberPeriodTitle.title_id == source.id,
-                    HistoricalMemberPeriodTitle.period_id.in_(already),
-                )
+                delete(HistoricalMemberPeriodTitle)
+                .where(HistoricalMemberPeriodTitle.id.in_(repeats))
+                .execution_options(synchronize_session=False)
             )
         await self.db.execute(
             update(HistoricalMemberPeriodTitle)
@@ -961,7 +990,7 @@ class HistoryService:
                     {"id": t.title.id, "name": t.title.name, **title_dates(t)}
                     for t in period.titles
                 ),
-                key=lambda t: t["name"],
+                key=lambda t: (t["name"], t["held_from_date"] or date.min),
             ),
         }
 
@@ -1160,7 +1189,7 @@ class HistoryService:
                 "end_circa": p.end_circa,
                 "is_ongoing": p.is_ongoing,
                 "notes": p.notes,
-                "title_ids": sorted(t.title_id for t in p.titles),
+                "title_ids": sorted({t.title_id for t in p.titles}),
                 "titles": [
                     {
                         "title_id": t.title_id,
@@ -1173,7 +1202,10 @@ class HistoryService:
                             for key, value in title_dates(t).items()
                         },
                     }
-                    for t in sorted(p.titles, key=lambda t: t.title_id)
+                    for t in sorted(
+                        p.titles,
+                        key=lambda t: (t.title_id, t.held_from_date or date.min),
+                    )
                 ],
             }
             for p in person.service_periods
@@ -1380,7 +1412,9 @@ class HistoryService:
             # A held title may carry its own dates (phase 5). A caller that
             # sends only ``title_ids`` — the import, an older client — still
             # works, and those titles simply have no dates.
-            held: dict[str, dict[str, Any]] = {}
+            # One title may appear more than once, for terms with a gap between
+            # them; the same term sent twice is stored once.
+            held: list[dict[str, Any]] = []
             if values.get("titles") is not None:
                 for entry in values["titles"]:
                     dates = _held_title_values(entry)
@@ -1388,15 +1422,18 @@ class HistoryService:
                     office = entry.get("position_term_id") or copied_from.get(
                         (str(entry["title_id"]), *began)
                     )
-                    held[str(entry["title_id"])] = {
+                    term = {
+                        "title_id": str(entry["title_id"]),
                         **dates,
                         "position_term_id": office if office in offices else None,
                     }
+                    if term not in held:
+                        held.append(term)
             else:
-                for title_id in values.get("title_ids") or []:
-                    held[str(title_id)] = {}
-            title_ids = await self._validated_title_ids(
-                person.organization_id, list(held)
+                for title_id in dict.fromkeys(values.get("title_ids") or []):
+                    held.append({"title_id": str(title_id)})
+            await self._validated_title_ids(
+                person.organization_id, [term["title_id"] for term in held]
             )
             period = HistoricalMemberServicePeriod(
                 member_id=person.id,
@@ -1416,12 +1453,8 @@ class HistoryService:
             )
             self.db.add(period)
             await self.db.flush()
-            for title_id in title_ids:
-                self.db.add(
-                    HistoricalMemberPeriodTitle(
-                        period_id=period.id, title_id=title_id, **held[title_id]
-                    )
-                )
+            for term in held:
+                self.db.add(HistoricalMemberPeriodTitle(period_id=period.id, **term))
         person.updated_by = actor_id
         await self.db.flush()
         # A locking read: a plain one would put back the revision number of the

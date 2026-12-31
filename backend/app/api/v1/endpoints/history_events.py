@@ -31,6 +31,7 @@ from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import ensure_found, handle_service_errors
 from app.models.history import (
+    HistoricalMember,
     HistoryApparatus,
     HistoryEvent,
     PublicationLevel,
@@ -57,6 +58,8 @@ from app.schemas.history import (
     HistoryListEntryMerge,
     HistoryListEntryResponse,
     HistoryListEntryUpdate,
+    PersonEvent,
+    PersonEventWrite,
     PublishRequest,
     RevisionResponse,
     TimelineDecade,
@@ -1180,6 +1183,101 @@ async def today_in_history(
             Viewer.of(current_user), today
         )
     ]
+
+
+async def _managed_person(
+    db: AsyncSession, user: User, person_id: str
+) -> HistoricalMember:
+    return ensure_found(
+        await HistoryService(db).get_person(str(user.organization_id), person_id),
+        "Person",
+    )
+
+
+@router.get("/people/{person_id}/events", response_model=list[PersonEvent])
+async def person_events(
+    person_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    The events a person took part in, oldest first, each with their role, as
+    the caller may read them.
+
+    **Authentication required**
+    """
+    viewer = Viewer.of(current_user)
+    person = ensure_found(
+        await HistoryService(db).get_readable_person(viewer, person_id), "Person"
+    )
+    return await HistoryEventService(db).person_events(viewer, person.id)
+
+
+@router.put("/people/{person_id}/events/{event_id}", response_model=list[PersonEvent])
+async def set_person_event(
+    person_id: str,
+    event_id: str,
+    payload: PersonEventWrite,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("history.manage")),
+):
+    """
+    Add a person to an event, or change their role in it, without touching
+    anyone else on the event. Recorded as a substantial edit of the event.
+
+    **Requires permission: history.manage**
+    """
+    person = await _managed_person(db, current_user, person_id)
+    service = HistoryEventService(db)
+    async with handle_service_errors("Could not add this person to the event"):
+        event = await service.link_person(
+            str(current_user.organization_id),
+            event_id,
+            person,
+            payload.role,
+            str(current_user.id),
+        )
+    ensure_found(event, _EVENT)
+    await db.commit()
+    await _audit(
+        db,
+        current_user,
+        "history_event_person_set",
+        {"event_id": event_id, "person_id": person_id},
+    )
+    return await service.person_events(Viewer.of(current_user), person_id)
+
+
+@router.delete(
+    "/people/{person_id}/events/{event_id}", response_model=list[PersonEvent]
+)
+async def remove_person_event(
+    person_id: str,
+    event_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("history.manage")),
+):
+    """
+    Take a person off an event. The event and everyone else on it stay.
+    Recorded as a substantial edit of the event.
+
+    **Requires permission: history.manage**
+    """
+    person = await _managed_person(db, current_user, person_id)
+    service = HistoryEventService(db)
+    async with handle_service_errors("Could not take this person off the event"):
+        event = await service.unlink_person(
+            str(current_user.organization_id), event_id, person, str(current_user.id)
+        )
+    ensure_found(event, _EVENT)
+    await db.commit()
+    await _audit(
+        db,
+        current_user,
+        "history_event_person_removed",
+        {"event_id": event_id, "person_id": person_id},
+    )
+    return await service.person_events(Viewer.of(current_user), person_id)
 
 
 @router.get("/people/{person_id}/timeline", response_model=list[TimelineEntry])
