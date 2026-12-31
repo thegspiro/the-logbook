@@ -407,7 +407,7 @@ class TestChangingProvider:
         org, user = await _seed(db_session, provider="google", linked="google")
         assert await self._link(db_session, user, org, "microsoft") == (
             None,
-            "account_conflict",
+            "provider_off",
         )
         assert user.oauth_provider == "google"
 
