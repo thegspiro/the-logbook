@@ -111,7 +111,7 @@ test('capture 8a-rsvp', async ({ page }) => {
       await centre(page, banquet());
     });
     await shot('events', async () => {
-      await tap(page, await bottomMost(page.getByRole('button', { name: 'Events', exact: true })));
+      await tap(page, await bottomMost(page.getByRole('link', { name: 'Events', exact: true })));
       await settle(page);
     });
     await shot('event', async () => {

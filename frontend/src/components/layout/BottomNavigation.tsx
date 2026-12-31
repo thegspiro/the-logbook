@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { Menu, Plus } from 'lucide-react';
 import { useEnabledModules } from '../../hooks/useEnabledModules';
 import { prefetchRoute } from '../../utils/routePrefetch';
@@ -25,7 +25,6 @@ interface BottomNavigationProps {
 }
 
 export const BottomNavigation: React.FC<BottomNavigationProps> = ({ hidden = false }) => {
-  const navigate = useNavigate();
   const location = useLocation();
   const { isModuleOn } = useEnabledModules();
   const checkPermission = useAuthStore((state) => state.checkPermission);
@@ -76,8 +75,8 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({ hidden = fal
     const active = isActive(tab.path);
     return (
       <li key={tab.path} className="flex-1">
-        <button
-          onClick={() => void navigate(tab.path)}
+        <Link
+          to={tab.path}
           onTouchStart={() => prefetchRoute(tab.path)}
           aria-current={active ? 'page' : undefined}
           className={`focus:ring-theme-focus-ring short-screen:min-h-12 short-screen:py-1 flex min-h-[56px] w-full flex-col items-center justify-center gap-0.5 px-1 py-1.5 transition-colors focus:ring-2 focus:outline-hidden focus:ring-inset ${
@@ -86,7 +85,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({ hidden = fal
         >
           <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
           <span className="text-[11px] leading-none font-medium">{tab.label}</span>
-        </button>
+        </Link>
       </li>
     );
   };

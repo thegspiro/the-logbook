@@ -1246,7 +1246,7 @@ export const UserSettingsPage: React.FC = () => {
                     disabled={emailingLink}
                     className="btn-primary rounded-md text-sm font-medium"
                   >
-                    {emailingLink ? 'Sending...' : 'Email me a link to set a password'}
+                    {emailingLink ? 'Sending…' : 'Email me a link to set a password'}
                   </button>
                   {passwordLinkNote && (
                     <p role="status" className="text-theme-text-primary mt-3 text-sm">

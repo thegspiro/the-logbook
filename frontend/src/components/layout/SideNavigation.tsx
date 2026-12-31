@@ -995,7 +995,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
         id="side-navigation"
         aria-label="Main navigation"
         data-collapsed={collapsed ? 'true' : 'false'}
-        className={`mobile-navigation-drawer safe-top bg-theme-nav-bg border-theme-surface-border fixed left-0 z-40 overscroll-contain border-r transition-all duration-300 md:top-0 md:h-full ${
+        className={`mobile-navigation-drawer safe-top bg-theme-nav-bg border-theme-surface-border fixed left-0 z-40 overscroll-contain border-r transition-[width,translate,visibility] duration-300 md:top-0 md:h-full ${
           collapsed ? 'w-20' : 'w-64'
         } ${
           // Closed on a phone, the drawer is also invisible, not only moved
