@@ -166,6 +166,7 @@ const ItemDetailPage: React.FC = () => {
   // This page is reachable by any viewer, so management actions are gated on
   // permission here as defense-in-depth (the backend enforces them too).
   const checkPermission = useAuthStore((s) => s.checkPermission);
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const canManage = checkPermission('inventory.manage');
   const { enabled: nfcEnabled } = useInventoryNfcEnabled(canManage);
   // A member reaches this page from their own issued gear, and the catalogue
@@ -198,7 +199,10 @@ const ItemDetailPage: React.FC = () => {
   // the request could only fail, and the refusal read as an empty history.
   const defaultTab: Tab = canManage ? 'history' : 'stock';
   const activeTab: Tab =
-    ITEM_DETAIL_TABS.includes(requestedTab as Tab) && (requestedTab !== 'history' || canManage)
+    ITEM_DETAIL_TABS.includes(requestedTab as Tab) &&
+    (requestedTab !== 'history' || canManage) &&
+    // A shared station refuses exposure records: they can be medical.
+    (requestedTab !== 'exposures' || !atStation)
       ? (requestedTab as Tab)
       : defaultTab;
   const setActiveTab = (tab: Tab) => setSearchParams({ tab });
@@ -426,7 +430,7 @@ const ItemDetailPage: React.FC = () => {
     { key: 'stock', label: 'Stock Lots', show: true },
     { key: 'nfpa', label: 'NFPA Compliance', show: isNfpa },
     { key: 'inspections', label: 'Inspections', show: hasMaintenance },
-    { key: 'exposures', label: 'Exposures', show: isNfpa },
+    { key: 'exposures', label: 'Exposures', show: isNfpa && !atStation },
   ];
   const visibleTabs = tabs.filter((t) => t.show);
 

@@ -164,6 +164,9 @@ _NEVER = re.compile(
 _MAY_BE_MEDICAL = re.compile(
     r"/training/(waivers|requirements/[^/]+/overrides)(/.*)?"
     r"|/scheduling/time-off/[^/]+/review"
+    # What protective gear was exposed to, such as blood or chemicals, and at which
+    # call. The page shows it beside the name of the member who wears that gear.
+    r"|/inventory/items/[^/]+/exposures(/.*)?"
 )
 
 # SEC: an officer's view of a knowledge test carries its answers, and so does the

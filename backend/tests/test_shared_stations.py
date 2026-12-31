@@ -248,6 +248,9 @@ class TestAreas:
             "/training/requirements/r-1/overrides/o-1/revoke",
             "/scheduling/time-off/t-1/review",
             "/users/leaves-of-absence",
+            # What a member's protective gear was exposed to, and at which call.
+            "/inventory/items/i-1/exposures",
+            "/inventory/items/i-1/exposures/e-1/decon",
         ],
     )
     def test_some_pages_of_an_area_stay_closed(self, method, path):

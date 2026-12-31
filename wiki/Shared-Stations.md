@@ -181,6 +181,9 @@ roster leaves out dietary and accessibility answers and says so. A reply sent at
 station carries the needs saved on your profile without showing them. A member can
 still ask to be excused and follow their own requests.
 
+What a piece of protective gear was exposed to, and its decontamination, is recorded
+and read from an officer's own phone or computer. The rest of the item's page opens.
+
 ## Wi-Fi with a sign-in page
 
 Some guest networks make every device accept terms on a web page first. A station
