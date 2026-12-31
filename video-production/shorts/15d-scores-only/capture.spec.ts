@@ -87,8 +87,7 @@ test('capture 15d-scores-only', async ({ page }) => {
         await centre(page, main.getByText(NOTE));
       },
       async () => {
-        await page.goto('/training/my-training');
-        await main.getByRole('button', { name: /Member Visibility Settings/ }).click();
+        await page.goto('/training/admin?page=settings&tab=member-visibility');
         await main.getByRole('combobox', { name: 'What the member sees' }).waitFor();
         await settle(page);
       }

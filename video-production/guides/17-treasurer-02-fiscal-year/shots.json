@@ -24,7 +24,7 @@
     {
       "id": "year",
       "section": "Create the year",
-      "say": "In Finance, open Settings, and choose New Fiscal Year. Give it a name, a start date and an end date. It doesn't have to match the calendar. If your year starts in July, start it in July."
+      "say": "In Finance Administration, open Settings, and choose New Fiscal Year. Give it a name, a start date and an end date. It doesn't have to match the calendar. If your year starts in July, start it in July."
     },
     {
       "id": "draft",

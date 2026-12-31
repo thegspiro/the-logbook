@@ -71,11 +71,10 @@ test('capture 15-skills-05-visibility', async ({ page }) => {
   await prepare(page);
   await signIn(page, { permissions: [...PERMISSIONS, 'training.configure'] });
   await mockTraining(page);
-  await page.goto('/training/my-training');
+  await page.goto('/training/admin?page=settings&tab=member-visibility');
   await settle(page);
 
   const main = page.getByRole('main');
-  await main.getByRole('button', { name: /Member Visibility Settings/ }).click();
   const heading = main.getByRole('heading', { name: 'Skills-Test Results' });
   await heading.waitFor();
   await settle(page);

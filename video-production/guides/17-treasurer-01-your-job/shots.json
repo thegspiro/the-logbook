@@ -23,7 +23,7 @@
     },
     {
       "id": "tiles",
-      "say": "Open Finance and you land on the dashboard. Under the title there's one line of numbers: what's budgeted, what's been spent, and how many approvals are pending. The red button at the end says how many things need your attention."
+      "say": "Under Administration, open Finance Administration and you land on the dashboard. Under the title there's one line of numbers: what's budgeted, what's been spent, and how many approvals are pending. The red button at the end says how many things need your attention."
     },
     {
       "id": "years",
@@ -48,11 +48,11 @@
     {
       "id": "menu",
       "section": "Finding the rest",
-      "say": "The Finance menu holds the everyday work: purchase requests, expense reports, check requests, reimbursements and approvals."
+      "say": "The Finance menu holds the everyday work: purchase requests, expense reports, check requests and reimbursements."
     },
     {
       "id": "links",
-      "say": "Everything else is on these tabs: budgets, dues, reports. Each one shows its pages in the row below, with a line that says what the open page is for. Open Settings, and there are the setup screens: fiscal years, approval chains, reimbursement types and the QuickBooks export."
+      "say": "Everything else is on these tabs: approvals, budgets, dues, reports. Each one shows its pages in the row below, with a line that says what the open page is for. Open Settings, and there are the setup screens: fiscal years, approval chains, reimbursement types and the QuickBooks export."
     },
     {
       "id": "own",

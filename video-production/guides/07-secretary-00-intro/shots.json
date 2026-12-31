@@ -10,7 +10,10 @@
     "sub": "Free & Open Source",
     "url": "TheLogbook.us/help"
   },
-  "screen": { "width": 1180, "height": 820 },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
   "shots": [
     {
       "id": "hook",
@@ -20,7 +23,7 @@
     {
       "id": "sidebar",
       "section": "What the secretary can reach",
-      "say": "Your position decides what you can open. As secretary, the Administration part of the sidebar adds Members, Events Administration, Forms and Communications, and Reports."
+      "say": "Your position decides what you can open. As secretary, the Administration part of the sidebar adds Members, Events Administration, Forms and Communications, Reports, and Legal Documents, under Organization Settings."
     },
     {
       "id": "roster",
