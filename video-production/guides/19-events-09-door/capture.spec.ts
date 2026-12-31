@@ -58,7 +58,7 @@ test(`capture ${ID}`, async ({ page }) => {
   await dept.open(page, `/events/${meeting.id}`);
   await openEvent(page, meeting);
   const list = page.getByRole('dialog', { name: 'Check In Members' });
-  const search = list.getByPlaceholder('Search by name or email…');
+  const search = list.getByPlaceholder('Search by name, email or number…');
 
   await recordShots(page, ID, async (shot) => {
     await shot('hook', async () => {

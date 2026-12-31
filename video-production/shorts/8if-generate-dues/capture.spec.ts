@@ -10,7 +10,7 @@ import { json } from '../../guides/10-pipelines-01-progress/pipeline';
  * Finance → Dues as a Treasurer (finance.view + finance.manage). The one
  * schedule, Annual Membership Dues ($150, due forty days out), has billed
  * nobody: the list reads "No dues have been generated yet." Tapping the
- * schedule shows "$150.00 per member, due …" with Generate dues and Edit
+ * schedule shows "$150.00 per member, first due …" with Generate dues and Edit
  * schedule (DuesManagementPage shows both only to finance.manage, once a
  * schedule is selected). Generate dues asks first ("Generate dues", Not now /
  * Generate dues); confirmed, it sends one POST
@@ -24,8 +24,8 @@ import { json } from '../../guides/10-pipelines-01-progress/pipeline';
  * Probationary, not deleted), as bills_member allows (a schedule naming no
  * membership types bills everyone), skips anyone already billed on the
  * schedule, and stores Pending because the due date is still ahead (a past
- * due date would store Overdue). Jordan Lee (on leave) and Pat Quinn
- * (inactive) are not billed. The list and summary follow list_member_dues
+ * due date would store Overdue). Jordan Lee (suspended) and Pat Quinn
+ * (dropped) are not billed. The list and summary follow list_member_dues
  * and get_dues_summary.
  *
  * Every date is built inside the test from zoneDay(); the browser's clock is
@@ -41,7 +41,7 @@ type Wire = Record<string, unknown>;
 interface Member {
   id: string;
   name: string;
-  status: 'active' | 'probationary' | 'leave' | 'inactive';
+  status: 'active' | 'probationary' | 'suspended' | 'dropped_voluntary';
   deleted: boolean;
 }
 
@@ -57,8 +57,8 @@ interface Dues {
 const ROSTER: Member[] = [
   { id: TEST_USER.id, name: 'Alex Tester', status: 'active', deleted: false },
   { id: 'user-casey-0003', name: 'Casey Morgan', status: 'active', deleted: false },
-  { id: 'user-jordan-0004', name: 'Jordan Lee', status: 'leave', deleted: false },
-  { id: 'user-pat-0006', name: 'Pat Quinn', status: 'inactive', deleted: false },
+  { id: 'user-jordan-0004', name: 'Jordan Lee', status: 'suspended', deleted: false },
+  { id: 'user-pat-0006', name: 'Pat Quinn', status: 'dropped_voluntary', deleted: false },
   { id: 'user-riya-0001', name: 'Riya Patel', status: 'active', deleted: false },
   { id: 'user-sam-0002', name: 'Sam Okafor', status: 'probationary', deleted: false },
   { id: 'user-taylor-0005', name: 'Taylor Brooks', status: 'active', deleted: false },
@@ -280,7 +280,7 @@ test('capture 8if-generate-dues', async ({ page }) => {
 
   await recordShots(page, '8if-generate-dues', async (shot) => {
     await shot('hook', async () => {
-      await expect(main.getByRole('heading', { name: 'Dues', exact: true })).toBeVisible();
+      await expect(main.getByRole('heading', { name: 'Finance Administration', level: 1 })).toBeVisible();
       await expect(card('Expected')).toContainText('$0.00');
       await expect(
         main.getByText('No dues have been generated yet. Select a schedule and use Generate dues.')
@@ -294,9 +294,9 @@ test('capture 8if-generate-dues', async ({ page }) => {
       await expect(scheduleButton).toHaveText('Annual Membership Dues(Annual)');
       await tap(page, scheduleButton);
       await expect(scheduleButton).toHaveAttribute('aria-pressed', 'true');
-      const terms = main.getByText(/^\$150\.00 per member, due /);
+      const terms = main.getByText(/^\$150\.00 per member, first due /);
       await expect(terms).toBeVisible();
-      dueText = ((await terms.textContent()) ?? '').replace('$150.00 per member, due ', '');
+      dueText = ((await terms.textContent()) ?? '').replace('$150.00 per member, first due ', '');
       expect(dueText).not.toBe('');
       await expect(main.getByRole('button', { name: 'Edit schedule', exact: true })).toBeVisible();
       await expect(main.getByText('Try adjusting your filters.', { exact: true })).toBeVisible();

@@ -28,7 +28,7 @@
     },
     {
       "id": "copied",
-      "say": "Start record copies their name and badge number, and links the two. It copies once. After that, the history record is its own thing. If the account changes, or gets cleaned up someday, the history stays the way you wrote it."
+      "say": "Start record copies their name, badge number, rank, the dates they served and the offices they held, and links the two. It copies once. After that, the history record is its own thing. If the account changes, or gets cleaned up someday, the history stays the way you wrote it."
     },
     {
       "id": "form",

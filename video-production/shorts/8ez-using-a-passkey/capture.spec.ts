@@ -209,6 +209,9 @@ async function mock(page: Page) {
   await page.route('**/api/v1/auth/passkeys', (route) =>
     json(route, { passkeys: state.passkeys, max_passkeys: 3, available: true, allowed: true })
   );
+  await page.route('**/api/v1/station-sign-in/pin', (route) =>
+    json(route, { state: 'none', set_at: null, stations_take_cards: false })
+  );
   await page.route('**/api/v1/auth/passkeys/register-options', (route) => {
     state.bodies['register-options'] = route.request().postData();
     return json(route, {

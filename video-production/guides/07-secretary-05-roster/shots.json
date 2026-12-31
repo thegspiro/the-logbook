@@ -23,7 +23,7 @@
     },
     {
       "id": "roster",
-      "say": "Members, in the sidebar, is the roster itself, with counts by status. It opens on current members, and Total Members counts only them. Filter by status: active, inactive or on leave. Members who have left are under Dropped, Retired and Archived, and the Former tile counts the dropped and retired. Search finds a name, a membership number, or an email address."
+      "say": "Members, in the sidebar, is the roster itself, with counts by status. It opens on current members, and Total Members counts only them. Filter by status: active, or not cleared to staff, which takes in anyone on leave. Members who have left are under Dropped, Deceased and Archived, and the Former tile counts the dropped and the deceased. Search finds a name, a membership number, or an email address."
     },
     {
       "id": "add",
@@ -40,7 +40,7 @@
     },
     {
       "id": "save",
-      "say": "Add one emergency contact, which is required, and press Save Member. The new member is on the roster, as a probationary member."
+      "say": "Add one emergency contact, which is required, and press Save Member. The new member is on the roster, as a probationary member. They start not cleared to staff, until training or an officer clears them."
     },
     {
       "id": "edit",
@@ -49,7 +49,7 @@
     },
     {
       "id": "edit-save",
-      "say": "Press Save Changes. Moving off Probationary also sets the account from probationary to active. Other account changes, like on leave or retired, are made with Change status on the member's profile. Positions are set with Manage Positions."
+      "say": "Press Save Changes. Moving off Probationary also sets the account from probationary to active. Other account changes, like suspended or dropped, are made with Change status on the member's profile. Positions are set with Manage Positions."
     },
     {
       "id": "scan",

@@ -18,7 +18,7 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * queue titles from each module's attention builder — and the fourth
  * number is always the queue's own count, on the button.
  *
- * Then Members › Settings › Headline metrics: Inactive is swapped for
+ * Then Members › Settings › Headline metrics: Not cleared is swapped for
  * Screenings current, and the department default is saved for everyone (the
  * PUT body is asserted). Last, the same page for an officer who holds
  * members.manage but not medical_screening.view: the screening card reads "—"
@@ -57,7 +57,12 @@ const MEMBER_METRICS: Record<string, Metric> = {
     value: '6',
     context: 'still on probation',
   },
-  inactive_members: { key: 'inactive_members', label: 'Inactive', value: '9', context: 'on the roster, not active' },
+  not_cleared_members: {
+    key: 'not_cleared_members',
+    label: 'Not cleared',
+    value: '9',
+    context: 'not cleared to staff',
+  },
   members_on_leave: { key: 'members_on_leave', label: 'On leave', value: '2', context: 'leave of absence' },
   screening_current: {
     key: 'screening_current',
@@ -75,7 +80,8 @@ const MEMBER_METRICS: Record<string, Metric> = {
 const MEMBER_DESCRIPTIONS: Record<string, string> = {
   active_members: 'Members on the roster with an active status',
   probationary_members: 'Members still serving their probationary period',
-  inactive_members: 'Members on the roster who are not currently active',
+  not_cleared_members:
+    "Members who may not staff today: still in training, on leave, out of compliance, or by an officer's decision",
   members_on_leave: 'Members on a recorded leave of absence',
   screening_current:
     'Share of members meeting every screening requirement that applies to them, as the Compliance tab grades it',
@@ -176,7 +182,7 @@ const OTHER: Record<string, { metrics: Metric[]; attention: Item[] }> = {
 };
 
 const sim = {
-  selected: ['active_members', 'probationary_members', 'inactive_members'],
+  selected: ['active_members', 'probationary_members', 'not_cleared_members'],
   appliesToEveryone: true,
   medical: true,
   puts: [] as Record<string, unknown>[],
@@ -246,7 +252,7 @@ function memberSettings() {
     appliesToEveryone: sim.appliesToEveryone,
     isPersonal: false,
     departmentDefault: sim.selected,
-    builtInDefault: ['active_members', 'probationary_members', 'inactive_members'],
+    builtInDefault: ['active_members', 'probationary_members', 'not_cleared_members'],
   };
 }
 
@@ -465,7 +471,7 @@ test('capture 04-chief-18-admin-numbers', async ({ page }) => {
     });
 
     await shot('swap', async () => {
-      const remove = main.getByRole('button', { name: 'Remove Inactive from slot 3' });
+      const remove = main.getByRole('button', { name: 'Remove Not cleared from slot 3' });
       await centre(page, remove);
       await tap(page, remove);
       const available = main.getByRole('heading', { name: 'Available in Members', level: 2 });

@@ -35,7 +35,7 @@
     },
     {
       "id": "inactive",
-      "say": "Inactive members are left out. Turn on Include suspended and former members to see them too.",
+      "say": "Members who have left are not listed. Turn on Include suspended and former members to see them too.",
       "caption": "Include suspended and former members"
     },
     {

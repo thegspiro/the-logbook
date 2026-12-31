@@ -376,9 +376,10 @@ test('capture 8ew-who-runs-attendance', async ({ page }) => {
   await header(meeting.title).waitFor();
   await checkInButton.waitFor();
   await expect(main.getByText("You're checked in", { exact: true })).toBeVisible();
-  for (const name of ['Edit', 'More', 'End Event', 'Finalize Attendance', 'Record Times']) {
+  for (const name of ['More', 'End Event', 'Finalize Attendance', 'Record Times']) {
     await expect(main.getByRole('button', { name, exact: true })).toHaveCount(0);
   }
+  await expect(main.getByRole('link', { name: 'Edit', exact: true })).toHaveCount(0);
   const organizedBy = main.getByText('Organized by', { exact: true }).locator('..');
   await expect(organizedBy.getByText(`Alternate: ${ME}`, { exact: true })).toBeVisible();
   await settle(page);
@@ -454,9 +455,10 @@ test('capture 8ew-who-runs-attendance', async ({ page }) => {
     });
 
     await shot('training', async () => {
-      for (const name of ['Check In', 'Edit', 'Finalize Attendance', 'Record Times']) {
+      for (const name of ['Check In', 'Finalize Attendance', 'Record Times']) {
         await expect(main.getByRole('button', { name, exact: true })).toBeVisible();
       }
+      await expect(main.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
       await expect(main.getByRole('button', { name: 'More', exact: true })).toHaveCount(0);
       await page.waitForTimeout(1500);
       await centre(page, main.getByRole('button', { name: 'Record Times', exact: true }));

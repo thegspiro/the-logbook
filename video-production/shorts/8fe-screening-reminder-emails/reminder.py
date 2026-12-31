@@ -68,6 +68,7 @@ def main(
         member_email="member@example.com",
         member_name=first_name,
         receives_email=True,
+        already_warned=False,
     )
     days = int(days_until)
     # Without a session: _context reads nothing from it.

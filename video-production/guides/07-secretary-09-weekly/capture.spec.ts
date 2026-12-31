@@ -199,8 +199,9 @@ const ROSTER = [
   member(5, 'u-park', 'Riley', 'Park', 'firefighter'),
   member(6, 'u-reyes', 'Jordan', 'Reyes', 'firefighter'),
   member(7, 'u-nguyen', 'Casey', 'Nguyen', 'probationary_firefighter', 'probationary', 'probationary'),
-  member(8, 'u-okafor', 'Sam', 'Okafor', 'firefighter', 'leave'),
-  member(9, 'u-kim', 'Drew', 'Kim', 'captain', 'retired', 'life'),
+  // On leave: an active account that is not cleared to staff.
+  { ...member(8, 'u-okafor', 'Sam', 'Okafor', 'firefighter'), cleared_to_staff: false },
+  member(9, 'u-kim', 'Drew', 'Kim', 'captain', 'dropped_voluntary', 'life'),
 ];
 /** ACTIVE_ACCOUNT_STATUSES: active and probationary, as the dashboard counts them. */
 const nameOf = (id: string) => ROSTER.find((m) => m.id === id)?.full_name ?? '';
@@ -365,7 +366,7 @@ function itemPage(params: URLSearchParams) {
   };
 }
 
-const ASSIGNEES = ROSTER.filter((m) => m.status !== 'retired').map((m) => ({ id: m.id, name: m.full_name }));
+const ASSIGNEES = ROSTER.filter((m) => m.status !== 'dropped_voluntary').map((m) => ({ id: m.id, name: m.full_name }));
 
 // ── Events ───────────────────────────────────────────────────────────────────
 
@@ -1225,7 +1226,7 @@ test('capture 07-secretary-09-weekly', async ({ page }) => {
       async () => {
         const filter = main.getByRole('combobox', { name: 'Filter by status' });
         await expect(filter).toHaveValue('active');
-        await expect(main.getByRole('link', { name: 'Sam Okafor', exact: true })).toHaveCount(0);
+        await expect(main.getByRole('link', { name: 'Drew Kim', exact: true })).toHaveCount(0);
         await centre(page, filter);
         await page.waitForTimeout(1500);
         await centre(page, main.getByRole('link', { name: 'Casey Nguyen', exact: true }));
