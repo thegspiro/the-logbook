@@ -195,15 +195,39 @@ export const EVENTS_ADMIN_TAB_PERMISSIONS: Readonly<Partial<Record<EventsAdminTa
   analytics: 'analytics.view',
 };
 
+/**
+ * Pages the server refuses at a shared station
+ * (backend/app/core/station_areas.py): the community's requests name the person
+ * asking, with their contact details, and the overview lists those requests.
+ * Settling an imported sign-up records hours for a member, beside notes that may
+ * be medical. The history of card taps says who was where, and when. Events and
+ * the templates they come from are set up on the officer's own device.
+ */
+const CLOSED_AT_STATION: readonly EventsAdminTab[] = [
+  'create',
+  'apparatus_events',
+  'requests',
+  'overview',
+  'signup_reviews',
+  'card_checkins',
+];
+
 /** The areas this viewer sees: each one's pages, less those it may not open. */
-export const eventsAdminAreasFor = (checkPermission: (permission: string) => boolean): EventsAdminArea[] =>
-  EVENTS_ADMIN_AREAS.map((area) => ({
-    ...area,
-    destinations: area.destinations.filter((destination) => {
-      const needed = EVENTS_ADMIN_TAB_PERMISSIONS[destination.id];
-      return needed === undefined || checkPermission(needed);
-    }),
-  }));
+export const eventsAdminAreasFor = (
+  checkPermission: (permission: string) => boolean,
+  // A shared station cannot change department settings, so it offers none.
+  atStation = false
+): EventsAdminArea[] =>
+  EVENTS_ADMIN_AREAS.filter((area) => !(atStation && area.id === 'settings'))
+    .map((area) => ({
+      ...area,
+      destinations: area.destinations.filter((destination) => {
+        if (atStation && CLOSED_AT_STATION.includes(destination.id)) return false;
+        const needed = EVENTS_ADMIN_TAB_PERMISSIONS[destination.id];
+        return needed === undefined || checkPermission(needed);
+      }),
+    }))
+    .filter((area) => area.destinations.length > 0);
 
 const DEFAULT_TAB: EventsAdminTab = 'create';
 
@@ -214,7 +238,8 @@ export interface EventsAdminLocation {
 
 /**
  * Resolve `?tab=` to its area and page among the areas given; a missing or
- * unknown tab, or one the viewer is not offered, opens Create Event.
+ * unknown tab, or one the viewer is not offered, opens Create Event, or the first
+ * page offered where that is closed.
  */
 export const resolveEventsAdminLocation = (
   tabParam: string | null,
@@ -223,9 +248,10 @@ export const resolveEventsAdminLocation = (
   const offered = (tab: string | null) =>
     areas.find((candidate) => candidate.destinations.some((destination) => destination.id === tab));
   const requested = offered(tabParam);
-  const tab = requested ? (tabParam as EventsAdminTab) : DEFAULT_TAB;
   const area = requested ?? offered(DEFAULT_TAB) ?? areas[0];
-  if (!area) throw new Error('Events admin hub has no areas');
+  const landing = offered(DEFAULT_TAB) ? DEFAULT_TAB : area?.destinations[0]?.id;
+  if (!area || !landing) throw new Error('Events admin hub has no areas');
+  const tab = requested ? (tabParam as EventsAdminTab) : landing;
   return { area, tab };
 };
 

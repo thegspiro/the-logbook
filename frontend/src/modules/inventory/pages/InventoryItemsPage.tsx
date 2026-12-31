@@ -85,6 +85,7 @@ import { OperationsPageHeader } from '../../../components/operations/OperationsP
 import { useInventoryAdminShell } from '../components/inventoryAdminShell';
 import { LabelPrintMenu } from '../components/LabelPrintMenu';
 import { countOf } from '@/utils/countOf';
+import { refuseFileAtStation } from '@/utils/stationFiles';
 
 const PAGE_SIZE = 50;
 /** The most rows the list endpoint returns at once (its `limit` cap). */
@@ -1045,6 +1046,8 @@ const InventoryItemsPage: React.FC = () => {
   const tz = useTimezone();
   const { confirm } = useConfirm();
   const canManage = useAuthStore((s) => s.checkPermission)('inventory.manage');
+  // A shared station adds items one at a time (station_areas.py).
+  const canAddMany = useAuthStore((s) => !s.user?.station) && canManage;
 
   const [items, setItems] = useState<InventoryItem[]>([]);
   // Loaded once from the org's distinct colours rather than derived from
@@ -1687,6 +1690,7 @@ const InventoryItemsPage: React.FC = () => {
       // stamps this, so the guard below is for TypeScript, not for a state a
       // member can reach.
       if (!loadedParams) return;
+      if (refuseFileAtStation()) return;
       const { group_by: _groupBy, ...exportParams } = loadedParams;
       const blob = await inventoryService.exportItemsCsv(exportParams);
       const url = URL.createObjectURL(blob);
@@ -1973,7 +1977,7 @@ const InventoryItemsPage: React.FC = () => {
           <PackagePlus className="h-4 w-4" /> Receive Stock
         </button>
       )}
-      {canManage && (
+      {canAddMany && (
         <button
           onClick={() => setBulkAddOpen(true)}
           className="btn-secondary btn-md hidden items-center gap-2 sm:inline-flex"
@@ -1982,7 +1986,7 @@ const InventoryItemsPage: React.FC = () => {
           <ListPlus className="h-4 w-4" /> Add Several
         </button>
       )}
-      {canManage && (
+      {canAddMany && (
         <Link
           to="/inventory/import"
           className="btn-secondary btn-md hidden items-center gap-2 sm:inline-flex"

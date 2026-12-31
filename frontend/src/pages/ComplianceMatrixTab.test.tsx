@@ -19,6 +19,7 @@ vi.mock('../utils/csv', async (importOriginal) => {
 
 // Import after the mocks are in place.
 import ComplianceMatrixTab from './ComplianceMatrixTab';
+import { useAuthStore } from '../stores/authStore';
 
 const dateOffset = (days: number): string => {
   const d = new Date();
@@ -193,6 +194,22 @@ describe('ComplianceMatrixTab', () => {
     // figure and its pill use one word (owner decision 2026-12-22).
     expect(screen.getAllByText('Not recorded')).toHaveLength(2);
     expect(screen.queryByText('Nothing on file')).not.toBeInTheDocument();
+  });
+
+  // The reason an override gives may be medical, so the server refuses it there.
+  it.each([
+    ['offers the Chief override', null, 1],
+    ['leaves it out at a shared station', { id: 's1', name: 'Bay desk', areas: ['training'] }, 0],
+  ])('%s', async (_name, station, count) => {
+    useAuthStore.setState({ user: { permissions: [], station } as never });
+    const data = matrix();
+    data.requirements = data.requirements.map((r) => (r.id === 'r1' ? { ...r, can_override: true } : r));
+    getComplianceMatrix.mockResolvedValue(data);
+    renderWithRouter(<ComplianceMatrixTab />);
+
+    await screen.findByRole('heading', { name: 'Doherty, Sean' });
+    expect(screen.queryAllByRole('button', { name: /override/i })).toHaveLength(count);
+    useAuthStore.setState({ user: null });
   });
 
   it('steps to the next item in the queue', async () => {

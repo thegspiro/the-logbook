@@ -27,6 +27,7 @@ import {
   type LucideIcon,
   PackagePlus,
   QrCode,
+  MonitorSmartphone,
   ScanLine,
   Truck,
   UserPlus,
@@ -112,6 +113,14 @@ export const QUICK_ADD_ACTIONS: QuickAddAction[] = [
     icon: QrCode,
     section: 'Check in',
     requiresModule: 'scheduling',
+  },
+  {
+    id: 'scan-station',
+    label: 'Scan a station',
+    description: 'Sign in at a shared station by scanning its screen',
+    path: '/station-sign-in',
+    icon: MonitorSmartphone,
+    section: 'Check in',
   },
   {
     id: 'scan-member',

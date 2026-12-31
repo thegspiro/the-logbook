@@ -24,6 +24,7 @@ import { skillTestStatusLabel } from '../utils/skillTestStatus';
 import { ClipboardList } from 'lucide-react';
 import { attributionName } from '../utils/memberName';
 import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
+import { isStationDevice } from '../utils/stationDevice';
 
 /** Sentinel for the status dropdown. Not a SkillTestStatus — pending validation
  *  is a property of a *completed* test, so it maps to its own query param. */
@@ -89,6 +90,8 @@ const TestCard: React.FC<{
    *  validating, returning or voiding it (separation of duties, CS-8), so the
    *  row offers none of those. */
   ownResult?: boolean;
+  /** Cancelling an unfinished test is the only action offered. */
+  atStation: boolean;
 }> = ({
   test,
   onClick,
@@ -102,6 +105,7 @@ const TestCard: React.FC<{
   selected,
   onToggleSelected,
   ownResult,
+  atStation,
 }) => {
   const tz = useTimezone();
   return (
@@ -192,7 +196,7 @@ const TestCard: React.FC<{
               unscored  → cancel. Abandoned mid-session, so there is no result
                           to withdraw and nothing to release from the pipeline.
             Already-closed rows (voided/cancelled) offer no action. */}
-          {test.is_practice ? (
+          {atStation && (test.is_practice || test.status === 'completed') ? null : test.is_practice ? (
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -279,6 +283,9 @@ const TestCard: React.FC<{
 const SkillsTestingTestRecordsTab: React.FC = () => {
   const navigate = useNavigate();
   const tz = useTimezone();
+  // The server refuses accepting, releasing, voiding and deleting a test at a
+  // shared station (station_areas.py).
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const {
     tests,
     testsTotal,
@@ -394,13 +401,17 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
   const narrowed = !!debouncedSearch || hasRange;
 
   const rangeDays = hasRange ? calendarDaysBetween(rangeEnd, rangeStart) : null;
-  const exportBlockedReason = !rangeComplete
-    ? 'Choose a date range to export'
-    : !hasRange || rangeDays === null
-      ? 'The start date must be on or before the end date'
-      : rangeDays > EXPORT_MAX_SPAN_DAYS
-        ? 'An export can cover at most a year — narrow the date range'
-        : null;
+  // The link opens the file's own address, which a station refuses with a bare
+  // error page that a full-screen browser has no way back from.
+  const exportBlockedReason = isStationDevice()
+    ? 'Exports are not available at a shared station'
+    : !rangeComplete
+      ? 'Choose a date range to export'
+      : !hasRange || rangeDays === null
+        ? 'The start date must be on or before the end date'
+        : rangeDays > EXPORT_MAX_SPAN_DAYS
+          ? 'An export can cover at most a year — narrow the date range'
+          : null;
   const exportHref = `/api/v1/training/skills-testing/tests/export/csv?${new URLSearchParams({
     detail: 'criteria',
     ...Object.fromEntries(Object.entries(filters).map(([key, value]) => [key, String(value)])),
@@ -614,7 +625,7 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
       {/* Review-queue controls. Only in the pending view: elsewhere the list
           mixes drafts, practice runs and closed records, and there is no single
           action a selection across those could mean. */}
-      {pendingOnly && selectableTests.length > 0 && (
+      {pendingOnly && !atStation && selectableTests.length > 0 && (
         <div className="card mb-3 flex flex-wrap items-center justify-between gap-3 p-3">
           <label className="mobile-touch-target flex cursor-pointer items-center justify-start gap-2 text-sm">
             <input
@@ -694,8 +705,9 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
               onRelease={() => void handleRelease(test)}
               releasing={releasingIds.has(test.id)}
               onValidate={() => setValidateTarget(test)}
-              selectable={!!(pendingOnly && test.pending_validation) && !isOwn(test)}
+              selectable={!!(pendingOnly && test.pending_validation) && !isOwn(test) && !atStation}
               ownResult={isOwn(test)}
+              atStation={atStation}
               selected={selectedIds.has(test.id)}
               onToggleSelected={() => toggleSelected(test.id)}
             />

@@ -31,6 +31,7 @@ vi.mock('./ApparatusEventsTab', () => ({ default: () => <p>apparatus events body
 vi.mock('./EventsSettingsTab', () => ({ default: () => <p>settings body</p> }));
 
 import { EventsAdminHub } from './EventsAdminHub';
+import { useAuthStore } from '../stores/authStore';
 
 const summary = (attention: { href: string; count: number }[]) => ({
   moduleKey: 'events',
@@ -68,6 +69,21 @@ describe('EventsAdminHub', () => {
     expect(within(strip).getByRole('tab', { name: 'Create Event' })).toHaveAttribute('aria-selected', 'true');
     expect(within(strip).getByRole('tab', { name: 'Past Events' })).toHaveAttribute('aria-selected', 'false');
     expect(await screen.findByText('create body')).toBeInTheDocument();
+  });
+
+  it('opens on Past Events at a shared station, which creates no event', async () => {
+    useAuthStore.setState({
+      user: { permissions: ['events.manage'], station: { id: 's1', name: 'Hall', areas: ['events'] } } as never,
+    });
+    try {
+      renderAt('/events/admin?tab=create');
+
+      expect(await screen.findByText('past events body')).toBeInTheDocument();
+      expect(screen.queryByRole('tab', { name: 'Create Event' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Create Event' })).not.toBeInTheDocument();
+    } finally {
+      useAuthStore.setState({ user: null });
+    }
   });
 
   // Owner decision, 2026-12-26: the module's member pages stay in the side

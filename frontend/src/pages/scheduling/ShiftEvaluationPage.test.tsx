@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
 import type { ShiftEvaluationFormResponse, ShiftEvaluationRoster } from '../../types/training';
@@ -41,6 +41,7 @@ vi.mock('react-router', async (importOriginal) => ({
   useNavigate: () => mockNavigate,
 }));
 
+import { saveBeforeSignOut } from '../../utils/unsavedEntries';
 import ShiftEvaluationPage from './ShiftEvaluationPage';
 
 const requirement = {
@@ -517,6 +518,40 @@ describe('ShiftEvaluationPage — keeping the officer’s work', () => {
         })
       )
     );
+  });
+
+  it('saves the draft before a sign-out, once', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderWithRouter(<ShiftEvaluationPage />);
+
+    await user.type(await screen.findByLabelText('Number of Transports'), '3');
+    let saved: boolean | 'stay' = false;
+    await act(async () => {
+      saved = await saveBeforeSignOut();
+    });
+
+    expect(saved).toBe(true);
+    expect(mockSave).toHaveBeenCalledWith(
+      'sh1',
+      'u2',
+      'en-1',
+      expect.objectContaining({ statistics: expect.objectContaining({ transports: 3 }) as unknown })
+    );
+    unmount();
+    expect(mockSave).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a draft it could not save before a sign-out', async () => {
+    const user = userEvent.setup();
+    mockSave.mockRejectedValue(new Error('Network Error'));
+    renderWithRouter(<ShiftEvaluationPage />);
+
+    await user.type(await screen.findByLabelText('Number of Transports'), '3');
+    let saved: boolean | 'stay' = true;
+    await act(async () => {
+      saved = await saveBeforeSignOut();
+    });
+    expect(saved).toBe(false);
   });
 
   it('still sends what was typed while a save was in flight', async () => {

@@ -35,6 +35,7 @@ const ADMIN_PERMISSIONS = [
   'reports.view',
   'analytics.view',
   'audit.view',
+  'system.manage_stations',
   'positions.manage_permissions',
   'organization.update_settings',
   'inventory.check_manage',
@@ -95,6 +96,7 @@ const PAGES: [string, string][] = [
   ['/admin/audit-log', 'Audit Log'],
   ['/admin/security-alerts', 'Security Alerts'],
   ['/admin/errors', 'Error Monitor'],
+  ['/admin/stations', 'Shared Stations'],
   ['/testing', 'Testing Home'],
   // Sub-pages: hub pages render the hub's own <h1>; settings screens their own.
   ['/members/admin/settings/visibility', 'Members Settings'],

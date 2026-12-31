@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { saveBeforeSignOut } from '../utils/unsavedEntries';
 import { AUTO_SAVE_INTERVAL_MS } from '../constants/config';
 import { renderWithRouter } from '../test/utils';
 import type { SkillTest } from '../types/skillsTesting';
@@ -8,10 +9,14 @@ import type { SkillTest } from '../types/skillsTesting';
 // Officer-only controls are gated on training.manage. Selector-aware, because
 // useTimezone also reads this store with a selector.
 let mockIsOfficer = false;
+let mockStation: object | null = null;
 let mockViewerId: string | null = 'user-2';
 vi.mock('../stores/authStore', () => ({
   useAuthStore: vi.fn((selector?: (s: unknown) => unknown) => {
-    const state = { user: mockViewerId ? { id: mockViewerId } : null, checkPermission: () => mockIsOfficer };
+    const state = {
+      user: mockViewerId ? { id: mockViewerId, station: mockStation } : null,
+      checkPermission: () => mockIsOfficer,
+    };
     return typeof selector === 'function' ? selector(state) : state;
   }),
 }));
@@ -296,6 +301,7 @@ describe('ActiveSkillTestPage', () => {
     mockTimerRunning = false;
     mockSectionIndex = 0;
     mockIsOfficer = false;
+    mockStation = null;
     mockOfflineState = null;
     mockStoreError = null;
     mockSetActiveTestRunning.mockImplementation((running: boolean) => {
@@ -1286,6 +1292,24 @@ describe('ActiveSkillTestPage', () => {
       );
     });
 
+    it('saves the last marks before a sign-out, and says when it could not', async () => {
+      currentMockTest = live;
+      const { rerender } = renderWithRouter(<ActiveSkillTestPage />);
+      currentMockTest = { ...live, section_results: scored };
+      rerender(<ActiveSkillTestPage />);
+
+      mockSaveTestOnExit.mockRejectedValueOnce(new Error('refused'));
+      await expect(saveBeforeSignOut()).resolves.toBe(false);
+      await expect(saveBeforeSignOut()).resolves.toBe(true);
+
+      expect(mockSaveTestOnExit).toHaveBeenCalledTimes(2);
+      expect(mockSaveTestOnExit).toHaveBeenLastCalledWith(
+        expect.objectContaining({ id: 'test-1' }),
+        expect.objectContaining({ section_results: scored }),
+        false
+      );
+    });
+
     it('saves them as the page is hidden, which a refresh and a closed tab both do', () => {
       currentMockTest = live;
       const { rerender } = renderWithRouter(<ActiveSkillTestPage />);
@@ -1328,6 +1352,19 @@ describe('ActiveSkillTestPage', () => {
         expect.any(Promise)
       );
       expect(mockSaveTestOnExit).not.toHaveBeenCalled();
+    });
+
+    it('says at a sign-out that review notes not yet submitted would be lost', async () => {
+      const user = userEvent.setup();
+      currentMockTest = mockFullyScoredTest;
+      mockUpdateTest.mockResolvedValueOnce(mockFullyScoredTest);
+      renderWithRouter(<ActiveSkillTestPage />);
+      await user.click(screen.getByRole('button', { name: /finish/i }));
+      const [notes] = await screen.findAllByPlaceholderText('Add notes for this section…');
+      await expect(saveBeforeSignOut()).resolves.toBe(true);
+
+      await user.type(notes as HTMLElement, 'Repeat the ladder setup');
+      await expect(saveBeforeSignOut()).resolves.toBe(false);
     });
 
     it('holds nothing behind a submission, whose review notes it would take off', async () => {
@@ -1489,6 +1526,17 @@ describe('ActiveSkillTestPage', () => {
       renderWithRouter(<ActiveSkillTestPage />);
 
       expect(screen.getByRole('button', { name: /email results to candidate/i })).toBeInTheDocument();
+    });
+
+    it('should not offer it at a shared station', () => {
+      mockIsOfficer = true;
+      mockViewerId = 'officer-1';
+      mockStation = { id: 's1', name: 'Hall', areas: ['training'] };
+      currentMockTest = mockCompletedPracticeTest;
+      renderWithRouter(<ActiveSkillTestPage />);
+
+      expect(screen.queryByRole('button', { name: /email results to candidate/i })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /retake/i })).toBeInTheDocument();
     });
 
     it('should not offer it to a member examiner', () => {

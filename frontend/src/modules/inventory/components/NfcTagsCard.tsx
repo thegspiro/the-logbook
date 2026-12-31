@@ -30,6 +30,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { AlertTriangle, Link2, Loader2, Nfc, PenLine, ScanLine, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { inventoryService } from '../../../services/api';
+import { useAuthStore } from '../../../stores/authStore';
 import { useNfcScanner } from '../../../hooks/useNfcScanner';
 import { useNfcWriter } from '../../../hooks/useNfcWriter';
 import { useTimezone } from '../../../hooks/useTimezone';
@@ -90,6 +91,9 @@ export const NfcTagsCard: React.FC<NfcTagsCardProps> = ({ targetKind, targetId, 
   const idBase = useId();
   const tz = useTimezone();
   const { confirm } = useConfirm();
+  // Changing a tag that is already linked is refused at a shared station
+  // (app/core/station_areas.py); adding one is not.
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const [tags, setTags] = useState<InventoryNfcTag[]>([]);
   const [loading, setLoading] = useState(true);
   const [label, setLabel] = useState('');
@@ -273,29 +277,36 @@ export const NfcTagsCard: React.FC<NfcTagsCardProps> = ({ targetKind, targetId, 
                     {tag.linked_by_name ? ` by ${tag.linked_by_name}` : ''}
                   </p>
                 </div>
-                <div className="split-row-aside flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    className="btn-secondary btn-sm"
-                    onClick={() =>
-                      void setStatus(tag, lost ? InventoryNfcTagStatus.ACTIVE : InventoryNfcTagStatus.LOST)
-                    }
-                  >
-                    {lost ? 'Mark found' : 'Mark lost'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-secondary btn-sm inline-flex items-center gap-1"
-                    onClick={() => void unlink(tag)}
-                    aria-label={`Unlink tag …${tag.uid_preview}`}
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" /> Unlink
-                  </button>
-                </div>
+                {!atStation && (
+                  <div className="split-row-aside flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm"
+                      onClick={() =>
+                        void setStatus(tag, lost ? InventoryNfcTagStatus.ACTIVE : InventoryNfcTagStatus.LOST)
+                      }
+                    >
+                      {lost ? 'Mark found' : 'Mark lost'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm inline-flex items-center gap-1"
+                      onClick={() => void unlink(tag)}
+                      aria-label={`Unlink tag …${tag.uid_preview}`}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" /> Unlink
+                    </button>
+                  </div>
+                )}
               </li>
             );
           })}
         </ul>
+      )}
+      {atStation && tags.length > 0 && (
+        <p className="text-theme-text-muted mb-4 text-sm">
+          Tags cannot be marked lost or unlinked at a shared station. Use your own phone or computer.
+        </p>
       )}
 
       <div className="space-y-3">

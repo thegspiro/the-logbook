@@ -149,6 +149,7 @@ from app.utils.label_renderer import (
     render_labels,
     sanitize_barcode_value,
 )
+from app.utils.lot_expiry import refuse_later_expiry
 from app.utils.member_names import format_display_name
 from app.utils.membership import MemberStatus
 from app.utils.model_updates import apply_updates, reject_null_for_required
@@ -11636,6 +11637,7 @@ class InventoryService:
         data: Dict[str, Any],
         required_item_types: Optional[Iterable[ItemType]] = None,
         updated_by: Optional[str] = None,
+        at_station: bool = False,
     ) -> Optional[InventoryLot]:
         """Update a stock lot.
 
@@ -11652,6 +11654,8 @@ class InventoryService:
 
         ``required_item_types``: the lot's item is re-validated under lock
         (``_items_in_domain_locked``); a miss returns ``None``.
+
+        ``at_station``: raises ``PermissionError`` for a later expiry date.
         """
         lot = await self._get_lot(lot_id, organization_id)
         if not lot:
@@ -11667,6 +11671,8 @@ class InventoryService:
         lot = await self.get_lot_locked(lot_id, organization_id)
         if not lot:
             return None
+        if at_station and "expiration_date" in data:
+            refuse_later_expiry(lot.expiration_date, data["expiration_date"])
         # An explicit null is left for apply_updates to refuse by name.
         if data.get("quantity") is not None:
             if lot.quantity != expected:

@@ -26,6 +26,8 @@ vi.mock('./useTimezone', () => ({ useTimezone: () => 'America/Chicago' }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
 import { useRSVPForm } from './useRSVPForm';
+import { useAuthStore } from '../stores/authStore';
+import type { CurrentUser } from '../types/auth';
 import type { Event } from '../types/event';
 
 const event = (ask: boolean) =>
@@ -47,6 +49,7 @@ const submit = async (result: Awaited<ReturnType<typeof open>>) => {
 
 describe('useRSVPForm saved needs', () => {
   beforeEach(() => {
+    useAuthStore.setState({ user: null });
     mockCreateOrUpdateRSVP.mockReset();
     mockCreateOrUpdateRSVP.mockResolvedValue({});
     mockGetMyEventNeeds.mockReset();
@@ -65,6 +68,19 @@ describe('useRSVPForm saved needs', () => {
       dietary_restrictions: 'Vegetarian',
       accessibility_needs: 'Ramp access',
     });
+  });
+
+  it('neither reads nor sends the saved needs at a shared station', async () => {
+    useAuthStore.setState({
+      user: { id: 'u1', station: { id: 's1', name: 'Lobby', areas: ['events'] } } as CurrentUser,
+    });
+    const result = await open(true);
+
+    const payload = await submit(result);
+
+    expect(mockGetMyEventNeeds).not.toHaveBeenCalled();
+    expect(payload).not.toHaveProperty('dietary_restrictions');
+    expect(payload).not.toHaveProperty('accessibility_needs');
   });
 
   it('leaves dietary restrictions out where the event does not ask', async () => {

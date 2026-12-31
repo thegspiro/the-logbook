@@ -674,7 +674,10 @@ class TestPrinterErrorRedaction:
         ):
             with pytest.raises(HTTPException) as exc:
                 await print_station_document(
-                    body, db=MagicMock(), current_user=_viewer()
+                    SimpleNamespace(state=SimpleNamespace()),
+                    body,
+                    db=MagicMock(),
+                    current_user=_viewer(),
                 )
 
         assert exc.value.status_code == 502

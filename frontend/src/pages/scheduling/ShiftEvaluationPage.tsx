@@ -34,6 +34,7 @@ import { ShiftEvaluationFields } from '../../components/training/ShiftEvaluation
 import { AUTO_SAVE_INTERVAL_MS } from '../../constants/config';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useTimezone } from '../../hooks/useTimezone';
+import { onSignOut } from '../../utils/unsavedEntries';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { shiftEvaluationService } from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
@@ -115,7 +116,7 @@ const ShiftEvaluationPage: React.FC = () => {
   // Bumped by every edit, so a save that finishes after another edit does not
   // mark that newer edit as saved.
   const editVersion = useRef(0);
-  const inFlight = useRef(false);
+  const inFlight = useRef<Promise<boolean> | null>(null);
   const problemsRef = useRef<HTMLDivElement>(null);
   // Read by save() when it starts rather than captured with it, so save keeps
   // one identity per evaluation and the autosave timer is not restarted by
@@ -181,14 +182,13 @@ const ShiftEvaluationPage: React.FC = () => {
     };
   }, [load, markSaved]);
 
-  const save = useCallback(
+  const send = useCallback(
     async (submit: boolean): Promise<boolean> => {
       // This evaluation's address, fixed when the save starts: the officer
       // may move to another crew member before it finishes.
       const savedRoute = [outside ? 'outside' : 'shift', shiftId, entryId, memberParam, scopeKey].join('|');
       const startedAt = editVersion.current;
       const { draft: body, templateId: chosen, preceptorName: preceptor } = latest.current;
-      inFlight.current = true;
       setSaving(submit ? 'submit' : 'draft');
       try {
         const saved = outside
@@ -218,11 +218,23 @@ const ShiftEvaluationPage: React.FC = () => {
         );
         return false;
       } finally {
-        inFlight.current = false;
         setSaving(null);
       }
     },
     [outside, entryId, shiftId, memberParam, scopeKey, markSaved]
+  );
+
+  const save = useCallback(
+    async (submit: boolean): Promise<boolean> => {
+      const sending = send(submit);
+      inFlight.current = sending;
+      try {
+        return await sending;
+      } finally {
+        if (inFlight.current === sending) inFlight.current = null;
+      }
+    },
+    [send]
   );
 
   // A draft the officer may save: not their own evaluation, and not one
@@ -249,6 +261,18 @@ const ShiftEvaluationPage: React.FC = () => {
     () => () => {
       if (dirty.current && draftSavableRef.current) void save(false);
     },
+    [save]
+  );
+
+  // Signing out ends the session before this page closes, so the save above
+  // would be refused.
+  useEffect(
+    () =>
+      onSignOut(async () => {
+        await inFlight.current;
+        if (dirty.current && draftSavableRef.current) await save(false);
+        return !dirty.current || !draftSavableRef.current;
+      }),
     [save]
   );
 

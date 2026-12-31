@@ -16,6 +16,7 @@ from sqlalchemy.orm import selectinload
 
 from app.api.attendance_lock import attendance_lock_http_error
 from app.api.dependencies import (
+    AtStation,
     PaginationParams,
     get_current_user,
     require_permission,
@@ -660,6 +661,7 @@ async def get_training_approval(
     token: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("training.manage")),
+    at_station: AtStation = False,
 ):
     """
     Get training approval data by token
@@ -667,7 +669,8 @@ async def get_training_approval(
     Returns the roster (attendee names/emails) for an officer to review
     before approving. Requires an authenticated officer in the approval's
     organization — the token alone is not sufficient. Because the response
-    contains attendee PII, it is restricted to training officers.
+    contains attendee PII, it is restricted to training officers, and at a
+    shared station the emails are left blank.
 
     **Authentication required**
     **Requires permission: training.manage**
@@ -685,7 +688,11 @@ async def get_training_approval(
             detail=error or "An unexpected error occurred",
         )
 
-    return TrainingApprovalResponse(**approval_data)
+    response = TrainingApprovalResponse(**approval_data)
+    if at_station:
+        for attendee in response.attendees:
+            attendee.user_email = ""
+    return response
 
 
 @router.post("/approve/{token}")

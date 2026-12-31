@@ -582,6 +582,20 @@ describe('EventsPage', () => {
       expect(settingsLink).toHaveAttribute('href', '/events/admin?tab=settings');
     });
 
+    it('sets no event up at a shared station, and offers no files or calling off', async () => {
+      mockAuthState.checkPermission = vi.fn().mockReturnValue(true);
+      mockAuthState.user = { station: { id: 's1', name: 'Bay desk', areas: ['events'] } };
+      vi.mocked(eventService.getEvents).mockResolvedValue(mockEvents);
+      renderWithRouter(<EventsPage />);
+
+      expect(await screen.findByText('Monthly Business Meeting')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /create event/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /^edit /i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^duplicate /i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /more event actions/i })).not.toBeInTheDocument();
+      mockAuthState.user = null;
+    });
+
     it('offers Templates and Attendance Trends in the section strip, not the More menu', async () => {
       const user = userEvent.setup();
       mockAuthState.checkPermission = vi.fn().mockReturnValue(true);
@@ -980,6 +994,17 @@ describe('EventsPage', () => {
       await screen.findByText('Monthly Business Meeting');
       expect(eventService.getPendingAttendancePetitions).toHaveBeenCalledWith('mine');
       expect(screen.queryByRole('link', { name: /attendance request/ })).not.toBeInTheDocument();
+    });
+
+    it('does not ask for them at a shared station', async () => {
+      vi.mocked(eventService.getPendingAttendancePetitions).mockClear();
+      mockAuthState.user = { station: { id: 's1', name: 'Bay desk', areas: ['events'] } };
+
+      renderWithRouter(<EventsPage />);
+
+      await screen.findByText('Monthly Business Meeting');
+      expect(eventService.getPendingAttendancePetitions).not.toHaveBeenCalled();
+      expect(screen.queryByRole('link', { name: 'Attendance Requests' })).not.toBeInTheDocument();
     });
 
     it('counts the requests waiting and links to the list', async () => {

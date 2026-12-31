@@ -26,10 +26,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import (
+    AtStation,
     PaginationParams,
     ShiftScopeParams,
+    StationAreas,
     get_current_user,
     require_permission,
+    require_station_sheet,
     user_has_permission,
 )
 from app.core.audit import AUDIT_EVENT_SEAT_CLEARANCE_OVERRIDE, log_audit_event
@@ -3275,8 +3278,26 @@ def _curated_refusal(exc: CodedValueError) -> CodedHTTPException:
     )
 
 
+def _refuse_override_at_station(at_station: bool, requested: bool) -> None:
+    """Keep an officer's exception to a seat's rules off a shared screen.
+
+    SEC: ordinary staffing stays there, but whoever comes next to a screen left
+    signed in could otherwise seat themselves past a clearance or a
+    qualification under the officer's name.
+    """
+    if at_station and requested:
+        raise HTTPException(
+            status_code=403,
+            detail="Make an exception to a seat’s rules from your own phone or "
+            "computer, not at a shared station.",
+        )
+
+
 def _seat_override_requested(
-    current_user: User, requested: bool, reason: str | None
+    current_user: User,
+    requested: bool,
+    reason: str | None,
+    at_station: bool = False,
 ) -> bool:
     """Whether this officer may seat somebody in an ungranted custom seat.
 
@@ -3289,6 +3310,7 @@ def _seat_override_requested(
     """
     if not requested:
         return False
+    _refuse_override_at_station(at_station, requested)
     if not user_has_permission(current_user, "scheduling.manage"):
         raise HTTPException(
             status_code=403,
@@ -3317,7 +3339,10 @@ def _clearance_withheld_from(current_user: User) -> str | None:
 
 
 def _clearance_override_requested(
-    current_user: User, requested: bool, reason: str | None
+    current_user: User,
+    requested: bool,
+    reason: str | None,
+    at_station: bool = False,
 ) -> bool:
     """Whether this officer may seat a member who is not medically cleared.
 
@@ -3327,7 +3352,7 @@ def _clearance_override_requested(
     because the audit event is the only account of why (owner decisions,
     2026-12-14).
     """
-    return _seat_override_requested(current_user, requested, reason)
+    return _seat_override_requested(current_user, requested, reason, at_station)
 
 
 async def _audit_clearance_override(
@@ -3406,6 +3431,7 @@ async def create_assignment(
     assignment: ShiftAssignmentCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """Create a shift assignment.
 
@@ -3428,11 +3454,13 @@ async def create_assignment(
         current_user,
         assignment_data.pop("override_medical_clearance", False),
         assignment_data.pop("override_medical_clearance_reason", None),
+        at_station,
     )
     seat_override = _seat_override_requested(
         current_user,
         assignment_data.pop("override_seat_eligibility", False),
         assignment_data.pop("override_reason", None),
+        at_station,
     )
 
     # An officer seating somebody on an outreach sheet chooses the same roles
@@ -3506,6 +3534,7 @@ async def update_assignment(
     assignment: ShiftAssignmentUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """Update a shift assignment.
 
@@ -3530,11 +3559,13 @@ async def update_assignment(
         current_user,
         update_data.pop("override_medical_clearance", False),
         update_data.pop("override_medical_clearance_reason", None),
+        at_station,
     )
     seat_override = _seat_override_requested(
         current_user,
         update_data.pop("override_seat_eligibility", False),
         update_data.pop("override_reason", None),
+        at_station,
     )
     try:
         result, error = await service.update_assignment(
@@ -3800,8 +3831,12 @@ async def create_swap_request(
     swap_request: ShiftSwapRequestCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("scheduling.swap")),
+    station_areas: StationAreas = None,
 ):
     """Create a shift swap request"""
+    for named in (swap_request.offering_shift_id, swap_request.requesting_shift_id):
+        if named is not None:
+            await require_station_sheet(db, station_areas, current_user, named)
     service = SchedulingService(db)
     request_data = swap_request.model_dump(exclude_none=True)
     try:
@@ -3918,8 +3953,10 @@ async def review_swap_request(
     review: ShiftSwapReview,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("scheduling.manage")),
+    at_station: AtStation = False,
 ):
     """Review (approve/deny) a shift swap request"""
+    _refuse_override_at_station(at_station, review.override_qualification)
     service = SchedulingService(db)
     try:
         result, error = await service.review_swap_request(
@@ -4043,11 +4080,16 @@ async def list_time_off_requests(
         require_permission("scheduling.view", "scheduling.manage")
     ),
     shift_scope: ShiftScopeParams = ShiftScope(),
+    at_station: AtStation = False,
 ):
     """List time-off requests.
 
     The staffing-tile filters keep requests that overlap the window, from
     members rostered on a matching shift when they name a platoon.
+
+    At a shared station everyone, a scheduling officer included, reads only
+    their own, and without the reasons and notes: those can be medical or about
+    the member's family, and the next person at the screen could read them.
     """
     service = SchedulingService(db)
     time_off_status = None
@@ -4059,7 +4101,7 @@ async def list_time_off_requests(
                 status_code=400, detail=f"Invalid status: {status_filter}"
             )
     bound_scope = await shift_scope.bind(db, current_user.organization_id)
-    if user_has_permission(current_user, "scheduling.manage"):
+    if not at_station and user_has_permission(current_user, "scheduling.manage"):
         requests, total = await service.get_time_off_requests(
             current_user.organization_id,
             status=time_off_status,
@@ -4075,8 +4117,12 @@ async def list_time_off_requests(
         # decisions 2026-11-01 and 2026-12-15). A user_id narrows that scope
         # and never widens it -- one outside it reads the caller's own, as it
         # always has.
-        crew = await MemberSupervisorService(db).current_crew_ids(
-            str(current_user.organization_id), str(current_user.id)
+        crew = (
+            []
+            if at_station
+            else await MemberSupervisorService(db).current_crew_ids(
+                str(current_user.organization_id), str(current_user.id)
+            )
         )
         one_member = user_id is not None and str(user_id) in crew
         if one_member or (user_id is None and crew):
@@ -4099,7 +4145,7 @@ async def list_time_off_requests(
                 scope=bound_scope,
             )
     return {
-        "items": await _time_off_items(service, current_user, requests),
+        "items": await _time_off_items(service, current_user, requests, at_station),
         "total": total,
         "skip": pagination.skip,
         "limit": pagination.limit,
@@ -4107,7 +4153,10 @@ async def list_time_off_requests(
 
 
 async def _time_off_items(
-    service: SchedulingService, current_user: User, requests: list
+    service: SchedulingService,
+    current_user: User,
+    requests: list,
+    at_station: bool = False,
 ) -> list[dict]:
     """Enriched time-off rows, each flagged with whether the caller may
     decide it as the requester's supervisor.
@@ -4116,6 +4165,8 @@ async def _time_off_items(
     their rows are left unflagged rather than looked up.
     """
     items = await service.enrich_time_off_requests(requests)
+    if at_station:
+        return [{**item, "reason": None, "reviewer_notes": None} for item in items]
     if user_has_permission(current_user, "scheduling.manage"):
         return items
     reviewable = await service.time_off_ids_reviewable_as_supervisor(
@@ -4168,10 +4219,14 @@ async def get_time_off_request(
     current_user: User = Depends(
         require_permission("scheduling.view", "scheduling.manage")
     ),
+    at_station: AtStation = False,
 ):
-    """Get a specific time-off request"""
+    """Get a specific time-off request.
+
+    At a shared station only one's own, without its reason or notes.
+    """
     service = SchedulingService(db)
-    if user_has_permission(current_user, "scheduling.manage"):
+    if not at_station and user_has_permission(current_user, "scheduling.manage"):
         result = await service.get_time_off_by_id(
             time_off_id, current_user.organization_id
         )
@@ -4179,7 +4234,7 @@ async def get_time_off_request(
         result = await service.get_time_off_for_user_by_id(
             time_off_id, current_user.organization_id, current_user.id
         )
-        if result is None:
+        if result is None and not at_station:
             # Not the caller's own: their supervisor today may read it too.
             # Anyone else is told it does not exist, as before.
             crew = await MemberSupervisorService(db).current_crew_ids(
@@ -4192,7 +4247,7 @@ async def get_time_off_request(
                 if candidate is not None and str(candidate.user_id) in crew:
                     result = candidate
     time_off = ensure_found(result, "Time-off request")
-    enriched = await _time_off_items(service, current_user, [time_off])
+    enriched = await _time_off_items(service, current_user, [time_off], at_station)
     return enriched[0]
 
 
@@ -4258,6 +4313,7 @@ async def get_member_availability(
     end_date: str = Query(...),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("scheduling.assign")),
+    at_station: AtStation = False,
 ):
     """Get per-member availability summary for a date range"""
     service = SchedulingService(db)
@@ -4268,9 +4324,12 @@ async def get_member_availability(
         raise HTTPException(
             status_code=400, detail="Invalid date format. Use YYYY-MM-DD."
         )
-    return await service.get_availability_summary(
+    members = await service.get_availability_summary(
         current_user.organization_id, start, end
     )
+    if at_station:
+        members = [{**row, "email": None} for row in members]
+    return members
 
 
 # ============================================
@@ -4534,6 +4593,7 @@ async def get_member_hours_report(
     end_date: str = Query(...),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("scheduling.report")),
+    at_station: AtStation = False,
 ):
     """Get member hours report for a date range"""
     start, end = _parse_and_validate_report_dates(start_date, end_date)
@@ -4541,6 +4601,8 @@ async def get_member_hours_report(
     members = await service.get_member_hours_report(
         current_user.organization_id, start, end
     )
+    if at_station:
+        members = [{**row, "email": None} for row in members]
     return {
         "members": members,
         "period_start": start.isoformat(),

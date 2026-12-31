@@ -220,6 +220,26 @@ class TestCohortDetailPrivacy:
         service.is_roster_member.assert_not_awaited()
         assert build_detail.await_args.kwargs["include_member_data"] is True
 
+    @pytest.mark.parametrize(("at_station", "email"), [(True, None), (False, "a@b.c")])
+    async def test_a_shared_station_shows_the_roster_without_email(
+        self, at_station, email
+    ):
+        detail = MagicMock(members=[MagicMock(email="a@b.c")])
+        with (
+            patch.object(cohort_endpoints, "CourseCohortService"),
+            patch.object(cohort_endpoints, "user_has_permission", return_value=True),
+            patch.object(
+                cohort_endpoints, "_build_detail", new=AsyncMock(return_value=detail)
+            ),
+        ):
+            result = await cohort_endpoints.get_cohort(
+                cohort_id=uuid4(),
+                db=MagicMock(),
+                current_user=MagicMock(id=uuid4(), organization_id=ORG),
+                at_station=at_station,
+            )
+        assert result.members[0].email == email
+
     @pytest.mark.parametrize("officer", [False, True])
     async def test_officer_notes_are_withheld_from_a_roster_member(self, officer):
         # The wizard labels notes as the training officers' own (CC-2), so a

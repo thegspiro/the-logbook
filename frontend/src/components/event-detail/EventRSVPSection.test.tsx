@@ -1,7 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
+import { useAuthStore } from '../../stores/authStore';
 import { EventRSVPSection } from './EventRSVPSection';
 import type { RSVP, RSVPHistory } from '../../types/event';
 
@@ -127,6 +128,23 @@ const setupRoster = (
   );
   return spies;
 };
+
+describe('EventRSVPSection at a shared station', () => {
+  const note = /Dietary and accessibility answers are not shown at a shared station/;
+  afterEach(() => useAuthStore.setState({ user: null }));
+
+  // The server blanks them there, and a roster with none reads as "nobody asked".
+  it('says the answers are left out', () => {
+    useAuthStore.setState({ user: { station: { id: 's1', name: 'Hall', areas: ['events'] } } as never });
+    setupRoster([attendee(1)]);
+    expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
+  it('says nothing anywhere else', () => {
+    setupRoster([attendee(1)]);
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+  });
+});
 
 describe('EventRSVPSection attendee rows', () => {
   it('keeps Check In on the row and the other actions behind the row menu', async () => {

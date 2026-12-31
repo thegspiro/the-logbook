@@ -24,6 +24,13 @@ vi.mock('../services/userServices', () => ({
   organizationService: { isModuleEnabled: vi.fn().mockResolvedValue(true) },
 }));
 
+const mockUser = vi.hoisted(() => ({
+  current: null as null | { station: { id: string; name: string; areas: string[] } },
+}));
+vi.mock('../stores/authStore', () => ({
+  useAuthStore: (selector: (s: { user: unknown }) => unknown) => selector({ user: mockUser.current }),
+}));
+
 vi.mock('../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
 
 const toastSuccess = vi.fn();
@@ -55,10 +62,35 @@ describe('ShiftReportPage', () => {
     for (const mock of [mockGetUsers, mockByOfficer, mockMine, mockStats, mockAcknowledge]) mock.mockReset();
     toastSuccess.mockReset();
     toastError.mockReset();
+    mockUser.current = null;
     mockGetUsers.mockResolvedValue([]);
     mockByOfficer.mockResolvedValue([]);
     mockMine.mockResolvedValue([]);
     mockStats.mockResolvedValue(null);
+  });
+
+  it('sends an officer to Scheduling to file one', async () => {
+    renderWithRouter(<ShiftReportPage />);
+
+    expect(await screen.findByRole('link', { name: 'Go to Shift Reports' })).toHaveAttribute(
+      'href',
+      '/scheduling?tab=shift-reports&view=create'
+    );
+  });
+
+  it('offers no way into Scheduling at a station without it', async () => {
+    mockUser.current = { station: { id: 's1', name: 'Classroom', areas: ['training'] } };
+    renderWithRouter(<ShiftReportPage />);
+
+    expect(await screen.findByText(/which this station does not open/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Go to Shift Reports' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the way into Scheduling at a station that has it', async () => {
+    mockUser.current = { station: { id: 's1', name: 'Desk', areas: ['training', 'scheduling'] } };
+    renderWithRouter(<ShiftReportPage />);
+
+    expect(await screen.findByRole('link', { name: 'Go to Shift Reports' })).toBeInTheDocument();
   });
 
   it('says a failed load failed, and offers Retry', async () => {

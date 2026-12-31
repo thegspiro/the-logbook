@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { knowledgeTestService } from '@/services/knowledgeTestService';
 import type { KnowledgeAnswers, KnowledgeAttempt } from '@/types/knowledgeTest';
+import { onSignOut } from '@/utils/unsavedEntries';
 import { getActionFailureMessage } from '@/utils/errorHandling';
 import { readSessionDraft, removeSessionDraft, sessionDraftKey, writeSessionDraft } from '@/utils/sessionDrafts';
 import { enterFullScreen, exitFullScreen } from './fullScreen';
@@ -98,12 +99,15 @@ export function useStayInTest({
   adopt,
   unsaved,
   mayBeSaved,
+  pending,
 }: {
   attempt: KnowledgeAttempt | null;
   adopt: (next: KnowledgeAttempt) => void;
   unsaved: () => KnowledgeAnswers | undefined;
   /** Every set of answers the server may hold because of this page. */
   mayBeSaved: () => KnowledgeAnswers[];
+  /** Resolves once an upload or other change in progress is done; false if it failed. */
+  pending: () => Promise<boolean>;
 }) {
   const navigate = useNavigate();
   const { confirm } = useConfirm();
@@ -118,11 +122,11 @@ export function useStayInTest({
   const [error, setError] = useState('');
   const leave = useRef<Leave | null>(null);
   const pickerSince = useRef<number | null>(null);
-  const latest = useRef({ attempt, unsaved, mayBeSaved });
+  const latest = useRef({ attempt, unsaved, mayBeSaved, pending });
   // Layout effects here and for the listeners below, so both are in place before
   // the member sees the questions: a leave ahead of them went uncounted.
   useLayoutEffect(() => {
-    latest.current = { attempt, unsaved, mayBeSaved };
+    latest.current = { attempt, unsaved, mayBeSaved, pending };
   });
 
   /** Leaving, `ago` ms before now. Resolves with the attempt as the server then
@@ -259,6 +263,25 @@ export function useStayInTest({
     };
   }, [active, recordLeave, reportAgain]);
 
+  /** True once the member has chosen to leave and nothing is on its way. This
+   *  leave may submit the test, which would refuse a file still uploading. */
+  const askToLeave = useCallback(async () => {
+    const now = latest.current.attempt;
+    const yes = await confirm({
+      title: 'Leave the test?',
+      message: `This counts as leaving. ${
+        now?.leave_limit != null && now.leave_count + 1 >= now.leave_limit
+          ? 'Your test will be submitted as it stands.'
+          : leaveWarning((now?.leave_count ?? 0) + 1, now?.leave_limit ?? null)
+      }`,
+      confirmLabel: 'Leave the test',
+      cancelLabel: 'Stay in the test',
+      variant: 'warning',
+    });
+    // One that failed is shown on the page, for the member to try again.
+    return yes && latest.current.pending();
+  }, [confirm]);
+
   // The app uses <BrowserRouter>, which has no way to block a navigation. A
   // second history entry for this page takes the first Back press instead.
   // A layout effect, so it is there before the member sees the questions: a
@@ -274,18 +297,7 @@ export function useStayInTest({
       guard();
       if (asking) return;
       asking = true;
-      const now = latest.current.attempt;
-      void confirm({
-        title: 'Leave the test?',
-        message: `This counts as leaving. ${
-          now?.leave_limit != null && now.leave_count + 1 >= now.leave_limit
-            ? 'Your test will be submitted as it stands.'
-            : leaveWarning((now?.leave_count ?? 0) + 1, now?.leave_limit ?? null)
-        }`,
-        confirmLabel: 'Leave the test',
-        cancelLabel: 'Stay in the test',
-        variant: 'warning',
-      }).then(async (yes) => {
+      void askToLeave().then(async (yes) => {
         asking = false;
         if (!yes) return;
         const next = await recordLeave();
@@ -296,7 +308,19 @@ export function useStayInTest({
     guard();
     window.addEventListener('popstate', onBack);
     return () => window.removeEventListener('popstate', onBack);
-  }, [active, confirm, navigate, recordLeave]);
+  }, [active, askToLeave, navigate, recordLeave]);
+
+  // Signing out from inside the test is leaving it too. The report has to go
+  // while the session is live: the one sent as the page closes is refused.
+  useLayoutEffect(() => {
+    if (!active) return;
+    return onSignOut(async () => {
+      if (!leave.current && !(await askToLeave())) return 'stay';
+      // The wait can outlast the test, or the screen can go off during it.
+      if (latest.current.attempt?.status !== 'in_progress') return true;
+      return (await (leave.current ? reportAgain() : recordLeave())) !== null;
+    });
+  }, [active, askToLeave, recordLeave, reportAgain]);
 
   // Ended while this page is up: drop what only an open test needs.
   const wasActive = useRef(false);

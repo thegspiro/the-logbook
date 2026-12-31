@@ -63,6 +63,7 @@ vi.mock('../utils/errorHandling', () => ({
 }));
 
 let mockHasPermission = false;
+let mockStation: object | null = null;
 // getState() as well as the hook: the requirement form's seat picker reads
 // the department's positions, and the shift-settings loader behind it asks the
 // store for the signed-in organization outside a component.
@@ -74,6 +75,7 @@ vi.mock('../stores/authStore', () => {
       last_name: 'User',
       role: { slug: 'member' },
       permissions: [],
+      station: mockStation,
     },
     checkPermission: () => mockHasPermission,
   });
@@ -124,6 +126,7 @@ describe('TrainingProgramsPage', () => {
     vi.clearAllMocks();
     serviceMocks.forEach((mock) => mock.mockReset());
     mockHasPermission = false;
+    mockStation = null;
     mockGetPrograms.mockResolvedValue([
       {
         id: 'prog-1',
@@ -296,6 +299,17 @@ describe('TrainingProgramsPage', () => {
     // permission the whole block turns on.
     beforeEach(() => {
       mockHasPermission = false;
+    });
+
+    it.each([true, false])('offers an officer at a shared station none either (in the hub: %s)', async (embedded) => {
+      mockHasPermission = true;
+      mockStation = { id: 's1', name: 'Hall', areas: ['training'] };
+      renderWithRouter(<TrainingProgramsPage embedded={embedded} />);
+
+      expect(await screen.findByText('Probationary Firefighter')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /create|new/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /create|new|import/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Manage programs/ })).not.toBeInTheDocument();
     });
 
     it('offers no way to create, import or manage a pipeline', async () => {

@@ -18,7 +18,7 @@ printed document can never surface more than the screen would.
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from loguru import logger
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +27,7 @@ from app.api.dependencies import (
     _collect_user_permissions,
     _has_permission,
     get_current_user,
+    require_station_prints,
 )
 from app.core.database import get_db
 from app.core.utils import safe_error_detail
@@ -61,6 +62,7 @@ class DocumentPrintBody(DocumentBody):
 
 @router.post("/station-documents/preview")
 async def preview_station_document(
+    request: Request,
     data: DocumentBody,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -71,6 +73,7 @@ async def preview_station_document(
     printing is what comes out — not a second rendering free to disagree.
     """
     _authorize_document(current_user, data.document)
+    require_station_prints(request, data.document)
     try:
         return await PrintDocumentService(db).preview(
             current_user.organization_id, data.document, data.record_id, current_user
@@ -81,12 +84,14 @@ async def preview_station_document(
 
 @router.post("/station-documents/print")
 async def print_station_document(
+    request: Request,
     data: DocumentPrintBody,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """Send the document to a receipt printer."""
     _authorize_document(current_user, data.document)
+    require_station_prints(request, data.document)
     try:
         return await PrintDocumentService(db).print_document(
             current_user.organization_id,

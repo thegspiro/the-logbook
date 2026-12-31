@@ -20,6 +20,8 @@ vi.mock('react-hot-toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
 
+import { useAuthStore } from '../../../stores/authStore';
+import { mockUser } from '../../../test/utils';
 import { EquipmentCheckTemplateList } from './EquipmentCheckTemplateList';
 
 const template = {
@@ -36,6 +38,7 @@ const template = {
 describe('EquipmentCheckTemplateList', () => {
   beforeEach(() => {
     mockGetTemplates.mockReset();
+    useAuthStore.setState({ user: null });
     window.history.pushState({}, '', '/');
   });
 
@@ -52,6 +55,20 @@ describe('EquipmentCheckTemplateList', () => {
     renderWithRouter(<EquipmentCheckTemplateList />);
 
     expect(await screen.findByText('No check templates configured')).toBeInTheDocument();
+  });
+
+  it('lists the checklists at a shared station without the ways to change them', async () => {
+    useAuthStore.setState({
+      user: { ...mockUser, station: { id: 's-1', name: 'Quartermaster', areas: ['inventory'] } } as never,
+    });
+    mockGetTemplates.mockResolvedValue([template]);
+    renderWithRouter(<EquipmentCheckTemplateList />);
+
+    expect(await screen.findByText('Engine 1 Daily')).toBeInTheDocument();
+    expect(screen.getByText(/cannot be changed at a shared station/)).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Clone|Delete/ })).not.toBeInTheDocument();
   });
 
   // A plain <a href> reloaded the whole application to reach a page inside it:

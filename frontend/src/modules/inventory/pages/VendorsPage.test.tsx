@@ -30,9 +30,10 @@ vi.mock('../../../services/api', () => ({
   },
 }));
 
+const mockUser: { current: unknown } = { current: null };
 vi.mock('../../../stores/authStore', () => ({
-  useAuthStore: (selector?: (s: { checkPermission: (p: string) => boolean }) => unknown) => {
-    const state = { checkPermission: (p: string) => mockCheckPermission(p) as boolean };
+  useAuthStore: (selector?: (s: { checkPermission: (p: string) => boolean; user: unknown }) => unknown) => {
+    const state = { checkPermission: (p: string) => mockCheckPermission(p) as boolean, user: mockUser.current };
     return selector ? selector(state) : state;
   },
 }));
@@ -107,6 +108,7 @@ describe('VendorsPage', () => {
     mockGetUnlinkedVendorNames.mockResolvedValue([]);
     mockAttachVendorName.mockReset();
     mockAttachVendorName.mockResolvedValue({ items_linked: 4, reorders_linked: 2 });
+    mockUser.current = null;
     mockMergeVendors.mockReset();
     mockMergeVendors.mockResolvedValue({
       items_moved: 12,
@@ -485,6 +487,15 @@ describe('VendorsPage', () => {
       await waitFor(() => {
         expect(mockMergeVendors).toHaveBeenCalledWith('v-1', 'v-2');
       });
+    });
+
+    it('is not offered at a shared station', async () => {
+      mockUser.current = { station: { id: 's-1', name: 'Supply room', areas: ['inventory'] } };
+      mockGetVendors.mockResolvedValue([makeVendor(), makeVendor({ id: 'v-2', name: 'Galls Inc.' })]);
+      renderWithRouter(<VendorsPage />);
+
+      expect(await screen.findByRole('button', { name: 'Edit Galls' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Merge a duplicate/ })).not.toBeInTheDocument();
     });
 
     it('will not merge until a duplicate is chosen', async () => {

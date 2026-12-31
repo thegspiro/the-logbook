@@ -127,12 +127,13 @@ const grantedPermissions = vi.hoisted(() => ({ current: null as string[] | null 
 // The signed-in account's is_active: false only for a suspended member whose
 // department lets them sign in.
 const viewerActive = vi.hoisted(() => ({ current: true }));
+const viewerStation = vi.hoisted(() => ({ current: undefined as { id: string } | undefined }));
 
 vi.mock('../../stores/authStore', () => {
   // Callable and carrying getState, as the real store is: consumers that read
   // it outside React (the org-scoped scheduling settings cache) use the latter.
   const state = () => ({
-    user: { id: 'user-1', is_active: viewerActive.current },
+    user: { id: 'user-1', is_active: viewerActive.current, station: viewerStation.current },
     checkPermission: (permission: string) =>
       grantedPermissions.current === null || grantedPermissions.current.includes(permission),
   });
@@ -1713,6 +1714,23 @@ describe('ShiftDetailPanel — officer override for an ungranted custom seat', (
     expect(mockCreate.mock.calls[0]?.[1]).not.toHaveProperty('override_seat_eligibility');
   });
 
+  it('shows a manager only the refusal at a shared station', async () => {
+    viewerStation.current = { id: 's-1' };
+    try {
+      mockCreate.mockRejectedValueOnce(refusal);
+      const user = userEvent.setup();
+      await assignPat(user);
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('No rank grants the Rope Team seat'))
+      );
+      expect(screen.queryByRole('textbox', { name: 'Reason' })).not.toBeInTheDocument();
+      expect(mockCreate).toHaveBeenCalledTimes(1);
+    } finally {
+      viewerStation.current = undefined;
+    }
+  });
+
   it('shows the refusal, not the offer, to an assigner without manage', async () => {
     grantedPermissions.current = ['scheduling.assign', 'scheduling.view'];
     mockCreate.mockRejectedValueOnce(refusal);
@@ -1779,6 +1797,23 @@ describe('ShiftDetailPanel — a seat that needs medical clearance', () => {
     await user.selectOptions(screen.getByRole('listbox', { name: 'Select a member' }), 'member-9');
     await user.click(screen.getByRole('button', { name: 'Assign' }));
   };
+
+  it('offers no override of a clearance at a shared station', async () => {
+    viewerStation.current = { id: 's-1' };
+    try {
+      mockCreate.mockRejectedValueOnce(notMet);
+      const user = userEvent.setup();
+      await assignPat(user);
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('does not currently meet a requirement'))
+      );
+      expect(screen.queryByRole('textbox', { name: 'Reason' })).not.toBeInTheDocument();
+      expect(mockCreate).toHaveBeenCalledTimes(1);
+    } finally {
+      viewerStation.current = undefined;
+    }
+  });
 
   it('offers a manager the override, audited only, and retries with it', async () => {
     mockCreate.mockRejectedValueOnce(notMet);
@@ -2105,6 +2140,7 @@ describe('ShiftDetailPanel — a community outreach sheet is an event', () => {
 
   afterEach(() => {
     grantedPermissions.current = null;
+    viewerStation.current = undefined;
   });
 
   it('offers an officer Cancel event, and names an event lead', async () => {
@@ -2127,7 +2163,23 @@ describe('ShiftDetailPanel — a community outreach sheet is an event', () => {
     );
 
     expect(await screen.findByRole('button', { name: 'Cancel shift' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
     expect(screen.getByText('Shift Officer')).toBeInTheDocument();
+  });
+
+  it('leaves calling a shift off out at a shared station', async () => {
+    grantedPermissions.current = ['scheduling.manage'];
+    viewerStation.current = { id: 's-1' };
+    renderWithRouter(
+      <ShiftDetailPanel
+        shift={{ ...tour, is_outreach: false, outreach_title: null, outreach_roles: [] } as never}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel shift' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
   });
 });
 

@@ -7,6 +7,8 @@
  * from memory.
  */
 
+import { refuseFileAtStation } from './stationFiles';
+
 /** Strip characters a filesystem or an HTTP header would object to. */
 export function safeFileName(name: string, fallback = 'download'): string {
   const cleaned = Array.from(name)
@@ -18,6 +20,7 @@ export function safeFileName(name: string, fallback = 'download'): string {
 }
 
 export function saveBlob(blob: Blob, fileName: string): void {
+  if (refuseFileAtStation()) return;
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

@@ -17,6 +17,7 @@ import { Modal } from '../../components/Modal';
 import { crrService } from '../../services/crrServices';
 import type { CrrActivity, CrrFormOptions, CrrRepeatVisits } from '../../types/crr';
 import { CrrTagKind } from '../../types/crr';
+import { useAuthStore } from '../../stores/authStore';
 import { getErrorMessage } from '../../utils/errorHandling';
 import {
   buildCreatePayload,
@@ -53,12 +54,16 @@ const CrrActivityDialog: React.FC<CrrActivityDialogProps> = ({
   eventTitle,
   eventStartsAt,
 }) => {
+  // Naming who took part credits their hours, which the server refuses at a
+  // shared station, so the form there starts with nobody and offers no rows.
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
+  const recorderId = atStation ? null : currentUserId;
   const startAt = useCallback(
     () => (eventStartsAt && !Number.isNaN(Date.parse(eventStartsAt)) ? new Date(eventStartsAt) : new Date()),
     [eventStartsAt]
   );
   const [values, setValues] = useState<CrrActivityFormValues>(() =>
-    initialValues(options, timezone, currentUserId, startAt())
+    initialValues(options, timezone, recorderId, startAt())
   );
   const { reset: resetPlace, lookUp: lookUpPlace, settled } = useZipPlace(setValues);
   const [saving, setSaving] = useState(false);
@@ -72,13 +77,13 @@ const CrrActivityDialog: React.FC<CrrActivityDialogProps> = ({
   // into the next.
   useEffect(() => {
     if (isOpen) {
-      setValues(initialValues(options, timezone, currentUserId, startAt()));
+      setValues(initialValues(options, timezone, recorderId, startAt()));
       resetPlace({ city: options.default_city ?? '', state: options.default_state ?? '' });
       setError(null);
       setRepeat(null);
       latestCheck.current += 1;
     }
-  }, [isOpen, options, timezone, currentUserId, startAt, resetPlace]);
+  }, [isOpen, options, timezone, recorderId, startAt, resetPlace]);
 
   const activityType = useMemo(
     () => options.activity_types.find((t) => t.id === values.activityTypeId),
@@ -381,6 +386,11 @@ const CrrActivityDialog: React.FC<CrrActivityDialogProps> = ({
         {eventId ? (
           <p className="text-theme-text-muted text-sm">
             Time spent here is credited by the event&apos;s attendance, so no members are listed.
+          </p>
+        ) : atStation ? (
+          <p className="text-theme-text-muted text-sm">
+            A shared station does not credit hours, and who took part cannot be added later. To credit members, log this
+            from your own phone or computer.
           </p>
         ) : (
           <fieldset>

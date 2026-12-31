@@ -25,6 +25,7 @@ import { InventoryScanModal } from '../../../components/InventoryScanModal';
 import { useAuthStore } from '../../../stores/authStore';
 import { useEnabledModules } from '../../../hooks/useEnabledModules';
 import { useTimezone } from '../../../hooks/useTimezone';
+import { isStationPage } from '../../stations/stationPages';
 import { INVENTORY_HUB_CARDS } from '../pages/inventoryHubCards';
 import { inventoryAdminAreasFor, resolveInventoryAdminLocation } from '../pages/inventoryAdminAreas';
 import type { InventoryAdminAreaId } from '../pages/inventoryAdminAreas';
@@ -36,6 +37,7 @@ import type { InventoryAdminShell } from './inventoryAdminShell';
 export const InventoryAdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const checkPermission = useAuthStore((s) => s.checkPermission);
   const canManage = checkPermission('inventory.manage');
+  const stationAreas = useAuthStore((s) => s.user?.station?.areas);
   // `isLoading` as well as the answer: `isModuleOn` reports every module on
   // while the lookup is in flight. That default is right for a nav bar, which
   // must not flicker its rows, and wrong here -- it puts the store cards on
@@ -61,10 +63,11 @@ export const InventoryAdminLayout: React.FC<{ children: React.ReactNode }> = ({ 
         ? []
         : INVENTORY_HUB_CARDS.filter((card) => {
             if (card.requiresModule && !isModuleOn(card.requiresModule)) return false;
+            if (stationAreas && !isStationPage(stationAreas, card.path.split('?')[0] ?? '')) return false;
             if (card.anyPermission) return card.anyPermission.some((permission) => checkPermission(permission));
             return card.permission ? checkPermission(card.permission) : true;
           }),
-    [checkPermission, isModuleOn, modulesLoading]
+    [checkPermission, isModuleOn, modulesLoading, stationAreas]
   );
 
   // A primitive, not the card object: this goes in a dependency array, and

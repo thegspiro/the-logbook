@@ -47,6 +47,7 @@ import {
 } from '../../pages/apparatus-events/tones';
 import AssignSeatDialog from './apparatus-crew/AssignSeatDialog';
 import EditNightDialog from './apparatus-crew/EditNightDialog';
+import { useAuthStore } from '../../stores/authStore';
 import SeatCallDialog from './apparatus-crew/SeatCallDialog';
 import CrewMessageDialog from './apparatus-crew/CrewMessageDialog';
 import { seatLabels } from './apparatus-crew/seatLabels';
@@ -65,6 +66,9 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({
   onMySeatChange,
 }) => {
   const { confirm } = useConfirm();
+  // A shared station sends nobody a message and does not change the plan: the
+  // backend refuses both.
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const [board, setBoard] = useState<CrewBoard | null>(null);
   const [absent, setAbsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -222,19 +226,19 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({
         </div>
         {board.can_manage && !board.is_cancelled && (
           <div className="flex flex-wrap gap-2">
-            {crewCount > 0 && !board.is_draft && (
+            {!atStation && crewCount > 0 && !board.is_draft && (
               <button type="button" className="btn-secondary btn-sm" onClick={() => setMessaging(true)}>
                 <MessageSquare className="h-4 w-4" aria-hidden="true" />
                 Message crew
               </button>
             )}
-            {!closed && !ended && (
+            {!atStation && !closed && !ended && (
               <button type="button" className="btn-secondary btn-sm" onClick={() => setEmailing(true)}>
                 <Megaphone className="h-4 w-4" aria-hidden="true" />
                 Email members
               </button>
             )}
-            {!closed && (
+            {!atStation && !closed && (
               <button type="button" className="btn-secondary btn-sm" onClick={() => setEditing(true)}>
                 <Pencil className="h-4 w-4" aria-hidden="true" />
                 Edit this night

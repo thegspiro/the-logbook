@@ -18,6 +18,7 @@ import { MemberPickerModal } from '../../../components/MemberPickerModal';
 import { InventoryScanModal } from '../../../components/InventoryScanModal';
 import { ReturnItemsModal } from '../../../components/ReturnItemsModal';
 import { useAuthStore } from '../../../stores/authStore';
+import { isStationPage } from '../../stations/stationPages';
 import { INVENTORY_HUB_CARDS } from '../pages/inventoryHubCards';
 import { quartermasterAreasFor, resolveInventoryAdminLocation } from '../pages/inventoryAdminAreas';
 import { useQuartermasterData } from '../hooks/useQuartermasterData';
@@ -29,6 +30,7 @@ type CounterTask = 'handOut' | 'takeBack';
 
 export const QuartermasterLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const checkPermission = useAuthStore((s) => s.checkPermission);
+  const stationAreas = useAuthStore((s) => s.user?.station?.areas);
   const { pathname, search } = useLocation();
   const data = useQuartermasterData({ enabled: true, withMembers: true, refreshKey: pathname });
   const { queues } = data;
@@ -49,8 +51,14 @@ export const QuartermasterLayout: React.FC<{ children: React.ReactNode }> = ({ c
 
   const areas = useMemo(
     () =>
-      quartermasterAreasFor(INVENTORY_HUB_CARDS.filter((card) => !card.permission || checkPermission(card.permission))),
-    [checkPermission]
+      quartermasterAreasFor(
+        INVENTORY_HUB_CARDS.filter(
+          (card) =>
+            (!card.permission || checkPermission(card.permission)) &&
+            (!stationAreas || isStationPage(stationAreas, card.path.split('?')[0] ?? ''))
+        )
+      ),
+    [checkPermission, stationAreas]
   );
   const { areaId, destinationId } = resolveInventoryAdminLocation(pathname, search, areas);
 

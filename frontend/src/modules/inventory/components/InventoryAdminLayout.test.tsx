@@ -32,9 +32,13 @@ vi.mock('../../../services/adminHubService', () => ({
   },
 }));
 
+const mockUser: { current: unknown } = { current: null };
 vi.mock('../../../stores/authStore', () => ({
-  useAuthStore: (selector: (s: { checkPermission: (p: string) => boolean }) => unknown) =>
-    selector({ checkPermission: (...args: unknown[]) => mockCheckPermission(...args) as boolean }),
+  useAuthStore: (selector: (s: { checkPermission: (p: string) => boolean; user: unknown }) => unknown) =>
+    selector({
+      checkPermission: (...args: unknown[]) => mockCheckPermission(...args) as boolean,
+      user: mockUser.current,
+    }),
 }));
 
 vi.mock('../../../hooks/useEnabledModules', () => ({
@@ -64,6 +68,7 @@ const renderAt = (url: string) => {
 
 describe('InventoryAdminLayout', () => {
   beforeEach(() => {
+    mockUser.current = null;
     mockCheckPermission.mockReset();
     mockCheckPermission.mockReturnValue(true);
     mockIsModuleOn.mockReset();
@@ -101,6 +106,15 @@ describe('InventoryAdminLayout', () => {
     expect(within(strip).getByRole('link', { name: /^Reorder Requests/ })).toHaveAttribute('aria-current', 'page');
     expect(within(strip).getByRole('link', { name: /^Vendors/ })).not.toHaveAttribute('aria-current');
     expect(screen.getByText('inside the admin header')).toBeInTheDocument();
+  });
+
+  it('lists only the pages a shared station opens', () => {
+    mockUser.current = { station: { id: 's-1', name: 'Supply room', areas: ['inventory'] } };
+    renderAt('/inventory/admin/nfc/enroll');
+
+    expect(screen.getByRole('link', { name: /^Shelf Audit/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Import/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Department Store' })).not.toBeInTheDocument();
   });
 
   it('labels the page body as the selected area’s panel', () => {

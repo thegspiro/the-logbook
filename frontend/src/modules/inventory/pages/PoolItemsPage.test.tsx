@@ -42,6 +42,7 @@ vi.mock('react-hot-toast', () => ({
   },
 }));
 
+import { useAuthStore } from '../../../stores/authStore';
 import PoolItemsPage from './PoolItemsPage';
 
 const poolItem = (overrides: Partial<InventoryItem> = {}): InventoryItem => ({
@@ -334,6 +335,19 @@ describe('PoolItemsPage', () => {
     await user.click(screen.getByRole('button', { name: /Issuances/ }));
     await waitFor(() => expect(mockGetItemIssuances).toHaveBeenCalledWith('p-1', true));
     expect(await screen.findByText('No active issuances')).toBeInTheDocument();
+  });
+
+  it('issues to one member at a time at a shared station', async () => {
+    useAuthStore.setState({ user: { station: { id: 's1', name: 'Quartermaster', areas: ['inventory'] } } as never });
+    try {
+      mockGetItems.mockResolvedValue({ items: [poolItem()], total: 1 });
+      renderWithRouter(<PoolItemsPage />);
+      await screen.findByText('Dept Polo');
+      expect(screen.getByRole('button', { name: /^Issue\b/ })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Bulk Issue/ })).not.toBeInTheDocument();
+    } finally {
+      useAuthStore.setState({ user: null });
+    }
   });
 
   it('bulk-issues to selected members', async () => {

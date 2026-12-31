@@ -47,12 +47,10 @@ import DateTimeQuarterHour from '../../components/ux/DateTimeQuarterHour';
 import { useTimezone } from '../../hooks/useTimezone';
 import { useMemberSearch } from '../../hooks/useMemberSearch';
 import { formatDate, formatForDateTimeInput, formatShortDateTime, localToUTC } from '../../utils/dateFormatting';
+import { COHORT_CLASS_STATUS_COLORS, COHORT_MEMBER_STATUS_COLORS, COHORT_STATUS_COLORS } from '../../constants/cohort';
 import {
-  COHORT_CLASS_STATUS_COLORS,
   COHORT_CLASS_STATUS_LABELS,
-  COHORT_MEMBER_STATUS_COLORS,
   COHORT_MEMBER_STATUS_LABELS,
-  COHORT_STATUS_COLORS,
   COHORT_STATUS_LABELS,
   CohortClassStatus,
   CohortMemberStatus,
@@ -119,7 +117,8 @@ export const CohortDetailPage: React.FC = () => {
   const { cohortId } = useParams<{ cohortId: string }>();
   const navigate = useNavigate();
   const tz = useTimezone();
-  const canManage = useAuthStore((state) => state.checkPermission('training.manage'));
+  // The server refuses these changes at a shared station (station_areas.py).
+  const canManage = useAuthStore((state) => state.checkPermission('training.manage') && !state.user?.station);
 
   const [cohort, setCohort] = useState<CourseCohortDetail | null>(null);
   const [loading, setLoading] = useState(true);

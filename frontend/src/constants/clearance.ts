@@ -2,6 +2,7 @@
  * Clearance-to-staff values that only the clearance screens read. enums.ts is
  * downloaded before the first page can draw, so these stay out of it.
  */
+import type { ClearanceReason } from './enums';
 
 /** What can lapse and count against clearance (clearance_lapses.py). */
 export const ClearanceLapseKind = {
@@ -31,4 +32,12 @@ export const CLEARANCE_ACTIVITY_LABELS: Record<ClearanceActivity, string> = {
   events: 'attend events other than training',
   reimbursements: 'ask for a reimbursement',
   store_orders: 'place a store order',
+};
+
+/** Worded as the member's email words them (staffing_clearance_notices.py). */
+export const CLEARANCE_REASON_LABELS: Record<ClearanceReason, string> = {
+  in_training: 'Still in training',
+  on_leave: 'On a leave of absence',
+  out_of_compliance: 'Out of compliance',
+  officer_decision: "An officer's decision",
 };

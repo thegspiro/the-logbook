@@ -17,6 +17,8 @@ import { useAuthStore } from '../../../../stores/authStore';
 
 const PreShiftWorkQueueSection: React.FC = () => {
   const { user, checkPermission } = useAuthStore();
+  // Refused at a shared station (station_areas.py).
+  const atStation = Boolean(user?.station);
   const [sessions, setSessions] = useState<PreShiftWorkSession[]>([]);
 
   const load = useCallback(async () => {
@@ -30,8 +32,8 @@ const PreShiftWorkQueueSection: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!atStation) void load();
+  }, [load, atStation]);
 
   if (sessions.length === 0) return null;
 

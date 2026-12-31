@@ -3169,6 +3169,37 @@ describe('EventDetailPage', () => {
       expect(screen.queryByRole('button', { name: 'Attach file' })).not.toBeInTheDocument();
     });
 
+    it('offers no message to members at a shared station', async () => {
+      mockAuthState.user = {
+        id: 'manager-1',
+        permissions: ['events.manage'],
+        station: { id: 's-1', name: 'Meeting hall', areas: ['events'] },
+      } as unknown as CurrentUser;
+      vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByRole('tab', { name: 'Overview' })).toBeInTheDocument();
+      expect(screen.queryByRole('tab', { name: 'Messages' })).not.toBeInTheDocument();
+    });
+
+    it('offers no reminder to members at a shared station', async () => {
+      mockAuthState.user = {
+        id: 'manager-1',
+        permissions: ['events.manage'],
+        station: { id: 's-1', name: 'Meeting hall', areas: ['events'] },
+      } as unknown as CurrentUser;
+      vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
+
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+
+      await user.click(await screen.findByRole('button', { name: 'More' }));
+      expect(screen.getByRole('button', { name: 'Add to Calendar' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Remind Non-respondents' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Remind All Members' })).not.toBeInTheDocument();
+    });
+
     it('keeps the notification composer on its own Messages tab', async () => {
       vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
 
@@ -3518,6 +3549,97 @@ describe('EventDetailPage', () => {
       expect(await screen.findByRole('heading', { name: 'Attendance Requests' })).toBeInTheDocument();
       expect(screen.getByText('Phone died at the door')).toBeInTheDocument();
     });
+    it('keeps the requests off a shared station', async () => {
+      mockAuthState.user = {
+        id: 'organizer-1',
+        permissions: [],
+        station: { id: 's-1', name: 'Meeting hall', areas: ['events'] },
+      } as unknown as CurrentUser;
+      vi.mocked(eventService.getEvent).mockResolvedValue({ ...pastEvent, can_manage_organizers: true });
+
+      renderWithRouter(<EventDetailPage />);
+
+      await waitFor(() => expect(eventService.getMyAttendancePetition).toHaveBeenCalled());
+      expect(eventService.getAttendancePetitions).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['training', false],
+      ['business_meeting', true],
+    ] as const)('closes out a %s event at a shared station: %s', async (event_type, offered) => {
+      mockAuthState.user = {
+        id: 'manager-1',
+        permissions: ['events.manage'],
+        station: { id: 's-1', name: 'Meeting hall', areas: ['events'] },
+      } as unknown as CurrentUser;
+      mockAuthState.checkPermission = vi.fn(() => true);
+      vi.mocked(eventService.getEvent).mockResolvedValue({ ...pastEvent, event_type });
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue([]);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      const user = userEvent.setup();
+
+      renderWithRouter(<EventDetailPage />);
+
+      await user.click(await screen.findByRole('button', { name: 'More' }));
+      expect(screen.getByRole('button', { name: 'Monitoring Dashboard' })).toBeInTheDocument();
+      expect(screen.queryAllByRole('button', { name: 'Finalize Attendance' })).toHaveLength(offered ? 1 : 0);
+      expect(screen.queryAllByRole('button', { name: 'Record Times' })).toHaveLength(offered ? 1 : 0);
+      expect(screen.queryAllByText(/Close out this training event from your own phone/)).toHaveLength(offered ? 0 : 1);
+    });
+
+    it.each([
+      [undefined, 1],
+      [{ id: 's-1', name: 'Meeting hall', areas: ['events'] }, 0],
+    ])('offers setting an event up and calling it off away from a shared station only (%o)', async (station, count) => {
+      mockAuthState.user = {
+        id: 'manager-1',
+        permissions: ['events.manage'],
+        ...(station ? { station } : {}),
+      } as unknown as CurrentUser;
+      mockAuthState.checkPermission = vi.fn(() => true);
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        is_recurring: true,
+        can_manage_organizers: true,
+      });
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue([]);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      const user = userEvent.setup();
+
+      renderWithRouter(<EventDetailPage />);
+
+      await user.click(await screen.findByRole('button', { name: 'More' }));
+      expect(screen.getByRole('button', { name: 'Monitoring Dashboard' })).toBeInTheDocument();
+      for (const name of ['Postpone Event', 'Cancel Event', 'Cancel Entire Series', 'Delete Event']) {
+        expect(screen.queryAllByRole('button', { name })).toHaveLength(count);
+      }
+      for (const name of ['Duplicate Event', 'Create Meeting', 'Save as Template', 'Transfer event']) {
+        expect(screen.queryAllByRole('button', { name })).toHaveLength(count);
+      }
+      expect(screen.queryAllByRole('link', { name: 'Edit' })).toHaveLength(count);
+      expect(screen.queryAllByText('Attachments')).toHaveLength(count);
+    });
+
+    it.each([
+      [undefined, 1],
+      [{ id: 's-1', name: 'Meeting hall', areas: ['events'] }, 0],
+    ])('publishes a draft away from a shared station only (%o)', async (station, count) => {
+      mockAuthState.user = {
+        id: 'manager-1',
+        permissions: ['events.manage'],
+        ...(station ? { station } : {}),
+      } as unknown as CurrentUser;
+      mockAuthState.checkPermission = vi.fn(() => true);
+      vi.mocked(eventService.getEvent).mockResolvedValue({ ...mockEvent, is_draft: true });
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue([]);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByRole('button', { name: 'More' })).toBeInTheDocument();
+      expect(screen.queryAllByRole('button', { name: 'Publish' })).toHaveLength(count);
+    });
+
     it('shows a fallback holder the request they were sent', async () => {
       mockAuthState.user = { id: 'secretary-1', permissions: [] } as unknown as CurrentUser;
       // The Secretary was sent the request because the organizer has left.

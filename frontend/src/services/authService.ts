@@ -197,10 +197,12 @@ export const authService = {
   },
 
   /**
-   * Logout user
+   * Logout user. `automatic` is a sign-out nobody asked for: on a shared
+   * station the server then keeps the page the member was on for 30 minutes.
    */
-  async logout(): Promise<void> {
-    await api.post('/auth/logout');
+  async logout({ automatic = false }: { automatic?: boolean } = {}): Promise<void> {
+    if (automatic) await api.post('/auth/logout', undefined, { params: { automatic: true } });
+    else await api.post('/auth/logout');
     clearCache();
     clearInFlight();
   },

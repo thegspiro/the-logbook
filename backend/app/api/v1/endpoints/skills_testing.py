@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
 
 from app.api.dependencies import (
+    AtStation,
     get_current_user,
     require_permission,
     user_has_permission,
@@ -2269,6 +2270,7 @@ async def complete_test(
     test_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Mark a skill test as complete and calculate the final result.
@@ -2290,7 +2292,8 @@ async def complete_test(
     Completion by an officer validates the result in the same step — they are
     the authority the separate step exists to obtain. Completion by a member
     leaves the official result pending an officer's review: it is scored and
-    stored, but credits no requirement and consumes no attempt until then.
+    stored, but credits no requirement and consumes no attempt until then. A
+    test completed at a shared station waits the same way, whoever ran it.
 
     **Authentication required**
     """
@@ -2387,7 +2390,11 @@ async def complete_test(
 
     # An officer's completion is also the sign-off, so the result counts from
     # here. A member's completion is a submission awaiting review.
-    auto_validate = not test.is_practice and _can_manage_tests(current_user)
+    # SEC: so is anybody's at a shared station. Whoever finds an officer's screen
+    # left signed in could otherwise pass themselves and be credited for it.
+    auto_validate = (
+        not test.is_practice and not at_station and _can_manage_tests(current_user)
+    )
 
     # Checked again at submission, not only at creation: several tests can be
     # started before any is completed, so the cap can fall between the two

@@ -111,3 +111,15 @@ def test_a_token_in_the_query_string_is_not_accepted():
     assert code == 4001
     manager.lookup.assert_not_awaited()
     manager.connect.assert_not_awaited()
+
+
+def test_an_ordinary_session_in_a_station_browser_is_refused():
+    with patch(
+        "app.services.station_service.StationService.for_device",
+        new=AsyncMock(side_effect=lambda secret: secret == "s" or None),
+    ):
+        cookies = (("access_token", "t"), ("station_device", "s"))
+        code, manager = _connect(["inventory"], cookies=cookies)
+
+    assert code == 4001
+    manager.connect.assert_not_awaited()

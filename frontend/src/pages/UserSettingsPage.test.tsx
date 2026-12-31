@@ -8,7 +8,7 @@ import * as apiModule from '../services/api';
 import { usePushNotifications } from '../hooks/usePushNotifications';
 import type { MemberEmailChoices } from '../types/user';
 import toast from 'react-hot-toast';
-import { readSignedOutNotice } from '../utils/signedOutReload';
+import { readSignedOutNotice } from '../utils/signedOutNotice';
 
 const { mockGetEnabledModules, mockLoadPage } = vi.hoisted(() => ({
   mockGetEnabledModules: vi.fn(),

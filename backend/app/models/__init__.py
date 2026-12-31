@@ -581,6 +581,7 @@ from app.models.shift_swap_notice import OpenSwapNotice
 from app.models.short_link import ShortLink, ShortLinkClick
 from app.models.skills_testing import SkillTemplate, SkillTest
 from app.models.staffing_hold import HoldReason, HoldState, StaffingHold
+from app.models.station import Station, StationCode, StationReturnPoint
 from app.models.stored_file_scan import ScanVerdict, StoredFileScan
 from app.models.storefront import (
     StoreFulfillmentMethod,
@@ -794,6 +795,9 @@ __all__ = [
     "CalendarSyncMapping",
     "McpServiceKey",
     "UserPasskey",
+    "Station",
+    "StationCode",
+    "StationReturnPoint",
     "WebAuthnChallenge",
     "McpOAuthClient",
     "McpOAuthGrant",

@@ -30,6 +30,7 @@ export function useAttemptSession(attemptId: string) {
   const savingAnswers = useRef(false);
   const unconfirmed = useRef<KnowledgeAnswers[]>([]);
   const busy = useRef(false);
+  const underWay = useRef(Promise.resolve(true));
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const mounted = useRef(false);
 
@@ -103,6 +104,9 @@ export function useAttemptSession(attemptId: string) {
    *  returned, and each sent since without a reply. */
   const mayBeSaved = useCallback(() => [server.current?.answers ?? {}, ...unconfirmed.current], []);
 
+  /** Resolves once an upload, lock or submit in progress is done; false if it failed. */
+  const pending = useCallback(() => underWay.current, []);
+
   const save = useCallback(
     async (lockId?: string) => {
       const current = server.current;
@@ -145,6 +149,9 @@ export function useAttemptSession(attemptId: string) {
       setOperation(kind);
       setError('');
       let succeeded = false;
+      let settle: (ok: boolean) => void = () => undefined;
+      // Not a plain save: what it carries goes with the report of a leave too.
+      if (kind !== 'save') underWay.current = new Promise((resolve) => (settle = resolve));
       try {
         await action();
         succeeded = true;
@@ -168,6 +175,8 @@ export function useAttemptSession(attemptId: string) {
         }
       } finally {
         busy.current = false;
+        settle(succeeded);
+        underWay.current = Promise.resolve(true);
         setOperation(null);
         if (succeeded && dirty.current && mounted.current) {
           if (document.visibilityState === 'hidden') void flushRef.current();
@@ -244,6 +253,7 @@ export function useAttemptSession(attemptId: string) {
     adopt,
     unsaved,
     mayBeSaved,
+    pending,
     attempt,
     answers,
     loadError,

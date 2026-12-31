@@ -14,8 +14,8 @@ vi.mock('../../../services/medicalSuppliesService', () => ({
   },
 }));
 
+const state: { user: { timezone: string; station?: { id: string } } } = { user: { timezone: 'UTC' } };
 vi.mock('../../../stores/authStore', () => {
-  const state = { user: { timezone: 'UTC' } };
   return {
     useAuthStore: (selector?: (s: typeof state) => unknown) => (selector ? selector(state) : state),
   };
@@ -43,6 +43,7 @@ describe('LotRecallsPanel', () => {
   beforeEach(() => {
     mockGetRecalls.mockReset();
     mockLiftRecall.mockReset();
+    state.user = { timezone: 'UTC' };
     mockGetRecalls.mockResolvedValue([recall]);
     mockLiftRecall.mockResolvedValue({ ...recall, lifted_at: '2026-10-23T12:00:00Z' });
   });
@@ -53,6 +54,14 @@ describe('LotRecallsPanel', () => {
 
     await waitFor(() => expect(mockGetRecalls).toHaveBeenCalled());
     expect(screen.queryByRole('region', { name: 'Recalled lots' })).not.toBeInTheDocument();
+  });
+
+  it('lists a recall at a shared station without offering to lift it', async () => {
+    state.user = { timezone: 'UTC', station: { id: 's-1' } };
+    renderWithRouter(<LotRecallsPanel canManage version={0} onChanged={vi.fn()} />);
+
+    expect(await screen.findByText('OM-7')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Lift the recall/ })).not.toBeInTheDocument();
   });
 
   it('lifts a recall with the reason given, then reloads', async () => {

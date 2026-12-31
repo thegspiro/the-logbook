@@ -13,6 +13,7 @@
 import { create } from 'zustand';
 import { toast } from 'react-hot-toast';
 import { authService } from '../services/api';
+import { openStation } from '../modules/stations/services/sessionApi';
 import { markLoginComplete, clearTempAccessToken } from '../services/apiClient';
 import { setPasswordChangePending } from '../services/passwordChangeGate';
 import type { CurrentUser, LoginCredentials, RegisterData } from '../types/auth';
@@ -375,6 +376,12 @@ interface AuthState {
   login: (credentials: LoginCredentials) => Promise<void>;
   completeMfaLogin: (code?: string, recoveryCode?: string, passkeyCredential?: PasskeyAssertion) => Promise<void>;
   cancelMfa: () => void;
+  /**
+   * Sign this screen in as the member who approved it on their phone, once
+   * the station's status says somebody has. Resolves to the page an idle
+   * sign-out interrupted, or null.
+   */
+  openStation: () => Promise<string | null>;
   register: (data: RegisterData) => Promise<void>;
   /**
    * Sign out. `automatic` is for a sign-out nobody asked for (the idle
@@ -415,12 +422,14 @@ const initialLockouts = loadLockoutState();
 
 /**
  * Survives a reload: the store is in memory, and a refreshed tab would
- * otherwise show the login screen over a session that is still live.
+ * otherwise show the login screen over a session that is still live. Holds
+ * which kind of sign-out it was, so a retry does not turn the idle timer's
+ * into one that forgets the page a station is keeping.
  */
 const SIGN_OUT_UNCONFIRMED_KEY = 'sign_out_unconfirmed';
 
-function setSignOutUnconfirmedFlag(unconfirmed: boolean): void {
-  if (unconfirmed) localStorage.setItem(SIGN_OUT_UNCONFIRMED_KEY, '1');
+function setSignOutUnconfirmedFlag(unconfirmed: boolean, automatic = false): void {
+  if (unconfirmed) localStorage.setItem(SIGN_OUT_UNCONFIRMED_KEY, automatic ? 'automatic' : '1');
   else localStorage.removeItem(SIGN_OUT_UNCONFIRMED_KEY);
 }
 
@@ -435,10 +444,10 @@ export const SIGN_OUT_RETRY_DELAYS_MS = [500, 1500] as const;
  * fails — a dropped connection, a 5xx, the endpoint's own 400 when it could
  * not delete the session row — is retried, then reported as unconfirmed.
  */
-async function confirmServerSignOut(): Promise<boolean> {
+async function confirmServerSignOut(automatic = false): Promise<boolean> {
   for (let attempt = 0; ; attempt++) {
     try {
-      await authService.logout();
+      await (automatic ? authService.logout({ automatic }) : authService.logout());
       return true;
     } catch (err: unknown) {
       if (toAppError(err).status === 401) return true;
@@ -448,6 +457,48 @@ async function confirmServerSignOut(): Promise<boolean> {
     }
   }
 }
+
+/**
+ * What every sign-in does once the server has answered and set its cookies.
+ * SEC: tokens live only in those httpOnly cookies; this keeps a session flag.
+ */
+const beginSession = async (csrfBefore: string | null): Promise<void> => {
+  localStorage.setItem('has_session', '1');
+  signInPending = true;
+  // SEC: Start the new session with a clean cache in case a prior user's
+  // session ended without a clean logout (crash/tab-close on a shared tab).
+  clearCache();
+  clearInFlight();
+  invalidateRanksCache();
+  // Wait for auth cookies to be stored before navigating to the dashboard.
+  // Without this, the dashboard can fire API calls before the browser has
+  // finished processing the Set-Cookie headers from the login response,
+  // causing spurious 401s that trigger a refresh cascade and kick the user
+  // back to login.
+  await waitForLoginCookies(csrfBefore);
+  // Tell the 401 interceptor that a login just completed.
+  markLoginComplete();
+};
+
+/**
+ * Make this browser the member's, and say what the store then holds. Run
+ * before the dashboard mounts and starts writing: a sign-in is the account
+ * boundary, so the previous holder's offline work goes now. `unattendedSince`
+ * is the caller's to change: only a check in the background keeps it.
+ */
+const signedInAs = async (answered: CurrentUser) => {
+  // Ensure new taxonomy fields have safe defaults for backward compatibility
+  const user: CurrentUser = {
+    ...answered,
+    positions: answered.positions ?? answered.roles ?? [],
+    rank: answered.rank ?? null,
+    membership_type: answered.membership_type ?? 'member',
+    must_change_password: answered.must_change_password ?? false,
+  };
+  await claimDeviceForMember(user.id);
+  allowDraftSaves();
+  return { user, isAuthenticated: true, sessionCheckBlocked: null, unattendedSince: null };
+};
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
@@ -461,7 +512,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   mfaRequired: false,
   mfaToken: null,
   lastLogoutPurge: null,
-  signOutUnconfirmed: localStorage.getItem(SIGN_OUT_UNCONFIRMED_KEY) === '1',
+  signOutUnconfirmed: localStorage.getItem(SIGN_OUT_UNCONFIRMED_KEY) !== null,
 
   login: async (credentials: LoginCredentials) => {
     // Client-side lockout check (defense-in-depth; backend enforces the real limit)
@@ -497,44 +548,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return;
       }
 
-      // SEC: Tokens are stored in httpOnly cookies by the backend response.
-      // Only persist a lightweight session flag — never the actual tokens.
-      localStorage.setItem('has_session', '1');
-      signInPending = true;
-      // SEC: Start the new session with a clean cache in case a prior user's
-      // session ended without a clean logout (crash/tab-close on a shared tab).
-      clearCache();
-      clearInFlight();
-      invalidateRanksCache();
-
-      // Wait for auth cookies to be stored before navigating to the
-      // dashboard.  Without this, the dashboard can fire API calls
-      // before the browser has finished processing the Set-Cookie
-      // headers from the login response, causing spurious 401s that
-      // trigger a refresh cascade and kick the user back to login.
-      await waitForLoginCookies(csrfBefore);
-
-      // Tell the 401 interceptor that a login just completed.
-      // SEC: Tokens are no longer sent in the response body — auth is
-      // handled exclusively via httpOnly cookies set by the backend.
-      markLoginComplete();
+      await beginSession(csrfBefore);
 
       // Use user data from the login response if available. This avoids
       // a separate GET /auth/me call which can fail due to a race condition
       // where the browser hasn't processed the Set-Cookie header yet.
       if (loginResponse?.user) {
-        const normalizedUser: CurrentUser = {
-          ...loginResponse.user,
-          positions: loginResponse.user.positions ?? loginResponse.user.roles ?? [],
-          rank: loginResponse.user.rank ?? null,
-          membership_type: loginResponse.user.membership_type ?? 'member',
-          must_change_password: loginResponse.user.must_change_password ?? false,
-        };
-        // Before the dashboard mounts and starts writing: a sign-in is the
-        // account boundary, so the previous holder's offline work goes now.
-        await claimDeviceForMember(normalizedUser.id);
-        allowDraftSaves();
-        set({ user: normalizedUser, isAuthenticated: true, sessionCheckBlocked: null, unattendedSince: null });
+        set(await signedInAs(loginResponse.user));
       } else {
         await get().loadUser();
       }
@@ -601,24 +621,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         ...(recoveryCode ? { recovery_code: recoveryCode } : {}),
         ...(passkeyCredential ? { passkey_credential: passkeyCredential } : {}),
       });
-      localStorage.setItem('has_session', '1');
-      signInPending = true;
-      clearCache(); // SEC: fresh session starts with a clean cache
-      clearInFlight();
-      invalidateRanksCache();
-      await waitForLoginCookies(csrfBefore);
-      markLoginComplete();
+      await beginSession(csrfBefore);
       if (resp?.user) {
-        const normalizedUser: CurrentUser = {
-          ...resp.user,
-          positions: resp.user.positions ?? resp.user.roles ?? [],
-          rank: resp.user.rank ?? null,
-          membership_type: resp.user.membership_type ?? 'member',
-          must_change_password: resp.user.must_change_password ?? false,
-        };
-        await claimDeviceForMember(normalizedUser.id);
-        allowDraftSaves();
-        set({ user: normalizedUser, isAuthenticated: true, sessionCheckBlocked: null, unattendedSince: null });
+        set(await signedInAs(resp.user));
       } else {
         await get().loadUser();
       }
@@ -631,6 +636,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   cancelMfa: () => set({ mfaRequired: false, mfaToken: null, error: null, isLoading: false }),
+
+  openStation: async () => {
+    const csrfBefore = getCsrfCookie();
+    const { user, return_path } = await openStation();
+    await beginSession(csrfBefore);
+    set({ ...(await signedInAs(user)), isLoading: false });
+    return return_path;
+  },
 
   register: async (data: RegisterData) => {
     set({ isLoading: true, error: null });
@@ -670,15 +683,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // failure here leaves the session live behind a login screen. Retried a
     // few times; if it still cannot be confirmed, the local session is torn
     // down anyway and the screen says so rather than pretending it is over.
-    const confirmed = await confirmServerSignOut();
+    const confirmed = await confirmServerSignOut(options?.automatic);
     const purge = await get().endSessionLocally({ discardSkillsFor });
-    setSignOutUnconfirmedFlag(!confirmed);
+    setSignOutUnconfirmedFlag(!confirmed, options?.automatic);
     set({ signOutUnconfirmed: !confirmed });
     return purge;
   },
 
   retrySignOut: async () => {
-    if (await confirmServerSignOut()) {
+    if (await confirmServerSignOut(localStorage.getItem(SIGN_OUT_UNCONFIRMED_KEY) === 'automatic')) {
       setSignOutUnconfirmedFlag(false);
       set({ signOutUnconfirmed: false });
     }
@@ -775,23 +788,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const user = await (background
         ? authService.getCurrentUser(BACKGROUND_REQUEST_CONFIG)
         : authService.getCurrentUser());
-      // Ensure new taxonomy fields have safe defaults for backward compatibility
-      const normalizedUser: CurrentUser = {
-        ...user,
-        positions: user.positions ?? user.roles ?? [],
-        rank: user.rank ?? null,
-        membership_type: user.membership_type ?? 'member',
-        must_change_password: user.must_change_password ?? false,
-      };
       // Reached by a page reload and by the sign-in paths that resolve the
       // member through /auth/me; signInPending tells the two apart.
-      await claimDeviceForMember(normalizedUser.id);
-      allowDraftSaves();
       set({
-        user: normalizedUser,
-        isAuthenticated: true,
+        ...(await signedInAs(user)),
         isLoading: false,
-        sessionCheckBlocked: null,
         // A member already on screen has an idle timer running.
         unattendedSince: background && !get().user ? get().unattendedSince : null,
       });

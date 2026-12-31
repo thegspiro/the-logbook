@@ -643,6 +643,16 @@ app/api/v1/endpoints/skills_testing.py::list_templates
 app/api/v1/endpoints/skills_testing.py::list_tests
 app/api/v1/endpoints/skills_testing.py::update_test
 
+# Shared stations: each acts only for the caller. Approving needs a code this
+# phone holds, for a station of the caller's own organization, plus a fresh second factor.
+app/api/v1/endpoints/stations.py::approve_station_sign_in
+app/api/v1/endpoints/stations.py::station_passkey_options
+# The caller's own station sessions, filtered by their user id.
+app/api/v1/endpoints/stations.py::end_my_station_session
+app/api/v1/endpoints/stations.py::list_my_station_sessions
+# The page to return the caller to, for the station their own session is on.
+app/api/v1/endpoints/stations.py::save_return_point
+
 # Any member who may open the profile learns cleared or not; the handler checks
 # self or a directory permission, and blanks the reasons, notes and history for
 # everyone but the member, confirmers and members-managers.

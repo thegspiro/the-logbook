@@ -680,6 +680,29 @@ describe('authStore', () => {
       expect(getState().signOutUnconfirmed).toBe(false);
       expect(localStorage.getItem('sign_out_unconfirmed')).toBeNull();
     });
+
+    it.each([
+      ['the idle timer', { automatic: true }, [{ automatic: true }]],
+      ['the member', undefined, []],
+    ])('retries a sign-out by %s as the same kind', async (_who, options, sent) => {
+      mockLogout.mockReset();
+      mockLogout.mockRejectedValue(new Error('offline'));
+      await act(async () => {
+        const leaving = getState().logout(options);
+        await vi.runAllTimersAsync();
+        await leaving;
+      });
+      expect(getState().signOutUnconfirmed).toBe(true);
+
+      mockLogout.mockReset();
+      mockLogout.mockResolvedValue(undefined);
+      await act(async () => {
+        await getState().retrySignOut();
+      });
+
+      expect(mockLogout.mock.calls).toEqual([sent]);
+      expect(getState().signOutUnconfirmed).toBe(false);
+    });
   });
 
   // ---- loadUser ----

@@ -349,7 +349,7 @@ const CrrActivityEditDialog: React.FC<CrrActivityEditDialogProps> = ({
         {!canEditDetails ? (
           <p className="text-theme-text-muted text-sm">
             Resident details and notes can be seen and changed only by the Community Outreach Manager, the chiefs, the
-            president and system administrators.
+            president and system administrators, and not at a shared station.
           </p>
         ) : detailsCleared ? (
           <p className="text-theme-text-muted text-sm">

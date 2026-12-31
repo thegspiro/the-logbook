@@ -3,12 +3,14 @@
  * they need, and dietary restrictions are asked only on an event that serves
  * food (ask_dietary_restrictions).
  */
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import { renderWithRouter } from '../../test/utils';
 import Modal from './EventRSVPModal';
 import type { Event } from '../../types/event';
 import type { RSVPStatus } from '../../constants/enums';
+import { useAuthStore } from '../../stores/authStore';
+import type { CurrentUser } from '../../types/auth';
 
 const event: Event = {
   id: 'evt-1',
@@ -54,6 +56,8 @@ const render = (status: RSVPStatus, over: Partial<Event> = {}) =>
   );
 
 describe('EventRSVPModal needs', () => {
+  afterEach(() => useAuthStore.setState({ user: null }));
+
   it('asks a member going only for accessibility needs when no food is served', () => {
     render('going');
 
@@ -78,5 +82,17 @@ describe('EventRSVPModal needs', () => {
     expect(screen.queryByLabelText(/Accessibility Needs/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Number of Guests')).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Notes/)).toBeInTheDocument();
+  });
+
+  it('says at a station that saved needs go along without being shown', () => {
+    useAuthStore.setState({
+      user: { id: 'u1', station: { id: 's1', name: 'Lobby', areas: ['events'] } } as CurrentUser,
+    });
+    render('going');
+
+    expect(screen.getByLabelText(/Accessibility Needs/)).toHaveAccessibleDescription(
+      /not shown at a station, but goes with this RSVP/
+    );
+    expect(screen.queryByRole('link', { name: 'your profile' })).not.toBeInTheDocument();
   });
 });

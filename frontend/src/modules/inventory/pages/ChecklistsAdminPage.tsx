@@ -36,6 +36,8 @@ interface RelatedLink {
    * destination then refused.
    */
   anyPermission: string[];
+  /** Kept off a shared station, where the page does not open (`stationPages.ts`). */
+  closedAtStation?: boolean;
 }
 
 const RELATED: RelatedLink[] = [
@@ -83,6 +85,7 @@ const RELATED: RelatedLink[] = [
     icon: Link2,
     // The report and the link step both run on the authoring grant.
     anyPermission: ['inventory.check_manage'],
+    closedAtStation: true,
   },
   {
     label: 'Checklist settings',
@@ -94,12 +97,16 @@ const RELATED: RelatedLink[] = [
     // than shown-and-refused: an officer who can build a checklist may well
     // not be able to change these.
     anyPermission: ['settings.manage', 'organization.update_settings'],
+    closedAtStation: true,
   },
 ];
 
 export const ChecklistsAdminPage: React.FC = () => {
-  const { checkPermission } = useAuthStore();
-  const related = RELATED.filter((link) => link.anyPermission.some((p) => checkPermission(p)));
+  const { checkPermission, user } = useAuthStore();
+  const atStation = Boolean(user?.station);
+  const related = RELATED.filter(
+    (link) => !(atStation && link.closedAtStation) && link.anyPermission.some((p) => checkPermission(p))
+  );
 
   return (
     <div className="max-w-6xl py-6">

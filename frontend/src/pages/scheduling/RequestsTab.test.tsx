@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import toast from 'react-hot-toast';
 import { renderWithRouter } from '../../test/utils';
 import { RequestsTab } from './RequestsTab';
 
@@ -38,10 +39,11 @@ vi.mock('../../modules/scheduling/services/api', () => ({
 }));
 
 const mockCheckPermission = vi.fn();
+const session: { station: { id: string; name: string; areas: string[] } | null } = { station: null };
 vi.mock('../../stores/authStore', () => {
   const state = () => ({
     checkPermission: mockCheckPermission,
-    user: { id: 'user-1', first_name: 'Test', last_name: 'User' },
+    user: { id: 'user-1', first_name: 'Test', last_name: 'User', station: session.station },
   });
   // getState as well as the hook: the open-swap cards label seats through
   // positionLabel, whose settings cache reads the organization from the store.
@@ -67,6 +69,7 @@ describe('RequestsTab', () => {
     mockRespondToSwapOffer.mockReset();
     mockCheckPermission.mockReset();
     mockCheckPermission.mockReturnValue(false);
+    session.station = null;
     mockGetOpenSwaps.mockReset();
     mockGetOpenSwaps.mockResolvedValue([]);
     mockGetSwapRequests.mockResolvedValue({ items: [], total: 0, skip: 0, limit: 20 });
@@ -390,6 +393,35 @@ describe('RequestsTab', () => {
     });
   });
 
+  it("keeps other members' time off, and deciding it, off a shared station", async () => {
+    session.station = { id: 'station-1', name: 'Watch office', areas: ['scheduling'] };
+    mockCheckPermission.mockReturnValue(true);
+    mockGetTimeOffRequests.mockResolvedValue({
+      items: [
+        { id: 'mine', user_id: 'user-1', status: 'pending', reason: null },
+        {
+          id: 'crew-leave',
+          user_id: 'user-2',
+          user_name: 'Crew Member',
+          status: 'pending',
+          reason: 'Crew leave',
+          reviewable_as_supervisor: true,
+        },
+      ],
+      total: 2,
+      skip: 0,
+      limit: 20,
+    });
+
+    renderWithRouter(<RequestsTab />);
+    await userEvent.click(screen.getByText(/Time Off/));
+
+    expect(await screen.findByRole('button', { name: 'Cancel time-off request' })).toBeInTheDocument();
+    expect(screen.getByText(/Only your own time off is listed at a station, without the reasons/)).toBeInTheDocument();
+    expect(screen.queryByText('Crew leave')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Approve time off/ })).not.toBeInTheDocument();
+  });
+
   it('should switch to time off view', async () => {
     renderWithRouter(<RequestsTab />);
     const user = userEvent.setup();
@@ -523,6 +555,20 @@ describe('RequestsTab', () => {
           override_qualification: true,
         });
       });
+    });
+
+    it('shows the refusal without the override at a shared station', async () => {
+      session.station = { id: 'station-1', name: 'Watch office', areas: ['scheduling'] };
+      const user = userEvent.setup();
+      renderWithRouter(<RequestsTab />);
+
+      await user.click(await screen.findByRole('button', { name: 'Approve swap for Jane Doe' }));
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('not qualified for the Officer seat'))
+      );
+      expect(screen.queryByRole('button', { name: 'Approve anyway' })).not.toBeInTheDocument();
+      expect(mockReviewSwapRequest).toHaveBeenCalledTimes(1);
     });
 
     it('leaves the request pending when the officer keeps it', async () => {

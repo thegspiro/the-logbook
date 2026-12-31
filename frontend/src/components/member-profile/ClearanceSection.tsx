@@ -16,10 +16,10 @@ import { ClearanceDialogButtons, EndHoldDialog, NOTE_MAX_LENGTH, type ClearanceD
 import { ClearanceLapseDates } from './ClearanceLapseDates';
 import { FormField } from '../ux/FormField';
 import { staffingClearanceService } from '../../services/staffingClearanceService';
-import { CLEARANCE_ACTIVITY_LABELS, ClearanceActivity } from '../../constants/clearance';
+import { CLEARANCE_ACTIVITY_LABELS, CLEARANCE_REASON_LABELS, ClearanceActivity } from '../../constants/clearance';
 import { organizationService } from '../../services/userServices';
 import type { ClearanceStops } from '../../types/user';
-import { CLEARANCE_REASON_LABELS, ClearanceReason } from '../../constants/enums';
+import { ClearanceReason } from '../../constants/enums';
 import type {
   ClearanceChange,
   ClearanceHold,

@@ -42,7 +42,8 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   const departmentSeats = useDepartmentSeats();
   const tablist = useTablist();
   const navigate = useNavigate();
-  const isManager = useAuthStore((s) => s.checkPermission('training.manage'));
+  // The server refuses these changes at a shared station (station_areas.py).
+  const isManager = useAuthStore((s) => s.checkPermission('training.manage') && !s.user?.station);
   const canManage = isManager && embedded;
   const [activeTab, setActiveTab] = useState<TabView>('programs');
   // Templates is a manager-only view, so its tab is not rendered for a member.

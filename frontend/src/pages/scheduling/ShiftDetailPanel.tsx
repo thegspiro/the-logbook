@@ -182,6 +182,8 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   const tz = useTimezone();
   const signupWindow = useSignupWindow();
   const canManage = checkPermission('scheduling.manage');
+  // A shared station does not cancel or delete a shift; the server refuses both.
+  const atStation = Boolean(user?.station);
   // Only the medical screening people see who is cleared for a seat (owner
   // decision, 2026-12-14); for anyone else nothing is fetched at all. A
   // department without the module has no clearance to show, and its gated
@@ -1108,7 +1110,8 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
 
   /**
    * Two refusals a scheduling manager may override, each with a required
-   * reason; anyone else sees the refusal.
+   * reason; anyone else sees the refusal, as does a manager at a shared
+   * station, where the server refuses the override.
    *
    * LB-SCHED-004: the seat is one of the department's own and nothing grants
    * it (owner decision, 2026-11-01). The reason is noted on the assignment
@@ -1173,7 +1176,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
           : appError.code === SEAT_REQUIREMENT_NOT_MET_CODE
             ? 'clearance'
             : null;
-      if (kind && canManage && !reasons[kind]) {
+      if (kind && canManage && !atStation && !reasons[kind]) {
         setSeatOverride({ message: appError.message, kind, granted: reasons });
         return;
       }
@@ -1863,7 +1866,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       shift that has started, because deleting cascades to its
                       attendance and calls. `hasStarted` is that same instant;
                       `isPast` would keep Delete on a crew already checked in. */}
-                  {canManage && !hasStarted && !shift.is_finalized && !isCancelled && (
+                  {canManage && !atStation && !hasStarted && !shift.is_finalized && !isCancelled && (
                     <button
                       onClick={() => setShowDeleteConfirm(true)}
                       className="text-theme-text-muted mobile-touch-target gap-1.5 rounded-lg px-2 py-2 text-xs font-medium transition-colors hover:bg-red-500/10 hover:text-red-500"
@@ -1885,7 +1888,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                     label="Print roster"
                     onOpenChange={setPrintDialogOpen}
                   />
-                  {canManageShift && !isPast && !shift.is_finalized && !isCancelled && (
+                  {canManageShift && !atStation && !isPast && !shift.is_finalized && !isCancelled && (
                     <button
                       onClick={() => setShowCancelConfirm(true)}
                       className="text-theme-text-muted mobile-touch-target gap-1.5 rounded-lg px-2 py-2 text-xs font-medium transition-colors hover:bg-amber-500/10 hover:text-amber-500"

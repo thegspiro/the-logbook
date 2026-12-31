@@ -48,6 +48,7 @@ _PASSWORD = "CorrectHorseBatteryStaple1!"
 def _request():
     request = MagicMock()
     request.headers = {"user-agent": "pytest"}
+    request.state = SimpleNamespace()
     return request
 
 

@@ -27,6 +27,7 @@ import {
 import { formatTime, formatDateTime } from '../../utils/dateFormatting';
 import { bottomNavInset } from '../../utils/popoverPlacement';
 import { ATTENDANCE_WAIVER_STATUS_COLORS, RSVPStatus as RSVPStatusEnum } from '../../constants/enums';
+import { useAuthStore } from '../../stores/authStore';
 import { Collapsible, EmptyState } from '../ux';
 import type { RSVP, RSVPHistory } from '../../types/event';
 
@@ -131,6 +132,7 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
   checkingInUserIds,
   asksDietary,
 }) => {
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<RosterFilter>('all');
@@ -267,11 +269,19 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
           />
         ) : (
           <>
-            {(requestSummary || asksDietary === false) && (
+            {(requestSummary || asksDietary === false || atStation) && (
               <div className="text-theme-text-secondary mb-3 space-y-1 text-sm">
                 {requestSummary && (
                   <p>
                     <span className="text-theme-text-primary font-medium">Requests:</span> {requestSummary}
+                  </p>
+                )}
+                {/* The server leaves them out there, and a roster with none
+                    would read as nobody having asked. */}
+                {atStation && (
+                  <p className="text-theme-text-muted text-xs">
+                    Dietary and accessibility answers are not shown at a shared station. Read them on your own phone or
+                    computer.
                   </p>
                 )}
                 {asksDietary === false && (

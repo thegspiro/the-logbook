@@ -13,6 +13,7 @@ from pydantic import EmailStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
+    AtStation,
     get_current_user,
     require_permission,
     user_has_permission,
@@ -60,6 +61,7 @@ router = APIRouter()
 async def get_compliance_config(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_permission("compliance.manage")),
+    at_station: AtStation = False,
 ):
     """Get the compliance requirements configuration for the organization."""
     async with handle_service_errors("Failed to fetch compliance config"):
@@ -67,7 +69,11 @@ async def get_compliance_config(
         config = await service.get_config(current_user.organization_id)
         if not config:
             return None
-        return ComplianceConfigResponse.model_validate(config)
+        response = ComplianceConfigResponse.model_validate(config)
+        if at_station:
+            # SEC: email addresses the next person at the screen could read.
+            response.report_email_recipients = None
+        return response
 
 
 # Personal data (e-mail addresses): the entry says the field changed,

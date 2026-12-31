@@ -362,6 +362,50 @@ class TestNobodyReadsTheirOwnEvaluationEarly:
         assert listed == []
 
 
+class TestAtASharedStation:
+    """An officer opens there what they wrote, not another officer's answers."""
+
+    @pytest.mark.parametrize(("author", "opens"), [("officer", True), ("crew", False)])
+    async def test_the_form_and_the_evaluation(
+        self, db_session, monkeypatch, author, opens
+    ):
+        from fastapi import HTTPException
+
+        from app.api.v1.endpoints import shift_evaluations as endpoints
+
+        scene = await _scene(db_session)
+        monkeypatch.setattr(endpoints, "_manages_training", lambda user: True)
+        written = await _save(db_session, scene, _complete())
+        written.evaluator_id = getattr(scene, author).id
+        await db_session.flush()
+        officer = await _with_positions(db_session, scene.officer)
+        ids = {
+            "shift_id": uuid.UUID(scene.shift.id),
+            "member_id": uuid.UUID(scene.trainee.id),
+            "scope_key": scene.enrollment.id,
+        }
+
+        async def status(call, **args) -> int:
+            try:
+                await call(**args, db=db_session, current_user=officer)
+            except HTTPException as refused:
+                return refused.status_code
+            return 200
+
+        form = (endpoints.get_shift_evaluation_form, {**ids, "template_id": None})
+        save = (endpoints.save_shift_evaluation, {**ids, "body": _complete()})
+        one = (
+            endpoints.get_shift_evaluation,
+            {"evaluation_id": uuid.UUID(written.id)},
+        )
+        for (call, args), refusal in ((form, 403), (one, 404), (save, 403)):
+            assert await status(call, **args, at_station=True) == (
+                200 if opens else refusal
+            )
+        assert await status(form[0], **form[1]) == 200
+        assert await status(one[0], **one[1]) == 200
+
+
 class TestWithNoReportItWaitsForCloseOut:
     """Owner decision (2026-11-13): under report review, an evaluation of a
     member with no report of their own on the shift is visible, and credits,

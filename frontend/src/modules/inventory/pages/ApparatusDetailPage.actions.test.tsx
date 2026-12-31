@@ -141,6 +141,13 @@ const grant = (...permissions: string[]) =>
 
 const initialAuth = useAuthStore.getState();
 
+/** As `grant`, signed in at a shared station that opens these areas. */
+const grantAtStation = (areas: string[], ...permissions: string[]) =>
+  useAuthStore.setState({
+    user: { permissions, station: { id: 'st-1', name: 'Bay', areas } } as never,
+    isAuthenticated: true,
+  });
+
 describe('ApparatusDetailPage findings actions', () => {
   afterEach(() => {
     useAuthStore.setState(initialAuth, true);
@@ -171,6 +178,18 @@ describe('ApparatusDetailPage findings actions', () => {
       { id: 'mt-pm', name: 'Preventive', isActive: true },
     ]);
     mockChangeStatus.mockResolvedValue({ id: 'a-1', statusId: 'st-oos' });
+  });
+
+  it.each([
+    [['inventory'], false],
+    [['inventory', 'apparatus'], true],
+  ])('at a station with %j, offers the actions on the rig: %s', async (areas, offered) => {
+    grantAtStation(areas, 'apparatus.manage', 'apparatus.view');
+    renderPage();
+
+    expect((await screen.findAllByText(/Pump primer/)).length).toBeGreaterThan(0);
+    expect(screen.queryAllByRole('button', { name: 'Open a repair' })).toHaveLength(offered ? 1 : 0);
+    expect(mockGetApparatus.mock.calls).toHaveLength(offered ? 1 : 0);
   });
 
   it('opens the Findings tab from the address', async () => {

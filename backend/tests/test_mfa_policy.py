@@ -461,6 +461,12 @@ STEPUP_HANDLERS = {
     # the signed PDF, the earlier parts and any response the member wrote, so
     # it re-verifies as deleting one does.
     ("evaluations.py", "amend_evaluation"),
+    # A shared station (owner decision 2026-12-29): each of these decides which
+    # screen members sign in at, or what opens on it.
+    ("stations.py", "register_station"),
+    ("stations.py", "update_station"),
+    ("stations.py", "connect_station_device"),
+    ("stations.py", "turn_on_station"),
 }
 
 

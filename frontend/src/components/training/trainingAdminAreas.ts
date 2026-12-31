@@ -326,31 +326,11 @@ export const isHiddenByPracticalSkills = (destinationId: string, method: Practic
   method !== null &&
   Object.entries(SYSTEM_DESTINATIONS).some(([owner, ids]) => owner !== method && ids.includes(destinationId));
 
-/** The Evaluations card's line under each method, so it names only what the area holds. */
-const EVALUATIONS_DESCRIPTION: Record<PracticalSkillsMethod, string> = {
-  [PracticalSkillsMethod.SKILLS_TESTING]: 'Skills tests and knowledge tests',
-  [PracticalSkillsMethod.SHIFT_SIGNOFFS]: 'Skill sign-offs and knowledge tests',
-};
-
 /** Whether a viewer holding these permissions may be offered the destination. */
 export const isPermittedDestination = (
   destination: TrainingAdminDestination,
   checkPermission: (permission: string) => boolean
 ): boolean => !destination.anyPermission || destination.anyPermission.some(checkPermission);
-
-/** The hub as this department and this viewer see it. */
-export const trainingAdminAreasFor = (
-  method: PracticalSkillsMethod | null,
-  checkPermission: (permission: string) => boolean
-): TrainingAdminArea[] =>
-  TRAINING_ADMIN_AREAS.map((area) => ({
-    ...area,
-    description: area.id === 'evaluations' && method !== null ? EVALUATIONS_DESCRIPTION[method] : area.description,
-    destinations: area.destinations.filter(
-      (destination) =>
-        !isHiddenByPracticalSkills(destination.id, method) && isPermittedDestination(destination, checkPermission)
-    ),
-  }));
 
 /** Element ids shared by the nav's tabs and the panels the page renders for them. */
 export const areaTabId = (area: string) => `training-admin-area-tab-${area}`;
@@ -434,7 +414,10 @@ export const resolveTrainingAdminLocation = (
 
   const area =
     byPage ??
-    (page && RETIRED_AREA_DEFAULTS[page] ? getTrainingAdminArea(RETIRED_AREA_DEFAULTS[page], areas) : undefined);
+    (page ? areas.find((candidate) => candidate.id === RETIRED_AREA_DEFAULTS[page]) : undefined) ??
+    // The default page may be one this viewer is not offered, as at a shared
+    // station, which leaves out the overview.
+    (areas.some((candidate) => candidate.id === DEFAULT_LOCATION.area) ? undefined : areas[0]);
   if (area) return { area: area.id, tab: defaultTabOf(area) };
 
   return { ...DEFAULT_LOCATION };
