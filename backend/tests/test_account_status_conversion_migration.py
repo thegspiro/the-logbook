@@ -3,6 +3,7 @@ becomes Deceased. Run with members present (CLAUDE.md pitfall #35)."""
 
 import importlib.util
 import json
+import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -15,7 +16,7 @@ from sqlalchemy import text
 
 pytestmark = pytest.mark.integration
 
-_SCHEMA = "statusconv_mig"
+_PREFIX = "statusconv_"
 
 _TABLES = (
     "CREATE TABLE organizations (id VARCHAR(36) PRIMARY KEY, settings JSON, "
@@ -52,6 +53,16 @@ _TABLES = (
     "suspension_error TEXT, suspension_requested_at DATETIME)",
 )
 
+_NAMES = [re.search(r"CREATE TABLE (\w+)", table).group(1) for table in _TABLES]
+_NAME = re.compile(rf"\b({'|'.join(_NAMES)})\b")
+
+
+def _use_own_tables(_conn, _cursor, statement, parameters, _context, _many):
+    """CI's database user may not CREATE DATABASE and the migration goes by its
+    tables' real names, so each name is prefixed on its way to the server."""
+    return _NAME.sub(rf"{_PREFIX}\1", statement), parameters
+
+
 _MEMBERS = (
     # id, status, standing, reason
     ("inactive", "inactive", "regular", "$gcm2$old-reason"),
@@ -80,18 +91,16 @@ def _load():
 
 @pytest.fixture
 def conn():
-    """The tables the migration reads, in a schema of their own: it goes by
-    their real names, and the real ones must not be touched."""
+    """The tables the migration reads, as copies: the real ones must not be
+    touched."""
     from app.core.config import settings
 
     engine = sa.create_engine(settings.SYNC_DATABASE_URL)
-    schema = f"{settings.DB_NAME}_{_SCHEMA}"
-    with engine.begin() as admin:
-        admin.execute(text(f"DROP DATABASE IF EXISTS {schema}"))
-        admin.execute(text(f"CREATE DATABASE {schema} COLLATE utf8mb4_unicode_ci"))
-    own = sa.create_engine(sa.make_url(settings.SYNC_DATABASE_URL).set(database=schema))
+    sa.event.listen(engine, "before_cursor_execute", _use_own_tables, retval=True)
     today = date.today()
-    with own.begin() as connection:
+    with engine.begin() as connection:
+        for name in _NAMES:
+            connection.execute(text(f"DROP TABLE IF EXISTS {name}"))
         for table in _TABLES:
             connection.execute(text(table))
         connection.execute(
@@ -167,9 +176,9 @@ def conn():
             connection.execute(text(f"INSERT INTO {sql}"), {"v": json.dumps(value)})
         with Operations.context(MigrationContext.configure(connection)):
             yield connection
-    own.dispose()
-    with engine.begin() as admin:
-        admin.execute(text(f"DROP DATABASE {schema}"))
+    with engine.begin() as connection:
+        for name in _NAMES:
+            connection.execute(text(f"DROP TABLE {name}"))
     engine.dispose()
 
 
