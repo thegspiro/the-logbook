@@ -870,6 +870,9 @@ app/api/v1/endpoints/history_events.py::list_event_revisions
 app/api/v1/endpoints/history_events.py::list_event_types
 app/api/v1/endpoints/history_events.py::list_events
 app/api/v1/endpoints/history_events.py::list_stations
+# person_events: read through Viewer.of(current_user) as above. The person must be
+# one the caller may read, and drafts among the events go to keepers only.
+app/api/v1/endpoints/history_events.py::person_events
 app/api/v1/endpoints/history_events.py::person_timeline
 app/api/v1/endpoints/history_events.py::timeline
 app/api/v1/endpoints/history_events.py::timeline_decades
