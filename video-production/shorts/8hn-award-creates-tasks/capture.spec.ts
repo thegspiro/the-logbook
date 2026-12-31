@@ -398,7 +398,7 @@ test('capture 8hn-award-creates-tasks', async ({ page }) => {
       await expect(main.getByText('Submitted', { exact: true }).first()).toBeVisible();
       await expect(main.getByText(AGENCY, { exact: true })).toBeVisible();
       await page.waitForTimeout(1200);
-      const period = main.getByText('Grant Period', { exact: true });
+      const period = main.getByRole('listitem').filter({ hasText: /^Grant Period/ });
       await centre(page, period);
       await page.waitForTimeout(1200);
     });

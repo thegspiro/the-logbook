@@ -31,7 +31,7 @@ import { json } from '../../guides/10-pipelines-01-progress/pipeline';
  * Tax deductible left ticked. Record donation sends POST /grants/donations,
  * asserted exactly as the only write, and the list then shows the gift first
  * as Anonymous, $250.00, Cash, Completed, with Total received (4 completed
- * gifts) $1,750.00. Campaigns then reads $1,750 of $18,000 (10%).
+ * gifts) $1,750.00. Campaigns then reads $1,750 of $18,000 (9%).
  *
  * The stand-in server applies DonationCreate (an amount above zero up to
  * MAX_GIFT_AMOUNT, the payment lists, UUID ids, a date), create_donation's
@@ -523,8 +523,8 @@ test('capture 8im-record-donation', async ({ page }) => {
       await expect(main.getByRole('heading', { name: 'Fundraising Campaigns', exact: true })).toBeVisible();
       await page.waitForLoadState('networkidle');
       await card.waitFor();
-      await expect(card.getByText('$1,750', { exact: true })).toBeVisible();
-      const rest = card.getByText('of $18,000 (10%)', { exact: true });
+      await expect(card.getByText('$1,750.00', { exact: true })).toBeVisible();
+      const rest = card.getByText('of $18,000 (9%)', { exact: true });
       await expect(rest).toBeVisible();
       await centre(page, rest);
       await page.waitForTimeout(2600);

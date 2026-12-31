@@ -286,7 +286,7 @@ test('capture 8hs-application-stages', async ({ page }) => {
 
   const main = page.getByRole('main');
   const heading = main.getByRole('heading', { name: PROGRAM, exact: true });
-  const badge = heading.locator('xpath=following-sibling::span[1]');
+  const badge = heading.locator('xpath=../div[1]/span/span[2]');
   await heading.waitFor();
   await settle(page);
   await centre(page, heading);
