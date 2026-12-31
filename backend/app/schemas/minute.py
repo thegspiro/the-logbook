@@ -702,6 +702,11 @@ class MinutesResponse(UTCResponseBase):
     quorum_met: Optional[bool] = None
     quorum_count: Optional[int] = None
     quorum_required: Optional[int] = None
+    # How the number required was worked out.
+    quorum_basis: Optional[str] = None
+    # This meeting's own figure (null = the department's rule).
+    quorum_type: Optional[str] = None
+    quorum_threshold: Optional[float] = None
     # Set only when an officer entered the result by hand.
     quorum_override_reason: Optional[str] = None
     quorum_override_by_name: Optional[str] = None
@@ -873,6 +878,11 @@ class MinutesReminderSettingsResponse(BaseModel):
     executive_effective_public: bool = False
     attendance_listing: Literal["all", "present_excused", "present"] = "all"
     auto_file_election_results: bool = True
+    # How many members a meeting needs; both null when no quorum is set.
+    quorum_type: Optional[Literal["percentage", "count"]] = None
+    quorum_threshold: Optional[float] = None
+    # The membership a percentage would be taken of today.
+    quorum_membership: int = 0
     # Who counts toward quorum, as QuorumService applies it.
     quorum_counts_late: bool = True
     quorum_counts_left_early: bool = True
