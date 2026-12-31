@@ -947,6 +947,22 @@ class TestRevocation:
         with pytest.raises(McpAuthError):
             await flow.principal(tokens.access_token)
 
+    async def test_password_change_ends_an_approval_not_yet_used(self, flow):
+        verifier = _verifier()
+        code = await flow.code(verifier=verifier)
+        await flow.service.revoke_all_for_user(
+            str(flow.member.id), reason="password_change"
+        )
+        with pytest.raises(oauth.OAuthError):
+            await flow.service.exchange_code(
+                flow.client,
+                base=ORIGIN,
+                code=code,
+                redirect_uri=REDIRECT,
+                code_verifier=verifier,
+                resource=None,
+            )
+
     async def test_member_revokes_only_their_own(self, flow):
         tokens = await flow.tokens()
         other = await _member(flow.db, flow.org_id, ["events.view"])

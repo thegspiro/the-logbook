@@ -240,7 +240,8 @@ whose email has no account there.
    again, an administrator clears the old link with **Reset Google sign-in**
    (or Microsoft, or Authentik) in the member's **⋯** menu on **Member
    Management**. It needs a fresh step-up check, refuses a member with more
-   access than the administrator, signs the member out, tells them by email and
+   access than the administrator, signs the member out, ends their Claude
+   connections, tells them by email and
    is audited as `admin_provider_link_reset` _(2026-12-31)_
 5. On success the backend issues the normal session cookies, logs an
    `oauth_login` audit event (category `authentication`), and redirects to the

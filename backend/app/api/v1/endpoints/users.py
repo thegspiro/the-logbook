@@ -3439,7 +3439,8 @@ async def admin_reset_provider_link(
     For a member whose account at the provider was deleted and made again: the
     new one has a different id, so their sign-in is refused. The next provider
     sign-in with the member's email address makes a new link. Their password,
-    MFA and passkeys are untouched, and they are signed out everywhere.
+    MFA and passkeys are untouched. They are signed out everywhere, and any
+    Claude connections they made end.
 
     Admins cannot reset their own link here.
 
@@ -3447,6 +3448,7 @@ async def admin_reset_provider_link(
 
     **Permissions required:** members.manage or users.create
     """
+    from app.mcp.oauth import McpOAuthService
     from app.models.user import Session as UserSession
 
     if str(user_id) == str(current_user.id):
@@ -3484,12 +3486,16 @@ async def admin_reset_provider_link(
     user.oauth_provider = None
     user.oauth_subject = None
 
-    # Sessions the old account opened must not outlive its link.
+    # Sessions and Claude connections the old account opened must not outlive
+    # its link.
     sessions_result = await db.execute(
         select(UserSession).where(UserSession.user_id == str(user_id))
     )
     for session in sessions_result.scalars().all():
         await db.delete(session)
+    await McpOAuthService(db).revoke_all_for_user(
+        str(user_id), reason="provider_link_reset"
+    )
 
     await log_audit_event(
         db=db,

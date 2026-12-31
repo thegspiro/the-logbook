@@ -17,6 +17,7 @@ from sqlalchemy import select
 
 from app.api.v1.endpoints import users as users_endpoints
 from app.models.audit import AuditLog
+from app.models.mcp_oauth import McpOAuthClient, McpOAuthGrant
 from app.models.user import Organization
 from app.models.user import Session as UserSession
 from app.models.user import User
@@ -141,6 +142,34 @@ async def test_it_signs_the_member_out_audits_and_tells_them(db_session, dept):
     assert entry.event_data["provider"] == "google"
     assert notice.await_args.args[1].id == member.id
     assert notice.await_args.kwargs["subject"] == "Your Google sign-in was reset"
+
+
+async def test_it_ends_the_claude_connections_the_old_account_made(db_session, dept):
+    org, admin, member = dept
+    client = McpOAuthClient(
+        organization_id=org.id,
+        client_id=uuid.uuid4().hex,
+        name="Claude",
+        redirect_uris=["https://claude.ai/callback"],
+    )
+    db_session.add(client)
+    await db_session.flush()
+    grant = McpOAuthGrant(
+        organization_id=org.id,
+        client_pk=client.id,
+        user_id=member.id,
+        scope="mcp:read",
+        resource="https://example.org/api/mcp",
+        expires_at=datetime.now(timezone.utc) + timedelta(days=30),
+    )
+    db_session.add(grant)
+    await db_session.flush()
+
+    await _reset(db_session, admin, member.id)
+
+    await db_session.refresh(grant)
+    assert grant.revoked_at is not None
+    assert grant.revoked_reason == "provider_link_reset"
 
 
 async def test_a_member_beyond_the_administrators_own_access_is_refused(
