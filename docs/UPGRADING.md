@@ -180,6 +180,9 @@ Migration `d6f18b3a7c42` removes three account statuses and adds one:
   **Not cleared**. Nobody is emailed by the upgrade. Somebody who should not be
   able to sign in belongs on Suspended or Dropped.
 - **An Inactive member's ID card works again**, and a deceased member's stops.
+- **A Google or Microsoft account The Logbook manages is suspended** for each
+  member who was on Retired, at the next account check. **Undo it** on a living
+  member's profile gives it back.
 - **The API** no longer takes or returns `inactive`, `leave` or `retired` as a
   member's `status`; `deceased` is new. Refused sign-ins now say why, once the
   password is right.

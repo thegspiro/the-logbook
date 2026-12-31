@@ -10,7 +10,7 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import date
-from typing import Any, Dict, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,19 +37,34 @@ def clear_totals_cache() -> None:
     _local_cache.clear()
 
 
-def counted_from(member: Any, periods: Sequence[MemberServicePeriod]) -> Optional[date]:
-    """The first day of the member's service that counts, if anyone knows it."""
+def counted_stretches(
+    member: Any, periods: Sequence[MemberServicePeriod], today: date
+) -> List[Tuple[date, date]]:
+    """The member's service that counts, as first and last days, through today.
+
+    A stint nobody knows the start of, or a member with no hire date and no
+    stints, is taken from the earliest day the Hours Board reads. Stints cannot
+    overlap (``member_service_history_service``), so no day is counted twice.
+    """
+    # The Hours Board reads evaluation figures, which read the voting check in
+    # membership_tier_service, which reads this module.
+    from app.services.hours_board_service import EARLIEST_START
+
     hire_date: Optional[date] = member.hire_date
-    if not periods:
-        return hire_date
-    starts = [
-        start
-        for start in (
-            p.start_date or hire_date for p in periods if p.counts_toward_service
-        )
-        if start is not None
-    ]
-    return min(starts, default=None)
+    stints = (
+        [
+            (period.start_date or hire_date, period.end_date)
+            for period in periods
+            if period.counts_toward_service
+        ]
+        if periods
+        else [(hire_date, None)]
+    )
+    stretches = (
+        (start or EARLIEST_START, today if end is None else min(end, today))
+        for start, end in stints
+    )
+    return sorted((start, end) for start, end in stretches if start <= end)
 
 
 class ServiceTotalsReader:
@@ -68,21 +83,22 @@ class ServiceTotalsReader:
         today: date,
         tz: ZoneInfo,
     ) -> ServiceTotals:
-        # The Hours Board reads evaluation figures, which read the voting
-        # check in membership_tier_service, which reads this module.
-        from app.services.hours_board_service import EARLIEST_START, HoursBoardService
+        from app.services.hours_board_service import HoursBoardService
 
-        since = counted_from(member, periods) or EARLIEST_START
+        stretches = counted_stretches(member, periods, today)
+        # Keyed on the service as well, so a corrected date is read afresh.
+        service = " ".join(f"{start}/{end}" for start, end in stretches)
         kept = self._kept.get(str(member.id))
-        # Keyed on the start as well, so a corrected hire date is read afresh.
-        if kept is not None and kept[0] == since.isoformat():
+        if kept is not None and kept[0] == service:
             return ServiceTotals(hours=float(kept[1]), calls=int(kept[2]))
         hours, calls = 0.0, 0
-        if since <= today:
-            hours, calls = await HoursBoardService(self.db).totals_between(
-                organization_id, member, since, today, tz
+        for start, end in stretches:
+            more_hours, more_calls = await HoursBoardService(self.db).totals_between(
+                organization_id, member, start, end, tz
             )
-        self._kept[str(member.id)] = [since.isoformat(), hours, calls]
+            hours += more_hours
+            calls += more_calls
+        self._kept[str(member.id)] = [service, hours, calls]
         self._added = True
         return ServiceTotals(hours=hours, calls=calls)
 

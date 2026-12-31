@@ -74,6 +74,22 @@ class TestNextRungs:
         honor = _tier("fifty_year", 50, 4)
         assert self._ids([*LADDER, honor], SENIOR, 55) == (None, "life")
 
+    def test_an_unreached_rung_to_confirm_holds_a_member_below_it(self):
+        """Life asks for hours nobody has read here; the rung above does not."""
+        life = {**LIFE, "hours_required": 5000}
+        automatic = _tier("fifty_year", 25, 4)
+        assert self._ids([ACTIVE, life, automatic], ACTIVE, 30) == (None, None)
+        assert self._ids([*LADDER[:2], life, automatic], ACTIVE, 30) == (
+            "senior",
+            None,
+        )
+        # An officer can still place them on a higher one.
+        confirmed = {**automatic, "requires_confirmation": True}
+        assert self._ids([ACTIVE, life, confirmed], ACTIVE, 30) == (
+            None,
+            "fifty_year",
+        )
+
     def test_a_member_already_there_waits_for_nothing(self):
         assert self._ids(LADDER, LIFE, 30) == (None, None)
 
@@ -649,6 +665,55 @@ class TestHoursAndCalls:
                 )
             )
         await db_session.flush()
+        assert await _waiting(db_session, officer) == {}
+
+    async def test_time_between_and_after_counted_service_brings_no_hours(
+        self, db_session
+    ):
+        """Work on a day outside every counted stint, or in one that does not
+        count, is left out even when counted service came before it."""
+        org, officer = await _seed(db_session, tiers=self.LADDER)
+        member = await _member(db_session, org, "active", 9)
+        for start, end, counts in (
+            (_years_ago(9), _years_ago(7), True),
+            (_years_ago(5), _years_ago(4), False),
+            (_years_ago(2), None, True),
+        ):
+            db_session.add(
+                MemberServicePeriod(
+                    organization_id=org.id,
+                    user_id=member.id,
+                    start_date=start,
+                    end_date=end,
+                    counts_toward_service=counts,
+                )
+            )
+        await db_session.flush()
+        await _worked(db_session, org, member, _years_ago(8), 12, 1)
+        await _worked(db_session, org, member, _years_ago(6), 40, 9)
+        await _worked(
+            db_session, org, member, _years_ago(4) - timedelta(days=30), 40, 9
+        )
+        assert await _waiting(db_session, officer) == {}
+
+        clear_totals_cache()
+        await _worked(db_session, org, member, _years_ago(1), 8, 1)
+        listed = (await _waiting(db_session, officer))[member.id]
+        assert (listed.credited_hours, listed.credited_calls) == (20.0, 2)
+
+    async def test_a_member_whose_service_never_counted_has_none(self, db_session):
+        org, officer = await _seed(db_session, tiers=self.LADDER)
+        member = await _member(db_session, org, "active", 9)
+        db_session.add(
+            MemberServicePeriod(
+                organization_id=org.id,
+                user_id=member.id,
+                start_date=_years_ago(9),
+                counts_toward_service=False,
+            )
+        )
+        await db_session.flush()
+        await _worked(db_session, org, member, _years_ago(1), 40, 9)
         assert await _waiting(db_session, officer) == {}
 
     async def test_a_ladder_that_asks_for_years_alone_reads_no_totals(

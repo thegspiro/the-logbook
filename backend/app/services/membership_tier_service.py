@@ -734,7 +734,10 @@ class MembershipTierService:
         ``(automatic, awaiting)``: the rung the monthly run moves them to by
         itself, and the first rung above it that an officer has to confirm.
         The climb stops there, so no automatic rung higher up carries a member
-        past a tier nobody has confirmed.
+        past a tier nobody has confirmed. A rung to confirm that they have not
+        reached holds them below it too: a tier above can ask for less, such
+        as years alone where this one asks for hours. An officer can still
+        confirm them onto a higher one.
 
         A rung to confirm that shares its stored standing with one below it
         is passed over: nobody can stand on it, so the same member would be
@@ -743,18 +746,19 @@ class MembershipTierService:
         """
         automatic: Optional[Dict[str, Any]] = None
         floor = current.get("sort_order", 0)
+        held_below = False
         for tier in sorted(tiers, key=lambda t: t.get("sort_order", 0)):
-            if (
-                tier.get("sort_order", 0) <= floor
-                or not reaches_tier(tier, years, totals)
-                or tier["id"] == current["id"]
-            ):
+            if tier.get("sort_order", 0) <= floor or tier["id"] == current["id"]:
                 continue
+            reached = reaches_tier(tier, years, totals)
             if tier.get("requires_confirmation"):
                 if tier_for_status(tiers, tier["id"]) is not tier:
                     continue
-                return automatic, tier
-            automatic, floor = tier, tier.get("sort_order", 0)
+                if reached:
+                    return automatic, tier
+                held_below = True
+            elif reached and not held_below:
+                automatic, floor = tier, tier.get("sort_order", 0)
         return automatic, None
 
     async def _climb(

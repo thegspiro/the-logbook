@@ -3,8 +3,9 @@ becomes Deceased. Run with members present (CLAUDE.md pitfall #35)."""
 
 import importlib.util
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 import sqlalchemy as sa
@@ -17,7 +18,8 @@ pytestmark = pytest.mark.integration
 _SCHEMA = "statusconv_mig"
 
 _TABLES = (
-    "CREATE TABLE organizations (id VARCHAR(36) PRIMARY KEY, settings JSON)",
+    "CREATE TABLE organizations (id VARCHAR(36) PRIMARY KEY, settings JSON, "
+    "timezone VARCHAR(50))",
     "CREATE TABLE users (id VARCHAR(36) PRIMARY KEY, "
     "organization_id VARCHAR(36), status ENUM('active','inactive','suspended',"
     "'probationary','leave','retired','dropped_voluntary',"
@@ -43,6 +45,11 @@ _TABLES = (
     "CREATE TABLE saved_reports (id VARCHAR(36), report_type VARCHAR(50), "
     "filters JSON)",
     "CREATE TABLE admin_hub_metric_preferences (id VARCHAR(36), metric_keys JSON)",
+    "CREATE TABLE directory_account_provisions (id VARCHAR(36) PRIMARY KEY, "
+    "organization_id VARCHAR(36), user_id VARCHAR(36), status VARCHAR(30), "
+    "suspension_wanted BOOL NOT NULL DEFAULT 0, "
+    "suspension_settled BOOL NOT NULL DEFAULT 1, "
+    "suspension_error TEXT, suspension_requested_at DATETIME)",
 )
 
 _MEMBERS = (
@@ -88,7 +95,7 @@ def conn():
         for table in _TABLES:
             connection.execute(text(table))
         connection.execute(
-            text("INSERT INTO organizations VALUES ('org', :settings)"),
+            text("INSERT INTO organizations VALUES ('org', :settings, NULL)"),
             {
                 "settings": json.dumps(
                     {
@@ -247,6 +254,72 @@ def test_cards_service_and_saved_settings_follow(conn):
         "active_members",
         "not_cleared_members",
     ]
+
+
+def test_a_leave_is_read_on_the_departments_calendar(conn):
+    """At every hour one of these two zones is on another date than UTC."""
+    utc = datetime.now(timezone.utc)
+    zone, theirs = next(
+        (name, day)
+        for name in ("Pacific/Kiritimati", "Etc/GMT+12")
+        if (day := utc.astimezone(ZoneInfo(name)).date()) != utc.date()
+    )
+    conn.execute(text("UPDATE organizations SET timezone = :z"), {"z": zone})
+    conn.execute(text("INSERT INTO organizations VALUES ('typo', NULL, 'Mars/Base')"))
+    conn.execute(
+        text(
+            "INSERT INTO users VALUES "
+            "('one-day', 'org', 'leave', 'regular', NULL, NULL), "
+            "('elsewhere', 'typo', 'leave', 'regular', NULL, NULL)"
+        )
+    )
+    conn.execute(
+        text(
+            "INSERT INTO member_leaves_of_absence "
+            "(user_id, active, start_date, end_date) VALUES ('one-day', 1, :d, :d)"
+        ),
+        {"d": theirs},
+    )
+    _load().upgrade()
+
+    held = set(conn.execute(text("SELECT user_id FROM staffing_holds")).scalars())
+    assert "one-day" not in held
+    assert "elsewhere" in held
+
+
+def test_a_deceased_members_directory_account_is_queued(conn):
+    for row in (
+        # id, member, status, wanted, settled
+        ("theirs", "died", "created", 0, 1),
+        ("linked", "died", "linked_existing", 0, 1),
+        ("never-made", "died", "failed", 0, 1),
+        ("done", "died", "created", 1, 1),
+        ("other", "inactive", "created", 0, 1),
+    ):
+        conn.execute(
+            text(
+                "INSERT INTO directory_account_provisions VALUES "
+                "(:i, 'org', :u, :s, :w, :d, 'old', NULL)"
+            ),
+            dict(zip("iuswd", row)),
+        )
+    module = _load()
+    module.upgrade()
+    module.upgrade()
+
+    rows = {
+        row.id: row
+        for row in conn.execute(text("SELECT * FROM directory_account_provisions"))
+    }
+    queued = {
+        name
+        for name, row in rows.items()
+        if row.suspension_wanted and not row.suspension_settled
+    }
+    assert queued == {"theirs", "linked"}
+    assert rows["theirs"].suspension_error is None
+    assert rows["theirs"].suspension_requested_at is not None
+    assert rows["done"].suspension_requested_at is None
 
 
 def test_the_downgrade_puts_back_whoever_is_still_held(conn):

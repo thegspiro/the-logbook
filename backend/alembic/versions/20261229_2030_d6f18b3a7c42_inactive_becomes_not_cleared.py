@@ -6,8 +6,8 @@ their account status, so two statuses go and one is renamed:
 - ``inactive``: active again (probationary where their standing is), and not
   cleared by an officer's decision. The reason recorded with the status is the
   note.
-- ``leave``: active again. A leave record covering today already says they are
-  not cleared. Without one they are not cleared by an officer's decision, with
+- ``leave``: active again. A leave record covering today, on the department's
+  calendar, already says they are not cleared. Without one they are not cleared by an officer's decision, with
   a note asking for the leave's dates.
 - ``retired``: ``deceased``, on the member and on the period of service it
   closed. (A living Life member who stepped away is ``users.retired_on``.)
@@ -18,7 +18,9 @@ officers' clearance page like any other, which is the list to review. Each
 converted member is in the audit log. Nobody is emailed.
 
 ID cards follow: one the system suspended for an Inactive member works again,
-and a deceased member's is suspended. Saved settings that name a removed
+and a deceased member's is suspended. A deceased member's Google or Microsoft
+account is queued for suspension, as marking somebody Deceased in the app does;
+the scheduled job carries it out. Saved settings that name a removed
 status are rewritten: message audiences, reimbursement gates, saved reports
 and the administration page's chosen numbers.
 
@@ -27,7 +29,8 @@ Idempotent: a second run finds nobody on the old statuses.
 The downgrade puts members still held by a conversion back on Inactive or On
 Leave, and Deceased back to Retired. A member an officer has cleared since, or
 whose leave record already covered them, stays active. Rewritten settings
-stay as they are.
+stay as they are, and so do accounts already queued for suspension: Retired
+does not say whether the department wants them back.
 
 Revision ID: d6f18b3a7c42
 Revises: b2e64f0c9a75
@@ -38,7 +41,9 @@ Create Date: 2026-12-29 20:30:00.000000
 import json
 import time
 import uuid
+from datetime import date, datetime
 from typing import Any, Callable, Optional, Sequence, Union
+from zoneinfo import ZoneInfo
 
 import sqlalchemy as sa
 from alembic import op
@@ -69,6 +74,9 @@ _NOTES = {
     ),
 }
 _CARD_REASON = "Suspended automatically: the card holder is no longer an active member"
+
+
+_DEFAULT_TIMEZONE = "America/New_York"
 
 
 def _run(sql: str, **params: Any) -> Any:
@@ -115,6 +123,19 @@ def _probationary_tiers() -> dict[str, set[str]]:
             if isinstance(tier, dict)
             and str(tier.get("ranks_as") or "").strip().lower() == "probationary"
         }
+    return found
+
+
+def _todays() -> dict[str, date]:
+    """Each department's own date, which the database's can be a day off."""
+    found: dict[str, date] = {}
+    for org_id, name in _run("SELECT id, timezone FROM organizations"):
+        try:
+            zone = ZoneInfo(name or _DEFAULT_TIMEZONE)
+        except Exception:
+            # Typed by hand once, so it can be nonsense; the app falls back too.
+            zone = ZoneInfo(_DEFAULT_TIMEZONE)
+        found[org_id] = datetime.now(zone).date()
     return found
 
 
@@ -246,6 +267,22 @@ def _cards(where: str, *, suspend: bool) -> None:
     )
 
 
+def _queue_directory_suspensions() -> None:
+    """What the app does when a member is marked Deceased, for those who were
+    Retired: raw SQL does not run its listener, and a department could have
+    chosen to leave a retired member's account alone."""
+    if not _has("directory_account_provisions"):
+        return
+    _run(
+        "UPDATE directory_account_provisions p JOIN users u ON u.id = p.user_id "
+        "AND u.organization_id = p.organization_id SET p.suspension_wanted = 1, "
+        "p.suspension_settled = 0, p.suspension_error = NULL, "
+        "p.suspension_requested_at = UTC_TIMESTAMP() "
+        "WHERE u.status = 'retired' AND p.suspension_wanted = 0 "
+        "AND p.status IN ('created', 'linked_existing')"
+    )
+
+
 def _statuses_in_use() -> Optional[str]:
     if not _has("users"):
         return None
@@ -267,8 +304,10 @@ def upgrade() -> None:
     # Before the status changes: which cards come back is read off it.
     _cards("u.status = 'inactive'", suspend=False)
     _cards("u.status = 'retired'", suspend=True)
+    _queue_directory_suspensions()
 
     probationary = _probationary_tiers()
+    todays = _todays()
     members = _run(
         "SELECT id, organization_id, status, member_status, "
         "status_change_reason, deleted_at FROM users "
@@ -291,9 +330,10 @@ def upgrade() -> None:
             _hold(org_id, user_id, _INACTIVE, reason)
         elif not _run(
             "SELECT 1 FROM member_leaves_of_absence WHERE user_id = :id "
-            "AND active = 1 AND start_date <= CURRENT_DATE "
-            "AND (end_date IS NULL OR end_date >= CURRENT_DATE) LIMIT 1",
+            "AND active = 1 AND start_date <= :today "
+            "AND (end_date IS NULL OR end_date >= :today) LIMIT 1",
             id=user_id,
+            today=todays[org_id],
         ).scalar_one_or_none():
             _hold(org_id, user_id, _LEAVE, None)
 

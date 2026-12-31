@@ -3853,6 +3853,10 @@ A tier with **An officer confirms each member** ticked is reached only when an
 officer says so. Senior and Life start out this way; every other tier starts
 out automatic. Members who already hold them are not affected.
 
+_(2026-12-31)_ The monthly run never carries a member past such a tier, even
+when they have what a higher automatic tier asks for. They stay below it until
+they meet it and an officer confirms them.
+
 Open **Administration > Members > Tier Confirmations**
 (`/members/admin/advancements`). **Waiting for confirmation** lists every
 Active or Probationary member who meets such a tier, with what they have against
