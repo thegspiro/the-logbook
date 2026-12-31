@@ -4907,3 +4907,158 @@ CLAUDE.md requires it be accounted for rather than silently filtered past.
 
 Next in rotation: Feature 26 (Forms) — re-check `list_pull_requests` fresh
 rather than trusting this note.
+
+## Pass 20 (2026-12-31) — watchdog pickup, real delta (Retired-member audience targeting, staffing-clearance log privacy), 0 fixed, 0 new findings; route count corrected 56 → 57
+
+Picked up by the 30-minute watchdog routine with the dedicated loop session
+unreachable via `ListAgents`. `gh api repos/thegspiro/the-logbook/pulls -f
+state=open -f per_page=100` confirmed zero open `claude/security-review-*`
+PRs — PR #5963 (Feature 24, Meetings & minutes, pass 21) had merged into
+`main` 16 minutes before this pass started. That PR's diff was findings-only
+for this feature's purposes (it touched Meetings & minutes files, not this
+one), so nothing from it needed re-verifying here. Row 25 (Messaging &
+notifications) was confirmed the next `⬜` row directly against the rotation
+table on a freshly-fetched `origin/main`, and is the feature this pass
+worked. `python3 scripts/validate_migrations.py --strict` showed a single
+head (`2d8f5a1c7e93`, 996 revisions) before starting.
+
+### Real delta since pass 19 — two commits, both already built, tested and
+
+owner-decided before this pass began
+
+`git log --since="2026-12-15"` against the four declared endpoint files and
+the ten declared services found two substantive commits (a third,
+`8c7066be`, is a watchdog CI-tend note whose `git show` stat is an artifact
+of diffing against an unrelated parent and touches nothing of this
+feature's — confirmed by reading its commit message, which only reports a
+CI backlog on an unrelated PR #5837):
+
+- **`messaging_service.py`** (PR #5955, "Mark a Life member Retired, with
+  quorum and voting set by the department") — the audience-targeting helper
+  that resolves a recipient's status for a "retired members" message target
+  now reads `ladder_status(user)` (`app/utils/membership.py:318`) instead of
+  the bare `user.member_status` column. Read `ladder_status` directly: it
+  returns `MemberStatus.RETIRED` when `is_retired(member)` is true and falls
+  back to `member_status` otherwise — the same helper `quorum_service.py`
+  and the roster already use, so this closes exactly the Pitfall #29
+  re-derivation gap (a second, independent read of "is this member retired")
+  rather than opening one. Before this fix, a Life member marked Retired
+  under the new PR #5955 model (where "Retired" is a mark, not an account
+  status) would never match a "retired members" audience target, because
+  `member_status` never carried that value for a Life member. Not a new
+  security finding — a targeting-correctness fix already covered by PR
+  #5955's own tests, re-verified here only because it touches a file this
+  rotation owns.
+- **`message_history.py` / `notifications.py` / `notifications_service.py`**
+  (PR #5873, "Clear members to staff, with a reason when they are not") —
+  the organization-wide message-history list and the organization-wide
+  notification-log list (both gated on `notifications.manage`/
+  `settings.manage`, which do not themselves imply a right to learn _why_ a
+  colleague is not cleared to staff) now exclude rows whose
+  `template_type`/`category` is `"staffing_clearance"` unless the caller
+  also holds `members.confirm_clearance` or `members.manage` — checked via
+  the new `may_see_clearance_history()` (`app/api/dependencies.py:779`) and
+  applied through `not_a_clearance_message()`
+  (`app/services/staffing_clearance_notices.py:36`), the same predicate
+  against the same `CATEGORY = "staffing_clearance"` constant used when the
+  bell/email are written (confirmed by reading `staffing_clearance_notices.
+py`'s `_bell`/`_email` helpers: the `NotificationLog.category` and the
+  `EmailService.send_email(template_type=CATEGORY)` call both use that same
+  constant, so the filter and the write agree on what a clearance message
+  is). Verified the gate cannot be bypassed through the single-recipient
+  scope: `notifications.py`'s `_resolve_log_scope` only ever resolves
+  `scope=mine` to `current_user.id` — there is no "view another member's own
+  log" scope on this endpoint — so `hide_clearance=recipient_id is None and
+not may_see_clearance_history(...)` does not leave a per-member escape
+  hatch; a caller can only ever see their own clearance notices this way,
+  which they are entitled to. Checked the third read path named in this
+  endpoint's own docstring, the recipient report
+  (`GET /message-history/recipients`): `recipient_report_service.py:82`
+  already carries `"staffing_clearance"` in its pre-existing `_SENSITIVE_
+KEYS` set (added before this rotation last reviewed this file), so that
+  path was already counting these messages without naming a recipient —
+  confirmed current, not re-derived. Not a new finding — this PR's own fix,
+  re-verified complete across the only three read paths this feature owns.
+
+### Route inventory — re-enumerated by AST, 57 routes (corrected from pass
+
+19's recorded 56)
+
+A from-scratch `ast.walk` over each of the four files' `@router.get/post/
+put/patch/delete` decorators: `messages.py` **14** (pass 19 recorded 13 —
+undercounted; all 14 carry either `Depends(get_current_user)` or
+`Depends(require_permission("notifications.manage"))`, confirmed by reading
+every decorator and its handler signature directly, not by diffing against
+the prior count), `message_history.py` 3 (unchanged), `notifications.py` 20
+(unchanged), `email_templates.py` 20 (unchanged) — **57 total**. Cross-checked
+against `tests/permissionless_route_baseline.txt`: 6 entries for
+`messages.py` (`get_inbox`, `get_inbox_message`, `get_unread_count`,
+`mark_as_read`, `clear_message`, `acknowledge_message`) and 12 for
+`notifications.py` (the `/my/*` routes, `get_push_config`,
+`subscribe_to_push`, `unsubscribe_from_push`, plus `list_logs` and
+`mark_all_logs_read` — both permissionless at the decorator level because
+their default `scope=mine` resolves to the caller's own `recipient_id`
+inside the handler, with the `scope=organization` branch raising 403 without
+`notifications.manage` via `_resolve_log_scope`, read directly) = **18
+baseline entries** (pass 19 recorded 17, the same undercount carried through
+from `messages.py`'s 13). All 8 non-baseline routes in `messages.py` and all
+8 non-baseline routes in `notifications.py` gate on `require_permission`,
+confirmed by the decorator dump above and the full `notifications.py`
+listing already on file from pass 19, re-read for this pass rather than
+assumed unchanged. `python3 scripts/check_route_permissions.py --strict`
+(repo-root): **380** routes app-wide, 0 errors/warnings (the app-wide count
+moved with every other feature's own merges since pass 19, not with this
+correction alone — not meaningful as a delta here). `python3 scripts/
+check_endpoint_permissions.py --strict`: 2,655 documented route handlers, 0
+errors/warnings.
+
+### SMS allowlist (Pitfall #18) — re-confirmed, repo-wide
+
+`app/services/notification_channels.py` byte-identical to pass 19
+(unmodified by either commit in the delta above). `SmsAlert` and
+`resolve_sms_recipients` unchanged; no new direct `SMSService` call site
+introduced by either of this pass's two reviewed commits.
+
+### Config-switch readers (Pitfall #19) — re-confirmed
+
+`notification_rules.py` byte-identical to pass 19. `ENFORCED_TRIGGERS` and
+`NotificationRuleResolver`'s "absence means current behaviour" default
+unchanged.
+
+### Confirmed still open — re-verified against current code and current docs,
+
+not re-derived
+
+- **MSG2-12 (MED, `docs/KNOWN_LIMITATIONS.md`) — a delivery `retrying` row
+  whose channel no longer applies is never retired.** Re-read `message_
+delivery_service.py`'s `_send_email`/`_send_sms` and both scheduler
+  functions: byte-identical to pass 19, unchanged by this pass's delta.
+  Still needs a product decision, not a mechanical fix.
+- **MSG-3, NOTIF2-3, MSG-12/MSG-15, MSG-16:** unchanged, re-confirmed against
+  `KNOWN_LIMITATIONS.md` and the code it describes (none of `push_service.
+py`, `notification_rules.py`, `notification_channels.py`, `email_service.
+py`, `email_template_service.py`, `email_theme.py` appear in this pass's
+  delta — confirmed byte-identical to pass 19 by `git log --since` against
+  each returning nothing).
+- **The "Open (LOW)" items `messaging.md`/`notifications.md` pass 8 left
+  open, besides MSG2-38 through MSG2-41 (fixed, re-confirmed through pass 19)** — pass 7's MSG2-23 through MSG2-26 — all product/UX decisions
+  already correctly left with the owner, not re-litigated here.
+
+## Completion gate (pass 20)
+
+| Check                                                                                                                                                                                                                                                | Result                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `flake8 app/ tests/ alembic/`                                                                                                                                                                                                                        | ✅ clean                                                           |
+| `black --check app/ tests/ alembic/`                                                                                                                                                                                                                 | ✅ clean — 4,594 files unchanged                                   |
+| `isort --check-only app/ tests/ alembic/`                                                                                                                                                                                                            | ✅ clean                                                           |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                                    | ✅ PASSED — 996 revisions, single head `2d8f5a1c7e93`              |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                                                                | ✅ 380 routes, 0 errors/warnings                                   |
+| `python3 scripts/check_endpoint_permissions.py --strict`                                                                                                                                                                                             | ✅ 2,655 documented route handlers, 0 errors/warnings              |
+| `python3 scripts/mypy_ratchet.py`                                                                                                                                                                                                                    | ✅ 0 errors, matching the baseline                                 |
+| `pytest tests/ -q -k "messag or notification or email_template or email_theme or push_service or push_dispatch or screening_schedule_notice or screening_info_page or recipient_report or staffing_clearance"`                                       | ✅ 3,651 passed, 1 pre-existing environment-only skip (`py_vapid`) |
+| `npm run typecheck` (`tsc-native.mjs --noEmit`)                                                                                                                                                                                                      | ✅ 0 errors                                                        |
+| `npm run lint`                                                                                                                                                                                                                                       | ✅ exit 0                                                          |
+| `npx vitest run src/modules/communications src/modules/notifications src/pages/NotificationsPage.test.tsx src/hooks/usePushNotifications.test.ts src/utils/devicePushSubscription.test.ts src/pages/Dashboard.test.tsx src/stores/authStore.test.ts` | ✅ 713 passed (59 files)                                           |
+
+Next in rotation: Feature 26 (Forms) — re-check `list_pull_requests` fresh
+rather than trusting this note.
