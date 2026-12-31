@@ -5128,6 +5128,26 @@ mechanical fix — consistent with this review's "flag, don't guess" rule for
 anything touching behavior the owner has already ruled on once. Mirrored to
 `docs/KNOWN_LIMITATIONS.md`.
 
+**Update, same day:** PR #5961 removed `leave` and `inactive` from `UserStatus`,
+so the API now refuses both. The gap remains for `suspended`,
+`dropped_voluntary`, `dropped_involuntary`, `deceased` and `archived`.
+
+### Also reviewed — carried over from PR #5967, a second pass 20 closed as a duplicate
+
+Two more changes since pass 19, both already built and tested. Neither is a
+finding:
+
+- **PR #5955** — `messaging_service.py` reads `ladder_status(user)` instead of
+  the bare `member_status` when matching an audience, so a Life member marked
+  Retired now matches a message to retired members. It is the shared helper, not
+  a second reading of "is this member retired" (pitfall #29).
+- **PR #5873** — the organization-wide message history and notification log hide
+  `staffing_clearance` rows unless the caller holds `members.confirm_clearance`
+  or `members.manage` (`may_see_clearance_history`). The gate has no
+  single-member way around it: `_resolve_log_scope` maps `mine` only to the
+  caller's own id. The recipient report counts these messages without naming
+  anyone (`_SENSITIVE_KEYS` in `recipient_report_service.py`).
+
 ### Confirmed resolved — re-verified against current code, not re-derived from docs
 
 `docs/KNOWN_LIMITATIONS.md`'s MSG2-12 through MSG2-16 are now all marked
