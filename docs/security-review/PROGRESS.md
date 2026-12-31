@@ -62,19 +62,28 @@ instruction (not the `-pNN` convention Pitfall #24 otherwise calls for) —
 checked `git branch -r`/`git fetch --prune` first and confirmed no
 remote branch of that name exists to collide with.
 
-**Note on the repo-wide `npm run lint` job:** this pass's own completion
-gate found `npm run lint` failing repo-wide (4 errors/144 warnings), but
-confined entirely to `src/controlNameIntegrity.test.ts` and
-`src/interfaceMarkupIntegrity.test.ts` — type errors (`no-redundant-type-
-constituents` on TS-compiler-API union types), not the timeout problem
-PR #5947 just fixed in the first of those two files. Neither file is under
-this feature's scope or touched by this pass; both were already failing on
-`origin/main` before this branch was created (re-confirmed against a fresh
-`git fetch origin main`, which pulled in one further, unrelated commit —
-"Make the side menu's entries links", #5960 — that does not touch either
-file). This feature's own frontend files lint clean in isolation. Left for
-whichever rotation owns those two files, per this skill's own scope-creep
-guidance — see the MM-24 write-up's Pass 21 section for the full trace.
+**Correction (2026-12-31, same pass):** this pass's own completion gate
+first reported `npm run lint` failing repo-wide (4 errors/144 warnings,
+confined to `src/controlNameIntegrity.test.ts` and
+`src/interfaceMarkupIntegrity.test.ts`) and the note here originally left
+it as "pre-existing, out of scope." A Codex review comment on the
+resulting PR ([#5963, review comment
+5109977543](https://github.com/thegspiro/the-logbook/pull/5963#discussion_r5109977543))
+correctly pressed on that: CLAUDE.md's "no acceptable pre-existing errors"
+rule does not have a scope exemption, only fix-or-fully-escalate. Tracing
+it rather than either: this environment's `node_modules/typescript` was
+stale at `5.9.3` against `frontend/package.json`'s pinned `6.0.3` — the
+same drift pass 27's medical-supplies entry hit as a missing install,
+here surfacing instead as `typescript-eslint` resolving TS-compiler-API
+types against the wrong compiler (`no-redundant-type-constituents` on
+`JsxElement`/`JsxSelfClosingElement` unions it can no longer type). A
+fresh `npm ci` from the repo root (confirmed via `node_modules/typescript`'s
+own `package.json` moving `5.9.3` → `6.0.3`) made both files lint clean —
+0 errors, 0 warnings — and `npm run lint` exit 0 repo-wide. **This was
+never a real repo defect**, pre-existing or otherwise: it was this
+container's own stale `node_modules`, not anything in `origin/main`. The
+completion-gate row and findings-file note below are corrected to say so;
+see the MM-24 write-up's Pass 21 section for the full trace.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 23, Medical supplies,
@@ -8923,12 +8932,14 @@ Completion gate: flake8/black/isort clean at CI's pinned versions (7.4.1/
 current, 2,925 backend tests passed (1 pre-existing skip), frontend
 typecheck 0 errors, this feature's own frontend files lint clean in
 isolation (0/0), 681 vitest passed (68 files) plus the testingRegistry and
-mobile-route-integrity checks. **Repo-wide `npm run lint` fails
-pre-existing and out of scope** — 4 errors/144 warnings confined entirely to
-`src/controlNameIntegrity.test.ts` and `src/interfaceMarkupIntegrity.test.ts`
-(generic cross-feature accessibility-sweep integrity tests, already failing
-on `origin/main` before this branch existed, untouched by this pass); noted
-rather than fixed per the skill's own scope-creep guidance. Full write-up:
+mobile-route-integrity checks. **Repo-wide `npm run lint` clean, 0 errors/0
+warnings** — this pass first saw it fail (4 errors/144 warnings, confined to
+`src/controlNameIntegrity.test.ts` and `src/interfaceMarkupIntegrity.test.ts`)
+and noted it as pre-existing and out of scope; a Codex review comment on the
+PR pressed on leaving a reported failure unresolved, and tracing it found
+this container's own `node_modules/typescript` stale at `5.9.3` against the
+`6.0.3` the lockfile pins — not a repo defect. A fresh `npm ci` fixed it; see
+the Open PR section's correction above. Full write-up:
 [`MM-24-meetings-minutes.md`](./MM-24-meetings-minutes.md)'s **Pass 21**
 section.
 
