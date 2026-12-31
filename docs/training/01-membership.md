@@ -187,17 +187,17 @@ because a probationary member is a current member. _(2026-12-13; before, On
 Leave read "LEAVE", the dropped statuses kept an underscore, and Probationary
 was greyed like Inactive.)_
 
-| Status                    | Meaning                                    |
-| ------------------------- | ------------------------------------------ |
-| **Active**                | Currently serving                          |
-| **Inactive**              | Not taking part for now                    |
-| **Suspended**             | Account suspended by the department        |
-| **Probationary**          | New member in their probation period       |
-| **On Leave**              | On an approved leave of absence            |
-| **Retired**               | Retired from active service                |
-| **Dropped (voluntary)**   | Left the department by choice              |
-| **Dropped (involuntary)** | Removed from the department                |
-| **Archived**              | A former member whose departure is settled |
+| Status                    | Meaning                                                                                                                                                        |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Active**                | Currently serving                                                                                                                                              |
+| **Inactive**              | Not taking part for now                                                                                                                                        |
+| **Suspended**             | Account suspended by the department                                                                                                                            |
+| **Probationary**          | New member in their probation period                                                                                                                           |
+| **On Leave**              | On an approved leave of absence                                                                                                                                |
+| **Retired**               | Has left the department by retiring, and cannot sign in. A Life member who has only stepped back is [marked Retired](#retired-life-members-2026-12-29) instead |
+| **Dropped (voluntary)**   | Left the department by choice                                                                                                                                  |
+| **Dropped (involuntary)** | Removed from the department                                                                                                                                    |
+| **Archived**              | A former member whose departure is settled                                                                                                                     |
 
 **Platoons.** The Platoon Roster panel in Scheduling shows each member's
 current platoon, taken from their member record.

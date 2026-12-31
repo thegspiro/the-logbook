@@ -329,6 +329,11 @@ Position]**
 
 **[CALLOUT: "CSV import for bulk roster upload"]**
 
+**[PRODUCTION NOTE — 2026-12-31. Since #5954 a new operational member who is
+probationary starts not cleared to staff and is emailed why. At the next recording add,
+after the save: "They start not cleared to staff until training or an officer clears
+them."]**
+
 **[PRODUCTION NOTE — 2026-11-19 PASS. Narration brought into line with the
 recorded short. The field is **Membership status** (guide 01), which starts at
 Probationary; "Membership Type" was the old name. The phone layout's button
@@ -15254,12 +15259,16 @@ propose wording; the Fire Chief, President and IT Manager who publish it
 **Added:** 2026-12-21
 
 **[0:00 — SCREEN: A phone, as a lieutenant (**legal.propose** only):
-**Governance → Legal Documents**, the **Privacy Policy** tab, **What members
+**Administration → Organization Settings → Legal Documents**, the **Privacy Policy** tab, **What members
 see now** ("Oakville Fire Department publishes its own wording, published by
 Pat Lindqvist …"); tap **Propose a revision**.]**
 
-> "A lieutenant wants new privacy wording. In Governance, Legal Documents,
-> choose Propose a revision."
+> "A lieutenant wants new privacy wording. Under Administration, open
+> Organization Settings, then Legal Documents, and choose Propose a revision."
+
+**[PRODUCTION NOTE — 2026-12-31. The recording still says "In Governance, Legal
+Documents". The page left the Governance menu on 2026-12-30 (#5945); use the line above
+and film the menu again.]**
 
 **[0:06 — SCREEN: **Propose a Privacy Policy revision**: **Document text**
 opens filled in with the published wording; "five" is selected and typed over

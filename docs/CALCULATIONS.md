@@ -113,7 +113,11 @@ quorum_met = present ≥ required
 
 `active_members` counts accounts in a current status
 (`ACTIVE_ACCOUNT_STATUSES`, so probationary members count) that are not
-deleted.
+deleted. **Life members marked Retired are left out of both sides**, the
+head-count and the total, unless the department turns on **Retired Life members
+count** (`quorum_counts_retired`, 2026-12-29). The mark is judged as of the
+meeting: marking somebody afterwards, or bringing them back, does not change a
+meeting already held.
 
 **Code.** `QuorumService.calculate_quorum` in
 [`quorum_service.py`](../backend/app/services/quorum_service.py).

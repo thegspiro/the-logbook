@@ -2480,6 +2480,26 @@ every authentication and public endpoint at once.
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
 
+### Google, Microsoft and Authentik sign-in (2026-12-31)
+
+Nothing blocks a restart.
+
+- **Only the provider the department chose works.** Before, choosing another
+  sign-in method in Settings hid the button but the old address went on signing
+  members in. Check **Settings → Authentication → Sign-in** before upgrading.
+- **Members on a provider are no longer asked to change a password.** Migration
+  `7be2c94d1f60` records how each session was opened. A session opened before the
+  upgrade counts as a password one, so a member still asked should sign out and
+  sign in again with the provider's button.
+- **Password reset links are sent whichever sign-in the department uses.**
+
+### Officer pages moved in the menu (2026-12-30)
+
+Nothing blocks a restart, and no address changed. Finance Administration, Grants &
+Fundraising, Short Links and Legal Documents are now listed under
+**Administration**, and the department's gear list opens from Inventory
+Administration. Update any SOP that gives directions through the old menus.
+
 ### Shared stations (2026-12-29)
 
 Nothing here blocks a restart, and nothing changes until a station is added. The

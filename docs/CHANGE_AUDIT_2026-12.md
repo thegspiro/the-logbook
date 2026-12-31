@@ -5,6 +5,31 @@ section at the top of the current month's file, and a new month starts a
 new file. The plain-language handoff for each pass is in
 [`wiki/Recent-Changes-2026-12.md`](../wiki/Recent-Changes-2026-12.md).
 
+## Change audit: December 30 – 31, 2026
+
+Everything merged after `f008f767` (where the December 29 – 30 pass stopped)
+through `a33cd45d` (2026-12-31 13:55 UTC). Most changes updated their own guide, so
+this pass looked for guides they missed and text they left wrong. Claims were checked
+against the code on `main`; the app was not run. `CHANGELOG.md` stays closed.
+
+| Change                                                                                                                   | Guide                                                 | Disposition                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Shared stations** (#5926, #5956)                                                                                       | wiki Shared-Stations, UPGRADING                       | Documented in the wiki only. **Added** to 00 (signing in), 08 (setting one up), 04, 05, 10, GLOSSARY, API-Reference and wiki Home.                                                                                                                                                 |
+| **Lapses are warned about, and an officer decides** (#5938)                                                              | 01, 08, UPGRADING, wikis                              | Documented there. **Added** to 08's Scheduled Tasks, 17, GLOSSARY and API-Reference.                                                                                                                                                                                               |
+| **New probationary members start not cleared** (#5954)                                                                   | 01, 02, 15, UPGRADING                                 | **Wrong** in three places in 03, which said they can simply be scheduled. **Corrected**; **added** to GLOSSARY and wiki Module-Scheduling.                                                                                                                                         |
+| **Retired is a mark on a Life member** (#5955)                                                                           | 01, 04, 14, UPGRADING                                 | **Wrong** in GLOSSARY, 02 and wiki Module-Elections, which still called it a status. **Corrected**; **added** to 03, CALCULATIONS, COMMUNICATIONS_MODULE and API-Reference. The requirement form's **Retired** box now grades nobody: recorded in KNOWN_LIMITATIONS for the owner. |
+| Provider sign-in: no password change asked (#5931), a switched-off provider refused (#5949), a link can be reset (#5952) | 00, 01, TROUBLESHOOTING, wiki Security-Authentication | **Wrong** in 00, which said a provider department cannot reset passwords. **Corrected**. **Missing from UPGRADING**, with a migration; **added**.                                                                                                                                  |
+| Officer pages listed under Administration (#5944, #5945, #5951)                                                          | 02, 05, 08, 11, 12, 17, wikis                         | Documented there. **Added** to 00's menu table and both "older version" lists, and UPGRADING. **Corrected** in wiki Security-Privacy.                                                                                                                                              |
+| Links, errors, labels, punctuation (#5940, #5946, #5957); notices time out again (#5942)                                 | —                                                     | Nothing a guide describes.                                                                                                                                                                                                                                                         |
+| Videos (#5941, #5948, #5950, #5953, #5958); security reviews of grants and medical supplies (#5939, #5947)               | —                                                     | Nothing further to document.                                                                                                                                                                                                                                                       |
+
+**Screenshots:** 31 to replace, 22 to create, 4 to check. See
+[`training/SCREENSHOT_CURRENCY.md`](training/SCREENSHOT_CURRENCY.md).
+
+**Videos:** 22 recordings need new lines, 21 of them only for a menu name. None is
+on YouTube. See
+[`youtube-scripts/SCRIPT_CURRENCY.md`](youtube-scripts/SCRIPT_CURRENCY.md).
+
 ## Change audit: December 29 – 30, 2026
 
 Everything merged after `d9739435` (where the December 28 – 29 pass stopped)

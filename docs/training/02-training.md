@@ -2106,11 +2106,11 @@ sessions", and counts a member's progress in sessions.
 serving) and **Senior** too, if your department has a **Senior** membership
 tier _(2026-11-17)_. The hint beside the button names what it ticks ("Active,
 Probationary, Life and Senior Member" where the tier exists). A department
-without that tier sees no change. **Retired** is an operational rung too (see
-[Member Class and Member Status](./01-membership.md#member-class-and-member-status)),
-but the button leaves it out _(2026-11-06)_ so a riding requirement is not
-held against members who have stepped back; tick it yourself if the
-requirement covers them. When all of them are ticked (Senior included, where
+without that tier sees no change. **Retired** is in the list too,
+but the button leaves it out _(2026-11-06)_. Ticking it yourself has no effect
+now, whatever the hint beside the button says: a Life member
+[marked Retired](./01-membership.md#retired-life-members-2026-12-29) is exempt
+from every requirement _(2026-12-29)_. When all of them are ticked (Senior included, where
 it exists), the button shows a check mark; selecting it again unticks them.
 Requirements scoped with the button before 2026-11-17 do not have Senior
 ticked: open each one and select the button again, or tick **Senior** by hand.
@@ -2125,8 +2125,8 @@ left out every Senior member with no box to bring them back. Open a scoped
 requirement and check the new boxes. A category a requirement already carries
 is always shown, so it can be unticked even if the tier list fails to load.
 
-Requirements saved before 2026-11-06 with **Retired** ticked keep it. Open one
-and untick **Retired** if retired members should no longer be graded on it.
+Requirements saved before 2026-11-06 with **Retired** ticked keep it. It no
+longer grades anyone, so there is nothing to change.
 
 ![A new requirement's Member Categories with Applies to all members unticked and Operational members selected: its check mark, and Active, Probationary and Life ticked while Retired, Administrative and Honorary are not](./images/02-135-requirement-operational-members.png)
 

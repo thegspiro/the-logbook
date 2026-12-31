@@ -238,9 +238,10 @@ date per document (`legal.privacy_policy_effective_date` /
 is read only as a fallback), and no date is shown if it does not — the
 built-in date describes the built-in text and would misdate custom wording.
 
-### Editing the wording: Governance -> Legal Documents
+### Editing the wording: Legal Documents
 
-`/governance/legal` is where a department changes what those pages say, instead
+**Administration → Organization Settings → Legal Documents** (`/governance/legal`;
+in the Governance menu before 2026-12-30) is where a department changes what those pages say, instead
 of hand-editing a JSON settings column. It shows the live text for each
 document, the open proposals, and the published history.
 
