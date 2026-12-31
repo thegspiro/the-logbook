@@ -189,7 +189,8 @@ describe('ApparatusDetailPage findings actions', () => {
 
     expect((await screen.findAllByText(/Pump primer/)).length).toBeGreaterThan(0);
     expect(screen.queryAllByRole('button', { name: 'Open a repair' })).toHaveLength(offered ? 1 : 0);
-    expect(mockGetApparatus.mock.calls).toHaveLength(offered ? 1 : 0);
+    // Asked for in an effect, which can run after the text above is on screen.
+    await waitFor(() => expect(mockGetApparatus.mock.calls).toHaveLength(offered ? 1 : 0));
   });
 
   it('opens the Findings tab from the address', async () => {
