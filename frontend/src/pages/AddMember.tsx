@@ -794,6 +794,7 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
                     </span>
                   </label>
                   <input
+                    spellCheck={false}
                     type="text"
                     id="add-zipCode"
                     autoComplete="off"
@@ -1427,7 +1428,7 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
               {isSaving ? (
                 <>
                   <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-white"></div>
-                  <span>Saving...</span>
+                  <span>Saving…</span>
                 </>
               ) : (
                 <>

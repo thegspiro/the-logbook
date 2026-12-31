@@ -149,7 +149,7 @@ export const EventAttendancePetitionPrompt: React.FC<EventAttendancePetitionProm
               disabled={withdrawing}
               className="split-row-aside btn-secondary text-sm font-medium disabled:opacity-50"
             >
-              {withdrawing ? 'Withdrawing...' : 'Withdraw request'}
+              {withdrawing ? 'Withdrawing…' : 'Withdraw request'}
             </button>
           )}
         </div>
@@ -203,7 +203,7 @@ export const EventAttendancePetitionPrompt: React.FC<EventAttendancePetitionProm
                 disabled={submitting}
                 className="btn-primary inline-flex w-full justify-center rounded-md text-base font-medium sm:ml-3 sm:w-auto sm:text-sm"
               >
-                {submitting ? 'Sending...' : 'Send request'}
+                {submitting ? 'Sending…' : 'Send request'}
               </button>
               <button
                 type="button"

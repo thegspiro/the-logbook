@@ -422,7 +422,7 @@ const FootersPanel: React.FC = () => {
     );
     if (orphaned.length > 0) {
       const lines = orphaned.map(
-        ([key, count]) => `${count} template${count === 1 ? ' closes' : 's close'} with "${key}"`
+        ([key, count]) => `${count} template${count === 1 ? ' closes' : 's close'} with “${key}”`
       );
       const ok = await confirm({
         title: 'Save with a changed key?',
@@ -481,7 +481,7 @@ const FootersPanel: React.FC = () => {
         : '';
     const ok = await confirm({
       title: 'Delete this footer?',
-      message: `"${footer.name}" will be removed.${consequence}`,
+      message: `“${footer.name}” will be removed.${consequence}`,
       confirmLabel: 'Delete',
       cancelLabel: 'Keep it',
       variant: 'danger',

@@ -461,8 +461,8 @@ const MapCoursesStep: React.FC<MapCoursesStepProps> = ({
                       spellCheck={false}
                       id={`course-search-${uc.csv_course_name}`}
                       type="text"
-                      aria-label="Search existing courses..."
-                      placeholder="Search existing courses..."
+                      aria-label="Search existing courses…"
+                      placeholder="Search existing courses…"
                       value={searchVal}
                       onChange={(e) => setCourseSearch((prev) => ({ ...prev, [uc.csv_course_name]: e.target.value }))}
                       className="form-input placeholder-theme-text-muted pr-4 pl-10 text-sm"
@@ -822,7 +822,7 @@ const PreviewStep: React.FC<PreviewStepProps> = ({
             {confirming ? (
               <>
                 <span className="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                Importing...
+                Importing…
               </>
             ) : (
               <>Confirm Import</>
@@ -892,7 +892,7 @@ const ResultsStep: React.FC<ResultsStepProps> = ({ result, onReset }) => (
 
     {(result.notices ?? []).length > 0 && (
       <div className="card-secondary p-4">
-        <h4 className="text-theme-text-primary mb-2 font-medium">Skipped</h4>
+        <h3 className="text-theme-text-primary mb-2 font-medium">Skipped</h3>
         <ul className="text-theme-text-muted space-y-1 text-sm">
           {(result.notices ?? []).map((notice, i) => (
             <li key={i}>{notice}</li>
@@ -903,7 +903,7 @@ const ResultsStep: React.FC<ResultsStepProps> = ({ result, onReset }) => (
 
     {result.errors.length > 0 && (
       <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4">
-        <h4 className="mb-2 font-medium text-red-700 dark:text-red-400">Errors</h4>
+        <h3 className="mb-2 font-medium text-red-700 dark:text-red-400">Errors</h3>
         <ul className="text-theme-text-muted space-y-1 text-sm">
           {result.errors.map((err, i) => (
             <li key={i}>{err}</li>

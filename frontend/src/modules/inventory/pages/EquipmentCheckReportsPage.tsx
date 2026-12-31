@@ -365,7 +365,7 @@ const ComplianceTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl
       <div className="space-y-4">
         {toolbar}
         <div className="text-theme-text-muted flex items-center justify-center py-12" role="status" aria-live="polite">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading compliance data...
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading compliance data…
         </div>
       </div>
     );
@@ -637,8 +637,8 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
           autoCorrect="off"
           spellCheck={false}
           type="text"
-          aria-label="Search by item name..."
-          placeholder="Search by item name..."
+          aria-label="Search by item name…"
+          placeholder="Search by item name…"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="form-input pr-3 pl-9"
@@ -650,7 +650,7 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
           pressed keeps focus instead of dropping it to <body>. */}
       {loading && !data ? (
         <div className="text-theme-text-muted flex items-center justify-center py-12" role="status" aria-live="polite">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading failures...
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading failures…
         </div>
       ) : error ? (
         <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
@@ -667,7 +667,7 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
       ) : (
         <>
           <p className="text-theme-text-muted text-xs" role="status" aria-live="polite">
-            {loading ? 'Loading failures...' : `${data.total} ${data.total === 1 ? 'failure' : 'failures'} in all`}
+            {loading ? 'Loading failures…' : `${data.total} ${data.total === 1 ? 'failure' : 'failures'} in all`}
           </p>
 
           {/* A table of six columns showed only its date on a phone, with the
@@ -842,7 +842,7 @@ const TrendsTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }) 
           className={`flex-1 ${selectClass}`}
           aria-label="Template"
         >
-          <option value="">Select a template...</option>
+          <option value="">Select a template…</option>
           {templates.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}
@@ -857,7 +857,7 @@ const TrendsTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }) 
           className={`flex-1 ${selectClass}`}
           aria-label="Item"
         >
-          <option value="">Select an item...</option>
+          <option value="">Select an item…</option>
           {allItems.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
@@ -880,7 +880,7 @@ const TrendsTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }) 
         </div>
       ) : loading ? (
         <div className="text-theme-text-muted flex items-center justify-center py-12" role="status" aria-live="polite">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading trend data...
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading trend data…
         </div>
       ) : trendData ? (
         <>

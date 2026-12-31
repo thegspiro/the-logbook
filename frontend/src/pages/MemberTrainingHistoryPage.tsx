@@ -120,7 +120,7 @@ const RecordAttachmentsModal: React.FC<{
   const handleRemove = async (attachment: TrainingAttachment, entryId: string) => {
     const fileName = attachment.file_name || `Attachment ${attachment.index + 1}`;
     const agreed = await confirm({
-      title: `Remove "${fileName}"?`,
+      title: `Remove “${fileName}”?`,
       message: 'The file is deleted from this training record. The record itself stays.',
       confirmLabel: 'Remove file',
       cancelLabel: 'Keep it',
@@ -473,7 +473,7 @@ export const MemberTrainingHistoryPage: React.FC = () => {
       <div className="min-h-screen">
         <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex h-64 items-center justify-center">
-            <div className="text-theme-text-primary">Loading training history...</div>
+            <div className="text-theme-text-primary">Loading training history…</div>
           </div>
         </div>
       </div>
@@ -584,8 +584,8 @@ export const MemberTrainingHistoryPage: React.FC = () => {
                 autoCorrect="off"
                 spellCheck={false}
                 type="text"
-                aria-label="Search courses..."
-                placeholder="Search courses..."
+                aria-label="Search courses…"
+                placeholder="Search courses…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="form-input placeholder-theme-text-muted"

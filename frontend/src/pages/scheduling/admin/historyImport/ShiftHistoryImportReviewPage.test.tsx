@@ -585,7 +585,7 @@ describe('ShiftHistoryImportReviewPage', () => {
       });
     };
 
-    it('undoes "Add to that shift" from the Shifts tab', async () => {
+    it('undoes “Add to that shift” from the Shifts tab', async () => {
       mockGet.mockResolvedValue(withExisting('accepted'));
       const user = userEvent.setup();
       renderPage();
@@ -596,7 +596,7 @@ describe('ShiftHistoryImportReviewPage', () => {
       expect(mockMappings).toHaveBeenCalledWith('imp-1', { existing_shifts: { r2: null } });
     });
 
-    it('undoes "Import separately" from the Shifts tab', async () => {
+    it('undoes “Import separately” from the Shifts tab', async () => {
       mockGet.mockResolvedValue(withExisting('separated'));
       const user = userEvent.setup();
       renderPage();
@@ -905,7 +905,7 @@ describe('ShiftHistoryImportReviewPage', () => {
     await user.click(await screen.findByRole('tab', { name: /Members/ }));
     await user.click(screen.getByLabelText('Show settled'));
 
-    expect(screen.getByText(/named "Former member 6178"/)).toBeInTheDocument();
+    expect(screen.getByText(/named “Former member 6178”/)).toBeInTheDocument();
     await user.type(screen.getByLabelText('First name'), 'Pat');
     await user.type(screen.getByLabelText('Last name'), 'Lee');
     await user.click(screen.getByRole('button', { name: 'Save name' }));

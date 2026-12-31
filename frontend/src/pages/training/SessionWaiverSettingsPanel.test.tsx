@@ -126,7 +126,7 @@ describe('SessionWaiverSettingsPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Add a category' }));
     await user.type(screen.getByLabelText('Category 2'), 'work');
     await user.click(save());
-    expect(screen.getByText('"work" is listed twice.', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.getByText('“work” is listed twice.', { selector: 'p' })).toBeInTheDocument();
     expect(mockSavePolicy).not.toHaveBeenCalled();
   });
 

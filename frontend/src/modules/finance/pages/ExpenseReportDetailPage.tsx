@@ -100,7 +100,7 @@ const APPROVAL_STEP_LABELS: Record<string, string> = {
 
 const DetailSkeleton: React.FC = () => (
   <div className="space-y-6" aria-label="Loading expense report" role="status" aria-live="polite">
-    <span className="sr-only">Loading...</span>
+    <span className="sr-only">Loading…</span>
     <div className="card p-6">
       <div className="mb-4 flex items-center gap-3">
         <Skeleton className="h-10 w-10" rounded="lg" />
@@ -200,7 +200,7 @@ const ExpenseReportDetailPage: React.FC = () => {
       if (!id) return;
       const ok = await confirm({
         title: 'Remove this line?',
-        message: `"${item.description}" (${formatCurrency(item.amount)}) is taken off the report. Its receipt stays on file.`,
+        message: `“${item.description}” (${formatCurrency(item.amount)}) is taken off the report. Its receipt stays on file.`,
         confirmLabel: 'Remove line',
         cancelLabel: 'Keep it',
         variant: 'danger',

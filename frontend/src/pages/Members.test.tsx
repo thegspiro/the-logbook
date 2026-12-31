@@ -372,7 +372,7 @@ describe('Members roster — regular member (no members.manage)', () => {
     mockRoster.mockResolvedValue(ROSTER.map((m) => ({ ...m, email: null })));
     renderWithRouter(<Members />);
 
-    expect(await screen.findByLabelText('Search by name or membership number...')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Search by name or membership number…')).toBeInTheDocument();
     expect(screen.queryByLabelText(/or email/i)).not.toBeInTheDocument();
   });
 

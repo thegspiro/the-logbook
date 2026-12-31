@@ -1001,7 +1001,7 @@ export const PatternsTab: React.FC = () => {
                             }
                             className={inputCls}
                           >
-                            <option value="">Select template...</option>
+                            <option value="">Select template…</option>
                             {activeTemplates.map((t) => (
                               <option key={t.id} value={t.id}>
                                 {t.name} ({formatTimeOfDay(t.start_time_of_day)} - {formatTimeOfDay(t.end_time_of_day)})
@@ -1028,7 +1028,7 @@ export const PatternsTab: React.FC = () => {
                             }
                             className={inputCls}
                           >
-                            <option value="">Select template...</option>
+                            <option value="">Select template…</option>
                             {activeTemplates.map((t) => (
                               <option key={t.id} value={t.id}>
                                 {t.name} ({formatTimeOfDay(t.start_time_of_day)} - {formatTimeOfDay(t.end_time_of_day)})
@@ -1057,7 +1057,7 @@ export const PatternsTab: React.FC = () => {
                         }
                         className={inputCls}
                       >
-                        <option value="">Select template...</option>
+                        <option value="">Select template…</option>
                         {activeTemplates.map((t) => (
                           <option key={t.id} value={t.id}>
                             {t.name} ({formatTimeOfDay(t.start_time_of_day)} - {formatTimeOfDay(t.end_time_of_day)})

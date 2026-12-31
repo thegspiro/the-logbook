@@ -166,7 +166,7 @@ describe('ElectionDetailPage in-app vote receipt (W50-53)', () => {
     expect(screen.getByText(HASH)).toBeInTheDocument();
     await waitFor(() => expect(getElection).toHaveBeenCalledTimes(2));
     // While the refetch is in flight the page stays mounted…
-    expect(screen.queryByText('Loading election...')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading election…')).not.toBeInTheDocument();
     expect(screen.getByText(HASH)).toBeInTheDocument();
     // …and once it lands the receipt is still there.
     act(() => releaseRefetch());
@@ -179,6 +179,6 @@ describe('ElectionDetailPage in-app vote receipt (W50-53)', () => {
     getElection.mockReturnValue(new Promise(() => undefined));
     window.history.replaceState({}, '', '/elections/e-1');
     renderWithRouter(<ElectionDetailPage />);
-    expect(screen.getByText('Loading election...')).toBeInTheDocument();
+    expect(screen.getByText('Loading election…')).toBeInTheDocument();
   });
 });

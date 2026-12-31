@@ -45,7 +45,7 @@ const EventDeleteConfirmModal: React.FC<EventDeleteConfirmModalProps> = ({
             onClick={() => onConfirm(deleteScope)}
             className="btn-primary inline-flex w-full justify-center rounded-md text-base font-medium sm:ml-3 sm:w-auto sm:text-sm"
           >
-            {submitting ? 'Deleting...' : CONFIRM_LABELS[deleteScope]}
+            {submitting ? 'Deleting…' : CONFIRM_LABELS[deleteScope]}
           </button>
           <button
             type="button"

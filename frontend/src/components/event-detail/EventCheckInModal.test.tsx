@@ -10,7 +10,7 @@ const members = [
 ];
 
 describe('EventCheckInModal (workflow review W20)', () => {
-  // The search field's aria-label ("Search by name or email...") overrode its
+  // The search field's aria-label ("Search by name or email…") overrode its
   // visible "Search Members" label, and every row's button was named only
   // "Check In".
   it('names the search by its visible label and each button by its member', async () => {

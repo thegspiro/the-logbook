@@ -650,7 +650,7 @@ const DocumentsPage: React.FC = () => {
           {pageHeader}
           <div className="flex flex-col items-center space-y-4 py-24" role="status" aria-live="polite">
             <Loader2 className="h-10 w-10 animate-spin text-amber-700 dark:text-amber-400" />
-            <p className="text-theme-text-secondary text-sm">Loading documents...</p>
+            <p className="text-theme-text-secondary text-sm">Loading documents…</p>
           </div>
         </div>
       </div>
@@ -747,10 +747,10 @@ const DocumentsPage: React.FC = () => {
                 type="text"
                 placeholder={
                   showAllDocuments
-                    ? 'Search all documents...'
+                    ? 'Search all documents…'
                     : currentFolder
-                      ? 'Search documents in this folder...'
-                      : 'Open a folder to search its documents...'
+                      ? 'Search documents in this folder…'
+                      : 'Open a folder to search its documents…'
                 }
                 value={searchQuery}
                 // No generation bump here: fetchDocuments takes its own when
@@ -822,7 +822,7 @@ const DocumentsPage: React.FC = () => {
             {foldersLoading ? (
               <div className="card p-8 text-center" role="status" aria-live="polite">
                 <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-amber-700 dark:text-amber-400" />
-                <p className="text-theme-text-secondary text-sm">Loading folders...</p>
+                <p className="text-theme-text-secondary text-sm">Loading folders…</p>
               </div>
             ) : foldersError ? (
               <LoadFailedNotice message={foldersError} onRetry={() => setListsReload((n) => n + 1)} />
@@ -904,7 +904,7 @@ const DocumentsPage: React.FC = () => {
             {documentsLoading ? (
               <div className="card p-12 text-center" role="status" aria-live="polite">
                 <Loader2 className="mx-auto mb-4 h-10 w-10 animate-spin text-amber-700 dark:text-amber-400" />
-                <p className="text-theme-text-secondary text-sm">Loading documents...</p>
+                <p className="text-theme-text-secondary text-sm">Loading documents…</p>
               </div>
             ) : documentsError ? (
               <LoadFailedNotice message={documentsError} onRetry={() => setListsReload((n) => n + 1)} />
@@ -1170,7 +1170,7 @@ const DocumentsPage: React.FC = () => {
                     {moreDocumentsLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                     <span>
                       {moreDocumentsLoading
-                        ? 'Loading more documents...'
+                        ? 'Loading more documents…'
                         : moreDocumentsError
                           ? 'Try again'
                           : 'Load more'}
@@ -1225,7 +1225,7 @@ const DocumentsPage: React.FC = () => {
         {/* Upload Modal */}
         {canManage && showUploadModal && (
           <div
-            className="fixed inset-0 z-50 overflow-y-auto"
+            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-labelledby="upload-document-title"
@@ -1410,7 +1410,7 @@ const DocumentsPage: React.FC = () => {
 
         {canManage && showCreateFolder && (
           <div
-            className="fixed inset-0 z-50 overflow-y-auto"
+            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-folder-title"
@@ -1532,7 +1532,7 @@ const DocumentsPage: React.FC = () => {
         {/* Delete Confirmation Modal */}
         {canManage && deleteConfirm && (
           <div
-            className="fixed inset-0 z-50 overflow-y-auto"
+            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-document-title"

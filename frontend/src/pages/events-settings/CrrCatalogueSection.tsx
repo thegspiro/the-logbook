@@ -333,7 +333,7 @@ const CrrCatalogueSection: React.FC = () => {
                         aria-label={`Rename the count ${measure.label}`}
                         onClick={() =>
                           setPrompt({
-                            title: `Rename "${measure.label}"`,
+                            title: `Rename “${measure.label}”`,
                             label: 'Count',
                             defaultValue: measure.label,
                             onSubmit: async (label) =>
@@ -606,7 +606,7 @@ const CrrCatalogueSection: React.FC = () => {
                         aria-label={`Rename the tag ${tag.label}`}
                         onClick={() =>
                           setPrompt({
-                            title: `Rename "${tag.label}"`,
+                            title: `Rename “${tag.label}”`,
                             label: 'Tag',
                             defaultValue: tag.label,
                             onSubmit: async (label) =>

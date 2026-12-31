@@ -255,7 +255,7 @@ const ModuleOverview: React.FC = () => {
                   : 'bg-theme-surface text-theme-text-muted cursor-not-allowed'
               }`}
             >
-              {isSaving ? 'Saving...' : `Continue to ${nextStepName('modules')}`}
+              {isSaving ? 'Saving…' : `Continue to ${nextStepName('modules')}`}
             </button>
           </div>
 

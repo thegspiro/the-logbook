@@ -546,7 +546,7 @@ const InventoryMaintenancePage: React.FC = () => {
                     'Condition',
                     'Action',
                   ].map((h) => (
-                    <th key={h} className={thCls}>
+                    <th scope="col" key={h} className={thCls}>
                       {h}
                     </th>
                   ))}
@@ -636,7 +636,7 @@ const InventoryMaintenancePage: React.FC = () => {
                 <thead>
                   <tr className="border-theme-surface-border border-b text-left">
                     {['Item Name', 'Category', 'Inspection Needed', 'Condition', 'Action'].map((h) => (
-                      <th key={h} className={thCls}>
+                      <th scope="col" key={h} className={thCls}>
                         {h}
                       </th>
                     ))}
@@ -930,9 +930,7 @@ const InventoryMaintenancePage: React.FC = () => {
               rows={3}
               className={inputCls + ' resize-none'}
               placeholder={
-                formData.operation === 'complete'
-                  ? 'Describe the work performed...'
-                  : 'Describe the maintenance task...'
+                formData.operation === 'complete' ? 'Describe the work performed…' : 'Describe the maintenance task…'
               }
             />
           </div>
@@ -995,7 +993,7 @@ const InventoryMaintenancePage: React.FC = () => {
                     onChange={(e) => setField('condition_after', e.target.value)}
                     className={inputCls}
                   >
-                    <option value="">Select condition...</option>
+                    <option value="">Select condition…</option>
                     {/* Retiring is the item's own retire action, with its blocker checks and
                         audit trail; the API refuses it here. */}
                     {ITEM_CONDITION_OPTIONS.filter((condition) => condition.value !== 'retired').map((condition) => (

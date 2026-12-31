@@ -12,7 +12,7 @@ export interface TrainingLinkageValue {
 }
 
 /** A name in quotes, or a description of a missing one as it is. */
-const quoted = (name: string): string => (name.startsWith('the linked') ? name : `"${name}"`);
+const quoted = (name: string): string => (name.startsWith('the linked') ? name : `“${name}”`);
 
 const requirementLabel = (req: TrainingRequirement): string =>
   `${req.name}${req.registry_code ? ` (${req.registry_code})` : ''}`;
@@ -83,7 +83,7 @@ export const TrainingLinkageFields: React.FC<TrainingLinkageFieldsProps> = ({
   // program, a retired requirement) is described without its name rather
   // than read out as "undefined".
   const categoryName = categories.find((c) => c.id === value.category_id)?.name;
-  const inCategory = categoryName ? `in the "${categoryName}" category` : 'in the linked category';
+  const inCategory = categoryName ? `in the “${categoryName}” category` : 'in the linked category';
   const programName = programs.find((p) => p.id === value.program_id)?.name ?? 'the linked program';
   const requirementName = requirements.find((r) => r.id === value.requirement_id)?.name ?? 'the linked requirement';
 
@@ -99,7 +99,7 @@ export const TrainingLinkageFields: React.FC<TrainingLinkageFieldsProps> = ({
       return `Linked to ${quoted(requirementName)}. Also select a training program to automatically advance enrolled members' pipeline progress.`;
     }
     if (value.category_id) {
-      return `Attendees' training records will be tagged ${categoryName ? `"${categoryName}"` : 'with the linked category'} and count toward department requirements linked to that category.`;
+      return `Attendees' training records will be tagged ${categoryName ? `“${categoryName}”` : 'with the linked category'} and count toward department requirements linked to that category.`;
     }
     return null;
   })();

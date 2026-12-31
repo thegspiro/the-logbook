@@ -70,7 +70,7 @@ const STATUS_TILES: { value: ConsentStatus; icon: LucideIcon; caption: string }[
   {
     value: ConsentStatus.NOT_ANSWERED,
     icon: HelpCircle,
-    caption: 'Treat as "do not publish" — but they can still be asked',
+    caption: 'Treat as “do not publish” — but they can still be asked',
   },
 ];
 

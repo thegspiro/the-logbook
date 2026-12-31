@@ -125,7 +125,7 @@ describe('templateForm', () => {
     expect(validateDraft(draft, FLEET)).toEqual([
       'Give the template a name.',
       'Each apparatus can appear only once.',
-      '"Elf" needs a count from 1 to 20.',
+      '“Elf” needs a count from 1 to 20.',
     ]);
   });
 
@@ -214,7 +214,7 @@ describe('lengths entered in hours', () => {
     ['75', '1.25'],
     ['', ''],
     ['0', ''],
-  ])('shows %s minutes as "%s" hours', (minutes, hours) => {
+  ])('shows %s minutes as “%s” hours', (minutes, hours) => {
     expect(hoursText(minutes)).toBe(hours);
   });
 
@@ -225,7 +225,7 @@ describe('lengths entered in hours', () => {
     ['', ''],
     ['-1', ''],
     ['abc', ''],
-  ])('stores "%s" hours as "%s" minutes', (hours, minutes) => {
+  ])('stores “%s” hours as “%s” minutes', (hours, minutes) => {
     expect(minutesFromHours(hours)).toBe(minutes);
   });
 });

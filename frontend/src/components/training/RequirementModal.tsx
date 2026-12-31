@@ -510,7 +510,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
     // role/position (set outside this form)
     const hasRoleTargeting = (seed?.required_roles?.length || 0) > 0 || (seed?.required_positions?.length || 0) > 0;
     if (!formData.applies_to_all && formData.required_membership_types.length === 0 && !hasRoleTargeting) {
-      problems.audience = 'Select at least one member category, or check "Applies to all members".';
+      problems.audience = 'Select at least one member category, or check “Applies to all members”.';
     }
 
     if (!isOneTime && formData.year != null && (formData.year < 2020 || formData.year > 2100)) {
@@ -851,7 +851,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                       edited('description');
                     }}
                     className="form-input placeholder-theme-text-muted"
-                    placeholder="Describe the requirement..."
+                    placeholder="Describe the requirement…"
                     rows={3}
                   />
                 )}
@@ -1936,7 +1936,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                 Cancel
               </button>
               <button type="submit" disabled={saving} className="btn-success">
-                {saving ? 'Saving...' : requirement ? 'Update Requirement' : 'Create Requirement'}
+                {saving ? 'Saving…' : requirement ? 'Update Requirement' : 'Create Requirement'}
               </button>
             </div>
           </form>

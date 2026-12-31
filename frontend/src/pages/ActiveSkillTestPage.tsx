@@ -1012,7 +1012,7 @@ const ReviewSection: React.FC<{
           id={notesId}
           value={sectionNotes}
           onChange={(e) => onNotesChange(e.target.value)}
-          placeholder="Add notes for this section..."
+          placeholder="Add notes for this section…"
           rows={2}
           className="bg-theme-input-bg border-theme-surface-border text-theme-text-primary placeholder:text-theme-text-muted/50 focus:ring-theme-focus-ring/50 w-full resize-none rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:outline-hidden"
         />
@@ -2477,7 +2477,7 @@ export const ActiveSkillTestPage: React.FC = () => {
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-800 py-3 font-bold text-white transition-colors hover:bg-red-900 disabled:opacity-50"
                 >
                   <Mail className="h-5 w-5" />
-                  {emailing ? 'Sending...' : 'Email Results to Candidate'}
+                  {emailing ? 'Sending…' : 'Email Results to Candidate'}
                 </button>
               )}
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -2495,7 +2495,7 @@ export const ActiveSkillTestPage: React.FC = () => {
                   className="bg-theme-surface border-theme-surface-border text-theme-text-muted flex items-center justify-center gap-2 rounded-xl border-2 py-3 font-medium transition-colors hover:border-red-500 hover:text-red-600"
                 >
                   <Trash2 className="h-4 w-4" />
-                  {discarding ? 'Discarding...' : 'Discard'}
+                  {discarding ? 'Discarding…' : 'Discard'}
                 </button>
               </div>
             </div>
@@ -2695,7 +2695,7 @@ export const ActiveSkillTestPage: React.FC = () => {
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-800 py-3 font-bold text-white transition-colors hover:bg-red-900 disabled:opacity-50"
               >
                 <ClipboardCheck className="h-5 w-5" />
-                {submitting ? 'Calculating...' : 'View Results'}
+                {submitting ? 'Calculating…' : 'View Results'}
               </button>
               <button
                 onClick={() => setDiscardPrompt(true)}
@@ -2703,7 +2703,7 @@ export const ActiveSkillTestPage: React.FC = () => {
                 className="bg-theme-surface border-theme-surface-border text-theme-text-muted flex w-full items-center justify-center gap-2 rounded-xl border-2 py-3 font-medium transition-colors hover:border-red-500 hover:text-red-600"
               >
                 <Trash2 className="h-4 w-4" />
-                {discarding ? 'Discarding...' : 'Discard & Return'}
+                {discarding ? 'Discarding…' : 'Discard & Return'}
               </button>
             </div>
           ) : (
@@ -2714,7 +2714,7 @@ export const ActiveSkillTestPage: React.FC = () => {
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-800 py-4 text-lg font-bold text-white transition-colors hover:bg-red-900 disabled:opacity-50"
             >
               <Save className="h-5 w-5" />
-              {submitting ? 'Submitting...' : 'Submit Test'}
+              {submitting ? 'Submitting…' : 'Submit Test'}
             </button>
           )}
         </div>

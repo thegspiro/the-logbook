@@ -71,7 +71,7 @@ const PageLoadingFallback = () => (
     <div className="text-center">
       <div className="page-loading-fallback__spinner" aria-hidden="true" />
       <p className="page-loading-fallback__message" role="status" aria-live="polite">
-        Loading...
+        Loading…
       </p>
     </div>
   </main>

@@ -546,7 +546,7 @@ const EnrollModal: React.FC<{
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search members by name or number..."
+              placeholder="Search members by name or number…"
               className="form-input pl-9 text-sm"
               aria-label="Search members"
               autoComplete="off"
@@ -580,7 +580,7 @@ const EnrollModal: React.FC<{
                 aria-live="polite"
               >
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                <span className="text-sm">Loading members...</span>
+                <span className="text-sm">Loading members…</span>
               </div>
             ) : membersError ? (
               <div role="alert" className="p-3 text-sm text-red-600 dark:text-red-400">
@@ -664,7 +664,7 @@ const EnrollModal: React.FC<{
             </button>
             <button type="submit" className="btn-primary text-sm" disabled={isSubmitting || selected.size === 0}>
               {isSubmitting
-                ? 'Enrolling...'
+                ? 'Enrolling…'
                 : `Enroll ${selected.size || ''} Member${selected.size === 1 ? '' : 's'}`.trim()}
             </button>
           </div>
@@ -1096,7 +1096,7 @@ const EnrollmentProgressModal: React.FC<{
     if (
       !(await confirm({
         title: 'Reset this requirement?',
-        message: `"${requirementName}" goes back to not-started and the progress accumulated against it is cleared for a new cycle.`,
+        message: `“${requirementName}” goes back to not-started and the progress accumulated against it is cleared for a new cycle.`,
         confirmLabel: 'Reset',
         cancelLabel: 'Leave it',
         variant: 'warning',
@@ -1266,7 +1266,7 @@ const EnrollmentProgressModal: React.FC<{
                       disabled={reopening || !newDeadline}
                       className="btn-primary px-3 text-xs disabled:opacity-50"
                     >
-                      {reopening ? 'Reopening...' : 'Reopen enrollment'}
+                      {reopening ? 'Reopening…' : 'Reopen enrollment'}
                     </button>
                   </div>
                 )}
@@ -1287,7 +1287,7 @@ const EnrollmentProgressModal: React.FC<{
                     className="btn-primary flex items-center gap-1 px-3 text-xs disabled:opacity-50"
                   >
                     <ArrowUpRight className="h-3.5 w-3.5" />
-                    {advancing ? 'Advancing...' : hasNextPhase ? 'Advance to next phase' : 'Final phase reached'}
+                    {advancing ? 'Advancing…' : hasNextPhase ? 'Advance to next phase' : 'Final phase reached'}
                   </button>
                 )}
                 <button
@@ -1300,7 +1300,7 @@ const EnrollmentProgressModal: React.FC<{
                   className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover flex items-center gap-1 rounded-lg border px-3 py-2 text-xs disabled:opacity-50"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  {resettingCycle ? 'Resetting...' : 'Start new cycle'}
+                  {resettingCycle ? 'Resetting…' : 'Start new cycle'}
                 </button>
                 {canMarkPipelineComplete(data?.enrollment.status) && (
                   <button
@@ -1324,7 +1324,7 @@ const EnrollmentProgressModal: React.FC<{
                 aria-live="polite"
               >
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                <span className="text-sm">Loading progress...</span>
+                <span className="text-sm">Loading progress…</span>
               </div>
             ) : error ? (
               <div role="alert" className="p-3 text-sm text-red-600 dark:text-red-400">
@@ -1648,7 +1648,7 @@ const PipelineDetailPage: React.FC = () => {
   const confirmDeletePhase = (phase: ProgramPhase) =>
     setConfirm({
       message:
-        `Delete phase "${phase.name}"? Its requirements and milestones are removed, ` +
+        `Delete phase “${phase.name}”? Its requirements and milestones are removed, ` +
         `and enrolled members' progress for them is cleared. This can't be undone.`,
       run: async () => {
         if (programId) await trainingProgramService.deleteProgramPhase(programId, phase.id);
@@ -1658,7 +1658,7 @@ const PipelineDetailPage: React.FC = () => {
   const confirmRemoveRequirement = (link: ProgramRequirement) =>
     setConfirm({
       message:
-        `Remove "${link.requirement?.name ?? 'this requirement'}" from the pipeline? ` +
+        `Remove “${link.requirement?.name ?? 'this requirement'}” from the pipeline? ` +
         `Enrolled members' progress for it is cleared. This can't be undone.`,
       run: async () => {
         if (programId) await trainingProgramService.removeProgramRequirement(programId, link.id);
@@ -1667,7 +1667,7 @@ const PipelineDetailPage: React.FC = () => {
 
   const confirmDeleteMilestone = (m: ProgramMilestone) =>
     setConfirm({
-      message: `Delete milestone "${m.name}"?`,
+      message: `Delete milestone “${m.name}”?`,
       run: async () => {
         if (programId) await trainingProgramService.deleteMilestone(programId, m.id);
       },
@@ -1693,7 +1693,7 @@ const PipelineDetailPage: React.FC = () => {
         title: 'Delete pipeline',
         confirmLabel: 'Delete pipeline',
         message:
-          `Delete "${program.name}"? If any member has graduated from it, it is deactivated instead of ` +
+          `Delete “${program.name}”? If any member has graduated from it, it is deactivated instead of ` +
           `deleted: it leaves the pipeline list, every enrollment is kept, and members still in progress ` +
           `are withdrawn. Otherwise its phases, requirements, milestones and enrollments are permanently ` +
           `deleted, which can't be undone.`,
@@ -1713,7 +1713,7 @@ const PipelineDetailPage: React.FC = () => {
         title: 'Deactivate pipeline',
         confirmLabel: 'Deactivate pipeline',
         message:
-          `"${program.name}" has ${plural(graduates, 'graduate')}, so it is deactivated instead of deleted: ` +
+          `“${program.name}” has ${plural(graduates, 'graduate')}, so it is deactivated instead of deleted: ` +
           `it leaves the pipeline list, and its phases, requirements and every enrollment are kept as ` +
           `the record of who finished it.${withdrawNote}`,
         run: async () => {
@@ -1733,7 +1733,7 @@ const PipelineDetailPage: React.FC = () => {
       title: 'Delete pipeline',
       confirmLabel: 'Delete pipeline',
       message:
-        `Permanently delete "${program.name}"? Its phases, requirements, milestones, ` +
+        `Permanently delete “${program.name}”? Its phases, requirements, milestones, ` +
         `and all enrollments are removed.${enrolledNote} This can't be undone.`,
       run: async () => {
         await trainingProgramService.deleteProgram(programId);
@@ -1751,7 +1751,7 @@ const PipelineDetailPage: React.FC = () => {
     const confirmed = await askConfirm({
       title: 'Reactivate pipeline',
       message:
-        `Reactivate "${program.name}"? It returns to the pipeline list and members can be enrolled in it again. ` +
+        `Reactivate “${program.name}”? It returns to the pipeline list and members can be enrolled in it again. ` +
         `Members who were withdrawn when it was deactivated are not re-enrolled; enroll them again if they should continue.`,
       confirmLabel: 'Reactivate',
       cancelLabel: 'Leave inactive',
@@ -1817,7 +1817,7 @@ const PipelineDetailPage: React.FC = () => {
             className="inline-block h-10 w-10 animate-spin rounded-full border-b-2 border-red-500"
             aria-hidden="true"
           />
-          <p className="text-theme-text-muted mt-4">Loading pipeline...</p>
+          <p className="text-theme-text-muted mt-4">Loading pipeline…</p>
         </div>
       </div>
     );
@@ -1954,7 +1954,7 @@ const PipelineDetailPage: React.FC = () => {
                   className="btn-secondary flex items-center space-x-1 text-sm"
                 >
                   <Copy className="h-4 w-4" />
-                  <span>{isDuplicating ? 'Copying...' : 'Duplicate'}</span>
+                  <span>{isDuplicating ? 'Copying…' : 'Duplicate'}</span>
                 </button>
               )}
               {canManage && (

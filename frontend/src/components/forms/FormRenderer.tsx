@@ -311,7 +311,7 @@ const FormRenderer = ({
     return (
       <div className="bg-theme-surface-secondary rounded-lg p-8 text-center">
         <RefreshCw className="text-theme-text-muted mx-auto mb-2 h-6 w-6 animate-spin" />
-        <p className="text-theme-text-muted text-sm">Loading form...</p>
+        <p className="text-theme-text-muted text-sm">Loading form…</p>
       </div>
     );
   }
@@ -462,7 +462,7 @@ const FormRenderer = ({
             {submitting ? (
               <>
                 <RefreshCw className="h-4 w-4 animate-spin" />
-                Submitting...
+                Submitting…
               </>
             ) : (
               <>

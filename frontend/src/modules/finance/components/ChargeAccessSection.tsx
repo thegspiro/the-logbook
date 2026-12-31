@@ -117,7 +117,7 @@ const ChargeAccessDialog: React.FC<ChargeAccessDialogProps> = ({ category, paren
       footer={
         <>
           <button type="submit" disabled={saving} className="btn-primary">
-            {saving ? 'Saving...' : 'Save'}
+            {saving ? 'Saving…' : 'Save'}
           </button>
           <button type="button" onClick={requestClose} className="btn-secondary">
             Cancel

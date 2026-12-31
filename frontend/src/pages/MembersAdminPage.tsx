@@ -408,7 +408,7 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
     if (!resetMfaUser) return;
     const ok = await confirm({
       title: 'Remove passkey',
-      message: `Remove "${passkey.name}" from ${displayNameOf(resetMfaUser) || resetMfaUser.username}'s account? They will be signed out everywhere. Their other sign-in methods keep working.`,
+      message: `Remove “${passkey.name}” from ${displayNameOf(resetMfaUser) || resetMfaUser.username}'s account? They will be signed out everywhere. Their other sign-in methods keep working.`,
       confirmLabel: 'Remove passkey',
       cancelLabel: 'Keep it',
       variant: 'danger',
@@ -511,7 +511,7 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
         <div className="mx-auto max-w-7xl py-8">
           <div className="flex h-64 items-center justify-center">
             <div className="text-theme-text-muted" role="status" aria-live="polite">
-              Loading...
+              Loading…
             </div>
           </div>
         </div>
@@ -913,7 +913,7 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
                 disabled={savingReset || !resetNewPassword || resetNewPassword !== resetConfirmPassword}
                 className="btn-warning w-full rounded-md text-sm font-medium focus:ring-offset-(--ring-offset-bg) sm:ml-3 sm:w-auto"
               >
-                {savingReset ? 'Resetting...' : 'Reset Password'}
+                {savingReset ? 'Resetting…' : 'Reset Password'}
               </button>
               <button
                 onClick={() => {
@@ -1025,7 +1025,7 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
                 disabled={savingMfaReset}
                 className="btn-warning w-full rounded-md text-sm font-medium focus:ring-offset-(--ring-offset-bg) sm:ml-3 sm:w-auto"
               >
-                {savingMfaReset ? 'Resetting...' : 'Reset MFA'}
+                {savingMfaReset ? 'Resetting…' : 'Reset MFA'}
               </button>
               <button
                 onClick={() => {
@@ -1106,7 +1106,7 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
                 disabled={saving}
                 className="btn-info w-full rounded-md text-sm font-medium focus:ring-offset-(--ring-offset-bg) sm:ml-3 sm:w-auto"
               >
-                {saving ? 'Saving...' : 'Save Changes'}
+                {saving ? 'Saving…' : 'Save Changes'}
               </button>
               <button
                 onClick={() => {
@@ -1210,7 +1210,7 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
                 disabled={saving}
                 className="btn-info w-full rounded-md text-sm font-medium focus:ring-offset-(--ring-offset-bg) sm:ml-3 sm:w-auto"
               >
-                {saving ? 'Saving...' : 'Save Changes'}
+                {saving ? 'Saving…' : 'Save Changes'}
               </button>
               <button
                 onClick={() => {

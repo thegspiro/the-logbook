@@ -253,20 +253,6 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
     };
   }, [mobileMenuOpen]);
 
-  // Auto-expand parent menu when navigating to a child route
-  useEffect(() => {
-    setExpandedMenus((prev) => {
-      const activeParent = navItems.find((item) =>
-        item.subItems?.some((sub) => location.pathname === sub.path || location.pathname.startsWith(sub.path + '/'))
-      );
-      if (activeParent && !prev.includes(activeParent.label)) {
-        return [...prev, activeParent.label];
-      }
-      return prev;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.pathname]);
-
   const cycleTheme = () => {
     const order = ['light', 'dark', 'system', 'high-contrast'] as const;
     const currentIndex = order.indexOf(theme);
@@ -894,6 +880,16 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
     }
     return isItemActive(item);
   };
+
+  // Open the group that holds this page. The label is a dependency because some
+  // rows, such as a budget owner's, only appear once a request has answered.
+  const activeParentLabel = navItems.find((item) =>
+    item.subItems?.some((sub) => location.pathname === sub.path || location.pathname.startsWith(sub.path + '/'))
+  )?.label;
+  useEffect(() => {
+    if (!activeParentLabel) return;
+    setExpandedMenus((prev) => (prev.includes(activeParentLabel) ? prev : [...prev, activeParentLabel]));
+  }, [location.pathname, activeParentLabel]);
 
   const toggleMenu = (label: string) => {
     setExpandedMenus((prev) => (prev.includes(label) ? prev.filter((m) => m !== label) : [...prev, label]));

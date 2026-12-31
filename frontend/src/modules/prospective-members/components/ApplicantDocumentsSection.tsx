@@ -164,7 +164,7 @@ const ApplicantDocumentsSection: React.FC<ApplicantDocumentsSectionProps> = ({ a
     async (document: ApplicantDocument) => {
       const agreed = await confirm({
         title: 'Remove this document?',
-        message: `"${document.file_name}" is deleted from the applicant's record. The file itself cannot be recovered.`,
+        message: `“${document.file_name}” is deleted from the applicant's record. The file itself cannot be recovered.`,
         confirmLabel: 'Remove document',
         cancelLabel: 'Keep it',
         variant: 'danger',

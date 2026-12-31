@@ -75,10 +75,9 @@ test('capture 15c-deliver-in-person', async ({ page }) => {
   await prepare(page);
   await signIn(page, { permissions: [...PERMISSIONS, 'training.configure'] });
   await mock(page);
-  await page.goto('/training/my-training');
+  await page.goto('/training/admin?page=settings&tab=member-visibility');
 
   const main = page.getByRole('main');
-  await main.getByRole('button', { name: /Member Visibility Settings/ }).click();
   const when = main.getByRole('combobox', { name: 'When they see it' });
   await when.waitFor();
   await settle(page);

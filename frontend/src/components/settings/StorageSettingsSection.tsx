@@ -394,7 +394,7 @@ const StorageSettingsSection: React.FC<StorageSettingsSectionProps> = ({
           className="btn-info inline-flex items-center gap-2 rounded-md text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
         >
           {savingStorage && <Loader2 className="h-4 w-4 animate-spin" />}
-          {savingStorage ? 'Saving...' : 'Save Storage Settings'}
+          {savingStorage ? 'Saving…' : 'Save Storage Settings'}
         </button>
       </div>
     </div>

@@ -190,7 +190,7 @@ const ScheduleEmailForm: React.FC<ScheduleEmailFormProps> = ({ templates, onClos
               }}
               className="form-input"
             >
-              <option value="">Select a template...</option>
+              <option value="">Select a template…</option>
               {templateTypes.map((type) => (
                 <option key={type} value={type}>
                   {type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
@@ -311,7 +311,7 @@ const ScheduleEmailForm: React.FC<ScheduleEmailFormProps> = ({ templates, onClos
             className="flex items-center gap-2 rounded-md bg-red-800 px-4 py-2 text-sm text-white hover:bg-red-900 disabled:opacity-50"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
-            {isSaving ? 'Scheduling...' : 'Schedule Email'}
+            {isSaving ? 'Scheduling…' : 'Schedule Email'}
           </button>
         </div>
       </form>

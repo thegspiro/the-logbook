@@ -229,6 +229,7 @@ export const MfaSettingsCard: React.FC<{ onChange?: () => void }> = ({ onChange 
             Authenticator code
           </label>
           <input
+            spellCheck={false}
             id="mfa-setup-code"
             type="text"
             inputMode="numeric"
@@ -323,6 +324,7 @@ export const MfaSettingsCard: React.FC<{ onChange?: () => void }> = ({ onChange 
             This replaces your existing recovery codes — the old ones stop working.
           </p>
           <input
+            spellCheck={false}
             id="mfa-regen-code"
             type="text"
             inputMode="numeric"
@@ -361,6 +363,7 @@ export const MfaSettingsCard: React.FC<{ onChange?: () => void }> = ({ onChange 
             Enter a current authenticator code to disable two-factor authentication
           </label>
           <input
+            spellCheck={false}
             id="mfa-disable-code"
             type="text"
             inputMode="numeric"

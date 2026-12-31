@@ -1613,7 +1613,7 @@ const IntegrationsPage: React.FC = () => {
               <span>
                 Show who asked for an outreach event, and where it is
                 <span className="text-theme-text-muted block text-xs">
-                  Off, an event made from an outreach request reads &quot;Community outreach event&quot; with no
+                  Off, an event made from an outreach request reads &ldquo;Community outreach event&rdquo; with no
                   location, as on your public calendar. On, anyone with the link sees the requester&apos;s name and the
                   address they gave.
                 </span>
@@ -1776,7 +1776,7 @@ const IntegrationsPage: React.FC = () => {
                 placeholder={
                   editingSettings
                     ? 'Leave blank to keep the saved ID, if any'
-                    : '3MVG9... (optional if using the platform app)'
+                    : '3MVG9… (optional if using the platform app)'
                 }
                 className={inputClass}
                 autoComplete="off"
@@ -1813,8 +1813,8 @@ const IntegrationsPage: React.FC = () => {
               />
               <p className="text-theme-text-muted mt-1 text-xs">
                 {editingSettings
-                  ? 'Paste a token only to replace the stored one, or use "Re-authorize with Salesforce" above.'
-                  : 'Only for a manual connection: paste the token, then click Connect below. Leave blank if you use "Connect with Salesforce" above.'}
+                  ? 'Paste a token only to replace the stored one, or use “Re-authorize with Salesforce” above.'
+                  : 'Only for a manual connection: paste the token, then click Connect below. Leave blank if you use “Connect with Salesforce” above.'}
               </p>
             </div>
             <div>
@@ -1881,8 +1881,8 @@ const IntegrationsPage: React.FC = () => {
             </div>
             <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-3">
               <p className="text-xs text-blue-700 dark:text-blue-400">
-                Create a Connected App in Salesforce Setup &rarr; App Manager with the &quot;api&quot; and
-                &quot;refresh_token&quot; OAuth scopes, and add this app&apos;s callback URL to it.
+                Create a Connected App in Salesforce Setup &rarr; App Manager with the &ldquo;api&rdquo; and
+                &ldquo;refresh_token&rdquo; OAuth scopes, and add this app&apos;s callback URL to it.
               </p>
             </div>
           </div>
@@ -2096,8 +2096,8 @@ const IntegrationsPage: React.FC = () => {
                 className="form-input w-48"
               />
               <p className="text-theme-text-muted mt-1 text-xs">
-                The &quot;Expires&quot; date Entra ID shows beside the secret. Administrators are emailed 30 days and 7
-                days before it, and on the day; an expired secret stops every account change. Update it whenever you
+                The &ldquo;Expires&rdquo; date Entra ID shows beside the secret. Administrators are emailed 30 days and
+                7 days before it, and on the day; an expired secret stops every account change. Update it whenever you
                 replace the secret.
               </p>
             </div>
@@ -2714,7 +2714,7 @@ const IntegrationsPage: React.FC = () => {
                 id="integrations-search"
                 type="text"
                 aria-label="Search integrations"
-                placeholder="Search integrations..."
+                placeholder="Search integrations…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="form-input placeholder-theme-text-muted pr-4 pl-10"
@@ -3374,15 +3374,15 @@ const IntegrationsPage: React.FC = () => {
                       </span>
                     </div>
                     <p className="text-theme-text-muted mt-1">
-                      Nothing has been written. Use &quot;Members &rarr; Contacts&quot; above to run the sync.
+                      Nothing has been written. Use &ldquo;Members &rarr; Contacts&rdquo; above to run the sync.
                     </p>
                   </div>
                 )}
 
                 <p className="text-theme-text-muted text-xs">
-                  With automatic sync on, a sync also runs every 30 minutes in the sync direction: &quot;Push&quot;
-                  sends members, training and events, &quot;Pull&quot; applies Contacts changed since the last sync to
-                  members, and &quot;Bidirectional&quot; does both.
+                  With automatic sync on, a sync also runs every 30 minutes in the sync direction: &ldquo;Push&rdquo;
+                  sends members, training and events, &ldquo;Pull&rdquo; applies Contacts changed since the last sync to
+                  members, and &ldquo;Bidirectional&rdquo; does both.
                 </p>
               </div>
 
@@ -3390,9 +3390,9 @@ const IntegrationsPage: React.FC = () => {
               <div className="border-theme-surface-border mt-4 border-t pt-4">
                 <h4 className="text-theme-text-primary mb-1 text-sm font-medium">Sign-in method</h4>
                 <p className="text-theme-text-muted mb-3 text-xs">
-                  Connected with &quot;Connect with Salesforce&quot; or a pasted refresh token, the integration signs in
-                  as the person who connected it. Switch to client credentials to sign in as your Connected App instead,
-                  so syncing does not depend on one person&apos;s account.
+                  Connected with &ldquo;Connect with Salesforce&rdquo; or a pasted refresh token, the integration signs
+                  in as the person who connected it. Switch to client credentials to sign in as your Connected App
+                  instead, so syncing does not depend on one person&apos;s account.
                 </p>
                 <button
                   type="button"
@@ -3466,7 +3466,7 @@ const IntegrationsPage: React.FC = () => {
               CONFIG_TYPES.has(selectedIntegration.integration_type);
 
             return (
-              <div className="fixed inset-0 z-50 overflow-y-auto">
+              <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain">
                 <div className="flex min-h-screen items-center justify-center px-4">
                   <div className="modal-overlay" aria-hidden="true" />
                   <DialogPanel
@@ -3573,14 +3573,14 @@ const IntegrationsPage: React.FC = () => {
                       >
                         {editingSettings
                           ? connecting
-                            ? 'Saving...'
+                            ? 'Saving…'
                             : 'Save settings'
                           : activation
                             ? connecting
-                              ? 'Activating...'
+                              ? 'Activating…'
                               : 'Activate'
                             : connecting
-                              ? 'Connecting...'
+                              ? 'Connecting…'
                               : 'Connect'}
                       </button>
                     </div>

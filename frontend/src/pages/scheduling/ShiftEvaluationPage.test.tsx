@@ -151,7 +151,7 @@ describe('ShiftEvaluationPage', () => {
     await user.click(await screen.findByRole('button', { name: /Submit evaluation/ }));
 
     const alert = screen.getByRole('alert');
-    expect(within(alert).getByText('Rate "Assist with ALS skills".')).toBeInTheDocument();
+    expect(within(alert).getByText('Rate “Assist with ALS skills”.')).toBeInTheDocument();
     expect(within(alert).getByText('Enter the number of transports.')).toBeInTheDocument();
     expect(mockSave).not.toHaveBeenCalled();
   });

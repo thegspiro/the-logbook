@@ -60,7 +60,7 @@ export const ReimbursementDeadlineDialog: React.FC<Props> = ({ request, onClose,
       footer={
         <>
           <button type="submit" disabled={saving} className="btn-primary">
-            {saving ? 'Saving...' : 'Extend deadline'}
+            {saving ? 'Saving…' : 'Extend deadline'}
           </button>
           <button type="button" onClick={requestClose} className="btn-secondary">
             Cancel

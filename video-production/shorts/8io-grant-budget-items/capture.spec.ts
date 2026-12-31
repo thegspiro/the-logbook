@@ -378,7 +378,7 @@ test('capture 8io-grant-budget-items', async ({ page }) => {
     await shot('fill', async () => {
       const category = dialog.getByRole('combobox', { name: /^Category/ });
       await expect(category.locator('option')).toHaveText([
-        'Select category...',
+        'Select category…',
         'Personnel',
         'Equipment',
         'Supplies',

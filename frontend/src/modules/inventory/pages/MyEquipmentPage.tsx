@@ -755,7 +755,7 @@ const MyEquipmentPage: React.FC = () => {
                 value={retNotes}
                 onChange={(e) => setRetNotes(e.target.value)}
                 className={inputClass}
-                placeholder="Any notes for the quartermaster..."
+                placeholder="Any notes for the quartermaster…"
               />
             </div>
             <div className="flex flex-col-reverse items-stretch justify-end gap-2 pt-2 sm:flex-row sm:items-center">

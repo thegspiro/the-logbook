@@ -119,7 +119,7 @@ describe('RunoffChain', () => {
   });
 
   // An election with automatic runoffs on may never need one. Until the list
-  // says whether a runoff exists, a "Loading election chain..." box appeared
+  // says whether a runoff exists, a "Loading election chain…" box appeared
   // and then vanished on every such election.
   it('shows nothing while it learns whether an original election has a runoff', async () => {
     let resolve: (rounds: Round[]) => void = () => undefined;
@@ -138,7 +138,7 @@ describe('RunoffChain', () => {
 
     renderWithRouter(<RunoffChain election={ROUND_1 as never} />);
 
-    expect(screen.getByText('Loading election chain...')).toBeInTheDocument();
+    expect(screen.getByText('Loading election chain…')).toBeInTheDocument();
   });
 
   it('does not hang on a cycle in the parent links', async () => {

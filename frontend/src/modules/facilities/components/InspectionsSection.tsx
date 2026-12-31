@@ -79,7 +79,7 @@ export default function InspectionsSection({ facilityId, canCreate, canEdit, can
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Search inspections"
-              placeholder="Search inspections..."
+              placeholder="Search inspections…"
               className={inputCls + ' pl-9'}
             />
           </div>

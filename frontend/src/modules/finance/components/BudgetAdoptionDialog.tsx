@@ -78,7 +78,7 @@ export const BudgetAdoptionDialog: React.FC<BudgetAdoptionDialogProps> = ({ fisc
     const next: Partial<Record<AdoptionField, string>> = {};
     if (!adoptedOn) next.adoptedOn = 'Enter the date the board adopted the budget.';
     else if (adoptedOn > today) next.adoptedOn = 'The adoption date cannot be in the future.';
-    if (!reference.trim()) next.reference = 'Enter the motion or minutes reference, for example "Motion 2026-14".';
+    if (!reference.trim()) next.reference = 'Enter the motion or minutes reference, for example “Motion 2026-14”.';
     if (!flag(next)) return null;
     return {
       adoptedOn,

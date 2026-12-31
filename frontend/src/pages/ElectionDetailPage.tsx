@@ -471,7 +471,7 @@ export const ElectionDetailPage: React.FC = () => {
     setAssigningPackageId(pkg.id);
     try {
       await applicantService.assignToElection(pkg.applicant_id, electionId);
-      toast.success(`Added "${pkg.applicant_name}" to ballot`);
+      toast.success(`Added “${pkg.applicant_name}” to ballot`);
       setPendingPackages((prev) => prev.filter((p) => p.id !== pkg.id));
       void fetchElection();
     } catch (err: unknown) {
@@ -1159,7 +1159,7 @@ export const ElectionDetailPage: React.FC = () => {
       <div className="mx-auto max-w-7xl">
         <Breadcrumbs items={trail} />
         <div className="flex h-64 items-center justify-center" role="status" aria-live="polite">
-          <div className="text-theme-text-muted">Loading election...</div>
+          <div className="text-theme-text-muted">Loading election…</div>
         </div>
       </div>
     );
@@ -1670,7 +1670,7 @@ export const ElectionDetailPage: React.FC = () => {
                     className="rounded-md bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700 disabled:opacity-50"
                   >
                     {isImportingAttendees
-                      ? 'Importing...'
+                      ? 'Importing…'
                       : `Import Attendees from ${election.meeting_id ? 'Meeting' : 'Event'}`}
                   </button>
                   <p className="text-theme-text-muted mt-1 text-xs">
@@ -1708,7 +1708,7 @@ export const ElectionDetailPage: React.FC = () => {
                           disabled={loadingPreview}
                           className="rounded-md bg-cyan-700 px-4 py-2 text-sm text-white hover:bg-cyan-800 disabled:opacity-50"
                         >
-                          {loadingPreview ? 'Loading Preview...' : 'Preview Ballot'}
+                          {loadingPreview ? 'Loading Preview…' : 'Preview Ballot'}
                         </button>
                       )}
 
@@ -1892,7 +1892,7 @@ export const ElectionDetailPage: React.FC = () => {
                                 disabled={isLoadingNonVoters}
                                 className="rounded-md bg-amber-700 px-4 py-2 text-sm text-white hover:bg-amber-800 disabled:opacity-50"
                               >
-                                {isLoadingNonVoters ? 'Loading...' : 'Remind Non-Voters'}
+                                {isLoadingNonVoters ? 'Loading…' : 'Remind Non-Voters'}
                               </button>
                               {election.reminder_sent_at && (
                                 <span className="text-theme-text-muted inline-flex items-center gap-1 text-xs">
@@ -1993,7 +1993,7 @@ export const ElectionDetailPage: React.FC = () => {
                       {showPendingPackages && (
                         <div className="px-6 pb-4">
                           {isLoadingPackages ? (
-                            <p className="text-theme-text-muted py-2 text-sm">Loading pending applications...</p>
+                            <p className="text-theme-text-muted py-2 text-sm">Loading pending applications…</p>
                           ) : packagesError ? (
                             <div className="alert-danger flex flex-wrap items-center gap-2" role="alert">
                               <p className="text-theme-alert-danger-text flex-1 text-sm">{packagesError}</p>
@@ -2036,7 +2036,7 @@ export const ElectionDetailPage: React.FC = () => {
                                     disabled={assigningPackageId === pkg.id || ballotSavesPending}
                                     className="rounded-lg bg-purple-600 px-3 py-1.5 text-xs text-white transition-colors hover:bg-purple-700 disabled:opacity-50"
                                   >
-                                    {assigningPackageId === pkg.id ? 'Adding...' : 'Add to Ballot'}
+                                    {assigningPackageId === pkg.id ? 'Adding…' : 'Add to Ballot'}
                                   </button>
                                 </div>
                               ))}
@@ -2179,7 +2179,7 @@ export const ElectionDetailPage: React.FC = () => {
                     disabled={loadingIntegrity}
                     className="btn-info rounded-md px-3 py-1.5 text-sm"
                   >
-                    {loadingIntegrity ? 'Checking...' : integrityResult ? 'Re-run Check' : 'Run Check'}
+                    {loadingIntegrity ? 'Checking…' : integrityResult ? 'Re-run Check' : 'Run Check'}
                   </button>
                 </div>
 
@@ -2316,7 +2316,7 @@ export const ElectionDetailPage: React.FC = () => {
                     disabled={isVoidingVote || !voidVoteId.trim() || !voidVoteReason.trim()}
                     className="btn-primary rounded-md text-sm whitespace-nowrap"
                   >
-                    {isVoidingVote ? 'Voiding...' : 'Void Vote'}
+                    {isVoidingVote ? 'Voiding…' : 'Void Vote'}
                   </button>
                 </div>
               </div>
@@ -2324,7 +2324,7 @@ export const ElectionDetailPage: React.FC = () => {
               {/* Forensics Report Detail */}
               {loadingForensics && (
                 <div className="text-theme-text-muted py-4 text-center" role="status" aria-live="polite">
-                  Loading forensics report...
+                  Loading forensics report…
                 </div>
               )}
 
@@ -2364,7 +2364,7 @@ export const ElectionDetailPage: React.FC = () => {
                                 <td data-label="Vote ID" className="px-3 py-2 font-mono text-xs">
                                   {v.batch_size !== null
                                     ? `paper batch voided (${v.batch_size} ballot${v.batch_size === 1 ? '' : 's'})`
-                                    : `${v.vote_id.slice(0, 8)}...`}
+                                    : `${v.vote_id.slice(0, 8)}…`}
                                 </td>
                                 <td data-label="Position" className="px-3 py-2">
                                   {v.position || '—'}
@@ -2561,7 +2561,7 @@ export const ElectionDetailPage: React.FC = () => {
                       disabled={loadingForensics}
                       className="text-sm text-blue-600 hover:text-blue-800 disabled:opacity-50 dark:text-blue-400 dark:hover:text-blue-300"
                     >
-                      {loadingForensics ? 'Refreshing...' : 'Refresh Forensics Report'}
+                      {loadingForensics ? 'Refreshing…' : 'Refresh Forensics Report'}
                     </button>
                   </div>
                 </>

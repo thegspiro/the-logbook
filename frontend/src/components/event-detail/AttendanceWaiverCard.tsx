@@ -320,7 +320,7 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
                 disabled={withdrawing}
                 className="btn-secondary text-sm font-medium disabled:opacity-50"
               >
-                {withdrawing ? 'Withdrawing...' : 'Withdraw request'}
+                {withdrawing ? 'Withdrawing…' : 'Withdraw request'}
               </button>
             )}
             {withdrawAllButton}

@@ -397,7 +397,7 @@ test('capture 05-officer-02-recording', async ({ page }) => {
       'remove',
       async () => {
         await tap(page, files.getByRole('button', { name: `Remove ${WRONG_FILE}` }));
-        const ask = page.getByRole('dialog').filter({ hasText: `Remove "${WRONG_FILE}"?` });
+        const ask = page.getByRole('dialog').filter({ hasText: `Remove “${WRONG_FILE}”?` });
         await ask.getByRole('button', { name: 'Keep it' }).waitFor();
         await page.waitForTimeout(1800);
         await tap(page, ask.getByRole('button', { name: 'Remove file' }));

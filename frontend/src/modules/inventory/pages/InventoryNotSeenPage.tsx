@@ -195,10 +195,18 @@ export const InventoryNotSeenPage: React.FC = () => {
             <table className="rwd-table w-full text-sm">
               <thead>
                 <tr className="text-theme-text-secondary text-left">
-                  <th className="py-2 pr-3">Item</th>
-                  <th className="py-2 pr-3">Status</th>
-                  <th className="py-2 pr-3">Storage area</th>
-                  <th className="py-2 pr-3">Last seen</th>
+                  <th scope="col" className="py-2 pr-3">
+                    Item
+                  </th>
+                  <th scope="col" className="py-2 pr-3">
+                    Status
+                  </th>
+                  <th scope="col" className="py-2 pr-3">
+                    Storage area
+                  </th>
+                  <th scope="col" className="py-2 pr-3">
+                    Last seen
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-theme-surface-border divide-y">

@@ -258,7 +258,7 @@ describe('ReviewSubmissionsPage', () => {
     getConfig.mockReturnValue(new Promise(() => undefined));
     await user.click(screen.getByRole('button', { name: 'Try again' }));
 
-    expect(await screen.findByText('Loading settings...')).toBeInTheDocument();
+    expect(await screen.findByText('Loading settings…')).toBeInTheDocument();
     expect(screen.queryByText(/settings could not be loaded/i)).not.toBeInTheDocument();
   });
 

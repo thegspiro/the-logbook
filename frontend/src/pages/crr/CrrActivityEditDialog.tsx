@@ -299,6 +299,7 @@ const CrrActivityEditDialog: React.FC<CrrActivityEditDialogProps> = ({
                 ZIP code
               </label>
               <input
+                spellCheck={false}
                 id="crr-edit-zip"
                 className="form-input"
                 inputMode="numeric"

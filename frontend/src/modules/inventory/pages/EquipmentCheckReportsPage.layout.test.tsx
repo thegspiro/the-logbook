@@ -210,7 +210,7 @@ describe('EquipmentCheckReportsPage — phone layout', () => {
       within(screen.getByLabelText('Item'))
         .getAllByRole('option')
         .map((o) => o.textContent)
-    ).toEqual(['Select an item...', 'Radio']);
+    ).toEqual(['Select an item…', 'Radio']);
   });
 
   // Each "not on truck" answer was drawn twice — once as itself and once as
@@ -238,7 +238,7 @@ describe('EquipmentCheckReportsPage — phone layout', () => {
     renderAt('/inventory/admin/checklists/reports?tab=failures');
     expect(await screen.findByText('Out of service')).toBeInTheDocument();
 
-    await userEvent.type(screen.getByLabelText('Search by item name...'), 'scba');
+    await userEvent.type(screen.getByLabelText('Search by item name…'), 'scba');
     await userEvent.click(screen.getByText('Export'));
     await userEvent.click(screen.getByRole('button', { name: 'CSV' }));
     await userEvent.click(screen.getByText('Export'));

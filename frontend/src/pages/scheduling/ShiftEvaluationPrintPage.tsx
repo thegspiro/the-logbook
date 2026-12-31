@@ -60,7 +60,7 @@ const ShiftEvaluationPrintPage: React.FC = () => {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <p className="text-gray-700" role="status" aria-live="polite">
-          Loading evaluation...
+          Loading evaluation…
         </p>
       </div>
     );

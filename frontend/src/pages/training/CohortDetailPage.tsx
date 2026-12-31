@@ -688,7 +688,7 @@ export const CohortDetailPage: React.FC = () => {
           <ConfirmDialog
             isOpen={cancelTarget !== null}
             title="Cancel this class?"
-            message={`"${cancelTarget?.title ?? 'This class'}" will be marked cancelled and its calendar event cancelled too, so anyone signed up sees the change. The class stays on the cohort for the record.`}
+            message={`“${cancelTarget?.title ?? 'This class'}” will be marked cancelled and its calendar event cancelled too, so anyone signed up sees the change. The class stays on the cohort for the record.`}
             confirmLabel="Cancel class"
             variant="danger"
             loading={busy}

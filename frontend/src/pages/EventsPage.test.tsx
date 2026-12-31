@@ -360,7 +360,7 @@ describe('EventsPage', () => {
 
       // Feedback on the term they typed, not an invitation to create.
       expect(await screen.findByText('No events found')).toBeInTheDocument();
-      expect(screen.getByText('No events matching "nothing matches this".')).toBeInTheDocument();
+      expect(screen.getByText('No events matching “nothing matches this”.')).toBeInTheDocument();
       expect(screen.queryByText('Get started by creating a new event.')).not.toBeInTheDocument();
     });
 

@@ -1075,7 +1075,7 @@ export const EventDetailPage: React.FC = () => {
     return (
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {placeholderHeader}
-        <LoadingSpinner message="Loading event details..." />
+        <LoadingSpinner message="Loading event details…" />
       </div>
     );
   }
@@ -1251,7 +1251,7 @@ export const EventDetailPage: React.FC = () => {
           className="inline-flex items-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400"
         >
           <CheckCircle className="mr-2 h-4 w-4" />
-          {finalizingAttendance ? 'Finalizing...' : 'Finalize Attendance'}
+          {finalizingAttendance ? 'Finalizing…' : 'Finalize Attendance'}
         </button>
       )}
     </>
@@ -1547,7 +1547,7 @@ export const EventDetailPage: React.FC = () => {
                     className="btn-secondary text-theme-text-secondary inline-flex items-center text-sm font-medium shadow-xs disabled:opacity-50"
                   >
                     <Unlock className="mr-2 h-4 w-4" />
-                    {reopeningAttendance ? 'Reopening...' : 'Reopen Attendance'}
+                    {reopeningAttendance ? 'Reopening…' : 'Reopen Attendance'}
                   </button>
                 )}
 
@@ -2267,7 +2267,7 @@ export const EventDetailPage: React.FC = () => {
                             {event.user_waitlist_position != null
                               ? `You're #${event.user_waitlist_position} of ${event.waitlist_count ?? event.user_waitlist_position} on the waitlist. `
                               : "You're on the waitlist. "}
-                            You&apos;ll be automatically moved to &quot;Going&quot; if a spot opens up.
+                            You&apos;ll be automatically moved to &ldquo;Going&rdquo; if a spot opens up.
                           </p>
                         ))}
                       {rsvpCountdown && (

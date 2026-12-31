@@ -359,7 +359,7 @@ test('capture 8fg-website-events-page', async ({ page }) => {
           await expect(formSelect).toHaveValue('');
           await choose(page, formSelect, FORM.id);
           await expect(formSelect).toHaveValue(FORM.id);
-          await expect(section).toContainText('Adds a "Request a visit or program" button under the list.');
+          await expect(section).toContainText('Adds a “Request a visit or program” button under the list.');
           await page.waitForTimeout(1300);
           await tap(page, saveChanges);
           await expect(page.getByText('Saved. The website is published.')).toBeVisible();

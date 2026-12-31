@@ -330,7 +330,7 @@ export function useInspectionForm({
     if (
       !(await confirm({
         title: 'Delete inspection',
-        message: `Delete "${insp.title}"? Its findings and corrective actions go with it.`,
+        message: `Delete “${insp.title}”? Its findings and corrective actions go with it.`,
         confirmLabel: 'Delete',
         cancelLabel: 'Keep it',
       }))

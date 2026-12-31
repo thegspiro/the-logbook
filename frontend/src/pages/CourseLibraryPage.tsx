@@ -385,7 +385,7 @@ const CourseFormModal: React.FC<CourseFormModalProps> = ({
                 onChange={(e) => set({ description: e.target.value })}
                 rows={3}
                 className="form-input text-sm"
-                placeholder="Describe the course content, objectives, and target audience..."
+                placeholder="Describe the course content, objectives, and target audience…"
               />
             )}
           </FormField>
@@ -639,7 +639,7 @@ const CourseFormModal: React.FC<CourseFormModalProps> = ({
               Cancel
             </button>
             <button type="submit" className="btn-primary text-sm" disabled={isSubmitting}>
-              {isSubmitting ? 'Saving...' : isEdit ? 'Update Course' : 'Create Course'}
+              {isSubmitting ? 'Saving…' : isEdit ? 'Update Course' : 'Create Course'}
             </button>
           </div>
         </form>
@@ -783,7 +783,7 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
     if (
       !(await confirm({
         title: 'Deactivate course',
-        message: `Deactivate "${courseName}"? It will no longer be available for new training records. You can bring it back later from Filters → Show inactive courses.`,
+        message: `Deactivate “${courseName}”? It will no longer be available for new training records. You can bring it back later from Filters → Show inactive courses.`,
         confirmLabel: 'Deactivate',
         cancelLabel: 'Keep it',
       }))
@@ -899,8 +899,8 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                aria-label="Search courses by name, code, or description..."
-                placeholder="Search courses by name, code, or description..."
+                aria-label="Search courses by name, code, or description…"
+                placeholder="Search courses by name, code, or description…"
                 className="form-input pr-4 pl-10"
               />
             </div>

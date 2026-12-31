@@ -406,8 +406,8 @@ const EmailConfiguration: React.FC = () => {
               <ol className="list-inside list-decimal space-y-1">
                 <li>Enable 2-Step Verification on the Google account</li>
                 <li>Go to Google Account Security settings</li>
-                <li>Select "App passwords"</li>
-                <li>Generate a new app password for "Mail"</li>
+                <li>Select &ldquo;App passwords&rdquo;</li>
+                <li>Generate a new app password for &ldquo;Mail&rdquo;</li>
                 <li>Copy the 16-character password here</li>
               </ol>
               <a
@@ -601,7 +601,7 @@ const EmailConfiguration: React.FC = () => {
                   <p className="text-theme-text-primary mb-2 font-medium">How to set up the mailbox:</p>
                   <ol className="list-inside list-decimal space-y-1">
                     <li>In the Microsoft 365 admin center, open the sending mailbox</li>
-                    <li>Under Mail → Email apps, make sure "Authenticated SMTP" is enabled</li>
+                    <li>Under Mail → Email apps, make sure &ldquo;Authenticated SMTP&rdquo; is enabled</li>
                     <li>If the account uses multi-factor sign-in, create an App Password from its security settings</li>
                     <li>Paste that password here</li>
                   </ol>
@@ -964,7 +964,7 @@ const EmailConfiguration: React.FC = () => {
                 {testingConnection ? (
                   <>
                     <Loader aria-hidden="true" className="mr-2 h-5 w-5 animate-spin" />
-                    Testing Connection...
+                    Testing Connection…
                   </>
                 ) : connectionTested ? (
                   <>
@@ -1019,7 +1019,7 @@ const EmailConfiguration: React.FC = () => {
               disabled={isSaving}
               className="flex-1 transform rounded-lg bg-linear-to-r from-red-700 to-orange-700 px-6 py-3 font-semibold text-white shadow-lg transition duration-300 hover:scale-105 hover:from-red-800 hover:to-orange-800 hover:shadow-xl disabled:transform-none disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isSaving ? 'Saving...' : 'Continue'}
+              {isSaving ? 'Saving…' : 'Continue'}
             </button>
           </div>
 

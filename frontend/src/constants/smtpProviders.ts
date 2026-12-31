@@ -112,8 +112,8 @@ export const SMTP_PROVIDER_PRESETS: SmtpProviderPreset[] = [
     host: 'smtp.sendgrid.net',
     port: 587,
     encryption: 'tls',
-    usernameHint: 'The literal word "apikey"',
-    credentialHint: 'Your SendGrid API key, used as the password. The username is always "apikey".',
+    usernameHint: 'The literal word “apikey”',
+    credentialHint: 'Your SendGrid API key, used as the password. The username is always “apikey”.',
   },
   {
     id: 'ses',

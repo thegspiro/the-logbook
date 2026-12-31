@@ -1274,7 +1274,7 @@ const MedicalSuppliesPage: React.FC = () => {
                     <thead>
                       <tr className="border-theme-surface-border border-b">
                         {canChangeMany && (
-                          <th className="w-10 px-4 py-3 text-left">
+                          <th scope="col" className="w-10 px-4 py-3 text-left">
                             <input
                               type="checkbox"
                               className="form-checkbox"
@@ -1284,7 +1284,7 @@ const MedicalSuppliesPage: React.FC = () => {
                             />
                           </th>
                         )}
-                        <th className="px-4 py-3 text-left">
+                        <th scope="col" className="px-4 py-3 text-left">
                           <SortableHeader
                             label="Item"
                             field="name"
@@ -1293,7 +1293,7 @@ const MedicalSuppliesPage: React.FC = () => {
                             onSort={handleSort}
                           />
                         </th>
-                        <th className="px-4 py-3 text-left">
+                        <th scope="col" className="px-4 py-3 text-left">
                           <SortableHeader
                             label="Category"
                             field="category"
@@ -1302,7 +1302,7 @@ const MedicalSuppliesPage: React.FC = () => {
                             onSort={handleSort}
                           />
                         </th>
-                        <th className="px-4 py-3 text-right">
+                        <th scope="col" className="px-4 py-3 text-right">
                           <SortableHeader
                             label="On hand"
                             field="on_hand"
@@ -1311,7 +1311,7 @@ const MedicalSuppliesPage: React.FC = () => {
                             onSort={handleSort}
                           />
                         </th>
-                        <th className="px-4 py-3 text-right">
+                        <th scope="col" className="px-4 py-3 text-right">
                           <SortableHeader
                             label="Reorder at"
                             field="reorder_point"
@@ -1320,7 +1320,7 @@ const MedicalSuppliesPage: React.FC = () => {
                             onSort={handleSort}
                           />
                         </th>
-                        <th className="px-4 py-3 text-left">
+                        <th scope="col" className="px-4 py-3 text-left">
                           <SortableHeader
                             label="Next expiry"
                             field="next_expiry"
@@ -1329,10 +1329,13 @@ const MedicalSuppliesPage: React.FC = () => {
                             onSort={handleSort}
                           />
                         </th>
-                        <th className="text-theme-text-muted px-4 py-3 text-left text-xs font-semibold uppercase">
+                        <th
+                          scope="col"
+                          className="text-theme-text-muted px-4 py-3 text-left text-xs font-semibold uppercase"
+                        >
                           Where
                         </th>
-                        <th className="px-4 py-3 text-right">
+                        <th scope="col" className="px-4 py-3 text-right">
                           <span className="sr-only">Actions</span>
                         </th>
                       </tr>

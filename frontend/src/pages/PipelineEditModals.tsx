@@ -184,7 +184,7 @@ export const EditProgramModal: React.FC<{
     return confirm({
       title: 'Deactivate pipeline',
       message:
-        `Deactivate "${program.name}"? It leaves the pipeline list and nobody new can be enrolled. ${withdrawn} ` +
+        `Deactivate “${program.name}”? It leaves the pipeline list and nobody new can be enrolled. ${withdrawn} ` +
         `Graduates and other finished enrollments are kept. Reactivating it later will not re-enroll anyone ` +
         `who was withdrawn.`,
       confirmLabel: inProgress === 0 ? 'Deactivate' : 'Deactivate and withdraw',

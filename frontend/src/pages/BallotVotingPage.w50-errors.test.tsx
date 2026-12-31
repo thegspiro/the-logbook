@@ -73,7 +73,7 @@ describe('BallotVotingPage public error states (W50-44, W50-52)', () => {
     expect(screen.queryByRole('heading', { name: 'Unable to Load Ballot' })).not.toBeInTheDocument();
     expect(screen.queryByText(SECRETARY_HINT)).not.toBeInTheDocument();
     expect(
-      screen.getByText(/open this election under Elections, then use "Verify a vote receipt"/)
+      screen.getByText(/open this election under Elections, then use “Verify a vote receipt”/)
     ).toBeInTheDocument();
     expect(screen.queryByText(/Error code/)).not.toBeInTheDocument();
   });
@@ -90,13 +90,13 @@ describe('BallotVotingPage public error states (W50-44, W50-52)', () => {
       screen.getByText('Voting has closed for this election. Results will be shared by your organization.')
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/open this election under Elections, then use "Verify a vote receipt"/)
+      screen.getByText(/open this election under Elections, then use “Verify a vote receipt”/)
     ).toBeInTheDocument();
     expect(screen.queryByText(SECRETARY_HINT)).not.toBeInTheDocument();
     expect(screen.queryByText(/Error code/)).not.toBeInTheDocument();
   });
 
-  it('explains a link invalidated by a close-and-reopen without the "mistake" footer', async () => {
+  it('explains a link invalidated by a close-and-reopen without the “mistake” footer', async () => {
     mockLookupBallot.mockRejectedValue(
       apiError(
         'This election was closed and reopened, so this ballot link is no longer valid. Ask your secretary for a new ballot link.'

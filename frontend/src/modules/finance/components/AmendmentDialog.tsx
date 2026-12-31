@@ -86,7 +86,7 @@ export const AmendmentDialog: React.FC<AmendmentDialogProps> = ({ budgetId, line
     }
     if (!reason.trim()) next.reason = 'Give a reason for the amendment.';
     else if (reason.trim().length > MAX_REASON) next.reason = `Keep the reason under ${String(MAX_REASON)} characters.`;
-    if (!approvedBy.trim()) next.approvedBy = 'Say who approved it, for example "Board vote 10/7".';
+    if (!approvedBy.trim()) next.approvedBy = 'Say who approved it, for example “Board vote 10/7”.';
     else if (approvedBy.trim().length > MAX_APPROVED_BY) {
       next.approvedBy = `Keep this under ${String(MAX_APPROVED_BY)} characters.`;
     }

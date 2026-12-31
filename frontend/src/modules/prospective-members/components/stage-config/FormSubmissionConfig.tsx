@@ -39,7 +39,7 @@ const FormSubmissionConfig: React.FC<FormSubmissionConfigProps> = ({
       {formsLoading ? (
         <div className="text-theme-text-muted flex items-center gap-2 py-2.5 text-sm">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          Loading forms...
+          Loading forms…
         </div>
       ) : formsError ? (
         <div className="flex items-center gap-2 py-2.5 text-sm text-red-700 dark:text-red-400">
@@ -71,7 +71,7 @@ const FormSubmissionConfig: React.FC<FormSubmissionConfigProps> = ({
             }}
             className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary focus:ring-theme-focus-ring w-full rounded-lg border px-4 py-2.5 focus:ring-2 focus:outline-hidden"
           >
-            <option value="">Select a form...</option>
+            <option value="">Select a form…</option>
             {availableForms.map((form) => (
               <option key={form.id} value={form.id}>
                 {form.name}
@@ -110,7 +110,7 @@ const FormSubmissionConfig: React.FC<FormSubmissionConfigProps> = ({
       {formValidationLoading && (
         <div className="text-theme-text-muted mt-3 flex items-center gap-2 text-sm">
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          Checking field compatibility...
+          Checking field compatibility…
         </div>
       )}
       {formValidation && !formValidationLoading && (

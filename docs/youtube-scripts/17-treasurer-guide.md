@@ -60,7 +60,7 @@
 
 **[SCREEN: Finance. The Finance Administration header fills the screen. Highlight the figures in the line under the title, left to right, then the red attention button. Press it to open the Needs attention list.]**
 
-> "Open Finance and you land on the dashboard. Under the title there's one line of numbers: what's budgeted, what's been spent, and how many approvals are pending. The red button at the end says how many things need your attention. The two budget numbers are for the fiscal year that's active right now. Pending approvals counts everything on the books, older years included. Press that red button, and the list opens. Each line says what's waiting, and its button takes you straight there."
+> "Under Administration, open Finance Administration and you land on the dashboard. Under the title there's one line of numbers: what's budgeted, what's been spent, and how many approvals are pending. The red button at the end says how many things need your attention. The two budget numbers are for the fiscal year that's active right now. Pending approvals counts everything on the books, older years included. Press that red button, and the list opens. Each line says what's waiting, and its button takes you straight there."
 
 **[SCREEN: Scroll to Budget Health. Highlight the three bars in turn.]**
 
@@ -72,7 +72,7 @@
 
 **[SCREEN: The Finance menu open. Then the area tabs in the Finance Administration header, and Settings open with its row of pages.]**
 
-> "The Finance menu holds the everyday work: purchase requests, expense reports, check requests, reimbursements and approvals. Everything else is on these tabs: budgets, dues, reports. Each one shows its pages in the row below, with a line that says what the open page is for. Open Settings, and there are the setup screens: fiscal years, approval chains, reimbursement types and the QuickBooks export."
+> "The Finance menu holds the everyday work: purchase requests, expense reports, check requests and reimbursements. Everything else is on these tabs: approvals, budgets, dues, reports. Each one shows its pages in the row below, with a line that says what the open page is for. Open Settings, and there are the setup screens: fiscal years, approval chains, reimbursement types and the QuickBooks export."
 
 ### NOBODY PAYS THEMSELVES (1:20 – 1:59)
 
@@ -109,7 +109,7 @@ script is updated to match.]**
 
 **[SCREEN: New Fiscal Year. Fill in the name, start date and end date. Tap Create.]**
 
-> "In Finance, open Settings, and choose New Fiscal Year. Give it a name, a start date and an end date. It doesn't have to match the calendar. If your year starts in July, start it in July."
+> "In Finance Administration, open Settings, and choose New Fiscal Year. Give it a name, a start date and an end date. It doesn't have to match the calendar. If your year starts in July, start it in July."
 
 **[SCREEN: The new year in the list with its Draft badge.]**
 
@@ -208,7 +208,7 @@ changes, so keep that figure out of the shot.]**
 
 **[SCREEN: Settings → Approval Chains → New Chain. Fill in Name, Applies To, Min and Max Amount. Create Chain.]**
 
-> "In Finance, open Settings, then Approval Chains, and choose New Chain. Say what it applies to, like purchase requests. You can limit it to one budget category, or to a range of amounts. So big purchases can take a longer road than small ones."
+> "In Finance Administration, open Settings, then Approval Chains, and choose New Chain. Say what it applies to, like purchase requests. You can limit it to one budget category, or to a range of amounts. So big purchases can take a longer road than small ones."
 
 **[SCREEN: Add step. Step name "Treasurer review", approver type Position. Add a second step for the President. Then point at "Auto-approve under ($)".]**
 
@@ -245,7 +245,7 @@ Person" in Script 4 covers the second approver from the chief's side.]**
 
 **[SCREEN: Finance → Approvals. The heading line reads "Requests waiting on you."]**
 
-> "This is the page to open with your coffee. Finance, then Approvals. Everything on it is waiting for a decision."
+> "This is the page to open with your coffee. Finance Administration, then Approvals. Everything on it is waiting for a decision."
 
 > "Each row says who's asking, how much, which step it's on, and who it's waiting on. Tap one to read the whole request before you decide."
 
@@ -419,7 +419,7 @@ amendment.]**
 
 > "Dues can be the most awkward part of this job. Let's make it boring instead."
 
-> "In Finance, open Dues, and choose New schedule. Set the amount, the due date, the grace period, and a late fee if you charge one. You can also choose which members it applies to."
+> "In Finance Administration, open Dues, and choose New schedule. Set the amount, the due date, the grace period, and a late fee if you charge one. You can also choose which members it applies to."
 
 ### GENERATE THE DUES (0:19 – 0:41)
 
@@ -528,7 +528,7 @@ Money Goes Through Finance" in Script 4 is the chief's view of the same flow.]**
 
 **[SCREEN: Finance → Reports, the tabs across the top.]**
 
-> "The meeting starts in ten minutes, and you owe them a treasurer's report. In Finance, open Reports. Here are the three to print."
+> "The meeting starts in ten minutes, and you owe them a treasurer's report. In Finance Administration, open Reports. Here are the three to print."
 
 ### BUDGET VS ACTUAL (0:07 – 0:24)
 
@@ -572,7 +572,7 @@ Money Goes Through Finance" in Script 4 is the chief's view of the same flow.]**
 
 **[SCREEN: Upload chart of accounts. Then the Budget categories table, a row marked No account. Add mapping: QuickBooks account, Paid from account.]**
 
-> "In Finance, open Settings, then QuickBooks Export. Start by uploading your chart of accounts from QuickBooks. After that, The Logbook checks every account you name against that list, so a typo gets caught here."
+> "In Finance Administration, open Settings, then QuickBooks Export. Start by uploading your chart of accounts from QuickBooks. After that, The Logbook checks every account you name against that list, so a typo gets caught here."
 
 > "Then go down the budget categories. Each one needs two answers: which QuickBooks account it goes to, and which account it's paid from. When a row says Ready, it's done. A subcategory uses its parent's answer unless you give it one of its own."
 

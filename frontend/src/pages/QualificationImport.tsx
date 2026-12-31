@@ -145,12 +145,24 @@ const QualificationImport: React.FC = () => {
               <table className="rwd-table w-full text-sm">
                 <thead>
                   <tr className="text-theme-text-muted text-left">
-                    <th className="py-2 pr-3">Line</th>
-                    <th className="py-2 pr-3">Member</th>
-                    <th className="py-2 pr-3">Qualification</th>
-                    <th className="py-2 pr-3">Granted</th>
-                    <th className="py-2 pr-3">Expires</th>
-                    <th className="py-2">Action</th>
+                    <th scope="col" className="py-2 pr-3">
+                      Line
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Member
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Qualification
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Granted
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Expires
+                    </th>
+                    <th scope="col" className="py-2">
+                      Action
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

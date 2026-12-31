@@ -145,7 +145,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
     for (const field of form.fields) {
       if (!isFieldVisible(field)) continue;
       if (field.required && !formData[field.id]?.trim()) {
-        setError(`"${field.label}" is required.`);
+        setError(`“${field.label}” is required.`);
         return;
       }
     }
@@ -327,7 +327,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
             onChange={(e) => handleFieldChange(field.id, e.target.value)}
             required={field.required}
           >
-            <option value="">{field.placeholder || 'Select an option...'}</option>
+            <option value="">{field.placeholder || 'Select an option…'}</option>
             {field.options?.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
@@ -436,7 +436,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
       <main id="main-content" className={statusScreenClass}>
         <div className="text-center">
           <div className="mb-4 inline-block h-10 w-10 animate-spin rounded-full border-t-3 border-b-3 border-blue-500"></div>
-          <p className="text-theme-text-secondary">Loading form...</p>
+          <p className="text-theme-text-secondary">Loading form…</p>
         </div>
       </main>
     );
@@ -448,6 +448,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
         <div className="bg-theme-surface max-w-md rounded-xl p-8 text-center shadow-lg">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10">
             <svg
+              aria-hidden="true"
               className="h-8 w-8 text-red-700 dark:text-red-500"
               fill="none"
               viewBox="0 0 24 24"
@@ -479,6 +480,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
         <div className="bg-theme-surface max-w-md rounded-xl p-8 text-center shadow-lg">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10">
             <svg
+              aria-hidden="true"
               className="h-8 w-8 text-green-700 dark:text-green-500"
               fill="none"
               viewBox="0 0 24 24"
@@ -703,7 +705,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
               >
                 {submitting ? (
                   <span className="flex items-center justify-center gap-2">
-                    <svg className="h-5 w-5 animate-spin" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" className="h-5 w-5 animate-spin" viewBox="0 0 24 24">
                       <circle
                         className="opacity-25"
                         cx="12"
@@ -719,7 +721,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
                         d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
                       />
                     </svg>
-                    Submitting...
+                    Submitting…
                   </span>
                 ) : (
                   'Submit'

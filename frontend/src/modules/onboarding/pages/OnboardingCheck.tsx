@@ -41,7 +41,7 @@ const OnboardingCheck: React.FC = () => {
   ]);
   const [retryCount, setRetryCount] = useState(0);
   const [isWaiting, setIsWaiting] = useState(false);
-  const [statusMessage, setStatusMessage] = useState('Connecting to services...');
+  const [statusMessage, setStatusMessage] = useState('Connecting to services…');
   const [checkResult, setCheckResult] = useState<CheckResult>('waiting');
   const [elapsedTime, setElapsedTime] = useState(0);
   const [showSkipOption, setShowSkipOption] = useState(false);
@@ -169,7 +169,7 @@ const OnboardingCheck: React.FC = () => {
 
   // Convert technical migration names to user-friendly feature descriptions
   const getMigrationFeatureMessage = (migrationName: string | null): string => {
-    if (!migrationName) return 'Setting up database...';
+    if (!migrationName) return 'Setting up database…';
 
     const name = migrationName.toLowerCase();
 
@@ -304,7 +304,7 @@ const OnboardingCheck: React.FC = () => {
       setStartupInfo(health.startup as StartupInfo);
       // Update status message based on startup phase
       if (!health.startup.ready) {
-        setStatusMessage(health.startup.message || 'Starting up...');
+        setStatusMessage(health.startup.message || 'Starting up…');
       }
       // Check for startup errors
       if (health.startup.errors && health.startup.errors.length > 0) {
@@ -324,7 +324,7 @@ const OnboardingCheck: React.FC = () => {
     if (checks.database === ConnectionStatus.CONNECTED) {
       updateServiceStatus('Database', ConnectionStatus.CONNECTED);
     } else if (checks.database === ConnectionStatus.DISCONNECTED) {
-      updateServiceStatus('Database', ConnectionStatus.DISCONNECTED, 'Starting up...');
+      updateServiceStatus('Database', ConnectionStatus.DISCONNECTED, 'Starting up…');
     } else {
       updateServiceStatus('Database', ConnectionStatus.ERROR, checks.database);
     }
@@ -346,7 +346,7 @@ const OnboardingCheck: React.FC = () => {
   }, [updateServiceStatus]);
 
   const checkOnboardingStatus = useCallback(async () => {
-    setStatusMessage('Checking setup status...');
+    setStatusMessage('Checking setup status…');
     try {
       const response = await apiClient.getStatus();
 
@@ -372,13 +372,13 @@ const OnboardingCheck: React.FC = () => {
   }, [navigate]);
 
   const runCheck = useCallback(async () => {
-    setStatusMessage('Checking services...');
+    setStatusMessage('Checking services…');
 
     const result = await checkServices();
     setCheckResult(result);
 
     if (result === 'ready') {
-      setStatusMessage('Services ready! Redirecting...');
+      setStatusMessage('Services ready! Redirecting…');
       await checkOnboardingStatus();
     } else if (result === 'degraded') {
       setStatusMessage('Required services are ready');
@@ -396,7 +396,7 @@ const OnboardingCheck: React.FC = () => {
           let message =
             result === 'unhealthy'
               ? `Backend is not ready (${newCount}/${MAX_RETRIES})`
-              : `Waiting for services... (${newCount}/${MAX_RETRIES})`;
+              : `Waiting for services… (${newCount}/${MAX_RETRIES})`;
           if (info && !info.ready) {
             message = info.message || message;
             // Add helpful context about migration time
@@ -596,9 +596,9 @@ const OnboardingCheck: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span className={`text-sm ${getStatusColor(service.status)}`}>
                   {service.status === ConnectionStatus.CONNECTED && 'Ready'}
-                  {service.status === ConnectionStatus.DISCONNECTED && 'Waiting...'}
+                  {service.status === ConnectionStatus.DISCONNECTED && 'Waiting…'}
                   {service.status === ConnectionStatus.ERROR && 'Error'}
-                  {service.status === ConnectionStatus.CHECKING && 'Checking...'}
+                  {service.status === ConnectionStatus.CHECKING && 'Checking…'}
                   {service.status === 'degraded' && 'Degraded'}
                   {service.status === 'unverified' && 'Not reported'}
                 </span>
@@ -668,7 +668,7 @@ const OnboardingCheck: React.FC = () => {
                         {startupInfo.migrations.completed === 0 && startupInfo.migrations.total > 0 && (
                           <div className="text-theme-text-muted mb-2 space-y-1 text-xs">
                             <p className="text-theme-alert-warning-title font-medium">
-                              Running {startupInfo.migrations.total} database migrations...
+                              Running {startupInfo.migrations.total} database migrations…
                             </p>
                             <p className="text-theme-text-muted">
                               Setting up tables for users, organizations, training records, events, elections,
@@ -745,7 +745,7 @@ const OnboardingCheck: React.FC = () => {
                 <span className="text-theme-text-muted">
                   Attempt {retryCount}/{MAX_RETRIES}
                 </span>
-                <span className="text-theme-text-muted">Auto-retrying...</span>
+                <span className="text-theme-text-muted">Auto-retrying…</span>
               </div>
               <p className="text-theme-text-muted mt-2 text-xs">
                 Services are starting up. Checking every 60 seconds. A first startup usually takes 7 to 10 minutes.

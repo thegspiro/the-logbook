@@ -77,7 +77,7 @@ export const AttendanceWaiverRequestDialog: React.FC<AttendanceWaiverRequestDial
             disabled={submitting}
             className="btn-primary inline-flex w-full justify-center rounded-md text-base font-medium sm:ml-3 sm:w-auto sm:text-sm"
           >
-            {submitting ? 'Sending...' : 'Send request'}
+            {submitting ? 'Sending…' : 'Send request'}
           </button>
           <button
             type="button"

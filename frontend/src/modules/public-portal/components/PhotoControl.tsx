@@ -139,6 +139,7 @@ export const PhotoControl: React.FC<PhotoControlProps> = ({ place, id, photo, di
       <div className="border-theme-surface-border bg-theme-surface-secondary flex aspect-video w-36 shrink-0 items-center justify-center overflow-hidden rounded-md border">
         {photo ? (
           <img
+            loading="lazy"
             src={photoImageUrl(photo)}
             alt={photo.alt_text}
             className={`h-full w-full object-cover ${focusClass(photo.focus)}`}

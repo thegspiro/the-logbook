@@ -100,7 +100,7 @@ describe('RoleManagementPage', () => {
   });
 
   // Every save re-reads the list. That re-read set the page-wide loading
-  // flag, so the whole list was swapped for "Loading..." and the scroll
+  // flag, so the whole list was swapped for "Loading…" and the scroll
   // position was lost each time a position was saved.
   it('keeps the list on screen while it re-reads after a save', async () => {
     const user = userEvent.setup();
@@ -118,7 +118,7 @@ describe('RoleManagementPage', () => {
     await user.click(screen.getByRole('button', { name: 'Create Role' }));
 
     await waitFor(() => expect(roleService.getRoles).toHaveBeenCalledTimes(2));
-    expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
     expect(screen.getByText('Operations Officer')).toBeInTheDocument();
 
     release([role, { ...role, id: 'role-2', name: 'Records Clerk' }]);

@@ -20,6 +20,6 @@ describe('IPExceptionRequestForm — app review B23 pass 9', () => {
   it('is disabled and says so while the request is being filed', () => {
     render(<IPExceptionRequestForm onSubmit={vi.fn()} isSaving />);
 
-    expect(screen.getByRole('button', { name: 'Submitting...' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Submitting…' })).toBeDisabled();
   });
 });

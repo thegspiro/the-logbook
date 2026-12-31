@@ -167,7 +167,7 @@ describe('WriteOffsPage', () => {
       expect(screen.getByText('Damaged Helmet')).toBeInTheDocument();
     });
     await user.click(screen.getByText('Review'));
-    await user.type(await screen.findByPlaceholderText('Document the reason for this decision...'), 'Reviewed damage');
+    await user.type(await screen.findByPlaceholderText('Document the reason for this decision…'), 'Reviewed damage');
     await user.click(await screen.findByText('Approve and retire item'));
     await waitFor(() => {
       expect(mockReviewWriteOff).toHaveBeenCalledWith('wo-1', {
@@ -191,7 +191,7 @@ describe('WriteOffsPage', () => {
       expect(screen.getByText('Damaged Helmet')).toBeInTheDocument();
     });
     await user.click(screen.getByText('Review'));
-    const notesField = await screen.findByPlaceholderText('Document the reason for this decision...');
+    const notesField = await screen.findByPlaceholderText('Document the reason for this decision…');
     await user.type(notesField, 'Needs more documentation');
     await user.click(screen.getByText('Deny'));
     await waitFor(() => {
@@ -223,7 +223,7 @@ describe('WriteOffsPage', () => {
     expect(screen.getByText('Alex Member')).toBeInTheDocument();
     expect(screen.getByText(/close 1 active assignment/)).toBeInTheDocument();
     const approve = screen.getByRole('button', { name: 'Approve and mark lost' });
-    await user.type(screen.getByPlaceholderText('Document the reason for this decision...'), 'Confirmed loss');
+    await user.type(screen.getByPlaceholderText('Document the reason for this decision…'), 'Confirmed loss');
     // Pressing it names what is missing rather than the button sitting greyed out (forms review F-3).
     await user.click(approve);
     expect(screen.getByRole('checkbox')).toHaveAccessibleDescription(

@@ -161,12 +161,24 @@ function LookupEditor({
         <table className="rwd-table w-full text-left text-sm">
           <thead>
             <tr>
-              <th className="p-3">Order</th>
-              <th className="p-3">Name</th>
-              <th className="p-3">State</th>
-              <th className="p-3">Owner</th>
-              <th className="p-3">Usage</th>
-              <th className="p-3 text-right">Actions</th>
+              <th scope="col" className="p-3">
+                Order
+              </th>
+              <th scope="col" className="p-3">
+                Name
+              </th>
+              <th scope="col" className="p-3">
+                State
+              </th>
+              <th scope="col" className="p-3">
+                Owner
+              </th>
+              <th scope="col" className="p-3">
+                Usage
+              </th>
+              <th scope="col" className="p-3 text-right">
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody>

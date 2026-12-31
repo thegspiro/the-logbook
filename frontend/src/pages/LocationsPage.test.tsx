@@ -347,7 +347,7 @@ describe('LocationsPage create validation', () => {
       .mockRejectedValueOnce({
         response: { status: 422, data: { detail: [{ field: 'zip', message: 'Value is too long.' }] } },
       })
-      .mockRejectedValueOnce(serverError('A location named "Station 2" already exists'));
+      .mockRejectedValueOnce(serverError('A location named “Station 2” already exists'));
     const user = userEvent.setup();
     renderWithRouter(<LocationsPage />);
     await user.click(await screen.findByRole('button', { name: /Add Station/ }));
@@ -360,7 +360,7 @@ describe('LocationsPage create validation', () => {
     expect(zip).toHaveFocus();
 
     await user.click(within(dialog).getByRole('button', { name: 'Add Station' }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('A location named "Station 2" already exists');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('A location named “Station 2” already exists');
   });
 
   it('asks before Escape discards a half-typed station', async () => {
@@ -413,7 +413,7 @@ describe('LocationsPage setup wizard', () => {
   it('keeps the stations that saved, shows the server error, and retries only the rest', async () => {
     createLocation
       .mockResolvedValueOnce({ id: 'st-a' })
-      .mockRejectedValueOnce(serverError('A location named "Station 2" already exists'));
+      .mockRejectedValueOnce(serverError('A location named “Station 2” already exists'));
     const user = userEvent.setup();
     renderWithRouter(<LocationsPage />);
     await screen.findByRole('button', { name: /Continue to Rooms/ });
@@ -423,7 +423,7 @@ describe('LocationsPage setup wizard', () => {
     await fillStation(user, 1, 'Station 2', '200 Oak Avenue');
     await user.click(screen.getByRole('button', { name: /Continue to Rooms/ }));
 
-    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('A location named "Station 2" already exists'));
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('A location named “Station 2” already exists'));
     expect(createLocation).toHaveBeenCalledTimes(2);
 
     await user.click(screen.getByRole('button', { name: /Continue to Rooms/ }));
@@ -705,7 +705,7 @@ describe('LocationsPage setup wizard, leaving and coming back', () => {
     await user.type(screen.getByLabelText('Room Name *'), 'training room a');
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Add Room$/ }));
 
-    expect(mockToastError).toHaveBeenCalledWith('This station already has a room named "training room a"');
+    expect(mockToastError).toHaveBeenCalledWith('This station already has a room named “training room a”');
     expect(screen.queryByText('Rooms added (1)')).not.toBeInTheDocument();
   });
 

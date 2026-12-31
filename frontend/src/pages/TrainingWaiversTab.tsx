@@ -175,7 +175,7 @@ const TrainingWaiversTab: React.FC = () => {
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <div className="text-theme-text-muted">Loading training waivers...</div>
+        <div className="text-theme-text-muted">Loading training waivers…</div>
       </div>
     );
   }
@@ -243,8 +243,8 @@ const TrainingWaiversTab: React.FC = () => {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          aria-label="Search by name, rank, or reason..."
-          placeholder="Search by name, rank, or reason..."
+          aria-label="Search by name, rank, or reason…"
+          placeholder="Search by name, rank, or reason…"
           className="form-input px-3 py-1.5 text-sm sm:w-72"
         />
         <div className="text-theme-text-muted ml-auto self-center text-xs">

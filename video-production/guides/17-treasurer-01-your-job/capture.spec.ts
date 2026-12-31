@@ -149,14 +149,13 @@ test('capture 17-treasurer-01-your-job', async ({ page }) => {
 
     const nav = page.getByRole('navigation', { name: 'Side navigation' });
     await shot('menu', async () => {
-      await centre(page, nav.getByRole('button', { name: 'Approvals', exact: true }));
-      for (const label of [
-        'Purchase Requests',
-        'Expense Reports',
-        'Check Requests',
-        'Reimbursement Requests',
-        'Approvals',
-      ]) {
+      // The dashboard is Finance Administration's page, so the member's Finance
+      // group is still shut here.
+      const group = nav.getByRole('button', { name: 'Finance', exact: true });
+      await expect(group).toHaveAttribute('aria-expanded', 'false');
+      await tap(page, group);
+      await centre(page, nav.getByRole('button', { name: 'Expense Reports', exact: true }));
+      for (const label of ['Purchase Requests', 'Expense Reports', 'Check Requests', 'Reimbursement Requests']) {
         await ring(page, nav.getByRole('button', { name: label, exact: true }), 1000);
       }
     });
@@ -165,7 +164,7 @@ test('capture 17-treasurer-01-your-job', async ({ page }) => {
       'links',
       async () => {
         await centre(page, areaCard(page, 'Reports'));
-        for (const label of ['Budgets', 'Dues', 'Reports'] as const) {
+        for (const label of ['Approvals', 'Budgets', 'Dues', 'Reports'] as const) {
           await ring(page, areaCard(page, label), 1000);
         }
         await goTo(page, 'Settings');

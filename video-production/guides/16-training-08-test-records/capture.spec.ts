@@ -59,7 +59,7 @@ test('capture 16-training-08-test-records', async ({ page }) => {
   const rows = panel.locator('div.card[role="group"]');
   const start = main.getByLabel('Start date');
   const end = main.getByLabel('End date');
-  const search = main.getByRole('textbox', { name: 'Search tests...' });
+  const search = main.getByRole('textbox', { name: 'Search tests…' });
   const status = main.getByRole('combobox', { name: 'Filter by status' });
   const exportLink = main.getByRole('link', { name: 'Export' });
   const exportBlocked = main.getByRole('button', { name: `Export unavailable: ${BLOCKED}` });

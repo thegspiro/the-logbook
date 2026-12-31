@@ -66,7 +66,7 @@ describe('CloneChecklistDialog', () => {
 
     await waitFor(() => expect(cloneEquipmentCheckTemplate).toHaveBeenCalledWith('tpl-1', 'app-e2'));
     expect(onCloned).toHaveBeenCalledWith(cloned);
-    expect(toastSuccess).toHaveBeenCalledWith('Copied as "Engine 2 - Engine 1 start of shift"');
+    expect(toastSuccess).toHaveBeenCalledWith('Copied as “Engine 2 - Engine 1 start of shift”');
   });
 
   it('labels each apparatus by unit number and name, and skips options without an id', async () => {

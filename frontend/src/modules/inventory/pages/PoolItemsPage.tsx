@@ -589,8 +589,8 @@ const PoolItemsPage: React.FC = () => {
             autoCorrect="off"
             spellCheck={false}
             type="text"
-            aria-label="Search pool items..."
-            placeholder="Search pool items..."
+            aria-label="Search pool items…"
+            placeholder="Search pool items…"
             className="form-input w-full pl-9"
             value={searchQuery}
             onChange={(e) => {
@@ -707,7 +707,7 @@ const PoolItemsPage: React.FC = () => {
               spellCheck={false}
               type="text"
               className="form-input w-full"
-              placeholder="Search members..."
+              placeholder="Search members…"
               value={memberSearch}
               onChange={(e) => setMemberSearch(e.target.value)}
             />
@@ -943,7 +943,7 @@ const PoolItemsPage: React.FC = () => {
               value={bulkItemId}
               onChange={(e) => setBulkItemId(e.target.value)}
             >
-              <option value="">Select an item...</option>
+              <option value="">Select an item…</option>
               {items
                 .filter((i) => onHandQuantity(i) > 0)
                 .map((i) => (
@@ -967,7 +967,7 @@ const PoolItemsPage: React.FC = () => {
                       value={row.userId}
                       onChange={(e) => updateBulkRow(idx, 'userId', e.target.value)}
                     >
-                      <option value="">Select member...</option>
+                      <option value="">Select member…</option>
                       {members.map((m) => (
                         <option key={m.user_id} value={m.user_id}>
                           {displayNameOf(m)}

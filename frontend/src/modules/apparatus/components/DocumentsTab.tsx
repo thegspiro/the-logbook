@@ -459,7 +459,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({ id }) => {
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => void handleDelete()}
         title={`Delete ${deleteTarget?.type === 'photo' ? 'Photo' : 'Document'}`}
-        message={`Delete "${deleteTarget?.name ?? ''}"? You can't undo this.`}
+        message={`Delete “${deleteTarget?.name ?? ''}”? You can't undo this.`}
         confirmLabel="Delete"
         variant="danger"
       />

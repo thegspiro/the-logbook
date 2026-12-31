@@ -31,12 +31,24 @@ export const StockRowsTable: React.FC<StockRowsTableProps> = ({ rows, linkToAppa
       <table className="rwd-table w-full text-sm">
         <thead>
           <tr className="border-theme-surface-border border-b">
-            <th className={`${headClass} text-left`}>Item</th>
-            <th className={`${headClass} text-left`}>Where</th>
-            <th className={`${headClass} text-left`}>Lot</th>
-            <th className={`${headClass} text-left`}>Expires</th>
-            <th className={`${headClass} text-right`}>On hand</th>
-            <th className={`${headClass} text-left`}>Status</th>
+            <th scope="col" className={`${headClass} text-left`}>
+              Item
+            </th>
+            <th scope="col" className={`${headClass} text-left`}>
+              Where
+            </th>
+            <th scope="col" className={`${headClass} text-left`}>
+              Lot
+            </th>
+            <th scope="col" className={`${headClass} text-left`}>
+              Expires
+            </th>
+            <th scope="col" className={`${headClass} text-right`}>
+              On hand
+            </th>
+            <th scope="col" className={`${headClass} text-left`}>
+              Status
+            </th>
           </tr>
         </thead>
         <tbody>

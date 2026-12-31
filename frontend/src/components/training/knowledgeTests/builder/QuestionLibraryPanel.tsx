@@ -31,8 +31,8 @@ export function QuestionLibraryPanel() {
       confirmLabel: `Delete ${noun}`,
       variant: 'danger',
       message: isBank
-        ? `"${entry.name}" and its owned questions will be deleted.`
-        : `"${entry.name}" will be deleted. Questions tagged with it will become untagged.`,
+        ? `“${entry.name}” and its owned questions will be deleted.`
+        : `“${entry.name}” will be deleted. Questions tagged with it will become untagged.`,
     });
     if (!ok) return;
     setBusy(true);

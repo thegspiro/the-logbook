@@ -408,7 +408,7 @@ export const EventTemplatesPage: React.FC = () => {
       {/* Template Form Modal */}
       {showForm && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto pt-8 pb-8"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain pt-8 pb-8"
           role="dialog"
           aria-modal="true"
           aria-labelledby="event-template-form-title"
@@ -438,7 +438,7 @@ export const EventTemplatesPage: React.FC = () => {
       <ConfirmDialog
         isOpen={!!deleteTarget}
         title="Deactivate Template"
-        message={`Deactivate "${deleteTarget?.name ?? ''}"? It will no longer be offered when creating an event. Events already created from it are not affected, and you can reactivate it at any time with its switch.`}
+        message={`Deactivate “${deleteTarget?.name ?? ''}”? It will no longer be offered when creating an event. Events already created from it are not affected, and you can reactivate it at any time with its switch.`}
         confirmLabel="Deactivate"
         cancelLabel="Keep it active"
         variant="warning"

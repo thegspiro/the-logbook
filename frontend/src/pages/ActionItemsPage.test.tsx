@@ -71,7 +71,7 @@ describe('ActionItemsPage', () => {
     await screen.findByText('No action items');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Assigned to me' }));
     expect(await screen.findByText('No matching action items')).toBeInTheDocument();
-    expect(screen.getByText('Choose a different filter or clear "Assigned to me" to see more.')).toBeInTheDocument();
+    expect(screen.getByText('Choose a different filter or clear “Assigned to me” to see more.')).toBeInTheDocument();
     expect(mockGetActionItems).toHaveBeenLastCalledWith({ assigned_to_me: true, ...PAGE_ONE });
   });
 

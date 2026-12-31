@@ -91,12 +91,20 @@ export const LotRecallsPanel: React.FC<LotRecallsPanelProps> = ({ canManage, ver
         <table className="rwd-table w-full text-sm">
           <thead>
             <tr className="border-theme-surface-border border-b">
-              <th className={`${headClass} text-left`}>Item</th>
-              <th className={`${headClass} text-left`}>Lot</th>
-              <th className={`${headClass} text-left`}>Recalled</th>
-              <th className={`${headClass} text-right`}>Still to pull</th>
+              <th scope="col" className={`${headClass} text-left`}>
+                Item
+              </th>
+              <th scope="col" className={`${headClass} text-left`}>
+                Lot
+              </th>
+              <th scope="col" className={`${headClass} text-left`}>
+                Recalled
+              </th>
+              <th scope="col" className={`${headClass} text-right`}>
+                Still to pull
+              </th>
               {canLift && (
-                <th className={`${headClass} text-right`}>
+                <th scope="col" className={`${headClass} text-right`}>
                   <span className="sr-only">Actions</span>
                 </th>
               )}

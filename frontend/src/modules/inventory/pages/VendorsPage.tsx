@@ -389,7 +389,7 @@ const VendorFormModal: React.FC<{
       footer={
         <>
           <button type="submit" disabled={saving} className="btn-info btn-md text-center disabled:opacity-50">
-            {saving ? 'Saving...' : editVendor ? 'Save Changes' : 'Add Vendor'}
+            {saving ? 'Saving…' : editVendor ? 'Save Changes' : 'Add Vendor'}
           </button>
           <button type="button" onClick={requestClose} className="btn-secondary btn-md">
             Cancel
@@ -459,7 +459,7 @@ const VendorFormModal: React.FC<{
               rows={2}
               value={f.notes}
               onChange={(e) => up('notes', e.target.value)}
-              placeholder="Ordering quirks, contract numbers, lead times..."
+              placeholder="Ordering quirks, contract numbers, lead times…"
             />
           )}
         </FormField>
@@ -804,7 +804,7 @@ const VendorContactsModal: React.FC<{
               </button>
             )}
             <button type="submit" disabled={saving} className="btn-info btn-md text-center disabled:opacity-50">
-              {saving ? 'Saving...' : editingId ? 'Save Contact' : 'Add Contact'}
+              {saving ? 'Saving…' : editingId ? 'Save Contact' : 'Add Contact'}
             </button>
           </div>
         </form>
@@ -873,7 +873,7 @@ const MergeVendorModal: React.FC<{
             disabled={saving || !source}
             className="btn-info btn-md text-center disabled:opacity-50"
           >
-            {saving ? 'Merging...' : 'Merge Vendors'}
+            {saving ? 'Merging…' : 'Merge Vendors'}
           </button>
           <button type="button" onClick={onClose} className="btn-secondary btn-md">
             Cancel
@@ -1014,7 +1014,7 @@ const UnlinkedNamesModal: React.FC<{
                     }}
                     className="btn-info btn-sm shrink-0 disabled:opacity-50"
                   >
-                    {busy === entry.name ? 'Working...' : 'Add as vendor'}
+                    {busy === entry.name ? 'Working…' : 'Add as vendor'}
                   </button>
                   <div className="flex flex-1 gap-2">
                     <select
@@ -1249,7 +1249,7 @@ export const VendorsPage: React.FC = () => {
               spellCheck={false}
               className={`${inp} pl-9`}
               aria-label="Search vendors"
-              placeholder="Search name, account number, email..."
+              placeholder="Search name, account number, email…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -1266,7 +1266,7 @@ export const VendorsPage: React.FC = () => {
         </div>
 
         {loading && vendors.length === 0 ? (
-          <div className="text-theme-text-muted py-12 text-center">Loading...</div>
+          <div className="text-theme-text-muted py-12 text-center">Loading…</div>
         ) : loadError ? (
           <LoadErrorAlert message={loadError} onRetry={() => void load()} />
         ) : vendors.length === 0 && search.trim() ? (

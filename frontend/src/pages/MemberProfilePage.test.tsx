@@ -241,7 +241,7 @@ describe('MemberProfilePage assigned inventory', () => {
     await waitFor(() => expect(getEnabledModules).toHaveBeenCalled());
     // Let the module-enabled state settle; the inventory fetch would fire on
     // the commit that follows it.
-    await waitFor(() => expect(screen.queryByText('Loading...')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('Loading…')).not.toBeInTheDocument());
 
     expect(screen.queryByText('Assigned Inventory')).not.toBeInTheDocument();
     expect(screen.queryByText('Turnout Coat')).not.toBeInTheDocument();

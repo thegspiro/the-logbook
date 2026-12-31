@@ -1690,7 +1690,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               type="text"
               value={editingNotesValue}
               onChange={(e) => setEditingNotesValue(e.target.value)}
-              placeholder="Assignment notes..."
+              placeholder="Assignment notes…"
               className="form-input-sm flex-1 text-xs"
               autoFocus
               aria-label="Assignment notes"
@@ -2125,9 +2125,9 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               {/* Finalize Checklist */}
               {showFinalizeChecklist && callTrackingMode !== 'count_only' && (
                 <div className="space-y-3 rounded-lg border border-green-500/20 bg-green-500/5 p-4">
-                  <h4 className="text-theme-text-primary flex items-center gap-2 text-sm font-semibold">
+                  <h3 className="text-theme-text-primary flex items-center gap-2 text-sm font-semibold">
                     <CheckCircle2 className="h-4 w-4 text-green-700 dark:text-green-600" /> Before you close this {noun}
-                  </h4>
+                  </h3>
 
                   {/* Green and amber were equally passable, so an officer had no way
                   to tell a row that stops the close-out from one that is merely
@@ -2498,9 +2498,9 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               {/* Edit Form */}
               {isEditing && (
                 <div className="space-y-3 rounded-lg border border-violet-500/20 bg-violet-500/5 p-4">
-                  <h4 className="text-theme-text-primary flex items-center gap-2 text-sm font-medium">
+                  <h3 className="text-theme-text-primary flex items-center gap-2 text-sm font-medium">
                     <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit {Noun}
-                  </h4>
+                  </h3>
                   <div>
                     <label
                       htmlFor="edit-shift-date"
@@ -2694,7 +2694,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       ))}
                     </select>
                     {memberOptions.length === 0 && pending.loadingMembers && (
-                      <p className="text-theme-text-muted mt-1 text-xs">Loading members...</p>
+                      <p className="text-theme-text-muted mt-1 text-xs">Loading members…</p>
                     )}
                   </div>
                   <PositionListEditor
@@ -2980,7 +2980,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       <p className="text-theme-text-muted text-sm">No crew assigned yet</p>
                       <p className="text-theme-text-muted mt-1 text-xs">
                         {canAssign
-                          ? 'Use "Assign someone" above to add another member, or sign yourself up below.'
+                          ? 'Use “Assign someone” above to add another member, or sign yourself up below.'
                           : `Sign yourself up below to join this ${noun}.`}
                       </p>
                     </div>
@@ -3120,7 +3120,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                           id="assign-member-search"
                           type="text"
                           aria-label="Search members"
-                          placeholder="Search members..."
+                          placeholder="Search members…"
                           value={memberSearch}
                           onChange={(e) => setMemberSearch(e.target.value)}
                           className={inputCls}
@@ -3131,7 +3131,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                             role="status"
                             aria-live="polite"
                           >
-                            <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> Loading members...
+                            <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> Loading members…
                           </div>
                         ) : (
                           <select
@@ -3243,7 +3243,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                           }
                           className="rounded-lg bg-violet-700 px-3 py-1.5 text-sm text-white hover:bg-violet-800 disabled:opacity-50"
                         >
-                          {pending.assigning ? 'Assigning...' : 'Assign'}
+                          {pending.assigning ? 'Assigning…' : 'Assign'}
                         </button>
                       </div>
                     </div>
@@ -3304,7 +3304,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                           className="rounded-lg bg-violet-700 px-3 py-1.5 text-sm text-white hover:bg-violet-800 disabled:opacity-50"
                         >
                           {pending.bulkAssigning
-                            ? 'Assigning...'
+                            ? 'Assigning…'
                             : `Assign ${bulkSelections.length} ${bulkSelections.length === 1 ? 'Member' : 'Members'}`}
                         </button>
                       </div>

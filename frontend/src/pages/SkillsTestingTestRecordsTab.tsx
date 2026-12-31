@@ -549,8 +549,8 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
             autoCorrect="off"
             spellCheck={false}
             type="text"
-            aria-label="Search tests..."
-            placeholder="Search tests..."
+            aria-label="Search tests…"
+            placeholder="Search tests…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="form-input placeholder:text-theme-text-muted pr-4 pl-10"
@@ -745,7 +745,7 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
               disabled={voiding || voidReason.trim().length < MIN_VOID_REASON_LENGTH}
               className="rounded-lg bg-amber-700 px-4 py-2 font-medium text-white transition-colors hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {voiding ? 'Voiding...' : 'Void result'}
+              {voiding ? 'Voiding…' : 'Void result'}
             </button>
           </div>
         }

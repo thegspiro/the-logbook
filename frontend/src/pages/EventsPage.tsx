@@ -230,7 +230,7 @@ export const EventsPage: React.FC = () => {
     savePresets(updated);
     setPresetName('');
     setShowSavePresetInput(false);
-    toast.success(`Preset "${name}" saved`);
+    toast.success(`Preset “${name}” saved`);
   }, [presetName, typeFilter, sortBy, searchQuery, showMyEventsOnly, viewMode, presets]);
 
   const handleLoadPreset = useCallback((preset: FilterPreset) => {
@@ -240,7 +240,7 @@ export const EventsPage: React.FC = () => {
     setShowMyEventsOnly(preset.myEventsOnly);
     setViewMode(preset.viewMode);
     setShowPresetMenu(false);
-    toast.success(`Loaded preset "${preset.name}"`);
+    toast.success(`Loaded preset “${preset.name}”`);
   }, []);
 
   const handleDeletePreset = useCallback(
@@ -998,7 +998,7 @@ export const EventsPage: React.FC = () => {
                               Create from Template
                             </p>
                             {templatesLoading ? (
-                              <p className="text-theme-text-secondary px-3 py-2 text-sm">Loading templates...</p>
+                              <p className="text-theme-text-secondary px-3 py-2 text-sm">Loading templates…</p>
                             ) : templates.length === 0 ? (
                               <p className="text-theme-text-secondary px-3 py-2 text-sm">No templates available</p>
                             ) : (
@@ -1203,8 +1203,8 @@ export const EventsPage: React.FC = () => {
                 autoCorrect="off"
                 spellCheck={false}
                 type="text"
-                aria-label="Search events..."
-                placeholder="Search events..."
+                aria-label="Search events…"
+                placeholder="Search events…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="form-input pr-4 pl-10"
@@ -1303,7 +1303,7 @@ export const EventsPage: React.FC = () => {
                               setPresetName('');
                             }
                           }}
-                          placeholder="Preset name..."
+                          placeholder="Preset name…"
                           className="form-input-sm flex-1"
                           autoFocus
                         />
@@ -1327,14 +1327,14 @@ export const EventsPage: React.FC = () => {
                             <button
                               onClick={() => handleLoadPreset(preset)}
                               className="text-theme-text-primary hover:bg-theme-surface-hover flex-1 truncate rounded-md px-2 py-2 text-left text-sm transition-colors"
-                              title={`Load "${preset.name}"`}
+                              title={`Load “${preset.name}”`}
                             >
                               {preset.name}
                             </button>
                             <button
                               onClick={() => handleDeletePreset(preset.id)}
                               className="text-theme-text-muted hover:bg-theme-surface-hover shrink-0 rounded-md p-1.5 transition-colors hover:text-red-600 dark:hover:text-red-400"
-                              title={`Delete "${preset.name}"`}
+                              title={`Delete “${preset.name}”`}
                               aria-label={`Delete preset ${preset.name}`}
                             >
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1393,7 +1393,7 @@ export const EventsPage: React.FC = () => {
               title={listIsNarrowed ? 'No events found' : 'No upcoming events yet'}
               description={
                 searchQuery
-                  ? `No events matching "${searchQuery}".`
+                  ? `No events matching “${searchQuery}”.`
                   : typeFilter === 'all'
                     ? showPastEvents
                       ? 'No past events found.'
@@ -1406,7 +1406,7 @@ export const EventsPage: React.FC = () => {
                           ? 'Get started by creating a new event.'
                           : undefined
                     : typeFilter.startsWith('cat:')
-                      ? `No events in "${customCategories.find((c) => c.value === typeFilter.slice(4))?.label || typeFilter.slice(4)}" category.`
+                      ? `No events in “${customCategories.find((c) => c.value === typeFilter.slice(4))?.label || typeFilter.slice(4)}” category.`
                       : `No ${getEventTypeLabel(typeFilter).toLowerCase()} events found.`
               }
               actions={
@@ -1491,7 +1491,7 @@ export const EventsPage: React.FC = () => {
               disabled={loadingOlder}
               className="btn-secondary text-sm font-medium"
             >
-              {loadingOlder ? 'Loading...' : 'Load older events'}
+              {loadingOlder ? 'Loading…' : 'Load older events'}
             </button>
           </div>
         )}
@@ -1625,7 +1625,7 @@ export const EventsPage: React.FC = () => {
                               d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
                             />
                           </svg>
-                          Importing...
+                          Importing…
                         </>
                       ) : (
                         <>
@@ -1745,7 +1745,7 @@ export const EventsPage: React.FC = () => {
                 disabled={bulkActionLoading}
                 className="rounded-md bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900 disabled:opacity-50"
               >
-                {bulkActionLoading ? 'Cancelling...' : 'Cancel Events'}
+                {bulkActionLoading ? 'Cancelling…' : 'Cancel Events'}
               </button>
             </div>
           </DialogPanel>

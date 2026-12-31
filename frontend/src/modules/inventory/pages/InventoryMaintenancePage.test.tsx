@@ -152,7 +152,7 @@ describe('InventoryMaintenancePage', () => {
     await screen.findAllByText('Helmet');
 
     await user.click(firstButton('Log Maintenance'));
-    await user.type(await screen.findByPlaceholderText('Describe the maintenance task...'), 'Inspect shell');
+    await user.type(await screen.findByPlaceholderText('Describe the maintenance task…'), 'Inspect shell');
     await user.type(screen.getByLabelText('Due Date *'), '2026-09-01');
     await user.click(screen.getByRole('button', { name: 'Save Record' }));
 
@@ -174,7 +174,7 @@ describe('InventoryMaintenancePage', () => {
     await user.click(firstButton('Log Maintenance'));
     await user.click(screen.getByRole('button', { name: 'Open repair' }));
     expect(screen.getByText('This will mark the item out of service.')).toBeInTheDocument();
-    await user.type(screen.getByPlaceholderText('Describe the maintenance task...'), 'Broken strap');
+    await user.type(screen.getByPlaceholderText('Describe the maintenance task…'), 'Broken strap');
     await user.click(screen.getByRole('button', { name: 'Save Record' }));
     await waitFor(() =>
       expect(mockCreateMaintenanceRecord).toHaveBeenCalledWith(
@@ -191,7 +191,7 @@ describe('InventoryMaintenancePage', () => {
     await user.click(firstButton('Log Maintenance'));
     await user.click(screen.getByRole('button', { name: 'Record inspection' }));
     expect(screen.queryByLabelText('Cost ($)')).not.toBeInTheDocument();
-    await user.type(screen.getByPlaceholderText('Describe the maintenance task...'), 'Safety inspection');
+    await user.type(screen.getByPlaceholderText('Describe the maintenance task…'), 'Safety inspection');
     await user.click(screen.getByRole('button', { name: 'Save Record' }));
     expect(mockToastError).toHaveBeenCalledWith('Select a pass/fail result');
     await user.click(screen.getByLabelText(/fail/i));
@@ -449,7 +449,7 @@ describe('InventoryMaintenancePage — completing open work', () => {
   });
 
   const fillCompletion = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.type(screen.getByPlaceholderText('Describe the work performed...'), 'New strap fitted');
+    await user.type(screen.getByPlaceholderText('Describe the work performed…'), 'New strap fitted');
     await user.type(screen.getByLabelText('Technician / Vendor *'), 'Bench tech');
     await user.selectOptions(screen.getByLabelText(/Condition After Work/), 'good');
   };
@@ -607,7 +607,7 @@ describe('InventoryMaintenancePage — recording a scheduled inspection', () => 
     await openInspectionForm(user);
 
     expect(await screen.findByText(/closes the scheduled routine inspection/)).toBeInTheDocument();
-    await user.type(screen.getByPlaceholderText('Describe the maintenance task...'), 'Liner intact');
+    await user.type(screen.getByPlaceholderText('Describe the maintenance task…'), 'Liner intact');
     await user.click(screen.getByLabelText(/fail/i));
     await user.click(screen.getByRole('button', { name: 'Save Record' }));
 
@@ -646,7 +646,7 @@ describe('InventoryMaintenancePage — recording a scheduled inspection', () => 
     const picker = await screen.findByRole('combobox', { name: /Scheduled inspection being recorded/ });
     expect(picker).toHaveValue('insp-1');
     await user.selectOptions(picker, 'insp-2');
-    await user.type(screen.getByPlaceholderText('Describe the maintenance task...'), 'Seams checked');
+    await user.type(screen.getByPlaceholderText('Describe the maintenance task…'), 'Seams checked');
     await user.click(screen.getByLabelText(/pass/i));
     await user.click(screen.getByRole('button', { name: 'Save Record' }));
 
@@ -665,7 +665,7 @@ describe('InventoryMaintenancePage — recording a scheduled inspection', () => 
     await openInspectionForm(user);
 
     expect(await screen.findByText(/no scheduled inspection open/)).toBeInTheDocument();
-    await user.type(screen.getByPlaceholderText('Describe the maintenance task...'), 'Safety inspection');
+    await user.type(screen.getByPlaceholderText('Describe the maintenance task…'), 'Safety inspection');
     await user.click(screen.getByLabelText(/pass/i));
     await user.click(screen.getByRole('button', { name: 'Save Record' }));
 

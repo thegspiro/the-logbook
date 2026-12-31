@@ -108,7 +108,7 @@ const EmailPreview: React.FC<EmailPreviewProps> = ({ config, sectionOrder, templ
           if (sid === EMAIL_BUILTIN_SECTION_IDS.WELCOME) {
             return (
               <p key={sid} className="m-0">
-                {config.welcome_message || <span className="text-gray-400 italic">Welcome message...</span>}
+                {config.welcome_message || <span className="text-gray-400 italic">Welcome message…</span>}
               </p>
             );
           }
@@ -133,7 +133,7 @@ const EmailPreview: React.FC<EmailPreviewProps> = ({ config, sectionOrder, templ
                 ) : config.next_meeting_details ? (
                   <span>{config.next_meeting_details}</span>
                 ) : (
-                  <span className="text-gray-400 italic">Meeting details...</span>
+                  <span className="text-gray-400 italic">Meeting details…</span>
                 )}
               </div>
             );
@@ -159,7 +159,7 @@ const EmailPreview: React.FC<EmailPreviewProps> = ({ config, sectionOrder, templ
                   <br />
                 </>
               )}
-              {custom.content || <span className="text-gray-400 italic">Section content...</span>}
+              {custom.content || <span className="text-gray-400 italic">Section content…</span>}
             </div>
           );
         })}
@@ -540,7 +540,7 @@ const AutomatedEmailConfig: React.FC<AutomatedEmailConfigProps> = ({
                             onChange={(e) => setConfig({ ...emailConfig, next_meeting_details: e.target.value })}
                             placeholder={
                               emailConfig.next_meeting_event_type
-                                ? 'Any extra info to include alongside the event details...'
+                                ? 'Any extra info to include alongside the event details…'
                                 : 'Our next informational meeting is on the first Monday of the month at 7 PM at Station 1. All prospective members are encouraged to attend.'
                             }
                             rows={2}
@@ -616,7 +616,7 @@ const AutomatedEmailConfig: React.FC<AutomatedEmailConfigProps> = ({
                   <textarea
                     value={section.content}
                     onChange={(e) => handleUpdateCustomSection(customIdx, 'content', e.target.value)}
-                    placeholder="Section content..."
+                    placeholder="Section content…"
                     rows={2}
                     aria-label={`Custom section ${customIdx + 1} content`}
                     className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary placeholder-theme-text-muted focus:ring-theme-focus-ring w-full resize-none rounded-lg border px-4 py-2.5 text-sm focus:ring-2 focus:outline-hidden"

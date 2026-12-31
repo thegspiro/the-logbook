@@ -160,7 +160,7 @@ const KeyCustody: React.FC = () => {
               disabled={isLoading || !fingerprint || !acknowledged}
               className="btn-primary flex-1 disabled:opacity-50"
             >
-              {isLoading ? 'Saving...' : 'Confirm and Continue'}
+              {isLoading ? 'Saving…' : 'Confirm and Continue'}
             </button>
           </div>
 

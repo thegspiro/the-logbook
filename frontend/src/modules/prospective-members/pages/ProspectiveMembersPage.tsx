@@ -673,7 +673,7 @@ export const ProspectiveMembersPage: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 aria-label="Search applicants"
-                placeholder="Search applicants..."
+                placeholder="Search applicants…"
                 className="form-input placeholder-theme-text-muted pr-4 pl-10 text-sm"
               />
             </div>

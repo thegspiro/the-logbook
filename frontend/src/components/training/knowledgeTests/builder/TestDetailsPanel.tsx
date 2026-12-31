@@ -216,7 +216,7 @@ function TestUsage({ usage }: { usage: KnowledgeTestUsage }) {
   return (
     <div className="grid gap-3 text-sm sm:grid-cols-2">
       <div>
-        <h4 className="font-medium">Linked requirements</h4>
+        <h3 className="font-medium">Linked requirements</h3>
         {usage.requirements.length ? (
           <ul className="list-disc pl-5">
             {usage.requirements.map((requirement) => (
@@ -228,7 +228,7 @@ function TestUsage({ usage }: { usage: KnowledgeTestUsage }) {
         )}
       </div>
       <div>
-        <h4 className="font-medium">Linked pipelines</h4>
+        <h3 className="font-medium">Linked pipelines</h3>
         {programs.length ? (
           <ul className="list-disc pl-5">
             {programs.map((program) => (

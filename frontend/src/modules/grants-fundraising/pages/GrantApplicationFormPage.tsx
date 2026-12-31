@@ -905,7 +905,7 @@ export const GrantApplicationFormPage: React.FC = () => {
                   value={formData.projectDescription}
                   onChange={handleChange}
                   className={inputClass}
-                  placeholder="Describe the project this grant will fund..."
+                  placeholder="Describe the project this grant will fund…"
                 />
               )}
             </FormField>
@@ -918,7 +918,7 @@ export const GrantApplicationFormPage: React.FC = () => {
                   value={formData.narrativeSummary}
                   onChange={handleChange}
                   className={inputClass}
-                  placeholder="Executive summary of the grant narrative..."
+                  placeholder="Executive summary of the grant narrative…"
                 />
               )}
             </FormField>
@@ -1051,7 +1051,7 @@ export const GrantApplicationFormPage: React.FC = () => {
                   value={formData.notes}
                   onChange={handleChange}
                   className={inputClass}
-                  placeholder="Internal notes about this application..."
+                  placeholder="Internal notes about this application…"
                 />
               )}
             </FormField>
@@ -1074,7 +1074,7 @@ export const GrantApplicationFormPage: React.FC = () => {
             className="touch:min-h-11 inline-flex items-center gap-2 rounded-lg bg-red-800 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Save className="h-4 w-4" />
-            {isSubmitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Application'}
+            {isSubmitting ? 'Saving…' : isEditing ? 'Save Changes' : 'Create Application'}
           </button>
         </div>
       </form>

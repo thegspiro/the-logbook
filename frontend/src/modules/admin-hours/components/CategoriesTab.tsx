@@ -284,7 +284,7 @@ const CategoriesTab: React.FC<CategoriesTabProps> = ({ onDataReload }) => {
 
       {/* Categories List */}
       {categoriesLoading ? (
-        <div className="text-theme-text-secondary py-8 text-center">Loading categories...</div>
+        <div className="text-theme-text-secondary py-8 text-center">Loading categories…</div>
       ) : categoriesLoadFailed && categories.length === 0 ? (
         // Not "no categories": Load Default Categories matches by name, so
         // offering it here would re-create every default the department renamed.
@@ -306,7 +306,7 @@ const CategoriesTab: React.FC<CategoriesTabProps> = ({ onDataReload }) => {
             className="btn-primary mx-auto flex items-center gap-2 text-sm"
           >
             <Download className="h-4 w-4" />
-            {seeding ? 'Loading...' : 'Load Default Categories'}
+            {seeding ? 'Loading…' : 'Load Default Categories'}
           </button>
         </div>
       ) : (

@@ -44,7 +44,12 @@ export function ReviewQuestion({
           <p className="text-sm font-semibold">Scenario: {q.scenario.title}</p>
           {q.scenario.narrative && <p className="text-sm break-words whitespace-pre-wrap">{q.scenario.narrative}</p>}
           {isSafeExternalUrl(q.scenario.image_url) && (
-            <img src={q.scenario.image_url ?? ''} alt="Scenario reference" className="max-h-80 max-w-full" />
+            <img
+              loading="lazy"
+              src={q.scenario.image_url ?? ''}
+              alt="Scenario reference"
+              className="max-h-80 max-w-full"
+            />
           )}
         </section>
       )}
@@ -73,7 +78,7 @@ export function ReviewQuestion({
         q.question_type !== 'hotspot' &&
         q.question_type !== 'image_labeling' &&
         isSafeExternalUrl(q.image_url) && (
-          <img src={q.image_url} alt="Question reference" className="max-h-80 max-w-full" />
+          <img loading="lazy" src={q.image_url} alt="Question reference" className="max-h-80 max-w-full" />
         )}
       <div className="space-y-2">
         <p className="text-sm font-semibold">Member answer</p>

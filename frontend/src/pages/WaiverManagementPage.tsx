@@ -457,7 +457,7 @@ export const WaiverManagementPage: React.FC = () => {
     return (
       <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
         <div className="flex h-64 items-center justify-center">
-          <div className="text-theme-text-muted">Loading waiver data...</div>
+          <div className="text-theme-text-muted">Loading waiver data…</div>
         </div>
       </div>
     );
@@ -679,7 +679,7 @@ export const WaiverManagementPage: React.FC = () => {
                     className="form-input"
                     required
                   >
-                    <option value="">Select a member...</option>
+                    <option value="">Select a member…</option>
                     {activeMembers.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.full_name || m.username} {m.rank ? `(${formatRank(m.rank)})` : ''}
@@ -876,7 +876,7 @@ export const WaiverManagementPage: React.FC = () => {
                     onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
                     rows={3}
                     className="form-input"
-                    placeholder="Reason for the waiver..."
+                    placeholder="Reason for the waiver…"
                   />
                 </div>
 
@@ -885,7 +885,7 @@ export const WaiverManagementPage: React.FC = () => {
                   disabled={creating || (formData.user_id !== '' && formData.user_id === currentUserId)}
                   className="btn-primary w-full text-sm font-medium"
                 >
-                  {creating ? 'Creating...' : 'Create Waiver'}
+                  {creating ? 'Creating…' : 'Create Waiver'}
                 </button>
               </form>
             </div>
@@ -918,7 +918,7 @@ export const WaiverManagementPage: React.FC = () => {
                 value={memberFilter}
                 onChange={(e) => setMemberFilter(e.target.value)}
                 aria-label="Search by member name"
-                placeholder="Search by member name..."
+                placeholder="Search by member name…"
                 className="form-input w-64 px-3 py-1.5 text-sm"
               />
               <div className="text-theme-text-muted ml-auto self-center text-xs">

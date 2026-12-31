@@ -245,7 +245,7 @@ const AddPathwayModal: React.FC<AddPathwayModalProps> = ({ isOpen, onClose, onSa
             className="btn-primary flex items-center gap-1 rounded-lg px-4 py-2 text-sm"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            {saving ? 'Creating...' : 'Create Pathway'}
+            {saving ? 'Creating…' : 'Create Pathway'}
           </button>
           <button type="button" onClick={requestClose} className="btn-secondary rounded-lg px-4 py-2 text-sm">
             Cancel
@@ -281,7 +281,7 @@ const AddPathwayModal: React.FC<AddPathwayModalProps> = ({ isOpen, onClose, onSa
               value={form.description}
               onChange={(e) => set({ description: e.target.value }, 'description')}
               rows={2}
-              placeholder="Renewal pathway details..."
+              placeholder="Renewal pathway details…"
             />
           )}
         </FormField>
@@ -460,7 +460,7 @@ const AddMatrixModal: React.FC<AddMatrixModalProps> = ({ isOpen, onClose, onSave
             className="btn-primary flex items-center gap-1 rounded-lg px-4 py-2 text-sm"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            {saving ? 'Creating...' : 'Create Matrix'}
+            {saving ? 'Creating…' : 'Create Matrix'}
           </button>
           <button type="button" onClick={requestClose} className="btn-secondary rounded-lg px-4 py-2 text-sm">
             Cancel
@@ -514,7 +514,7 @@ const AddMatrixModal: React.FC<AddMatrixModalProps> = ({ isOpen, onClose, onSave
               value={form.description}
               onChange={(e) => set('description', e.target.value)}
               rows={2}
-              placeholder="Matrix description..."
+              placeholder="Matrix description…"
             />
           )}
         </FormField>
@@ -728,7 +728,7 @@ const AddQualificationModal: React.FC<AddQualificationModalProps> = ({ isOpen, o
             className="btn-primary flex items-center gap-1 rounded-lg px-4 py-2 text-sm"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            {saving ? 'Adding...' : 'Add Qualification'}
+            {saving ? 'Adding…' : 'Add Qualification'}
           </button>
           <button type="button" onClick={requestClose} className="btn-secondary rounded-lg px-4 py-2 text-sm">
             Cancel
@@ -748,7 +748,7 @@ const AddQualificationModal: React.FC<AddQualificationModalProps> = ({ isOpen, o
                 onChange={(e) => set({ user_id: e.target.value })}
                 disabled={membersLoading}
               >
-                <option value="">{membersLoading ? 'Loading members...' : 'Select a member...'}</option>
+                <option value="">{membersLoading ? 'Loading members…' : 'Select a member…'}</option>
                 {members.map((m) => (
                   <option key={m.id} value={m.id}>
                     {displayNameOf(m) || m.username}
@@ -979,7 +979,7 @@ const AddExerciseModal: React.FC<AddExerciseModalProps> = ({ isOpen, onClose, on
             className="btn-primary flex items-center gap-1 rounded-lg px-4 py-2 text-sm"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            {saving ? 'Creating...' : 'Create Exercise'}
+            {saving ? 'Creating…' : 'Create Exercise'}
           </button>
           <button type="button" onClick={requestClose} className="btn-secondary rounded-lg px-4 py-2 text-sm">
             Cancel
@@ -1056,7 +1056,7 @@ const AddExerciseModal: React.FC<AddExerciseModalProps> = ({ isOpen, onClose, on
               value={form.description}
               onChange={(e) => set({ description: e.target.value }, 'description')}
               rows={2}
-              placeholder="Exercise scenario and objectives..."
+              placeholder="Exercise scenario and objectives…"
             />
           )}
         </FormField>

@@ -97,7 +97,7 @@ const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
         ) : (
           <Search className="h-4 w-4" aria-hidden="true" />
         )}
-        {loading ? 'Loading...' : 'Generate Report'}
+        {loading ? 'Loading…' : 'Generate Report'}
       </button>
     </form>
   );
@@ -457,7 +457,7 @@ export const SchedulingReportsPage: React.FC = () => {
           ) : loading ? (
             <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
               <RefreshCw className="text-theme-text-muted h-8 w-8 animate-spin" aria-hidden="true" />
-              <span className="sr-only">Loading report...</span>
+              <span className="sr-only">Loading report…</span>
             </div>
           ) : memberHoursReport ? (
             <div>
@@ -638,7 +638,7 @@ export const SchedulingReportsPage: React.FC = () => {
           ) : loading ? (
             <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
               <RefreshCw className="text-theme-text-muted h-8 w-8 animate-spin" aria-hidden="true" />
-              <span className="sr-only">Loading report...</span>
+              <span className="sr-only">Loading report…</span>
             </div>
           ) : coverageData.length === 0 ? (
             <div className="card-secondary px-4 py-8 text-center">
@@ -778,7 +778,7 @@ export const SchedulingReportsPage: React.FC = () => {
           ) : loading ? (
             <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
               <RefreshCw className="text-theme-text-muted h-8 w-8 animate-spin" aria-hidden="true" />
-              <span className="sr-only">Loading report...</span>
+              <span className="sr-only">Loading report…</span>
             </div>
           ) : callVolumeData.length === 0 ? (
             <div className="card-secondary px-4 py-8 text-center">
@@ -891,7 +891,7 @@ export const SchedulingReportsPage: React.FC = () => {
           ) : loading ? (
             <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
               <RefreshCw className="text-theme-text-muted h-8 w-8 animate-spin" aria-hidden="true" />
-              <span className="sr-only">Loading availability...</span>
+              <span className="sr-only">Loading availability…</span>
             </div>
           ) : availabilityData.length === 0 ? (
             <div className="card-secondary px-4 py-8 text-center">
@@ -1031,7 +1031,7 @@ export const SchedulingReportsPage: React.FC = () => {
               ) : (
                 <Search className="h-4 w-4" aria-hidden="true" />
               )}
-              {loading ? 'Loading...' : 'Check Compliance'}
+              {loading ? 'Loading…' : 'Check Compliance'}
             </button>
           </form>
 
@@ -1048,7 +1048,7 @@ export const SchedulingReportsPage: React.FC = () => {
           ) : loading ? (
             <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
               <RefreshCw className="text-theme-text-muted h-8 w-8 animate-spin" aria-hidden="true" />
-              <span className="sr-only">Loading compliance...</span>
+              <span className="sr-only">Loading compliance…</span>
             </div>
           ) : complianceData.length === 0 ? (
             <div className="card-secondary px-4 py-8 text-center">
@@ -1056,7 +1056,7 @@ export const SchedulingReportsPage: React.FC = () => {
               <p className="text-theme-text-muted">
                 No active shift or hours requirements found.
                 <br />
-                Create training requirements with type &quot;Shifts&quot; or &quot;Hours&quot; to track compliance.
+                Create training requirements with type &ldquo;Shifts&rdquo; or &ldquo;Hours&rdquo; to track compliance.
               </p>
             </div>
           ) : (

@@ -108,7 +108,7 @@ describe('TrainingEnhancementsTab instructor qualifications', () => {
       within(member)
         .getAllByRole('option')
         .map((o) => o.textContent)
-    ).toEqual(['Select a member...', 'Adam Boone (#114)', 'Zoe Wells']);
+    ).toEqual(['Select a member…', 'Adam Boone (#114)', 'Zoe Wells']);
     expect(within(dialog).queryByPlaceholderText('Member user ID')).not.toBeInTheDocument();
 
     await user.selectOptions(member, 'Zoe Wells');

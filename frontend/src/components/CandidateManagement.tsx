@@ -274,7 +274,7 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
   if (loading) {
     return (
       <div className="bg-theme-surface rounded-lg p-6 backdrop-blur-xs">
-        <div className="text-theme-text-muted py-4 text-center">Loading candidates...</div>
+        <div className="text-theme-text-muted py-4 text-center">Loading candidates…</div>
       </div>
     );
   }
@@ -336,7 +336,7 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
                   onChange={(e) => setFormData((prev) => ({ ...prev, position: e.target.value }))}
                   className={inputClass}
                 >
-                  <option value="">Select position...</option>
+                  <option value="">Select position…</option>
                   {positions.map((pos) => (
                     <option key={pos} value={pos}>
                       {pos}
@@ -358,7 +358,7 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
                   value={memberSearch}
                   onChange={(e) => setMemberSearch(e.target.value)}
                   className={inputClass}
-                  placeholder="Search members by name or membership number..."
+                  placeholder="Search members by name or membership number…"
                 />
                 {filteredMembers.length > 0 && (
                   <div className="popover-panel absolute z-10 mt-1 max-h-48 w-full overflow-y-auto">
@@ -426,7 +426,7 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
                 rows={3}
                 maxLength={STATEMENT_MAX_LENGTH}
                 className={inputClass}
-                placeholder="Candidate's statement or platform..."
+                placeholder="Candidate's statement or platform…"
               />
               <StatementHint value={formData.statement} />
             </div>
@@ -476,7 +476,7 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
                 disabled={submitting || (!formData.name.trim() && !formData.is_write_in)}
                 className="btn-info rounded-md text-sm"
               >
-                {submitting ? 'Adding...' : 'Add Candidate'}
+                {submitting ? 'Adding…' : 'Add Candidate'}
               </button>
             </div>
           </div>
@@ -525,7 +525,7 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
                             onChange={(e) => setFormData((prev) => ({ ...prev, position: e.target.value }))}
                             className="form-input shadow-xs"
                           >
-                            <option value="">Select position...</option>
+                            <option value="">Select position…</option>
                             {positions.map((pos) => (
                               <option key={pos} value={pos}>
                                 {pos}
@@ -540,7 +540,7 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
                           rows={2}
                           maxLength={STATEMENT_MAX_LENGTH}
                           className="form-input shadow-xs"
-                          placeholder="Statement..."
+                          placeholder="Statement…"
                         />
                         <StatementHint value={formData.statement} />
                         <div className="flex gap-2">

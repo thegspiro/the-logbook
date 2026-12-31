@@ -88,7 +88,7 @@ const NewMemberName: React.FC<{
         {member.new_first_name || member.new_last_name
           ? `Will be created as ${[member.new_first_name, member.new_last_name].filter(Boolean).join(' ')}.`
           : member.membership_number
-            ? `The file has no name. Left blank, the record is named "Former member ${member.membership_number}".`
+            ? `The file has no name. Left blank, the record is named “Former member ${member.membership_number}”.`
             : 'The file gives neither a name nor a number, so type one to create this record.'}
       </p>
     </form>

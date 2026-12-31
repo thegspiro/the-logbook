@@ -344,7 +344,7 @@ export function getOnboardingErrorMessage(error: unknown, step?: string): string
 
       case 'organization':
         if (baseMessage.includes('already exists')) {
-          return `${baseMessage}\n\nTip: Try adding your location or year (e.g., "FCVFD 2024" or "FCVFD West").`;
+          return `${baseMessage}\n\nTip: Try adding your location or year (e.g., “FCVFD 2024” or “FCVFD West”).`;
         }
         break;
 

@@ -198,7 +198,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
           <div className="flex h-[600px] items-center justify-center">
             <div className="text-center">
               <Loader2 className="mx-auto mb-2 h-8 w-8 animate-spin text-red-500" />
-              <p className="text-theme-text-muted text-sm">Loading preview...</p>
+              <p className="text-theme-text-muted text-sm">Loading preview…</p>
             </div>
           </div>
         ) : preview && viewport === 'text' ? (

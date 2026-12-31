@@ -305,7 +305,7 @@ const PendingReviewTab: React.FC = () => {
         )}
       </div>
       {entriesLoading ? (
-        <div className="text-theme-text-secondary py-8 text-center">Loading...</div>
+        <div className="text-theme-text-secondary py-8 text-center">Loading…</div>
       ) : loadFailed ? (
         // Not "nothing pending": that reads as a fact about the department.
         <LoadFailedNotice message="The entries awaiting review could not be loaded." onRetry={loadPage} />
@@ -431,7 +431,7 @@ const PendingReviewTab: React.FC = () => {
                         disabled={isSavingEdit}
                         className="btn-info flex items-center gap-1 px-3 py-1.5 text-sm transition disabled:opacity-50"
                       >
-                        <Check className="h-4 w-4" /> {isSavingEdit ? 'Saving...' : 'Save Changes'}
+                        <Check className="h-4 w-4" /> {isSavingEdit ? 'Saving…' : 'Save Changes'}
                       </button>
                       <button
                         onClick={() => {

@@ -389,7 +389,7 @@ const AmendmentList: React.FC<AmendmentListProps> = ({
 
 const DetailSkeleton: React.FC = () => (
   <div className="space-y-6" aria-label="Loading budget details" role="status" aria-live="polite">
-    <span className="sr-only">Loading...</span>
+    <span className="sr-only">Loading…</span>
     <div className="card p-6">
       <div className="mb-4 flex items-center gap-3">
         <Skeleton className="h-10 w-10" rounded="lg" />

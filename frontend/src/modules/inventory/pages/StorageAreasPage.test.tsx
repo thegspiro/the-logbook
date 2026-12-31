@@ -492,7 +492,7 @@ describe('StorageAreasPage', () => {
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(mockDeleteStorageArea).toHaveBeenCalledTimes(1));
     expect(mockDeleteStorageArea.mock.calls[0]?.[0]).toBe('a-rack');
-    expect(mockToastSuccess).toHaveBeenCalledWith('"Rack A" deleted');
+    expect(mockToastSuccess).toHaveBeenCalledWith('“Rack A” deleted');
   });
 
   describe('printing labels', () => {
@@ -645,7 +645,7 @@ describe('StorageAreasPage — a failed load', () => {
     setViewportWidth(1024);
   });
 
-  it('says the storage areas failed to load instead of "No storage areas yet", and retries', async () => {
+  it('says the storage areas failed to load instead of “No storage areas yet”, and retries', async () => {
     mockGetStorageAreas.mockRejectedValueOnce(new Error('boom'));
     const user = userEvent.setup();
     renderWithRouter(<StorageAreasPage />);

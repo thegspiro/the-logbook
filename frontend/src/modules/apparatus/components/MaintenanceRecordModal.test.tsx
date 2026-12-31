@@ -243,7 +243,7 @@ describe('MaintenanceRecordModal maintenance types', () => {
     mockGetMaintenanceTypes.mockReset();
   });
 
-  // AP2-39: a failed load left "Select type..." alone in a required select,
+  // AP2-39: a failed load left "Select type…" alone in a required select,
   // and Save then answered "Select a maintenance type" with nothing to pick.
   it('says the types could not be loaded, and loads them again on request', async () => {
     mockGetMaintenanceTypes.mockRejectedValueOnce(new Error('boom'));

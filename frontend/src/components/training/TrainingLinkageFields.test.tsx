@@ -218,13 +218,13 @@ describe('TrainingLinkageFields', () => {
   it('explains that a requirement plus program advances enrolled members', () => {
     renderFields({ program_id: 'prog-1', requirement_id: 'req-cpr' });
 
-    expect(screen.getByText(/advance "CPR Renewal" for members enrolled in Recruit School/)).toBeInTheDocument();
+    expect(screen.getByText(/advance “CPR Renewal” for members enrolled in Recruit School/)).toBeInTheDocument();
   });
 
   it('explains the category-only case without promising pipeline progress', () => {
     renderFields({ category_id: 'cat-ems' });
 
-    expect(screen.getByText(/tagged "EMS" and count toward department requirements/)).toBeInTheDocument();
+    expect(screen.getByText(/tagged “EMS” and count toward department requirements/)).toBeInTheDocument();
   });
 
   it('prompts for a program when only a requirement is linked', () => {

@@ -99,7 +99,7 @@ inventoryGuide(
       '/inventory/admin/items'
     );
     const button = (name: string | RegExp) => app.getByRole('button', { name });
-    const search = app.getByPlaceholder('Search items...');
+    const search = app.getByPlaceholder('Search items…');
 
     await scene(STOREROOM);
     await home(true);

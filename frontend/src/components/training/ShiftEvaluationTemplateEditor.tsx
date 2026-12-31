@@ -261,7 +261,7 @@ export const ShiftEvaluationTemplateEditor: React.FC<Props> = ({ initial, headin
                 checked={body.allow_not_applicable}
                 onChange={(e) => patch({ allow_not_applicable: e.target.checked })}
               />
-              Allow &quot;N/A&quot;
+              Allow &ldquo;N/A&rdquo;
             </label>
             {body.allow_not_applicable && (
               <input

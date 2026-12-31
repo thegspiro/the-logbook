@@ -115,7 +115,7 @@ const SendBallotEmailsModal: React.FC<SendBallotEmailsModalProps> = ({
                 onChange={(e) => setEmailMessage(e.target.value)}
                 maxLength={EMAIL_MESSAGE_MAX}
                 rows={3}
-                placeholder="Include any additional instructions or context for voters..."
+                placeholder="Include any additional instructions or context for voters…"
                 aria-label="Additional message"
                 className="form-input mt-1 shadow-xs"
               />
@@ -151,7 +151,7 @@ const SendBallotEmailsModal: React.FC<SendBallotEmailsModalProps> = ({
               Cancel
             </button>
             <button type="button" onClick={handleSubmit} disabled={sending} className="btn-primary disabled:opacity-50">
-              {sending ? 'Sending...' : 'Send Ballots'}
+              {sending ? 'Sending…' : 'Send Ballots'}
             </button>
           </div>
         </div>

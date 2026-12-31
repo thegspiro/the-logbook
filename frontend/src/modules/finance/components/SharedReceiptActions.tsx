@@ -68,7 +68,7 @@ export const SharedReceiptActions: React.FC<SharedReceiptActionsProps> = ({
     <div className="mt-1 space-y-1">
       {sharedWith.length > 0 && (
         <p className="text-theme-text-secondary text-xs">
-          Also the receipt for {sharedWith.map((other) => `"${other.description}"`).join(', ')}
+          Also the receipt for {sharedWith.map((other) => `“${other.description}”`).join(', ')}
         </p>
       )}
       {canShare && sources.length > 0 && (

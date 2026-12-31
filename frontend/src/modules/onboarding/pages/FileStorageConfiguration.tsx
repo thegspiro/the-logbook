@@ -421,7 +421,7 @@ const FileStorageConfiguration: React.FC = () => {
                   disabled={isLoading}
                   className="btn-primary flex-1 disabled:opacity-50"
                 >
-                  {isLoading ? 'Saving...' : 'Save & Continue'}
+                  {isLoading ? 'Saving…' : 'Save & Continue'}
                 </button>
                 <button
                   onClick={() => (replacing ? handleKeep() : void handleSkip())}

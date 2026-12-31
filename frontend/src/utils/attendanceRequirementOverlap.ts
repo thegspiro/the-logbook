@@ -51,9 +51,9 @@ export const ambiguousAttendanceRequirements = (saved: Shape, all: readonly Shap
 export const ambiguousAttendanceWarning = (saved: Shape, all: readonly Shape[]): string | null => {
   const others = ambiguousAttendanceRequirements(saved, all);
   if (others.length === 0) return null;
-  const names = others.map((r) => `"${r.name}"`).join(', ');
+  const names = others.map((r) => `“${r.name}”`).join(', ');
   return (
-    `"${saved.name}" and ${names} grade the same membership types on session attendance. ` +
+    `“${saved.name}” and ${names} grade the same membership types on session attendance. ` +
     'A member they both apply to has no single governing requirement, so their annual review cannot report ' +
     'session attendance until one is narrowed to other membership types or deactivated.'
   );

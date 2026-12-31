@@ -130,6 +130,7 @@ export const ArticleBlocksEditor: React.FC<ArticleBlocksEditorProps> = ({ value,
                   <div className="bg-theme-surface-secondary flex aspect-square items-center justify-center overflow-hidden rounded-md">
                     {block.media ? (
                       <img
+                        loading="lazy"
                         src={mediaFileUrl(block.media.id, block.media.has_thumbnail ? 'thumbnail' : 'view')}
                         alt={block.media.title}
                         className="h-full w-full object-cover"

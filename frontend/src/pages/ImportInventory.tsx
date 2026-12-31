@@ -119,7 +119,7 @@ const ImportInventory: React.FC = () => {
       }
 
       if (!headers.includes('name')) {
-        toast.error('The file has no "Name" column. Download the template to see the expected columns.');
+        toast.error('The file has no “Name” column. Download the template to see the expected columns.');
         setValidating(false);
         return;
       }
@@ -284,7 +284,7 @@ const ImportInventory: React.FC = () => {
             {validating && (
               <div className="mt-4 flex items-center justify-center space-x-2 text-blue-700 dark:text-blue-400">
                 <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-blue-400"></div>
-                <span>Validating file...</span>
+                <span>Validating file…</span>
               </div>
             )}
           </div>
@@ -421,7 +421,7 @@ const ImportInventory: React.FC = () => {
                 {importing ? (
                   <>
                     <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-white"></div>
-                    <span>Importing...</span>
+                    <span>Importing…</span>
                   </>
                 ) : (
                   <>

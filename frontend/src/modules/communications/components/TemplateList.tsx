@@ -641,7 +641,7 @@ export const TemplateList: React.FC<TemplateListProps> = ({ templates, selectedI
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter templates..."
+            placeholder="Filter templates…"
             aria-label="Filter templates"
             className="form-input py-1.5 pr-2 pl-7 text-xs"
           />

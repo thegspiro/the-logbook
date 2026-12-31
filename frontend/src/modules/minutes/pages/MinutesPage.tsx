@@ -397,7 +397,7 @@ const MinutesPage: React.FC = () => {
     if (
       !(await confirm({
         title: 'Delete meeting',
-        message: `Delete "${meeting.title}"? Its attendance record is removed with it, so that attendance no longer counts toward anyone's membership tier, and its action items are deleted. Minutes already created from it are kept. This cannot be undone.`,
+        message: `Delete “${meeting.title}”? Its attendance record is removed with it, so that attendance no longer counts toward anyone's membership tier, and its action items are deleted. Minutes already created from it are kept. This cannot be undone.`,
         confirmLabel: 'Delete',
         cancelLabel: 'Keep it',
       }))
@@ -554,7 +554,7 @@ const MinutesPage: React.FC = () => {
                 spellCheck={false}
                 id="minutes-search"
                 type="text"
-                placeholder="Search meetings, or any words in the minutes..."
+                placeholder="Search meetings, or any words in the minutes…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="form-input placeholder-theme-text-muted pr-4 pl-10"
@@ -606,7 +606,7 @@ const MinutesPage: React.FC = () => {
         {loading && (
           <div className="card p-12 text-center" role="status" aria-live="polite">
             <Loader2 className="mx-auto mb-4 h-10 w-10 animate-spin text-cyan-700" />
-            <p className="text-theme-text-secondary">Loading meetings...</p>
+            <p className="text-theme-text-secondary">Loading meetings…</p>
           </div>
         )}
 
@@ -803,7 +803,7 @@ const MinutesPage: React.FC = () => {
                           aria-live="polite"
                         >
                           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                          Loading waivers...
+                          Loading waivers…
                         </div>
                       ) : waivers[meeting.id]?.length === 0 ? (
                         <p className="text-theme-text-muted py-2 text-sm">No attendance waivers for this meeting.</p>
@@ -967,7 +967,7 @@ const MinutesPage: React.FC = () => {
 
         {/* Create Minutes Modal */}
         {canManageMeetings && showCreateModal && (
-          <div className="fixed inset-0 z-50 overflow-y-auto">
+          <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain">
             <div className="flex min-h-screen items-center justify-center px-4">
               <div className="modal-overlay" aria-hidden="true" />
               <div
@@ -1123,7 +1123,7 @@ const MinutesPage: React.FC = () => {
                             value={minutesForm.notes}
                             onChange={(e) => setMeetingField('notes', e.target.value)}
                             className="form-input"
-                            placeholder="Meeting opened at... Roll call taken... Old business..."
+                            placeholder="Meeting opened at… Roll call taken… Old business…"
                           />
                         )}
                       </FormField>
@@ -1143,7 +1143,7 @@ const MinutesPage: React.FC = () => {
                       className="flex items-center space-x-2 rounded-lg bg-cyan-700 px-4 py-2 text-white transition-colors hover:bg-cyan-800 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {creating && <Loader2 className="h-4 w-4 animate-spin" />}
-                      <span>{creating ? 'Creating...' : 'Start Recording'}</span>
+                      <span>{creating ? 'Creating…' : 'Start Recording'}</span>
                     </button>
                   </div>
                 </form>

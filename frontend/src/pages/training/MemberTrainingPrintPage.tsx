@@ -98,7 +98,7 @@ const MemberTrainingPrintPage: React.FC = () => {
     return (
       <div data-page-main className="flex min-h-screen items-center justify-center" aria-busy="true">
         <p className="text-gray-500" role="status" aria-live="polite">
-          Loading training records...
+          Loading training records…
         </p>
       </div>
     );

@@ -190,7 +190,7 @@ describe('MemberAuditHistoryPage — a malformed member response', () => {
 
   // The history is requested only once a member with an id has loaded. A 200
   // whose body is not a member (a captive portal's page) used to leave the
-  // officer on "Loading audit history..." indefinitely, with nothing to retry.
+  // officer on "Loading audit history…" indefinitely, with nothing to retry.
   it.each([
     ['an HTML page', '<html>Sign in to Wi-Fi</html>'],
     ['an object with no id', {}],
@@ -199,7 +199,7 @@ describe('MemberAuditHistoryPage — a malformed member response', () => {
     renderWithRouter(<MemberAuditHistoryPage />);
 
     expect(await screen.findByText('Unable to load member information.')).toBeInTheDocument();
-    expect(screen.queryByText('Loading audit history...')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading audit history…')).not.toBeInTheDocument();
     expect(mockGetHistory).not.toHaveBeenCalled();
   });
 });

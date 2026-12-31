@@ -80,7 +80,7 @@ export function shiftEvaluationProblems(form: ShiftEvaluationFormSnapshot, draft
   const problems: string[] = [];
   form.header_fields.forEach((field) => {
     if (field.required && !(draft.header_values[field.key ?? ''] ?? '').trim()) {
-      problems.push(`Answer "${field.label}".`);
+      problems.push(`Answer “${field.label}”.`);
     }
   });
   form.statistics.forEach((stat) => {
@@ -96,11 +96,11 @@ export function shiftEvaluationProblems(form: ShiftEvaluationFormSnapshot, draft
   shiftEvaluationItems(form).forEach(({ item }) => {
     const answer = draft.responses[item.key];
     if (!answer || (answer.rating == null && !answer.not_applicable)) {
-      problems.push(`Rate "${item.label}".`);
+      problems.push(`Rate “${item.label}”.`);
       return;
     }
     if (commentRequired(form, item, answer) && !(answer.comment ?? '').trim()) {
-      problems.push(`Add a comment for "${item.label}".`);
+      problems.push(`Add a comment for “${item.label}”.`);
     }
   });
   return problems;

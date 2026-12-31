@@ -602,7 +602,7 @@ test('capture 8gz-ballot-templates', async ({ page }) => {
       await expect(replace).toBeVisible();
       await page.waitForTimeout(1400);
       await tap(page, replace);
-      await expect(page.getByText(`Applied "${TEMPLATE_NAME}"`)).toBeVisible();
+      await expect(page.getByText(`Applied “${TEMPLATE_NAME}”`)).toBeVisible();
       await expect.poll(() => state.applies.length).toBe(1);
     });
 

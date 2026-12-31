@@ -43,7 +43,7 @@ export const PendingSkillSignoffs: React.FC = () => {
     if (!passed) {
       const ok = await confirm({
         title: 'Record as not met?',
-        message: `${row.member_name}'s "${row.skill_name}" from this report will not count toward competency or their program. This cannot be undone.`,
+        message: `${row.member_name}'s “${row.skill_name}” from this report will not count toward competency or their program. This cannot be undone.`,
         confirmLabel: 'Record not met',
         cancelLabel: 'Keep it waiting',
         variant: 'warning',

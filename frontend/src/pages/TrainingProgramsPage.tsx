@@ -170,7 +170,7 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     const confirmed = await confirm({
       title: 'Reactivate pipeline',
       message:
-        `Reactivate "${program.name}"? It returns to the pipeline list and members can be enrolled in it again. ` +
+        `Reactivate “${program.name}”? It returns to the pipeline list and members can be enrolled in it again. ` +
         `Members who were withdrawn when it was deactivated are not re-enrolled; enroll them again if they should continue.`,
       confirmLabel: 'Reactivate',
       cancelLabel: 'Leave inactive',
@@ -193,7 +193,7 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     setInstantiatingKey(template.key);
     try {
       const program = await trainingProgramService.instantiateSampleTemplate(template.key);
-      toast.success(`Added "${program.name}" to your templates`);
+      toast.success(`Added “${program.name}” to your templates`);
       void navigate(`/training/programs/${program.id}`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to add template'));
@@ -338,7 +338,7 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder={`Search ${visibleTab}...`}
+              placeholder={`Search ${visibleTab}…`}
               className="form-input pr-4 pl-10"
             />
           </div>

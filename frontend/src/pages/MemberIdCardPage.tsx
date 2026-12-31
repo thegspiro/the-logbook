@@ -198,7 +198,7 @@ export const MemberIdCardPage: React.FC = () => {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <div className="text-theme-text-secondary">Loading ID card...</div>
+        <div className="text-theme-text-secondary">Loading ID card…</div>
       </div>
     );
   }

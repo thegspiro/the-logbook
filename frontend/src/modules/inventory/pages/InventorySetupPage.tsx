@@ -258,7 +258,7 @@ const InventorySetupPage: React.FC = () => {
         building: roomBuilding.trim() || undefined,
         room_number: roomNumber.trim() || undefined,
       });
-      toast.success(`"${created.name}" added`);
+      toast.success(`“${created.name}” added`);
       setRoomName('');
       setRoomBuilding('');
       setRoomNumber('');
@@ -284,7 +284,7 @@ const InventorySetupPage: React.FC = () => {
         storage_type: areaType,
         location_id: selectedRoomId || undefined,
       });
-      toast.success(`"${areaName.trim()}" added`);
+      toast.success(`“${areaName.trim()}” added`);
       setAreaName('');
       await loadAll();
     } catch (err: unknown) {

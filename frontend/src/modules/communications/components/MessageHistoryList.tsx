@@ -217,7 +217,7 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
               className="flex items-center gap-2 rounded-md bg-red-800 px-4 py-2 text-sm text-white hover:bg-red-900 disabled:opacity-50"
             >
               {isSendingTest ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              {isSendingTest ? 'Sending...' : 'Send Test'}
+              {isSendingTest ? 'Sending…' : 'Send Test'}
             </button>
             <button
               onClick={() => setShowTestForm(false)}
@@ -238,7 +238,7 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search by subject or recipient"
-            placeholder="Search by subject or recipient..."
+            placeholder="Search by subject or recipient…"
             className={inputClass + ' pl-9'}
           />
         </div>

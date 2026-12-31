@@ -162,7 +162,7 @@ export const ApparatusListPage: React.FC = () => {
   };
 
   // A summary that did not load is not a fleet of nothing.
-  const summaryFigure = (count: number | undefined) => (isLoadingSummary ? '...' : (count ?? '—'));
+  const summaryFigure = (count: number | undefined) => (isLoadingSummary ? '…' : (count ?? '—'));
 
   const handlePageChange = (page: number) => {
     void fetchApparatusList(page);
@@ -270,7 +270,7 @@ export const ApparatusListPage: React.FC = () => {
                 spellCheck={false}
                 type="text"
                 aria-label="Search by unit number, name, or VIN"
-                placeholder="Search by unit number, name, or VIN..."
+                placeholder="Search by unit number, name, or VIN…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="form-input placeholder-theme-text-muted pr-4 pl-10"
@@ -403,7 +403,7 @@ export const ApparatusListPage: React.FC = () => {
         ) : isLoading ? (
           <div className="card p-12 text-center" role="status" aria-live="polite">
             <div className="border-theme-text-primary mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2"></div>
-            <p className="text-theme-text-secondary">Loading apparatus...</p>
+            <p className="text-theme-text-secondary">Loading apparatus…</p>
           </div>
         ) : listFailed ? (
           <div className="card p-12 text-center">

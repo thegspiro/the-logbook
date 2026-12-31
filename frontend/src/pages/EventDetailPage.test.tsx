@@ -301,7 +301,7 @@ describe('EventDetailPage', () => {
 
       renderWithRouter(<EventDetailPage />);
 
-      expect(screen.getByText('Loading event details...')).toBeInTheDocument();
+      expect(screen.getByText('Loading event details…')).toBeInTheDocument();
     });
   });
 

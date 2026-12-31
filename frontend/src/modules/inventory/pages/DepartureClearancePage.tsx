@@ -336,12 +336,22 @@ const DepartureClearancePage: React.FC = () => {
               <table className="rwd-table w-full text-sm">
                 <thead>
                   <tr className="text-theme-text-muted text-left">
-                    <th className="p-3">Item</th>
-                    <th className="p-3">Held as</th>
-                    <th className="p-3">Qty</th>
-                    <th className="p-3">Value</th>
-                    <th className="p-3">Disposition</th>
-                    <th className="p-3">
+                    <th scope="col" className="p-3">
+                      Item
+                    </th>
+                    <th scope="col" className="p-3">
+                      Held as
+                    </th>
+                    <th scope="col" className="p-3">
+                      Qty
+                    </th>
+                    <th scope="col" className="p-3">
+                      Value
+                    </th>
+                    <th scope="col" className="p-3">
+                      Disposition
+                    </th>
+                    <th scope="col" className="p-3">
                       <span className="sr-only">Actions</span>
                     </th>
                   </tr>

@@ -192,7 +192,7 @@ export const PipelineTable: React.FC<PipelineTableProps> = ({
                     )}
                   </button>
                 </th>
-                <th className="p-3 text-left">
+                <th scope="col" className="p-3 text-left">
                   <SortableHeader
                     label="Name"
                     field="name"
@@ -201,7 +201,7 @@ export const PipelineTable: React.FC<PipelineTableProps> = ({
                     onSort={handleSort}
                   />
                 </th>
-                <th className="table-col-secondary p-3 text-left">
+                <th scope="col" className="table-col-secondary p-3 text-left">
                   <SortableHeader
                     label="Email"
                     field="email"
@@ -210,7 +210,7 @@ export const PipelineTable: React.FC<PipelineTableProps> = ({
                     onSort={handleSort}
                   />
                 </th>
-                <th className="p-3 text-left">
+                <th scope="col" className="p-3 text-left">
                   <SortableHeader
                     label="Current Stage"
                     field="current_stage_name"
@@ -219,7 +219,7 @@ export const PipelineTable: React.FC<PipelineTableProps> = ({
                     onSort={handleSort}
                   />
                 </th>
-                <th className="p-3 text-left">
+                <th scope="col" className="p-3 text-left">
                   <SortableHeader
                     label="Status"
                     field="status"
@@ -228,7 +228,7 @@ export const PipelineTable: React.FC<PipelineTableProps> = ({
                     onSort={handleSort}
                   />
                 </th>
-                <th className="table-col-secondary p-3 text-left">
+                <th scope="col" className="table-col-secondary p-3 text-left">
                   <SortableHeader
                     label="Days in Stage"
                     field="days_in_stage"
@@ -237,7 +237,7 @@ export const PipelineTable: React.FC<PipelineTableProps> = ({
                     onSort={handleSort}
                   />
                 </th>
-                <th className="table-col-tertiary p-3 text-left">
+                <th scope="col" className="table-col-tertiary p-3 text-left">
                   <SortableHeader
                     label="Target Type"
                     field="target_membership_type"
@@ -246,7 +246,7 @@ export const PipelineTable: React.FC<PipelineTableProps> = ({
                     onSort={handleSort}
                   />
                 </th>
-                <th className="table-col-tertiary p-3 text-left">
+                <th scope="col" className="table-col-tertiary p-3 text-left">
                   <SortableHeader
                     label="Applied"
                     field="created_at"

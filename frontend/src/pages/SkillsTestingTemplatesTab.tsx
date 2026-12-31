@@ -351,8 +351,8 @@ const SkillsTestingTemplatesTab: React.FC = () => {
             autoCorrect="off"
             spellCheck={false}
             type="text"
-            aria-label="Search templates..."
-            placeholder="Search templates..."
+            aria-label="Search templates…"
+            placeholder="Search templates…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="form-input placeholder:text-theme-text-muted pr-4 pl-10"
@@ -521,7 +521,7 @@ const SkillsTestingTemplatesTab: React.FC = () => {
         onClose={() => setPublishTarget(null)}
         onConfirm={() => void handlePublish()}
         title="Publish this template?"
-        message={`"${publishTarget?.name ?? ''}" becomes available to start tests from. Each test keeps a copy of the template it was taken against, so later edits never re-score a test already run.`}
+        message={`“${publishTarget?.name ?? ''}” becomes available to start tests from. Each test keeps a copy of the template it was taken against, so later edits never re-score a test already run.`}
         cancelLabel="Not yet"
         confirmLabel="Publish"
         variant="info"
@@ -533,7 +533,7 @@ const SkillsTestingTemplatesTab: React.FC = () => {
         onClose={() => setArchiveTarget(null)}
         onConfirm={() => void handleArchive()}
         title="Archive this template?"
-        message={`"${archiveTarget?.name ?? ''}" stops appearing when starting a new test. It is not deleted — tests already taken against it keep their scorecards, and you can still find it under the Archived filter. An archived template cannot be brought back; duplicate it to use it again.`}
+        message={`“${archiveTarget?.name ?? ''}” stops appearing when starting a new test. It is not deleted — tests already taken against it keep their scorecards, and you can still find it under the Archived filter. An archived template cannot be brought back; duplicate it to use it again.`}
         cancelLabel="Keep it"
         confirmLabel="Archive"
         variant="warning"

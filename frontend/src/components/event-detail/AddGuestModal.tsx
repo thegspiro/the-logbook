@@ -99,7 +99,7 @@ export const AddGuestModal: React.FC<AddGuestModalProps> = ({
       footer={
         <>
           <button type="submit" disabled={!canSave} className="btn-primary">
-            {saving ? 'Signing in...' : 'Add and sign in'}
+            {saving ? 'Signing in…' : 'Add and sign in'}
           </button>
           <button type="button" onClick={onClose} disabled={saving} className="btn-secondary">
             Cancel

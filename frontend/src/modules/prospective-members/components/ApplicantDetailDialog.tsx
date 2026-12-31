@@ -545,6 +545,7 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                               className="form-input-sm"
                             />
                             <input
+                              spellCheck={false}
                               type="text"
                               value={editFields.address_zip}
                               onChange={(e) => setEditFields((f) => ({ ...f, address_zip: e.target.value }))}

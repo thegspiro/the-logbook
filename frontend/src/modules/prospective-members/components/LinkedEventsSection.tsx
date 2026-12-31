@@ -151,8 +151,8 @@ const LinkedEventsSection: React.FC<LinkedEventsSectionProps> = ({ applicant, tz
                 type="text"
                 value={eventSearchQuery}
                 onChange={(e) => setEventSearchQuery(e.target.value)}
-                aria-label="Search upcoming events..."
-                placeholder="Search upcoming events..."
+                aria-label="Search upcoming events…"
+                placeholder="Search upcoming events…"
                 className="text-theme-text-primary placeholder-theme-text-muted flex-1 bg-transparent text-sm focus:outline-hidden"
                 autoFocus
               />

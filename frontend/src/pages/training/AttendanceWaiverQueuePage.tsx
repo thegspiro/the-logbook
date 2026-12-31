@@ -380,7 +380,7 @@ export const AttendanceWaiverQueuePage: React.FC<AttendanceWaiverQueuePageProps>
         disabled={loadingMore !== null || (state === 'pending' && (loadingSeries !== null || approving !== null))}
         className="btn-secondary mt-2 text-sm font-medium disabled:opacity-50"
       >
-        {loadingMore === state ? 'Loading...' : label}
+        {loadingMore === state ? 'Loading…' : label}
       </button>
     ));
 

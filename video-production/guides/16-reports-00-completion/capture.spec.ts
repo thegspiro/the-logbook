@@ -237,7 +237,7 @@ test('capture 16-reports-00-completion', async ({ page }) => {
       const hours = main.locator('input[type="number"][step="0.5"]');
       await centre(page, hours);
       await expect(hours).toHaveValue('12');
-      const narrative = main.getByPlaceholder('General observations about the shift for leadership review...');
+      const narrative = main.getByPlaceholder('General observations about the shift for leadership review…');
       await tap(page, narrative);
       await narrative.pressSequentially(NARRATIVE, { delay: 20 });
     });

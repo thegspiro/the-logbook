@@ -176,7 +176,7 @@ const RepaymentDialog: React.FC<DialogProps> = ({ request, kind, outstanding, on
       footer={
         <>
           <button type="submit" disabled={saving} className="btn-primary">
-            {saving ? 'Saving...' : waiving ? `Waive ${formatCurrency(outstanding)}` : 'Record repayment'}
+            {saving ? 'Saving…' : waiving ? `Waive ${formatCurrency(outstanding)}` : 'Record repayment'}
           </button>
           <button type="button" onClick={requestClose} className="btn-secondary">
             Cancel

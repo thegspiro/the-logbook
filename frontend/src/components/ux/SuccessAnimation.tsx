@@ -46,6 +46,7 @@ export const SuccessAnimation: React.FC<SuccessAnimationProps> = ({
         {/* Animated checkmark circle */}
         <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-green-500/20">
           <svg
+            aria-hidden="true"
             className="animate-success-check h-10 w-10 text-green-500"
             fill="none"
             stroke="currentColor"

@@ -117,7 +117,7 @@ export const EquipmentCheckTemplateList: React.FC = () => {
     if (
       !(await confirm({
         title: 'Delete check template',
-        message: `Delete "${template.name}"? Every compartment and item on it goes with it, and this cannot be undone.`,
+        message: `Delete “${template.name}”? Every compartment and item on it goes with it, and this cannot be undone.`,
         confirmLabel: 'Delete',
         cancelLabel: 'Keep it',
       }))
@@ -189,7 +189,7 @@ export const EquipmentCheckTemplateList: React.FC = () => {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter templates..."
+              placeholder="Filter templates…"
               className="form-input-sm pr-3 pl-8"
             />
           </div>

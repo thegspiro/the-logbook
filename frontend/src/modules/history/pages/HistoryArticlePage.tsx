@@ -107,7 +107,7 @@ export const HistoryArticlePage: React.FC = () => {
     if (!full) return;
     const ok = await confirm({
       title: 'Delete article',
-      message: `Delete "${full.title}" and its change history? The photos, people, events, apparatus and documents it shows or links to stay in the archive.`,
+      message: `Delete “${full.title}” and its change history? The photos, people, events, apparatus and documents it shows or links to stay in the archive.`,
       confirmLabel: 'Delete',
       cancelLabel: 'Keep it',
       variant: 'danger',

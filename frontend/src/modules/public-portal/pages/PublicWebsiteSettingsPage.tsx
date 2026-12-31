@@ -158,7 +158,7 @@ const PublicWebsiteSettingsPage: React.FC = () => {
         : await confirm({
             title: 'Take the website down?',
             message:
-              'Every page stops answering at once and visitors see "Not found" until it is published again. Your text and choices are kept.',
+              'Every page stops answering at once and visitors see “Not found” until it is published again. Your text and choices are kept.',
             confirmLabel: 'Take it down',
             cancelLabel: 'Keep it published',
             variant: 'danger',

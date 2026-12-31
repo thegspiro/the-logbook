@@ -46,7 +46,7 @@ export function OwnedContentPanel({
       variant: 'danger',
       message:
         kind === 'scenario'
-          ? `"${label}" will be deleted. Its questions will become standalone.`
+          ? `“${label}” will be deleted. Its questions will become standalone.`
           : 'This question will be removed from future attempts. Existing attempts keep their copy.',
     });
     if (!accepted) return;

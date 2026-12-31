@@ -140,11 +140,21 @@ export const NfpaComplianceTab: React.FC<NfpaComplianceTabProps> = ({ apparatusI
             <table className="rwd-table w-full text-sm">
               <thead>
                 <tr className="text-theme-text-muted text-left text-xs uppercase">
-                  <th className="py-2 pr-4">Test</th>
-                  <th className="py-2 pr-4">Standard</th>
-                  <th className="py-2 pr-4">Last test</th>
-                  <th className="py-2 pr-4">Next due</th>
-                  <th className="py-2">Status</th>
+                  <th scope="col" className="py-2 pr-4">
+                    Test
+                  </th>
+                  <th scope="col" className="py-2 pr-4">
+                    Standard
+                  </th>
+                  <th scope="col" className="py-2 pr-4">
+                    Last test
+                  </th>
+                  <th scope="col" className="py-2 pr-4">
+                    Next due
+                  </th>
+                  <th scope="col" className="py-2">
+                    Status
+                  </th>
                 </tr>
               </thead>
               <tbody>

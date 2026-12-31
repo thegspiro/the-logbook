@@ -129,7 +129,7 @@ describe('EmailSettingsSection — test connection', () => {
   it('holds both buttons while a test is running', () => {
     renderSection(settings({ platform: 'gmail' }), { testingEmail: true });
 
-    expect(screen.getByRole('button', { name: 'Testing...' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Testing…' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Save Email Settings' })).toBeDisabled();
   });
 });

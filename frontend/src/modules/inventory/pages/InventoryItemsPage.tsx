@@ -2131,8 +2131,8 @@ const InventoryItemsPage: React.FC = () => {
               autoCorrect="off"
               spellCheck={false}
               type="text"
-              aria-label="Search items..."
-              placeholder="Search items..."
+              aria-label="Search items…"
+              placeholder="Search items…"
               className="form-input pl-9"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -2430,7 +2430,7 @@ const InventoryItemsPage: React.FC = () => {
               disabled={!bulkNewStatus || bulkSaving}
               className="btn-info btn-md ml-2"
             >
-              {bulkSaving ? 'Updating...' : 'Apply'}
+              {bulkSaving ? 'Updating…' : 'Apply'}
             </button>
             <button onClick={() => setBulkStatusOpen(false)} className="btn-secondary btn-md">
               Cancel
@@ -2688,7 +2688,7 @@ const InventoryItemsPage: React.FC = () => {
           >
             {loadingMore ? (
               <>
-                <RefreshCw className="h-4 w-4 animate-spin" /> Loading...
+                <RefreshCw className="h-4 w-4 animate-spin" /> Loading…
               </>
             ) : (
               <>

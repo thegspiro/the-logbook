@@ -1272,7 +1272,7 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
           disabled={isSubmitting}
           className="btn-primary px-4 py-2 text-sm font-medium disabled:opacity-50"
         >
-          {isSubmitting ? 'Saving...' : submitLabel}
+          {isSubmitting ? 'Saving…' : submitLabel}
         </button>
       </div>
     </form>

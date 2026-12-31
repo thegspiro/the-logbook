@@ -432,7 +432,7 @@ export const ManualShiftReportPage: React.FC = () => {
             </label>
             {loadingApparatus ? (
               <div className="text-theme-text-muted flex items-center gap-2 py-2 text-sm">
-                <Loader2 className="h-4 w-4 animate-spin" /> Loading apparatus...
+                <Loader2 className="h-4 w-4 animate-spin" /> Loading apparatus…
               </div>
             ) : apparatusFailed ? (
               <LoadFailedNotice message="The apparatus list could not be loaded." onRetry={loadApparatus} />
@@ -448,7 +448,7 @@ export const ManualShiftReportPage: React.FC = () => {
                 onChange={(e) => setApparatusId(e.target.value)}
                 className="form-input text-sm focus:ring-violet-500"
               >
-                <option value="">Select apparatus...</option>
+                <option value="">Select apparatus…</option>
                 {availableApparatus.map((a) => (
                   <option key={a.id || a.name} value={a.id || a.name}>
                     {a.name}
@@ -582,7 +582,7 @@ export const ManualShiftReportPage: React.FC = () => {
               rows={3}
               value={narrative}
               onChange={(e) => setNarrative(e.target.value)}
-              placeholder="General observations about the shift for leadership review..."
+              placeholder="General observations about the shift for leadership review…"
               className="form-input resize-none text-sm focus:ring-violet-500"
             />
           </div>
@@ -606,7 +606,7 @@ export const ManualShiftReportPage: React.FC = () => {
                 spellCheck={false}
                 type="text"
                 aria-label="Search members to add"
-                placeholder="Search members to add..."
+                placeholder="Search members to add…"
                 value={memberSearch}
                 onChange={(e) => setMemberSearch(e.target.value)}
                 className="form-input pr-3 pl-9 text-sm focus:ring-violet-500"
@@ -705,7 +705,7 @@ export const ManualShiftReportPage: React.FC = () => {
                               value={eval_?.areas_of_strength || ''}
                               onChange={(e) => updateEval(member.user_id, 'areas_of_strength', e.target.value)}
                               className="form-input text-sm focus:ring-violet-500"
-                              placeholder="Areas of strength..."
+                              placeholder="Areas of strength…"
                             />
                           </div>
                           <div>
@@ -721,7 +721,7 @@ export const ManualShiftReportPage: React.FC = () => {
                               value={eval_?.areas_for_improvement || ''}
                               onChange={(e) => updateEval(member.user_id, 'areas_for_improvement', e.target.value)}
                               className="form-input text-sm focus:ring-violet-500"
-                              placeholder="Areas to work on..."
+                              placeholder="Areas to work on…"
                             />
                           </div>
                           <div>
@@ -737,7 +737,7 @@ export const ManualShiftReportPage: React.FC = () => {
                               value={eval_?.remarks || ''}
                               onChange={(e) => updateEval(member.user_id, 'remarks', e.target.value)}
                               className="form-input resize-none text-sm focus:ring-violet-500"
-                              placeholder="Additional notes..."
+                              placeholder="Additional notes…"
                             />
                           </div>
                         </div>

@@ -149,7 +149,7 @@ const SignOffsPage: React.FC = () => {
         title={signing ? `Sign as ${signing.role.label}` : 'Sign'}
         message={
           signing
-            ? `You are approving ${signing.item.first_name} ${signing.item.last_name} at "${signing.item.step_name}". Your name and role are recorded with the approval.`
+            ? `You are approving ${signing.item.first_name} ${signing.item.last_name} at “${signing.item.step_name}”. Your name and role are recorded with the approval.`
             : undefined
         }
         label="Note"

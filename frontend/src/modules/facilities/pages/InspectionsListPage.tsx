@@ -112,7 +112,7 @@ export default function InspectionsListPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Search inspections"
-            placeholder="Search inspections..."
+            placeholder="Search inspections…"
             className="form-input placeholder-theme-text-muted py-2.5 pr-4 pl-10"
           />
         </div>

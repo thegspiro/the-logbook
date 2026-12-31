@@ -405,7 +405,7 @@ export const InventoryNfcRegisterPage: React.FC = () => {
               <table className="rwd-table rwd-table-narrow w-full text-sm">
                 <thead>
                   <tr className="text-theme-text-secondary text-left">
-                    <th className="w-10 px-2 py-3">
+                    <th scope="col" className="w-10 px-2 py-3">
                       <input
                         type="checkbox"
                         className="form-checkbox"
@@ -414,11 +414,19 @@ export const InventoryNfcRegisterPage: React.FC = () => {
                         onChange={toggleAllVisible}
                       />
                     </th>
-                    <th className="px-2 py-3">Tagged</th>
-                    <th className="px-2 py-3">Tag</th>
-                    <th className="px-2 py-3">Status</th>
-                    <th className="px-2 py-3">Last tapped</th>
-                    <th className="px-2 py-3">
+                    <th scope="col" className="px-2 py-3">
+                      Tagged
+                    </th>
+                    <th scope="col" className="px-2 py-3">
+                      Tag
+                    </th>
+                    <th scope="col" className="px-2 py-3">
+                      Status
+                    </th>
+                    <th scope="col" className="px-2 py-3">
+                      Last tapped
+                    </th>
+                    <th scope="col" className="px-2 py-3">
                       <span className="sr-only">Actions</span>
                     </th>
                   </tr>

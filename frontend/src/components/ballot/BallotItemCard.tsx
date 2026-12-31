@@ -203,7 +203,7 @@ export const BallotItemCard: React.FC<BallotItemCardProps> = ({
                   type="text"
                   value={choice.write_in_name}
                   onChange={(e) => onWriteInName(item.id, e.target.value)}
-                  placeholder="Enter name or option..."
+                  placeholder="Enter name or option…"
                   aria-label="Enter name or option"
                   className="form-input mt-2 ml-7 w-[calc(100%-1.75rem)] shadow-xs"
                   autoFocus

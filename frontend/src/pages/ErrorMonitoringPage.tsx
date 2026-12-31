@@ -167,7 +167,7 @@ const ErrorMonitoringPage: React.FC = () => {
   if (loading) {
     return (
       <div className="mx-auto max-w-7xl p-6">
-        <div className="text-theme-text-secondary">Loading error data...</div>
+        <div className="text-theme-text-secondary">Loading error data…</div>
       </div>
     );
   }
@@ -253,6 +253,7 @@ const ErrorMonitoringPage: React.FC = () => {
         {errors.length === 0 ? (
           <div className="text-theme-text-muted p-8 text-center">
             <svg
+              aria-hidden="true"
               className="text-theme-text-muted mx-auto mb-4 h-12 w-12"
               fill="none"
               stroke="currentColor"
@@ -267,7 +268,7 @@ const ErrorMonitoringPage: React.FC = () => {
             </svg>
             <p className="text-lg font-medium">No errors found</p>
             <p className="mt-1 text-sm">
-              {filter === 'all' ? 'No errors have been recorded.' : `No errors of type "${filter}"`}
+              {filter === 'all' ? 'No errors have been recorded.' : `No errors of type “${filter}”`}
             </p>
           </div>
         ) : (

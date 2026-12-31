@@ -344,7 +344,7 @@ const EventsScreen: React.FC<ScreenProps> = (screen) => (
     <FormPicker
       name="program_request_form_id"
       label="Program request form"
-      effect={'Adds a "Request a visit or program" button under the list.'}
+      effect={'Adds a “Request a visit or program” button under the list.'}
       screen={screen}
     />
   </>
@@ -393,7 +393,7 @@ const JoinScreen: React.FC<ScreenProps> = (screen) => (
     <FormPicker
       name="join_form_id"
       label="Membership interest form"
-      effect={'Adds a "Tell us you are interested" button under the text.'}
+      effect={'Adds a “Tell us you are interested” button under the text.'}
       screen={screen}
     />
   </>

@@ -129,7 +129,7 @@ export const HistorySettingsPage: React.FC = () => {
     if (!from || !into) return;
     const ok = await confirm({
       title: 'Merge titles',
-      message: `Move every record using "${from.name}" to "${into.name}", and remove "${from.name}" from the list?`,
+      message: `Move every record using “${from.name}” to “${into.name}”, and remove “${from.name}” from the list?`,
       confirmLabel: 'Merge',
       cancelLabel: 'Keep both',
       variant: 'warning',

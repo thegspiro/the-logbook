@@ -175,7 +175,7 @@ export const ApparatusDetailPage: React.FC = () => {
       <div className="flex min-h-screen items-center justify-center">
         <div className="text-center">
           <div className="border-theme-text-primary mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2"></div>
-          <p className="text-theme-text-secondary">Loading apparatus...</p>
+          <p className="text-theme-text-secondary">Loading apparatus…</p>
         </div>
       </div>
     );

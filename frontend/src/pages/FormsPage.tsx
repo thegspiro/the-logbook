@@ -522,7 +522,7 @@ const FormsPage: React.FC = () => {
         const targets = chosen
           .filter(([, other]) => other === fieldId)
           .map(([key]) => targetFields.find((tf) => tf.key === key)?.label ?? key);
-        setIntegrationError(`"${label}" can fill only one of: ${targets.join(', ')}`);
+        setIntegrationError(`“${label}” can fill only one of: ${targets.join(', ')}`);
         return;
       }
       setIntegrationError(null);
@@ -708,7 +708,7 @@ const FormsPage: React.FC = () => {
                   id="forms-search"
                   type="text"
                   aria-label="Search forms"
-                  placeholder="Search forms..."
+                  placeholder="Search forms…"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="form-input placeholder-theme-text-muted pr-4 pl-10"
@@ -743,7 +743,7 @@ const FormsPage: React.FC = () => {
                 <div className="card p-12 text-center" role="status" aria-live="polite">
                   <RefreshCw className="text-theme-text-muted mx-auto mb-3 h-8 w-8 animate-spin" aria-hidden="true" />
                   <p className="text-theme-text-secondary" role="status" aria-live="polite">
-                    Loading forms...
+                    Loading forms…
                   </p>
                 </div>
               ) : forms.length === 0 && (searchQuery.trim() || categoryFilter !== 'all') ? (
@@ -752,7 +752,7 @@ const FormsPage: React.FC = () => {
                   title="No forms match"
                   description={
                     searchQuery.trim()
-                      ? `No forms match "${searchQuery.trim()}"${categoryFilter === 'all' ? '' : ` in ${categoryFilter}`}.`
+                      ? `No forms match “${searchQuery.trim()}”${categoryFilter === 'all' ? '' : ` in ${categoryFilter}`}.`
                       : `There are no forms in ${categoryFilter}. Choose another category to see more.`
                   }
                   className="card"
@@ -1042,7 +1042,7 @@ const FormsPage: React.FC = () => {
                               className="flex items-center space-x-1 rounded-sm bg-red-600/20 px-3 py-1 text-xs text-red-800 transition-colors hover:bg-red-600/30 disabled:opacity-50 dark:text-red-400"
                             >
                               <Copy className="h-3 w-3" aria-hidden="true" />
-                              <span>{creating ? 'Creating...' : 'Use Template'}</span>
+                              <span>{creating ? 'Creating…' : 'Use Template'}</span>
                             </button>
                           )}
                         </div>
@@ -1074,7 +1074,7 @@ const FormsPage: React.FC = () => {
                   }}
                   className="form-input max-w-md flex-1"
                 >
-                  <option value="">Select a form...</option>
+                  <option value="">Select a form…</option>
                   {forms
                     .filter((f) => !f.is_template)
                     .sort((a, b) => a.name.localeCompare(b.name))
@@ -1132,7 +1132,7 @@ const FormsPage: React.FC = () => {
         {/* Form Detail / Editor View */}
         {editingForm && (
           <div
-            className="bg-theme-surface-modal fixed inset-0 z-50 overflow-y-auto"
+            className="bg-theme-surface-modal fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-labelledby="form-editor-title"
@@ -1298,7 +1298,7 @@ const FormsPage: React.FC = () => {
         {/* Create Form Modal */}
         {showCreateModal && (
           <div
-            className="fixed inset-0 z-50 overflow-y-auto"
+            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-form-title"
@@ -1387,7 +1387,7 @@ const FormsPage: React.FC = () => {
                             createErrors.setError('description', null);
                           }}
                           className="form-input"
-                          placeholder="Describe the purpose of this form..."
+                          placeholder="Describe the purpose of this form…"
                         />
                       )}
                     </FormField>
@@ -1436,7 +1436,7 @@ const FormsPage: React.FC = () => {
                     disabled={creating}
                     className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {creating ? 'Creating...' : 'Create Form'}
+                    {creating ? 'Creating…' : 'Create Form'}
                   </button>
                 </div>
               </DialogPanel>
@@ -1447,7 +1447,7 @@ const FormsPage: React.FC = () => {
         {/* Share / Public Settings Modal */}
         {showShareModal && selectedFormId && (
           <div
-            className="fixed inset-0 z-50 overflow-y-auto"
+            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-labelledby="share-form-title"
@@ -1701,7 +1701,7 @@ const FormsPage: React.FC = () => {
         {/* Integration Modal */}
         {showIntegrationModal && selectedFormId && (
           <div
-            className="fixed inset-0 z-50 overflow-y-auto"
+            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-labelledby="integration-modal-title"
@@ -1933,7 +1933,7 @@ const FormsPage: React.FC = () => {
                                   onChange={(e) => setFieldMappings((prev) => ({ ...prev, [tf.key]: e.target.value }))}
                                   className="form-input-sm flex-1"
                                 >
-                                  <option value="">{tf.required ? 'Select a field...' : '(none)'}</option>
+                                  <option value="">{tf.required ? 'Select a field…' : '(none)'}</option>
                                   {selectedFormDetail.fields
                                     .filter((f) => f.field_type !== FieldType.SECTION_HEADER)
                                     .sort((a, b) => a.sort_order - b.sort_order)

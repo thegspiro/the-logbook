@@ -344,7 +344,7 @@ const ChargeManagementPanel: React.FC = () => {
       {/* Charge/Waive Modal */}
       {actionModal.open && actionModal.item && (
         <div
-          className="fixed inset-0 z-50 overflow-y-auto"
+          className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
           role="dialog"
           aria-modal="true"
           aria-labelledby="charge-action-title"
@@ -470,7 +470,7 @@ const ChargeManagementPanel: React.FC = () => {
                     actionModal.action === 'charged' ? 'bg-red-800 hover:bg-red-900' : 'bg-gray-600 hover:bg-gray-700'
                   }`}
                 >
-                  {submitting ? 'Processing...' : actionLabel}
+                  {submitting ? 'Processing…' : actionLabel}
                 </button>
               </div>
             </DialogPanel>

@@ -941,7 +941,7 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
                     Exchange With
                   </label>
                   {exchangeCandidates === null ? (
-                    <p className="text-theme-text-muted text-sm">Loading who you can exchange with...</p>
+                    <p className="text-theme-text-muted text-sm">Loading who you can exchange with…</p>
                   ) : exchangeError ? (
                     <p role="alert" className="text-sm text-red-700 dark:text-red-300">
                       {exchangeError}
@@ -992,7 +992,7 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
                     {availableShifts.length === 0 && (
                       <option value="pick" disabled>
                         {availableShiftsLoading
-                          ? 'Loading shifts...'
+                          ? 'Loading shifts…'
                           : availableShiftsFailed
                             ? 'Shifts not loaded'
                             : 'No shifts available'}
@@ -1052,7 +1052,7 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
                 aria-describedby={swapBlockedReason ? 'swap-blocked-reason' : undefined}
                 className="touch:min-h-11 rounded-lg bg-violet-700 px-4 py-2 text-white hover:bg-violet-800 disabled:opacity-50"
               >
-                {submittingSwap ? 'Submitting...' : 'Submit Request'}
+                {submittingSwap ? 'Submitting…' : 'Submit Request'}
               </button>
             </div>
           </DialogPanel>
@@ -1158,7 +1158,7 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
                 disabled={submittingTimeOff || !timeOffForm.start_date}
                 className="touch:min-h-11 rounded-lg bg-violet-700 px-4 py-2 text-white hover:bg-violet-800 disabled:opacity-50"
               >
-                {submittingTimeOff ? 'Submitting...' : 'Submit Request'}
+                {submittingTimeOff ? 'Submitting…' : 'Submit Request'}
               </button>
             </div>
           </DialogPanel>

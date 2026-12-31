@@ -33,7 +33,7 @@ const FEATURE_SWITCHES = [
   ['Non-voter reminders', 'Manual and automatic reminder emails with fresh ballot links.'],
   [
     'Scheduled opening',
-    'Elections flagged "open automatically" open themselves at their start time and email the ballots.',
+    'Elections flagged “open automatically” open themselves at their start time and email the ballots.',
   ],
 ] as const;
 
@@ -59,7 +59,7 @@ describe('ElectionsSettingsPage — visible switch labels (W50-46)', () => {
     expect(toggle).toHaveAttribute('aria-checked', 'false');
   });
 
-  it.each(FEATURE_SWITCHES)('prints "%s" beside its switch on the Features section', async (name, description) => {
+  it.each(FEATURE_SWITCHES)('prints “%s” beside its switch on the Features section', async (name, description) => {
     window.history.pushState({}, '', '/elections/settings?tab=features');
     renderWithRouter(<ElectionsSettingsPage />);
 

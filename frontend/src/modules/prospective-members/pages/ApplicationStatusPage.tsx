@@ -149,7 +149,7 @@ export const ApplicationStatusPage: React.FC = () => {
             nothing. */}
         <div role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" aria-hidden="true" />
-          <span className="sr-only">Loading application status...</span>
+          <span className="sr-only">Loading application status…</span>
         </div>
       </main>
     );

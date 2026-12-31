@@ -47,12 +47,12 @@ const OutreachSection: React.FC<OutreachSectionProps> = ({
             </div>
             {ot.value !== 'other' && (
               <button
-                aria-label={`Remove "${ot.label}"`}
+                aria-label={`Remove “${ot.label}”`}
                 type="button"
                 onClick={() => onRemoveType(ot.value)}
                 disabled={saving}
                 className="text-theme-text-muted touch-target-phone shrink-0 text-sm transition-colors hover:text-red-600 disabled:opacity-50 dark:hover:text-red-400"
-                title={`Remove "${ot.label}"`}
+                title={`Remove “${ot.label}”`}
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -90,7 +90,7 @@ const OutreachSection: React.FC<OutreachSectionProps> = ({
         <h2 className="text-theme-text-primary text-lg font-semibold">Outreach Roles</h2>
         <p className="text-theme-text-muted mt-1 mb-4 text-sm">
           The jobs members sign up for at a community event. These are deliberately not the riding positions used on a
-          duty shift — nobody is taking a seat on an engine at a school visit, and &quot;Driver&quot; tells a member
+          duty shift — nobody is taking a seat on an engine at a school visit, and &ldquo;Driver&rdquo; tells a member
           nothing about what they would be doing.
         </p>
 
@@ -105,12 +105,12 @@ const OutreachSection: React.FC<OutreachSectionProps> = ({
                 <span className="text-theme-text-muted min-w-0 font-mono text-xs break-all">{role.value}</span>
               </div>
               <button
-                aria-label={`Remove "${role.label}"`}
+                aria-label={`Remove “${role.label}”`}
                 type="button"
                 onClick={() => onRemoveRole(role.value)}
                 disabled={saving}
                 className="text-theme-text-muted touch-target-phone shrink-0 text-sm transition-colors hover:text-red-600 disabled:opacity-50 dark:hover:text-red-400"
-                title={`Remove "${role.label}"`}
+                title={`Remove “${role.label}”`}
               >
                 <Trash2 className="h-4 w-4" />
               </button>

@@ -151,7 +151,7 @@ const EmergencyContactsSection: React.FC<EmergencyContactsSectionProps> = ({
               disabled={savingContacts}
               className="btn-info flex-1 rounded-md text-sm font-medium"
             >
-              {savingContacts ? 'Saving...' : 'Save'}
+              {savingContacts ? 'Saving…' : 'Save'}
             </button>
             <button
               onClick={onCancelEditContacts}

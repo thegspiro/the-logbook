@@ -149,7 +149,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/embed/history/:token',
         label: 'History widget (embedded)',
-        note: 'The "Today in history" widget; reached by the secret link made under History settings → Public website',
+        note: 'The “Today in history” widget; reached by the secret link made under History settings → Public website',
         isPublic: true,
       },
       { path: '/ballot', label: 'Ballot voting', note: 'Token-based; reached from a ballot email', isPublic: true },
@@ -1238,7 +1238,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/finance/budgets/:id',
         label: 'Budget detail',
-        note: 'finance.view, or the member who owns the line (read-only); anyone else gets "Budget not found"',
+        note: 'finance.view, or the member who owns the line (read-only); anyone else gets “Budget not found”',
         module: 'finance',
       },
       {

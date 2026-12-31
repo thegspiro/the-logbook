@@ -357,7 +357,7 @@ test('capture 8cx-screen-reader', async ({ page }) => {
     await shot('loading', async () => {
       await clear();
       await tap(page, main.getByText(TITLE).first());
-      await main.getByText('Loading event details...').waitFor();
+      await main.getByText('Loading event details…').waitFor();
       await expect(main.locator('h1').first()).toHaveText('Event');
       // The placeholder title beside the spinner is not read out.
       await page.waitForTimeout(2200);

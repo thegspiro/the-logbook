@@ -212,7 +212,7 @@ export const FuelLogModal: React.FC<FuelLogModalProps> = ({ isOpen, onClose, onS
       footer={
         <>
           <button type="submit" disabled={saving} className="btn-primary px-6 py-2">
-            {saving ? 'Saving...' : 'Add Fuel Log'}
+            {saving ? 'Saving…' : 'Add Fuel Log'}
           </button>
           <button
             type="button"

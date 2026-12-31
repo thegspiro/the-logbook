@@ -171,7 +171,7 @@ describe('SubmitTrainingPage', () => {
       const user = userEvent.setup();
       await openEdit(user);
 
-      const dialog = await screen.findByRole('dialog', { name: 'Remove "certificate.pdf"?' });
+      const dialog = await screen.findByRole('dialog', { name: 'Remove “certificate.pdf”?' });
       expect(dialog).toHaveTextContent('deleted from this submission right away');
       await user.click(screen.getByRole('button', { name: 'Keep it' }));
 
@@ -579,7 +579,7 @@ describe('SubmitTrainingPage', () => {
       expect(screen.queryByRole('alert', { name: /Fix these/ })).not.toBeInTheDocument();
     });
 
-    it('keeps "Does not expire" ticked on the draft it just saved', async () => {
+    it('keeps “Does not expire” ticked on the draft it just saved', async () => {
       mockGetConfig.mockResolvedValue({
         ...mockConfig,
         field_config: {
@@ -806,7 +806,7 @@ describe('SubmitTrainingPage', () => {
 
     expect(await screen.findByText('Training Submitted')).toBeInTheDocument();
     // The refresh is still in flight — the page must not swap to the spinner.
-    expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
     finishRefresh([]);
     expect(await screen.findByText('Training Submitted')).toBeInTheDocument();
   });
