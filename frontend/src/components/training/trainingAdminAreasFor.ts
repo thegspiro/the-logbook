@@ -25,7 +25,7 @@ const EVALUATIONS_DESCRIPTION: Record<PracticalSkillsMethod, string> = {
  * medical, the review of training they logged, imported training, credit for
  * courses, who is qualified, what the department requires and the programs and
  * cohorts members follow, the attestations signed in an officer's name, and
- * every list of how all the members stand.
+ * every list of how all the members stand or what they said of a course.
  */
 const CLOSED_AT_STATION: readonly string[] = [
   'manual-entry',
@@ -56,6 +56,7 @@ const CLOSED_AT_STATION: readonly string[] = [
   'templates',
   'recertification',
   'competency',
+  'effectiveness',
   'multi-agency',
   'overview',
   'compliance',

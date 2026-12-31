@@ -1224,7 +1224,9 @@ export const EventDetailPage: React.FC = () => {
   // Not on a draft: the API refuses reminders for an unpublished event,
   // which members cannot see yet.
   // Gone with the event itself: a reminder that it is coming up is refused then.
-  const canSendReminders = !event.is_cancelled && !isAttendanceFinalized && !event.is_draft && !isEventOver;
+  // Nor at a shared station: every press writes to the members again in the officer's name.
+  const canSendReminders =
+    !atStation && !event.is_cancelled && !isAttendanceFinalized && !event.is_draft && !isEventOver;
   const menuItemClass =
     'text-theme-text-secondary hover:bg-theme-surface-hover w-full px-4 py-2.5 text-left text-sm disabled:opacity-50';
   const menuGroupClass = 'text-theme-text-muted px-4 pt-2 pb-1 text-xs font-semibold';

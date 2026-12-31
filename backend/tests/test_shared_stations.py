@@ -475,9 +475,22 @@ class TestAreas:
         """Who tapped in where and when, and who left still holding what."""
         assert not station_allows(list(STATION_AREAS), method, V1 + path)
 
-    def test_a_reminder_in_set_words_still_goes_out(self):
+    def test_a_reminder_to_everybody_is_not_sent_there(self):
+        """Every press writes to the members again, under the officer's name."""
         path = f"{V1}/events/e-1/send-reminders"
-        assert station_allows(["events"], "POST", path)
+        assert not station_allows(list(STATION_AREAS), "POST", path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("GET", "/training/effectiveness/evaluations"),
+            ("POST", "/training/effectiveness/evaluations"),
+            ("GET", f"/training/effectiveness/summary/{A_TEST}"),
+        ],
+    )
+    def test_what_members_said_of_a_course_stays_off_it(self, method, path):
+        """An officer is given every member's ratings, scores and comments."""
+        assert not station_allows(list(STATION_AREAS), method, V1 + path)
 
     def test_a_recall_is_not_lifted_there(self):
         """Lifting one makes the held stock usable again."""

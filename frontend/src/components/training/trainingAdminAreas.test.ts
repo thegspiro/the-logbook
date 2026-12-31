@@ -253,6 +253,8 @@ describe('at a shared station', () => {
       'recertification',
       'competency',
       'multi-agency',
+      // What members said of a course, and how they scored in it.
+      'effectiveness',
       // How every member stands, on one screen.
       'overview',
       'compliance',

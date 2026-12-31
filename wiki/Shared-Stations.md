@@ -139,9 +139,9 @@ the screen could make them in your name:
 - Saying who took part in a community risk reduction activity, and deleting one that
   named members, because each changes their Admin Hours. You can still log an activity
   with nobody named, or one done at an event.
-- Writing to members about an event: a notification, a message to the crew, or an email
-  asking for help or for open seats. It would go out in your name. The standard
-  reminder can still be sent.
+- Writing to members about an event: a notification, a reminder, a message to the crew,
+  or an email asking for help or for open seats. It would go out in your name. Reminders
+  scheduled for the event still go out by themselves.
 - Creating, publishing, editing, copying or handing over an event or a training
   session, and what goes with it: event templates, attached files, training details,
   the vehicles planned for it and a meeting made from it. Members are told about a new
@@ -186,7 +186,8 @@ the screen could make them in your name:
 
 Lists of how every member stands stay off the screen too: the training dashboard, the
 compliance matrix, expiring certifications, monthly status, the compliance reports and
-the scheduling reports. An officer opens them on their own device. One member's record,
+the scheduling reports. So do course evaluations, which list members' ratings, scores
+and comments. An officer opens them on their own device. One member's record,
 a class list and a shift's crew still open.
 
 Reasons that may be medical stay off a shared screen as well. Training waivers,

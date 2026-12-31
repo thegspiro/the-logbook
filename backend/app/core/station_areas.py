@@ -244,9 +244,9 @@ _OFFICE_WORK = re.compile(
     # Putting recalled medical stock back into use. Recording a recall, which
     # takes stock out of use, stays.
     r"|/medical-supplies/recalls/[^/]+/lift"
-    # Messages somebody writes, which reach the crew or the whole membership under
-    # the signed-in member's name. Reminders, whose wording is fixed, stay.
-    r"|/events/[^/]+/(notify|volunteer-call)"
+    # Messages that reach the crew or the whole membership under the signed-in
+    # member's name. A reminder's wording is fixed, but every press sends it again.
+    r"|/events/[^/]+/(notify|volunteer-call|send-reminders)"
     r"|/apparatus-events/events/[^/]+/(crew-message|seat-call)"
 )
 # SEC: changes that reach a whole list or a whole group at once. One request from a
@@ -263,11 +263,14 @@ _MANY_AT_ONCE = re.compile(
 # SEC: how every member stands, and what each still owes, on one screen for whoever
 # comes next: the officers' overviews and reports. One member's record, a class
 # list and a shift's crew are what a station is for, and stay.
+# What members said of a course, and how they scored in it, is here too: the page
+# lists everybody's, comments included.
 _EVERYBODYS_STANDING = re.compile(
     r"/compliance/(annual-report|contributed-hours|incomplete-records"
     r"|iso-readiness|record-completeness)"
     r"|/training/(certifications/expiring|competency/department|compliance-matrix"
-    r"|dashboard-summary|expiring-certifications|records/member-status"
+    r"|dashboard-summary|effectiveness/.+|expiring-certifications"
+    r"|records/member-status"
     r"|reports/compliance-forecast)"
     r"|/scheduling/reports(/.*)?"
 )
@@ -305,8 +308,6 @@ _TRAINING_CHANGES = (
     # ``_MAY_BE_MEDICAL`` narrows this to the member's own.
     _everything_under("/training/waivers/requests"),
     *_SIT_A_KNOWLEDGE_TEST,
-    # A member's own view of a course they took.
-    _call("POST", r"/training/effectiveness/evaluations"),
     # Attaching the paperwork to a record. The record itself is ``_QUALIFYING``.
     _call("POST", rf"/training/records/{_ID}/attachments"),
     _call("DELETE", rf"/training/records/{_ID}/attachments/{_ID}"),
@@ -359,7 +360,7 @@ _EVENT_CHANGES = (
     _call("POST", rf"{_EVENT}/(check-in|add-attendee|bulk-add-attendees)"),
     _call("PATCH", rf"{_EVENT}/rsvps/{_ID}/override"),
     _call("DELETE", rf"{_EVENT}/rsvps/{_ID}"),
-    _call("POST", rf"{_EVENT}/(promote-waitlist|send-reminders|staffing)"),
+    _call("POST", rf"{_EVENT}/(promote-waitlist|staffing)"),
     # Visitors, and the code they scan.
     _call("POST", rf"{_EVENT}/guest-check-in-link(/rotate)?"),
     _call("PUT", rf"{_EVENT}/guest-headcount"),

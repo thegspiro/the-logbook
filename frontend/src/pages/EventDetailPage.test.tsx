@@ -3183,6 +3183,23 @@ describe('EventDetailPage', () => {
       expect(screen.queryByRole('tab', { name: 'Messages' })).not.toBeInTheDocument();
     });
 
+    it('offers no reminder to members at a shared station', async () => {
+      mockAuthState.user = {
+        id: 'manager-1',
+        permissions: ['events.manage'],
+        station: { id: 's-1', name: 'Meeting hall', areas: ['events'] },
+      } as unknown as CurrentUser;
+      vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
+
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+
+      await user.click(await screen.findByRole('button', { name: 'More' }));
+      expect(screen.getByRole('button', { name: 'Add to Calendar' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Remind Non-respondents' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Remind All Members' })).not.toBeInTheDocument();
+    });
+
     it('keeps the notification composer on its own Messages tab', async () => {
       vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
 
