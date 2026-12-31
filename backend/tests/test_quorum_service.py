@@ -8,6 +8,7 @@ required head-count rounds UP, never to nearest (a supermajority must not pass
 below its threshold). DB mocked; no MySQL.
 """
 
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
@@ -37,6 +38,7 @@ def _minutes(**kw):
         quorum_basis=kw.get("quorum_basis"),
         quorum_override_reason=kw.get("quorum_override_reason"),
         status=kw.get("status", "draft"),
+        meeting_date=datetime(2026, 3, 1, tzinfo=timezone.utc),
     )
 
 
@@ -52,6 +54,8 @@ def _attendees(present, absent=0):
 def _db(side_effect):
     db = MagicMock()
     db.execute = AsyncMock(side_effect=side_effect)
+    # Nobody here is retired; test_member_retirement.py counts those.
+    db.scalars = AsyncMock(return_value=[])
     db.commit = AsyncMock()
     return db
 

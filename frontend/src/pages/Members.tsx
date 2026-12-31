@@ -45,7 +45,7 @@ import {
   isCurrentMember,
   userStatusLabel,
 } from '../constants/enums';
-import { canonicalMemberStatus, effectiveMemberClass, statusOptionsFor } from '../utils/membership';
+import { effectiveMemberClass, rosterStatus, statusOptionsFor } from '../utils/membership';
 import { useMembershipTierOptions } from '../hooks/useMembershipTierOptions';
 import { buildCsv, downloadCsv } from '../utils/csv';
 import { displayNameOf } from '../utils/memberName';
@@ -427,8 +427,7 @@ const Members: React.FC = () => {
       const matchesClass =
         filterClass === 'all' || (filterClass === 'unset' ? memberClass === undefined : memberClass === filterClass);
 
-      const memberStatus = canonicalMemberStatus(member.member_status) ?? canonicalMemberStatus(member.membership_type);
-      const matchesMemberStatus = filterMemberStatus === 'all' || memberStatus === filterMemberStatus;
+      const matchesMemberStatus = filterMemberStatus === 'all' || rosterStatus(member) === filterMemberStatus;
 
       // With a seat chosen, only members with credited time in it.
       const matchesSeat = seatHours === null || seatHours.has(member.id);
@@ -468,7 +467,7 @@ const Members: React.FC = () => {
   ]);
 
   const memberStatusOptions = useMemo(
-    () => statusOptionsFor(tiers, members.map((m) => m.member_status ?? m.membership_type ?? '').filter(Boolean)),
+    () => statusOptionsFor(tiers, members.map((m) => rosterStatus(m) ?? '').filter(Boolean)),
     [tiers, members]
   );
   // A remembered status can name a tier the department has since removed. The

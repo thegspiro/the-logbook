@@ -662,6 +662,19 @@ describe('MemberProfilePage membership and privacy', () => {
     expect(await screen.findByText('No longer rides')).toBeInTheDocument();
   });
 
+  it('shows since when a Life member has been retired, in place of not riding', async () => {
+    getUserWithRoles.mockResolvedValue({
+      ...redactedColleague,
+      member_class: 'operational',
+      no_longer_rides: true,
+      retired_on: '2026-01-31',
+    });
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByText('Retired since Jan 31, 2026')).toBeInTheDocument();
+    expect(screen.queryByText('No longer rides')).not.toBeInTheDocument();
+  });
+
   it('gives a colleague the directory card alone: no redacted address, figures, list or tabs', async () => {
     renderWithRouter(<MemberProfilePage />);
 

@@ -6,11 +6,12 @@ Quorum rules are set at the organization level and can be overridden per meeting
 """
 
 import math
+from datetime import datetime
 from typing import Dict, Optional, Tuple
 from uuid import UUID
 
 from loguru import logger
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, and_, func, not_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.minute import MeetingMinutes, MinutesStatus
@@ -27,6 +28,20 @@ QUORUM_NO_ROLL = "No attendance recorded"
 
 # (met, present, required, how the bar was reached)
 QuorumResult = Tuple[bool, int, int, Optional[str]]
+
+
+def _retired_by(moment: datetime) -> ColumnElement[bool]:
+    """Whether a member was marked Retired at ``moment``.
+
+    Asked of the meeting, not of today: marking somebody afterwards, with any
+    date the officer likes, or bringing them back, must not change whether
+    that meeting had a quorum.
+    """
+    # Coalesced, so that neither answer is NULL: the caller also asks NOT this.
+    return and_(
+        func.coalesce(User.retired_recorded_at <= moment, User.retired_on.is_not(None)),
+        func.coalesce(User.retired_ended_at > moment, User.retired_on.is_not(None)),
+    )
 
 
 class QuorumService:
@@ -63,15 +78,31 @@ class QuorumService:
         config: Dict = settings.get("quorum_config", {"enabled": False})
         return config
 
-    async def get_active_member_count(self, organization_id: UUID | str) -> int:
-        """Count active members in the organization (denominator for percentage quorum)."""
-        result = await self.db.execute(
+    async def get_active_member_count(
+        self, organization_id: UUID | str, *, retired_by: Optional[datetime] = None
+    ) -> int:
+        """The membership a percentage quorum is taken of, without the members
+        already Retired at ``retired_by`` when that is given."""
+        query = (
             select(func.count(User.id))
             .where(User.organization_id == str(organization_id))
             .where(User.status.in_(ACTIVE_ACCOUNT_STATUSES))
             .where(User.deleted_at.is_(None))
         )
-        return result.scalar() or 0
+        if retired_by is not None:
+            query = query.where(not_(_retired_by(retired_by)))
+        return (await self.db.execute(query)).scalar() or 0
+
+    async def _retired_ids(
+        self, organization_id: UUID | str, moment: datetime
+    ) -> set[str]:
+        rows = await self.db.scalars(
+            select(User.id).where(
+                User.organization_id == str(organization_id),
+                _retired_by(moment),
+            )
+        )
+        return {str(user_id) for user_id in rows}
 
     async def calculate_quorum(
         self,
@@ -232,8 +263,18 @@ class QuorumService:
         # proxies); absent settings count as before the choice existed.
         counting = quorum_counting_in(org_settings)
         attendees = minutes.attendees or []
+        # Left out of both sides, or a department could reach its quorum with
+        # members it does not count.
+        left_out = (
+            set()
+            if counting.retired or not attendees
+            else await self._retired_ids(organization_id, minutes.meeting_date)
+        )
         present_count = sum(
-            1 for a in attendees if counts_toward_quorum(a, counting.statuses)
+            1
+            for a in attendees
+            if counts_toward_quorum(a, counting.statuses)
+            and a.get("user_id") not in left_out
         )
 
         # Calculate required count
@@ -245,7 +286,10 @@ class QuorumService:
                 "1 member required" if required == 1 else f"{required} members required"
             )
         else:  # percentage
-            total_active = await self.get_active_member_count(organization_id)
+            total_active = await self.get_active_member_count(
+                organization_id,
+                retired_by=None if counting.retired else minutes.meeting_date,
+            )
             # A percentage threshold is a floor that must be met or exceeded, so
             # the required head-count rounds UP (ceil), never to nearest. Rounding
             # to nearest would let a supermajority pass below its threshold — e.g.

@@ -1401,7 +1401,8 @@ one long page)_. Choose a tab across the top:
 - **Membership:** under **Department Information**, the membership number, rank
   and station (both chosen from your department's lists), platoon, hire date,
   **Member class**, **Membership status**, **No longer rides** and **Exempt
-  from Compliance**. Below it, **Service History**, **Earlier Positions**
+  from Compliance**. Below it, for a Life member, **Retired** (see
+  [Retired Life members](#retired-life-members-2026-12-29)), then **Service History**, **Earlier Positions**
   and **Reports To** (the supervisor).
 - **Staffing:** the member's **Qualifications**, and above them **Cleared to
   Staff**, which everyone who opens this page can read and only an officer who
@@ -2267,10 +2268,10 @@ Either way:
 
 Every member record answers two separate questions:
 
-| Question                                 | Called            | Choices                                                             |
-| ---------------------------------------- | ----------------- | ------------------------------------------------------------------- |
-| What kind of member is this?             | **Member class**  | Operational, administrative, social                                 |
-| Where are they on the membership ladder? | **Member status** | Prospective, probationary, regular, life, retired, honorary, junior |
+| Question                                 | Called            | Choices                                                    |
+| ---------------------------------------- | ----------------- | ---------------------------------------------------------- |
+| What kind of member is this?             | **Member class**  | Operational, administrative, social                        |
+| Where are they on the membership ladder? | **Member status** | Prospective, probationary, regular, life, honorary, junior |
 
 Because they are separate, you can record a **probationary treasurer** (an
 administrative member who is still on probation). You can also record a
@@ -2283,7 +2284,7 @@ Administrative and Life for a treasurer who has served twenty years; pick
 Operational and Probationary for a new firefighter. Any class can hold any
 status.
 
-The **Membership status** list offers the seven built-in statuses **and your
+The **Membership status** list offers the built-in statuses **and your
 department's own membership tiers** by name. The shipped ladder's "Active
 Member" rung is the regular status under that name, so it appears once; a rung
 such as "Senior Member" is a standing of its own. A tier a member reaches by
@@ -2345,6 +2346,61 @@ While it is ticked:
 
 Their profile shows **No longer rides** under their member class. Clear the box
 and they are back on the signup lists and graded again.
+
+### Retired Life members _(2026-12-29)_
+
+A Life member who steps away from the department, for example by moving, can be
+marked **Retired**. They are still a Life member. Someone who has left the
+department is not marked Retired here: change their
+[account status](#member-status-management) instead.
+
+**To mark a Life member Retired:**
+
+1. On **Members Admin**, open the member and choose the **Membership** tab.
+2. Under **Retired**, select **Mark as Retired**.
+3. Enter the date they retired, today or earlier.
+4. Select **Mark as Retired and email them**.
+
+This needs permission to manage members, and nobody can mark themselves. The
+button is there for Life members and for a tier that **Counts as** Life.
+
+While a member is retired:
+
+| They keep                                      | They no longer have                                                                                   |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Life membership and their sign-in              | Shifts. They are taken off any that have not started, and cannot sign up or be assigned               |
+| Meeting notices, ballots and announcements     | Training, screening and other requirements, and the reminders about them                              |
+| Any positions they hold, until you remove them | Emails asking for volunteers or crew, unless the sender chooses **Retired** under membership statuses |
+
+**No longer rides** and **Exempt from Compliance** are ticked for them and
+cannot be cleared one at a time. Their membership status cannot be changed
+either, and the membership tier ladder leaves them where they are.
+
+Your department decides two more things:
+
+- **Quorum.** They are left out unless you turn on **Retired Life members
+  count**. See [Who counts toward quorum](./04-events-meetings.md#who-counts-toward-quorum-2026-11-06).
+- **Voting.** The **Retired** row of the
+  [voting rules](./14-elections.md#membership-groups) decides whether they vote,
+  how long they wait and which meetings they must attend. A waiting period
+  counted from becoming retired starts on the day an officer marked them, not
+  on the date they entered. Somebody who manages elections can set an earlier
+  start on the member's voting card. A start corrected earlier is cleared when
+  they are marked or brought back, as on any change of member type.
+
+To list them, choose **Retired** in the member list's membership-status filter.
+Their profile shows the date they retired.
+
+**To bring a member back:** select **Bring back from Retired** in the same
+place. The department's requirements apply to them again, and they are emailed.
+If their class staffs apparatus, they start as **not cleared to staff**, and an
+officer can clear them only once they meet every requirement. Until then the
+officer is told what is still missing. When the last one is met, the people who
+confirm clearance are told that the member is ready.
+
+> **Members recorded as Retired before.** Retired used to be one of the
+> membership statuses. Those members are now Life members marked Retired, since
+> the date that status was recorded.
 
 ### How class and status affect elections
 

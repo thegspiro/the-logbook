@@ -599,6 +599,23 @@ class User(Base):
     no_longer_rides: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default="0"
     )
+    # When a living Life member stepped away from the department (owner
+    # decision 2026-12-27). A mark beside the standing, not a standing: they
+    # keep Life and still sign in. Not the ``retired`` account status, which
+    # is a former member. Set and cleared by ``MemberRetirementService``, which
+    # keeps the two boxes around this one ticked while it is set.
+    retired_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # When an officer recorded it. ``retired_on`` is the day that officer
+    # chose, so a voting wait counts from this instead: moving a wait takes
+    # ``elections.manage``, and marking somebody Retired does not. Kept when
+    # they come back, with ``retired_ended_at`` beside it: a meeting held in
+    # between was held without them. Only the latest retirement is kept.
+    retired_recorded_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    retired_ended_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # Compliance exemption — when True, the member is not evaluated against
     # training requirements, shift minimums, admin-hour targets, or
     # certificate maintenance.  Typical use: retired / honorary members.
@@ -945,6 +962,15 @@ def _stamp_membership_since(state: Any, target: "User") -> None:
         if history.added and value not in (history.deleted or ()):
             setattr(target, stamp, now)
             changed = True
+    # Retired is a voting row of its own, though it is no change of standing.
+    retired = state.attrs["retired_on"].history
+    if (
+        not inserting
+        and retired.added
+        and (retired.added[0] is None)
+        != (not retired.deleted or retired.deleted[0] is None)
+    ):
+        changed = True
     if changed and target.voting_wait_from is not None:
         target.voting_wait_from = None
         if not target.voting_wait_waived:

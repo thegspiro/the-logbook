@@ -1635,7 +1635,7 @@ class ElectionService:
             is_type_rules,
             type_rules_reason,
         )
-        from app.utils.membership import voter_type_key
+        from app.utils.membership import ladder_status, voter_type_key
         from app.utils.org_timezone import resolve_org_today
 
         tier_svc = MembershipTierService(self.db)
@@ -1660,7 +1660,7 @@ class ElectionService:
         # rule" need none.
         type_key = voter_type_key(
             getattr(user, "member_class", None),
-            getattr(user, "member_status", None),
+            ladder_status(user),
             getattr(user, "membership_type", None),
             await self._ranks_as_for_org(organization_id),
         )

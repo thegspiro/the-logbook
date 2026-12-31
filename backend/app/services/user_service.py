@@ -87,6 +87,9 @@ class UserService:
                 "station": user.station,
                 "platoon": user.platoon,
                 "cleared_to_staff": cleared.get(str(user.id)),
+                # On every member's profile already, and what the roster's
+                # Retired filter reads.
+                "retired_on": user.retired_on,
                 # member_class/member_status/compliance_exempt are also
                 # declared on UserListResponse but deliberately left unset:
                 # compliance_exempt is a plausibly sensitive field, and

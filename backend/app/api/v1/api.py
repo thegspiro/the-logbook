@@ -79,6 +79,7 @@ from app.api.v1.endpoints import (
     member_leaves,
     member_past_positions,
     member_qualifications,
+    member_retirement,
     member_service_history,
     member_status,
     member_supervisors,
@@ -420,6 +421,9 @@ api_router.include_router(
 api_router.include_router(member_status.router, prefix="/users", tags=["member-status"])
 api_router.include_router(
     staffing_clearance.router, prefix="/users", tags=["staffing-clearance"]
+)
+api_router.include_router(
+    member_retirement.router, prefix="/users", tags=["member-status"]
 )
 api_router.include_router(
     member_service_history.router, prefix="/users", tags=["member-status"]

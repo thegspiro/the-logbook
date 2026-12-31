@@ -1466,7 +1466,12 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                       <div>
                         <p className="text-theme-text-muted text-xs font-medium uppercase">Member type</p>
                         {memberTypeLabel && <p className="text-theme-text-primary mt-1 text-sm">{memberTypeLabel}</p>}
-                        {user.no_longer_rides && memberClass === MemberClass.OPERATIONAL && (
+                        {user.retired_on && (
+                          <p className="text-theme-text-secondary mt-1 text-sm">
+                            Retired since {formatCalendarDate(user.retired_on)}
+                          </p>
+                        )}
+                        {user.no_longer_rides && !user.retired_on && memberClass === MemberClass.OPERATIONAL && (
                           <p className="text-theme-text-secondary mt-1 text-sm">No longer rides</p>
                         )}
                         {!classLabel && user.member_status && (

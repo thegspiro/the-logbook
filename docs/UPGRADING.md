@@ -291,8 +291,19 @@ The **Grace Period (days)** box is gone from the Compliance settings page. It
 was saved and never used. Each lapse now has its own grace period on the
 Clearance to Staff page.
 
+Migration `b2e64f0c9a75` turns the **Retired** membership status into a mark on
+a Life member. Anyone on that status becomes a Life member marked Retired,
+since the day the status was recorded, with **No longer rides** and **Exempt
+from Compliance** ticked. The account status **Retired** is not touched.
+
+- **Percentage quorums can drop.** Retired Life members no longer count toward
+  quorum. If your bylaws count them, turn on **Retired Life members count**
+  under **Minutes → Settings → Quorum**. Adopted minutes do not change.
+- `retired` is no longer accepted as a `member_status`, in the member import or
+  through the API. Import the member as `life`, then mark them Retired.
+
 The downgrade drops the table, and with it the record of who was not cleared
-and why.
+and why. It gives members marked Retired their old membership status back.
 
 ### Only the IT Manager can change the mail server (2026-12-27)
 

@@ -1696,6 +1696,7 @@ class TestAtTheStation:
         }
         member.phone = member.mobile = "555-0100"
         member.hire_date = date(2020, 1, 1)
+        member.retired_on = date(2026, 1, 31)
         gone = await _member(db_session, department, first_name="Gone")
         gone.status = UserStatus.RETIRED
         await db_session.flush()
@@ -1709,7 +1710,7 @@ class TestAtTheStation:
         row = shown[member.id]
         assert row["full_name"] == "Sam Jones"
         assert row["username"] == ""
-        for field in ("email", "phone", "mobile", "hire_date"):
+        for field in ("email", "phone", "mobile", "hire_date", "retired_on"):
             assert row[field] is None, field
 
         # The same person, away from the station.
@@ -1718,6 +1719,7 @@ class TestAtTheStation:
         assert full[member.id]["email"] == member.email
         assert full[member.id]["username"] == member.username
         assert full[member.id]["hire_date"] == "2020-01-01"
+        assert full[member.id]["retired_on"] == "2026-01-31"
 
     async def test_work_screens_name_members_without_their_email(
         self, client, db_session, department, manager, member

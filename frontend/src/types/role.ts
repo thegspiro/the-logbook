@@ -116,6 +116,8 @@ export interface UserWithRoles {
   member_class?: string | null | undefined;
   member_status?: string | null | undefined;
   no_longer_rides?: boolean | undefined;
+  /** Set on a Life member who has stepped away from the department. */
+  retired_on?: string | null | undefined;
   hire_date?: string | undefined;
   /**
    * "Member since": the date credited service runs from — the hire date for a

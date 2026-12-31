@@ -6079,7 +6079,7 @@ class TrainingProgramService:
         )
 
     async def _member_is_current(self, enrollment: ProgramEnrollment) -> bool:
-        """Whether the enrolled member is on the roster today.
+        """Whether the enrolled member is on the roster today and not Retired.
 
         The sweeps leave a departed member's enrollment as it stood; opening
         its page must not reset or expire it either.
@@ -6089,6 +6089,7 @@ class TrainingProgramService:
                 User.id == str(enrollment.user_id),
                 User.organization_id == str(enrollment.organization_id),
                 User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                User.retired_on.is_(None),
                 User.deleted_at.is_(None),
             )
         )
@@ -6210,8 +6211,10 @@ class TrainingProgramService:
             .join(User, ProgramEnrollment.user_id == User.id)
             .where(
                 TrainingProgram.organization_id == str(organization_id),
-                # A member who has left keeps their enrollment as it stood.
+                # A member who has left or retired keeps their enrollment
+                # as it stood.
                 User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                User.retired_on.is_(None),
                 User.deleted_at.is_(None),
                 ProgramEnrollment.status == EnrollmentStatus.ACTIVE,
                 ProgramEnrollment.target_completion_date.isnot(None),
@@ -6296,9 +6299,10 @@ class TrainingProgramService:
             .join(User, ProgramEnrollment.user_id == User.id)
             .where(
                 TrainingProgram.organization_id == str(organization_id),
-                # Resetting a departed member would clear progress nobody is
-                # there to redo.
+                # Resetting a departed or retired member would clear progress
+                # nobody is there to redo.
                 User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                User.retired_on.is_(None),
                 User.deleted_at.is_(None),
                 TrainingProgram.recert_enabled.is_(True),
                 # Deactivated programs are kept for their graduates' history.

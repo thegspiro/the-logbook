@@ -55,6 +55,28 @@ export function memberClassLabel(memberClass?: string | null): string {
   return MEMBER_CLASS_LABELS[key] ?? '';
 }
 
+/** Whether a stored standing is Life, or a department tier that counts as Life. */
+export function countsAsLife(memberStatus?: string | null, tiers?: readonly MembershipTierName[]): boolean {
+  const key = canonicalMemberStatus(memberStatus);
+  return (
+    key === MemberStatus.LIFE ||
+    tiers?.find((tier) => canonicalMemberStatus(tier.id) === key)?.ranks_as === MemberStatus.LIFE
+  );
+}
+
+/**
+ * The status the roster filters a member under: Retired for a Life member who
+ * stepped away, the standing on record for everybody else.
+ */
+export function rosterStatus(member: {
+  member_status?: string | null | undefined;
+  membership_type?: string | null | undefined;
+  retired_on?: string | null | undefined;
+}): string | undefined {
+  if (member.retired_on) return MemberStatus.RETIRED;
+  return canonicalMemberStatus(member.member_status) ?? canonicalMemberStatus(member.membership_type);
+}
+
 /**
  * Human label for a stored `member_status`. A built-in status has a fixed
  * label; a department tier id takes the tier's own name when the ladder is at
@@ -93,6 +115,9 @@ export interface MemberStatusOption {
  * same entry under the tier's name, so Regular reads "Active Member" where the
  * department calls it that. `extra` carries values already stored on the roster
  * that neither list names, so a filter can still select them.
+ *
+ * Retired is offered only when `extra` has it: it is a mark on a Life member
+ * (`retired_on`), set on its own card, and not a status anybody is given.
  */
 export function statusOptionsFor(
   tiers?: readonly MembershipTierName[],
@@ -100,7 +125,7 @@ export function statusOptionsFor(
 ): MemberStatusOption[] {
   const seen = new Map<string, string>();
   for (const status of Object.values(MemberStatus)) {
-    seen.set(status, MEMBER_STATUS_LABELS[status]);
+    if (status !== MemberStatus.RETIRED) seen.set(status, MEMBER_STATUS_LABELS[status]);
   }
   for (const tier of tiers ?? []) {
     const key = canonicalMemberStatus(tier.id);
@@ -204,7 +229,6 @@ export function memberClassAndStatusFor(selection: string): {
     regular: MemberStatus.REGULAR,
     active: MemberStatus.REGULAR,
     life: MemberStatus.LIFE,
-    retired: MemberStatus.RETIRED,
   };
   return {
     member_class: MemberClass.OPERATIONAL,

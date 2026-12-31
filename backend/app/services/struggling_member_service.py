@@ -74,6 +74,7 @@ class StrugglingMemberService:
                 ProgramEnrollment.organization_id == organization_id,
                 ProgramEnrollment.status == EnrollmentStatus.ACTIVE,
                 User.is_active,
+                User.retired_on.is_(None),
             )
         )
         enrollments = list(result.scalars().all())
@@ -257,6 +258,7 @@ class StrugglingMemberService:
                 ProgramEnrollment.target_completion_date.isnot(None),
                 # Current members only, as in detect_and_notify.
                 User.is_active,
+                User.retired_on.is_(None),
             )
         )
         enrollments = list(result.scalars().all())

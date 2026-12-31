@@ -12,11 +12,13 @@ import {
   effectiveMemberClass,
   isAdministrativeMember,
   isBuiltinStatus,
+  countsAsLife,
   memberClassAndStatusFor,
   memberClassLabel,
   membershipSummary,
   memberStandingLabel,
   memberStatusLabel,
+  rosterStatus,
   statusOptionsFor,
 } from './membership';
 
@@ -87,7 +89,6 @@ describe('memberClassAndStatusFor', () => {
     ['prospective', 'prospective'],
     ['probationary', 'probationary'],
     ['life', 'life'],
-    ['retired', 'retired'],
     ['active', 'regular'],
   ])('maps %s to the operational class with status %s', (selection, status) => {
     expect(memberClassAndStatusFor(selection)).toEqual({
@@ -159,6 +160,25 @@ describe('memberStatusLabel', () => {
   });
 });
 
+describe('countsAsLife and rosterStatus', () => {
+  it('reads Life itself and a tier that counts as Life', () => {
+    const tiers = [
+      { id: 'elder', name: 'Elder', ranks_as: 'life' },
+      { id: 'senior', name: 'Senior', ranks_as: 'regular' },
+    ];
+    expect(countsAsLife('life')).toBe(true);
+    expect(countsAsLife('elder', tiers)).toBe(true);
+    expect(countsAsLife('senior', tiers)).toBe(false);
+    expect(countsAsLife(undefined, tiers)).toBe(false);
+  });
+
+  it('files a retired Life member under Retired', () => {
+    expect(rosterStatus({ member_status: 'life', retired_on: '2026-01-31' })).toBe('retired');
+    expect(rosterStatus({ member_status: 'life', retired_on: null })).toBe('life');
+    expect(rosterStatus({ membership_type: 'active' })).toBe('regular');
+  });
+});
+
 describe('statusOptionsFor', () => {
   const tiers = [
     { id: 'probationary', name: 'Probie', years_required: 0, sort_order: 0, benefits: {} },
@@ -166,16 +186,16 @@ describe('statusOptionsFor', () => {
     { id: 'senior', name: 'Senior Member', years_required: 10, sort_order: 2, benefits: {} },
   ];
 
-  it('offers the seven built-ins with no ladder', () => {
+  it('offers the built-ins with no ladder, but not Retired, which is a mark of its own', () => {
     expect(statusOptionsFor().map((o) => o.value)).toEqual([
       'prospective',
       'probationary',
       'regular',
       'life',
-      'retired',
       'honorary',
       'junior',
     ]);
+    expect(statusOptionsFor([], ['retired'])).toContainEqual({ value: 'retired', label: 'Retired' });
   });
 
   it('merges the ladder in, one entry per standing', () => {

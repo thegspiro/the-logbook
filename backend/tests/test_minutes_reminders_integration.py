@@ -464,6 +464,7 @@ class TestSettingsEndpoint:
             "auto_file_election_results": True,
             "quorum_counts_late": True,
             "quorum_counts_left_early": True,
+            "quorum_counts_retired": False,
             "proxy_attendance": False,
         }
 
@@ -492,6 +493,7 @@ class TestSettingsEndpoint:
             "auto_file_election_results": True,
             "quorum_counts_late": True,
             "quorum_counts_left_early": True,
+            "quorum_counts_retired": False,
             "proxy_attendance": False,
         }
 

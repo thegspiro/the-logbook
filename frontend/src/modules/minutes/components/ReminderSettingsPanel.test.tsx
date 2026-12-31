@@ -27,6 +27,7 @@ const defaults: MinutesReminderSettings = {
   auto_file_election_results: true,
   quorum_counts_late: true,
   quorum_counts_left_early: true,
+  quorum_counts_retired: false,
   proxy_attendance: false,
 };
 

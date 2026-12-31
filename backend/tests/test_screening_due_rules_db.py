@@ -363,6 +363,16 @@ class TestTheChiefsList:
         )
         assert withdrawn.approved is False
 
+    async def test_a_retired_member_is_not_on_it(self, db_session):
+        org_id = await _org(db_session)
+        entry = await self._entry(db_session, org_id)
+        caller = _caller(org_id)
+        assert await endpoints.get_long_gaps(db=db_session, current_user=caller)
+        member = await db_session.get(User, entry.user_id)
+        member.retired_on = _today()
+        await db_session.flush()
+        assert (await endpoints.get_long_gaps(db=db_session, current_user=caller)) == []
+
     async def test_no_date_past_the_hard_limit_is_offered(self, db_session):
         org_id = await _org(db_session)
         entry = await self._entry(db_session, org_id, limit=14)

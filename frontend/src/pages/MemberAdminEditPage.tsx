@@ -25,7 +25,12 @@ import type { UserProfileUpdate, EmergencyContact, NotificationPreferences } fro
 import { useRanks } from '../hooks/useRanks';
 import { RankOptions } from '../components/RankOptions';
 import { withStoredOption } from '../utils/storedOption';
-import { ADMINISTRATIVE_RANK_HINT, canonicalMemberStatus, effectiveMemberClass } from '../utils/membership';
+import {
+  ADMINISTRATIVE_RANK_HINT,
+  canonicalMemberStatus,
+  countsAsLife,
+  effectiveMemberClass,
+} from '../utils/membership';
 import { blankToNull } from '../utils/formValues';
 import { formatMemberName } from '../utils/memberName';
 import { getErrorMessage } from '../utils/errorHandling';
@@ -34,13 +39,14 @@ import AdminPageTabs from '../components/admin/AdminPageTabs';
 import { adminTabPanelProps } from '../components/admin/adminTabPanel';
 import { MemberClassificationFields } from '../components/members/MemberClassificationFields';
 import { useMembershipTierOptions } from '../hooks/useMembershipTierOptions';
-import { MemberClass, MemberStatus, UserStatus, userStatusLabel } from '../constants/enums';
+import { MemberClass, MemberStatus, UserStatus, isCurrentMember, userStatusLabel } from '../constants/enums';
 import { MemberPhoto } from '../components/member-profile/MemberPhoto';
 import { MemberStatusControls } from '../components/member-profile/MemberStatusControls';
 import { MemberStatusDialogs } from '../components/member-profile/MemberStatusDialogs';
 import { ClearanceSection } from '../components/member-profile/ClearanceSection';
 import { PastPositionsEditor } from '../components/member-profile/PastPositionsEditor';
 import { QualificationsSection } from '../components/member-profile/QualificationsSection';
+import { RetirementSection } from '../components/member-profile/RetirementSection';
 import { ServiceHistorySection } from '../components/member-profile/ServiceHistorySection';
 import { SupervisorSection } from '../components/member-profile/SupervisorSection';
 import { VotingEligibilitySection } from '../components/member-profile/VotingEligibilitySection';
@@ -357,7 +363,14 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
       };
       const after = buildInitialForm(refreshed);
       setUser(refreshed);
-      setForm((prev) => (prev && initialForm ? rebaseForm(prev, initialForm, after) : after));
+      setForm((prev) => {
+        if (!prev || !initialForm) return after;
+        const kept = rebaseForm(prev, initialForm, after);
+        // Retired holds both boxes, so an unsaved change to one cannot be kept.
+        return refreshed.retired_on
+          ? { ...kept, no_longer_rides: after.no_longer_rides, compliance_exempt: after.compliance_exempt }
+          : kept;
+      });
       setInitialForm(after);
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Saved, but the page could not be refreshed. Reload it to see the change.'));
@@ -440,6 +453,8 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
   const rankBeforeAdministrative = useRef('');
   const isAdministrative = form?.member_class === MemberClass.ADMINISTRATIVE;
   const { tiers } = useMembershipTierOptions();
+  // The mark keeps both boxes ticked, and the server refuses to untick either.
+  const isRetired = Boolean(user?.retired_on);
 
   const handleFlagChange = (
     field: 'compliance_exempt' | 'no_longer_rides' | 'email_notifications' | 'sms_notifications',
@@ -1193,7 +1208,7 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
                       checked={form.no_longer_rides}
                       onChange={(e) => handleFlagChange('no_longer_rides', e.target.checked)}
                       className="form-checkbox border-theme-surface-border mt-0.5"
-                      disabled={saving}
+                      disabled={saving || isRetired}
                     />
                     <div>
                       <span className="text-theme-text-primary text-sm font-medium">No longer rides</span>
@@ -1215,14 +1230,15 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
                     checked={form.compliance_exempt}
                     onChange={(e) => handleFlagChange('compliance_exempt', e.target.checked)}
                     className="form-checkbox border-theme-surface-border mt-0.5"
-                    disabled={saving}
+                    disabled={saving || isRetired}
                   />
                   <div>
                     <span className="text-theme-text-primary text-sm font-medium">Exempt from Compliance</span>
                     <p className="text-theme-text-muted mt-1 text-xs">
                       This member is not checked against training requirements, shift minimums, admin-hour targets or
                       certificate maintenance, and does not appear as non-compliant in reports or dashboards. Use for
-                      retired, honorary or other members who do not need to stay compliant.
+                      honorary or other members who do not need to stay compliant. Marking a Life member Retired turns
+                      this on.
                     </p>
                   </div>
                 </label>
@@ -1399,6 +1415,16 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
               />
             </div>
             <div className="space-y-6" hidden={activeTab !== 'membership'}>
+              {(isRetired || (isCurrentMember(user.status) && countsAsLife(user.member_status, tiers))) && (
+                <RetirementSection
+                  userId={user.id}
+                  memberName={memberDisplayName}
+                  retiredOn={user.retired_on}
+                  isSelf={isSelf}
+                  tz={tz}
+                  onChanged={() => void refreshMember()}
+                />
+              )}
               <ServiceHistorySection
                 userId={user.id}
                 canEdit
@@ -1422,7 +1448,13 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
               <SupervisorSection userId={user.id} memberName={memberDisplayName} canEdit tz={tz} />
             </div>
             <div className="space-y-6" hidden={activeTab !== 'staffing'}>
-              <ClearanceSection userId={user.id} memberName={memberDisplayName} isSelf={isSelf} tz={tz} />
+              <ClearanceSection
+                key={user.retired_on ?? 'current'}
+                userId={user.id}
+                memberName={memberDisplayName}
+                isSelf={isSelf}
+                tz={tz}
+              />
               <QualificationsSection
                 userId={user.id}
                 memberName={memberDisplayName}
@@ -1439,6 +1471,7 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
                   refreshKey={[
                     user.member_class,
                     user.member_status,
+                    user.retired_on,
                     user.status,
                     user.hire_date,
                     serviceHistorySaves,

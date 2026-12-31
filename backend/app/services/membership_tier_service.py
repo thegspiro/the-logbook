@@ -63,6 +63,8 @@ from app.utils.membership import (
     configured_tiers,
     derive_membership_type,
     is_administrative,
+    is_retired,
+    ladder_status,
     member_standing,
     ranks_as_from_tiers,
     split_membership_type,
@@ -321,7 +323,7 @@ def type_wait_start(
     """
     type_key = voter_type_key(
         getattr(member, "member_class", None),
-        getattr(member, "member_status", None),
+        ladder_status(member),
         getattr(member, "membership_type", None),
     )
     return wait_start_for(
@@ -348,6 +350,10 @@ def wait_start_for(
     ``counted_from == "joined"`` counts from the current stint instead of
     from when the member became the type. A secretary's ``voting_wait_from``
     wins in every case.
+
+    A retired member's wait counts from when the mark was recorded, not from
+    the day the officer entered: backdating it would shorten the wait, and
+    that takes ``elections.manage``.
     """
     override: Optional[date] = getattr(member, "voting_wait_from", None)
     if override is not None:
@@ -355,11 +361,12 @@ def wait_start_for(
     stint = current_stint_start(member, periods)
     if counted_from == "joined":
         return stint
-    stamp = (
-        getattr(member, "member_class_since", None)
-        if by_class
-        else getattr(member, "member_status_since", None)
-    )
+    if by_class:
+        stamp = getattr(member, "member_class_since", None)
+    elif is_retired(member):
+        stamp = getattr(member, "retired_recorded_at", None)
+    else:
+        stamp = getattr(member, "member_status_since", None)
     became = local_date(stamp, tz) if stamp is not None else None
     if became is None:
         return stint
@@ -992,6 +999,8 @@ class MembershipTierService:
                 User.organization_id == organization_id,
                 User.status.in_(ACTIVE_ACCOUNT_STATUSES),
                 User.deleted_at.is_(None),
+                # Stepped away on Life, which is where they stay.
+                User.retired_on.is_(None),
             )
         )
         members = result.scalars().all()
@@ -1051,7 +1060,7 @@ class MembershipTierService:
                 .execution_options(populate_existing=True)
             )
             member = locked_result.scalar_one_or_none()
-            if not member or member.deleted_at is not None:
+            if not member or member.deleted_at is not None or is_retired(member):
                 continue
             # Re-check eligibility under the lock: the batch read above may
             # now be stale (another transaction already advanced or changed
@@ -1133,6 +1142,7 @@ class MembershipTierService:
                         User.organization_id == str(organization_id),
                         User.status.in_(ACTIVE_ACCOUNT_STATUSES),
                         User.deleted_at.is_(None),
+                        User.retired_on.is_(None),
                     )
                     .order_by(User.last_name, User.first_name, User.id)
                 )
@@ -1216,6 +1226,10 @@ class MembershipTierService:
         ).scalar_one_or_none()
         if member is None:
             raise LookupError("Member not found")
+        if is_retired(member):
+            raise ValueError(
+                f"{member.display_name} is marked Retired, so their tier stays as it is."
+            )
         tiers = self._load_tiers(organization)
         periods = await MemberServiceHistoryService(self.db).list_periods(
             str(organization_id), str(user_id), for_update=True
