@@ -15,12 +15,12 @@
     },
     {
       "id": "select",
-      "say": "Open Finance, then Dues, and tap the schedule. It shows the amount per member and the due date.",
+      "say": "In Finance Administration, open Dues, and tap the schedule. It shows the amount per member and the due date.",
       "caption": "Select the schedule"
     },
     {
       "id": "confirm",
-      "say": "Tap the Generate dues button. Every active member the schedule covers gets a bill, probationary members too. Members on leave don't.",
+      "say": "Tap the Generate dues button. Every active member the schedule covers gets a bill, probationary members too. Suspended members don't.",
       "caption": "Every active member"
     },
     {

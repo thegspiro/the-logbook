@@ -180,6 +180,7 @@ interface Member {
   membership_type: string;
   member_class: string;
   member_status: string;
+  cleared_to_staff?: boolean;
   mfa_enabled: boolean;
   has_passkey: boolean;
   locked_until: string | null;
@@ -248,6 +249,8 @@ function created(body: Record<string, unknown>, n: number): Member {
     membership_type: text('member_class') === 'administrative' ? 'administrative' : (LEGACY[standing] ?? standing),
     member_class: text('member_class') ?? 'operational',
     member_status: standing,
+    // A new probationary member starts not cleared to staff; an imported one is already serving.
+    cleared_to_staff: standing !== 'probationary' || body.already_serving === true,
     mfa_enabled: false,
     has_passkey: false,
     locked_until: null,
@@ -640,10 +643,10 @@ function hubSummary() {
         fixed: false,
       },
       {
-        key: 'inactive_members',
-        label: 'Inactive',
-        value: String(count('inactive')),
-        context: 'on the roster, not active',
+        key: 'not_cleared_members',
+        label: 'Not cleared',
+        value: String(state.roster.filter((m) => m.cleared_to_staff === false).length),
+        context: 'not cleared to staff',
         fixed: false,
       },
       { key: 'needs_attention', label: 'Needs attention', value: '0', context: 'nothing waiting', fixed: true },
@@ -969,7 +972,6 @@ test('capture 03-admin-02-members', async ({ page }) => {
     await shot('standing', async () => {
       const section = card('Department Information');
       await centre(page, section.getByRole('heading', { name: 'Department Information', exact: true }));
-      await expect(field('add-status')).toHaveValue('active');
       await expect(field('add-member-class')).toHaveValue('operational');
       await expect(field('add-member-status')).toHaveValue('probationary');
       await expect(field('add-member-status').locator('option', { hasText: 'Full Member' })).toHaveCount(1);
@@ -1012,7 +1014,6 @@ test('capture 03-admin-02-members', async ({ page }) => {
               { name: MORGAN.contact, relationship: MORGAN.relationship, phone: MORGAN.contactPhone, is_primary: true },
             ],
             send_welcome_email: true,
-            status: 'active',
             membership_number: MORGAN.number,
             phone: MORGAN.phone,
             hire_date: TODAY,

@@ -224,7 +224,8 @@ const roster = [
   member(3, 'u-patel', 'Chris', 'Patel', 'lieutenant'),
   member(4, 'u-shah', 'Riya', 'Shah', 'firefighter'),
   member(5, MORGAN, 'Morgan', 'Lee', 'firefighter'),
-  member(6, 'u-okafor', 'Sam', 'Okafor', 'firefighter', 'leave'),
+  // On leave: an active account that is not cleared to staff.
+  { ...member(6, 'u-okafor', 'Sam', 'Okafor', 'firefighter'), cleared_to_staff: false },
   member(7, 'u-brooks', 'Taylor', 'Brooks', 'probationary_firefighter', 'probationary'),
 ];
 

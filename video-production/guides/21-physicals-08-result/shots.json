@@ -45,7 +45,7 @@
     },
     {
       "id": "pending",
-      "say": "They've been, but the doctor hasn't answered? Use Waiting on the Doctor, with the date of the visit. If they went on time, they stay compliant while you wait."
+      "say": "They've been, but the doctor hasn't answered? Use Waiting on the Doctor, with the date of the visit. If they went on time, they stay compliant while you wait, unless the requirement has a hard limit."
     },
     {
       "id": "remind",

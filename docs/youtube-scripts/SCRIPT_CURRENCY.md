@@ -1,5 +1,21 @@
 # Script currency
 
+## 2026-12-31 capture repairs, for the clearance changes
+
+The narration and example data in `video-production/` now match the account
+statuses that are left after #5961 (Active, Probationary, Suspended, Dropped,
+Deceased, Archived), and every line below that the two documentation passes marked
+wrong. **The videos themselves are filmed again from these files; until one is, its
+finished copy still has the old words.**
+
+- **Narration changed:** `02-setup-03`, `02-setup-06`, `03-admin-02`, `03-admin-09`,
+  `03-admin-15`, `04-chief-04`, `07-secretary-05`, `18-historian-03`, `21-physicals-03`,
+  `-04` and `-08`, `24-membership-01`, and Shorts 8F, 8GY and 8IF.
+- **8IF still needs work before it is filmed:** dues are now generated once per
+  period, and its stand-in server and confirmation text predate that.
+- **Short 8DD** (`8dd-report-to-google-sheets`): the footage shows "active and
+  inactive" and an **Inactive** count. Film it again; the narration is right.
+
 ## 2026-12-31 documentation pass
 
 Covers what merged after #5929, through #5955. The recorded narration was searched

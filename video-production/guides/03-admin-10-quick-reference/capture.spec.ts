@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page, type Request, type Route } from '@playwright/test';
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
+import { mockClearance } from '../../lib/clearance';
 import { NOTHING_WAITING } from '../../lib/dashboardWork';
 import {
   SCALE,
@@ -1334,7 +1335,7 @@ function usersRoute(route: Route, request: Request) {
         status_change_reason: change ? (change.body.reason ?? null) : null,
         allowed_next_statuses: change
           ? ['probationary', 'active']
-          : ['probationary', 'inactive', 'suspended', 'leave', 'retired', 'dropped_voluntary', 'dropped_involuntary'],
+          : ['probationary', 'suspended', 'dropped_voluntary', 'dropped_involuntary', 'deceased'],
       });
     }
     if (sub === 'undo-drop') {
@@ -1395,10 +1396,10 @@ function hubSummary() {
         fixed: false,
       },
       {
-        key: 'inactive_members',
-        label: 'Inactive',
-        value: String(count('inactive')),
-        context: 'on the roster, not active',
+        key: 'not_cleared_members',
+        label: 'Not cleared',
+        value: '0',
+        context: 'not cleared to staff',
         fixed: false,
       },
       { key: 'needs_attention', label: 'Needs attention', value: '0', context: 'nothing waiting', fixed: true },
@@ -1530,6 +1531,8 @@ async function mockQuickReference(page: Page) {
   // ── The dashboard's personal reads, answered as for an account with no
   // shifts, events, training, gear or hours of its own. ──
   await page.route('**/api/v1/dashboard/work', (route) => json(route, NOTHING_WAITING));
+  // The status shot opens a member's profile, which asks whether they are cleared to staff.
+  await mockClearance(page);
   await page.route('**/api/v1/scheduling/my-hours-history**', (route) =>
     json(route, { current_month: { hours: 0, shifts: 0, calls: 0 }, months: [], years: [], all_time: { hours: 0 } })
   );
@@ -1864,13 +1867,11 @@ test('capture 03-admin-10-quick-reference', async ({ page }) => {
       await expect(select).toHaveValue('active');
       await expect(select.locator('option')).toHaveText([
         'Active',
-        'Inactive',
         'Suspended',
         'Probationary',
-        'On Leave',
-        'Retired',
         'Dropped (voluntary)',
         'Dropped (involuntary)',
+        'Deceased',
       ]);
       await page.waitForTimeout(1500);
     });

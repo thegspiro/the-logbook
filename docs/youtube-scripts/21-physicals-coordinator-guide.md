@@ -186,15 +186,9 @@ this episode names them and moves on.]**
 
 **[SCREEN: Grace Period (days past expiration), reading 30. Then the same field on a requirement from the standard, reading 0.]**
 
-> "Last, the grace period. That's how many days someone still counts as current after their due date. One you type yourself starts at thirty days. One from the standard starts at zero. Pick a number your chief and your physician agree on, and make it the same for everyone."
+> "Then, the grace period. That's how many days someone still counts as current after their due date. One you type yourself starts at thirty days. One from the standard starts at zero. Pick a number your chief and your physician agree on, and make it the same for everyone. If your state says a physical is dead after so many months, no matter what, put that number in Hard limit. Otherwise leave it blank."
 
 **[CALLOUT: "Your own: 30 days. From the standard: 0."]**
-
-**[PRODUCTION NOTE — 2026-12-30. The form has a new optional box, **Hard limit (months
-since last clearance)**. The recording says "Last, the grace period", which is no longer
-the last date rule. At the next recording add: "If your state says a physical is dead
-after so many months, no matter what, put that number in Hard limit. Otherwise leave it
-blank."]**
 
 **[PRODUCTION NOTE — 2026-12-21. Short 8DB walks the standards window tick by tick. The standard's requirements
 start as counted from the last visit too. Prospects hold no positions and are always graded.
@@ -226,7 +220,7 @@ either.]**
 
 **[SCREEN: Scheduling Settings → General → Medical clearance. Enforcement set to Warn, two seats ticked.]**
 
-> "Marking it doesn't keep anyone out of a seat. That part belongs to whoever runs scheduling. In their settings, they choose which seats need clearance, and whether to warn or to block. Either way, The Logbook checks for the day of the shift, not for today."
+> "Marking it doesn't keep anyone out of a seat. That part belongs to whoever runs scheduling. In their settings, they choose which seats need clearance, and whether to warn or to block. Either way, The Logbook checks for the day of the shift, not for today. Don't confuse it with Clearance to Staff. That's an officer's decision, and it covers every crew seat."
 
 **[SCREEN: Open Shifts, signed in as a member who isn't cleared. Block is on and only marked seats are open: "No open shifts available".]**
 
@@ -409,7 +403,7 @@ certification reminders, unless the department has made it required. Shorts 8EC,
 
 **[SCREEN: Status Waiting on the Doctor, with the visit's Completed Date.]**
 
-> "They've been, but the doctor hasn't answered? Use Waiting on the Doctor, with the date of the visit. If they went on time, they stay compliant while you wait. After thirty days, you'll get an email reminding you to call."
+> "They've been, but the doctor hasn't answered? Use Waiting on the Doctor, with the date of the visit. If they went on time, they stay compliant while you wait, unless the requirement has a hard limit. After thirty days, you'll get an email reminding you to call."
 
 ### WAIVED IS NOT A SHORTCUT (1:15 – 1:35)
 
@@ -419,8 +413,7 @@ certification reminders, unless the department has made it required. Shorts 8EC,
 
 **[CALLOUT: "A waiver clears someone for duty. Give it an end date."]**
 
-**[PRODUCTION NOTE — 2026-12-30. "They stay compliant while you wait" is true unless
-the requirement has a **Hard limit**, which ends it anyway. A record that is Waiting on
+**[PRODUCTION NOTE — 2026-12-30. A record that is Waiting on
 the Doctor or Failed also has **Follow-up needed from the member** and a due date. At
 the next recording add: "If the doctor needs something from them, write it under
 Follow-up needed. They'll see it on their Physicals page, and get an email that doesn't

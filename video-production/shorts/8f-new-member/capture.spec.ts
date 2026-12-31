@@ -31,6 +31,7 @@ interface Member {
   status: string;
   member_class: string;
   member_status: string;
+  cleared_to_staff?: boolean;
 }
 
 const member = (n: number, first: string, last: string, rank: string, standing = 'regular'): Member => ({
@@ -101,6 +102,8 @@ async function mockMembers(page: Page) {
           ...member(roster.length + 1, first, last, body.rank ?? ''),
           email: body.email ?? '',
           member_status: body.member_status ?? 'probationary',
+          // A new probationary member starts not cleared to staff.
+          cleared_to_staff: false,
         };
         roster.push(created);
         return json(route, created, 201);

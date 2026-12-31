@@ -23,7 +23,7 @@
     },
     {
       "id": "auto",
-      "say": "When a member becomes inactive, suspended, dropped or archived, their active cards suspend themselves. This one notes that its holder left, and it comes back only if they rejoin. A card an officer suspended stays suspended."
+      "say": "When a member is suspended, dropped, archived or recorded as deceased, their active cards suspend themselves. This one notes that its holder left, and it comes back only if they rejoin. A card an officer suspended stays suspended."
     },
     {
       "id": "coverage",

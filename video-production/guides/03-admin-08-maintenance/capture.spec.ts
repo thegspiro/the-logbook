@@ -324,7 +324,7 @@ const AUDIT: AuditEntry[] = (() => {
       target_user_id: 'member-casey',
       member_name: 'Casey Brooks',
       previous_status: 'active',
-      new_status: 'retired',
+      new_status: 'dropped_voluntary',
       reason: 'Moved out of the district',
     },
   });

@@ -40,7 +40,7 @@
     },
     {
       "id": "save",
-      "say": "Tap Save Member, and the new member is on the roster.",
+      "say": "Tap Save Member, and the new member is on the roster. They start not cleared to staff until training or an officer clears them.",
       "caption": "Save Member"
     },
     {

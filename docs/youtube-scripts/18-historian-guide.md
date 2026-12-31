@@ -188,9 +188,7 @@ correct.]**
 > "Finally, choose Edit and write a few lines of biography. What did people call them? What were they known for? Then, under How this was verified, write down where you got it. The next historian will thank you."
 
 **[PRODUCTION NOTE — 2026-12-30. Since #5854, Start record also copies dates of
-service, rank and the offices held, so the line above names too little. At the next
-recording say: "Start record copies their name, badge number, rank, the dates they
-served and the offices they held, and links the two." Then skip adding a first period
+service, rank and the offices held, and the captured line says so. Skip adding a first period
 for that person. Offices from before The Logbook are entered on the member's profile
 first, under **Earlier positions**.]**
 

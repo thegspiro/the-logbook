@@ -55,11 +55,11 @@
     {
       "id": "grace",
       "section": "The grace period",
-      "say": "Last, the grace period. That's how many days someone still counts as current after their due date. One you type yourself starts at thirty days."
+      "say": "Then, the grace period. That's how many days someone still counts as current after their due date. One you type yourself starts at thirty days."
     },
     {
       "id": "zero",
-      "say": "One from the standard starts at zero. Pick a number your chief and your physician agree on, and make it the same for everyone."
+      "say": "One from the standard starts at zero. Pick a number your chief and your physician agree on, and make it the same for everyone. If your state says a physical is dead after so many months, no matter what, put that number in Hard limit. Otherwise leave it blank."
     }
   ]
 }

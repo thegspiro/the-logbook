@@ -36,7 +36,7 @@
     },
     {
       "id": "save-signin",
-      "say": "Once a provider is working, Forgot password sends members to that provider instead. Oakville keeps Local Passwords. Select Continue. The method can be changed later, under Settings, Authentication. Set up the new provider first, because switching changes how every member signs in."
+      "say": "Members can still use Forgot password, so a password can be their backup. Oakville keeps Local Passwords. Select Continue. The method can be changed later, under Settings, Authentication. Set up the new provider first, because switching changes how every member signs in."
     },
     {
       "id": "layout",

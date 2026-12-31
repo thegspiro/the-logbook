@@ -318,7 +318,8 @@ Position]**
 
 **[SCREEN: Tap **Save Member**; the member on the roster]**
 
-> "Tap Save Member, and the new member is on the roster."
+> "Tap Save Member, and the new member is on the roster. They start not cleared
+> to staff until training or an officer clears them."
 
 **[SCREEN: The **Import** button]**
 
@@ -328,11 +329,6 @@ Position]**
 > "New member, added in a minute."
 
 **[CALLOUT: "CSV import for bulk roster upload"]**
-
-**[PRODUCTION NOTE — 2026-12-31. Since #5954 a new operational member who is
-probationary starts not cleared to staff and is emailed why. At the next recording add,
-after the save: "They start not cleared to staff until training or an officer clears
-them."]**
 
 **[PRODUCTION NOTE — 2026-11-19 PASS. Narration brought into line with the
 recorded short. The field is **Membership status** (guide 01), which starts at
@@ -13757,11 +13753,11 @@ Photo Use Consent**.]**
 > "Each card shows only the name, rank, station and membership number. No
 > phone numbers, no email."
 
-**[0:37 — SCREEN: **Include inactive members** turned on; a retired captain's
-card appears, "#061 · Retired".]**
+**[0:37 — SCREEN: **Include suspended and former members** turned on; a former
+captain's card appears, "#061 · dropped voluntary".]**
 
-> "Inactive members are left out. Turn on Include inactive members to see
-> them too."
+> "Members who have left are not listed. Turn on Include suspended and former
+> members to see them too."
 
 **[0:42 — SCREEN: Back at the top: "Members set this themselves under My
 Account → Privacy → Privacy Choices; it cannot be changed on their behalf from
@@ -16608,11 +16604,11 @@ use Generate dues."]**
 > Treasurer bills the members."
 
 **[0:06 — SCREEN: Under **Dues Schedule**, tap **Annual Membership Dues
-(Annual)**: "$150.00 per member, due" the date, with **Generate dues** and
+(Annual)**: "$150.00 per member, first due" the date, with **Generate dues** and
 **Edit schedule**.]**
 
-> "Open Finance, then Dues, and tap the schedule. It shows the amount per
-> member and the due date."
+> "In Finance Administration, open Dues, and tap the schedule. It shows the
+> amount per member and the due date."
 
 **[0:12 — SCREEN: **Generate dues** opens the **Generate dues** confirmation:
 "Bill every active member $150.00 under "Annual Membership Dues", due …
@@ -16621,7 +16617,7 @@ again only adds members who joined since." Buttons **Not now** and
 **Generate dues**.]**
 
 > "Tap the Generate dues button. Every active member the schedule covers gets
-> a bill, probationary members too. Members on leave don't."
+> a bill, probationary members too. Suspended members don't."
 
 **[0:20 — SCREEN: **Generate dues**; the toast "Dues generated for 5
 members"; down the list, each member **Pending**, **Amount Due** $150.00,

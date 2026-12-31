@@ -40,7 +40,7 @@
     },
     {
       "id": "standing",
-      "say": "Department Information. Status starts as Active. Member class and membership status are two separate answers. Class is operational, administrative or social. Status starts at Probationary, and the list includes Oakville's own tiers, such as Full Member and Senior Member."
+      "say": "Department Information. Member class and membership status are two separate answers. Class is operational, administrative or social. Membership status starts at Probationary, and the list includes Oakville's own tiers, such as Full Member and Senior Member."
     },
     {
       "id": "rank",
@@ -52,7 +52,7 @@
     },
     {
       "id": "save",
-      "say": "Save Member. Morgan is added, and you land on the Members roster, which lists two members now."
+      "say": "Save Member. Morgan is added, and you land on the Members roster, which lists two members now. Morgan is probationary, so Morgan starts not cleared to staff, until training or an officer clears them."
     },
     {
       "id": "import-open",
@@ -103,8 +103,8 @@
     },
     {
       "id": "manage",
-      "say": "Back in Member Management, each row has Edit and Manage Positions, and a menu with Reset Password and Delete. Unlock and Reset MFA join it when they apply. Leave, retirement and dropping a member are changed from the member's profile.",
-      "speak": "Back in Member Management, each row has Edit and Manage Positions, and a menu with Reset Password and Delete. Unlock and Reset M.F.A. join it when they apply. Leave, retirement and dropping a member are changed from the member's profile."
+      "say": "Back in Member Management, each row has Edit and Manage Positions, and a menu with Reset Password and Delete. Unlock and Reset MFA join it when they apply. Suspending or dropping a member is done from the member's profile.",
+      "speak": "Back in Member Management, each row has Edit and Manage Positions, and a menu with Reset Password and Delete. Unlock and Reset M.F.A. join it when they apply. Suspending or dropping a member is done from the member's profile."
     },
     {
       "id": "outro",

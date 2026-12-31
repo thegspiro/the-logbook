@@ -150,7 +150,7 @@ const OTHERS: Member[] = [
     rank: 'captain',
     station: 'Station 1',
     membership_number: '061',
-    member_status: 'retired',
+    member_status: 'dropped_voluntary',
     answered: { granted: true, daysAgo: 400 },
   },
 ];
@@ -332,11 +332,6 @@ test(`capture ${ID}`, async ({ page }) => {
 
   const main = page.getByRole('main');
   await seen(main.getByRole('button', { name: /^Privacy/ })).waitFor();
-  // The dev server compiles a lazy page on its first request; do it now, not
-  // while the menu shot waits on it.
-  await page.evaluate(async (name) => {
-    await import(/* @vite-ignore */ `/src/modules/communications/pages/${name}.tsx`);
-  }, 'PhotoUseConsentPage');
   await settle(page);
 
   const choices = seen(main.getByRole('heading', { name: 'Privacy Choices', level: 2 }));
@@ -408,9 +403,9 @@ test(`capture ${ID}`, async ({ page }) => {
       await tap(page, inactive);
       await expect(inactive).toBeChecked();
       await expect.poll(() => state.rosterReads.at(-1)).toBe('true');
-      const retired = card('Walter Pruitt');
-      await expect(retired).toContainText('retired');
-      await centre(page, retired);
+      const former = card('Walter Pruitt');
+      await expect(former).toContainText('dropped voluntary');
+      await centre(page, former);
       await page.waitForTimeout(1200);
     });
 
