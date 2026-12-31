@@ -82,6 +82,7 @@ from app.schemas.scheduling import (
     MoveToTrainingSeatRequest,
     OpenSwapPickupResponse,
     OutreachCreditSummary,
+    PatternAutoGeneration,
     PlatoonBulkAssign,
     PlatoonBulkAssignResult,
     PlatoonOverviewResponse,
@@ -115,6 +116,7 @@ from app.schemas.scheduling import (
     ShiftDetailResponse,
     ShiftFinalizeRequest,
     ShiftPatternCreate,
+    ShiftPatternCreateResponse,
     ShiftPatternResponse,
     ShiftPatternUpdate,
     ShiftReopenRequest,
@@ -2920,6 +2922,18 @@ async def _pattern_responses(
     return responses
 
 
+def _announce_generated_shifts(
+    background_tasks: BackgroundTasks, organization_id: str, count: int
+) -> None:
+    """One summary notification for a bulk create, not one per shift."""
+    background_tasks.add_task(
+        notify_summary,
+        organization_id,
+        "🚒 Shifts published",
+        f"{counted(count, 'shift was', 'shifts were')} published to the schedule.",
+    )
+
+
 @router.get("/patterns", response_model=list[ShiftPatternResponse])
 async def list_patterns(
     active_only: bool = Query(True),
@@ -2941,27 +2955,55 @@ async def list_patterns(
 
 @router.post(
     "/patterns",
-    response_model=ShiftPatternResponse,
+    response_model=ShiftPatternCreateResponse,
     status_code=status.HTTP_201_CREATED,
 )
 async def create_pattern(
     pattern: ShiftPatternCreate,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("scheduling.manage")),
 ):
-    """Create a shift pattern"""
+    """Create a shift pattern.
+
+    With automatic shift generation on, its shifts are created too, out to the
+    department's weeks ahead, and reported in ``auto_generated``.
+    """
     service = SchedulingService(db)
-    pattern_data = pattern.model_dump(exclude_none=True)
-    result, error = await service.create_pattern(
-        current_user.organization_id, pattern_data, current_user.id
+    service.show_apparatus_status_reason = viewer_sees_apparatus_status_reason(
+        current_user
     )
-    if error:
+    # Read before generating: a failed generation rolls the session back,
+    # which expires every row loaded here.
+    organization_id = str(current_user.organization_id)
+    user_id = str(current_user.id)
+    pattern_data = pattern.model_dump(exclude_none=True)
+    result, error = await service.create_pattern(organization_id, pattern_data, user_id)
+    if error or result is None:
         raise HTTPException(
             status_code=400, detail=_safe_detail("Unable to create pattern.", error)
         )
-    (response,) = await _pattern_responses(
-        service, [result], current_user.organization_id
+    (base,) = await _pattern_responses(service, [result], organization_id)
+    response = ShiftPatternCreateResponse(**base.model_dump())
+
+    generated = await service.auto_generate_new_pattern(
+        result, organization_id, user_id
     )
+    if generated is None:
+        return response
+    shifts, generation_error = generated
+    response.auto_generated = PatternAutoGeneration(
+        shifts_created=len(shifts),
+        driver_warnings=service.last_generation_warnings,
+        seat_warnings=service.last_generation_seat_warnings,
+        error=(
+            _safe_detail("Unable to generate shifts.", generation_error)
+            if generation_error
+            else None
+        ),
+    )
+    if shifts:
+        _announce_generated_shifts(background_tasks, organization_id, len(shifts))
     return response
 
 
@@ -3078,13 +3120,9 @@ async def generate_shifts_from_pattern(
         raise HTTPException(
             status_code=400, detail=_safe_detail("Unable to generate shifts.", error)
         )
-    # Bulk create → one summary notification, not one per generated shift.
     if result:
-        background_tasks.add_task(
-            notify_summary,
-            str(current_user.organization_id),
-            "🚒 Shifts published",
-            f"{counted(len(result), 'shift was', 'shifts were')} published to the schedule.",
+        _announce_generated_shifts(
+            background_tasks, str(current_user.organization_id), len(result)
         )
     enriched = await _enrich_shifts(service, current_user.organization_id, result)
     response: dict = {"shifts_created": len(result), "shifts": enriched}

@@ -42,6 +42,7 @@ import type {
   ShiftPatternUpdate,
   PatternGenerateRequest,
   PatternGenerateResponse,
+  PatternAutoGeneration,
   BasicApparatusCreate,
   BasicApparatusUpdate,
   ReportFilters,
@@ -1545,8 +1546,14 @@ export const schedulingService = {
     const response = await api.get<SchedulingShiftPattern[]>('/scheduling/patterns', { params });
     return asArray(response.data);
   },
-  async createPattern(data: ShiftPatternCreate): Promise<SchedulingShiftPattern> {
-    const response = await api.post<SchedulingShiftPattern>('/scheduling/patterns', data);
+  /** `auto_generated` is null when automatic generation is off or has nothing to cover yet. */
+  async createPattern(
+    data: ShiftPatternCreate
+  ): Promise<SchedulingShiftPattern & { auto_generated?: PatternAutoGeneration | null }> {
+    const response = await api.post<SchedulingShiftPattern & { auto_generated?: PatternAutoGeneration | null }>(
+      '/scheduling/patterns',
+      data
+    );
     return response.data;
   },
   async updatePattern(patternId: string, data: ShiftPatternUpdate): Promise<SchedulingShiftPattern> {

@@ -407,6 +407,14 @@ export interface PatternGenerateResponse {
   seat_warnings?: string[] | undefined;
 }
 
+/**
+ * What automatic generation did with a pattern as it was saved. `error` says
+ * why it made nothing; the pattern is saved either way.
+ */
+export interface PatternAutoGeneration extends PatternGenerateResponse {
+  error?: string | null | undefined;
+}
+
 // ============================================================================
 // Basic Apparatus Create/Update
 // ============================================================================

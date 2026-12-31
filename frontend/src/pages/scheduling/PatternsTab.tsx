@@ -32,7 +32,8 @@ import { schedulingService } from '../../modules/scheduling/services/api';
 import { reportGeneration } from '../../modules/scheduling/utils/patternGeneration';
 import type { ShiftTemplateRecord } from '../../modules/scheduling/services/api';
 import type { ShiftPattern } from '../../types/scheduling';
-import { formatCalendarDate, formatTimeOfDay } from '../../utils/dateFormatting';
+import { formatCalendarDate, formatTimeOfDay, getTodayLocalDate } from '../../utils/dateFormatting';
+import { useTimezone } from '../../hooks/useTimezone';
 import { getErrorMessage } from '../../utils/errorHandling';
 import type { PresetPatternDef, CycleEntry, WeekdayShiftType } from './shiftPatternPresets';
 import { PlatoonSelector } from './PlatoonSelector';
@@ -175,7 +176,8 @@ export const PatternsTab: React.FC = () => {
   const [weekdayShiftChoices, setWeekdayShiftChoices] = useState<Partial<Record<number, WeekdayShiftType[]>>>({});
 
   // Platoons declared by a rotation pattern (membership lives on profiles)
-  const { members, loadMembers, platoonsEnabled, loadSettings } = useSchedulingStore();
+  const { members, loadMembers, platoonsEnabled, autoGenerateWeeks, loadSettings } = useSchedulingStore();
+  const tz = useTimezone();
   const [platoons, setPlatoons] = useState<string[]>(['A', 'B', 'C']);
 
   // Generate form
@@ -484,7 +486,7 @@ export const PatternsTab: React.FC = () => {
         scheduleConfig.platoons = platoons;
       }
 
-      await schedulingService.createPattern({
+      const created = await schedulingService.createPattern({
         name: createForm.name,
         description: createForm.description || undefined,
         pattern_type: patternType,
@@ -499,6 +501,12 @@ export const PatternsTab: React.FC = () => {
         schedule_config: Object.keys(scheduleConfig).length > 0 ? scheduleConfig : undefined,
       });
       toast.success('Pattern created');
+      const generated = created.auto_generated;
+      if (generated?.error) {
+        toast.error(generated.error);
+      } else if (generated) {
+        reportGeneration(generated);
+      }
       resetCreateForm();
       void loadData();
     } catch (err) {
@@ -1206,6 +1214,12 @@ export const PatternsTab: React.FC = () => {
             // The server answers 409 for a paused pattern or one held by an
             // inactive template, so neither is offered a Generate it would refuse.
             const canGenerate = pattern.is_active && heldBy.length === 0;
+            // Automatic generation is keeping this pattern filled, so pressing
+            // Generate is an extra rather than a step the officer still owes.
+            const isAutomatic =
+              autoGenerateWeeks !== null &&
+              canGenerate &&
+              !(pattern.end_date && pattern.end_date < getTodayLocalDate(tz));
             const config: Record<string, unknown> = pattern.schedule_config ?? {};
             const weekdays = config.weekdays as number[] | undefined;
             const weekdayShifts = readWeekdayShifts(config);
@@ -1277,6 +1291,12 @@ export const PatternsTab: React.FC = () => {
                             </span>
                           )}
                         </p>
+                        {isAutomatic && (
+                          <p className="text-theme-text-secondary mt-0.5 text-xs">
+                            Shifts are added automatically every day, {autoGenerateWeeks}{' '}
+                            {autoGenerateWeeks === 1 ? 'week' : 'weeks'} ahead.
+                          </p>
+                        )}
                         {weekdays && weekdays.length > 0 && (
                           <div className="mt-1 flex gap-1">
                             {WEEKDAY_LABELS.map((label, i) => {
@@ -1328,7 +1348,11 @@ export const PatternsTab: React.FC = () => {
                       setGenerateForm({ start_date: '', end_date: '' });
                     }}
                     disabled={!canGenerate}
-                    className="touch:min-h-11 flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-900 disabled:opacity-50 max-sm:mx-4 max-sm:mb-4 sm:mr-5"
+                    className={`flex shrink-0 items-center gap-1.5 disabled:opacity-50 max-sm:mx-4 max-sm:mb-4 sm:mr-5 ${
+                      isAutomatic
+                        ? 'btn-secondary px-2.5 py-1.5 text-xs'
+                        : 'touch:min-h-11 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-900'
+                    }`}
                   >
                     <Play className="h-3.5 w-3.5" aria-hidden="true" />
                     {/* Never sr-only: hiding the text on a phone leaves the same
@@ -1453,6 +1477,8 @@ export const PatternsTab: React.FC = () => {
                         <p className="text-theme-text-muted text-xs">
                           Creates a shift for each matching day in the selected range. Duplicates are skipped
                           automatically.
+                          {isAutomatic &&
+                            ' You only need this for dates further out than automatic generation reaches.'}
                         </p>
                         <div className="form-grid-2">
                           <div>
@@ -1527,7 +1553,11 @@ export const PatternsTab: React.FC = () => {
                             setGenerateForm({ start_date: '', end_date: '' });
                           }}
                           disabled={!canGenerate}
-                          className="touch:min-h-11 flex items-center gap-1.5 rounded-lg bg-emerald-800 px-3 py-2 text-sm text-white transition-colors hover:bg-emerald-900 disabled:opacity-50"
+                          className={`flex items-center gap-1.5 px-3 py-2 text-sm disabled:opacity-50 ${
+                            isAutomatic
+                              ? 'btn-secondary'
+                              : 'touch:min-h-11 rounded-lg bg-emerald-800 text-white transition-colors hover:bg-emerald-900'
+                          }`}
                         >
                           <Play className="h-3.5 w-3.5" /> Generate Shifts
                         </button>
