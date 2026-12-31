@@ -113,7 +113,7 @@ const tierWord = (tier: MembershipTierName, tiers: readonly MembershipTierName[]
 
 /** Everything `memberStatus` takes, spelled the way the column should be filled in. */
 export const importableStatuses = (tiers: readonly MembershipTierName[]): string[] => [
-  ...Object.values(MemberStatus),
+  ...Object.values(MemberStatus).filter((status) => status !== MemberStatus.RETIRED),
   ...customTiers(tiers).map((tier) => tierWord(tier, tiers)),
 ];
 
@@ -340,7 +340,7 @@ export const templateExamples = (memberRoleName: string, choices: ImportChoices)
       email: 'derek.example@example.com',
       joinDate: '2001-05-05',
       memberClass: MemberClass.OPERATIONAL,
-      memberStatus: tier ? tierWord(tier, choices.tiers ?? []) : MemberStatus.RETIRED,
+      memberStatus: tier ? tierWord(tier, choices.tiers ?? []) : MemberStatus.LIFE,
       rank: tier ? rankAt(0.6) : '',
       role: memberRoleName,
       station: stationAt(1),

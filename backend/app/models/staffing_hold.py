@@ -47,6 +47,10 @@ class HoldState(str, enum.Enum):
 #: the same member "still in training" a second time.
 NEW_MEMBER_CAUSE = "new_member"
 
+#: ``cause`` of the hold a member comes back from Retired with. It can end only
+#: once they are in compliance (owner decision 2026-12-27).
+RETURNED_CAUSE = "returned"
+
 
 class StaffingHold(Base):
     """One reason a member is, was, or may be, not cleared to staff."""

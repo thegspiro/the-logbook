@@ -27,6 +27,7 @@ const settings = (overrides: Partial<MinutesReminderSettings> = {}): MinutesRemi
   auto_file_election_results: true,
   quorum_counts_late: true,
   quorum_counts_left_early: true,
+  quorum_counts_retired: false,
   proxy_attendance: false,
   ...overrides,
 });
@@ -64,11 +65,17 @@ describe('QuorumCountingPanel', () => {
     open();
 
     await user.click(screen.getByRole('checkbox', { name: /left early/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Retired Life members/ }));
     await user.click(screen.getByRole('checkbox', { name: /proxies/ }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(mockUpdate).toHaveBeenCalledWith({
-      minutes: { quorum_counts_late: true, quorum_counts_left_early: false, proxy_attendance: true },
+      minutes: {
+        quorum_counts_late: true,
+        quorum_counts_left_early: false,
+        quorum_counts_retired: true,
+        proxy_attendance: true,
+      },
     });
     expect(onSaved).toHaveBeenCalled();
   });

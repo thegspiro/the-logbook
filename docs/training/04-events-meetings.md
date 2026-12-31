@@ -3874,10 +3874,12 @@ Under **Minutes → Settings → Quorum**, a settings administrator chooses:
 | ------------------------------ | ------- | -------------------------------------------------------------- |
 | Members who arrived late count | On      | A member marked **Late** counts                                |
 | Members who left early count   | On      | A member marked **Left early** counts                          |
+| Retired Life members count     | Off     | Retired Life members join the membership total and head-count  |
 | Use proxies                    | Off     | Adds **Represented by proxy** to the roll call; a proxy counts |
 
-The defaults are the rule every department had before, so an upgrade changes no
-count.
+_(2026-12-29)_ With **Retired Life members count** off, a Life member marked
+[Retired](./01-membership.md#retired-life-members-2026-12-29) who comes to the
+meeting is on the roll call but not in the head-count.
 
 _(2026-11-26)_ A quorum set as a **number of members** is met at that number or
 more, like a percentage. A fractional number rounds up (2.5 needs 3), and the

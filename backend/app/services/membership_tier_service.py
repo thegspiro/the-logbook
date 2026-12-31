@@ -63,6 +63,8 @@ from app.utils.membership import (
     configured_tiers,
     derive_membership_type,
     is_administrative,
+    is_retired,
+    ladder_status,
     member_standing,
     ranks_as_from_tiers,
     split_membership_type,
@@ -321,7 +323,7 @@ def type_wait_start(
     """
     type_key = voter_type_key(
         getattr(member, "member_class", None),
-        getattr(member, "member_status", None),
+        ladder_status(member),
         getattr(member, "membership_type", None),
     )
     return wait_start_for(
@@ -361,6 +363,8 @@ def wait_start_for(
         else getattr(member, "member_status_since", None)
     )
     became = local_date(stamp, tz) if stamp is not None else None
+    if is_retired(member) and not by_class:
+        became = member.retired_on
     if became is None:
         return stint
     return max(became, stint) if stint is not None else became
@@ -992,6 +996,8 @@ class MembershipTierService:
                 User.organization_id == organization_id,
                 User.status.in_(ACTIVE_ACCOUNT_STATUSES),
                 User.deleted_at.is_(None),
+                # Stepped away on Life, which is where they stay.
+                User.retired_on.is_(None),
             )
         )
         members = result.scalars().all()
@@ -1133,6 +1139,7 @@ class MembershipTierService:
                         User.organization_id == str(organization_id),
                         User.status.in_(ACTIVE_ACCOUNT_STATUSES),
                         User.deleted_at.is_(None),
+                        User.retired_on.is_(None),
                     )
                     .order_by(User.last_name, User.first_name, User.id)
                 )
@@ -1216,6 +1223,10 @@ class MembershipTierService:
         ).scalar_one_or_none()
         if member is None:
             raise LookupError("Member not found")
+        if is_retired(member):
+            raise ValueError(
+                f"{member.display_name} is marked Retired, so their tier stays as it is."
+            )
         tiers = self._load_tiers(organization)
         periods = await MemberServiceHistoryService(self.db).list_periods(
             str(organization_id), str(user_id), for_update=True

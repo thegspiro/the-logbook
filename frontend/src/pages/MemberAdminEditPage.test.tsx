@@ -30,12 +30,22 @@ vi.mock('../services/api', () => ({
     // The status control reads the members-visible tier names; the fixtures
     // below state a ladder, of which the names endpoint serves ids and names.
     getTierNames: async (...args: unknown[]) => {
-      const config = (await mockGetTierConfig(...args)) as { tiers?: { id: string; name: string }[] } | undefined;
-      return (config?.tiers ?? []).map(({ id, name }) => ({ id, name }));
+      const config = (await mockGetTierConfig(...args)) as
+        { tiers?: { id: string; name: string; ranks_as?: string }[] } | undefined;
+      return (config?.tiers ?? []).map(({ id, name, ranks_as }) => ({ id, name, ranks_as }));
     },
   },
   locationsService: {
     getLocations: (...args: unknown[]) => mockGetLocations(...args) as unknown,
+  },
+}));
+
+const mockRetire = vi.fn();
+const mockBringBack = vi.fn();
+vi.mock('../services/memberRetirementService', () => ({
+  memberRetirementService: {
+    retire: (...args: unknown[]) => mockRetire(...args) as unknown,
+    bringBack: (...args: unknown[]) => mockBringBack(...args) as unknown,
   },
 }));
 
@@ -71,8 +81,11 @@ vi.mock('../hooks/useRanks', () => ({
   }),
 }));
 
+import toast from 'react-hot-toast';
 import { renderWithRouter } from '../test/utils';
 import { MemberAdminEditPage } from './MemberAdminEditPage';
+
+const toastError = vi.spyOn(toast, 'error');
 
 const member = (overrides: Record<string, unknown> = {}) => ({
   id: 'u1',
@@ -106,6 +119,14 @@ const renderPage = async (tab?: string) => {
   await waitFor(() => expect(mockGetUserWithRoles).toHaveBeenCalled());
   await screen.findByDisplayValue('Dana');
   if (tab) await openTab(tab);
+};
+
+const renderAndReturn = async () => {
+  window.history.replaceState({}, '', '/');
+  const view = renderWithRouter(<MemberAdminEditPage />);
+  await screen.findByDisplayValue('Dana');
+  await openTab('Membership');
+  return view;
 };
 
 describe('MemberAdminEditPage rank field', () => {
@@ -721,5 +742,99 @@ describe('MemberAdminEditPage — blank legal name', () => {
     expect(mockUpdateUserProfile.mock.calls[0]?.[1]).not.toHaveProperty('last_name');
     expect(await screen.findByText(/last name is still missing/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^Last Name/)).toHaveAttribute('aria-invalid', 'true');
+  });
+});
+
+describe('MemberAdminEditPage Retired card', () => {
+  const lifeMember = { member_status: 'life', membership_type: 'life' };
+  const retired = { ...lifeMember, retired_on: '2026-01-31', no_longer_rides: true, compliance_exempt: true };
+  const box = (name: RegExp) => screen.getByRole('checkbox', { name });
+  const changed = { user_id: 'u1', email_sent: true, shifts_released: 0 };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetLocations.mockReset();
+    mockGetLocations.mockResolvedValue([]);
+    mockGetTierConfig.mockReset();
+    mockGetTierConfig.mockResolvedValue({ tiers: [] });
+    mockGetUserWithRoles.mockReset();
+    mockUpdateUserProfile.mockReset();
+    mockRetire.mockReset();
+    mockBringBack.mockReset();
+  });
+
+  it('is offered for a Life member only, whatever the department calls the tier', async () => {
+    mockGetUserWithRoles.mockResolvedValue(member());
+    const { unmount } = await renderAndReturn();
+    expect(screen.queryByRole('button', { name: 'Mark as Retired' })).not.toBeInTheDocument();
+    unmount();
+
+    mockGetTierConfig.mockResolvedValue({ tiers: [{ id: 'elder', name: 'Elder', ranks_as: 'life' }] });
+    mockGetUserWithRoles.mockResolvedValue(member({ member_status: 'elder' }));
+    await renderAndReturn();
+    expect(await screen.findByRole('button', { name: 'Mark as Retired' })).toBeInTheDocument();
+  });
+
+  it('marks them Retired since a date, and keeps what was typed elsewhere', async () => {
+    mockGetUserWithRoles.mockResolvedValue(member(lifeMember));
+    mockRetire.mockResolvedValue({ ...changed, retired_on: '2026-01-31' });
+    const user = userEvent.setup();
+    await renderPage('Membership');
+    await user.type(screen.getByLabelText('Platoon'), 'B');
+    // An unsaved tick on a box the mark holds must not survive it.
+    await user.click(box(/no longer rides/i));
+
+    await user.click(screen.getByRole('button', { name: 'Mark as Retired' }));
+    const dialog = await screen.findByRole('dialog');
+    const since = within(dialog).getByLabelText(/Retired since/);
+    await user.clear(since);
+    await user.click(within(dialog).getByRole('button', { name: /Mark as Retired and email/ }));
+    expect(within(dialog).getByText('Enter the date they retired.')).toBeInTheDocument();
+    expect(mockRetire).not.toHaveBeenCalled();
+
+    await user.type(since, '2026-01-31');
+    mockGetUserWithRoles.mockResolvedValue(member(retired));
+    await user.click(within(dialog).getByRole('button', { name: /Mark as Retired and email/ }));
+
+    expect(await screen.findByRole('button', { name: 'Bring back from Retired' })).toBeInTheDocument();
+    expect(mockRetire).toHaveBeenCalledWith('u1', '2026-01-31');
+    expect(screen.getByText(/Retired since Jan 31, 2026/)).toBeInTheDocument();
+    for (const name of [/no longer rides/i, /exempt from compliance/i]) {
+      expect(box(name)).toBeChecked();
+      expect(box(name)).toBeDisabled();
+    }
+    expect(screen.getByLabelText('Platoon')).toHaveValue('B');
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Not saved yet: Membership.');
+  });
+
+  it('brings them back, and says when the email did not go out', async () => {
+    mockGetUserWithRoles.mockResolvedValue(member(retired));
+    mockBringBack.mockResolvedValue({ ...changed, retired_on: null, email_sent: false });
+    const user = userEvent.setup();
+    await renderPage('Membership');
+
+    await user.click(screen.getByRole('button', { name: 'Bring back from Retired' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('not cleared to staff');
+    mockGetUserWithRoles.mockResolvedValue(member(lifeMember));
+    await user.click(within(dialog).getByRole('button', { name: /Bring back and email/ }));
+
+    expect(await screen.findByRole('button', { name: 'Mark as Retired' })).toBeInTheDocument();
+    expect(mockBringBack).toHaveBeenCalledWith('u1');
+    expect(toastError).toHaveBeenCalledWith(expect.stringContaining('please tell them yourself'));
+    expect(box(/no longer rides/i)).toBeEnabled();
+  });
+
+  it('shows the refusal in the dialog', async () => {
+    mockGetUserWithRoles.mockResolvedValue(member(lifeMember));
+    mockRetire.mockRejectedValue(new Error('This member is already marked Retired.'));
+    const user = userEvent.setup();
+    await renderPage('Membership');
+
+    await user.click(screen.getByRole('button', { name: 'Mark as Retired' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: /Mark as Retired and email/ }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('already marked Retired');
   });
 });

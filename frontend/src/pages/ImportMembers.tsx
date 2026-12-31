@@ -37,7 +37,7 @@ import type { ImportChoices } from '../utils/memberImportTemplate';
 import ImportColumnGuide from '../components/members/ImportColumnGuide';
 import ImportRowFixer from '../components/members/ImportRowFixer';
 import type { AddressReading, ImportColumn, RefusedRow, RowCorrection } from '../components/members/ImportRowFixer';
-import { MemberClass } from '../constants/enums';
+import { MemberClass, MemberStatus } from '../constants/enums';
 
 /**
  * One rejected row: why it was rejected, and the cells it was rejected from.
@@ -835,6 +835,11 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
       add(
         ['memberStatus', 'memberClass'],
         `memberStatus “${data.memberStatus}” is a member class — put it in the memberClass column instead`
+      );
+    } else if ((settled ?? statusWord) === MemberStatus.RETIRED) {
+      add(
+        ['memberStatus'],
+        `memberStatus "${data.memberStatus}" is set after the import — use life here, then mark them Retired on their Edit Member page`
       );
     } else if (data.memberStatus) {
       const status = settled ?? canonicalMemberStatus(data.memberStatus);

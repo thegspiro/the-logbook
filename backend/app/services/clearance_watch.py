@@ -55,6 +55,7 @@ from app.services.clearance_lapses import (
     find_lapses,
     requirement_cause,
 )
+from app.services.member_retirement_service import follow_returns
 from app.services.staffing_clearance_notices import (
     ToldLapse,
     send_lapse_fixed,
@@ -252,6 +253,7 @@ async def watch_lapses(db: AsyncSession, org: Organization) -> int:
     org_id = str(org.id)
     settings = LapseSettings.from_settings(org.settings)
     today = org_today(org)
+    await follow_returns(db, org)
     if not any(rule.enabled for rule in settings.rules.values()):
         # Nothing to find, but a department that has just turned the last
         # lapse off may have warnings and proposals to withdraw.

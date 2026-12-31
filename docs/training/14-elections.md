@@ -735,8 +735,9 @@ By default, every active member may vote. You can narrow that:
 ### Membership groups
 
 A member's standing has two parts: a **class** (operational, administrative or
-social) and a **status** (prospective, probationary, regular, life, retired,
-honorary or junior, or one of your department's own tiers).
+social) and a **status** (prospective, probationary, regular, life, honorary or
+junior, or one of your department's own tiers). A Life member can also be
+marked [Retired](./01-membership.md#retired-life-members-2026-12-29).
 The **Who Can Vote** groups combine them like this:
 
 | Who Can Vote                                  | Who qualifies                                    |
@@ -789,7 +790,9 @@ carry.
 **One row per member type.** There is a row for each built-in status
 (Regular, Life, Probationary, Retired, Honorary, Junior and Prospective), one
 for each of your department's tiers, and one each for the **Administrative**
-and **Social** classes. Each row has:
+and **Social** classes. The **Retired** row is for Life members marked
+[Retired](./01-membership.md#retired-life-members-2026-12-29); they follow it
+instead of the Life row. Each row has:
 
 | Setting                | Choices                                                                                                                                                            |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

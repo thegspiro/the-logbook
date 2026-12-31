@@ -17,6 +17,10 @@ Whatever the filters say, only current members are emailed
 only those whose Volunteer calls preference lets the email through — the owner
 chose to reuse that preference rather than add a new one (2026-11-20).
 
+A retired Life member is emailed only when Retired is one of the chosen
+statuses: they have stepped away, and both senders ask for people to turn out
+(owner decision 2026-12-27).
+
 Class and status are read the way the rest of the app reads them, not off the
 raw columns: a row written before ``member_class`` / ``member_status`` existed
 still carries both fused into ``membership_type``, and a member with nothing
@@ -46,6 +50,7 @@ from app.utils.membership import (
     canonical_member_status,
     configured_tiers,
     effective_member_class,
+    is_retired,
     member_standing,
 )
 
@@ -160,7 +165,10 @@ async def resolve_audience(
             not in classes
         ):
             continue
-        if statuses and (
+        if is_retired(member):
+            if MemberStatus.RETIRED not in statuses:
+                continue
+        elif statuses and (
             canonical_member_status(member_standing(member) or MemberStatus.REGULAR)
             not in statuses
         ):

@@ -1600,7 +1600,6 @@ MEMBERSHIP_TYPES = [
         "label": "Life Member",
         "description": "Lifetime membership status",
     },
-    {"value": "retired", "label": "Retired", "description": "No longer active duty"},
     {
         "value": "honorary",
         "label": "Honorary Member",

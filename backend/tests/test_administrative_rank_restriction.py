@@ -82,6 +82,7 @@ def _target(*, rank=None, member_class=None, membership_type="active"):
         rank=rank,
         member_class=member_class,
         member_status=None,
+        retired_on=None,
         membership_type=membership_type,
         membership_type_changed_at=None,
         emergency_contacts=None,

@@ -270,6 +270,14 @@ class UserCreate(UserBase):
 MEMBER_STATUS_SLUG = re.compile(r"[a-z0-9][a-z0-9_-]{0,49}")
 
 
+#: Retired stopped being a standing of its own on 2026-12-27: it is a mark on a
+#: Life member, who keeps Life.
+RETIRED_IS_A_MARK = (
+    "Retired is not a membership status. Give the member Life, then mark them "
+    "Retired on the Membership tab of Edit Member."
+)
+
+
 class MembershipClassificationFields(BaseModel):
     """The two independent facts ``membership_type`` used to fuse.
 
@@ -290,8 +298,8 @@ class MembershipClassificationFields(BaseModel):
     member_status: Optional[str] = Field(
         None,
         description=(
-            "prospective | probationary | regular | life | retired | "
-            "honorary | junior"
+            "prospective | probationary | regular | life | honorary | junior, "
+            "or one of the department's tier ids"
         ),
     )
 
@@ -331,6 +339,8 @@ class MembershipClassificationFields(BaseModel):
         normalised = canonical_member_status(value)
         if normalised is None:
             return None
+        if normalised == MemberStatus.RETIRED:
+            raise ValueError(RETIRED_IS_A_MARK)
         if not MEMBER_STATUS_SLUG.fullmatch(normalised):
             raise ValueError(
                 f"Unknown member_status '{value}'. Expected one of "
@@ -398,8 +408,8 @@ class AdminUserCreate(MembershipClassificationFields):
     member_status: Optional[str] = Field(
         None,
         description=(
-            "prospective | probationary | regular | life | retired | "
-            "honorary | junior"
+            "prospective | probationary | regular | life | honorary | junior, "
+            "or one of the department's tier ids"
         ),
     )
 
@@ -490,8 +500,8 @@ class UserUpdate(MembershipClassificationFields, RefusesNull):
     member_status: Optional[str] = Field(
         None,
         description=(
-            "prospective | probationary | regular | life | retired | "
-            "honorary | junior"
+            "prospective | probationary | regular | life | honorary | junior, "
+            "or one of the department's tier ids"
         ),
     )
 
@@ -589,6 +599,7 @@ class _UserResponseFields(_UserBaseFields, UTCResponseBase):
     member_status: Optional[str] = None
     compliance_exempt: bool = False
     no_longer_rides: bool = False
+    retired_on: Optional[date] = None
     # Optional so profile redaction can withhold them from directory-only
     # callers (see `_clear_directory_only_profile_metadata` in the users
     # endpoint). None means "not disclosed to this caller" — a neutral False
@@ -671,6 +682,7 @@ class UserListResponse(BaseModel):
     member_status: Optional[str] = None
     compliance_exempt: bool = False
     no_longer_rides: bool = False
+    retired_on: Optional[date] = None
     hire_date: Optional[date] = None
 
     # Department info

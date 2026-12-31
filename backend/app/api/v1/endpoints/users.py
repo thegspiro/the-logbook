@@ -130,6 +130,7 @@ from app.services.ip_security_service import ip_security_service
 from app.services.member_documents import erase_member_documents
 from app.services.member_files import collect_member_files
 from app.services.member_position_term_service import past_positions_for
+from app.services.member_retirement_service import RETURN_THEM_FIRST
 from app.services.member_service_history_service import MemberServiceHistoryService
 from app.services.member_shift_release_service import (
     release_future_shift_commitments,
@@ -2715,6 +2716,16 @@ async def update_user_profile(
     # a profile save never asks.
     if update_data.get("rank") and update_data["rank"] != user.rank:
         await ensure_stepup(db, access_token_from(authorization, access_token))
+
+    # The mark rests on Life and keeps "No longer rides" ticked, so neither
+    # changes under it.
+    if user.retired_on is not None and (
+        update_data.get("no_longer_rides") is False
+        or update_data.get("member_status", user.member_status) != user.member_status
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=RETURN_THEM_FIRST
+        )
 
     # Snapshot for the audit trail before `emergency_contacts` is popped below.
     # Taken from `update_data` rather than the raw payload because a move to the

@@ -599,6 +599,12 @@ class User(Base):
     no_longer_rides: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False, server_default="0"
     )
+    # When a living Life member stepped away from the department (owner
+    # decision 2026-12-27). A mark beside the standing, not a standing: they
+    # keep Life and still sign in. Not the ``retired`` account status, which
+    # is a former member. Set and cleared by ``MemberRetirementService``, which
+    # keeps the two boxes around this one ticked while it is set.
+    retired_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     # Compliance exemption — when True, the member is not evaluated against
     # training requirements, shift minimums, admin-hour targets, or
     # certificate maintenance.  Typical use: retired / honorary members.

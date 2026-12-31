@@ -261,6 +261,7 @@ class EventCountRequirementService:
                         User.organization_id == organization_id,
                         User.deleted_at.is_(None),
                         User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                        User.retired_on.is_(None),
                     )
                     .order_by(User.last_name, User.first_name, User.id)
                 )

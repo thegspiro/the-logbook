@@ -1398,6 +1398,13 @@ describe('ImportMembers — the department’s own values', () => {
     expect(sent.find((m) => m.first_name === 'Derek')?.member_status).toBe('senior');
   });
 
+  it('says where Retired is set instead of importing it', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,memberStatus\nJohn,Doe,john@example.com,Retired');
+
+    expect(await screen.findByText(/use life here, then mark them Retired/)).toBeInTheDocument();
+  });
+
   it('refuses a tier whose id the server would not take', async () => {
     mockGetTierNames.mockResolvedValue([{ id: '_volunteer', name: '_Volunteer' }]);
     renderWithRouter(<ImportMembers />);
@@ -1445,7 +1452,6 @@ describe('ImportMembers — the department’s own values', () => {
       'probationary',
       'regular',
       'life',
-      'retired',
       'honorary',
       'junior',
       'Senior Member',

@@ -9,8 +9,9 @@ It is separate from the account status. A member who is not cleared still signs
 in, attends events and books classes, because a class is often how they get
 cleared again.
 
-Only operational members have a clearance. An administrative or social member
-never staffs a crew seat, so telling them they are "not cleared" would describe
+Only operational members who still ride have a clearance. An administrative or
+social member never staffs a crew seat, and neither does one marked No longer
+rides or Retired, so telling them they are "not cleared" would describe
 a lapse where there is none.
 """
 
@@ -630,6 +631,8 @@ class StaffingClearanceService:
                 User.organization_id == str(organization_id),
                 User.status.in_(ACTIVE_ACCOUNT_STATUSES),
                 User.deleted_at.is_(None),
+                # A hold they retired with waits for their return.
+                User.retired_on.is_(None),
             )
             .order_by(User.last_name, User.first_name, User.id, StaffingHold.created_at)
         )
@@ -724,6 +727,8 @@ class StaffingClearanceService:
         officer confirms the return, not by moving the member to another class
         and back.
         """
+        if getattr(user, "no_longer_rides", False) is True:
+            return False
         return is_operational(
             effective_member_class(
                 getattr(user, "member_class", None),

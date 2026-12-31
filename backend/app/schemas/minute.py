@@ -876,6 +876,7 @@ class MinutesReminderSettingsResponse(BaseModel):
     # Who counts toward quorum, as QuorumService applies it.
     quorum_counts_late: bool = True
     quorum_counts_left_early: bool = True
+    quorum_counts_retired: bool = False
     proxy_attendance: bool = False
 
 

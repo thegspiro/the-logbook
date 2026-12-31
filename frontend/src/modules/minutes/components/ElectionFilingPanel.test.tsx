@@ -30,6 +30,7 @@ const settings = (enabled: boolean): MinutesReminderSettings => ({
   auto_file_election_results: enabled,
   quorum_counts_late: true,
   quorum_counts_left_early: true,
+  quorum_counts_retired: false,
   proxy_attendance: false,
 });
 

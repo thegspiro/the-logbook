@@ -52,6 +52,8 @@ def _attendees(present, absent=0):
 def _db(side_effect):
     db = MagicMock()
     db.execute = AsyncMock(side_effect=side_effect)
+    # Nobody here is retired; test_member_retirement.py counts those.
+    db.scalars = AsyncMock(return_value=[])
     db.commit = AsyncMock()
     return db
 

@@ -25,6 +25,7 @@ SETTINGS = {
         "tiers": [
             {
                 "id": "senior",
+                "ranks_as": "life",
                 "name": "Senior Member",
                 "sort_order": 2,
                 "years_required": 20,
@@ -88,9 +89,9 @@ class TestAgainstTheDatabase:
 
         assert body.model_dump() == {
             "tiers": [
-                {"id": "probationary", "name": "Probationary"},
-                {"id": "active", "name": "Active Member"},
-                {"id": "senior", "name": "Senior Member"},
+                {"id": "probationary", "name": "Probationary", "ranks_as": None},
+                {"id": "active", "name": "Active Member", "ranks_as": None},
+                {"id": "senior", "name": "Senior Member", "ranks_as": "life"},
             ]
         }
 

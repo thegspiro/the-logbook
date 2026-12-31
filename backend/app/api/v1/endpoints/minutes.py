@@ -193,6 +193,7 @@ async def get_minutes_settings(
     return MinutesReminderSettingsResponse(
         quorum_counts_late=counting.late,
         quorum_counts_left_early=counting.left_early,
+        quorum_counts_retired=counting.retired,
         proxy_attendance=counting.proxies,
         attendance_listing=await load_attendance_listing(
             db, str(current_user.organization_id)

@@ -14,7 +14,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from loguru import logger
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -49,6 +49,7 @@ from app.schemas.membership_tier import (
     TierDeferRequest,
 )
 from app.schemas.organization import MembershipTierSettings
+from app.schemas.user import RETIRED_IS_A_MARK
 from app.services.admin_continuity_service import (
     LastAdministratorError,
     assert_not_last_administrator,
@@ -59,6 +60,7 @@ from app.services.dues_terms import refuse_excusing_own_dues
 from app.services.event_service import EventService
 from app.services.history_member_sync import HistoryMemberSync
 from app.services.ip_security_service import ip_security_service
+from app.services.member_retirement_service import RETURN_THEM_FIRST
 from app.services.member_service_history_service import (
     MemberServiceHistoryService,
     effective_separation_at,
@@ -76,9 +78,11 @@ from app.services.suspension_policy import load_suspension_policy
 from app.utils.held_positions import holds_any_position
 from app.utils.membership import (
     LEGACY_MEMBERSHIP_TYPES,
+    MemberStatus,
     canonical_member_status,
     configured_tiers,
     is_administrative,
+    ranks_as_from_tiers,
     split_membership_type,
     tier_benefits,
 )
@@ -1531,6 +1535,13 @@ class MembershipTypeChangeRequest(BaseModel):
     )
     reason: str | None = Field(None, description="Reason for the tier change")
 
+    @field_validator("membership_type")
+    @classmethod
+    def _not_retired(cls, value: str) -> str:
+        if value.strip().lower() == MemberStatus.RETIRED:
+            raise ValueError(RETIRED_IS_A_MARK)
+        return value
+
 
 @router.patch("/{user_id}/membership-type")
 async def change_membership_type(
@@ -1599,6 +1610,10 @@ async def change_membership_type(
         .options(selectinload(User.positions))
     )
     member = ensure_found(result.scalar_one_or_none(), "Member")
+    if member.retired_on is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=RETURN_THEM_FIRST
+        )
 
     tier_config = (organization.settings or {}).get("membership_tiers", {})
     valid_tier_ids = [t["id"] for t in tier_config.get("tiers", [])]
@@ -1929,6 +1944,8 @@ class MembershipTierName(BaseModel):
 
     id: str
     name: str
+    #: The built-in status the tier counts as, when the department set one.
+    ranks_as: str | None = None
 
 
 class MembershipTierNamesResponse(BaseModel):
@@ -1946,8 +1963,8 @@ async def get_membership_tier_names(
     """
     The department's membership tier names, in ladder order.
 
-    Ids and display names only, for any signed-in member (owner decision
-    2026-11-01, "Expose names read-only"): without them a member's directory
+    Ids, display names and which built-in status each counts as, for any
+    signed-in member (owner decision 2026-11-01, "Expose names read-only"): without them a member's directory
     filter and profile used the built-in labels ("Regular member") and had no
     entry at all for a department tier such as Senior. Advancement years,
     benefits and occupancy stay behind `members.manage` on
@@ -1967,10 +1984,13 @@ async def get_membership_tier_names(
         if "membership_tiers" in settings
         else {"membership_tiers": MembershipTierSettings().model_dump()}
     )
+    ranks_as = ranks_as_from_tiers(configured_tiers(section))
     return MembershipTierNamesResponse(
         tiers=[
             MembershipTierName(
-                id=str(tier["id"]), name=str(tier.get("name") or tier["id"])
+                id=str(tier["id"]),
+                name=str(tier.get("name") or tier["id"]),
+                ranks_as=ranks_as.get(canonical_member_status(tier["id"]) or ""),
             )
             for tier in configured_tiers(section)
             if tier.get("id")
@@ -2486,6 +2506,11 @@ async def set_compliance_exemption(
         .where(User.deleted_at.is_(None))
     )
     member = ensure_found(result.scalar_one_or_none(), "Member")
+
+    if member.retired_on is not None and not request.exempt:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=RETURN_THEM_FIRST
+        )
 
     previous = bool(member.compliance_exempt)
     if previous == request.exempt:
