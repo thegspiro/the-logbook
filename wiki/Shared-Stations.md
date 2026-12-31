@@ -30,6 +30,21 @@ you out at five. Sign in to the same station again within 30 minutes and it open
 the page you were on. Pressing **Done** clears that, so the next sign-in starts at
 the station's home page.
 
+### Scanning an item
+
+At a station that opens Inventory, scan an item's label from any page. You do not
+have to tap a box first.
+
+- From the home screen or an item's page, the item opens at once.
+- From any other page, the station shows what you scanned, with a button to open it,
+  so nothing you were filling in is lost.
+- A page or window that takes codes, such as issuing, putting away or counting a shelf,
+  gets the scan itself. A search box you have tapped gets it too.
+- While any other window is open on the screen, scans do nothing. Close it first.
+- A shelf label names its storage area.
+
+You need to be allowed to see inventory. Scanning is off during a knowledge test.
+
 ### Without your phone: ID card and PIN
 
 You can also sign in with your ID card and a six-digit station PIN. Set the PIN
@@ -294,7 +309,8 @@ These depend on the real screen, reader and network:
 - The on-screen keyboard appears over the full-screen browser when a box is
   touched, and does not cover the box.
 - Touch lands where the finger is, in the way the screen is mounted.
-- A USB barcode reader types into the inventory search box.
+- A USB barcode reader types into the inventory search box, and opens an item from the
+  home screen with no box selected.
 - The reader reads the code on a member's ID card from the waiting screen, and the
   station asks for the PIN.
 - **Connect to Wi-Fi** opens the network's page, and the station returns
@@ -304,8 +320,7 @@ These depend on the real screen, reader and network:
 
 ## Not included yet
 
-Scanning an item from any station screen and an event's check-in on the waiting
-screen are planned as separate changes.
+An event's check-in on the waiting screen is planned as a separate change.
 
 ## When something is wrong
 

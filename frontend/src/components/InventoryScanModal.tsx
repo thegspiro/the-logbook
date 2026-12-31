@@ -37,6 +37,7 @@ import { parseInventoryTagCode } from '../constants/nfc';
 import { getErrorMessage } from '../utils/errorHandling';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatDateTime, formatForDateTimeInput, localToUTC } from '../utils/dateFormatting';
+import { useScanTarget } from '../hooks/useScanTarget';
 import { useScanFeedback } from '../hooks/useScanFeedback';
 import { ScanSuccessFlash } from './ux/ScanSuccessFlash';
 import { FlashlightToggle } from './ux/FlashlightToggle';
@@ -601,6 +602,8 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
   handleCodeScannedRef.current = (code: string) => {
     void handleCodeScanned(code);
   };
+
+  useScanTarget(inputRef, (code) => void handleCodeScanned(code), isOpen);
 
   // ── NFC tags ─────────────────────────────────────────────────
   //

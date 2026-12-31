@@ -12,6 +12,7 @@ import { Home, LogOut, MonitorX, WifiOff } from 'lucide-react';
 import { PageTransition } from '../../../components/ux/PageTransition';
 import { useAuthStore } from '../../../stores/authStore';
 import { useIsFocusedTask } from '../../../hooks/useFocusedTask';
+import { useEnabledModules } from '../../../hooks/useEnabledModules';
 import { useIdleTimer } from '../../../hooks/useIdleTimer';
 import { useKeyboardInset } from '../../../hooks/useKeyboardInset';
 import { useOfflineSyncEngine } from '../../../hooks/useOfflineSyncEngine';
@@ -23,6 +24,7 @@ import type { PurgeResult } from '../../../utils/purgeLocalMemberData';
 import { finishSignOut } from '../../../utils/signedOutReload';
 import { checkStationSession } from '../services/api';
 import { ConnectToWifiButton } from './ConnectToWifiButton';
+import { StationItemScan } from './StationItemScan';
 import { STATION_HOME_PATH, isStationPage } from '../stationPages';
 
 /** How long a page can stay up after the member signs out here from their phone. */
@@ -69,6 +71,13 @@ export const StationLayout: React.FC<{ station: CurrentStation }> = ({ station }
   const focused = useIsFocusedTask();
   const [leaving, setLeaving] = useState(false);
   const [cutOff, setCutOff] = useState(false);
+  const { isModuleOn } = useEnabledModules();
+  const canScanItems =
+    useAuthStore((s) => s.checkPermission)('inventory.view') &&
+    station.areas.includes('inventory') &&
+    isModuleOn('inventory') &&
+    !focused &&
+    !cutOff;
 
   const stationRef = useRef(station);
   useEffect(() => {
@@ -150,6 +159,7 @@ export const StationLayout: React.FC<{ station: CurrentStation }> = ({ station }
           </button>
         </div>
       </header>
+      {canScanItems && <StationItemScan />}
       <main id="main-content" tabIndex={-1} className="flex-1">
         <PageTransition>
           {cutOff ? (

@@ -54,6 +54,36 @@ test('only the pages of its areas open', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Welcome, Alex' })).toBeVisible();
 });
 
+test('a scanned item opens from the home screen with no box selected', async ({ page }) => {
+  await signIn(page, { permissions: ['inventory.view'] });
+  await page.route(
+    '**/api/v1/auth/me',
+    (route) => void route.fulfill(json({ ...STATION_USER, permissions: ['inventory.view'] }))
+  );
+  await page.route(
+    '**/api/v1/inventory/lookup?*',
+    (route) =>
+      void route.fulfill(
+        json({
+          results: [
+            {
+              item: { id: 'e2e-item-1', name: 'Structural helmet', barcode: 'INV-0042' },
+              matched_field: 'barcode',
+              matched_value: 'INV-0042',
+            },
+          ],
+          total: 1,
+          storage_areas: [],
+        })
+      )
+  );
+  await page.goto('/station/home');
+  await expect(page.getByRole('heading', { name: 'Welcome, Alex' })).toBeVisible();
+  await page.keyboard.type('INV-0042');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/inventory\/items\/e2e-item-1$/);
+});
+
 test('signing out returns to the code, not the sign-in form', async ({ page }) => {
   await signInAtStation(page);
   await page.goto('/station/home');
