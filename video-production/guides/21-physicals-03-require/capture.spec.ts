@@ -109,6 +109,8 @@ physicalsGuide(
       await dialog.waitFor();
       await centre(page, grace);
       await ring(grace);
+      await beat(4.5);
+      await ring(dialog.getByLabel(/^Hard limit/));
     });
   },
   async (call) => {

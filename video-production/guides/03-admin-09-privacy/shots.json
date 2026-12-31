@@ -99,7 +99,7 @@
     },
     {
       "id": "anon-rules",
-      "say": "It only works on members who were dropped or archived, not retired. You can't run it on yourself, or on anyone holding permissions you don't. Run it after departure clearance, and after any wait your records schedule sets. And remind members to download their data before they go."
+      "say": "It only works on members who were dropped or archived, not on anyone recorded as deceased. You can't run it on yourself, or on anyone holding permissions you don't. Run it after departure clearance, and after any wait your records schedule sets. And remind members to download their data before they go."
     },
     {
       "id": "outro",

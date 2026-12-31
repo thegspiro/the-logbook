@@ -31,7 +31,7 @@ import { json } from '../../guides/10-pipelines-01-progress/pipeline';
  * are the only fields the form requires.
  *
  * Priority starts at Medium and is set to High; Assigned To lists current
- * members only (isActiveAccount), so the retired member the roster returns is
+ * members only (isActiveAccount), so the former member the roster returns is
  * not offered, and the probationary one is. Amount Requested, Application
  * Deadline and Project Description are filled; Application Status is left at
  * its Researching default. Create Application sends one POST
@@ -63,7 +63,7 @@ const ASSIGNEE_ID = '00000000-0000-4000-8000-00000000a003';
 /** GET /users for a members manager: every member, last name then first. */
 const MEMBERS = [
   { id: '00000000-0000-4000-8000-00000000a002', first_name: 'Marcus', last_name: 'Ellery', status: 'active' },
-  { id: '00000000-0000-4000-8000-00000000a004', first_name: 'Victor', last_name: 'Hale', status: 'retired' },
+  { id: '00000000-0000-4000-8000-00000000a004', first_name: 'Victor', last_name: 'Hale', status: 'dropped_voluntary' },
   { id: ASSIGNEE_ID, first_name: 'Joan', last_name: 'Pryor', status: 'probationary' },
   { id: ME_ID, first_name: TEST_USER.first_name, last_name: TEST_USER.last_name, status: 'active' },
 ];
@@ -459,7 +459,7 @@ test('capture 8in-grant-application', async ({ page }) => {
       await expect(priority.locator('option:checked')).toHaveText('High');
       const assignee = field('assignedTo');
       await centre(page, assignee);
-      // Current members only: the retired one is left out.
+      // Current members only: the one who has left is not listed.
       await expect(assignee.locator('option')).toHaveText(['Unassigned', 'Marcus Ellery', 'Joan Pryor', 'Alex Tester']);
       await expect(assignee).toHaveValue('');
       await choose(page, assignee, ASSIGNEE_ID);

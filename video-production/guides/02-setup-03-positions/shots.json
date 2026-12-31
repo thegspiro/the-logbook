@@ -32,7 +32,7 @@
     },
     {
       "id": "rights",
-      "say": "Show rights opens what a stage allows: whether its members can hold elected office, and whether they're exempt from training. Probationary members can't hold office, and Life Members who no longer ride aren't graded for training. Who may vote is set per member type in Election Settings, after setup."
+      "say": "Show details opens what a stage allows: whether its members can hold elected office, and whether they're exempt from training. Probationary members can't hold office, and Life Members who no longer ride aren't graded for training. Who may vote is set per member type in Election Settings, after setup."
     },
     {
       "id": "advance",

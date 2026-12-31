@@ -146,7 +146,7 @@ const PEOPLE: [string, string, string, string, string][] = [
   ['Ada', 'Okafor', '058', 'firefighter', 'probationary'],
   ['Alex', 'Tester', '100', 'firefighter', 'active'],
   ['Jamie', 'Nguyen', '061', 'emt', 'active'],
-  ['Casey', 'Hart', '063', 'firefighter', 'leave'],
+  ['Casey', 'Hart', '063', 'firefighter', 'active'],
   ['Robin', 'Diaz', '066', 'firefighter', 'probationary'],
   ['Lee', 'Walsh', '070', 'emt', 'active'],
 ];
@@ -881,7 +881,7 @@ test('capture 6-member-06-documents', async ({ page }) => {
       await page.waitForTimeout(1200);
       await search.fill('');
       await page.waitForTimeout(500);
-      await main.getByRole('combobox', { name: 'Filter by status' }).selectOption('leave');
+      await main.getByRole('combobox', { name: 'Filter by status' }).selectOption('not_cleared');
       await page.waitForTimeout(1000);
     });
     await shot('elections', async () => {

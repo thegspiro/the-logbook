@@ -216,7 +216,7 @@ function member(
   first: string,
   last: string,
   rank: string,
-  extra: { status?: string; standing?: string; roles?: (typeof MEMBER_ROLE)[] } = {}
+  extra: { status?: string; cleared?: boolean; standing?: string; roles?: (typeof MEMBER_ROLE)[] } = {}
 ) {
   const standing = extra.standing ?? 'regular';
   return {
@@ -235,6 +235,7 @@ function member(
     mobile: null,
     photo_url: null,
     status: extra.status ?? 'active',
+    cleared_to_staff: extra.cleared ?? true,
     membership_type: standing === 'regular' ? 'active' : standing,
     member_class: 'operational',
     member_status: standing,
@@ -258,8 +259,8 @@ const ROSTER = [
     status: 'probationary',
     standing: 'probationary',
   }),
-  member(8, 'u-okafor', 'Sam', 'Okafor', 'firefighter', { status: 'leave' }),
-  member(9, 'u-kim', 'Drew', 'Kim', 'captain', { status: 'retired', standing: 'life' }),
+  member(8, 'u-okafor', 'Sam', 'Okafor', 'firefighter', { cleared: false }),
+  member(9, 'u-kim', 'Drew', 'Kim', 'captain', { status: 'dropped_voluntary', standing: 'life' }),
 ];
 /** ACTIVE_ACCOUNT_STATUSES: active and probationary, as the dashboard counts them. */
 const ACTIVE_COUNT = ROSTER.filter((m) => m.status === 'active' || m.status === 'probationary').length;
@@ -287,10 +288,10 @@ const MEMBERS_HUB = {
       fixed: false,
     },
     {
-      key: 'inactive_members',
-      label: 'Inactive',
-      value: String(countStatus('inactive')),
-      context: 'on the roster, not active',
+      key: 'not_cleared_members',
+      label: 'Not cleared',
+      value: String(ROSTER.filter((m) => !m.cleared_to_staff).length),
+      context: 'not cleared to staff',
       fixed: false,
     },
   ],
@@ -465,7 +466,7 @@ function itemPage(params: URLSearchParams) {
   };
 }
 
-const ASSIGNEES = ROSTER.filter((m) => m.status !== 'retired').map((m) => ({ id: m.id, name: m.full_name }));
+const ASSIGNEES = ROSTER.filter((m) => m.status !== 'dropped_voluntary').map((m) => ({ id: m.id, name: m.full_name }));
 
 // ── Events ───────────────────────────────────────────────────────────────────
 

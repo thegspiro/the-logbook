@@ -1053,7 +1053,7 @@ async function mockElections(page: Page) {
           status: 'active',
           status_changed_at: null,
           status_change_reason: null,
-          allowed_next_statuses: ['probationary', 'inactive', 'suspended', 'leave', 'retired'],
+          allowed_next_statuses: ['suspended', 'probationary', 'dropped_voluntary', 'dropped_involuntary', 'deceased'],
         });
       }
       state.unmocked.add(`GET /users/${path}`);
