@@ -306,6 +306,7 @@ async def list_users(
             "phone": None,
             "mobile": None,
             "hire_date": None,
+            "retired_on": None,
         }
         return [row.model_copy(update=withheld) for row in users]
     return users
