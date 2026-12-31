@@ -143,7 +143,7 @@ from app.utils.duty_shifts import duty_shifts_only, shift_noun
 from app.utils.hours import hours_from_minutes, sum_hours_to_quarter
 from app.utils.link_tokens import link_token_hash
 from app.utils.member_names import format_display_name
-from app.utils.membership import is_administrative
+from app.utils.membership import is_administrative, is_retired
 from app.utils.model_updates import apply_updates, reject_null_for_required
 from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_scoping import assert_all_in_org, assert_in_org
@@ -6874,8 +6874,11 @@ class SchedulingService:
     def _is_off_the_crew(member: User) -> bool:
         """Whether their record says "No longer rides".
 
-        An administrative member keeps the seats their class gives them.
+        An administrative member keeps the seats their class gives them, unless
+        they are Retired: a retired member takes no shifts, whatever their class.
         """
+        if is_retired(member):
+            return True
         return getattr(
             member, "no_longer_rides", False
         ) is True and not is_administrative(member.member_class, member.membership_type)

@@ -100,10 +100,11 @@ class MemberRetirementService:
         today = org_today(org)
         if retired_on is not None and retired_on > today:
             raise ValueError("The date they retired cannot be in the future.")
+        now = datetime.now(timezone.utc)
         member.retired_on = retired_on or today
+        member.retired_recorded_at = now
         member.no_longer_rides = True
         member.compliance_exempt = True
-        now = datetime.now(timezone.utc)
         # A warning or proposal about a requirement they no longer answer to
         # would otherwise be waiting for them, long expired, on their return.
         # The hold from an earlier return goes too: the next one places it anew.
@@ -144,6 +145,7 @@ class MemberRetirementService:
         if member.retired_on is None:
             raise ValueError("This member is not marked Retired.")
         member.retired_on = None
+        member.retired_recorded_at = None
         member.no_longer_rides = False
         member.compliance_exempt = False
         await self.db.flush()

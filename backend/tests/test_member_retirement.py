@@ -26,6 +26,7 @@ from app.api.v1.endpoints import (
     users,
 )
 from app.core.database import get_db
+from app.models.compliance_config import ComplianceConfig, ComplianceProfile
 from app.models.minute import MeetingMinutes
 from app.models.staffing_hold import (
     RETURNED_CAUSE,
@@ -53,7 +54,10 @@ from app.services.member_retirement_service import follow_returns
 from app.services.membership_tier_service import MembershipTierService, wait_start_for
 from app.services.messaging_service import MessagingService
 from app.services.quorum_service import QuorumService
+from app.services.scheduling_service import SchedulingService
+from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.services.staffing_clearance_service import StaffingClearanceService
+from app.services.user_service import UserService
 from app.services.voter_rules import member_row_keys
 from app.utils.membership import membership_words
 
@@ -209,6 +213,8 @@ class TestRetiring:
         member = await bench.member()
         assert (member.member_status, member.membership_type) == ("life", "life")
         assert member.retired_on == date(2026, 1, 31)
+        recorded = member.retired_recorded_at.replace(tzinfo=timezone.utc)
+        assert datetime.now(timezone.utc) - recorded < timedelta(minutes=5)
         assert (member.no_longer_rides, member.compliance_exempt) == (True, True)
         assert member.status == UserStatus.ACTIVE
         assert member.is_active
@@ -240,6 +246,93 @@ class TestRetiring:
         answer = await bench.retire()
         assert answer.json()["shifts_released"] == 1
         assert "taken off your shifts" in bench.mail()[0]["html"]
+
+    async def test_an_administrative_member_takes_no_seat_either(self, bench):
+        await bench.db.execute(
+            update(User)
+            .where(User.id == bench.ids["alice"])
+            .values(member_class="administrative")
+        )
+        start = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(days=3)
+        shift = Shift(
+            organization_id=bench.org_id,
+            shift_date=start.date(),
+            start_time=start,
+            end_time=start + timedelta(hours=8),
+            positions=[
+                {
+                    "position": "clerk",
+                    "required": True,
+                    "allow_administrative_members": True,
+                }
+            ],
+        )
+        bench.db.add(shift)
+        await bench.db.commit()
+        shift_id = str(shift.id)
+
+        async def seats():
+            member = await bench.member()
+            service = ShiftEligibilityService(bench.db)
+            one = await service.get_eligible_positions(member, bench.org_id, shift_id)
+            many = await service.get_eligible_positions_bulk(
+                member, bench.org_id, [shift_id]
+            )
+            return one, many[shift_id]
+
+        assert await seats() == (["clerk"], ["clerk"])
+        await bench.retire()
+        await bench.db.refresh(shift)
+        assert await seats() == ([], [])
+        placed, error = await SchedulingService(bench.db).create_assignment(
+            bench.org_id,
+            shift_id,
+            {"user_id": bench.ids["alice"], "position": "clerk"},
+            bench.ids["chief"],
+        )
+        assert (placed, error) == (None, SchedulingService.NO_LONGER_RIDES)
+
+    async def test_the_roster_says_who_is_retired(self, bench):
+        await bench.retire(retired_on="2026-01-31")
+        rows = await UserService(bench.db).get_users_for_organization(bench.org_id)
+        assert {str(r.id): r.retired_on for r in rows} == {
+            bench.ids["alice"]: date(2026, 1, 31),
+            bench.ids["bob"]: None,
+            bench.ids["chief"]: None,
+        }
+
+    async def test_their_own_page_asks_no_event_requirement_of_them(self, bench):
+        bench.db.add(
+            ComplianceProfile(
+                config=ComplianceConfig(organization_id=bench.org_id),
+                name="Everyone",
+                is_active=True,
+                event_count_requirements=[
+                    {
+                        "id": str(uuid.uuid4()),
+                        "name": "Meetings",
+                        "event_types": ["business_meeting"],
+                        "custom_categories": [],
+                        "period": "year",
+                        "required_count": 6,
+                    }
+                ],
+            )
+        )
+        await bench.db.commit()
+        service = EventCountRequirementService(bench.db)
+        today = date.today()
+
+        async def asked():
+            alice = bench.ids["alice"]
+            return (
+                len(await service.member_progress(bench.org_id, alice)),
+                len(await service.member_standings(bench.org_id, alice, today, today)),
+            )
+
+        assert await asked() == (1, 1)
+        await bench.retire()
+        assert await asked() == (0, 0)
 
     async def test_only_a_life_member(self, bench):
         answer = await bench.retire("bob")
@@ -542,6 +635,7 @@ class TestVoting:
             "member_status": "life",
             "membership_type": "life",
             "retired_on": date(2026, 5, 1),
+            "retired_recorded_at": datetime(2026, 5, 4, 12, tzinfo=timezone.utc),
             "member_status_since": datetime(2010, 1, 1, tzinfo=timezone.utc),
             **over,
         }
@@ -558,7 +652,9 @@ class TestVoting:
         assert membership_words(self._member()) == {"life", "retired"}
         assert membership_words(self._member(retired_on=None)) == {"life"}
 
-    def test_a_wait_counts_from_the_day_they_retired(self):
+    def test_a_wait_counts_from_the_day_it_was_recorded(self):
+        # Not from ``retired_on``: whoever marks them chooses that day, and
+        # shortening a wait takes elections.manage.
         start = wait_start_for(
             self._member(),
             [],
@@ -566,7 +662,7 @@ class TestVoting:
             by_class=False,
             counted_from="type",
         )
-        assert start == date(2026, 5, 1)
+        assert start == date(2026, 5, 4)
 
 
 @pytest.mark.unit

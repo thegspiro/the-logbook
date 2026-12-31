@@ -1815,10 +1815,11 @@ def _wait_outcome(waits: List[RowWait], kind: str) -> MemberWaitOutcome:
 
 def _type_since(member: User, stamp: Optional[datetime], tz: Any) -> Optional[date]:
     """The day the member came to be judged as they are now. For a retired
-    member that is the day they retired, unless a class stamp is later."""
+    member that is the day the mark was recorded, unless a class stamp is later."""
     became = local_date(stamp, tz) if stamp is not None else None
-    if is_retired(member) and member.retired_on is not None:
-        return member.retired_on if became is None else max(became, member.retired_on)
+    if is_retired(member) and member.retired_recorded_at is not None:
+        recorded = local_date(member.retired_recorded_at, tz)
+        return recorded if became is None else max(became, recorded)
     return became
 
 

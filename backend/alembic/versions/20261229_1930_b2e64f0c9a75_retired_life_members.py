@@ -4,6 +4,8 @@ Owner decision 2026-12-27: a retired member is a living Life member who has
 stepped away, and keeps Life.
 
 - ``users.retired_on``: the day they stepped away, NULL for everyone else.
+- ``users.retired_recorded_at``: when an officer recorded it. The officer picks
+  the day above, so a voting wait counts from this one.
 - A member whose membership status was ``retired`` becomes Life with the mark,
   dated from when that status was recorded, or from when they were added if it
   never was. The two boxes the mark keeps ticked, ``no_longer_rides`` and
@@ -14,7 +16,7 @@ The account status ``retired`` is a different thing (a former member) and is
 not touched. Idempotent: a second run finds nobody left on the old status.
 
 The downgrade gives everyone with the mark the ``retired`` status back and
-drops the column. The two boxes stay ticked, because it cannot tell whether
+drops both columns. The two boxes stay ticked, because it cannot tell whether
 one was ticked beforehand.
 
 Revision ID: b2e64f0c9a75
@@ -49,6 +51,11 @@ def upgrade() -> None:
         return
     if "retired_on" not in columns:
         op.add_column(USERS, sa.Column("retired_on", sa.Date(), nullable=True))
+    if "retired_recorded_at" not in columns:
+        op.add_column(
+            USERS,
+            sa.Column("retired_recorded_at", sa.DateTime(timezone=True), nullable=True),
+        )
     # MySQL assigns left to right, so the date is taken before the status, and
     # with it any column that follows the status, changes.
     op.execute(
@@ -56,6 +63,8 @@ def upgrade() -> None:
             f"UPDATE {USERS} SET "
             "retired_on = COALESCE(retired_on, DATE(member_status_since), "
             "DATE(created_at), CURRENT_DATE), "
+            "retired_recorded_at = COALESCE(retired_recorded_at, "
+            "member_status_since, created_at, UTC_TIMESTAMP()), "
             "no_longer_rides = 1, compliance_exempt = 1, "
             "membership_type = CASE WHEN membership_type = 'retired' "
             "THEN 'life' ELSE membership_type END, "
@@ -67,7 +76,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    if "retired_on" not in _columns():
+    columns = _columns()
+    if "retired_on" not in columns:
         return
     op.execute(
         sa.text(
@@ -78,3 +88,5 @@ def downgrade() -> None:
         )
     )
     op.drop_column(USERS, "retired_on")
+    if "retired_recorded_at" in columns:
+        op.drop_column(USERS, "retired_recorded_at")

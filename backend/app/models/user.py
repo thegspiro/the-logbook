@@ -605,6 +605,12 @@ class User(Base):
     # is a former member. Set and cleared by ``MemberRetirementService``, which
     # keeps the two boxes around this one ticked while it is set.
     retired_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # When an officer recorded it. ``retired_on`` is the day that officer
+    # chose, so a voting wait counts from this instead: moving a wait takes
+    # ``elections.manage``, and marking somebody Retired does not.
+    retired_recorded_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # Compliance exemption — when True, the member is not evaluated against
     # training requirements, shift minimums, admin-hour targets, or
     # certificate maintenance.  Typical use: retired / honorary members.

@@ -4,7 +4,7 @@ Run with members present (CLAUDE.md pitfall #35).
 """
 
 import importlib.util
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import pytest
@@ -90,6 +90,13 @@ def test_retired_members_keep_life_and_get_the_mark(engine):
         ("c", "active", "life", "life", date(2003, 3, 3), 1, 1),
         ("d", "active", "life", "life", None, 0, 0),
         ("e", "retired", "active", "regular", None, 0, 0),
+    ]
+    assert _rows(engine, "id, retired_recorded_at") == [
+        ("a", datetime(2024, 5, 6, 12)),
+        ("b", datetime(2002, 2, 2)),
+        ("c", datetime(2003, 3, 3)),
+        ("d", None),
+        ("e", None),
     ]
     _run(engine, "downgrade")
     after = _rows(engine, "id, membership_type, member_status")

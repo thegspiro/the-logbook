@@ -41,6 +41,7 @@ def _user(**overrides):
         status=SimpleNamespace(value="active"),
         membership_type="active",
         hire_date=None,
+        retired_on=None,
         rank="firefighter",
         station="1",
         platoon="B",

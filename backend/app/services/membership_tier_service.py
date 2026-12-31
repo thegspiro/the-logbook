@@ -350,6 +350,10 @@ def wait_start_for(
     ``counted_from == "joined"`` counts from the current stint instead of
     from when the member became the type. A secretary's ``voting_wait_from``
     wins in every case.
+
+    A retired member's wait counts from when the mark was recorded, not from
+    the day the officer entered: backdating it would shorten the wait, and
+    that takes ``elections.manage``.
     """
     override: Optional[date] = getattr(member, "voting_wait_from", None)
     if override is not None:
@@ -357,14 +361,13 @@ def wait_start_for(
     stint = current_stint_start(member, periods)
     if counted_from == "joined":
         return stint
-    stamp = (
-        getattr(member, "member_class_since", None)
-        if by_class
-        else getattr(member, "member_status_since", None)
-    )
+    if by_class:
+        stamp = getattr(member, "member_class_since", None)
+    elif is_retired(member):
+        stamp = getattr(member, "retired_recorded_at", None)
+    else:
+        stamp = getattr(member, "member_status_since", None)
     became = local_date(stamp, tz) if stamp is not None else None
-    if is_retired(member) and not by_class:
-        became = member.retired_on
     if became is None:
         return stint
     return max(became, stint) if stint is not None else became

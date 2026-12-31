@@ -61,6 +61,7 @@ from app.utils.membership import (
     effective_member_class,
     is_administrative,
     is_operational,
+    is_retired,
     member_rides,
 )
 from app.utils.org_timezone import (
@@ -478,6 +479,11 @@ class ShiftEligibilityService:
            defined positions (only return positions that are actually
            on the shift).
         """
+        # Before the administrative seats below: a retired member takes no
+        # shifts, whatever their class.
+        if is_retired(user) and not past_record:
+            return []
+
         administrative = is_administrative(
             getattr(user, "member_class", None),
             getattr(user, "membership_type", None),
@@ -639,7 +645,8 @@ class ShiftEligibilityService:
         # Ahead of everything else, matching get_eligible_positions: an
         # account that is no longer active is not eligible for an open-to-all
         # shift either, and there is nothing left to look up once that is true.
-        if not self._account_is_active(user, org):
+        # Nor is a retired member, who takes no shifts whatever their class.
+        if not self._account_is_active(user, org) or is_retired(user):
             return {shift_id: [] for shift_id in shift_ids}
 
         result = await self.db.execute(
