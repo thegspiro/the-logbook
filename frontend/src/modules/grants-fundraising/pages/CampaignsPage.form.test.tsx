@@ -151,4 +151,12 @@ describe('CampaignsPage form', () => {
     await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
     expect(screen.getByLabelText(/^Name/)).toHaveValue('Ladder Fund');
   });
+
+  it('asks before a link in the header throws typed changes away', async () => {
+    const user = await openNew();
+    await user.type(screen.getByLabelText(/^Name/), 'Ladder Fund');
+    await user.click(screen.getByRole('link', { name: 'Home' }));
+    await user.click(await screen.findByRole('button', { name: 'Stay here' }));
+    expect(screen.getByLabelText(/^Name/)).toHaveValue('Ladder Fund');
+  });
 });

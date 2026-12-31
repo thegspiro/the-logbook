@@ -27,6 +27,10 @@ import { formatCurrency, formatCurrencyWhole } from '@/utils/currencyFormatting'
 import { formatCalendarDate, getTodayLocalDate } from '@/utils/dateFormatting';
 import { useTimezone } from '@/hooks/useTimezone';
 import { FIELD_ERROR_CLASS } from '@/components/ux/FormField';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { AdminPageTabs } from '@/components/admin/AdminPageTabs';
+import { adminTabPanelProps } from '@/components/admin/adminTabPanel';
+import type { AdminHubCardTab } from '@/components/admin/AdminHubCardTabs';
 
 const formatPercent = (value: number): string =>
   new Intl.NumberFormat('en-US', {
@@ -58,6 +62,23 @@ const BAR_COLORS = [
 ];
 
 type TabId = 'grants' | 'fundraising';
+
+const TAB_ID_PREFIX = 'grants-reports';
+
+const REPORT_TABS: AdminHubCardTab<TabId>[] = [
+  {
+    id: 'grants',
+    label: 'Grants',
+    description: 'Applications, amounts requested and awarded, spending and compliance',
+    icon: FileText,
+  },
+  {
+    id: 'fundraising',
+    label: 'Fundraising',
+    description: 'Money raised and donors, with donations by method and by month',
+    icon: DollarSign,
+  },
+];
 
 // =============================================================================
 // Subcomponents
@@ -235,29 +256,12 @@ const GrantsReportsPage: React.FC = () => {
 
   const monthlyTotals = fundraisingReport?.monthlyTotals ?? [];
 
-  // Tab definitions
-  const tabs: { id: TabId; label: string; icon: React.ReactNode }[] = [
-    {
-      id: 'grants',
-      label: 'Grants',
-      icon: <FileText className="h-4 w-4" />,
-    },
-    {
-      id: 'fundraising',
-      label: 'Fundraising',
-      icon: <DollarSign className="h-4 w-4" />,
-    },
-  ];
-
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-theme-text-primary text-2xl font-bold">Grants &amp; Fundraising Reports</h1>
-        <p className="text-theme-text-secondary mt-1 text-sm">
-          Grant results and fundraising totals for the dates you choose
-        </p>
-      </div>
+      <AdminPageHeader
+        title="Grants & Fundraising Reports"
+        description="Grant results and fundraising totals for the dates you choose"
+      />
 
       {/* Date Range Filter */}
       <div className="card p-4">
@@ -286,30 +290,19 @@ const GrantsReportsPage: React.FC = () => {
         )}
       </div>
 
-      {/* Tabs */}
-      <div className="segmented-group hscroll flex space-x-1">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={`touch:min-h-11 flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
-              activeTab === tab.id
-                ? 'bg-red-800 text-white'
-                : 'text-theme-text-secondary hover:bg-theme-surface-hover hover:text-theme-text-primary'
-            }`}
-          >
-            {tab.icon}
-            <span>{tab.label}</span>
-          </button>
-        ))}
-      </div>
+      <AdminPageTabs<TabId>
+        tabs={REPORT_TABS}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        label="Grants & Fundraising reports"
+        idPrefix={TAB_ID_PREFIX}
+      />
 
       {/* ================================================================== */}
       {/* Grant Reports Tab                                                  */}
       {/* ================================================================== */}
       {activeTab === 'grants' && (
-        <section>
+        <section {...adminTabPanelProps(TAB_ID_PREFIX, 'grants')}>
           {isLoadingGrants ? (
             <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
               <Loader2 className="h-6 w-6 animate-spin text-red-500" />
@@ -433,7 +426,7 @@ const GrantsReportsPage: React.FC = () => {
       {/* Fundraising Reports Tab                                            */}
       {/* ================================================================== */}
       {activeTab === 'fundraising' && (
-        <section>
+        <section {...adminTabPanelProps(TAB_ID_PREFIX, 'fundraising')}>
           {isLoadingFundraising ? (
             <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
               <Loader2 className="h-6 w-6 animate-spin text-red-500" />

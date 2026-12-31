@@ -83,7 +83,7 @@ describe('GrantDetailPage mark compliance task complete', () => {
       </ConfirmProvider>
     );
 
-    await user.click(screen.getByRole('button', { name: /Compliance & Follow-Up/ }));
+    await user.click(screen.getByRole('tab', { name: /Compliance & Follow-Up/ }));
     await user.click(screen.getByRole('button', { name: /Mark Complete/ }));
 
     expect(updateComplianceTask).toHaveBeenCalledWith('app-1', 'task-1', {
@@ -111,7 +111,7 @@ describe('GrantDetailPage mark compliance task complete', () => {
       </ConfirmProvider>
     );
 
-    await user.click(screen.getByRole('button', { name: /Compliance & Follow-Up/ }));
+    await user.click(screen.getByRole('tab', { name: /Compliance & Follow-Up/ }));
     const button = screen.getByRole('button', { name: /Mark Complete/ });
     await user.dblClick(button);
 

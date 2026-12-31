@@ -55,6 +55,8 @@ const ADMIN_ROOTS = [
   '/admin-hours/categories',
   '/communications',
   '/forms',
+  '/links',
+  '/grants',
   '/integrations',
   '/reports',
   '/admin',
@@ -190,6 +192,7 @@ const TABS_IN_THE_BODY: Record<string, string> = {
   'modules/communications/pages/EmailTemplatesPage.tsx':
     'Edit and Preview of the open template, on screens too narrow for both.',
   'modules/finance/pages/FinanceReportsPage.tsx': "Which report to draw, beneath the hub's own page row.",
+  'modules/grants-fundraising/pages/ZeffyPage.tsx': 'Which status of payment to list: a filter on one list.',
   'modules/inventory/pages/InventoryMaintenancePage.tsx': "Views of one list, beneath the hub's own page row.",
   'pages/FormsPage.tsx': 'The tabs of the share dialog.',
   'pages/InventoryCheckoutsPage.tsx': 'Active or overdue loans: views of one list, inside the Loans tab.',

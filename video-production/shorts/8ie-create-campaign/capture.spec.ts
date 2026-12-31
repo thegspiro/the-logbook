@@ -468,7 +468,7 @@ test('capture 8ie-create-campaign', async ({ page }) => {
       await card.waitFor();
       await expect(card.getByText('Equipment', { exact: true })).toBeVisible();
       await expect(card.locator(`#campaign-status-${NEW_CAMPAIGN_ID}`)).toHaveValue('active');
-      await expectProgress('$0', 'of $24,000 (0%)');
+      await expectProgress('$0.00', 'of $24,000 (0%)');
       await centre(page, card.getByText('of $24,000 (0%)', { exact: true }));
       await page.waitForTimeout(800);
     });
@@ -508,7 +508,7 @@ test('capture 8ie-create-campaign', async ({ page }) => {
     await shot('moved', async () => {
       await go('Campaigns', '/grants/campaigns', 'Fundraising Campaigns');
       await card.waitFor();
-      await expectProgress('$1,200', 'of $24,000 (5%)');
+      await expectProgress('$1,200.00', 'of $24,000 (5%)');
       await centre(page, card.getByText('of $24,000 (5%)', { exact: true }));
       await page.waitForTimeout(600);
     });

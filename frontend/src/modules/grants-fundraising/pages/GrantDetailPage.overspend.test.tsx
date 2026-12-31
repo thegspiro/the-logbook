@@ -100,7 +100,7 @@ describe('GrantDetailPage overspend warning', () => {
     });
     const user = userEvent.setup();
     renderPage();
-    await user.click(screen.getByRole('button', { name: /^Budget/ }));
+    await user.click(screen.getByRole('tab', { name: /^Budget/ }));
 
     expect(screen.getByRole('row', { name: /^Uncharged/ })).toHaveTextContent('$300.00');
     const totals = within(screen.getByRole('row', { name: /^Total/ })).getAllByRole('cell');
@@ -125,7 +125,7 @@ describe('GrantDetailPage overspend warning', () => {
     });
     const user = userEvent.setup();
     renderPage();
-    await user.click(screen.getByRole('button', { name: /^Budget/ }));
+    await user.click(screen.getByRole('tab', { name: /^Budget/ }));
 
     expect(screen.queryByText('Uncharged')).not.toBeInTheDocument();
   });

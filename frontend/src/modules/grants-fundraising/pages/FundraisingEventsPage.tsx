@@ -24,6 +24,7 @@ import {
   FUNDRAISING_EVENT_STATUS_LABELS,
   FUNDRAISING_EVENT_TYPE_LABELS,
 } from '../utils/labels';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 const STATUS_TABS: { value: string; label: string }[] = [
   { value: '', label: 'All' },
@@ -88,20 +89,18 @@ const FundraisingEventsPage: React.FC = () => {
   const campaignNames = useMemo(() => new Map(campaigns.map((c) => [c.id, c.name])), [campaigns]);
 
   const header = (
-    <div className="page-header gap-4 sm:items-center">
-      <div className="page-header-title">
-        <h1 className="text-theme-text-primary text-2xl font-bold">Fundraising Events</h1>
-        <p className="text-theme-text-secondary mt-1 text-sm">
-          Dinners, raffles and other events, and what each raised
-        </p>
-      </div>
-      {canManage && (
-        <button type="button" onClick={() => setDialog({})} className="btn-primary inline-flex items-center gap-2">
-          <Plus className="h-4 w-4" />
-          Add Event
-        </button>
-      )}
-    </div>
+    <AdminPageHeader
+      title="Fundraising Events"
+      description="Dinners, raffles and other events, and what each raised"
+      actions={
+        canManage && (
+          <button type="button" onClick={() => setDialog({})} className="btn-primary inline-flex items-center gap-2">
+            <Plus className="h-4 w-4" />
+            Add Event
+          </button>
+        )
+      }
+    />
   );
 
   if (isLoading) {

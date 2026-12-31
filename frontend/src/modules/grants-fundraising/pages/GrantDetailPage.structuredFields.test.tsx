@@ -101,7 +101,7 @@ describe('GrantDetailPage — budget summary and key contacts', () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(screen.getByRole('button', { name: /^Budget$/ }));
+    await user.click(screen.getByRole('tab', { name: /^Budget$/ }));
     await user.click(screen.getByRole('button', { name: /Add Budget Item/ }));
     await user.selectOptions(screen.getByLabelText(/^Category/), 'Indirect Costs');
     await user.type(screen.getByLabelText(/^Description/), 'Admin overhead');

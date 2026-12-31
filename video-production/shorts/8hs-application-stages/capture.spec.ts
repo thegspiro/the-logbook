@@ -286,13 +286,13 @@ test('capture 8hs-application-stages', async ({ page }) => {
 
   const main = page.getByRole('main');
   const heading = main.getByRole('heading', { name: PROGRAM, exact: true });
-  const badge = heading.locator('xpath=following-sibling::span[1]');
+  const badge = heading.locator('xpath=../div[1]/span/span[2]');
   await heading.waitFor();
   await settle(page);
   await centre(page, heading);
   await page.waitForTimeout(300);
 
-  const tab = (name: string) => main.getByRole('button', { name, exact: true });
+  const tab = (name: string) => main.getByRole('tab', { name, exact: true });
   const status = main.getByRole('combobox', { name: 'Application Status' });
   const submitted = main.locator('#submittedDate');
 

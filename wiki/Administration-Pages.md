@@ -240,6 +240,21 @@ evaluations conduct, mine and detail; so do print and kiosk pages.
 - The integrity test flags any section header on an `OFFICER_PAGES` route
   without `adminHeader`; `admin-page-headers.spec.ts` covers the 28 pages.
 
+### Grants & Fundraising and Short Links _(2026-12-30)_
+
+Both moved into the Administration menu and now follow the header rule on every
+page, so `/grants` and `/links` are in `ADMIN_ROOTS`. A grant application's four
+key figures and the Donations total are the header's `stats`; its status and
+priority sit beside the agency. The sections of an application and the two
+reports are `AdminPageTabs`.
+
+The full-page grants forms use `formTrail` for their breadcrumbs. The list crumb
+runs the form's own leave check, so unsaved entries are still asked about, and
+the module crumb is plain text because a link there would skip that check.
+
+The linked tiles on the Grants & Fundraising dashboard stay in the page: each
+one opens a list.
+
 ### Header actions on a phone _(2026-12-14, #5242)_
 
 `AdminPageHeader`'s actions container now carries `page-header-actions`, the

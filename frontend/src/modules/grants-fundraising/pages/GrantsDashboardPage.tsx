@@ -40,6 +40,7 @@ import { formatCurrency, formatCurrencyWhole } from '@/utils/currencyFormatting'
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useAuthStore } from '../../../stores/authStore';
 import { StatGrid } from '../../../components/ux/StatGrid';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 // =============================================================================
 // Payment Method Labels
@@ -575,10 +576,29 @@ const GrantsDashboardPage: React.FC = () => {
     return undefined;
   }, [error, clearError]);
 
+  const header = (
+    <AdminPageHeader
+      title="Grants & Fundraising"
+      description="Overview of grants, campaigns, and fundraising activity"
+      actions={
+        canManage &&
+        dashboard && (
+          <Link
+            to="/grants/applications/new"
+            className="touch:min-h-11 inline-flex items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900"
+          >
+            <FileText className="h-4 w-4" />
+            New Application
+          </Link>
+        )
+      }
+    />
+  );
+
   if (!dashboard && !isLoading && loadSettled) {
     return (
       <div className="space-y-6">
-        <h1 className="text-theme-text-primary text-2xl font-bold">Grants & Fundraising</h1>
+        {header}
         <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
           <p>The dashboard could not be loaded.</p>
           <button type="button" className="btn-secondary btn-sm" onClick={load}>
@@ -592,12 +612,7 @@ const GrantsDashboardPage: React.FC = () => {
   if (!dashboard) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-theme-text-primary text-2xl font-bold">Grants & Fundraising</h1>
-          <p className="text-theme-text-secondary mt-1 text-sm">
-            Overview of grants, campaigns, and fundraising activity
-          </p>
-        </div>
+        {header}
         <DashboardSkeleton />
       </div>
     );
@@ -605,26 +620,7 @@ const GrantsDashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="page-header gap-4 sm:items-center">
-        <div className="page-header-title">
-          <h1 className="text-theme-text-primary text-2xl font-bold">Grants & Fundraising</h1>
-          <p className="text-theme-text-secondary mt-1 text-sm">
-            Overview of grants, campaigns, and fundraising activity
-          </p>
-        </div>
-        {canManage && (
-          <div className="flex items-center gap-2">
-            <Link
-              to="/grants/applications/new"
-              className="touch:min-h-11 inline-flex items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900"
-            >
-              <FileText className="h-4 w-4" />
-              New Application
-            </Link>
-          </div>
-        )}
-      </div>
+      {header}
 
       {/* Error Banner */}
       {error && (

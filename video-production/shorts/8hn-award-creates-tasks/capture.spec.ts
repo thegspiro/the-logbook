@@ -390,7 +390,7 @@ test('capture 8hn-award-creates-tasks', async ({ page }) => {
   await centre(page, heading);
   await page.waitForTimeout(300);
 
-  const tab = (name: string) => main.getByRole('button', { name, exact: true });
+  const tab = (name: string) => main.getByRole('tab', { name, exact: true });
   const card = (title: string) => main.locator('.card').filter({ has: page.getByRole('heading', { name: title }) });
 
   await recordShots(page, '8hn-award-creates-tasks', async (shot) => {
@@ -398,7 +398,7 @@ test('capture 8hn-award-creates-tasks', async ({ page }) => {
       await expect(main.getByText('Submitted', { exact: true }).first()).toBeVisible();
       await expect(main.getByText(AGENCY, { exact: true })).toBeVisible();
       await page.waitForTimeout(1200);
-      const period = main.getByText('Grant Period', { exact: true });
+      const period = main.getByRole('listitem').filter({ hasText: /^Grant Period/ });
       await centre(page, period);
       await page.waitForTimeout(1200);
     });

@@ -140,4 +140,12 @@ describe('DonorsPage form', () => {
     await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
     expect(screen.getByLabelText(/^First Name/)).toHaveValue('Sam');
   });
+
+  it('asks before a link in the header throws typed changes away', async () => {
+    const user = await openAdd();
+    await user.type(screen.getByLabelText(/^First Name/), 'Sam');
+    await user.click(screen.getByRole('link', { name: 'Home' }));
+    await user.click(await screen.findByRole('button', { name: 'Stay here' }));
+    expect(screen.getByLabelText(/^First Name/)).toHaveValue('Sam');
+  });
 });

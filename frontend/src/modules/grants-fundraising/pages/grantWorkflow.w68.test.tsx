@@ -161,7 +161,7 @@ describe('Grant detail page (W68)', () => {
     const user = userEvent.setup();
     renderDetail();
 
-    await user.click(screen.getByRole('button', { name: 'Budget' }));
+    await user.click(screen.getByRole('tab', { name: 'Budget' }));
     await user.click(screen.getByRole('button', { name: 'Add Budget Item' }));
     const dialog = screen.getByRole('dialog');
     await user.selectOptions(within(dialog).getByLabelText(/^Category/), 'Indirect Costs');
@@ -183,7 +183,7 @@ describe('Grant detail page (W68)', () => {
     const user = userEvent.setup();
     renderDetail();
 
-    await user.click(screen.getByRole('button', { name: 'Budget' }));
+    await user.click(screen.getByRole('tab', { name: 'Budget' }));
     await user.click(screen.getByRole('button', { name: 'Add Budget Item' }));
     const dialog = screen.getByRole('dialog');
     await user.selectOptions(within(dialog).getByLabelText(/^Category/), 'Equipment');
@@ -215,7 +215,7 @@ describe('Grant detail page (W68)', () => {
     const user = userEvent.setup();
     renderDetail();
 
-    await user.click(screen.getByRole('button', { name: 'Budget' }));
+    await user.click(screen.getByRole('tab', { name: 'Budget' }));
     expect(screen.getAllByText('$16,500.00').length).toBeGreaterThan(0);
     expect(screen.getByText('Indirect Costs')).toBeInTheDocument();
     // "900.00" > "16000.00" as strings — compared as numbers it is under budget.
@@ -243,7 +243,7 @@ describe('Grant detail page (W68)', () => {
     const user = userEvent.setup();
     renderDetail();
 
-    await user.click(screen.getByRole('button', { name: 'Compliance & Follow-Up' }));
+    await user.click(screen.getByRole('tab', { name: 'Compliance & Follow-Up' }));
     expect(await screen.findByText('Assigned: Tess Park')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Mark Complete' }));
 
@@ -259,7 +259,7 @@ describe('Grant detail page (W68)', () => {
     const user = userEvent.setup();
     renderDetail();
 
-    await user.click(screen.getByRole('button', { name: 'Activity Log' }));
+    await user.click(screen.getByRole('tab', { name: 'Activity Log' }));
     await user.type(screen.getByRole('textbox'), 'Cameras delivered.');
     await user.click(screen.getByRole('button', { name: 'Add Note' }));
 

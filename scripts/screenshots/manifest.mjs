@@ -7876,7 +7876,7 @@ export const SHOTS = [
       const { applicationId, requestNumber } = await grantWithBothExpenditureSources(page);
       await page.goto(new URL(`/grants/applications/${applicationId}`, page.url()).href);
       await page
-        .getByRole("button", { name: "Expenditures", exact: true })
+        .getByRole("tab", { name: "Expenditures", exact: true })
         .click({ timeout: 15_000 });
       await page.getByText("Recorded outside Finance").first().waitFor({ timeout: 15_000 });
       await page.getByText(requestNumber).first().waitFor({ timeout: 15_000 });

@@ -11,7 +11,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import toast from 'react-hot-toast';
 import { Bot, Copy, Download, MousePointerClick, Pencil, QrCode, Users } from 'lucide-react';
-import { Breadcrumbs, KpiTile, SkeletonPage } from '../../../components/ux';
+import { KpiTile, SkeletonPage } from '../../../components/ux';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useAuthStore } from '../../../stores/authStore';
 import { copyToClipboard } from '../../../utils/clipboard';
@@ -25,6 +25,7 @@ import ShortLinkQrDialog from '../components/ShortLinkQrDialog';
 import { linksService } from '../services/api';
 import type { ShortLinkStats } from '../types';
 import { LINK_STATE_BADGES, LINK_STATE_LABELS, STATS_RANGES, linkState, shortUrl } from '../utils/shortLinks';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 const DEVICE_LABELS: Record<string, string> = {
   mobile: 'Phone',
@@ -67,12 +68,10 @@ const LinkStatsPage: React.FC = () => {
 
   if (!stats && !error) return <SkeletonPage />;
 
-  const trail = [{ label: 'Short Links', path: '/links' }, { label: stats ? `/go/${stats.link.code}` : 'Link' }];
-
   if (!stats) {
     return (
-      <div className="mx-auto max-w-5xl p-4 sm:p-6">
-        <Breadcrumbs items={trail} />
+      <div className="max-w-5xl p-4 sm:p-6">
+        <AdminPageHeader className="mb-4" title="Short Link" />
         <p role="alert" className="alert-danger text-sm">
           {error}
         </p>
@@ -105,52 +104,54 @@ const LinkStatsPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-5xl p-4 sm:p-6">
-      <Breadcrumbs items={trail} />
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 grow basis-64 space-y-1">
-          <h1 className="text-theme-text-primary flex flex-wrap items-center gap-2 text-2xl font-bold">
-            <span className="break-all">{link.title || `/go/${link.code}`}</span>
+    <div className="max-w-5xl p-4 sm:p-6">
+      <AdminPageHeader
+        className="mb-4"
+        title={link.title || `/go/${link.code}`}
+        description={
+          <div className="space-y-1">
             <span className={`badge ${LINK_STATE_BADGES[state]}`}>{LINK_STATE_LABELS[state]}</span>
-          </h1>
-          <p className="text-theme-text-primary text-sm break-all">{url}</p>
-          <p className="text-theme-text-secondary text-sm break-all">
-            <span className="text-theme-text-muted">Goes to </span>
-            {link.destination_url}
-          </p>
-          <p className="text-theme-text-muted text-xs">
-            {formatNumber(link.click_count)} {link.click_count === 1 ? 'click' : 'clicks'} since it was created
-            {link.last_clicked_at ? ` · last ${formatShortDateTime(link.last_clicked_at, tz)}` : ''}
-            {link.expires_at
-              ? ` · ${state === 'expired' ? 'expired' : 'expires'} ${formatShortDateTime(link.expires_at, tz)}`
-              : ''}
-          </p>
-        </div>
-        <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
-          <button type="button" className="btn-secondary inline-flex items-center gap-2" onClick={() => void copy()}>
-            <Copy className="h-4 w-4" aria-hidden="true" />
-            Copy link
-          </button>
-          <button
-            type="button"
-            className="btn-secondary inline-flex items-center gap-2"
-            onClick={() => setShowQr(true)}
-          >
-            <QrCode className="h-4 w-4" aria-hidden="true" />
-            QR code
-          </button>
-          {canManage && (
+            <p className="text-theme-text-primary text-sm break-all">{url}</p>
+            <p className="text-theme-text-secondary text-sm break-all">
+              <span className="text-theme-text-muted">Goes to </span>
+              {link.destination_url}
+            </p>
+            <p className="text-theme-text-muted text-xs">
+              {formatNumber(link.click_count)} {link.click_count === 1 ? 'click' : 'clicks'} since it was created
+              {link.last_clicked_at ? ` · last ${formatShortDateTime(link.last_clicked_at, tz)}` : ''}
+              {link.expires_at
+                ? ` · ${state === 'expired' ? 'expired' : 'expires'} ${formatShortDateTime(link.expires_at, tz)}`
+                : ''}
+            </p>
+          </div>
+        }
+        actions={
+          <>
+            <button type="button" className="btn-secondary inline-flex items-center gap-2" onClick={() => void copy()}>
+              <Copy className="h-4 w-4" aria-hidden="true" />
+              Copy link
+            </button>
             <button
               type="button"
               className="btn-secondary inline-flex items-center gap-2"
-              onClick={() => setIsEditing(true)}
+              onClick={() => setShowQr(true)}
             >
-              <Pencil className="h-4 w-4" aria-hidden="true" />
-              Edit
+              <QrCode className="h-4 w-4" aria-hidden="true" />
+              QR code
             </button>
-          )}
-        </div>
-      </div>
+            {canManage && (
+              <button
+                type="button"
+                className="btn-secondary inline-flex items-center gap-2"
+                onClick={() => setIsEditing(true)}
+              >
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+                Edit
+              </button>
+            )}
+          </>
+        }
+      />
 
       {error && (
         <p role="alert" className="alert-danger mb-4 text-sm">

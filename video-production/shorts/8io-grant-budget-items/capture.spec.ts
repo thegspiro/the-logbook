@@ -346,7 +346,7 @@ test('capture 8io-grant-budget-items', async ({ page }) => {
     await shot('hook', async () => {
       await expect(main.getByText('Awarded', { exact: true }).first()).toBeVisible();
       await page.waitForTimeout(1200);
-      const tab = main.getByRole('button', { name: 'Budget', exact: true });
+      const tab = main.getByRole('tab', { name: 'Budget', exact: true });
       await centre(page, tab);
       await tap(page, tab);
       await expect(figure('Total Budgeted')).toHaveText('$22,000.00');

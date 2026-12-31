@@ -519,7 +519,7 @@ test('capture 04-chief-23-grant-finance', async ({ page }) => {
       async () => {
         await page.goto(`/grants/applications/${GRANT_ID}`);
         await expect(main.getByRole('heading', { name: GRANT_TITLE })).toBeVisible();
-        await tap(page, main.getByRole('button', { name: 'Budget', exact: true }));
+        await tap(page, main.getByRole('tab', { name: 'Budget', exact: true }));
         await expect(main.getByText('Approved in Finance, not yet paid')).toBeVisible();
         await settle(page);
       }
@@ -534,8 +534,8 @@ test('capture 04-chief-23-grant-finance', async ({ page }) => {
     });
 
     await shot('spent', async () => {
-      await centre(page, main.getByRole('button', { name: 'Expenditures', exact: true }));
-      await tap(page, main.getByRole('button', { name: 'Expenditures', exact: true }));
+      await centre(page, main.getByRole('tab', { name: 'Expenditures', exact: true }));
+      await tap(page, main.getByRole('tab', { name: 'Expenditures', exact: true }));
       const row = main.getByRole('row').filter({ hasText: 'Thermal imaging camera, Engine 1' });
       await expect(row).toContainText('Finance');
       await expect(row.getByRole('link', { name: 'PR-2026-0038' })).toHaveAttribute(

@@ -227,7 +227,7 @@ describe('grant detail', () => {
 
   it('shows how far over a line is, and one with no budget as over', async () => {
     renderDetail();
-    await userEvent.click(screen.getByRole('button', { name: /^Budget/ }));
+    await userEvent.click(screen.getByRole('tab', { name: /^Budget/ }));
 
     const progress = (name: string) =>
       within(screen.getByRole('row', { name: new RegExp(name) })).getByTestId('budget-progress');
@@ -238,7 +238,7 @@ describe('grant detail', () => {
 
   it('flags a passed due date only while the task is open, and names its template', async () => {
     renderDetail();
-    await userEvent.click(screen.getByRole('button', { name: /Compliance & Follow-Up/ }));
+    await userEvent.click(screen.getByRole('tab', { name: /Compliance & Follow-Up/ }));
 
     const due = screen.getAllByText(/^Due:/).map((el) => el.className.includes('text-red-800'));
     expect(due).toEqual([false, false, true]);
@@ -248,7 +248,7 @@ describe('grant detail', () => {
 
   it('does not say a budget line changes when none was charged', async () => {
     renderDetail();
-    await userEvent.click(screen.getByRole('button', { name: /^Expenditures/ }));
+    await userEvent.click(screen.getByRole('tab', { name: /^Expenditures/ }));
     await userEvent.click(screen.getByRole('button', { name: /Delete.*Mileage/ }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Delete this expenditure?' });
@@ -319,7 +319,7 @@ describe('grants reports', () => {
 
   it('shows the average gift and the breakdowns to the cent', async () => {
     renderWithRouter(<GrantsReportsPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Fundraising' }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Fundraising' }));
 
     expect(await screen.findByText('$15.15')).toBeInTheDocument();
     expect(screen.getByText('$10.10')).toBeInTheDocument();

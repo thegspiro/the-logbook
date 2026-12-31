@@ -349,7 +349,7 @@ test('capture 8ib-grant-expenditure', async ({ page }) => {
     await shot('hook', async () => {
       await expect(main.getByText('Awarded', { exact: true }).first()).toBeVisible();
       await page.waitForTimeout(1200);
-      const tab = main.getByRole('button', { name: 'Expenditures', exact: true });
+      const tab = main.getByRole('tab', { name: 'Expenditures', exact: true });
       await centre(page, tab);
       await tap(page, tab);
       await main.getByRole('heading', { name: 'Expenditures', exact: true }).waitFor();
@@ -438,7 +438,7 @@ test('capture 8ib-grant-expenditure', async ({ page }) => {
     });
 
     await shot('budget', async () => {
-      const tab = main.getByRole('button', { name: 'Budget', exact: true });
+      const tab = main.getByRole('tab', { name: 'Budget', exact: true });
       await centre(page, tab);
       await tap(page, tab);
       const equipment = row('Hydraulic cutter and spreader');

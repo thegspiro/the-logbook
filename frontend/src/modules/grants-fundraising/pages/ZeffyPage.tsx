@@ -41,6 +41,7 @@ import { useConfirm } from '@/contexts/ConfirmContext';
 import { EmptyState } from '@/components/ux/EmptyState';
 import { Pagination } from '@/components/ux/Pagination';
 import { SkeletonPage } from '@/components/ux/Skeleton';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 const PAGE_SIZE = 50;
 
@@ -208,25 +209,24 @@ const ZeffyPage: React.FC = () => {
   };
 
   const header = (
-    <div className="page-header gap-4 sm:items-center">
-      <div className="page-header-title">
-        <h1 className="text-theme-text-primary text-2xl font-bold">Zeffy</h1>
-        <p className="text-theme-text-secondary mt-1 text-sm">
-          Donations, tickets and memberships sold through Zeffy, and where each was recorded
-        </p>
-      </div>
-      {canManage && status?.connected && (
-        <button
-          type="button"
-          onClick={() => void handleSync()}
-          disabled={syncing}
-          className="btn-secondary inline-flex items-center gap-2"
-        >
-          <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
-          {syncing ? 'Syncing…' : 'Sync now'}
-        </button>
-      )}
-    </div>
+    <AdminPageHeader
+      title="Zeffy"
+      description="Donations, tickets and memberships sold through Zeffy, and where each was recorded"
+      actions={
+        canManage &&
+        status?.connected && (
+          <button
+            type="button"
+            onClick={() => void handleSync()}
+            disabled={syncing}
+            className="btn-secondary inline-flex items-center gap-2"
+          >
+            <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
+            {syncing ? 'Syncing…' : 'Sync now'}
+          </button>
+        )
+      }
+    />
   );
 
   if (isLoading) {

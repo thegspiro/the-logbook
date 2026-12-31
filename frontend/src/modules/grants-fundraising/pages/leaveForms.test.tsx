@@ -69,6 +69,22 @@ describe.each([
     expect(await screen.findByText('the list')).toBeInTheDocument();
   });
 
+  it('asks before the Home crumb discards what was entered', async () => {
+    const user = userEvent.setup();
+    renderAt(path);
+    const field = await screen.findByLabelText(label);
+    await user.type(field, typed);
+
+    await user.click(screen.getByRole('link', { name: 'Home' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Stay here' }));
+    expect(screen.getByLabelText(label)).toBe(field);
+
+    await user.click(screen.getByRole('link', { name: 'Home' }));
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    expect(await screen.findByText('the list')).toBeInTheDocument();
+  });
+
   it('closes an untouched form at once', async () => {
     const user = userEvent.setup();
     renderAt(path);

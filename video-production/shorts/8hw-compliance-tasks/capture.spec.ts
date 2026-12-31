@@ -352,7 +352,7 @@ test('capture 8hw-compliance-tasks', async ({ page }) => {
     await shot('hook', async () => {
       await expect(main.getByText('Awarded', { exact: true }).first()).toBeVisible();
       await page.waitForTimeout(1500);
-      const tab = main.getByRole('button', { name: 'Compliance & Follow-Up', exact: true });
+      const tab = main.getByRole('tab', { name: 'Compliance & Follow-Up', exact: true });
       await centre(page, tab);
       await tap(page, tab);
       await main.getByRole('heading', { name: 'Compliance & Follow-Up Tasks' }).waitFor();
@@ -448,7 +448,7 @@ test('capture 8hw-compliance-tasks', async ({ page }) => {
     });
 
     await shot('log', async () => {
-      const activity = main.getByRole('button', { name: 'Activity Log', exact: true });
+      const activity = main.getByRole('tab', { name: 'Activity Log', exact: true });
       await centre(page, activity);
       await tap(page, activity);
       const done = main.getByText(`Compliance task completed: ${TITLE}`, { exact: true });
