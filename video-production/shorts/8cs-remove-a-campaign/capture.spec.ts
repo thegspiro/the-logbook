@@ -185,7 +185,7 @@ test('capture 8cs-remove-a-campaign', async ({ page }) => {
       await tap(page, mistake.getByRole('button', { name: `Remove ${MISTAKE.name}` }));
       await expect(dialog).toContainText('Remove this campaign?');
       await expect(dialog).toContainText(
-        `"${MISTAKE.name}" will disappear from the campaign list, the dashboard and the campaign pickers, and it cannot be brought back from the app.`
+        `“${MISTAKE.name}” will disappear from the campaign list, the dashboard and the campaign pickers, and it cannot be brought back from the app.`
       );
       await expect(dialog.getByRole('button', { name: 'Keep it' })).toBeVisible();
       await page.waitForTimeout(600);
