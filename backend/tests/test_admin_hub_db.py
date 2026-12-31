@@ -923,11 +923,15 @@ class TestEveryResolverRuns:
         assert isinstance(value, str)
         assert value != ""
 
-    async def test_not_cleared_counts_the_rosters_badges(self, db_session):
+    @pytest.mark.parametrize(("may_work", "expected"), [(False, "1"), (True, "2")])
+    async def test_not_cleared_counts_the_rosters_badges(
+        self, db_session, may_work, expected
+    ):
         org = await _org(db_session)
+        org.settings = {"suspension": {"may_work_shifts": may_work}}
         member = await _member(db_session, org)
         held = await _member(db_session, org)
-        # Suspended, so not on the roster as a member who could staff at all.
+        # Suspended: badged on the roster only where they may work shifts.
         suspended = await _member(db_session, org, status=UserStatus.SUSPENDED)
         for user in (held, suspended):
             db_session.add(
@@ -949,7 +953,7 @@ class TestEveryResolverRuns:
             for m in MODULE_REGISTRY["members"].metrics
             if m.key == "not_cleared_members"
         )
-        assert (await metric.resolve(ctx))[0] == "1"
+        assert (await metric.resolve(ctx))[0] == expected
 
     # The availability gates are queries too, and a broken one is worse than a
     # broken metric: it decides whether the metric can be chosen at all.

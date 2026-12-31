@@ -476,12 +476,13 @@ async def _members_not_cleared(ctx: MetricContext) -> tuple[str, str]:
         await ctx.db.scalars(
             select(User).where(
                 User.organization_id == ctx.organization_id,
-                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                User.status.in_(CURRENT_MEMBER_STATUSES),
                 User.deleted_at.is_(None),
             )
         )
     ).all()
-    # The roster's own answer, so the tile counts the badges it shows.
+    # The roster's own answer, so the tile counts the badges it shows. It leaves
+    # out suspended members unless the department lets them work shifts.
     cleared = await StaffingClearanceService(ctx.db).cleared_today(
         ctx.organization_id, members
     )
