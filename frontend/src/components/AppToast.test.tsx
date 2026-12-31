@@ -53,7 +53,8 @@ describe('AppToast', () => {
     act(() => {
       toast.success('Saved', { duration: 50, removeDelay: 1 });
     });
-    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    // Read at once: awaiting first gives a slow machine time to let the notice go.
+    expect(screen.getByText('Saved')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('Saved')).not.toBeInTheDocument());
   });
 
