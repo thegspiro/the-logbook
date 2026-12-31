@@ -27,6 +27,7 @@ from app.services.reports_service import ReportsService
 pytestmark = [pytest.mark.integration]
 
 DAY = date(2026, 3, 10)
+LEFT = datetime(2026, 4, 1, 12, tzinfo=timezone.utc)
 
 
 async def _seed(db_session):
@@ -56,6 +57,9 @@ async def _seed(db_session):
             password_hash="x",
             status=status,
             compliance_exempt=exempt,
+            # A former member with no recorded departure is read as leaving
+            # today, so once 2026 is over they count as serving at its end.
+            status_changed_at=LEFT if key == "former" else None,
         )
         db_session.add(user)
         await db_session.flush()
