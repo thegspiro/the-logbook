@@ -14,6 +14,7 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * Short 8JO — "Checking Your Own Dues", on a phone.
@@ -321,7 +322,7 @@ test('capture 8jo-my-dues', async ({ page }) => {
       await tapMore();
       await menu.waitFor();
       await page.waitForTimeout(300);
-      const finance = menu.getByRole('button', { name: 'Finance', exact: true });
+      const finance = menuEntry(menu, { name: 'Finance', exact: true });
       if ((await finance.getAttribute('aria-expanded')) !== 'true') {
         await centre(page, finance);
         await tap(page, finance);
@@ -329,14 +330,14 @@ test('capture 8jo-my-dues', async ({ page }) => {
       }
       // No finance.view: the request lists are the member's own, and the
       // Treasurer's Dues screen is not offered.
-      await expect(menu.getByRole('button', { name: 'My Purchase Requests', exact: true })).toBeVisible();
-      await expect(menu.getByRole('button', { name: 'Dues', exact: true })).toHaveCount(0);
-      await centre(page, menu.getByRole('button', { name: 'My Dues', exact: true }));
+      await expect(menuEntry(menu, { name: 'My Purchase Requests', exact: true })).toBeVisible();
+      await expect(menuEntry(menu, { name: 'Dues', exact: true })).toHaveCount(0);
+      await centre(page, menuEntry(menu, { name: 'My Dues', exact: true }));
       await page.waitForTimeout(900);
     });
 
     await shot('open', async () => {
-      await tap(page, menu.getByRole('button', { name: 'My Dues', exact: true }));
+      await tap(page, menuEntry(menu, { name: 'My Dues', exact: true }));
       await page.waitForURL('**/finance/my-dues');
       await expect(main.getByRole('heading', { name: 'My Dues', exact: true, level: 1 })).toBeVisible();
       await expect(main.getByText('Total still owed: $160.00', { exact: true })).toBeVisible();

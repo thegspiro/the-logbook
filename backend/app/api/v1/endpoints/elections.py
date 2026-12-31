@@ -206,6 +206,8 @@ from app.utils.counted import counted
 from app.utils.membership import (
     VOTER_TYPE_LABELS,
     configured_tiers,
+    is_retired,
+    ladder_status,
     voter_type_decided_by_class,
     voter_type_key,
 )
@@ -1811,6 +1813,16 @@ def _wait_outcome(waits: List[RowWait], kind: str) -> MemberWaitOutcome:
     )
 
 
+def _type_since(member: User, stamp: Optional[datetime], tz: Any) -> Optional[date]:
+    """The day the member came to be judged as they are now. For a retired
+    member that is the day the mark was recorded, unless a class stamp is later."""
+    became = local_date(stamp, tz) if stamp is not None else None
+    if is_retired(member) and member.retired_recorded_at is not None:
+        recorded = local_date(member.retired_recorded_at, tz)
+        return recorded if became is None else max(became, recorded)
+    return became
+
+
 async def _member_voting_eligibility(
     db: AsyncSession, member: User, org: Optional[Organization]
 ) -> MemberVotingEligibilityResponse:
@@ -1822,7 +1834,7 @@ async def _member_voting_eligibility(
     organization_id = str(member.organization_id)
     type_key = voter_type_key(
         member.member_class,
-        member.member_status,
+        ladder_status(member),
         member.membership_type,
         MembershipTierService.ranks_as_by_tier(org),
     )
@@ -1848,7 +1860,7 @@ async def _member_voting_eligibility(
         user_id=str(member.id),
         member_type=type_key,
         member_type_label=VOTER_TYPE_LABELS.get(type_key) if type_key else None,
-        type_since=local_date(stamp, tz) if stamp is not None else None,
+        type_since=_type_since(member, stamp, tz),
         wait_starts=wait_starts,
         voting_wait_from=member.voting_wait_from,
         voting_wait_waived=bool(member.voting_wait_waived),
@@ -2030,7 +2042,7 @@ async def get_my_election_eligibility(
     tz = await resolve_scheduling_timezone(db, organization_id)
     today = today_in(tz)
     type_key = voter_type_key(
-        member.member_class, member.member_status, member.membership_type, ranks_as
+        member.member_class, ladder_status(member), member.membership_type, ranks_as
     )
 
     # Named by the rows that judge the member, not by voter_type_key: that
@@ -2133,7 +2145,7 @@ async def get_my_election_eligibility(
         )
     return MyElectionEligibilityResponse(
         member_type_label=member_type_label,
-        type_since=local_date(stamp, tz) if stamp is not None else None,
+        type_since=_type_since(member, stamp, tz),
         as_of=today,
         kinds=kinds,
     )

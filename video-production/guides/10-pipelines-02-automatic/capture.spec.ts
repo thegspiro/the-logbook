@@ -2,6 +2,7 @@ import { test, type Page } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, offCamera, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import {
   ENROLLMENT_ID,
   MY_TRAINING_ENROLLMENT,
@@ -259,9 +260,9 @@ test('capture 10-pipelines-02-automatic', async ({ page }) => {
   const main = page.getByRole('main');
   const nav = page.getByRole('navigation', { name: 'Side navigation' });
   const trainingLink = async (name: string) => {
-    const link = nav.getByRole('button', { name, exact: true });
+    const link = menuEntry(nav, { name, exact: true });
     if (!(await link.isVisible())) {
-      await tap(page, nav.getByRole('button', { name: 'Training', exact: true }));
+      await tap(page, menuEntry(nav, { name: 'Training', exact: true }));
       await page.waitForTimeout(400);
     }
     await tap(page, link);
@@ -286,7 +287,7 @@ test('capture 10-pipelines-02-automatic', async ({ page }) => {
       await main.getByText('Attend the required training sessions').first().waitFor();
     });
     await shot('badge', async () => {
-      await tap(page, nav.getByRole('button', { name: 'Events', exact: true }));
+      await tap(page, menuEntry(nav, { name: 'Events', exact: true }));
       await page.waitForURL('**/events');
       await settle(page);
       await centre(page, main.getByText('Counts toward attendance').first());

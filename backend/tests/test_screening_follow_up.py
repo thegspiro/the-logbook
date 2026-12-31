@@ -327,6 +327,19 @@ class TestReminders:
             mail["html_body"] for mail in _mail(outbox, dept.coordinator)
         )
 
+    @pytest.mark.parametrize("retired", [False, True])
+    async def test_nobody_is_reminded_about_a_retired_member(
+        self, dept, outbox, retired
+    ):
+        await dept.waiting(40, follow_up_needed=NEED, follow_up_due=_today())
+        if retired:
+            dept.member.retired_on = _today() - timedelta(days=1)
+            await dept.db.flush()
+        await dept.remind(_today())
+        sent = 0 if retired else 1
+        assert len(_mail(outbox, dept.member)) == sent
+        assert len(_mail(outbox, dept.coordinator)) == sent
+
     async def test_the_booking_reminder_does_not_go_to_someone_waiting(self, dept):
         await dept.cleared(420)
         await dept.waiting(60)
@@ -427,3 +440,58 @@ class TestReminders:
         await dept.remind(_today())
         (mail,) = _mail(outbox, dept.member)
         assert "Contact your medical officer" in mail["html_body"]
+
+
+class TestARetiredMember:
+    """Marked Retired, a Life member answers to no screening requirement."""
+
+    async def _standing(self, dept):
+        service, org_id, day = dept.service, dept.org_id, _today()
+        roster = await service.get_compliance_roster(org_id)
+        page = await ScreeningSelfService(dept.db).list_mine(org_id, dept.member.id)
+        visits = await service.expected_visits(org_id, day, day + timedelta(days=400))
+        return {
+            "clearance": await dept.clearance(day),
+            "row": next(
+                row.standing
+                for row in roster.rows
+                if row.subject_id == str(dept.member.id)
+            ),
+            "page": len(page.items),
+            "due soon": len(await service.get_expiring_soon(org_id, days=90)),
+            "waiting": len(await service.open_visits(org_id, day)),
+            "visits": len(visits),
+        }
+
+    async def test_is_graded_on_none_and_keeps_their_records(self, dept):
+        await dept.cleared(300)
+        await dept.waiting(10, follow_up_needed=NEED, follow_up_due=_today())
+        before = await self._standing(dept)
+        assert before["row"] != "not_applicable"
+        assert before["clearance"] == "cleared"
+        assert before["page"] == before["waiting"] == 1
+
+        # The coordinator, never screened, is a due visit of their own.
+        theirs = before["visits"]
+        dept.member.retired_on = _today()
+        await dept.db.flush()
+        after = await self._standing(dept)
+        assert 0 < after.pop("visits") < theirs
+        assert after == {
+            "clearance": "not_applicable",
+            "row": "not_applicable",
+            "page": 0,
+            "due soon": 0,
+            "waiting": 0,
+        }
+        records = await dept.service.list_records(
+            dept.org_id, user_id=str(dept.member.id)
+        )
+        assert len(records) == 2
+
+    async def test_a_lapsing_physical_is_no_longer_listed(self, dept):
+        await dept.cleared(340)
+        assert await dept.service.get_expiring_soon(dept.org_id, days=90)
+        dept.member.retired_on = _today()
+        await dept.db.flush()
+        assert await dept.service.get_expiring_soon(dept.org_id, days=90) == []

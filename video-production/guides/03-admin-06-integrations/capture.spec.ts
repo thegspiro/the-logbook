@@ -16,6 +16,7 @@ import {
   mockIntegrations,
   state,
 } from './integrations';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * IT Manager Guide, Chapter 7 — "External Integrations", on a landscape tablet.
@@ -86,7 +87,7 @@ test('capture 03-admin-06-integrations', async ({ page }) => {
   await settle(page);
 
   const nav = page.getByRole('navigation', { name: 'Side navigation' });
-  const navButton = (name: string) => nav.getByRole('button', { name, exact: true });
+  const navButton = (name: string) => menuEntry(nav, { name, exact: true });
   const group = (label: string) =>
     nav.locator(`button[aria-controls="submenu-${label.replace(/[^a-zA-Z0-9]+/g, '-')}"]`);
   const openGroup = async (label: string) => {

@@ -16,6 +16,7 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 
 /**
@@ -512,13 +513,13 @@ test('capture 8im-record-donation', async ({ page }) => {
       await tapMore();
       await menu.waitFor();
       await page.waitForTimeout(200);
-      const section = menu.getByRole('button', { name: 'Grants & Fundraising', exact: true });
+      const section = menuEntry(menu, { name: 'Grants & Fundraising', exact: true });
       if ((await section.getAttribute('aria-expanded')) !== 'true') {
         await centre(page, section);
         await tap(page, section);
         await expect(section).toHaveAttribute('aria-expanded', 'true');
       }
-      await tap(page, menu.getByRole('button', { name: 'Campaigns', exact: true }));
+      await tap(page, menuEntry(menu, { name: 'Campaigns', exact: true }));
       await page.waitForURL('**/grants/campaigns');
       await expect(main.getByRole('heading', { name: 'Fundraising Campaigns', exact: true })).toBeVisible();
       await page.waitForLoadState('networkidle');

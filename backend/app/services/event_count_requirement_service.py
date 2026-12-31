@@ -56,6 +56,7 @@ from app.utils.event_count_requirements import (
     prorated_target,
 )
 from app.utils.held_positions import rank_position_ids
+from app.utils.membership import is_retired
 from app.utils.org_timezone import (
     local_date,
     local_range_utc,
@@ -261,6 +262,7 @@ class EventCountRequirementService:
                         User.organization_id == organization_id,
                         User.deleted_at.is_(None),
                         User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                        User.retired_on.is_(None),
                     )
                     .order_by(User.last_name, User.first_name, User.id)
                 )
@@ -289,6 +291,9 @@ class EventCountRequirementService:
         rank_positions = await rank_position_ids(self.db, organization_id)
         if members is None:
             members = await self._current_members(organization_id)
+        # Asked here as well as in _current_members, because one member's own
+        # page and their evaluation name the member rather than ask for all.
+        members = [m for m in members if not is_retired(m)]
         by_profile: Dict[str, List[User]] = {}
         owners: Dict[str, ComplianceProfile] = {}
         for member in members:

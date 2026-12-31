@@ -115,18 +115,38 @@ async def send_not_cleared(
     released: Sequence[date],
     stopped: Sequence[ClearanceActivity],
     lapse: Optional[str] = None,
+    *,
+    returned: bool = False,
 ) -> bool:
     """Tell the member they are not cleared. Returns whether the email went.
+
+    ``returned`` is for a member an officer has just brought back from Retired,
+    who starts this way.
 
     ``stopped`` is what every reason an officer has to clear stops: another can
     stop the training seats this one alone would leave open. A leave is not
     among them, since it ends by itself.
     """
     parts = [
-        _paragraph(f"{officer_name} marked you as not cleared to staff."),
+        _paragraph(
+            f"{officer_name} brought you back from Retired. You start not "
+            "cleared to staff."
+            if returned
+            else f"{officer_name} marked you as not cleared to staff."
+        ),
         _quoted("Reason", REASON_LABELS[reason]),
         *([_quoted("What lapsed or is not met", lapse)] if lapse else []),
-        *([_quoted(f"What {officer_name} wrote", note)] if note else []),
+        *(
+            [
+                (
+                    _paragraph(note)
+                    if returned
+                    else _quoted(f"What {officer_name} wrote", note)
+                )
+            ]
+            if note
+            else []
+        ),
         _paragraph(_means(stopped)),
     ]
     if released:
@@ -144,6 +164,53 @@ async def send_not_cleared(
             "An officer marked you as not cleared to staff. Your profile says "
             "why and what it means."
         ),
+    )
+
+
+async def send_retired(
+    db: AsyncSession, member: User, officer_name: str, released: Sequence[date]
+) -> bool:
+    """Tell a Life member they were marked Retired, and what it changes."""
+    parts = [
+        _paragraph(
+            f"{officer_name} marked you as Retired. You are still a Life member "
+            "and can still sign in."
+        ),
+        _paragraph(
+            "You will keep getting meeting notices and announcements, and "
+            "ballots where your department lets retired members vote. You no "
+            "longer take shifts, and you will not get training or compliance "
+            "reminders."
+        ),
+    ]
+    if released:
+        days = ", ".join(_day(day) for day in released)
+        parts.append(_paragraph(f"You were taken off your shifts on: {days}."))
+    parts.append(
+        _paragraph(
+            "If you think this is wrong, or want to come back, talk to an officer."
+        )
+    )
+    return await _send(
+        db,
+        member,
+        "You are now marked as Retired",
+        "".join(parts),
+        bell="An officer marked you as Retired. You are still a Life member.",
+    )
+
+
+async def send_returned(db: AsyncSession, member: User, officer_name: str) -> bool:
+    """Tell a member who does not staff that they are back from Retired."""
+    return await _send(
+        db,
+        member,
+        "You are no longer marked as Retired",
+        _paragraph(
+            f"{officer_name} brought you back from Retired. The department's "
+            "training and compliance requirements apply to you again."
+        ),
+        bell="An officer brought you back from Retired.",
     )
 
 

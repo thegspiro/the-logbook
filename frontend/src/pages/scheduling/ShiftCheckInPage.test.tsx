@@ -43,6 +43,7 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import ShiftCheckInPage from './ShiftCheckInPage';
+import { equipmentCheckService } from '@/modules/inventory/services/equipmentCheckApi';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -256,6 +257,57 @@ describe('ShiftCheckInPage checklists at a shared station', () => {
     });
     renderPage();
     await screen.findByRole('button', { name: 'Check Out' });
-    expect(screen.queryAllByRole('button', { name: "Open today's checklists" })).toHaveLength(offered ? 1 : 0);
+    expect(screen.queryAllByRole('link', { name: "Open today's checklists" })).toHaveLength(offered ? 1 : 0);
+  });
+});
+
+describe('ShiftCheckInPage ways out', () => {
+  beforeEach(() => {
+    useAuthStore.setState({ user: { id: 'u1' } as CurrentUser });
+  });
+
+  it('links to the checklists and to Scheduling while checked in', async () => {
+    renderPage();
+    await screen.findByRole('button', { name: 'Check Out' });
+    expect(screen.getByRole('link', { name: "Open today's checklists" })).toHaveAttribute(
+      'href',
+      '/inventory/checklists/my?shift=shift-1'
+    );
+    expect(screen.getByRole('link', { name: 'Go to Scheduling' })).toHaveAttribute('href', '/scheduling');
+  });
+
+  it('links to the start-of-shift checklist while one is outstanding', async () => {
+    vi.mocked(equipmentCheckService.getShiftChecklists).mockResolvedValueOnce([
+      { checkTiming: 'start_of_shift', isCompleted: false },
+    ] as Awaited<ReturnType<typeof equipmentCheckService.getShiftChecklists>>);
+    renderPage();
+    expect(await screen.findByRole('link', { name: 'Start-of-shift checklist' })).toHaveAttribute(
+      'href',
+      '/inventory/checklists/my?shift=shift-1'
+    );
+  });
+
+  it('links to Scheduling while pre-shift work is running', async () => {
+    mockGetActivePreShiftWork.mockResolvedValue(runningSession);
+    mockGetShift.mockResolvedValue(notYetOpen);
+    mockGetMyAttendance.mockResolvedValue(null);
+    renderPage();
+    await screen.findByRole('button', { name: 'End pre-shift work' });
+    expect(screen.getByRole('link', { name: 'Go to Scheduling' })).toHaveAttribute('href', '/scheduling');
+  });
+
+  it('links to Scheduling when the scanned rig has no shift now', async () => {
+    mockGetActiveShiftForApparatus.mockResolvedValue(null);
+    renderPage('/scheduling/checkin?apparatus=truck-1');
+    expect(await screen.findByRole('link', { name: 'Go to Scheduling' })).toHaveAttribute('href', '/scheduling');
+  });
+
+  it('links to My Shifts when the shift cannot be opened', async () => {
+    mockGetShift.mockRejectedValue(new Error('not found'));
+    renderPage();
+    expect(await screen.findByRole('link', { name: 'Go to My Shifts' })).toHaveAttribute(
+      'href',
+      '/scheduling?tab=my-shifts'
+    );
   });
 });

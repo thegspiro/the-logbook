@@ -2,6 +2,7 @@ import { test, type Locator, type Page, type Route } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, SCREEN, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * Short 8AM — "Who Do I Ask About This?".
@@ -123,6 +124,7 @@ test('capture 8am-org-chart', async ({ page }) => {
   await page.goto('/dashboard');
   await settle(page);
 
+  const menu = page.getByRole('navigation', { name: 'Side navigation' });
   const seen = (loc: Locator) => loc.locator('visible=true').first();
   const card = (title: string) =>
     page
@@ -136,12 +138,12 @@ test('capture 8am-org-chart', async ({ page }) => {
     });
     await shot('open', async () => {
       await tap(page, seen(page.getByRole('button', { name: /^More/ })));
-      const governance = seen(page.getByRole('button', { name: /^Governance/ }));
+      const governance = seen(menuEntry(menu, { name: /^Governance/ }));
       await governance.waitFor();
       await governance.scrollIntoViewIfNeeded();
       await page.waitForTimeout(400);
       await tap(page, governance);
-      const orgChart = seen(page.getByRole('button', { name: 'Org Chart', exact: true }));
+      const orgChart = seen(menuEntry(menu, { name: 'Org Chart', exact: true }));
       await orgChart.waitFor();
       await page.waitForTimeout(400);
       await tap(page, orgChart);

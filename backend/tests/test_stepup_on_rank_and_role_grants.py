@@ -73,6 +73,7 @@ def _target(rank=None):
         full_name="Dana Reyes",
         display_name="Dana Reyes",
         preferred_name=None,
+        retired_on=None,
         mobile=None,
         phone=None,
     )

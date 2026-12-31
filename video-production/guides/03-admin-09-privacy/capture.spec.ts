@@ -4,6 +4,7 @@ import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
 import { mockClearance } from '../../lib/clearance';
 import { NOTHING_WAITING } from '../../lib/dashboardWork';
 import { SCALE, ZONE, centre, dayKey, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -765,7 +766,7 @@ test('capture 03-admin-09-privacy', async ({ page }) => {
   await settle(page);
 
   const nav = page.getByRole('navigation', { name: 'Side navigation' });
-  const navButton = (name: string) => nav.getByRole('button', { name, exact: true });
+  const navButton = (name: string) => menuEntry(nav, { name, exact: true });
   const group = (label: string) =>
     nav.locator(`button[aria-controls="submenu-${label.replace(/[^a-zA-Z0-9]+/g, '-')}"]`);
   const openGroup = async (label: string) => {

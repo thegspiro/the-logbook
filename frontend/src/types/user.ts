@@ -50,6 +50,8 @@ export interface User {
   compliance_exempt?: boolean | undefined;
   /** An operational member who has stopped riding: no shift signup. */
   no_longer_rides?: boolean | undefined;
+  /** Set on a Life member who has stepped away from the department. */
+  retired_on?: string | null | undefined;
   date_of_birth?: string | undefined;
   hire_date?: string | undefined;
   address_street?: string | undefined;
@@ -515,6 +517,8 @@ export interface MembershipTierBenefits {
 export interface MembershipTierName {
   id: string;
   name: string;
+  /** The built-in status the tier counts as, when the department set one. */
+  ranks_as?: string | null | undefined;
 }
 
 export interface MembershipTier {

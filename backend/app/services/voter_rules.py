@@ -7,7 +7,8 @@ membership tier's own voting benefits, so a department sets who may vote in
 one place (Election Settings) and every screen that reports it reads it from
 here.
 
-A member is judged by the row for their status, or for their department tier
+A member marked Retired is judged by the Retired row, whatever their standing.
+Otherwise a member is judged by the row for their status, or for their department tier
 when it has a row of its own, and -- when they are administrative or social
 -- also by the row for their class. Both must pass (owner decision
 2026-11-13): that is what the tier rules did, since a tier follows a member's
@@ -36,6 +37,7 @@ from app.utils.membership import (
     MemberStatus,
     canonical_member_status,
     effective_member_class,
+    is_retired,
     member_standing,
     ranks_as_from_tiers,
     tier_benefits,
@@ -156,7 +158,11 @@ def member_row_keys(
     judged by no per-type rule.
     """
     keys: List[str] = []
-    status = canonical_member_status(member_standing(member) or MemberStatus.REGULAR)
+    status = canonical_member_status(
+        MemberStatus.RETIRED
+        if is_retired(member)
+        else member_standing(member) or MemberStatus.REGULAR
+    )
     if status and status not in types and status not in MemberStatus.ALL:
         status = ranks_as.get(status) or status
     if status and status in types:

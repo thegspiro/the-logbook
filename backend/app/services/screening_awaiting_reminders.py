@@ -23,7 +23,8 @@ Follow-up still owed  once its date has come      7 days before, and once its
   listing everything due a reminder; and the member themself, unless they
   muted ``EmailKind.TRAINING_REMINDERS`` as for every other screening email.
   An applicant has no page to read the follow-up on, so only the coordinator
-  is told.
+  is told. Nobody is reminded about a member marked Retired, who answers to no
+  requirement.
 * **What it says** -- a name and a date to the coordinator, a date to the
   member. Never the screening, a result or what the follow-up is: the
   recipient opens the app for that. The subject names nobody. Email only

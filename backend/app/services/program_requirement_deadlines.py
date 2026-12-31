@@ -443,6 +443,7 @@ async def _member(db: AsyncSession, enrollment: Any) -> Optional[User]:
             User.id == str(enrollment.user_id),
             User.organization_id == str(enrollment.organization_id),
             User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+            User.retired_on.is_(None),
             User.deleted_at.is_(None),
         )
     )

@@ -15,7 +15,7 @@ import { Loader2, X } from 'lucide-react';
 import { messagesService, userService } from '../../../services/api';
 import type { RoleOption, DepartmentMessageRecord } from '../../../services/adminServices';
 import type { User } from '../../../types/user';
-import { UserStatus, isActiveAccount } from '../../../constants/enums';
+import { MemberStatus, UserStatus, isActiveAccount } from '../../../constants/enums';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatForDateTimeInput, localToUTC } from '../../../utils/dateFormatting';
 import { FORMER_MEMBER_LABEL, displayNameOf } from '../../../utils/memberName';
@@ -73,11 +73,13 @@ const MESSAGE_FIELD_KEYS: Record<MessageField, readonly string[]> = {
 
 /**
  * Only the statuses a message reaches: it is delivered to current members, so
- * leave, inactive and retired would post it to nobody (MSG2-13).
+ * leave and inactive would post it to nobody (MSG2-13). Retired is a Life
+ * member who stepped away; their account stays active.
  */
 const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: UserStatus.ACTIVE, label: 'Active' },
   { value: UserStatus.PROBATIONARY, label: 'Probationary' },
+  { value: MemberStatus.RETIRED, label: 'Retired (Life members who stepped away)' },
 ];
 
 const UNLISTED_LABEL = {

@@ -16,6 +16,7 @@ import {
   zoned,
 } from '../../lib/recorder';
 import { attentionButton, attentionQueue, openAttention } from '../../lib/adminHub';
+import { menuEntry } from '../../lib/sideMenu';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -1067,7 +1068,7 @@ test('capture 04-chief-06-scheduling', async ({ page }) => {
 
     await shot('settings', async () => {
       await toastsGone();
-      await tap(page, nav.getByRole('button', { name: 'Scheduling Administration', exact: true }));
+      await tap(page, menuEntry(nav, { name: 'Scheduling Administration', exact: true }));
       await main.getByRole('heading', { name: 'Scheduling Administration', level: 1 }).waitFor({ timeout: 15_000 });
       await tap(page, area('Settings'));
       await expect(page).toHaveURL(/\/scheduling\/admin\/settings\/general$/);

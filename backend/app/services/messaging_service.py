@@ -34,14 +34,15 @@ from app.services.message_delivery_service import (
 )
 from app.utils.held_positions import held_position_ids, rank_position_ids
 from app.utils.member_names import format_display_name
-from app.utils.membership import MemberStatus
+from app.utils.membership import MemberStatus, ladder_status
 from app.utils.model_updates import reject_null_for_required
 from app.utils.sql_results import rows_affected
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 # Statuses spelled the same on the account and on the membership ladder (see
 # the module docstring of app/models/user.py). A department means the ladder
-# when it targets "probationary members" or "retired members": a new member is
+# when it targets "probationary members" or "retired members". A retired one is a
+# Life member with the Retired mark, whose account stays active. A new member is
 # added at ladder status probationary with an active account, so matching the
 # account status alone missed every probie added the usual way. The account
 # status still counts, so a member an admin set to probationary through
@@ -1097,7 +1098,7 @@ class MessagingService:
         status = (
             user.status.value if hasattr(user.status, "value") else str(user.status)
         )
-        return role_ids, role_names, status, user.member_status
+        return role_ids, role_names, status, ladder_status(user)
 
     def _is_targeted(
         self,

@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**488 tables · 7426 columns · 1623 foreign keys**
+**488 tables · 7429 columns · 1623 foreign keys**
 
 ---
 
@@ -1043,7 +1043,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`prospects`](#prospects) | `Prospect` | 17 | Prospective member – someone who has expressed interest in joining |
 | [`sessions`](#sessions) | `Session` | 14 | User session model for tracking active sessions |
 | [`user_positions`](#user_positions) | _(association table)_ | 4 |  |
-| [`users`](#users) | `User` | 75 | User model with comprehensive authentication and profile support. |
+| [`users`](#users) | `User` | 78 | User model with comprehensive authentication and profile support. |
 
 ### Youth_Firesetter
 
@@ -16151,6 +16151,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `status_change_reason` | TEXT(16777215) | yes |  |  |  |
 | `archived_at` | DATETIME | yes |  |  |  |
 | `no_longer_rides` | BOOL | no |  | `0` |  |
+| `retired_on` | DATE | yes |  |  |  |
+| `retired_recorded_at` | DATETIME | yes |  |  |  |
+| `retired_ended_at` | DATETIME | yes |  |  |  |
 | `compliance_exempt` | BOOL | no |  | `0` |  |
 | `email_verified` | BOOL | yes |  | `False` |  |
 | `mfa_enabled` | BOOL | yes |  | `False` |  |

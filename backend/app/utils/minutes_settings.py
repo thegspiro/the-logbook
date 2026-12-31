@@ -70,6 +70,12 @@ these defaults.
     guest never does. Read by ``QuorumService.calculate_quorum``, the one place
     quorum is computed.
 
+``quorum_counts_retired``
+    Whether members marked Retired count toward quorum: in the membership a
+    percentage is taken of, and in the head-count when they attend. Off unless
+    a literal ``True`` (owner decision 2026-12-27), so a Life member who has
+    moved away does not raise the number a meeting needs.
+
 ``proxy_attendance``
     Whether the department uses proxies: the roll call offers a "Represented by
     proxy" status and a proxy counts toward quorum. Off unless a literal
@@ -314,6 +320,7 @@ async def load_auto_file_election_results(
 
 QUORUM_LATE_FLAG = "quorum_counts_late"
 QUORUM_LEFT_EARLY_FLAG = "quorum_counts_left_early"
+RETIRED_FLAG = "quorum_counts_retired"
 PROXY_FLAG = "proxy_attendance"
 
 
@@ -324,6 +331,7 @@ class QuorumCounting:
     late: bool
     left_early: bool
     proxies: bool
+    retired: bool = False
 
     @property
     def statuses(self) -> frozenset[str]:
@@ -340,6 +348,8 @@ class QuorumCounting:
             parts.append("members who left early not counted")
         if self.proxies:
             parts.append("proxies counted")
+        if self.retired:
+            parts.append("retired members counted")
         return "; ".join(parts)
 
 
@@ -352,6 +362,7 @@ def quorum_counting_in(settings: Any) -> QuorumCounting:
         late=section.get(QUORUM_LATE_FLAG) is not False,
         left_early=section.get(QUORUM_LEFT_EARLY_FLAG) is not False,
         proxies=section.get(PROXY_FLAG) is True,
+        retired=section.get(RETIRED_FLAG) is True,
     )
 
 

@@ -2,6 +2,7 @@ import { test, type Route } from '@playwright/test';
 
 import { TEST_DEPARTMENT, TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, bottomMost, prepare, recordShots, settle, tap, zoneDay } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * Short 8BJ — "Can't Find It? Look Under More".
@@ -71,7 +72,7 @@ test('capture 8bj-look-under-more', async ({ page }) => {
   await settle(page);
 
   const topBar = page.getByRole('navigation', { name: 'Main navigation' });
-  const topMore = topBar.getByRole('button', { name: 'More', exact: true });
+  const topMore = menuEntry(topBar, { name: 'More', exact: true });
   await topMore.waitFor();
 
   await recordShots(page, '8bj-look-under-more', async (shot) => {

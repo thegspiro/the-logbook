@@ -157,7 +157,7 @@ test('capture 8i-calendar-feed', async ({ page }) => {
       await page.waitForTimeout(600);
     });
     await shot('open', async () => {
-      await tap(page, await bottomMost(page.getByRole('button', { name: 'Schedule', exact: true })));
+      await tap(page, await bottomMost(page.getByRole('link', { name: 'Schedule', exact: true })));
       await settle(page);
       await tap(page, page.getByRole('link', { name: 'My Shifts', exact: true }).locator('visible=true').first());
       await settle(page);

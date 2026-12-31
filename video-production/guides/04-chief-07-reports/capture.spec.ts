@@ -2,6 +2,7 @@ import { expect, test, type Page, type Request } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, dayKey, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -775,7 +776,7 @@ test('capture 04-chief-07-reports', async ({ page }) => {
   await recordShots(page, '04-chief-07-reports', async (shot) => {
     // ── Generating reports ──
     await shot('hook', async () => {
-      await expect(nav.getByRole('button', { name: 'Reports', exact: true })).toBeVisible();
+      await expect(menuEntry(nav, { name: 'Reports', exact: true })).toBeVisible();
       await expect(generateButtons).toHaveCount(CATALOG.length);
       await page.waitForTimeout(1500);
       await centre(page, card('Event Attendance'));
@@ -934,7 +935,7 @@ test('capture 04-chief-07-reports', async ({ page }) => {
     await shot('hours', async () => {
       await tap(page, certs.getByRole('button', { name: 'Close report' }));
       await expect(certs).toHaveCount(0);
-      await tap(page, nav.getByRole('button', { name: 'Scheduling Administration', exact: true }));
+      await tap(page, menuEntry(nav, { name: 'Scheduling Administration', exact: true }));
       await main.getByRole('heading', { name: 'Scheduling Administration', level: 1 }).waitFor({ timeout: 15_000 });
       await tap(page, areas.getByRole('tab', { name: 'Reports', exact: true }));
       await expect(page).toHaveURL(/\/scheduling\/admin\/reports$/);

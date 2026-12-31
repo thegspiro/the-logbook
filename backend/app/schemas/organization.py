@@ -1771,6 +1771,13 @@ class MinutesSettingsUpdate(BaseModel):
             "reads as on."
         ),
     )
+    quorum_counts_retired: Optional[bool] = Field(
+        None,
+        description=(
+            "Count members marked Retired toward quorum, in the membership "
+            "total and when present. Absent reads as off."
+        ),
+    )
     proxy_attendance: Optional[bool] = Field(
         None,
         description=(

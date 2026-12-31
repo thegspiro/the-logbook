@@ -21,6 +21,7 @@ direction on purpose — the legacy vocabulary cannot express an administrative
 probationer — and the two new columns are the authority whenever they disagree.
 """
 
+from datetime import date
 from typing import Any, Dict, FrozenSet, Iterable, List, Mapping, Optional, Tuple
 
 
@@ -309,6 +310,22 @@ def is_operational(member_class: Optional[str]) -> bool:
     return member_class.strip().lower() == MemberClass.OPERATIONAL
 
 
+def is_retired(member: Any) -> bool:
+    """Whether a Life member has stepped away from the department."""
+    return isinstance(getattr(member, "retired_on", None), date)
+
+
+def ladder_status(member: Any) -> Optional[str]:
+    """The ladder status whose voting rules judge this member.
+
+    A retired member keeps Life for everything else, but the department sets
+    their vote on the Retired row (owner decision 2026-12-27).
+    """
+    if is_retired(member):
+        return MemberStatus.RETIRED
+    return getattr(member, "member_status", None)
+
+
 def member_rides(member: Any) -> bool:
     """Whether a member still rides, for a rule that treats riders differently.
 
@@ -337,12 +354,15 @@ def membership_words(member: Any) -> FrozenSet[str]:
     Rules pick members by the legacy vocabulary (a compliance profile's or a
     training requirement's member types). A life member is a life member
     whatever their class (owner decision 2026-12-26), so an administrative one
-    answers to both "administrative" and "life".
+    answers to both "administrative" and "life", and a retired one to
+    "retired" and "life".
     """
     words = {getattr(member, "membership_type", None) or "active"}
     status = canonical_member_status(getattr(member, "member_status", None))
     if status in _STANDINGS_BESIDE_TYPE:
         words.add(status)
+    if is_retired(member):
+        words.add(MemberStatus.RETIRED)
     return frozenset(words)
 
 

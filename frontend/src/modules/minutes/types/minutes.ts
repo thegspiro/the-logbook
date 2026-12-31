@@ -656,6 +656,8 @@ export interface MinutesReminderSettings {
   /** Who counts toward quorum, as the server applies it. Present always counts; a guest never does. */
   quorum_counts_late: boolean;
   quorum_counts_left_early: boolean;
+  /** Retired Life members are in both the total and the head-count. */
+  quorum_counts_retired: boolean;
   /** The roll call offers "Represented by proxy", and a proxy counts toward quorum. */
   proxy_attendance: boolean;
 }

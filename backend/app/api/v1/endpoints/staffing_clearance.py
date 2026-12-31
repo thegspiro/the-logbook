@@ -21,9 +21,10 @@ from app.api.dependencies import (
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.permissions import MEMBERS_CONFIRM_CLEARANCE
-from app.core.utils import safe_error_detail
+from app.core.utils import list_within_detail_limit, safe_error_detail
 from app.models.staffing_hold import (
     NEW_MEMBER_CAUSE,
+    RETURNED_CAUSE,
     HoldReason,
     HoldState,
     StaffingHold,
@@ -44,6 +45,7 @@ from app.schemas.staffing_clearance import (
 from app.services.clearance_lapses import SCREENING_CAUSE
 from app.services.clearance_policy import ClearanceActivity, load_clearance_policy
 from app.services.clearance_watch import confirm_refusal, record_told_in_person
+from app.services.member_retirement_service import unmet_on_return
 from app.services.member_shift_release_service import (
     future_crew_seat_counts,
     release_future_shift_commitments,
@@ -396,7 +398,8 @@ async def confirm_reason_resolved(
 
     The member is cleared once no other reason remains. They are emailed
     either way: that they are cleared, or what still holds them. Nobody can
-    do this for themselves.
+    do this for themselves. A member who came back from Retired is refused
+    until they meet the department's requirements.
 
     A former member's also requires `members.manage`; anyone else gets a 404.
 
@@ -414,6 +417,19 @@ async def confirm_reason_resolved(
             current_user,
             may_manage=viewer.may_manage,
         )
+        org = await db.get(Organization, org_id)
+        if hold.cause == RETURNED_CAUSE and org is not None:
+            unmet = await unmet_on_return(
+                db, org, str(user_id), name_screenings=viewer.may_see_screenings
+            )
+            if unmet:
+                raise ValueError(
+                    list_within_detail_limit(
+                        "They came back from Retired and do not yet meet: ",
+                        unmet,
+                        ".",
+                    )
+                )
     except (LookupError, ValueError) as e:
         await db.rollback()
         raise _refused(e)

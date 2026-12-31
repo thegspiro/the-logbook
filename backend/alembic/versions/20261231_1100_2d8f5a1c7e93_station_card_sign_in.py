@@ -7,7 +7,7 @@ Additive. Stations already registered take cards, which changes nothing until a
 member sets a PIN. The downgrade drops the PINs; members would set them again.
 
 Revision ID: 2d8f5a1c7e93
-Revises: 7c4e19b0a6d2
+Revises: b2e64f0c9a75
 Create Date: 2026-12-31 11:00:00.000000
 
 """
@@ -19,7 +19,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "2d8f5a1c7e93"
-down_revision: Union[str, None] = "7c4e19b0a6d2"
+down_revision: Union[str, None] = "b2e64f0c9a75"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

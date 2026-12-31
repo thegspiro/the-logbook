@@ -157,6 +157,7 @@ class ScreeningReminderService:
                 User.organization_id == organization_id,
                 User.id.in_(user_ids),
                 User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                User.retired_on.is_(None),
                 User.deleted_at.is_(None),
             )
         )

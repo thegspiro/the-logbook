@@ -14,6 +14,7 @@ import {
   tap,
   zoned,
 } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 import { MODULE_CONFIG } from '../../guides/15-skills-01-sheet/skills';
 
@@ -302,7 +303,7 @@ test(`capture ${ID}`, async ({ page }) => {
   await settle(page);
   await page.goto('/training/compliance-config');
 
-  const profilesTab = main.getByRole('button', { name: 'Profiles', exact: true });
+  const profilesTab = main.getByRole('tab', { name: 'Profiles', exact: true });
   await main.getByRole('heading', { name: 'Compliance Settings' }).waitFor();
   await tap(page, profilesTab);
   const card = main.getByRole('article', { name: 'Active Firefighters' });
@@ -397,7 +398,7 @@ test(`capture ${ID}`, async ({ page }) => {
       const nav = page.getByRole('navigation', { name: 'Side navigation' });
       await nav.waitFor();
       await page.waitForTimeout(400);
-      await tap(page, nav.getByRole('button', { name: 'Reports', exact: true }));
+      await tap(page, menuEntry(nav, { name: 'Reports', exact: true }));
       await page.waitForURL('**/reports');
       const reportCard = main
         .getByRole('heading', { name: 'Event Attendance Requirements', exact: true })

@@ -6,7 +6,7 @@
  */
 
 import React, { useCallback, useState, useEffect } from 'react';
-import { useSearchParams, useNavigate } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { LogIn, LogOut, Loader2, CheckCircle2, Clock, AlertCircle, ClipboardCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { schedulingService } from '../../modules/scheduling/services/api';
@@ -24,7 +24,6 @@ import { formatHours } from '../../utils/hoursFormatting';
 
 const ShiftCheckInPage: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const tz = useTimezone();
   const { confirm } = useConfirm();
   const paramShiftId = searchParams.get('shift') || '';
@@ -214,12 +213,12 @@ const ShiftCheckInPage: React.FC = () => {
         <div className="card w-full max-w-sm space-y-5 p-6 shadow-lg">
           <h1 className="text-theme-text-primary text-center text-xl font-bold">Pre-Shift Work</h1>
           <ActivePreShiftWorkCard session={preWork} onEnded={handlePreWorkEnded} />
-          <button
-            onClick={() => void navigate('/scheduling')}
-            className="text-theme-text-muted hover:text-theme-text-primary touch:min-h-11 w-full py-2 text-center text-sm transition-colors"
+          <Link
+            to="/scheduling"
+            className="text-theme-text-muted hover:text-theme-text-primary touch:min-h-11 flex w-full items-center justify-center py-2 text-sm transition-colors"
           >
             Go to Scheduling
-          </button>
+          </Link>
         </div>
       </div>
     );
@@ -236,12 +235,12 @@ const ShiftCheckInPage: React.FC = () => {
             time.
           </p>
           {preWorkShifts.length > 0 && <div className="mb-4 text-left">{preWorkOffer}</div>}
-          <button
-            onClick={() => void navigate('/scheduling')}
-            className="rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-800"
+          <Link
+            to="/scheduling"
+            className="inline-block rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-800"
           >
             Go to Scheduling
-          </button>
+          </Link>
         </div>
       </div>
     );
@@ -266,12 +265,12 @@ const ShiftCheckInPage: React.FC = () => {
               ? 'The shift may have been deleted, or you may not be assigned to it. If you are working it, ask an officer to record your attendance.'
               : 'Scan the QR code on the apparatus, or open the shift from My Shifts and check in there.'}
           </p>
-          <button
-            onClick={() => void navigate('/scheduling?tab=my-shifts')}
-            className="rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-800"
+          <Link
+            to="/scheduling?tab=my-shifts"
+            className="inline-block rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-800"
           >
             Go to My Shifts
-          </button>
+          </Link>
         </div>
       </div>
     );
@@ -345,13 +344,13 @@ const ShiftCheckInPage: React.FC = () => {
                 outstanding. Check Out stays the prominent button: it is the one
                 that closes the shift out, hours later, from this same screen. */}
             {checklistsOpen && hasStartChecklist && (
-              <button
-                onClick={() => void navigate(`/inventory/checklists/my?shift=${resolvedShiftId}`)}
+              <Link
+                to={`/inventory/checklists/my?shift=${resolvedShiftId}`}
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-violet-500/40 px-6 py-3 text-base font-semibold text-violet-700 transition-colors hover:bg-violet-500/10 dark:text-violet-300"
               >
                 <ClipboardCheck className="h-5 w-5" aria-hidden="true" />
                 Start-of-shift checklist
-              </button>
+              </Link>
             )}
             <button
               onClick={() => {
@@ -364,12 +363,12 @@ const ShiftCheckInPage: React.FC = () => {
               Check Out
             </button>
             {checklistsOpen && (
-              <button
-                onClick={() => void navigate(`/inventory/checklists/my?shift=${resolvedShiftId}`)}
+              <Link
+                to={`/inventory/checklists/my?shift=${resolvedShiftId}`}
                 className="border-theme-surface-border text-theme-text-primary hover:bg-theme-surface-hover flex w-full items-center justify-center rounded-xl border px-4 py-3 text-sm font-medium transition-colors"
               >
                 Open today&apos;s checklists
-              </button>
+              </Link>
             )}
           </div>
         ) : (
@@ -391,12 +390,12 @@ const ShiftCheckInPage: React.FC = () => {
           </p>
         )}
 
-        <button
-          onClick={() => void navigate('/scheduling')}
-          className="text-theme-text-muted hover:text-theme-text-primary touch:min-h-11 w-full py-2 text-center text-sm transition-colors"
+        <Link
+          to="/scheduling"
+          className="text-theme-text-muted hover:text-theme-text-primary touch:min-h-11 flex w-full items-center justify-center py-2 text-sm transition-colors"
         >
           Go to Scheduling
-        </button>
+        </Link>
       </div>
     </div>
   );

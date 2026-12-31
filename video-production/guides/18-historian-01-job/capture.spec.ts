@@ -1,5 +1,6 @@
 import { offCamera, tap } from '../../lib/recorder';
 import { historianGuide } from '../../lib/historian';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * The Historian's Guide, Episode 1 — "Your Job in the Archive".
@@ -36,12 +37,12 @@ historianGuide(
       'menu',
       async () => {
         const side = page.getByRole('navigation', { name: 'Main navigation' });
-        await tap(page, side.getByRole('button', { name: /^History/ }));
+        await tap(page, menuEntry(side, { name: /^History/ }));
         await beat(1);
-        await ring(side.getByRole('button', { name: 'Overview' }));
+        await ring(menuEntry(side, { name: 'Overview' }));
         await beat(1.5);
         await ring(null);
-        await tap(page, side.getByRole('button', { name: 'Overview' }));
+        await tap(page, menuEntry(side, { name: 'Overview' }));
         await page.getByRole('heading', { name: 'Department History' }).waitFor();
       },
       () => open('/history')
