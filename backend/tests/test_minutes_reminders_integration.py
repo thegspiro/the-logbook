@@ -438,11 +438,19 @@ async def test_unadopted_minutes_stay_out_of_the_list(world, mail):
 
 
 def _drop_publishing(body):
-    """Publishing and attendance have their own tests; this file checks reminders."""
+    """Publishing, attendance and how many members a quorum takes have their own
+    tests; this file checks reminders."""
     for key in [
         k
         for k in body
-        if k.startswith(("executive_", "public_")) or k == "attendance_listing"
+        if k.startswith(("executive_", "public_"))
+        or k
+        in (
+            "attendance_listing",
+            "quorum_type",
+            "quorum_threshold",
+            "quorum_membership",
+        )
     ]:
         body.pop(key)
 

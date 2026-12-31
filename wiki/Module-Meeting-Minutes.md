@@ -129,6 +129,9 @@ type is locked once any version is approved (MM7-8).
 <!-- video: 8dg-who-counts-toward-quorum-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8kt-set-the-quorum-number-vertical.mp4 -->
+<!-- /video -->
+
 Each person on the roll is **present**, **late**, **left early**, **excused**,
 **absent** or a **guest**, and, where the department uses proxies,
 **represented by proxy**. Who counts toward quorum is the department's choice
@@ -138,6 +141,15 @@ are switched on, and excused, absent and guests never do. A quorum set as a
 number of members is met at that number or more; a fractional number rounds up
 and the requirement is never below one _(2026-11-26; it rounded down)_. The roll can start from a suggestion: the linked event's
 check-ins (guests included), or the active member list with everyone absent.
+
+**How many members a meeting needs is set on the same screen** _(2026-12-31)_:
+no quorum (the start value, and nothing is calculated), a percentage of current
+members, or a number of members. It is stored as `settings.quorum_config`
+(`enabled`, `type`, `threshold`), read by `quorum_rule_in` in
+`app/utils/minutes_settings.py`, and an unusable value reads as no quorum. One
+meeting can carry its own number (**Change the number needed** beside the
+result): `PATCH` and `DELETE /minutes-records/{id}/quorum-config`,
+`minutes.manage`, refused once the minutes are circulated or approved.
 
 **Adopted minutes keep the bar they were graded against** _(2026-12-15,
 #5260)_. `meeting_minutes` gains `quorum_required` and `quorum_basis` (the

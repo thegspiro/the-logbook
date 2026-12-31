@@ -63,6 +63,13 @@ these defaults.
     full, because quorum and the attendance reports read it. A set of minutes
     can carry its own choice (``meeting_minutes.attendance_listing``).
 
+``quorum_config``
+    How many members a meeting needs. A section of its own beside ``minutes``:
+    ``{enabled, type, threshold}``, where ``type`` is ``percentage`` (of
+    current members) or ``count``. Off when absent or unusable, and quorum is
+    then not calculated. One meeting can carry its own figure
+    (``meeting_minutes.quorum_type`` and ``quorum_threshold``).
+
 ``quorum_counts_late`` / ``quorum_counts_left_early``
     Whether a member who arrived late, or left early, counts toward quorum. On
     unless set to a literal ``False``, which is how every department counted
@@ -95,9 +102,10 @@ would take out the daily task for the whole organization over one mistyped
 setting, so anything malformed reads as its default.
 """
 
+import math
 import re
 from dataclasses import dataclass
-from typing import Any, List, Optional
+from typing import Any, List, Optional, Tuple
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -318,6 +326,52 @@ async def load_auto_file_election_results(
     return auto_file_election_results_in(result.scalar_one_or_none())
 
 
+QUORUM_RULE_KEY = "quorum_config"
+# Far above any department, and well inside what the FLOAT column holds.
+QUORUM_COUNT_MAX = 100_000
+
+
+@dataclass(frozen=True)
+class QuorumRule:
+    """How many members a meeting needs."""
+
+    type: str
+    threshold: float
+
+
+def quorum_rule_problem(rule_type: Any, threshold: Any) -> Optional[str]:
+    """What is wrong with a quorum figure, or None when it can be used."""
+    if rule_type not in ("count", "percentage"):
+        return "Choose a number of members or a percentage for the quorum"
+    # NaN passes every ordinary comparison and an infinity cannot be stored,
+    # so finiteness is checked first (MM-15).
+    if (
+        isinstance(threshold, bool)
+        or not isinstance(threshold, (int, float))
+        or not math.isfinite(threshold)
+        or threshold <= 0
+    ):
+        return "The quorum must be a number greater than 0"
+    # A percentage above 100 could never be met.
+    if rule_type == "percentage" and threshold > 100:
+        return "The quorum percentage cannot be more than 100"
+    if rule_type == "count" and threshold > QUORUM_COUNT_MAX:
+        return f"The quorum cannot be more than {QUORUM_COUNT_MAX:,} members"
+    return None
+
+
+def quorum_rule_in(settings: Any) -> Optional[QuorumRule]:
+    """The department's quorum figure; None when there is none to apply."""
+    section = settings.get(QUORUM_RULE_KEY) if isinstance(settings, dict) else None
+    if not isinstance(section, dict) or section.get("enabled") is not True:
+        return None
+    rule_type: Any = section.get("type")
+    threshold: Any = section.get("threshold")
+    if quorum_rule_problem(rule_type, threshold) is not None:
+        return None
+    return QuorumRule(type=str(rule_type), threshold=float(threshold))
+
+
 QUORUM_LATE_FLAG = "quorum_counts_late"
 QUORUM_LEFT_EARLY_FLAG = "quorum_counts_left_early"
 RETIRED_FLAG = "quorum_counts_retired"
@@ -366,10 +420,12 @@ def quorum_counting_in(settings: Any) -> QuorumCounting:
     )
 
 
-async def load_quorum_counting(
+async def load_quorum_settings(
     db: AsyncSession, organization_id: str
-) -> QuorumCounting:
+) -> Tuple[Optional[QuorumRule], QuorumCounting]:
+    """How many members a meeting needs, and who counts toward it."""
     result = await db.execute(
         select(Organization.settings).where(Organization.id == str(organization_id))
     )
-    return quorum_counting_in(result.scalar_one_or_none())
+    settings = result.scalar_one_or_none()
+    return quorum_rule_in(settings), quorum_counting_in(settings)

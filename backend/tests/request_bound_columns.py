@@ -541,6 +541,10 @@ NOT_COLUMN_BACKED = {
         "SERVICE_VALIDATED",
         "MembershipIdSettings._pattern_is_usable refuses a number whose formatted id overflows the 50-character column",
     ),
+    "app.schemas.organization:QuorumRuleSettings.threshold": (
+        "JSON",
+        "stored in organizations.settings['quorum_config']; the schema's validator keeps a percentage above 0 and up to 100, and a number of members to 100,000",
+    ),
 }
 
 

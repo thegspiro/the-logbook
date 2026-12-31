@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.minute import MeetingMinutes, MinutesStatus
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
 from app.utils.minutes_attendance import counts_toward_quorum
-from app.utils.minutes_settings import quorum_counting_in
+from app.utils.minutes_settings import quorum_counting_in, quorum_rule_in
 
 # Recorded as the basis when quorum checking is off; the result is left empty.
 QUORUM_NOT_CHECKED = "Quorum checking not enabled"
@@ -59,24 +59,6 @@ class QuorumService:
         if not org:
             return None
         return org.settings or {}
-
-    @staticmethod
-    def _quorum_config_in(settings: Optional[Dict]) -> Dict:
-        """
-        The organization's default quorum configuration.
-
-        Stored in organization.settings.quorum_config:
-        {
-            "enabled": true,
-            "type": "percentage",       # "count" or "percentage"
-            "threshold": 50.0,          # number of members or percent
-            "count_method": "checked_in" # "checked_in" (present at this meeting)
-        }
-        """
-        if settings is None:
-            return {"enabled": False}
-        config: Dict = settings.get("quorum_config", {"enabled": False})
-        return config
 
     async def get_active_member_count(
         self, organization_id: UUID | str, *, retired_by: Optional[datetime] = None
@@ -253,11 +235,10 @@ class QuorumService:
             q_type = minutes.quorum_type
             q_threshold = minutes.quorum_threshold
         else:
-            config = self._quorum_config_in(org_settings)
-            if not config.get("enabled"):
+            rule = quorum_rule_in(org_settings)
+            if rule is None:
                 return None
-            q_type = config.get("type", "percentage")
-            q_threshold = config.get("threshold", 50.0)
+            q_type, q_threshold = rule.type, rule.threshold
 
         # Who counts is the department's choice (late arrivals, early leavers,
         # proxies); absent settings count as before the choice existed.

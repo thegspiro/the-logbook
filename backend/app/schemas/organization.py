@@ -32,6 +32,7 @@ from app.services.clearance_policy import (
 from app.utils import membership_numbers
 from app.utils.embed_origins import MAX_EMBED_ORIGINS, normalize_embed_origin
 from app.utils.mileage_rate import parse_mileage_rate
+from app.utils.minutes_settings import quorum_rule_problem
 from app.utils.website_address import validate_website
 
 
@@ -1826,6 +1827,34 @@ class MinutesSettingsUpdate(BaseModel):
     model_config = ConfigDict(extra="allow")
 
 
+class QuorumRuleSettings(BaseModel):
+    """How many members a meeting needs; read by ``quorum_rule_in``.
+
+    Sent whole: a figure means nothing without its type.
+    """
+
+    enabled: bool
+    type: Optional[Literal["percentage", "count"]] = Field(
+        None, description="A percentage of current members, or a number of them."
+    )
+    threshold: Optional[float] = Field(
+        None, description="The percentage, up to 100, or the number of members."
+    )
+
+    @model_validator(mode="after")
+    def _check_figure(self) -> "QuorumRuleSettings":
+        if self.enabled:
+            problem = quorum_rule_problem(self.type, self.threshold)
+            if problem:
+                raise ValueError(problem)
+        else:
+            self.type = None
+            self.threshold = None
+        return self
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class AdminHoursSettingsUpdate(BaseModel):
     """Administrative hours review rules; read by app/utils/admin_hours_settings.py."""
 
@@ -1987,6 +2016,7 @@ class OrganizationSettingsUpdate(BaseModel):
     apparatus: Optional[ApparatusSettingsUpdate] = None
     admin_hours: Optional[AdminHoursSettingsUpdate] = None
     minutes: Optional[MinutesSettingsUpdate] = None
+    quorum_config: Optional[QuorumRuleSettings] = None
     finance: Optional[FinanceSettingsUpdate] = None
 
     # Allow additional settings

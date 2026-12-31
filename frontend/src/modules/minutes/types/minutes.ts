@@ -232,6 +232,11 @@ export interface MeetingMinutes {
   quorum_count?: number | null;
   /** The head-count the result was measured against. */
   quorum_required?: number | null;
+  /** How the number required was worked out, or why there is no result. */
+  quorum_basis?: string | null;
+  /** This meeting's own figure; null follows the department's. */
+  quorum_type?: QuorumRuleType | null;
+  quorum_threshold?: number | null;
   /** Set only when an officer entered the result by hand, with who and when. */
   quorum_override_reason?: string | null;
   quorum_override_by_name?: string | null;
@@ -636,6 +641,9 @@ export interface AdoptionDetails {
   seconded_by?: string | undefined;
 }
 
+/** A percentage of current members, or a number of them. */
+export type QuorumRuleType = 'percentage' | 'count';
+
 /** The department's action item reminder settings, as the server applies them. */
 export interface MinutesReminderSettings {
   action_item_reminders: boolean;
@@ -653,6 +661,11 @@ export interface MinutesReminderSettings {
   attendance_listing: AttendanceListing;
   /** File a closed election's result with its meeting's minutes without being asked. */
   auto_file_election_results: boolean;
+  /** How many members a meeting needs; both null when no quorum is set. */
+  quorum_type: QuorumRuleType | null;
+  quorum_threshold: number | null;
+  /** The membership a percentage would be taken of today. */
+  quorum_membership: number;
   /** Who counts toward quorum, as the server applies it. Present always counts; a guest never does. */
   quorum_counts_late: boolean;
   quorum_counts_left_early: boolean;

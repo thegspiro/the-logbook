@@ -3643,7 +3643,7 @@ each result shows its status.
 **Minutes Settings.** _(2026-10-19)_ The department-wide choices about minutes
 are on one screen, opened with the **Settings** button beside **Outlines** at the
 top of the Minutes page (`minutes.manage`). It has six sections: **Attendance**
-(who the minutes name), **Quorum** (who counts toward it), **Signatures** (who signs adopted minutes), **Reminders**
+(who the minutes name), **Quorum** (how many members a meeting needs, and who counts toward it), **Signatures** (who signs adopted minutes), **Reminders**
 (following up action items), **Publishing** (the library and the public page)
 and **Elections** (whether a closed election files its result with the minutes
 of its meeting).
@@ -3870,12 +3870,61 @@ approved with no name or date rather than left deletable. Creating,
 editing, deleting or approving a meeting (and changing its attendees or
 action items) is recorded in the audit log.
 
+### Setting how many members make a quorum _(2026-12-31)_
+
+<!-- video: 8kt-set-the-quorum-number-vertical.mp4 -->
+<!-- /video -->
+
+**Who can do this:** a settings administrator. Anyone who manages minutes can
+read it.
+
+1. Open **Minutes → Settings → Quorum**.
+2. Under **Quorum**, choose how your bylaws count it:
+
+   | Choice                                | Quorum is met when                                                      |
+   | ------------------------------------- | ----------------------------------------------------------------------- |
+   | **No quorum: it is not calculated**   | Never worked out. An officer can still mark it by hand. The start value |
+   | **A percentage of current members**   | At least that share of the membership attends. Part members round up    |
+   | **A number of members**               | At least that many attend, however large the department is              |
+
+3. Type the percentage or the number. For a percentage, a line beneath says what
+   it comes to today, such as _"With 40 current members today, 21 must attend."_
+4. Select **Save**.
+
+**A majority is more than half, so enter 50.01.** With 40 members, 50 is met by
+20 and 50.01 needs 21. A two-thirds quorum is 66.67.
+
+**Current members** are everyone on Active or Probationary status. Members who
+are suspended, dropped or deceased are not counted, and Retired Life members are
+left out unless you turn them on below.
+
+The number is used for every meeting. Minutes already adopted keep the result
+they were adopted with. A draft uses the new number the next time its roll is
+saved, or when it is approved.
+
+#### A different number for one meeting
+
+Some votes need more members than usual, such as one to change the bylaws. Anyone
+who manages minutes can set that on the meeting's own minutes, before they are
+circulated:
+
+1. On the minutes page, beside **Quorum**, select **Change the number needed**.
+2. Choose a percentage or a number of members, and type it.
+3. Select **Save and count again**. The roll is counted against the new number
+   straight away, and the page says **(this meeting only)** beside it.
+
+To go back, choose **The department's** and save.
+
+**Example.** Your bylaws ask for a majority at monthly meetings and two thirds to
+amend them. Set the department to 50.01%. On the minutes of the meeting that
+votes on the amendment, change the number needed to 66.67%.
+
 ### Who counts toward quorum _(2026-11-06)_
 
 <!-- video: 8dg-who-counts-toward-quorum-vertical.mp4 -->
 <!-- /video -->
 
-Under **Minutes → Settings → Quorum**, a settings administrator chooses:
+On the same screen, under **Who counts**, a settings administrator chooses:
 
 | Setting                        | Default | Effect                                                         |
 | ------------------------------ | ------- | -------------------------------------------------------------- |
@@ -3920,7 +3969,7 @@ the reason is printed with the minutes. **Use the calculated result** goes back
 to the count from the roll. It asks first _(2026-12-30)_, because the reason
 given is removed too. Approved minutes have to be reopened first.
 
-If your department turns quorum checking off, a draft's earlier result is
+If your department goes back to **No quorum**, a draft's earlier result is
 cleared the next time its roll is saved: the minutes page, the printed minutes
 and the published copy then say nothing about quorum, rather than **Met**.
 Adopted minutes are never changed this way.

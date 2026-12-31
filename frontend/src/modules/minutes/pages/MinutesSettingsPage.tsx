@@ -33,7 +33,7 @@ type SectionKey = 'attendance' | 'quorum' | 'signatures' | 'reminders' | 'publis
 
 const SECTIONS: SettingsSection<SectionKey>[] = [
   { key: 'attendance', label: 'Attendance', icon: Users, description: 'Who the minutes name' },
-  { key: 'quorum', label: 'Quorum', icon: Scale, description: 'Who counts toward quorum' },
+  { key: 'quorum', label: 'Quorum', icon: Scale, description: 'How many members, and who counts' },
   { key: 'signatures', label: 'Signatures', icon: PenLine, description: 'Who signs adopted minutes' },
   { key: 'reminders', label: 'Reminders', icon: Bell, description: 'Following up action items' },
   { key: 'publishing', label: 'Publishing', icon: Globe, description: 'The library and the public page' },
@@ -46,8 +46,8 @@ const HEADINGS: Record<SectionKey, { title: string; description: string }> = {
     description: 'The roll is always recorded in full. This chooses who a reader of the minutes is shown.',
   },
   quorum: {
-    title: 'Who counts toward quorum',
-    description: 'Late arrivals, early departures and proxies, as your bylaws count them.',
+    title: 'Quorum',
+    description: 'How many members a meeting needs, and who counts toward it, as your bylaws say.',
   },
   signatures: {
     title: 'Who signs adopted minutes',
