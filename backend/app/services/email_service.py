@@ -2244,7 +2244,13 @@ class EmailService:
                 )
                 return {str(fp): str(member_id) for fp, member_id in result.all()}
         except Exception as e:
-            logger.warning("Could not match an email to its members: {}", e)
+            # The type, not the text: a session or driver failure's text can
+            # carry its bound parameters (pitfall #33).
+            logger.warning(
+                "Could not match an email to its members for org {}: {}",
+                org_id,
+                type(e).__name__,
+            )
             return {}
 
     async def record_batch_history(

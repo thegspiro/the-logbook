@@ -167,7 +167,13 @@ async def _send(
         async for session in database_manager.get_session():
             await _deliver(session, model, str(organization_id), str(request_id))
     except Exception as exc:
-        logger.warning("New inventory request notification failed: {}", exc)
+        # The type, not the text: a driver or transport failure's text can
+        # carry a recipient's email address (pitfall #33).
+        logger.warning(
+            "New inventory request notification failed for {}: {}",
+            request_id,
+            type(exc).__name__,
+        )
 
 
 async def _deliver(
@@ -256,7 +262,11 @@ async def _deliver(
     except Exception as exc:
         # The email still carries the notice.
         await session.rollback()
-        logger.warning("New inventory request bell entries failed: {}", exc)
+        logger.warning(
+            "New inventory request bell entries failed for {}: {}",
+            request_id,
+            type(exc).__name__,
+        )
         if org is not None:
             await session.refresh(org)
 
@@ -282,5 +292,11 @@ async def _email(
             organization_id=organization_id,
         )
     except Exception as exc:
-        # One refused address must not keep the notice from the others.
-        logger.warning("New inventory request email failed: {}", exc)
+        # One refused address must not keep the notice from the others. The
+        # type, not the text: a transport failure's text can be the address
+        # itself (pitfall #33).
+        logger.warning(
+            "New inventory request email failed for org {}: {}",
+            organization_id,
+            type(exc).__name__,
+        )

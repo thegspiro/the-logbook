@@ -13792,6 +13792,35 @@ whether members are told when acknowledgment becomes required.
 Asking again keeps the earlier acknowledgment on record. Both requests go by email and
 the in-app bell, never by text.
 
+### MSG2-45 — The backend still accepts the audience statuses MSG2-13 removed from the picker (2026-12-31, open)
+
+MSG2-13's chosen fix ("remove those statuses from the picker") was built
+frontend-only: `MessageComposeForm.tsx`'s `STATUS_OPTIONS` now offers only
+Active, Probationary and Retired, but `MessagingService._validate_targeting`
+still accepts any `UserStatus` enum value for `target_statuses`, including
+`leave`, `inactive`, `suspended`, `dropped_voluntary`,
+`dropped_involuntary` and `archived`.
+
+A caller with `notifications.manage` who posts directly to `POST /messages`
+with `target_type=statuses, target_statuses=["leave"]` — bypassing the UI,
+or any integration that has not adopted the trimmed picker — still gets a
+201, and the message is "published" to an audience `_targeted_users`
+resolves to zero members, exactly the silent "posts to nobody, no warning"
+behavior MSG2-13 described, one layer lower than before. Not a security
+vulnerability: this is gated behind an admin-only permission, with no
+cross-tenant or access-control issue and no data exposure, only a
+correctness/UX gap for a caller that bypasses the UI.
+
+**The decision:** whether `_validate_targeting` should narrow its accepted
+status set to match the picker (and if so, whether that is a breaking
+change for any existing integration), or whether the gap is acceptable
+because every caller who can reach it already holds the permission to
+message the whole department.
+
+Found by `docs/security-review/MSG-25-messaging-notifications.md` (feature
+25, pass 20, MSG2-45). Not fixed: narrowing accepted API input is a product
+decision about the contract, not a mechanical patch.
+
 ## Membership Pipeline — Decisions From App Review B9 Pass 6 (2026-11-26)
 
 Recorded rather than changed. Details in
