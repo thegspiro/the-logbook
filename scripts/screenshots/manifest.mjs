@@ -21268,12 +21268,12 @@ export const SHOTS = [
     selector: "nav#side-navigation",
     expect: {
       selector:
-        'nav#side-navigation button[aria-current="page"]:has-text("Zeffy")',
+        'nav#side-navigation a[aria-current="page"]:has-text("Zeffy")',
     },
     prepare: async (page) => {
       await page
         .locator(
-          'nav#side-navigation button[aria-current="page"]:has-text("Zeffy")',
+          'nav#side-navigation a[aria-current="page"]:has-text("Zeffy")',
         )
         .waitFor({ timeout: 20_000 });
     },
