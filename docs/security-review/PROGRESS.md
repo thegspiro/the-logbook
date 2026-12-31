@@ -20,11 +20,13 @@ on 2026-12-30 at the owner's request: 13 fixed (AUTH-25 to AUTH-37). It does not
 
 ## Open PR
 
-**Pending.** This pass (Feature 25, Messaging & notifications, pass 20) is
-about to open its PR from a fresh branch at Step 8; this row is updated with
-the number and branch as a second commit on that same branch, per the
-skill's own instruction, rather than left pointing at the prior PR in the
-meantime.
+**[#5967](https://github.com/thegspiro/the-logbook/pull/5967)** — Feature
+25 (Messaging & notifications), pass 20: 0 fixed, 0 flagged; route count
+corrected 56 → 57. Opened from `claude/friendly-babbage-ps7kcp` against
+`main` (this session's environment restricts pushes to that one branch
+rather than a feature-named `claude/security-review-*` branch). Subscribed
+to its GitHub activity so CI and review events wake this session directly.
+Not yet tended — opened moments ago, CI not yet reported.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 24, Meetings & minutes,
