@@ -211,20 +211,22 @@ test('capture 8cb-short-links', async ({ page }) => {
       await expect(dialog).toBeHidden();
     });
 
-    const card = main.getByRole('listitem').filter({ has: page.getByRole('link', { name: LABEL, exact: true }) });
+    // The breadcrumb above the title is a list too.
+    const rows = main.getByRole('list', { name: 'Short links' }).getByRole('listitem');
+    const card = rows.filter({ has: page.getByRole('link', { name: LABEL, exact: true }) });
     await shot('list', async () => {
       await expect(card).toBeVisible();
       await expect(card).toContainText(`${SHOWN_ORIGIN}/go/${CODE}`);
       await expect(card).toContainText('0 clicks');
       await expect(card.locator('.badge')).toHaveText('On');
-      await expect(main.getByRole('listitem').first()).toContainText(LABEL);
+      await expect(rows.first()).toContainText(LABEL);
       await centre(page, card);
       await page.waitForTimeout(1500);
     });
 
     await shot('module', async () => {
       // Far enough that the older link's 212 clicks clear the tab bar too.
-      await expect(main.getByRole('listitem').nth(1)).toContainText('212 clicks');
+      await expect(rows.nth(1)).toContainText('212 clicks');
       await page.evaluate(() => window.scrollBy({ top: 130, behavior: 'smooth' }));
       await page.waitForTimeout(1500);
     });
