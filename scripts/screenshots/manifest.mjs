@@ -20717,7 +20717,7 @@ export const SHOTS = [
       // frame. Scrolling to it is what a member does, and it keeps the shot
       // honest about how far down the entry actually is.
       await page
-        .getByRole("button", { name: /^Notifications/ })
+        .getByRole("link", { name: /^Notifications/ })
         .first()
         .scrollIntoViewIfNeeded({ timeout: 10_000 });
       await page.waitForTimeout(600);
@@ -26147,10 +26147,7 @@ export const SHOTS = [
         .getByText(/^Administration$/i)
         .first()
         .waitFor({ timeout: 20_000 });
-      // Matched by text, not by `link` role: the Administration sub-items are
-      // not anchors, so a role-based locator finds nothing even with the group
-      // open and the words on screen.
-      const link = page.getByText(/^Scan Member ID$/).first();
+      const link = page.getByRole("link", { name: /^Scan Member ID$/ }).first();
       // Expand only if it is not already open. The sidebar persists which
       // groups are expanded, so an unconditional click is as likely to
       // collapse the group as to open it.
