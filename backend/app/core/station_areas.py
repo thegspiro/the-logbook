@@ -270,6 +270,7 @@ _EVERYBODYS_STANDING = re.compile(
     r"|iso-readiness|record-completeness)"
     r"|/training/(certifications/expiring|competency/department|compliance-matrix"
     r"|dashboard-summary|effectiveness/.+|expiring-certifications"
+    r"|programs/programs/[^/]+/(eligibility|enrollments)"
     r"|records/member-status"
     r"|reports/compliance-forecast)"
     r"|/scheduling/(reports(/.*)?|seat-hours)"

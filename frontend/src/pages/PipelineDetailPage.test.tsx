@@ -141,6 +141,7 @@ describe('PipelineDetailPage — enrollment progress management', () => {
     vi.clearAllMocks();
     mockHasPermission = true;
     mockStation = null;
+    window.history.pushState({}, '', '/');
     mockGetProgram.mockResolvedValue(program);
     mockGetProgramPhases.mockResolvedValue([]);
     mockGetProgramRequirements.mockResolvedValue([]);
@@ -377,25 +378,15 @@ describe('PipelineDetailPage — enrollment progress management', () => {
     expect(await within(dialog).findByText('Verified')).toBeInTheDocument();
   });
 
-  // The server refuses every change to a program or a member's progress there.
-  it('only shows progress to an officer at a shared station', async () => {
+  // The server refuses a program's list of members there, and every change to it.
+  it('shows the program but not who is in it at a shared station', async () => {
     mockStation = { id: 's1', name: 'Hall', areas: ['training'] };
-    mockGetEnrollmentProgress.mockResolvedValue({
-      enrollment,
-      program,
-      requirement_progress: [{ ...certProgress, status: 'in_progress' }],
-      completed_requirements: 0,
-      total_requirements: 1,
-      next_milestones: [],
-      is_behind_schedule: false,
-    });
+    window.history.pushState({}, '', '/?tab=enrollments');
     renderWithRouter(<PipelineDetailPage />);
-    await userEvent.click(await screen.findByRole('tab', { name: /Enrollments/i }));
-    await userEvent.click(await screen.findByRole('button', { name: /Manage progress for Jane Recruit/i }));
 
-    const dialog = await screen.findByRole('dialog');
-    expect(await within(dialog).findByText('CPR Certification')).toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: /Mark complete|In progress|Reset/i })).not.toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Phases & Requirements' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('tab', { name: /Enrollments/i })).not.toBeInTheDocument();
+    expect(mockGetProgramEnrollments).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: /Duplicate|Mark .*complete|Enroll/i })).not.toBeInTheDocument();
   });
 
