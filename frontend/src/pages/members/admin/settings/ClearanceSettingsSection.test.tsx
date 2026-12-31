@@ -27,8 +27,9 @@ vi.mock('../../../../hooks/useEnabledModules', () => ({
   }),
 }));
 
-// Has its own file; here it would only add switches.
+// Each has its own file; here they would only add switches.
 vi.mock('./ClearanceLapsesSettings', () => ({ default: () => null }));
+vi.mock('./ClearanceTrainingSettings', () => ({ default: () => null }));
 
 import ClearanceSettingsSection from './ClearanceSettingsSection';
 

@@ -256,10 +256,10 @@ async def watch_lapses(db: AsyncSession, org: Organization) -> int:
         # Nothing to find, but a department that has just turned the last
         # lapse off may have warnings and proposals to withdraw.
         if not await _has_undecided(db, org_id):
-            return 0
+            return await _tell_officers(db, org_id)
     members = await _watched_members(db, org_id, today)
     if not members:
-        return 0
+        return await _tell_officers(db, org_id)
     report = await _find(db, org, members, settings, today)
     member_ids = [str(member.id) for member in members]
     with_rows = set(

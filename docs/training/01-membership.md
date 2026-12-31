@@ -2894,12 +2894,12 @@ take a crew seat until an officer clears them.
 
 A member is not cleared for one or more of these reasons:
 
-| Reason                    | How it starts                   | How it ends                             | Training seats |
-| ------------------------- | ------------------------------- | --------------------------------------- | -------------- |
-| **Still in training**     | An officer marks it             | An officer confirms it is resolved      | Allowed        |
-| **Out of compliance**     | An officer marks or confirms it | An officer confirms it is resolved      | Not allowed    |
-| **An officer's decision** | An officer marks it             | An officer confirms it is resolved      | Not allowed    |
-| **On a leave of absence** | By itself, on the leave's dates | By itself, the day after the leave ends | Not allowed    |
+| Reason                    | How it starts                                                   | How it ends                                                                                   | Training seats |
+| ------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------- |
+| **Still in training**     | By itself for a new probationary member, or an officer marks it | By itself when they complete a chosen training program, or an officer confirms it is resolved | Allowed        |
+| **Out of compliance**     | An officer marks or confirms it                                 | An officer confirms it is resolved                                                            | Not allowed    |
+| **An officer's decision** | An officer marks it                                             | An officer confirms it is resolved                                                            | Not allowed    |
+| **On a leave of absence** | By itself, on the leave's dates                                 | By itself, the day after the leave ends                                                       | Not allowed    |
 
 The last column is where a department starts; it can
 [change that](#what-each-reason-stops-2026-12-27). They are cleared once no
@@ -3036,6 +3036,52 @@ cleared to staff** permission. The page has up to three lists:
   still there, the app warns them again and their notice starts over.
 
 You cannot decide about yourself. Another officer sees you on their list.
+
+### Members in Training _(2026-12-27)_
+
+A new operational member who is **Probationary** starts not cleared to staff,
+with the reason **Still in training**. It happens when you add them on **Add
+Member** and when an applicant becomes a member. They are emailed that they
+start not cleared, why, and what they can still do.
+
+These members start cleared:
+
+- Regular, life, administrative and social members.
+- Members you bring in with **Import Members**, because an imported file is
+  usually a roster of people who already serve. Mark a recruit in the file by
+  hand afterwards.
+- Everyone who was already on the roster.
+
+**To let recruit school clear a member by itself:**
+
+1. Open **Members Admin → Settings → Clearance to Staff**
+   (`/members/admin/settings/clearance`) and find **Members in training**.
+2. Under **Training programs that clear a member in training**, tick the
+   programs that count. Completing any one of them is enough. Only someone who
+   may confirm clearance can tick a program; anyone who can open these settings
+   can untick one.
+
+When a member completes a ticked program, **Still in training** ends that
+moment and they are emailed. If something else still holds them, the email says
+what is left. It works whether the program finished by itself or an officer
+marked it complete. An officer who marks their own program complete, or signs
+off any required part of it for themselves, is not cleared by it; the other
+officers are asked to confirm.
+
+A ticked program that is later deactivated shows **(inactive)**, and one that is
+deleted shows as **A program that no longer exists**. Untick it there.
+
+With no program ticked, an officer clears each member by hand with **This is
+resolved** on their profile. A copy of a program is a new program, so tick it
+too if it should count.
+
+**To let new probationary members staff right away,** turn off **New
+probationary members start not cleared** in the same place. It applies to
+members added from then on. Members already marked stay marked until an officer
+clears them or they complete a ticked program.
+
+A driver trainee is already cleared, so completing or missing a driver program
+does not change their clearance unless you marked them **Still in training**.
 
 ### What Each Reason Stops _(2026-12-27)_
 

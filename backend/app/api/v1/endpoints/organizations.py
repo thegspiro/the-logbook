@@ -48,6 +48,7 @@ from app.core.database import get_db
 from app.core.security_middleware import check_rate_limit, get_client_ip
 from app.core.utils import ensure_found, handle_service_errors, safe_error_detail
 from app.models.passkey import UserPasskey
+from app.models.training import TrainingProgram
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
 from app.schemas.clearance_lapses import ClearanceLapseSettings
 from app.schemas.organization import (
@@ -86,6 +87,7 @@ from app.services.clearance_lapses import (
     LapseSettings,
     assert_lapse_requirements,
 )
+from app.services.clearance_policy import load_clearance_policy
 from app.services.member_shift_release_service import (
     release_seats_the_suspension_policy_forbids,
 )
@@ -100,6 +102,7 @@ from app.utils.email_providers import (
     connection_identity,
     normalize_stored_platform,
 )
+from app.utils.org_scoping import assert_in_org
 from app.utils.phone_numbers import validate_member_phone
 from app.utils.website_address import validate_website
 
@@ -1214,12 +1217,14 @@ async def update_clearance_settings(
     ),
 ):
     """
-    Update what each reason for being not cleared to staff stops
+    Update what each reason for being not cleared to staff stops, whether new
+    probationary members start not cleared, and which training programs clear
+    a member who is still in training
 
-    One switch for each reason and activity. The whole section is written on
-    every save. A crew seat is not a switch: every reason but leave always
+    Only what is sent is written. A crew seat is not a switch: every reason but leave always
     stops one. A change applies to what members do from then on; seats and
-    replies they already hold are left alone.
+    replies they already hold are left alone. Adding a training program also
+    needs `members.confirm_clearance`; taking one off does not.
 
     This endpoint requires any of:
     - settings.manage
@@ -1229,11 +1234,38 @@ async def update_clearance_settings(
     **Authentication and permission required**
     """
     org_service = OrganizationService(db)
-    stored = clearance_settings.model_dump(mode="json")
+    stored = clearance_settings.model_dump(mode="json", exclude_unset=True)
 
     async with handle_service_errors("Failed to update clearance settings"):
+        # A program deleted since it was chosen is still in the list a save
+        # sends back, so only a new choice is checked.
+        org_id = str(current_user.organization_id)
+        known = (await load_clearance_policy(db, org_id)).clearing_program_ids
+        added = [
+            program_id
+            for program_id in clearance_settings.clearing_program_ids
+            if str(program_id) not in known
+        ]
+        # Completing a chosen program ends a hold, so whoever could choose one
+        # and mark it complete could clear anybody.
+        if added and not user_has_permission(current_user, "members.confirm_clearance"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only someone who confirms clearance can add a training "
+                "program that clears a member. You can take one off.",
+            )
+        for program_id in added:
+            await assert_in_org(
+                db,
+                TrainingProgram,
+                program_id,
+                current_user.organization_id,
+                label="Training program",
+            )
         await org_service.update_organization_settings(
-            current_user.organization_id, {"clearance": stored}
+            current_user.organization_id,
+            {"clearance": stored},
+            may_choose_clearing_programs=True,
         )
         await log_audit_event(
             db=db,
@@ -1244,7 +1276,8 @@ async def update_clearance_settings(
             user_id=str(current_user.id),
             username=current_user.username,
         )
-        return clearance_settings
+        policy = await load_clearance_policy(db, org_id)
+        return ClearanceSettings.model_validate(policy.as_settings())
 
 
 @router.get(

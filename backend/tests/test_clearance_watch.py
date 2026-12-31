@@ -795,6 +795,58 @@ class TestWhatEachLapseReads:
         assert (await dept.rows())[0].state is HoldState.PROPOSED
         assert "physical" not in dept.mail("chief")[0]["html"].lower()
 
+    async def test_a_visit_waiting_on_the_doctor_holds_until_the_hard_limit(self, dept):
+        requirement = ScreeningRequirement(
+            organization_id=dept.org_id,
+            name="Annual physical",
+            screening_type=ScreeningType.PHYSICAL_EXAM,
+            frequency_months=12,
+            hard_limit_months=15,
+            required_for_duty=True,
+        )
+        dept.db.add(requirement)
+        await dept.db.flush()
+
+        async def visit(day, status, name="alice"):
+            dept.db.add(
+                ScreeningRecord(
+                    organization_id=dept.org_id,
+                    user_id=dept.ids[name],
+                    requirement_id=requirement.id,
+                    screening_type=ScreeningType.PHYSICAL_EXAM,
+                    status=status,
+                    completed_date=day,
+                )
+            )
+            await dept.db.commit()
+
+        await visit(date(2025, 3, 10), ScreeningStatus.PASSED)
+        for name in ("chief", "deputy", "bob"):
+            await visit(date(2026, 1, 10), ScreeningStatus.PASSED, name)
+        await dept.configure(physical={"enabled": True, "warn_days": 30})
+        await dept.run(date(2026, 2, 20))
+        assert len(dept.mail("alice")) == 1
+
+        # They went on time, so nothing is about to lapse while they wait.
+        await visit(date(2026, 3, 5), ScreeningStatus.PENDING_REVIEW)
+        await dept.run(date(2026, 3, 12))
+        assert [r.state for r in await dept.rows()] == [HoldState.ENDED]
+
+        # Fifteen months after the last clearance, waiting no longer counts.
+        assert await dept.run(date(2026, 5, 10)) == 0
+        await dept.run(date(2026, 5, 20))
+        assert "June 10, 2026" in dept.mail("alice")[1]["html"]
+        await dept.run(date(2026, 6, 10))
+        assert {r.state for r in await dept.rows()} == {
+            HoldState.ENDED,
+            HoldState.WARNED,
+        }
+        await dept.run(date(2026, 6, 11))
+        assert {r.state for r in await dept.rows()} == {
+            HoldState.ENDED,
+            HoldState.PROPOSED,
+        }
+
     async def test_dues_are_one_lapse_however_many_bills(self, dept):
         await _two_bills(dept)
         await dept.configure(dues={"enabled": True, "warn_days": 7, "grace_days": 60})

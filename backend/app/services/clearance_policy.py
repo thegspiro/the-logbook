@@ -7,13 +7,15 @@ choice of its own, whether a member may sign themselves up for a shift during
 it; an officer cannot assign them during a leave whatever it says.
 
 Read by ``StaffingClearanceService``, which attaches the policy to each answer
-it gives. Voting is not a choice here yet, and must not be offered until the
+it gives. The same section holds how a new probationary member starts and which
+training programs clear a member who is in training. Voting is not a choice here yet, and must not be offered until the
 election rules read it (CLAUDE.md pitfall #19).
 """
 
 from __future__ import annotations
 
 import enum
+import uuid
 from dataclasses import dataclass, field
 from typing import Any, Dict, FrozenSet, Iterable, Mapping, Optional
 
@@ -83,13 +85,18 @@ class ClearancePolicy:
     stopped: Mapping[ClearanceReason, FrozenSet[ClearanceActivity]] = field(
         default_factory=lambda: dict(DEFAULT_STOPS)
     )
+    #: Whether a new probationary member starts not cleared, "still in training".
+    new_members_start_not_cleared: bool = True
+    #: Completing any one of these clears a member who is still in training.
+    clearing_program_ids: FrozenSet[str] = frozenset()
 
     @classmethod
     def from_settings(cls, settings: Optional[Mapping[str, Any]]) -> "ClearancePolicy":
         """Read the stored choices. Settings are free-form JSON, so anything
         that is not a literal true or false keeps that choice's default."""
         section = settings.get(SETTINGS_KEY) if isinstance(settings, Mapping) else None
-        stops = section.get("stops") if isinstance(section, Mapping) else None
+        section = section if isinstance(section, Mapping) else {}
+        stops = section.get("stops")
         stops = stops if isinstance(stops, Mapping) else {}
         stopped = {}
         for reason, choices in CHOICES.items():
@@ -104,7 +111,17 @@ class ClearancePolicy:
                     else activity in DEFAULT_STOPS[reason]
                 )
             )
-        return cls(stopped)
+        starts = section.get("new_members_start_not_cleared")
+        programs = section.get("clearing_program_ids")
+        return cls(
+            stopped,
+            starts if isinstance(starts, bool) else True,
+            frozenset(
+                item
+                for item in (programs if isinstance(programs, list) else [])
+                if isinstance(item, str)
+            ),
+        )
 
     def stops(
         self, reasons: Iterable[ClearanceReason], activity: ClearanceActivity
@@ -122,6 +139,25 @@ class ClearancePolicy:
             }
             for reason, choices in CHOICES.items()
         }
+
+    def as_settings(self) -> Dict[str, Any]:
+        """The whole section, defaults included, as the API sends it."""
+        return {
+            "stops": self.as_stops(),
+            "new_members_start_not_cleared": self.new_members_start_not_cleared,
+            "clearing_program_ids": sorted(
+                item for item in self.clearing_program_ids if _is_uuid(item)
+            ),
+        }
+
+
+def _is_uuid(value: str) -> bool:
+    """Stored settings are free-form; one bad id must not fail every read."""
+    try:
+        uuid.UUID(value)
+    except ValueError:
+        return False
+    return True
 
 
 async def load_clearance_policy(

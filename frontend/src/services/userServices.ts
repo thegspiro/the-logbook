@@ -35,6 +35,8 @@ export interface MemberDirectoryAccountSummary {
 
 export interface CreatedMember extends UserWithRoles {
   directory_account?: MemberDirectoryAccountSummary | null;
+  /** A new probationary member the department starts not cleared to staff. */
+  starts_not_cleared?: boolean;
 }
 
 export const userService = {
@@ -184,6 +186,8 @@ export const userService = {
       | undefined;
     password?: string | undefined;
     role_ids?: string[] | undefined;
+    /** From an existing roster: they start cleared to staff whatever the department's rule. */
+    already_serving?: boolean | undefined;
     send_welcome_email?: boolean | undefined;
     /** Also create an account in the connected Google Workspace or Microsoft 365 directory. */
     create_directory_account?: boolean | undefined;

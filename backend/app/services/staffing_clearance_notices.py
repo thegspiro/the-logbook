@@ -16,12 +16,13 @@ from datetime import date
 from typing import Any, List, Mapping, Optional, Sequence
 
 from loguru import logger
-from sqlalchemy import ColumnElement, or_
+from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.models.notification import NotificationChannel, NotificationLog
 from app.models.staffing_hold import StaffingHold
+from app.models.training import TrainingProgram
 from app.models.user import Organization, User
 from app.services.clearance_policy import ClearanceActivity
 from app.services.email_policy import (
@@ -60,11 +61,11 @@ def _means(stopped: Sequence[ClearanceActivity]) -> str:
     seats = ClearanceActivity.TRAINING_SEATS in stopped
     text = (
         "You can still sign in and sign up for classes. You cannot take a "
-        "seat on a shift until an officer confirms you are cleared again."
+        "seat on a shift until you are cleared."
         if seats
         else "You can still sign in, sign up for classes and ride in a "
-        "training seat. You cannot take any other seat on a shift until an "
-        "officer confirms you are cleared."
+        "training seat. You cannot take any other seat on a shift until you "
+        "are cleared."
     )
     others = [
         label for activity, label in _STOPPED_LABELS.items() if activity in stopped
@@ -143,6 +144,85 @@ async def send_not_cleared(
             "An officer marked you as not cleared to staff. Your profile says "
             "why and what it means."
         ),
+    )
+
+
+async def send_starts_not_cleared(
+    db: AsyncSession, member: User, clearance: Clearance
+) -> bool:
+    """Tell a new probationary member they start not cleared, and why. Returns
+    whether the email went."""
+    # A chosen program that was deleted or deactivated stays in the setting,
+    # and a new member cannot take it.
+    program = await db.scalar(
+        select(TrainingProgram.id)
+        .where(
+            TrainingProgram.organization_id == str(member.organization_id),
+            TrainingProgram.id.in_(clearance.policy.clearing_program_ids),
+            TrainingProgram.active.is_(True),
+        )
+        .limit(1)
+    )
+    finish = (
+        "Completing the training program your department chose for this clears "
+        "you by itself, and an officer can also clear you."
+        if program is not None
+        else "An officer clears you when your training is complete."
+    )
+    return await _send(
+        db,
+        member,
+        "You are not cleared to staff yet",
+        _paragraph(
+            "New probationary members of your department start not cleared to "
+            "staff until their training is complete."
+        )
+        + _paragraph(_means(clearance.stopped_activities))
+        + _paragraph(finish),
+        bell=(
+            "You are not cleared to staff until your training is complete. "
+            "Your profile says what it means."
+        ),
+    )
+
+
+async def send_training_finished(
+    db: AsyncSession,
+    member: User,
+    program_name: str,
+    clearance: Clearance,
+    leave_end: Optional[date],
+) -> bool:
+    """Tell a member that finishing a program ended "still in training", and
+    what still holds them if anything does. Returns whether the email went."""
+    done = _paragraph(f"You completed {program_name}, so your training is done.")
+    if not clearance.cleared:
+        held = "".join(
+            f"<li>{html.escape(line)}</li>"
+            for line in still_held_sentences(clearance, leave_end)
+        )
+        return await _send(
+            db,
+            member,
+            "You are still not cleared to staff",
+            done
+            + _paragraph("You are still not cleared to staff because of:")
+            + f"<ul>{held}</ul>",
+            bell=(
+                "Your training is done, but something else still keeps you from "
+                "being cleared to staff. Your profile says what."
+            ),
+        )
+    return await _send(
+        db,
+        member,
+        "You are cleared to staff",
+        done
+        + _paragraph(
+            "You are now cleared to staff and can sign up for shifts in the "
+            "positions you are qualified for."
+        ),
+        bell="Your training is done and you are cleared to staff.",
     )
 
 

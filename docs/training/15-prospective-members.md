@@ -1063,6 +1063,11 @@ When an applicant has completed the pipeline, convert them to a member.
 > marked Required but your department does not really require it, clear its
 > **Required** setting in Pipeline Settings.
 
+> **A probationary operational member starts not cleared to staff**
+> _(2026-12-27)_, unless your department turned that off. They are emailed why,
+> and the result of the conversion says so. See
+> [Members in Training](./01-membership.md#members-in-training-2026-12-27).
+
 1. Select **Convert** in the applicant's drawer.
 2. **Step 1: Review Applicant** sums up what is on file (name, email, phone,
    target membership type and role) so you can check it before an account is

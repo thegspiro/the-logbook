@@ -350,6 +350,24 @@ describe('AddMember', { timeout: 20_000 }, () => {
       expect(payload.password).toBe('Hydrant$Blue947');
       expect(payload.send_welcome_email).toBe(false);
     });
+
+    it('says when the new member starts not cleared to staff', async () => {
+      mockCreateMember.mockResolvedValueOnce({ id: 'new-1', starts_not_cleared: true });
+      const user = userEvent.setup();
+      renderWithRouter(<AddMember />);
+      await waitFor(() => expect(passwordToggle()).toBeChecked());
+
+      await fillRequired(user);
+      await user.type(screen.getByPlaceholderText('Minimum 12 characters'), 'Hydrant$Blue947');
+      await user.type(screen.getByPlaceholderText(/re-enter|confirm/i), 'Hydrant$Blue947');
+      await user.click(screen.getByRole('button', { name: /save member/i }));
+
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith(
+          'They start not cleared to staff until their training is complete, and are emailed why.'
+        )
+      );
+    });
   });
 
   it('leaves the initial password optional when email can deliver one', async () => {

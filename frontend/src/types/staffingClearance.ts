@@ -13,6 +13,8 @@ export interface ClearanceHold {
   note?: string | null;
   effective_at?: string | null;
   placed_by_name?: string | null;
+  /** Placed by the rule for new members, so no officer is named. */
+  automatic?: boolean;
   ended_at?: string | null;
   ended_by_name?: string | null;
   end_note?: string | null;

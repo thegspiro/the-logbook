@@ -1349,6 +1349,7 @@ const ImportMembers: React.FC = () => {
           address_country: 'USA',
           emergency_contacts: emergencyContacts,
           send_welcome_email: sendWelcomeEmails,
+          already_serving: true,
           ...(rowData.middleName ? { middle_name: rowData.middleName } : {}),
           ...(rowData.membershipNumber ? { membership_number: rowData.membershipNumber } : {}),
           ...(rowData.primaryPhone ? { phone: rowData.primaryPhone } : {}),
