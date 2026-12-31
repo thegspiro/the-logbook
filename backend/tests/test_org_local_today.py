@@ -978,6 +978,8 @@ class TestMembership:
         prospects.all.return_value = []
         db = MagicMock()
         db.get = AsyncMock(return_value=None)
+        # Nobody is marked Retired.
+        db.scalars = AsyncMock(return_value=[])
         db.execute = AsyncMock(
             side_effect=[
                 _one(_org()),

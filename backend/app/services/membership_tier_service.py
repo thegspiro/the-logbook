@@ -1060,7 +1060,7 @@ class MembershipTierService:
                 .execution_options(populate_existing=True)
             )
             member = locked_result.scalar_one_or_none()
-            if not member or member.deleted_at is not None:
+            if not member or member.deleted_at is not None or is_retired(member):
                 continue
             # Re-check eligibility under the lock: the batch read above may
             # now be stale (another transaction already advanced or changed

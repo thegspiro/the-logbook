@@ -36,10 +36,13 @@ from app.models.staffing_hold import (
 )
 from app.models.training import (
     AssignmentStatus,
+    EnrollmentStatus,
+    ProgramEnrollment,
     RequirementFrequency,
     RequirementType,
     Shift,
     ShiftAssignment,
+    TrainingProgram,
     TrainingRecord,
     TrainingRequirement,
     TrainingStatus,
@@ -51,12 +54,15 @@ from app.services.email_service import EmailService
 from app.services.event_count_requirement_service import EventCountRequirementService
 from app.services.member_audience import AudienceFilter, resolve_audience
 from app.services.member_retirement_service import follow_returns
+from app.services.member_service_history_service import MemberServiceHistoryService
 from app.services.membership_tier_service import MembershipTierService, wait_start_for
 from app.services.messaging_service import MessagingService
 from app.services.quorum_service import QuorumService
 from app.services.scheduling_service import SchedulingService
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.services.staffing_clearance_service import StaffingClearanceService
+from app.services.struggling_member_service import StrugglingMemberService
+from app.services.training_program_service import TrainingProgramService
 from app.services.user_service import UserService
 from app.services.voter_rules import member_row_keys
 from app.utils.membership import membership_words
@@ -482,6 +488,96 @@ class TestRetiring:
                 None,
                 bench.people["chief"],
             )
+
+    async def test_nor_when_they_retire_while_the_scan_is_running(
+        self, bench, monkeypatch
+    ):
+        tiers = [
+            {"id": "life", "name": "Life", "years_required": 0, "sort_order": 0},
+            {"id": "elder", "name": "Elder", "years_required": 5, "sort_order": 1},
+        ]
+        org = await bench.db.get(Organization, bench.org_id)
+        org.settings = {"membership_tiers": {"auto_advance": True, "tiers": tiers}}
+        await bench.db.commit()
+        read_stints = MemberServiceHistoryService.periods_by_user
+
+        async def retired_meanwhile(self, *args):
+            await bench.db.execute(
+                text("UPDATE users SET retired_on = :day WHERE id = :id"),
+                {"day": date.today(), "id": bench.ids["alice"]},
+            )
+            return await read_stints(self, *args)
+
+        monkeypatch.setattr(
+            MemberServiceHistoryService, "periods_by_user", retired_meanwhile
+        )
+        await MembershipTierService(bench.db).advance_all(
+            bench.org_id, bench.ids["chief"]
+        )
+        member = await bench.member()
+        assert (member.retired_on, member.member_status) == (date.today(), "life")
+
+    async def test_an_open_program_stays_as_it_stood(self, bench):
+        """No deadline warning, no falling-behind alert, no expiry or reset."""
+        today = datetime.now(timezone.utc).date()
+        await bench.retire()
+        ids = {}
+        for name, status, fields in (
+            ("Late", "active", {"target_completion_date": today - timedelta(days=2)}),
+            ("Soon", "active", {"target_completion_date": today + timedelta(days=5)}),
+            (
+                "Renew",
+                "completed",
+                {"next_recert_reset_at": today - timedelta(days=2)},
+            ),
+        ):
+            program = TrainingProgram(
+                organization_id=bench.org_id,
+                name=name,
+                recert_enabled=True,
+                recert_interval_months=12,
+            )
+            bench.db.add(program)
+            await bench.db.flush()
+            for who in ("alice", "bob"):
+                enrollment = ProgramEnrollment(
+                    organization_id=bench.org_id,
+                    user_id=bench.ids[who],
+                    program_id=program.id,
+                    status=EnrollmentStatus(status),
+                    progress_percentage=10,
+                    **fields,
+                )
+                bench.db.add(enrollment)
+                await bench.db.flush()
+                ids[(name, who)] = enrollment.id
+        await bench.db.commit()
+        bench.sent.clear()
+
+        alerts = StrugglingMemberService(bench.db)
+        programs = TrainingProgramService(bench.db)
+        await alerts.send_deadline_warnings(bench.org_id)
+        await alerts.detect_and_notify(bench.org_id)
+        await programs.run_due_expirations(bench.org_id)
+        await programs.run_due_recert_resets(bench.org_id)
+        for key in ids:
+            opened = await bench.db.get(ProgramEnrollment, ids[key])
+            await programs.auto_expire_if_overdue(opened)
+            await programs.auto_reset_if_due(opened)
+
+        async def status(name, who):
+            return await bench.db.scalar(
+                select(ProgramEnrollment.status).where(
+                    ProgramEnrollment.id == ids[(name, who)]
+                )
+            )
+
+        assert bench.mail("alice") == []
+        assert bench.mail("bob")
+        assert await status("Late", "alice") == EnrollmentStatus.ACTIVE
+        assert await status("Late", "bob") == EnrollmentStatus.EXPIRED
+        assert await status("Renew", "alice") == EnrollmentStatus.COMPLETED
+        assert await status("Renew", "bob") == EnrollmentStatus.ACTIVE
 
     async def test_a_call_for_volunteers_leaves_them_out(self, bench):
         await bench.retire()

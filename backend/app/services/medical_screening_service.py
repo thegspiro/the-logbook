@@ -1958,6 +1958,21 @@ class MedicalScreeningService:
                     months[(kind, str(person_id))] = born.month
         return months
 
+    async def _retired_members(
+        self, organization_id: str, user_id: Optional[str] = None
+    ) -> Set[str]:
+        """Members marked Retired: they answer to no screening requirement.
+
+        Their records stay on file. One member when ``user_id`` is given.
+        """
+        query = select(User.id).where(
+            User.organization_id == organization_id,
+            User.retired_on.is_not(None),
+        )
+        if user_id is not None:
+            query = query.where(User.id == str(user_id))
+        return {str(member_id) for member_id in await self.db.scalars(query)}
+
     async def applicable_requirements(
         self, organization_id: str, user_id: Optional[str] = None
     ) -> List[ScreeningRequirement]:
@@ -1965,8 +1980,11 @@ class MedicalScreeningService:
 
         With no ``user_id`` (a prospect), every active requirement. The one
         rule ``get_compliance_status`` and the member's own physicals page
-        both use, so the page offers exactly what the grade counts.
+        both use, so the page offers exactly what the grade counts. None for a
+        member marked Retired.
         """
+        if user_id and await self._retired_members(organization_id, user_id):
+            return []
         requirements = await self.list_requirements(organization_id, is_active=True)
         if user_id and any(_requirement_roles(r) for r in requirements):
             held = (await self._position_keys(organization_id, user_id)).get(
@@ -2057,8 +2075,9 @@ class MedicalScreeningService:
         With no active requirement every row is ``not_applicable`` and every
         total is zero: an empty requirement set grades nobody, so it must not
         report the department as compliant (and ``?standing=compliant`` then
-        matches nobody). The same holds for one row whose position leaves it
-        with no requirement that applies: it is ``not_applicable``, not
+        matches nobody). The same holds for one row whose position, or the
+        Retired mark, leaves it with no requirement that applies: it is
+        ``not_applicable``, not
         compliant. ``total_requirements`` stays the department's active set.
         """
         requirements = await self.list_requirements(organization_id, is_active=True)
@@ -2068,6 +2087,7 @@ class MedicalScreeningService:
             else None
         )
         subjects = await self.list_subjects(organization_id)
+        retired = await self._retired_members(organization_id)
         records = await self.list_records(organization_id)
         today = await resolve_org_today(self.db, organization_id)
         birth_months = await self._birth_months(organization_id, requirements)
@@ -2095,6 +2115,8 @@ class MedicalScreeningService:
                     if subject_type == "user" and held_by_member is not None
                     else requirements
                 )
+                if subject_type == "user" and str(person.id) in retired:
+                    applicable = []
                 items, compliant, expiring, _ = _grade(
                     applicable,
                     held.get(str(person.id), []),
@@ -2159,8 +2181,9 @@ class MedicalScreeningService:
         inside a grace period is cleared, as they are compliant everywhere
         else (pitfall #29). Requirements not marked for duty never count here.
 
-        A member with no duty requirement that applies is ``not_applicable``,
-        never ``cleared``: an empty set is not a passing set.
+        A member with no duty requirement that applies, a retired one among
+        them, is ``not_applicable``, never ``cleared``: an empty set is not a
+        passing set.
 
         ``as_of`` grades on that date instead of the department's today, so a
         caller can ask whether a member will still be cleared on the day of a
@@ -2245,8 +2268,12 @@ class MedicalScreeningService:
 
         day = as_of or await resolve_org_today(self.db, organization_id)
         birth_months = await self._birth_months(organization_id, duty)
+        retired = await self._retired_members(organization_id)
         answers: Dict[str, List[ComplianceItem]] = {}
         for member in members:
+            if member in retired:
+                answers[member] = []
+                continue
             applicable = (
                 _applicable_requirements(duty, held_by_member.get(member, set()))
                 if held_by_member is not None
@@ -2476,6 +2503,9 @@ class MedicalScreeningService:
                 if not record.user_id
                 or _applicable_requirements([req], held.get(str(record.user_id), set()))
             ]
+        if due:
+            retired = await self._retired_members(organization_id)
+            due = [item for item in due if str(item[0].user_id) not in retired]
         # The roster's people too: a member who left or a prospect who withdrew
         # is on no roster, so they are not named here beside their screening
         # (owner decision 2026-12-15, MS2-18). A converted prospect's record
@@ -2514,6 +2544,7 @@ class MedicalScreeningService:
             if any(_requirement_roles(req) for req in requirements)
             else {}
         )
+        retired = await self._retired_members(organization_id)
         rows = await self.db.execute(
             select(ScreeningRecord).where(
                 ScreeningRecord.organization_id == organization_id,
@@ -2528,8 +2559,11 @@ class MedicalScreeningService:
             requirement = by_id.get(requirement_id)
             if requirement is None or subject not in names:
                 continue
-            if subject[0] == "user" and not _applicable_requirements(
-                [requirement], held.get(subject[1], set())
+            if subject[0] == "user" and (
+                subject[1] in retired
+                or not _applicable_requirements(
+                    [requirement], held.get(subject[1], set())
+                )
             ):
                 continue
             current = current_result(
@@ -2568,7 +2602,7 @@ class MedicalScreeningService:
         today = await resolve_org_today(self.db, organization_id)
         members = {
             person.id for person in (await self.list_subjects(organization_id)).members
-        }
+        } - await self._retired_members(organization_id)
         rows = await self.db.execute(
             select(ScreeningRecord).where(
                 ScreeningRecord.organization_id == organization_id,
@@ -2636,8 +2670,9 @@ class MedicalScreeningService:
 
         * **booked** -- a scheduled record dated in the window, for a current
           member or an open applicant;
-        * **due** -- for each current member and each active requirement graded
-          on them (the roster's position scope), the next due date and each
+        * **due** -- for each current member not marked Retired and each active
+          requirement graded on them (the roster's position scope), the next
+          due date and each
           renewal after it by the requirement's frequency. The due date is
           ``screening_deadline``'s, the one every other screen uses (pitfall
           #29); a member never screened, or whose latest result was a
@@ -2764,7 +2799,7 @@ class MedicalScreeningService:
                 due = None
             return _sooner(due, hard_limit_day(day, requirement))
 
-        for member_id in sorted(members):
+        for member_id in sorted(members - await self._retired_members(organization_id)):
             held = held_by_member.get(member_id, set())
             for requirement in _applicable_requirements(requirements, held):
                 cost = visit_cost(requirement, ids_by_member.get(member_id, set()))

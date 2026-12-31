@@ -226,6 +226,20 @@ class TestWhoIsReminded:
 
         mailer.assert_not_awaited()
 
+    async def test_a_life_member_marked_retired_is_not_emailed(
+        self, db_session, mailer
+    ):
+        scene = await _scene(db_session)
+        await db_session.execute(
+            text("UPDATE users SET retired_on = :day WHERE id = :id"),
+            {"day": date.today(), "id": scene.member_id},
+        )
+        await ScreeningAppointmentReminderService(db_session).process_reminders(
+            scene.org_id
+        )
+
+        mailer.assert_not_awaited()
+
     async def test_a_confirmation_in_the_last_day_makes_it_redundant(
         self, db_session, mailer
     ):
