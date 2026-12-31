@@ -27,6 +27,7 @@ from app.models.apparatus import (
 )
 from app.models.apparatus_event import EventApparatusPlan
 from app.models.audit import AuditLog
+from app.models.compliance_config import ComplianceConfig
 from app.models.event import Event, EventRSVP, EventType, RSVPStatus
 from app.models.inventory import (
     DepartureClearance,
@@ -2618,6 +2619,53 @@ class TestAtTheStation:
             assert name in here.text
             assert private not in here.text, path
             assert private in away.text, path
+
+    @pytest.mark.parametrize(
+        "section",
+        [
+            "scheduling",
+            "scheduling_assignment",
+            "shift_reminders",
+            "equipment_check_alerts",
+        ],
+    )
+    async def test_the_addresses_copied_on_notices_stay_off_the_screen(
+        self, client, db_session, department, manager, section
+    ):
+        department.settings = {
+            section: {"send_email": True, "cc_emails": ["copied@example.org"]}
+        }
+        await db_session.flush()
+        screen, _, office = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, manager)
+        here = await screen.get("/organization/settings")
+        away = await office.get("/organization/settings")
+        assert here.status_code == away.status_code == 200, here.text
+        assert "copied@example.org" not in here.text
+        assert here.json()[section]["cc_emails"] == []
+        assert here.json()[section]["send_email"] is True
+        assert away.json()[section]["cc_emails"] == ["copied@example.org"]
+
+    async def test_who_is_emailed_compliance_reports_stays_off_the_screen(
+        self, client, db_session, department, manager
+    ):
+        db_session.add(
+            ComplianceConfig(
+                id=str(uuid.uuid4()),
+                organization_id=department.id,
+                report_email_recipients=["state@example.org"],
+            )
+        )
+        await db_session.flush()
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["training"]
+        )
+        await _opened(client, db_session, screen, manager)
+        here = await screen.get("/compliance/config")
+        away = await office.get("/compliance/config")
+        assert here.status_code == away.status_code == 200, here.text
+        assert here.json()["reportEmailRecipients"] is None
+        assert away.json()["reportEmailRecipients"] == ["state@example.org"]
 
     async def test_the_station_does_not_add_to_what_a_member_may_do(
         self, client, db_session, manager, member

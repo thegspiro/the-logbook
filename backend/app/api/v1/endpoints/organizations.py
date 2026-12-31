@@ -160,7 +160,10 @@ _NOTIFICATION_SECTIONS = (
 
 
 def _with_stored_sections(
-    body: dict[str, Any], settings: Any, user_permissions: set
+    body: dict[str, Any],
+    settings: Any,
+    user_permissions: set,
+    at_station: bool = False,
 ) -> dict[str, Any]:
     stored = settings.model_dump()
     keys = list(_PUBLIC_SECTIONS)
@@ -171,6 +174,12 @@ def _with_stored_sections(
     for key in keys:
         if key in stored:
             body[key] = stored[key]
+    if at_station:
+        # SEC: who is copied is somebody's email address, and the next person
+        # at a shared screen could read it. Emptied, so the page still renders.
+        for key in _NOTIFICATION_SECTIONS:
+            if isinstance(body.get(key), dict) and "cc_emails" in body[key]:
+                body[key] = {**body[key], "cc_emails": []}
     return body
 
 
@@ -211,7 +220,9 @@ async def get_organization_settings(
     # Returned as a dict, which FastAPI's response_model validation keeps the
     # extra keys of; the conversion above has already dropped them, so the
     # sections the screens read are put back from the service's model.
-    return _with_stored_sections(redacted.model_dump(), settings, user_permissions)
+    return _with_stored_sections(
+        redacted.model_dump(), settings, user_permissions, at_station
+    )
 
 
 @router.patch("/settings", response_model=OrganizationSettingsResponse)
