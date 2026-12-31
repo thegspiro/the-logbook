@@ -11,6 +11,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { staffingClearanceService } from '../../../../services/staffingClearanceService';
 import { trainingProgramService } from '../../../../services/trainingServices';
 import type { ClearanceSettings } from '../../../../types/user';
+import { useAuthStore } from '../../../../stores/authStore';
 import { useEnabledModules } from '../../../../hooks/useEnabledModules';
 import { SettingsToggle as Toggle } from '../../../../components/settings/SettingsToggle';
 
@@ -19,6 +20,7 @@ type Choices = Pick<ClearanceSettings, 'new_members_start_not_cleared' | 'cleari
 interface Program {
   id: string;
   name: string;
+  active: boolean;
 }
 
 interface Props {
@@ -29,6 +31,7 @@ interface Props {
 const ClearanceTrainingSettings: React.FC<Props> = ({ initial, save }) => {
   const { isModuleOn } = useEnabledModules();
   const trainingOn = isModuleOn('training');
+  const mayConfirm = useAuthStore((state) => state.checkPermission('members.confirm_clearance'));
   const [choices, setChoices] = useState<Choices>(initial);
   const ref = useRef<Choices>(initial);
   const [programs, setPrograms] = useState<Program[] | null>(null);
@@ -40,9 +43,9 @@ const ClearanceTrainingSettings: React.FC<Props> = ({ initial, save }) => {
     let cancelled = false;
     setFailed(false);
     trainingProgramService
-      .getPrograms({ is_template: false })
+      .getPrograms({ is_template: false, include_inactive: true })
       .then((found) => {
-        if (!cancelled) setPrograms(found.map(({ id, name }) => ({ id, name })));
+        if (!cancelled) setPrograms(found.map(({ id, name, active }) => ({ id, name, active })));
       })
       .catch(() => {
         if (!cancelled) setFailed(true);
@@ -63,6 +66,19 @@ const ClearanceTrainingSettings: React.FC<Props> = ({ initial, save }) => {
     const chosen = ref.current.clearing_program_ids;
     change({ clearing_program_ids: chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id] });
   };
+
+  // A program chosen earlier stays listed after it is deactivated or deleted,
+  // because the setting still holds it and this is the only place to take it
+  // off. `initial` keeps its row until the page is left, so it can be put back.
+  const wasChosen = (id: string) => initial.clearing_program_ids.includes(id);
+  const listed = programs && [
+    ...programs
+      .filter((program) => program.active || wasChosen(program.id))
+      .map(({ id, name, active }) => ({ id, label: active ? name : `${name} (inactive)` })),
+    ...initial.clearing_program_ids
+      .filter((id) => !programs.some((program) => program.id === id))
+      .map((id) => ({ id, label: 'A program that no longer exists' })),
+  ];
 
   return (
     <div>
@@ -90,6 +106,11 @@ const ClearanceTrainingSettings: React.FC<Props> = ({ initial, save }) => {
             Completing any one of these ends &ldquo;Still in training&rdquo; by itself and emails the member. With none
             chosen, an officer clears each member by hand.
           </p>
+          {!mayConfirm && (
+            <p className="text-theme-text-muted mb-2 text-xs">
+              Only someone who confirms clearance can add a program. You can take one off.
+            </p>
+          )}
           {failed ? (
             <div className="alert-warning flex flex-wrap items-center gap-2 text-sm" role="alert">
               <span className="min-w-0 flex-1">The training programs did not load.</span>
@@ -101,27 +122,28 @@ const ClearanceTrainingSettings: React.FC<Props> = ({ initial, save }) => {
                 Retry
               </button>
             </div>
-          ) : programs === null ? (
+          ) : listed === null ? (
             <p role="status" className="text-theme-text-muted text-sm">
               Loading…
             </p>
-          ) : programs.length === 0 ? (
+          ) : listed.length === 0 ? (
             <p className="text-theme-text-secondary text-sm">
               Your department has no training programs yet. Add one under Training, then choose it here.
             </p>
           ) : (
-            programs.map((program) => (
+            listed.map((program) => (
               <label
                 key={program.id}
-                className="touch:min-h-11 text-theme-text-primary flex items-center gap-3 py-1 text-sm"
+                className="touch:min-h-11 text-theme-text-primary flex items-center gap-3 py-1 text-sm has-disabled:cursor-not-allowed"
               >
                 <input
                   type="checkbox"
                   className="form-checkbox"
                   checked={choices.clearing_program_ids.includes(program.id)}
+                  disabled={!mayConfirm && !choices.clearing_program_ids.includes(program.id)}
                   onChange={() => toggleProgram(program.id)}
                 />
-                <span className="min-w-0 break-words">{program.name}</span>
+                <span className="min-w-0 break-words">{program.label}</span>
               </label>
             ))
           )}

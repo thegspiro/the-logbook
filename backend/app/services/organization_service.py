@@ -592,6 +592,7 @@ class OrganizationService:
         may_configure_delegated_email: bool = False,
         confirm_delegated_email_change: Optional[Callable[[], Awaitable[None]]] = None,
         may_change_mail_account: bool = False,
+        may_choose_clearing_programs: bool = False,
     ) -> OrganizationSettings:
         """
         Update organization settings
@@ -611,6 +612,9 @@ class OrganizationService:
             may_change_mail_account: The caller holds
                 ``system.manage_mail_server``, so may change which server or
                 account sends the department's email. Defaults to refusing.
+            may_choose_clearing_programs: The caller checked who may choose the
+                training programs that clear a member. Without it that part of
+                the clearance section is left as it was.
 
         Returns:
             Updated OrganizationSettings
@@ -652,6 +656,14 @@ class OrganizationService:
             # may confirm clearance while returns are automatic.
             and k != LAPSE_SETTINGS_KEY
         }
+        # The training programs that clear a member are chosen only on the
+        # clearance endpoint, which checks each one and that the caller may
+        # confirm clearance.
+        clearance_update = settings_update.get("clearance")
+        if isinstance(clearance_update, dict) and not may_choose_clearing_programs:
+            settings_update["clearance"] = {
+                k: v for k, v in clearance_update.items() if k != "clearing_program_ids"
+            }
         # Likewise the waiver policies, training and business meeting: each
         # has its own endpoint, which requires training.manage or
         # meetings.manage, validates the policy and checks its positions are

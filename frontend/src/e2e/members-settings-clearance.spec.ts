@@ -33,10 +33,10 @@ for (const size of [
 
   test(`choosing the training that clears a member, on a ${size.name}`, async ({ page }) => {
     await page.setViewportSize({ width: size.width, height: size.height });
-    await signIn(page, { permissions: ['members.view', 'members.manage'] });
+    await signIn(page, { permissions: ['members.view', 'members.manage', 'members.confirm_clearance'] });
     let saved: { clearing_program_ids?: string[]; stops?: unknown } = {};
     await page.route('**/api/v1/training/programs/programs?*', (route) =>
-      route.fulfill(json([{ id: 'recruit', name: 'Recruit School' }]))
+      route.fulfill(json([{ id: 'recruit', name: 'Recruit School', active: true }]))
     );
     await page.route('**/api/v1/organization/settings/clearance', (route) => {
       saved = route.request().postDataJSON() as typeof saved;

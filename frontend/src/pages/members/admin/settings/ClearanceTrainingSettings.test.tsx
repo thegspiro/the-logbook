@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 const updateClearanceSettings = vi.fn();
 const getPrograms = vi.fn();
 const isModuleOn = vi.fn();
+const checkPermission = vi.fn();
 
 vi.mock('../../../../services/staffingClearanceService', () => ({
   staffingClearanceService: {
@@ -23,6 +24,11 @@ vi.mock('../../../../hooks/useEnabledModules', () => ({
     isLoading: false,
     isModuleOn: (key: string) => isModuleOn(key) as boolean,
   }),
+}));
+
+vi.mock('../../../../stores/authStore', () => ({
+  useAuthStore: (pick: (state: { checkPermission: (permission: string) => boolean }) => unknown) =>
+    pick({ checkPermission: (permission) => checkPermission(permission) as boolean }),
 }));
 
 import ClearanceTrainingSettings from './ClearanceTrainingSettings';
@@ -44,11 +50,14 @@ describe('ClearanceTrainingSettings', () => {
     updateClearanceSettings.mockResolvedValue({});
     getPrograms.mockReset();
     getPrograms.mockResolvedValue([
-      { id: 'p1', name: 'Recruit School' },
-      { id: 'p2', name: 'Driver Operator' },
+      { id: 'p1', name: 'Recruit School', active: true },
+      { id: 'p2', name: 'Driver Operator', active: true },
+      { id: 'p3', name: 'Old Academy', active: false },
     ]);
     isModuleOn.mockReset();
     isModuleOn.mockReturnValue(true);
+    checkPermission.mockReset();
+    checkPermission.mockReturnValue(true);
     save.mockClear();
   });
 
@@ -81,6 +90,46 @@ describe('ClearanceTrainingSettings', () => {
     expect(updateClearanceSettings).toHaveBeenCalledWith({
       new_members_start_not_cleared: false,
       clearing_program_ids: ['p1'],
+    });
+  });
+
+  it('lets a chosen program that was deactivated or deleted be taken off', async () => {
+    const user = userEvent.setup();
+    show(['p3', 'gone']);
+
+    expect(await screen.findByRole('checkbox', { name: 'Old Academy (inactive)' })).toBeChecked();
+    await user.click(screen.getByRole('checkbox', { name: 'A program that no longer exists' }));
+    expect(updateClearanceSettings).toHaveBeenLastCalledWith({
+      new_members_start_not_cleared: true,
+      clearing_program_ids: ['p3'],
+    });
+    await user.click(screen.getByRole('checkbox', { name: 'Old Academy (inactive)' }));
+    expect(updateClearanceSettings).toHaveBeenLastCalledWith({
+      new_members_start_not_cleared: true,
+      clearing_program_ids: [],
+    });
+  });
+
+  it('does not offer an inactive program nobody chose', async () => {
+    show(['p1']);
+    await screen.findByRole('checkbox', { name: 'Recruit School' });
+    expect(screen.queryByText(/Old Academy/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no longer exists/)).not.toBeInTheDocument();
+  });
+
+  it('lets only someone who confirms clearance add a program, and anyone here take one off', async () => {
+    checkPermission.mockImplementation((permission: string) => permission !== 'members.confirm_clearance');
+    const user = userEvent.setup();
+    show(['p2']);
+
+    expect(await screen.findByRole('checkbox', { name: 'Recruit School' })).toBeDisabled();
+    expect(
+      screen.getByText('Only someone who confirms clearance can add a program. You can take one off.')
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: 'Driver Operator' }));
+    expect(updateClearanceSettings).toHaveBeenLastCalledWith({
+      new_members_start_not_cleared: true,
+      clearing_program_ids: [],
     });
   });
 

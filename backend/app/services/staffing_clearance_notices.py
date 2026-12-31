@@ -16,12 +16,13 @@ from datetime import date
 from typing import Any, List, Mapping, Optional, Sequence
 
 from loguru import logger
-from sqlalchemy import ColumnElement, or_
+from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.models.notification import NotificationChannel, NotificationLog
 from app.models.staffing_hold import StaffingHold
+from app.models.training import TrainingProgram
 from app.models.user import Organization, User
 from app.services.clearance_policy import ClearanceActivity
 from app.services.email_policy import (
@@ -151,10 +152,21 @@ async def send_starts_not_cleared(
 ) -> bool:
     """Tell a new probationary member they start not cleared, and why. Returns
     whether the email went."""
+    # A chosen program that was deleted or deactivated stays in the setting,
+    # and a new member cannot take it.
+    program = await db.scalar(
+        select(TrainingProgram.id)
+        .where(
+            TrainingProgram.organization_id == str(member.organization_id),
+            TrainingProgram.id.in_(clearance.policy.clearing_program_ids),
+            TrainingProgram.active.is_(True),
+        )
+        .limit(1)
+    )
     finish = (
         "Completing the training program your department chose for this clears "
         "you by itself, and an officer can also clear you."
-        if clearance.policy.clearing_program_ids
+        if program is not None
         else "An officer clears you when your training is complete."
     )
     return await _send(

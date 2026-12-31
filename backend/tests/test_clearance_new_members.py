@@ -19,16 +19,23 @@ from app.models.staffing_hold import HoldReason, HoldState, StaffingHold
 from app.models.training import (
     EnrollmentStatus,
     ProgramEnrollment,
+    ProgramRequirement,
     ProgramStructureType,
+    RequirementFrequency,
+    RequirementProgress,
+    RequirementType,
     TrainingProgram,
+    TrainingRequirement,
 )
-from app.models.user import Organization, User, UserStatus
+from app.models.user import Organization, Position, User, UserStatus
 from app.schemas.organization import ClearanceSettings
+from app.schemas.training_program import RequirementProgressUpdate
 from app.schemas.user import AdminUserCreate
 from app.services.clearance_policy import ClearancePolicy
 from app.services.clearance_watch import watch_lapses
 from app.services.email_service import EmailService
 from app.services.membership_pipeline_service import MembershipPipelineService
+from app.services.organization_service import OrganizationService
 from app.services.staffing_clearance_service import StaffingClearanceService
 from app.services.training_program_service import TrainingProgramService
 
@@ -148,15 +155,42 @@ class TestAddMember:
         (message,) = [m for m in sent if m["to"] == [created.email]]
         assert message["subject"] == "You are not cleared to staff yet"
         assert "An officer clears you when your training is complete" in message["html"]
+        # audit.view is held by people who may not see why somebody is held,
+        # and only one reason can hold a member from their first day.
+        logged = await db_session.scalar(
+            select(AuditLog).where(
+                AuditLog.event_type == "user_created",
+                AuditLog.event_data["new_user_id"].as_string() == str(created.id),
+            )
+        )
+        assert logged is not None
+        assert "clear" not in str(logged.event_data)
 
     async def test_the_email_names_the_program_route_when_there_is_one(
         self, db_session, sent
     ):
-        org, officer = await _department(
-            db_session, clearing_program_ids=[str(uuid.uuid4())]
-        )
+        org, officer = await _department(db_session)
+        program = await _program(db_session, org)
+        org.settings = {"clearance": {"clearing_program_ids": [str(program.id)]}}
+        await db_session.flush()
         await self._add(db_session, org, officer)
         assert "clears you by itself" in sent[0]["html"]
+
+    @pytest.mark.parametrize("deleted", [True, False], ids=["deleted", "inactive"])
+    async def test_the_email_offers_no_program_that_cannot_be_taken(
+        self, db_session, sent, deleted
+    ):
+        org, officer = await _department(db_session)
+        program = await _program(db_session, org)
+        org.settings = {"clearance": {"clearing_program_ids": [str(program.id)]}}
+        if deleted:
+            await db_session.delete(program)
+        else:
+            program.active = False
+        await db_session.flush()
+        await self._add(db_session, org, officer)
+        assert "clears you by itself" not in sent[0]["html"]
+        assert "An officer clears you when your training is complete" in sent[0]["html"]
 
     @pytest.mark.parametrize(
         ("clearance", "fields"),
@@ -217,6 +251,18 @@ class TestConversion:
         assert hold.reason == HoldReason.IN_TRAINING
         # Only once the member exists for good.
         assert "You are not cleared to staff yet" not in [m["subject"] for m in sent]
+        await result["_tell_not_cleared"]()
+        assert "You are not cleared to staff yet" in [m["subject"] for m in sent]
+
+    async def test_they_are_told_even_after_a_failed_welcome_rolled_back(
+        self, db_session, sent
+    ):
+        """A rollback expires the applicant the conversion was holding."""
+        org, officer = await _department(db_session)
+        result = await self._convert(db_session, org, officer)
+        await db_session.commit()
+        await db_session.rollback()
+        db_session.expire_all()
         await result["_tell_not_cleared"]()
         assert "You are not cleared to staff yet" in [m["subject"] for m in sent]
 
@@ -331,12 +377,143 @@ class TestCompletingTraining:
             await watch_lapses(db_session, org)
         assert told.called
 
+    async def _sign_off(self, db, org, enrollment, signers):
+        """Each signer marks one required item complete; the last completes
+        the program."""
+        rows = []
+        for _ in signers:
+            requirement = TrainingRequirement(
+                organization_id=org.id,
+                name="Hose drill",
+                requirement_type=RequirementType.SKILLS_EVALUATION,
+                frequency=RequirementFrequency.ONE_TIME,
+                active=True,
+            )
+            db.add(requirement)
+            await db.flush()
+            db.add(
+                ProgramRequirement(
+                    program_id=enrollment.program_id,
+                    requirement_id=requirement.id,
+                    is_required=True,
+                )
+            )
+            row = RequirementProgress(
+                enrollment_id=enrollment.id, requirement_id=requirement.id
+            )
+            db.add(row)
+            rows.append(row)
+        await db.commit()
+        service = TrainingProgramService(db)
+        for row, signer in zip(rows, signers):
+            _, error = await service.update_requirement_progress(
+                row.id,
+                org.id,
+                RequirementProgressUpdate(status="completed"),
+                verified_by=signer.id,
+                acting_user_id=signer.id,
+                can_manage=True,
+            )
+            assert error is None
+        await db.refresh(enrollment)
+        assert enrollment.status == EnrollmentStatus.COMPLETED
+
+    @pytest.mark.parametrize("own", ["last", "first"])
+    async def test_nobody_signs_themselves_off_into_clearance(
+        self, db_session, sent, own
+    ):
+        """The program completes by itself, on the strength of an item the
+        member signed off for themselves."""
+        org, officer, recruit, enrollment = await self._recruit(db_session)
+        signers = [officer, recruit] if own == "last" else [recruit, officer]
+        await self._sign_off(db_session, org, enrollment, signers)
+        (hold,) = await _holds(db_session, recruit.id)
+        assert hold.state == HoldState.IN_EFFECT
+        assert hold.fixed_at is not None
+        assert await _cleared_emails(sent, recruit) == []
+
+    async def test_an_officers_sign_offs_clear_the_member(self, db_session, sent):
+        org, officer, recruit, enrollment = await self._recruit(db_session)
+        await self._sign_off(db_session, org, enrollment, [officer, officer])
+        (hold,) = await _holds(db_session, recruit.id)
+        assert hold.state == HoldState.ENDED
+
+
+async def _hold_position(db, org, user, *permissions) -> Position:
+    position = Position(
+        organization_id=org.id,
+        name="Officer",
+        slug=f"officer-{uuid.uuid4().hex[:8]}",
+        permissions=list(permissions),
+    )
+    db.add(position)
+    await db.refresh(user, ["positions"])
+    user.positions.append(position)
+    await db.flush()
+    return position
+
 
 class TestSettings:
+    async def test_only_who_confirms_clearance_may_choose_a_program(self, db_session):
+        """Completing a chosen program ends a hold, so someone who may manage
+        members and training but not confirm clearance could clear anybody by
+        choosing a program of their own."""
+        org, officer = await _department(db_session)
+        first = await _program(db_session, org)
+        second = await _program(db_session, org, "Quick School")
+        position = await _hold_position(db_session, org, officer, "members.manage")
+
+        async def choose(*programs, **more):
+            return await update_clearance_settings(
+                ClearanceSettings(
+                    clearing_program_ids=[item.id for item in programs], **more
+                ),
+                db_session,
+                officer,
+            )
+
+        with pytest.raises(HTTPException) as refused:
+            await choose(first)
+        assert refused.value.status_code == 403
+        assert "confirms clearance" in refused.value.detail
+
+        position.permissions = ["members.manage", "members.confirm_clearance"]
+        await db_session.flush()
+        await choose(first, second)
+
+        # Taking one off clears nobody, and the rest can be saved beside it.
+        position.permissions = ["members.manage"]
+        await db_session.flush()
+        saved = await choose(second, new_members_start_not_cleared=False)
+        assert [str(item) for item in saved.clearing_program_ids] == [str(second.id)]
+        assert saved.new_members_start_not_cleared is False
+        with pytest.raises(HTTPException):
+            await choose(first, second)
+
+    async def test_the_general_settings_save_leaves_the_programs_alone(
+        self, db_session
+    ):
+        """It asks for less than choosing a program does."""
+        org, _ = await _department(db_session)
+        await OrganizationService(db_session).update_organization_settings(
+            org.id,
+            {
+                "clearance": {
+                    "clearing_program_ids": [str(uuid.uuid4())],
+                    "new_members_start_not_cleared": False,
+                }
+            },
+        )
+        await db_session.refresh(org)
+        policy = ClearancePolicy.from_settings(org.settings)
+        assert policy.clearing_program_ids == frozenset()
+        assert policy.new_members_start_not_cleared is False
+
     async def test_saving_one_part_keeps_the_rest(self, db_session):
         org, officer = await _department(
             db_session, stops={"in_training": {"events": True}}
         )
+        await _hold_position(db_session, org, officer, "members.confirm_clearance")
         program = await _program(db_session, org)
         saved = await update_clearance_settings(
             ClearanceSettings(clearing_program_ids=[program.id]), db_session, officer
@@ -351,7 +528,8 @@ class TestSettings:
     async def test_another_departments_program_is_refused(self, db_session):
         other, _ = await _department(db_session)
         theirs = await _program(db_session, other)
-        _, officer = await _department(db_session)
+        org, officer = await _department(db_session)
+        await _hold_position(db_session, org, officer, "members.confirm_clearance")
         with pytest.raises(HTTPException) as refused:
             await update_clearance_settings(
                 ClearanceSettings(clearing_program_ids=[theirs.id]), db_session, officer

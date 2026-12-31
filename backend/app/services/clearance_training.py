@@ -12,7 +12,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
-from app.models.training import TrainingProgram
+from app.models.training import (
+    ProgramEnrollment,
+    RequirementProgress,
+    TrainingProgram,
+)
 from app.models.user import User
 from app.services.staffing_clearance_notices import (
     send_starts_not_cleared,
@@ -41,16 +45,48 @@ async def tell_new_member(db: AsyncSession, organization_id: Any, user_id: Any) 
         return False
 
 
+async def _signed_off_own_work(db: AsyncSession, enrollment_id: Any) -> bool:
+    """Whether the member signed off a required item of their own program.
+
+    A training officer can be enrolled themselves. Every officer sign-off
+    stamps ``verified_by``, whichever screen or feed it came through, so this
+    also catches an item signed off before the one that completed the program.
+    """
+    # Imported here: that service calls this module.
+    from app.services.training_program_service import TrainingProgramService
+
+    enrollment = await db.get(ProgramEnrollment, str(enrollment_id))
+    if enrollment is None:
+        return False
+    required = await TrainingProgramService(db).get_required_requirement_ids(
+        program_id=enrollment.program_id
+    )
+    own = await db.scalar(
+        select(RequirementProgress.id)
+        .where(
+            RequirementProgress.enrollment_id == str(enrollment.id),
+            RequirementProgress.requirement_id.in_(required),
+            RequirementProgress.verified_by == str(enrollment.user_id),
+        )
+        .limit(1)
+    )
+    return own is not None
+
+
 async def clear_on_completion(
     db: AsyncSession,
     organization_id: Any,
     user_id: Any,
     program_id: Any,
+    enrollment_id: Any,
     completed_by: Optional[Any] = None,
 ) -> None:
     """End "still in training" for a member who completed a clearing program,
     record it and email them. Commits. Safe to run twice: the second run finds
-    no hold in effect."""
+    no hold in effect.
+
+    ``completed_by`` is the officer who marked it complete by hand. Without
+    one, a completion the member signed off any part of counts as their own."""
     org_id, member_id = str(organization_id), str(user_id)
     try:
         program_name = await db.scalar(
@@ -61,6 +97,8 @@ async def clear_on_completion(
         )
         if program_name is None:
             return
+        if completed_by is None and await _signed_off_own_work(db, enrollment_id):
+            completed_by = member_id
         service = StaffingClearanceService(db)
         hold = await service.finish_training(
             org_id,

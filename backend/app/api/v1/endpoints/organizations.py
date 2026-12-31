@@ -1223,7 +1223,8 @@ async def update_clearance_settings(
 
     Only what is sent is written. A crew seat is not a switch: every reason but leave always
     stops one. A change applies to what members do from then on; seats and
-    replies they already hold are left alone.
+    replies they already hold are left alone. Adding a training program also
+    needs `members.confirm_clearance`; taking one off does not.
 
     This endpoint requires any of:
     - settings.manage
@@ -1240,9 +1241,20 @@ async def update_clearance_settings(
         # sends back, so only a new choice is checked.
         org_id = str(current_user.organization_id)
         known = (await load_clearance_policy(db, org_id)).clearing_program_ids
-        for program_id in clearance_settings.clearing_program_ids:
-            if str(program_id) in known:
-                continue
+        added = [
+            program_id
+            for program_id in clearance_settings.clearing_program_ids
+            if str(program_id) not in known
+        ]
+        # Completing a chosen program ends a hold, so whoever could choose one
+        # and mark it complete could clear anybody.
+        if added and not user_has_permission(current_user, "members.confirm_clearance"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only someone who confirms clearance can add a training "
+                "program that clears a member. You can take one off.",
+            )
+        for program_id in added:
             await assert_in_org(
                 db,
                 TrainingProgram,
@@ -1251,7 +1263,9 @@ async def update_clearance_settings(
                 label="Training program",
             )
         await org_service.update_organization_settings(
-            current_user.organization_id, {"clearance": stored}
+            current_user.organization_id,
+            {"clearance": stored},
+            may_choose_clearing_programs=True,
         )
         await log_audit_event(
             db=db,

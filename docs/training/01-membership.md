@@ -3051,13 +3051,19 @@ These members start cleared:
 1. Open **Members Admin → Settings → Clearance to Staff**
    (`/members/admin/settings/clearance`) and find **Members in training**.
 2. Under **Training programs that clear a member in training**, tick the
-   programs that count. Completing any one of them is enough.
+   programs that count. Completing any one of them is enough. Only someone who
+   may confirm clearance can tick a program; anyone who can open these settings
+   can untick one.
 
 When a member completes a ticked program, **Still in training** ends that
 moment and they are emailed. If something else still holds them, the email says
 what is left. It works whether the program finished by itself or an officer
-marked it complete. An officer who marks their own program complete is not
-cleared by it; the other officers are asked to confirm.
+marked it complete. An officer who marks their own program complete, or signs
+off any required part of it for themselves, is not cleared by it; the other
+officers are asked to confirm.
+
+A ticked program that is later deactivated shows **(inactive)**, and one that is
+deleted shows as **A program that no longer exists**. Untick it there.
 
 With no program ticked, an officer clears each member by hand with **This is
 resolved** on their profile. A copy of a program is a new program, so tick it

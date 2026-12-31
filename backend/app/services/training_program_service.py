@@ -779,6 +779,7 @@ class TrainingProgramService:
             enrollment.organization_id,
             enrollment.user_id,
             enrollment.program_id,
+            enrollment.id,
             completed_by,
         )
         await self.db.refresh(enrollment)

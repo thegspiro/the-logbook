@@ -809,7 +809,8 @@ async def create_member(
             # No member_status_changed row records the starting status, so
             # this row is the only place an "added On Leave" is written down.
             "status": new_user.status.value,
-            "starts_not_cleared": starts_not_cleared,
+            # Whether they start not cleared to staff is left out: it gives the
+            # reason away, and audit.view is held by people who may not see it.
             "already_serving": user_data.already_serving,
         },
         user_id=str(current_user.id),

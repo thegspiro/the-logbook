@@ -5804,6 +5804,9 @@ class MembershipPipelineService:
         }
         # Sent once the member is durable, by whichever caller commits —
         # the same reason as the deferred welcome email.
+        # Read now: a failed delivery before these run rolls back, which
+        # expires the applicant.
+        org_id = str(prospect.organization_id)
         if skipped_enrollment is not None:
             skipped = skipped_enrollment
 
@@ -5815,7 +5818,7 @@ class MembershipPipelineService:
                 await TrainingProgramService(
                     self.db
                 ).notify_officers_enrollment_skipped(
-                    organization_id=prospect.organization_id,
+                    organization_id=org_id,
                     member_name=skipped["member_name"],
                     program_id=skipped["program_id"],
                     program_name=skipped["program_name"],
@@ -5827,7 +5830,7 @@ class MembershipPipelineService:
         if starts_not_cleared:
 
             async def tell_not_cleared() -> None:
-                await tell_new_member(self.db, prospect.organization_id, user_id)
+                await tell_new_member(self.db, org_id, user_id)
 
             result["_tell_not_cleared"] = tell_not_cleared
         # A directory account cannot be created before the commit either, so
