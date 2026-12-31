@@ -81,6 +81,27 @@ describe('the phone drawer', () => {
     expect(isOpen()).toBe(false);
   });
 
+  it('links to each page, so it can be opened in a new tab, and keeps a group a button', () => {
+    renderNav();
+    pressMore();
+    expect(within(drawer()).getByRole('link', { name: 'Events' })).toHaveAttribute('href', '/events');
+    const group = within(drawer()).getAllByRole('button', { expanded: false })[0] as HTMLElement;
+    const linksBefore = within(drawer()).getAllByRole('link').length;
+    fireEvent.click(group);
+    expect(group).toHaveAttribute('aria-expanded', 'true');
+    expect(within(drawer()).getAllByRole('link').length).toBeGreaterThan(linksBefore);
+    expect(isOpen()).toBe(true);
+  });
+
+  it.each(['ctrlKey', 'metaKey', 'shiftKey'])('stays open when a page is opened elsewhere with %s', (modifier) => {
+    renderNav();
+    pressMore();
+    const before = window.location.pathname;
+    fireEvent.click(within(drawer()).getByRole('link', { name: 'Events' }), { [modifier]: true });
+    expect(isOpen()).toBe(true);
+    expect(window.location.pathname).toBe(before);
+  });
+
   describe('where focus goes when the drawer closes', () => {
     const openFromMore = () => {
       const more = document.createElement('button');
@@ -107,7 +128,7 @@ describe('the phone drawer', () => {
       // bar, not at the start of the page the member asked for.
       renderNav();
       const more = openFromMore();
-      const events = within(drawer()).getByRole('button', { name: 'Events' });
+      const events = within(drawer()).getByRole('link', { name: 'Events' });
       events.focus();
       fireEvent.click(events);
       await settle();
@@ -124,7 +145,7 @@ describe('the phone drawer', () => {
       try {
         renderNav();
         const more = openFromMore();
-        const events = within(drawer()).getByRole('button', { name: 'Events' });
+        const events = within(drawer()).getByRole('link', { name: 'Events' });
         events.focus();
         fireEvent.click(events);
         await settle();

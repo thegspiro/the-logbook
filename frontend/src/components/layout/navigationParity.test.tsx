@@ -8,23 +8,15 @@
  * way. A department using the top layout simply could not reach them.
  *
  * Both are rendered with every permission granted and every module on, every
- * group opened, and their destinations compared: the side bar's by the path
- * each row navigates to, the top bar's by each link's href.
+ * group opened, and their destinations compared by each link's href.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, act, fireEvent, within } from '@testing-library/react';
 import { renderWithRouter } from '../../test/utils';
 
-const navigated: string[] = [];
 /** null grants everything; a set grants only what it holds. */
 let granted: Set<string> | null = null;
 
-vi.mock('react-router', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('react-router')>()),
-  useNavigate: () => (path: string) => {
-    navigated.push(path);
-  },
-}));
 vi.mock('../../contexts/ThemeContext', () => ({
   useTheme: () => ({ theme: 'light', setTheme: vi.fn() }),
 }));
@@ -75,19 +67,16 @@ const openEveryGroup = () => {
 };
 
 const sideDestinations = (): Set<string> => {
-  navigated.length = 0;
   const { unmount } = renderWithRouter(
     <SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />
   );
   openEveryGroup();
-  // Group headers carry aria-expanded and navigate nowhere; every other row
-  // in a navigation landmark is a destination.
-  for (const landmark of screen.getAllByRole('navigation')) {
-    for (const row of within(landmark).queryAllByRole('button')) {
-      if (!row.hasAttribute('aria-expanded')) fireEvent.click(row);
-    }
-  }
-  const found = new Set(navigated.filter((path) => path.startsWith('/')));
+  const found = new Set(
+    screen
+      .queryAllByRole('link')
+      .map((link) => link.getAttribute('href') ?? '')
+      .filter((href) => href.startsWith('/'))
+  );
   unmount();
   return found;
 };
@@ -177,11 +166,10 @@ describe('one current entry per page', () => {
 
 describe('side and top navigation parity', () => {
   beforeEach(() => {
-    navigated.length = 0;
     granted = null;
   });
 
-  // Clicking every row of both full menus is CPU-bound: about 2.6s on an idle
+  // Opening every group of both full menus is CPU-bound: about 2.6s on an idle
   // machine, so the 5s default failed whenever the host was busy (a pre-commit
   // run beside a video render). Nothing here waits on timing; it just needs room.
   it('offers every destination in both layouts', { timeout: 20_000 }, () => {

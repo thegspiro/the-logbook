@@ -386,7 +386,7 @@ test.describe('administration page headers', () => {
   test('Events Administration opens the Events Administration hub', async ({ page }) => {
     await page.goto('/dashboard');
     await openNavigation(page);
-    await page.locator('aside, nav').getByRole('button', { name: 'Events Administration' }).first().click();
+    await page.locator('aside, nav').getByRole('link', { name: 'Events Administration' }).first().click();
     await expect(page).toHaveURL(/\/events\/admin$/);
     await expect(page.locator('h1:visible')).toHaveText('Events Administration');
   });
@@ -399,7 +399,7 @@ test.describe('administration menu for a narrow grant', () => {
     await openNavigation(page);
     const nav = page.locator('aside, nav');
     await nav.getByRole('button', { name: 'Organization Settings' }).first().click();
-    await nav.getByRole('button', { name: 'Audit Log' }).first().click();
+    await nav.getByRole('link', { name: 'Audit Log' }).first().click();
     await expect(page).toHaveURL(/\/admin\/audit-log$/);
     await expect(page.locator('h1:visible')).toHaveText('Audit Log');
   });

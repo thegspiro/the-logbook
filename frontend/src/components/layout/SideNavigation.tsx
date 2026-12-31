@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router';
+import { useLocation, Link } from 'react-router';
 import {
   Home,
   Users,
@@ -176,7 +176,6 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
   onLogout,
   onCollapsedChange,
 }) => {
-  const navigate = useNavigate();
   const location = useLocation();
   const { theme, setTheme } = useTheme();
   const { user: currentUser, checkPermission } = useAuthStore();
@@ -918,27 +917,25 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
     (collapsed ? expandButtonRef : collapseButtonRef).current?.focus();
   }, [collapsed]);
 
-  const handleNavigation = (path: string, hasSubItems?: boolean, label?: string) => {
-    if (hasSubItems) {
-      // A group's path is '#', so in the icon-only rail the old fallthrough to
-      // navigate() did nothing: no click, Enter or Space could reach anything
-      // under Training, Operations or the other groups. Opening the rail and
-      // the group together keeps them one press away.
-      if (collapsed) {
-        setCollapsed(false);
-        if (label) setExpandedMenus((prev) => (prev.includes(label) ? prev : [...prev, label]));
-      } else if (label) {
-        toggleMenu(label);
-      }
-      return;
+  const handleGroupPress = (label: string) => {
+    // In the icon-only rail a group has nowhere to unfold, so opening the rail
+    // and the group together keeps its pages one press away.
+    if (collapsed) {
+      setCollapsed(false);
+      setExpandedMenus((prev) => (prev.includes(label) ? prev : [...prev, label]));
+    } else {
+      toggleMenu(label);
     }
-    if (path !== '#') {
-      void navigate(path);
-      // RouteAnnouncer moves focus to the new page only when the path changes,
-      // so for the page already open the drawer must still hand focus back.
-      choseDestination.current = mobileMenuOpen && (path.split(/[?#]/)[0] ?? path) !== location.pathname;
-      setMobileMenuOpen(false);
-    }
+  };
+
+  // The router does the navigating; this only tidies the drawer behind it.
+  const handleDestinationClick = (path: string, e: React.MouseEvent) => {
+    // Ctrl, Cmd, Shift or Alt leaves this page where it is, so the drawer stays.
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    // RouteAnnouncer moves focus to the new page only when the path changes,
+    // so for the page already open the drawer must still hand focus back.
+    choseDestination.current = mobileMenuOpen && (path.split(/[?#]/)[0] ?? path) !== location.pathname;
+    setMobileMenuOpen(false);
   };
 
   const activeDestination = navItems
@@ -1133,62 +1130,75 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                   // Use unique key that accounts for duplicate labels across sections
                   const itemKey = `${item.label}-${item.path}-${idx}`;
 
+                  const rowProps = {
+                    className: `focus:ring-theme-focus-ring flex w-full items-center rounded-lg transition duration-150 focus:ring-2 focus:outline-hidden ${
+                      collapsed ? 'justify-center p-3' : 'px-4 py-3'
+                    } ${
+                      parentActive && !hasSubItems
+                        ? 'bg-red-800 text-white shadow-sm'
+                        : parentActive && hasSubItems
+                          ? 'bg-theme-surface-secondary text-theme-text-primary'
+                          : 'text-theme-text-secondary hover:bg-theme-surface-hover hover:text-theme-text-primary active:scale-[0.98]'
+                    }`,
+                    title: collapsed ? item.label : undefined,
+                    'aria-label': collapsed
+                      ? item.label === 'Notifications' && notifUnreadCount > 0
+                        ? `Notifications (${notifUnreadCount} unread)`
+                        : item.label
+                      : undefined,
+                  };
+                  const rowContent = (
+                    <>
+                      <span className="relative">
+                        <Icon className={`h-5 w-5 shrink-0 ${collapsed ? '' : 'mr-3'}`} aria-hidden="true" />
+                        {collapsed && item.label === 'Notifications' && notifUnreadCount > 0 && (
+                          <span className="border-theme-nav-bg absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full border-2 bg-red-500" />
+                        )}
+                      </span>
+                      {!collapsed && (
+                        <>
+                          <span className="flex-1 text-left text-sm font-medium">{item.label}</span>
+                          {item.label === 'Notifications' && notifUnreadCount > 0 && !parentActive && (
+                            <span className="mr-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-800 px-1 text-[10px] font-bold text-white">
+                              {notifUnreadCount > 99 ? '99+' : notifUnreadCount}
+                            </span>
+                          )}
+                          {hasSubItems && (
+                            <ChevronDown
+                              className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                              aria-hidden="true"
+                            />
+                          )}
+                        </>
+                      )}
+                    </>
+                  );
+
                   return (
                     <li key={itemKey}>
-                      <button
-                        onClick={() => handleNavigation(item.path, hasSubItems, item.label)}
-                        onMouseEnter={() => {
-                          if (item.path !== '#') prefetchRoute(item.path);
-                          // Also prefetch sub-item routes on parent hover
-                          visibleSubItems?.forEach((sub) => prefetchRoute(sub.path));
-                        }}
-                        onFocus={() => {
-                          if (item.path !== '#') prefetchRoute(item.path);
-                        }}
-                        aria-current={parentActive && !hasSubItems ? 'page' : undefined}
-                        aria-expanded={hasSubItems ? isExpanded && !collapsed : undefined}
-                        aria-controls={hasSubItems ? submenuId(item.label) : undefined}
-                        className={`focus:ring-theme-focus-ring flex w-full items-center rounded-lg transition duration-150 focus:ring-2 focus:outline-hidden ${
-                          collapsed ? 'justify-center p-3' : 'px-4 py-3'
-                        } ${
-                          parentActive && !hasSubItems
-                            ? 'bg-red-800 text-white shadow-sm'
-                            : parentActive && hasSubItems
-                              ? 'bg-theme-surface-secondary text-theme-text-primary'
-                              : 'text-theme-text-secondary hover:bg-theme-surface-hover hover:text-theme-text-primary active:scale-[0.98]'
-                        }`}
-                        title={collapsed ? item.label : undefined}
-                        aria-label={
-                          collapsed
-                            ? item.label === 'Notifications' && notifUnreadCount > 0
-                              ? `Notifications (${notifUnreadCount} unread)`
-                              : item.label
-                            : undefined
-                        }
-                      >
-                        <span className="relative">
-                          <Icon className={`h-5 w-5 shrink-0 ${collapsed ? '' : 'mr-3'}`} aria-hidden="true" />
-                          {collapsed && item.label === 'Notifications' && notifUnreadCount > 0 && (
-                            <span className="border-theme-nav-bg absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full border-2 bg-red-500" />
-                          )}
-                        </span>
-                        {!collapsed && (
-                          <>
-                            <span className="flex-1 text-left text-sm font-medium">{item.label}</span>
-                            {item.label === 'Notifications' && notifUnreadCount > 0 && !parentActive && (
-                              <span className="mr-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-800 px-1 text-[10px] font-bold text-white">
-                                {notifUnreadCount > 99 ? '99+' : notifUnreadCount}
-                              </span>
-                            )}
-                            {hasSubItems && (
-                              <ChevronDown
-                                className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
-                                aria-hidden="true"
-                              />
-                            )}
-                          </>
-                        )}
-                      </button>
+                      {hasSubItems ? (
+                        <button
+                          {...rowProps}
+                          type="button"
+                          onClick={() => handleGroupPress(item.label)}
+                          onMouseEnter={() => visibleSubItems.forEach((sub) => prefetchRoute(sub.path))}
+                          aria-expanded={isExpanded && !collapsed}
+                          aria-controls={submenuId(item.label)}
+                        >
+                          {rowContent}
+                        </button>
+                      ) : (
+                        <Link
+                          {...rowProps}
+                          to={item.path}
+                          onClick={(e) => handleDestinationClick(item.path, e)}
+                          onMouseEnter={() => prefetchRoute(item.path)}
+                          onFocus={() => prefetchRoute(item.path)}
+                          aria-current={parentActive ? 'page' : undefined}
+                        >
+                          {rowContent}
+                        </Link>
+                      )}
 
                       {/* Sub Items */}
                       {hasSubItems && isExpanded && !collapsed && (
@@ -1198,8 +1208,9 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                             const subActive = isSubItemActive(subItem, item.subItems || []);
                             return (
                               <li key={subItem.path}>
-                                <button
-                                  onClick={() => handleNavigation(subItem.path)}
+                                <Link
+                                  to={subItem.path}
+                                  onClick={(e) => handleDestinationClick(subItem.path, e)}
                                   onMouseEnter={() => prefetchRoute(subItem.path)}
                                   onFocus={() => prefetchRoute(subItem.path)}
                                   aria-current={subActive ? 'page' : undefined}
@@ -1211,7 +1222,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                                 >
                                   <SubIcon className="mr-3 h-4 w-4 shrink-0" aria-hidden="true" />
                                   <span className="text-left text-sm">{subItem.label}</span>
-                                </button>
+                                </Link>
                               </li>
                             );
                           })}
