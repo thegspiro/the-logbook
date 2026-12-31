@@ -1192,12 +1192,18 @@ class McpOAuthService:
 
     async def revoke_all_for_user(self, user_id: str, *, reason: str) -> int:
         """End every connection a member holds (password change, account
-        deactivation). Flushes, does not commit."""
+        deactivation, provider link reset). Flushes, does not commit."""
         count = await self._revoke_where(
             McpOAuthGrant.user_id == str(user_id), reason=reason, revoked_by=None
         )
-        if count:
-            await self.db.flush()
+        # An approved code not yet exchanged would open a new one.
+        await self.db.execute(
+            delete(McpOAuthAuthorization).where(
+                McpOAuthAuthorization.user_id == str(user_id),
+                McpOAuthAuthorization.status == "approved",
+            )
+        )
+        await self.db.flush()
         return count
 
     async def revoke_all_for_org(

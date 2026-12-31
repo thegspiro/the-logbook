@@ -2292,12 +2292,14 @@ A member's first Google, Microsoft or Authentik sign-in ties their record to
 that account's id. If the account is deleted and made again at the same
 address, or the department registers a new Microsoft application (which gives
 every member a new id), sign-in fails with "Your member record is linked to a
-different sign-in account" and nothing in the app clears the tie. The member
-can still sign in with a password. Moving to a different provider is handled:
-the tie moves on the first sign-in.
+different sign-in account". The member can still sign in with a password.
+Moving to a different provider is handled: the tie moves on the first sign-in.
 
-**For the owner:** add an administrator action that clears the tie, or accept
-this.
+✅ **Owner decision 2026-12-30: built.** **Reset Google sign-in** (or
+Microsoft, or Authentik), in the member's **⋯** menu on **Member Management**,
+clears the tie, and the next sign-in makes a new one. It is one member at a
+time, five resets in five minutes, so a new Microsoft application still means
+many resets.
 
 ## Attendance Waiver Emails and Template Copies — Choices Made Without a Ruling (2026-11-11)
 

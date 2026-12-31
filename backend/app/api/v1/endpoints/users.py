@@ -135,6 +135,7 @@ from app.services.member_shift_release_service import (
 )
 from app.services.module_documents import rename_record_folder
 from app.services.notification_erasure import erase_member_from_notifications
+from app.services.oauth_service import provider_display_name
 from app.services.operational_rank_service import (
     OperationalRankService,
     rank_not_configured_message,
@@ -1218,8 +1219,10 @@ def _redact_contact_fields(
             payload.locked_until = None
         return payload
 
-    # Lock state is for the people who can lift it (W02-4).
+    # Lock state is for the people who can lift it (W02-4), and the provider
+    # link for those who can reset it.
     payload.locked_until = None
+    payload.oauth_provider = None
     _clear_hidden_contact_fields(payload, visibility, resolve_profile_visibility(user))
     _clear_leadership_only_fields(payload)
     return payload
@@ -3416,6 +3419,118 @@ async def admin_reset_mfa(
     return {"message": f"MFA has been reset for {target_username}"}
 
 
+@router.post(
+    "/{user_id}/reset-provider-link",
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(_rate_limit_admin_reset)],
+)
+async def admin_reset_provider_link(
+    user_id: UUID,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("users.create", "members.manage")),
+    _stepup: User = Depends(require_stepup),
+    *,
+    request: Request,
+):
+    """
+    Clear a member's tie to their Google, Microsoft or Authentik account.
+
+    For a member whose account at the provider was deleted and made again: the
+    new one has a different id, so their sign-in is refused. The next provider
+    sign-in with the member's email address makes a new link. Their password,
+    MFA and passkeys are untouched. They are signed out everywhere, and any
+    Claude connections they made end.
+
+    Admins cannot reset their own link here.
+
+    **Authentication required**
+
+    **Permissions required:** members.manage or users.create
+    """
+    from app.mcp.oauth import McpOAuthService
+    from app.models.user import Session as UserSession
+
+    if str(user_id) == str(current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ask another administrator to reset your own provider sign-in",
+        )
+
+    result = await db.execute(
+        select(User)
+        .where(User.id == str(user_id))
+        .where(User.organization_id == str(current_user.organization_id))
+        .where(User.deleted_at.is_(None))
+        .options(selectinload(User.positions))
+    )
+    user = result.scalar_one_or_none()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+
+    await _enforce_account_reset_ceiling(current_user, user, db)
+
+    provider = user.oauth_provider
+    if not provider and not user.oauth_subject:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This member has no provider sign-in to reset",
+        )
+
+    target_username = user.username
+
+    user.oauth_provider = None
+    user.oauth_subject = None
+
+    # Sessions and Claude connections the old account opened must not outlive
+    # its link.
+    sessions_result = await db.execute(
+        select(UserSession).where(UserSession.user_id == str(user_id))
+    )
+    for session in sessions_result.scalars().all():
+        await db.delete(session)
+    await McpOAuthService(db).revoke_all_for_user(
+        str(user_id), reason="provider_link_reset"
+    )
+
+    await log_audit_event(
+        db=db,
+        event_type="admin_provider_link_reset",
+        event_category="user_management",
+        severity="warning",
+        event_data={
+            "target_user_id": str(user_id),
+            "target_username": target_username,
+            "provider": provider,
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+        **_request_origin(request),
+    )
+
+    provider_name = provider_display_name(provider)
+    await notify_security_event(
+        db,
+        user,
+        subject=f"Your {provider_name} sign-in was reset",
+        message=(
+            f"An administrator reset the {provider_name} sign-in on your "
+            f"account, and you have been signed out. The next time you sign in "
+            f"with {provider_name}, that account is linked to your member "
+            "record. If you did not ask for this, contact your administrator."
+        ),
+        background_tasks=background_tasks,
+    )
+
+    await db.commit()
+
+    return {"message": f"{provider_name} sign-in has been reset for {target_username}"}
+
+
 async def _resolve_passkey_admin_target(
     user_id: UUID, current_user: User, db: AsyncSession
 ) -> User:
@@ -4000,6 +4115,7 @@ _AUDIT_EVENT_DESCRIPTIONS = {
     "leave_of_absence_updated": "Leave of absence updated",
     "leave_of_absence_deleted": "Leave of absence deactivated",
     "admin_mfa_reset": "Two-factor authentication reset by administrator",
+    "admin_provider_link_reset": "Provider sign-in reset by administrator",
     "compliance_exemption_changed": "Compliance exemption changed",
     "member_drop_undone": "Drop undone",
     "member_auto_archived": (
