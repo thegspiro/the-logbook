@@ -2117,6 +2117,55 @@ class TestAtTheStation:
         gone = await office.delete(path + credited.json()["id"])
         assert gone.status_code == 204, gone.text
 
+    async def test_a_rig_is_taken_out_of_service_here_but_not_put_back(
+        self, client, db_session, department
+    ):
+        lead = await _member(db_session, department, "*")
+        org = department.id
+        kind = ApparatusType(organization_id=org, name="Engine", code="ENG")
+        ready = ApparatusStatus(organization_id=org, name="Ready", code="RDY")
+        down, shop = (
+            ApparatusStatus(
+                organization_id=org, name=name, code=code, is_available=False
+            )
+            for name, code in (("Down", "DWN"), ("At the shop", "SHP"))
+        )
+        db_session.add_all([kind, ready, down, shop])
+        await db_session.flush()
+        rig = Apparatus(
+            organization_id=org,
+            unit_number="E-1",
+            apparatus_type_id=kind.id,
+            status_id=ready.id,
+        )
+        db_session.add(rig)
+        await db_session.flush()
+        path = f"/apparatus/{rig.id}"
+        down_id, ready_id, shop_id = down.id, ready.id, shop.id
+        screen, _, office = await _registered(
+            client, db_session, lead, areas=["apparatus"]
+        )
+        await _opened(client, db_session, screen, lead)
+
+        for taken in (
+            await screen.patch(path, json={"statusId": down_id}),
+            await screen.post(f"{path}/status", json={"statusId": shop_id}),
+            await screen.patch(path, json={"statusId": shop_id, "description": "x"}),
+        ):
+            assert taken.status_code == 200, taken.text
+        for back in (
+            await screen.patch(path, json={"statusId": ready_id}),
+            await screen.post(f"{path}/status", json={"statusId": ready_id}),
+        ):
+            assert back.status_code == 403, back.text
+            assert "back in service" in back.json()["detail"]
+        assert (await screen.get(path)).json()["statusId"] == shop_id
+        assert (await screen.post(f"{path}/archive", json={})).status_code == 403
+        assert (await screen.delete(path)).status_code == 403
+
+        fixed = await office.patch(path, json={"statusId": ready_id})
+        assert fixed.status_code == 200, fixed.text
+
     async def test_who_may_drive_a_rig_is_not_decided_here(
         self, client, db_session, department
     ):

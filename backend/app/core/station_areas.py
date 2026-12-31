@@ -273,12 +273,15 @@ _EVERYBODYS_STANDING = re.compile(
 )
 # SEC: calling an event or a shift off sends the reason somebody types to everybody
 # who was coming, under the signed-in officer's name, and deleting one takes it out
-# of the records without a word. Changing one, and who is on it, stays.
+# of the records without a word. Changing one, and who is on it, stays. A vehicle
+# leaving the fleet, archived or deleted, does not come back either.
 _CALLING_IT_OFF = (
     _call("POST", rf"/events/{_ID}/(cancel|cancel-series|postpone)"),
     _call("DELETE", rf"/events/{_ID}(/series)?"),
     _call("POST", rf"/scheduling/shifts/{_ID}/cancel"),
     _call("DELETE", rf"/scheduling/shifts/{_ID}"),
+    _call("POST", rf"/apparatus/{_ID}/archive"),
+    _call("DELETE", rf"/apparatus/{_ID}"),
 )
 # Lists of everybody's that share an address with adding one's own.
 _EVERYBODYS_LISTS = _read(

@@ -145,6 +145,8 @@ the screen could make them in your name:
 - Cancelling, postponing or deleting an event, and cancelling or deleting a shift. The
   reason you type goes to everybody who was coming, in your name. You can still change
   an event or a shift and who is on it.
+- Putting a vehicle that is out of service back in service, and archiving a vehicle.
+  Taking one out of service still works.
 - Who may drive a vehicle, who may teach, and what the department's qualifications
   are. The lists still show.
 - Outreach requests from the community, which show the requester's name, contact

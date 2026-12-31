@@ -20,9 +20,11 @@ vi.mock('../services/api', () => ({
   },
 }));
 
+const viewer = vi.hoisted(() => ({ user: null as { station?: { id: string } } | null }));
 vi.mock('../../../stores/authStore', () => ({
-  useAuthStore: (selector: (state: { checkPermission: (permission: string) => boolean }) => unknown) =>
-    selector({ checkPermission: (permission) => grantedPermissions.has(permission) }),
+  useAuthStore: (
+    selector: (state: { user: typeof viewer.user; checkPermission: (permission: string) => boolean }) => unknown
+  ) => selector({ user: viewer.user, checkPermission: (permission) => grantedPermissions.has(permission) }),
 }));
 
 import { ApparatusDetailHeader } from './ApparatusDetailHeader';
@@ -68,6 +70,20 @@ describe('ApparatusDetailHeader permissions', () => {
     );
     expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Archive' })).toBeInTheDocument();
+  });
+
+  it('leaves archiving out at a shared station', () => {
+    grantedPermissions = new Set(['apparatus.manage']);
+    viewer.user = { station: { id: 's-1' } };
+    try {
+      renderWithRouter(
+        <ApparatusDetailHeader currentApparatus={apparatus} status={undefined} id={apparatus.id} isArchived={false} />
+      );
+      expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Archive' })).not.toBeInTheDocument();
+    } finally {
+      viewer.user = null;
+    }
   });
 });
 

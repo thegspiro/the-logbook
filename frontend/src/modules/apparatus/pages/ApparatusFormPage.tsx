@@ -564,9 +564,11 @@ export const ApparatusFormPage: React.FC = () => {
     editedApparatus?.requiredEvocLevel
   );
   // A unit that has left the fleet moves only between archived statuses; the
-  // server refuses it any other.
+  // server refuses it any other. It also refuses a shared station putting a rig
+  // back in service.
+  const staysOut = atStation && editedApparatus?.statusRecord?.isAvailable === false;
   const statusChoices = withStored<{ id: string; name: string }>(
-    statuses.filter((s) => s.isArchivedStatus === Boolean(editedApparatus?.isArchived)),
+    statuses.filter((s) => s.isArchivedStatus === Boolean(editedApparatus?.isArchived) && !(staysOut && s.isAvailable)),
     editedApparatus?.statusRecord
   );
 
@@ -896,6 +898,11 @@ export const ApparatusFormPage: React.FC = () => {
                   labelClassName={LABEL_CLASS}
                   required
                   error={errors.statusId}
+                  hint={
+                    staysOut
+                      ? 'Put this vehicle back in service from your own phone or computer, not at a shared station.'
+                      : undefined
+                  }
                 >
                   {(props) => (
                     <select

@@ -643,6 +643,34 @@ async def list_archived_apparatus(
     )
 
 
+async def _refuse_return_to_service_at_station(
+    service: ApparatusService,
+    apparatus_id: str,
+    status_id: Optional[str],
+    organization_id: str,
+    at_station: bool,
+) -> None:
+    """Shifts and events are planned on a rig its status calls available. The
+    next person at a shared station could put one that is out of service back on
+    the road in an absent officer's name, so that waits for the officer's own
+    device. Taking a rig out of service there stays.
+    """
+    if not at_station or not status_id:
+        return
+    apparatus = await service.get_apparatus(
+        apparatus_id=apparatus_id, organization_id=organization_id
+    )
+    if not apparatus or not apparatus.status_record:
+        return
+    chosen = await service.get_apparatus_status(status_id, organization_id)
+    if chosen and chosen.is_available and not apparatus.status_record.is_available:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Put this apparatus back in service from your own phone or "
+            "computer, not at a shared station",
+        )
+
+
 @router.post(
     "/{apparatus_id}/status", response_model=ApparatusResponse, tags=["Apparatus"]
 )
@@ -653,17 +681,23 @@ async def change_apparatus_status(
     current_user: User = Depends(
         require_permission("apparatus.edit", "apparatus.manage")
     ),
+    at_station: AtStation = False,
 ):
     """
     Change apparatus status
 
     **Authentication required**
     **Permissions required:** apparatus.edit or apparatus.manage
+
+    A shared station takes a rig out of service but does not put it back.
     """
     service = ApparatusService(db)
     # Read before the call: a failed out-of-service notice rolls the session
     # back, which expires current_user.
     organization_id = current_user.organization_id
+    await _refuse_return_to_service_at_station(
+        service, apparatus_id, status_change.status_id, organization_id, at_station
+    )
 
     try:
         apparatus = await service.change_apparatus_status(
@@ -3691,12 +3725,16 @@ async def update_apparatus(
     **Permissions required:** apparatus.edit or apparatus.manage
 
     A shared station cannot change the EVOC level the rig requires of its
-    driver. Without one, anybody may be seated to drive it.
+    driver. Without one, anybody may be seated to drive it. Nor does it put a
+    rig back in service.
     """
     service = ApparatusService(db)
     # Read before the call: a failed out-of-service notice rolls the session
     # back, which expires current_user.
     organization_id = current_user.organization_id
+    await _refuse_return_to_service_at_station(
+        service, apparatus_id, apparatus_data.status_id, organization_id, at_station
+    )
 
     if at_station and "required_evoc_level_id" in apparatus_data.model_fields_set:
         on_file = await service.get_apparatus(
