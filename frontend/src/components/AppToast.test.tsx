@@ -53,7 +53,8 @@ describe('AppToast', () => {
     act(() => {
       toast.success('Saved', { duration: 50, removeDelay: 1 });
     });
-    // Read at once: awaiting first gives a slow machine time to let the notice go.
+    // Read before anything is awaited: on a busy machine drawing the notice can
+    // use up its 50 ms, and it is then removed while findByText is returning it.
     expect(screen.getByText('Saved')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('Saved')).not.toBeInTheDocument());
   });
