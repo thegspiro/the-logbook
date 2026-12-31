@@ -68,8 +68,8 @@ export const staffingClearanceService = {
     return response.data;
   },
 
-  /** What being not cleared to staff stops. Every choice is sent on every save. */
-  async updateClearanceSettings(settings: ClearanceSettings): Promise<ClearanceSettings> {
+  /** What being not cleared to staff stops, and how training ends it. Only what is sent is written. */
+  async updateClearanceSettings(settings: Partial<ClearanceSettings>): Promise<ClearanceSettings> {
     const response = await api.patch<ClearanceSettings>('/organization/settings/clearance', settings);
     return response.data;
   },

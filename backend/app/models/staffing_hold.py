@@ -42,6 +42,12 @@ class HoldState(str, enum.Enum):
     ENDED = "ended"
 
 
+#: ``cause`` of a hold placed by the department's rule for new members rather
+#: than by an officer. It is left out of ``open_key``, so an officer cannot mark
+#: the same member "still in training" a second time.
+NEW_MEMBER_CAUSE = "new_member"
+
+
 class StaffingHold(Base):
     """One reason a member is, was, or may be, not cleared to staff."""
 

@@ -31,6 +31,28 @@ for (const size of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
+  test(`choosing the training that clears a member, on a ${size.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await signIn(page, { permissions: ['members.view', 'members.manage', 'members.confirm_clearance'] });
+    let saved: { clearing_program_ids?: string[]; stops?: unknown } = {};
+    await page.route('**/api/v1/training/programs/programs?*', (route) =>
+      route.fulfill(json([{ id: 'recruit', name: 'Recruit School', active: true }]))
+    );
+    await page.route('**/api/v1/organization/settings/clearance', (route) => {
+      saved = route.request().postDataJSON() as typeof saved;
+      return route.fulfill(json(saved));
+    });
+    await page.goto('/members/admin/settings/clearance');
+
+    await expect(page.getByRole('switch', { name: 'New probationary members start not cleared' })).toBeChecked();
+    await page.getByRole('checkbox', { name: 'Recruit School' }).check();
+
+    await expect.poll(() => saved.clearing_program_ids).toEqual(['recruit']);
+    // The switches below it are saved on their own, so they are left out here.
+    expect(saved.stops).toBeUndefined();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
   test(`setting how long a lapse waits, on a ${size.name}`, async ({ page }) => {
     await page.setViewportSize({ width: size.width, height: size.height });
     await signIn(page, { permissions: ['members.view', 'members.manage'] });

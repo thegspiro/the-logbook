@@ -258,7 +258,7 @@ test('capture 17-treasurer-10-grants', async ({ page }) => {
 
   const main = page.getByRole('main');
   const dialog = page.getByRole('dialog');
-  const tab = (name: string) => main.getByRole('button', { name, exact: true });
+  const tab = (name: string) => main.getByRole('tab', { name, exact: true });
   const grantSelect = main.locator('#pr-grantBudgetItemId');
   const lineSelect = main.locator('#pr-grantBudgetItemId-line');
   const row = main.getByRole('row').filter({ hasText: LINE_NAME });

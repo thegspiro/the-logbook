@@ -280,6 +280,13 @@ marked. A new daily task, `clearance_watch`, runs at 05:50 department time. It
 does nothing until a department turns on something under **What counts against
 clearance** on the same settings page.
 
+A new operational member who is probationary now starts not cleared to staff,
+and is emailed why. Members already on the roster are not changed. To keep
+adding probationary members who can staff at once, turn off **New probationary
+members start not cleared** on that settings page. An integration that creates
+members through `POST /api/v1/users` can send `already_serving: true` for
+somebody who already staffs.
+
 The **Grace Period (days)** box is gone from the Compliance settings page. It
 was saved and never used. Each lapse now has its own grace period on the
 Clearance to Staff page.

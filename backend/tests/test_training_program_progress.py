@@ -25,6 +25,11 @@ from app.services.training_program_service import (
     RequirementProgressUpdate,
     TrainingProgramService,
 )
+from tests.clearance_support import _training_clears_nobody
+
+__all__ = ["_training_clears_nobody"]
+
+pytestmark = pytest.mark.usefixtures("_training_clears_nobody")
 
 
 @pytest.fixture(autouse=True)

@@ -1302,7 +1302,8 @@ class AppearanceSettings(BaseModel):
 
 
 class ClearanceSettings(BaseModel):
-    """What each reason for being not cleared to staff stops.
+    """What each reason for being not cleared to staff stops, and how a member
+    in training starts and finishes.
 
     Read by ``app/services/clearance_policy.py``, which owns the choices and
     their defaults. A reason or activity left out keeps its default; one that
@@ -1311,6 +1312,21 @@ class ClearanceSettings(BaseModel):
 
     stops: Dict[ClearanceReason, Dict[ClearanceActivity, bool]] = Field(
         default_factory=lambda: ClearancePolicy().as_stops()
+    )
+    new_members_start_not_cleared: bool = Field(
+        default=True,
+        description=(
+            "A new operational member who is probationary starts not cleared "
+            "to staff, still in training"
+        ),
+    )
+    clearing_program_ids: List[UUID] = Field(
+        default_factory=list,
+        max_length=100,
+        description=(
+            "Training programs that clear a member who is still in training. "
+            "Completing any one of them is enough"
+        ),
     )
 
     @field_validator("stops")

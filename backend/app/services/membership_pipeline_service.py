@@ -3820,7 +3820,11 @@ class MembershipPipelineService:
                     logger.exception(
                         f"Enrollment-skipped notice failed for prospect {prospect_id}"
                     )
+            tell_not_cleared = transfer.pop("_tell_not_cleared", None)
             await self._deliver_auto_transfer_welcome(prospect, transfer, completed_by)
+            if tell_not_cleared is not None:
+                await tell_not_cleared()
+                await self.db.refresh(prospect)
 
         # An automated-email stage has nothing left for anyone to do once its
         # email has gone out, and an Enable Status Page stage none once it has
@@ -5660,6 +5664,13 @@ class MembershipPipelineService:
 
         await self._relink_screenings_to_member(prospect, user_id)
 
+        from app.services.clearance_training import tell_new_member
+        from app.services.staffing_clearance_service import StaffingClearanceService
+
+        starts_not_cleared = await StaffingClearanceService(self.db).start_new_member(
+            new_user
+        )
+
         # Auto-enroll into probationary training pipeline if one exists
         enrollment_result = await self._auto_enroll_probationary(
             user_id=user_id,
@@ -5670,6 +5681,8 @@ class MembershipPipelineService:
         result_msg = (
             f"Prospect {prospect.full_name} transferred to membership as {username}"
         )
+        if starts_not_cleared:
+            result_msg += ". They start not cleared to staff and will be emailed why"
         skipped_enrollment: Optional[Dict[str, Any]] = None
         if enrollment_result and enrollment_result.get("missing_prerequisites"):
             skipped_enrollment = enrollment_result
@@ -5791,6 +5804,9 @@ class MembershipPipelineService:
         }
         # Sent once the member is durable, by whichever caller commits —
         # the same reason as the deferred welcome email.
+        # Read now: a failed delivery before these run rolls back, which
+        # expires the applicant.
+        org_id = str(prospect.organization_id)
         if skipped_enrollment is not None:
             skipped = skipped_enrollment
 
@@ -5802,7 +5818,7 @@ class MembershipPipelineService:
                 await TrainingProgramService(
                     self.db
                 ).notify_officers_enrollment_skipped(
-                    organization_id=prospect.organization_id,
+                    organization_id=org_id,
                     member_name=skipped["member_name"],
                     program_id=skipped["program_id"],
                     program_name=skipped["program_name"],
@@ -5810,6 +5826,13 @@ class MembershipPipelineService:
                 )
 
             result["_notify_enrollment_skipped"] = notify_enrollment_skipped
+        # The same: the member is told once they exist.
+        if starts_not_cleared:
+
+            async def tell_not_cleared() -> None:
+                await tell_new_member(self.db, org_id, user_id)
+
+            result["_tell_not_cleared"] = tell_not_cleared
         # A directory account cannot be created before the commit either, so
         # its credentials travel with the welcome email or go out on their own.
         if send_welcome_email:

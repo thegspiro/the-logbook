@@ -788,6 +788,8 @@ describe('ImportMembers', () => {
       await waitFor(() => {
         expect(mockCreateMember).toHaveBeenCalledWith(expect.objectContaining({ send_welcome_email: false }));
       });
+      // An existing roster is not a class of recruits: they start cleared to staff.
+      expect(mockCreateMember).toHaveBeenCalledWith(expect.objectContaining({ already_serving: true }));
     });
 
     it('sends them when the box is ticked', async () => {

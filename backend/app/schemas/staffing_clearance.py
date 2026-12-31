@@ -38,6 +38,8 @@ class ClearanceHoldResponse(UTCResponseBase):
     note: Optional[str] = None
     effective_at: Optional[datetime] = None
     placed_by_name: Optional[str] = None
+    #: Placed by the rule for new members, so no officer is named.
+    automatic: bool = False
     ended_at: Optional[datetime] = None
     ended_by_name: Optional[str] = None
     end_note: Optional[str] = None

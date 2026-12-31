@@ -92,6 +92,15 @@ ALLOWED = {
         "/settings/clearance-lapses",
         "members.confirm_clearance",
     ),
+    # The same to choose a training program whose completion ends a hold: with
+    # only the settings gate, anyone who also manages training could clear
+    # anybody. Everything else on the route stays open to that gate.
+    (
+        "organizations.py",
+        "PATCH",
+        "/settings/clearance",
+        "members.confirm_clearance",
+    ),
     # `system.manage_mail_server` is likewise required *in addition to* the
     # settings gate, to change which server or account sends email (owner
     # decision, 2026-12-27). It narrows the write; it is not a way in.

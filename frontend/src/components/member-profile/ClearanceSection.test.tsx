@@ -113,7 +113,37 @@ describe('ClearanceSection', () => {
       });
       show(true);
       expect(await screen.findByText(/you also cannot sign up for a shift during the leave\./)).toBeInTheDocument();
-      expect(screen.queryByText(/has to clear each reason/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Each reason above has to be resolved/)).not.toBeInTheDocument();
+    });
+
+    it('names no officer for what the department rule did', async () => {
+      const recruit = {
+        id: 'hold-2',
+        reason: 'in_training' as const,
+        effective_at: '2026-12-01T17:00:00Z',
+        placed_by_name: null,
+        automatic: true,
+      };
+      get.mockResolvedValue({
+        ...CLEARED,
+        cleared: false,
+        can_change: false,
+        reasons: ['in_training'],
+        holds: [
+          { ...recruit, state: 'in_effect' },
+          {
+            ...recruit,
+            id: 'hold-3',
+            state: 'ended',
+            ended_at: '2026-12-20T17:00:00Z',
+            fixed_at: '2026-12-20T17:00:00Z',
+            end_note: 'Completed Recruit School',
+          },
+        ],
+      });
+      show(true);
+      expect(await screen.findByText(/^Set when they joined, .*2026/)).toBeInTheDocument();
+      expect(screen.getByText('Resolved automatically: Completed Recruit School')).toBeInTheDocument();
     });
 
     it('says what lapsed and that a fix is waiting for an officer', async () => {

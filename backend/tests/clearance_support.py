@@ -7,6 +7,7 @@ tested against a real database in ``test_not_cleared_shift_paths.py``.
 
 import pytest
 
+from app.services import clearance_training
 from app.services.clearance_watch import WarnedToday
 from app.services.scheduling_service import SchedulingService
 from app.services.staffing_clearance_service import (
@@ -45,3 +46,14 @@ def _nobody_warned_today(monkeypatch):
         return WarnedToday()
 
     monkeypatch.setattr(WarnedToday, "load", load)
+
+
+@pytest.fixture
+def _training_clears_nobody(monkeypatch):
+    """The same for completing a program, which looks up whether that ends
+    "still in training". Tested in ``test_clearance_new_members.py``."""
+
+    async def clear(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(clearance_training, "clear_on_completion", clear)

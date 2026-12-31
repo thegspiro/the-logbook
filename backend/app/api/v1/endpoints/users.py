@@ -105,6 +105,7 @@ from app.services.admin_continuity_service import (
     lock_administrator_continuity,
     rank_grants_administrator,
 )
+from app.services.clearance_training import tell_new_member
 from app.services.contact_copy_erasure import erase_member_contact_copies
 from app.services.department_email import generate_department_email
 from app.services.directory_account_service import (
@@ -151,6 +152,7 @@ from app.services.pending_file_deletions import (
 from app.services.rank_permissions import rank_permissions_for
 from app.services.security_monitoring import report_privilege_escalation_attempt
 from app.services.separation_of_duties import SeparationOfDutiesError
+from app.services.staffing_clearance_service import StaffingClearanceService
 from app.services.upload_scanning import reject_if_malicious
 from app.services.user_deletion_service import (
     count_records_removed_with_member,
@@ -772,6 +774,13 @@ async def create_member(
         actor_id=current_user.id,
     )
 
+    # In this transaction, so a probationary member is never on the roster
+    # cleared for a moment first.
+    starts_not_cleared = (
+        not user_data.already_serving
+        and await StaffingClearanceService(db).start_new_member(new_user)
+    )
+
     # Staged in this transaction, before the directory is called, so a crash
     # between the commit and the call leaves a record the profile can retry.
     directory_provision_id: Optional[str] = None
@@ -814,6 +823,9 @@ async def create_member(
             # No member_status_changed row records the starting status, so
             # this row is the only place an "added On Leave" is written down.
             "status": new_user.status.value,
+            # Whether they start not cleared to staff is left out: it gives the
+            # reason away, and audit.view is held by people who may not see it.
+            "already_serving": user_data.already_serving,
         },
         user_id=str(current_user.id),
         username=current_user.username,
@@ -822,6 +834,7 @@ async def create_member(
 
     # Built now: the directory work below commits, which expires new_user.
     response = MemberCreateResponse.model_validate(new_user)
+    response.starts_not_cleared = starts_not_cleared
     new_user_id = str(new_user.id)
     organization_id = str(current_user.organization_id)
     personal_email = new_user.personal_email
@@ -983,6 +996,9 @@ async def create_member(
     except Exception:
         logger.exception(f"Directory account summary failed for {new_user_id}")
         await db.rollback()
+
+    if starts_not_cleared:
+        await tell_new_member(db, organization_id, new_user_id)
 
     # Temporary passwords are communicated only by email, never in API
     # responses (prevents caching/logging leaks).

@@ -22,7 +22,12 @@ from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.permissions import MEMBERS_CONFIRM_CLEARANCE
 from app.core.utils import safe_error_detail
-from app.models.staffing_hold import HoldReason, HoldState, StaffingHold
+from app.models.staffing_hold import (
+    NEW_MEMBER_CAUSE,
+    HoldReason,
+    HoldState,
+    StaffingHold,
+)
 from app.models.user import CURRENT_MEMBER_STATUSES, Organization, User
 from app.schemas.staffing_clearance import (
     ClearanceChangeResponse,
@@ -148,6 +153,7 @@ async def _response(
             note=hold.note,
             effective_at=hold.effective_at,
             placed_by_name=names.get(str(hold.confirmed_by)),
+            automatic=hold.cause == NEW_MEMBER_CAUSE,
             ended_at=hold.ended_at,
             ended_by_name=names.get(str(hold.ended_by)),
             end_note=hold.end_note,

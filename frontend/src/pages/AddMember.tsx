@@ -484,6 +484,9 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
 
       draft.clear();
       const outcome = created ? directoryOutcome(created) : null;
+      if (created?.starts_not_cleared) {
+        toast.success('They start not cleared to staff until their training is complete, and are emailed why.');
+      }
       if (outcome && !outcome.ok) toast.error(outcome.message);
       else toast.success(outcome?.message ?? 'Member added');
       void navigate('/members');

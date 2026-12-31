@@ -2146,6 +2146,7 @@ async def complete_enrollment(
         enrollment_id=enrollment_id,
         organization_id=current_user.organization_id,
         reason=payload.reason,
+        completed_by=current_user.id,
     )
     if error == "Enrollment not found":
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=error)
