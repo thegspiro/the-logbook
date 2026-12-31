@@ -36,8 +36,7 @@ class _PiCase(unittest.TestCase):
         (wifi / "address").write_text("d8:3a:dd:00:11:22\n")
         self.stub("id", "case $1 in -u) echo 0 ;; *) echo pi ;; esac")
         self.stub("getent", 'echo "pi:x:1000:1000::/home/pi:/bin/bash"')
-        self.stub("chown", ":")
-        self.stub("install", 'for last in "$@"; do :; done; mkdir -p "$last"')
+        self.stub("runuser", 'while [ "$1" != -- ]; do shift; done; shift; exec "$@"')
         self.stub("labwc", ":")
         self.stub("nmcli", ":")
         self.stub("raspi-config", f'echo "raspi-config $*" >>"{self.calls}"')
@@ -137,6 +136,31 @@ class SetupStation(_PiCase):
         assert self.autostart.read_text() == "their-own-program &\n"
         left = list(self.root.rglob("*logbook*"))
         assert left == []
+
+    def test_root_itself_touches_nothing_in_the_account_s_home(self):
+        """The account could put a link there to a file only root may change."""
+        self.autostart.parent.mkdir(parents=True)
+        self.autostart.write_text("their-own-program &\n")
+        browser = self.home / ".local/share/logbook-station"
+        browser.mkdir(parents=True)
+        self.stub("runuser", ":")
+        for arg in (URL, "--remove"):
+            with self.subTest(arg=arg):
+                done = self.setup_pi(arg)
+                assert done.returncode == 0, done.stderr
+                assert self.autostart.read_text() == "their-own-program &\n"
+                assert [p.name for p in self.autostart.parent.iterdir()] == [
+                    "autostart"
+                ]
+                assert browser.is_dir()
+
+    def test_says_so_when_the_account_cannot_change_its_own_file(self):
+        self.stub("runuser", "exit 1")
+        for arg in (URL, "--remove"):
+            with self.subTest(arg=arg):
+                done = self.setup_pi(arg)
+                assert done.returncode != 0
+                assert "could not change" in done.stderr
 
     def test_refuses_an_address_that_is_not_one(self):
         for address in (

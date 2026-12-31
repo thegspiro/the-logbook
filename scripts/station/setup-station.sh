@@ -74,17 +74,32 @@ STATION_HOME=$(getent passwd "$STATION_USER" | cut -d: -f6)
 [ -d "$ROOT$STATION_HOME" ] || fail "There is no account named $STATION_USER on this Pi."
 AUTOSTART=$ROOT$STATION_HOME/.config/labwc/autostart
 
-# Our line, and only ours, out of the desktop's own autostart file.
-drop_autostart() {
-    [ -f "$AUTOSTART" ] || return 0
-    grep -vF "$MARK" "$AUTOSTART" >"$AUTOSTART.logbook" || true
-    cat "$AUTOSTART.logbook" >"$AUTOSTART"
-    rm -f "$AUTOSTART.logbook"
+# SEC: everything in the account's home is changed as that account, never as root.
+# Whoever uses the account can put a link there, and root would follow it to a file
+# only root may change.
+as_station_user() {
+    (cd / && exec runuser -u "$STATION_USER" -- sh -euc "$@") ||
+        fail "$STATION_USER could not change $AUTOSTART. Check who owns it."
 }
 
+# Our line, and only ours, out of the desktop's own autostart file. Where there is
+# a line to put in ($3), it goes last, on a line of its own.
+# shellcheck disable=SC2016 # the inner shell expands these
+AUTOSTART_EDIT='
+if [ -f "$1" ]; then
+    others=$(grep -vF "$2" "$1" || true)
+    if [ -n "$others" ]; then printf "%s\n" "$others" >"$1"; else : >"$1"; fi
+fi
+[ -n "$3" ] || exit 0
+mkdir -p "$(dirname "$1")"
+printf "%s\n" "$3" >>"$1"
+'
+
 if [ "$REMOVE" = yes ]; then
-    drop_autostart
-    rm -rf "$ROOT$LIB_DIR" "$ROOT$STATION_HOME/.local/share/logbook-station"
+    as_station_user "$AUTOSTART_EDIT" sh "$AUTOSTART" "$MARK" ''
+    # shellcheck disable=SC2016
+    as_station_user 'rm -rf "$1"' sh "$ROOT$STATION_HOME/.local/share/logbook-station"
+    rm -rf "$ROOT$LIB_DIR"
     rm -f "$ROOT$CONF" "$ROOT$POLICY" "$ROOT$NETWORK_CONF"
     if command -v raspi-config >/dev/null 2>&1; then
         raspi-config nonint do_blanking 0
@@ -286,15 +301,7 @@ SUDO_USER=$STATION_USER raspi-config nonint do_boot_behaviour B4 # start at the 
 raspi-config nonint do_blanking 1 # keep the screen on
 raspi-config nonint do_squeekboard S1 # keyboard on the screen
 
-GROUP=$(id -gn "$STATION_USER")
-for dir in "$ROOT$STATION_HOME/.config" "$ROOT$STATION_HOME/.config/labwc"; do
-    [ -d "$dir" ] || install -d -o "$STATION_USER" -g "$GROUP" "$dir"
-done
-drop_autostart
-# A last line without its newline would swallow ours.
-if [ -s "$AUTOSTART" ] && [ -n "$(tail -c 1 "$AUTOSTART")" ]; then echo >>"$AUTOSTART"; fi
-printf '%s & %s\n' "$LIB_DIR/station.sh" "$MARK" >>"$AUTOSTART"
-chown "$STATION_USER:$GROUP" "$AUTOSTART"
+as_station_user "$AUTOSTART_EDIT" sh "$AUTOSTART" "$MARK" "$LIB_DIR/station.sh & $MARK"
 
 # -- The network --------------------------------------------------------
 # One hardware address for good, so that whoever runs the network can let the
