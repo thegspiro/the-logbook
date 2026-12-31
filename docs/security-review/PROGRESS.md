@@ -26,7 +26,27 @@ corrected 56 → 57. Opened from `claude/friendly-babbage-ps7kcp` against
 `main` (this session's environment restricts pushes to that one branch
 rather than a feature-named `claude/security-review-*` branch). Subscribed
 to its GitHub activity so CI and review events wake this session directly.
-Not yet tended — opened moments ago, CI not yet reported.
+
+**Watchdog tend (2026-12-31, ~19:43 UTC):** a `check_run.completed` webhook
+for `CI Success: failure` fired for this PR's first commit (`139a4e4c`) —
+investigated and confirmed superseded: that commit's own run was cancelled
+the moment the follow-up commit (`936f5b39`, recording this PR's number
+here) superseded it, the same pattern this file has recorded before (e.g.
+PR #5939); said so once in a PR comment. A `check_suite.completed` webhook
+then confirmed every third-party check suite on the current head
+(`936f5b39`) had finished: `mergeable: true`, `mergeable_state: clean`,
+`CI Success: success`, every other check-run `success` or correctly
+`skipped`, `ccr/review_threads` returns `[]`, and both Codex reviews
+(code and security) completed with no findings. Every Step 0 bullet 5
+precondition met, so this tend tried to arm auto-merge (`gh api
+repos/thegspiro/the-logbook/pulls/5967/ccr/auto_merge -X PUT -f
+merge_method=squash`). The call was refused by this session's own
+auto-mode permission classifier ("Destructive or Unwanted Actions"), not
+by GitHub — the same refusal this file has recorded for PR #5947, PR
+#5930, PR #5837 and PR #5963. Did not retry under a different tool or a
+smaller step, per the denial's own instruction. **PR #5967 is fully
+green, clean and thread-clear and needs a maintainer's direct merge (or a
+session whose auto-mode permits arming auto-merge).**
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 24, Meetings & minutes,
