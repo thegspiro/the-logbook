@@ -166,9 +166,10 @@ the screen could make them in your name:
   imported sign-ups. Members can still ask at a station, attendance can still be taken
   there, and any event but a training one can be closed out there.
 - What changes a whole list at once: importing items, supplies or events from a file,
-  pasting a list of new items, retiring several medical supplies together, the impact
-  planner and merging vendors. Adding one item, receiving a delivery and handing out or
-  taking back gear still work.
+  pasting a list of new items, adding every size and style of a product in one go,
+  issuing to several members in one go, retiring several medical supplies together, the
+  impact planner and merging vendors. Adding one item, receiving a delivery and handing
+  gear out to one member at a time or taking it back still work.
 - Item allowances, the inventory setup and importing past training.
 
 Reasons that may be medical stay off a shared screen as well. Training waivers,

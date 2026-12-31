@@ -250,10 +250,11 @@ _OFFICE_WORK = re.compile(
 # screen left signed in could fill the department's records with a file somebody
 # else brought, or retire, issue or fold together more than anyone could put right
 # by hand. What stays works on the things at the counter: one item, a delivery
-# typed in line by line, a handful handed out or taken back.
+# typed in line by line, gear handed to one member or taken back.
 _MANY_AT_ONCE = re.compile(
     r"/(inventory|medical-supplies)/items/import|/events/import-csv"
-    r"|/inventory/items/bulk|/medical-supplies/items/bulk-retire"
+    r"|/inventory/items/(bulk|create-variants|[^/]+/bulk-issue)"
+    r"|/medical-supplies/items/bulk-retire"
     r"|/inventory/impact-planner(/.*)?|/inventory/vendors/[^/]+/merge"
 )
 # Lists of everybody's that share an address with adding one's own.

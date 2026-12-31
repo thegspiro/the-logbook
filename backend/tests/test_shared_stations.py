@@ -302,6 +302,8 @@ class TestAreas:
             "/medical-supplies/items/import",
             "/events/import-csv",
             "/inventory/items/bulk",
+            "/inventory/items/create-variants",
+            "/inventory/items/i-1/bulk-issue",
             "/medical-supplies/items/bulk-retire",
             "/inventory/impact-planner",
             "/inventory/impact-planner/issue",
@@ -319,8 +321,7 @@ class TestAreas:
         ("area", "path"),
         [
             ("inventory", "/inventory/items"),
-            ("inventory", "/inventory/items/create-variants"),
-            ("inventory", "/inventory/items/i-1/bulk-issue"),
+            ("inventory", "/inventory/items/i-1/issue"),
             ("inventory", "/inventory/lots/bulk"),
             ("inventory", "/inventory/batch-return"),
             ("inventory", "/inventory/vendors"),

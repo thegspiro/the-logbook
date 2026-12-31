@@ -33,6 +33,7 @@ vi.mock('react-hot-toast', () => ({
   },
 }));
 
+import { useAuthStore } from '../../../stores/authStore';
 import { ItemFormModal } from './ItemFormModal';
 import { createMockApiError } from '../../../test/utils';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
@@ -500,6 +501,17 @@ describe('ItemFormModal', () => {
       await waitFor(() => expect(mockUpdateItem).toHaveBeenCalledTimes(1));
       expect(mockUpdateItem.mock.calls[0]?.[1]).toMatchObject({ also_called: ['BVM'] });
     });
+  });
+
+  it('adds one item at a time at a shared station', () => {
+    useAuthStore.setState({ user: { station: { id: 's1', name: 'Quartermaster', areas: ['inventory'] } } as never });
+    try {
+      render(<ItemFormModal {...baseProps} isOpen />);
+      expect(nameInput()).toBeInTheDocument();
+      expect(screen.queryByRole('switch', { name: /Generate Sizes & Styles/i })).not.toBeInTheDocument();
+    } finally {
+      useAuthStore.setState({ user: null });
+    }
   });
 
   it('generates size variants when the toggle is enabled', async () => {
