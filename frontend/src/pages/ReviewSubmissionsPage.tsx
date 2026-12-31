@@ -22,6 +22,7 @@ import {
   Users,
 } from 'lucide-react';
 import { trainingSubmissionService, trainingService, trainingProgramService } from '../services/api';
+import { useAuthStore } from '../stores/authStore';
 import { useTimezone } from '../hooks/useTimezone';
 import { daysBetween, formatCalendarDate, formatDate, formatTimeOfDay } from '../utils/dateFormatting';
 import { formatHours } from '../utils/hoursFormatting';
@@ -45,6 +46,7 @@ import type {
   ProgramEnrollment,
   RequirementProgressRecord,
 } from '../types/training';
+import { keepFileOffStation } from '@/utils/stationFiles';
 
 // ==================== Helpers ====================
 
@@ -961,6 +963,7 @@ const SubmissionCard: React.FC<{
                         <Paperclip className="text-theme-text-muted h-3 w-3 shrink-0" />
                         <a
                           href={trainingSubmissionService.getAttachmentDownloadUrl(submission.id, attachment)}
+                          onClick={keepFileOffStation}
                           target="_blank"
                           rel="noreferrer"
                           className="text-theme-text-secondary link-underline truncate"
@@ -1401,6 +1404,8 @@ const CrewGroup: React.FC<{
 };
 
 const ReviewSubmissionsPage: React.FC<{ onQueueChanged?: () => void }> = ({ onQueueChanged }) => {
+  // A shared station cannot change department settings, so it offers none.
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const [activeView, setActiveView] = useState<ActiveView>('pending');
   const [submissions, setSubmissions] = useState<TrainingSubmission[]>([]);
   const [config, setConfig] = useState<SelfReportConfig | null>(null);
@@ -1578,17 +1583,19 @@ const ReviewSubmissionsPage: React.FC<{ onQueueChanged?: () => void }> = ({ onQu
             <FileText className="mr-2 inline h-4 w-4" />
             All Submissions
           </button>
-          <button
-            onClick={() => setActiveView('config')}
-            className={`touch:min-h-11 flex-1 rounded-md px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
-              activeView === 'config'
-                ? 'bg-red-800 text-white'
-                : 'text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover'
-            }`}
-          >
-            <Settings className="mr-2 inline h-4 w-4" />
-            Settings
-          </button>
+          {!atStation && (
+            <button
+              onClick={() => setActiveView('config')}
+              className={`touch:min-h-11 flex-1 rounded-md px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+                activeView === 'config'
+                  ? 'bg-red-800 text-white'
+                  : 'text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover'
+              }`}
+            >
+              <Settings className="mr-2 inline h-4 w-4" />
+              Settings
+            </button>
+          )}
         </div>
 
         {/* Status Filter (All view only) */}

@@ -19,6 +19,7 @@ import { Megaphone, Send, UserPlus } from 'lucide-react';
 import { eventRequestService, eventService } from '../../services/api';
 import MemberAudiencePicker from '../member-audience/MemberAudiencePicker';
 import { EMPTY_AUDIENCE, type MemberAudienceChoice } from '../../types/memberAudience';
+import { useAuthStore } from '../../stores/authStore';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatShortDateTime } from '../../utils/dateFormatting';
 import type { EventStaffing, OutreachEventTypeConfig, OutreachRole, StaffingRoleNeed } from '../../types/event';
@@ -38,6 +39,8 @@ interface EventStaffingCardProps {
 }
 
 const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast = false, isDraft = false }) => {
+  // A shared station sends nobody a message: the backend refuses it.
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const [staffing, setStaffing] = useState<EventStaffing | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [roles, setRoles] = useState<OutreachRole[]>([]);
@@ -152,19 +155,21 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
       {staffing?.shift_id ? (
         <div className="space-y-3">
           <VolunteerSeatBoard eventId={eventId} isPast={isPast} onChanged={load} />
-          {!staffing.request_id && (
+          {!staffing.request_id && (!atStation || staffing.volunteer_call_sent_at) && (
             <div className="border-theme-surface-border space-y-3 border-t pt-3">
               <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowCall(!showCall)}
-                  disabled={busy}
-                  aria-expanded={showCall}
-                  className="btn-info flex items-center gap-1.5 px-3 text-sm font-medium"
-                >
-                  <Megaphone className="h-4 w-4" aria-hidden="true" />
-                  Email the Membership
-                </button>
+                {!atStation && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCall(!showCall)}
+                    disabled={busy}
+                    aria-expanded={showCall}
+                    className="btn-info flex items-center gap-1.5 px-3 text-sm font-medium"
+                  >
+                    <Megaphone className="h-4 w-4" aria-hidden="true" />
+                    Email the Membership
+                  </button>
+                )}
                 {staffing.volunteer_call_sent_at && (
                   <span className="text-theme-text-muted text-xs">
                     Last sent {formatShortDateTime(staffing.volunteer_call_sent_at, tz)}

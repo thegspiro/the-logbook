@@ -8,8 +8,8 @@ import {
   isPermittedDestination,
   REQUIREMENTS_HREF,
   resolveTrainingAdminLocation,
-  trainingAdminAreasFor,
 } from './trainingAdminAreas';
+import { trainingAdminAreasFor } from './trainingAdminAreasFor';
 
 const grantsAll = () => true;
 const grantsOnly =
@@ -222,6 +222,64 @@ describe('destinations needing more than training.manage', () => {
     const ungated = TRAINING_ADMIN_AREAS.flatMap((area) => area.destinations).filter((d) => !d.anyPermission);
     expect(ungated.every((destination) => isPermittedDestination(destination, () => false))).toBe(true);
     expect(ungated).toHaveLength(TRAINING_ADMIN_AREAS.flatMap((area) => area.destinations).length - 1);
+  });
+});
+
+describe('at a shared station', () => {
+  // The server refuses department settings there, whoever is signed in.
+  it('leaves out settings, knowledge test answers and other members’ waivers, and keeps the rest', () => {
+    const areas = trainingAdminAreasFor(null, grantsAll, true);
+    expect(areas.find((area) => area.id === 'settings')?.destinations.map((d) => d.id)).toEqual(['shift-evaluations']);
+    const closed = [
+      'knowledge-tests',
+      'waivers',
+      'waiver-requests',
+      'waiver-report',
+      'submissions',
+      // A session is an event, and creating one tells everybody it is for.
+      'sessions',
+      'attestations',
+      'qualifications',
+      'instructors',
+      // Credit for a course can grant a qualification.
+      'course-links',
+      'double-credit',
+      // What members must do, and an officer's decisions about them.
+      'cohorts',
+      'requirements',
+      'pipelines',
+      'skill-evaluations',
+      'templates',
+      'recertification',
+      'competency',
+      'multi-agency',
+      // What members said of a course, and how they scored in it.
+      'effectiveness',
+      // How every member stands, on one screen.
+      'overview',
+      'compliance',
+      'expiring-certs',
+      'member-status',
+      'reports',
+      'annual-report',
+      'iso-readiness',
+      'record-completeness',
+      'forecast',
+    ];
+    const others = (list: typeof areas) =>
+      list
+        .filter((area) => area.id !== 'settings')
+        .flatMap((area) => area.destinations.map((destination) => destination.id));
+    expect(others(areas)).toEqual(others(trainingAdminAreasFor(null, grantsAll)).filter((id) => !closed.includes(id)));
+  });
+
+  it('opens on the first page left when the one asked for is closed', () => {
+    const areas = trainingAdminAreasFor(null, grantsAll, true);
+    expect(areas.map((area) => area.id)).not.toContain('dashboard');
+    const landing = { area: 'records', tab: 'shift-reports' };
+    expect(resolveTrainingAdminLocation(null, null, areas)).toEqual(landing);
+    expect(resolveTrainingAdminLocation('dashboard', 'overview', areas)).toEqual(landing);
+    expect(resolveTrainingAdminLocation('compliance', 'annual-report', areas)).toEqual(landing);
   });
 });
 

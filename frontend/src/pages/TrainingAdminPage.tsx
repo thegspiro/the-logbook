@@ -26,11 +26,11 @@ import {
   getTrainingAdminArea,
   PROGRAM_WIZARD_VIEW,
   resolveTrainingAdminLocation,
-  trainingAdminAreasFor,
   tabId,
   tabPanelId,
   type TrainingAdminAreaId,
 } from '../components/training/trainingAdminAreas';
+import { trainingAdminAreasFor } from '../components/training/trainingAdminAreasFor';
 import type { AdminHubSummary } from '../types/adminHub';
 import { attendanceWaiverService } from '../services/attendanceWaiverService';
 import { AttendanceWaiverStatus } from '../constants/enums';
@@ -199,7 +199,7 @@ export const TrainingAdminPage: React.FC = () => {
   const checkPermission = useAuthStore((s) => s.checkPermission);
   const canManageEvents = user ? checkPermission('events.manage') : false;
   const areas = useMemo(
-    () => trainingAdminAreasFor(practicalSkillsMethod, user ? checkPermission : () => false),
+    () => trainingAdminAreasFor(practicalSkillsMethod, user ? checkPermission : () => false, Boolean(user?.station)),
     [practicalSkillsMethod, checkPermission, user]
   );
 
@@ -228,8 +228,11 @@ export const TrainingAdminPage: React.FC = () => {
   // The badge is the caller's own pending queue, as the list endpoint scopes
   // it; it is re-read on each move between destinations so a decision made
   // in the queue clears it.
+  const atStation = Boolean(user?.station);
   const [pendingWaivers, setPendingWaivers] = useState(0);
   useEffect(() => {
+    // A shared station leaves the queue out, and is refused it.
+    if (atStation) return undefined;
     let cancelled = false;
     attendanceWaiverService
       .list({ status: AttendanceWaiverStatus.PENDING, limit: 1 })
@@ -243,7 +246,7 @@ export const TrainingAdminPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [activeTab]);
+  }, [activeTab, atStation]);
   const navCounts = useMemo(
     () => (pendingWaivers > 0 ? { ...attentionCounts, 'waiver-requests': pendingWaivers } : attentionCounts),
     [attentionCounts, pendingWaivers]
@@ -258,7 +261,7 @@ export const TrainingAdminPage: React.FC = () => {
       // events.manage. A training manager without it would be led to a notice
       // saying so, so the button is left out for them rather than shown.
       primaryAction={
-        canManageEvents
+        canManageEvents && !atStation
           ? {
               key: 'create-session',
               label: 'Create Session',

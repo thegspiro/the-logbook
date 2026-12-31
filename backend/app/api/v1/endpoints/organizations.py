@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import (
+    AtStation,
     _collect_user_permissions,
     _has_permission,
     access_token_from,
@@ -169,7 +170,10 @@ _NOTIFICATION_SECTIONS = (
 
 
 def _with_stored_sections(
-    body: dict[str, Any], settings: Any, user_permissions: set
+    body: dict[str, Any],
+    settings: Any,
+    user_permissions: set,
+    at_station: bool = False,
 ) -> dict[str, Any]:
     stored = settings.model_dump()
     keys = list(_PUBLIC_SECTIONS)
@@ -180,6 +184,12 @@ def _with_stored_sections(
     for key in keys:
         if key in stored:
             body[key] = stored[key]
+    if at_station:
+        # SEC: who is copied is somebody's email address, and the next person
+        # at a shared screen could read it. Emptied, so the page still renders.
+        for key in _NOTIFICATION_SECTIONS:
+            if isinstance(body.get(key), dict) and "cc_emails" in body[key]:
+                body[key] = {**body[key], "cc_emails": []}
     return body
 
 
@@ -187,6 +197,7 @@ def _with_stored_sections(
 async def get_organization_settings(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Get organization settings
@@ -210,15 +221,18 @@ async def get_organization_settings(
     # SEC (ORU-8): this endpoint is open to every authenticated member, so
     # also strip the infrastructure identifiers those secrets authenticate to
     # (mail host, S3 bucket/endpoint, SSO issuer, OAuth tenant/client IDs)
-    # unless the caller actually administers settings.
+    # unless the caller actually administers settings, and does so from their
+    # own device rather than a screen in a shared room.
     user_permissions = _collect_user_permissions(current_user)
-    if not _administers_settings(user_permissions):
+    if at_station or not _administers_settings(user_permissions):
         redacted = redacted.without_infrastructure()
 
     # Returned as a dict, which FastAPI's response_model validation keeps the
     # extra keys of; the conversion above has already dropped them, so the
     # sections the screens read are put back from the service's model.
-    return _with_stored_sections(redacted.model_dump(), settings, user_permissions)
+    return _with_stored_sections(
+        redacted.model_dump(), settings, user_permissions, at_station
+    )
 
 
 @router.patch("/settings", response_model=OrganizationSettingsResponse)

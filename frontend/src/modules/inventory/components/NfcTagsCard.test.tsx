@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithRouter } from '../../../test/utils';
+import { useAuthStore } from '../../../stores/authStore';
 import { NfcTagsCard } from './NfcTagsCard';
 
 const {
@@ -89,6 +90,7 @@ const renderCard = () => renderWithRouter(<NfcTagsCard targetKind="item" targetI
 describe('NfcTagsCard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useAuthStore.setState({ user: null });
     getItemNfcTags.mockReset();
     getItemNfcTags.mockResolvedValue({ items: [TAG], total: 1 });
     linkItemNfcTag.mockReset();
@@ -242,6 +244,26 @@ describe('NfcTagsCard', () => {
     await user.click(screen.getByRole('button', { name: 'Unlink tag …1180' }));
     await user.click(await screen.findByRole('button', { name: 'Unlink tag' }));
     await waitFor(() => expect(unlinkNfcTag).toHaveBeenCalledWith('tag-1'));
+  });
+
+  it('shows and adds tags at a shared station, but changes none', async () => {
+    useAuthStore.setState({
+      user: {
+        id: 'u-1',
+        username: 'pat',
+        email: '',
+        roles: [],
+        permissions: ['inventory.manage'],
+        station: { id: 's1', name: 'Quartermaster', areas: ['inventory'] },
+      } as unknown as NonNullable<ReturnType<typeof useAuthStore.getState>['user']>,
+    });
+    renderCard();
+
+    expect(await screen.findByText('Left cuff')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mark lost' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Unlink tag …1180' })).not.toBeInTheDocument();
+    expect(screen.getByText(/cannot be marked lost or unlinked at a shared station/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Link serial' })).toBeInTheDocument();
   });
 
   it('offers only the typed field on a device without Web NFC', async () => {

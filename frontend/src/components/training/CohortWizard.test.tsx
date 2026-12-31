@@ -281,6 +281,30 @@ describe('CohortWizard', () => {
     expect(screen.queryByRole('checkbox', { name: /Lee/i })).not.toBeInTheDocument();
   });
 
+  // A shared station shows no email addresses.
+  it('tells two members of the same name apart by their membership number', async () => {
+    mockGetUsers.mockResolvedValue([
+      { id: 'u1', first_name: 'Alex', last_name: 'Rivera', membership_number: '42', status: 'active' },
+      { id: 'u2', first_name: 'Alex', last_name: 'Rivera', membership_number: '87', status: 'active' },
+    ]);
+    const user = userEvent.setup();
+    render(<CohortWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Course')).toBeInTheDocument();
+    });
+    await advanceTo(user, 'preview');
+    await waitFor(() => {
+      expect(screen.getByText('Orientation')).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: /Next/i }));
+
+    expect(await screen.findByRole('checkbox', { name: /Alex Rivera\s*#42/ })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Search members'), '87');
+    expect(screen.getByRole('checkbox', { name: /Alex Rivera\s*#87/ })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /#42/ })).not.toBeInTheDocument();
+  });
+
   it('cancels out of the wizard from the first step', async () => {
     const onCancel = vi.fn();
     const user = userEvent.setup();

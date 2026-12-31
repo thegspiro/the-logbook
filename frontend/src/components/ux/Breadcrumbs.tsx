@@ -215,6 +215,7 @@ const PATH_LABELS: Record<string, string> = {
   'public-website': 'Public Website',
   'platform-analytics': 'Platform Analytics',
   errors: 'Error Monitor',
+  stations: 'Shared Stations',
   waivers: 'Waivers',
   scan: 'Scan Member ID',
   // Not title-cased from the segment: that yields "Check In Station", and the

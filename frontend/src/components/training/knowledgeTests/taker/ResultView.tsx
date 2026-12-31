@@ -1,6 +1,7 @@
 import type { KnowledgeAttempt } from '@/types/knowledgeTest';
 import { AnswerKey } from '../shared/AnswerKey';
 import { QuestionAnswer } from '../shared/QuestionAnswer';
+import { isStationDevice } from '@/utils/stationDevice';
 import { EvidenceList } from './EvidenceAnswer';
 
 const readOnly = () => undefined;
@@ -105,7 +106,11 @@ export function ResultView({ attempt }: { attempt: KnowledgeAttempt }) {
           ))}
         </ol>
       ) : (
-        <p className="text-theme-text-muted text-sm">This test does not show the answers after submission.</p>
+        <p className="text-theme-text-muted text-sm">
+          {isStationDevice()
+            ? 'Answers are not shown at a shared station. If this test shows them, they are on your own phone or computer.'
+            : 'This test does not show the answers after submission.'}
+        </p>
       )}
     </div>
   );

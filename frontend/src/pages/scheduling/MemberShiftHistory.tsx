@@ -27,6 +27,7 @@ import type {
 } from '../../modules/scheduling/services/api';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useTimezone } from '../../hooks/useTimezone';
+import { useAuthStore } from '../../stores/authStore';
 import { formatCalendarDate, formatNumber } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { formatHours } from '../../utils/hoursFormatting';
@@ -103,6 +104,8 @@ export const MemberShiftHistory: React.FC<MemberShiftHistoryProps> = ({
   const [filter, setFilter] = useState<Filter>('all');
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<ExternalShiftEntry | null>(null);
+  // The link works without a sign-in, so a shared station is not given it.
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const [linkFor, setLinkFor] = useState<ExternalShiftEntry | null>(null);
 
   const loadYear = useCallback(
@@ -306,7 +309,7 @@ export const MemberShiftHistory: React.FC<MemberShiftHistoryProps> = ({
         <div className="col-span-2 flex flex-wrap justify-end gap-1 sm:col-span-1">
           {own && !rejected && (
             <>
-              {(entry.evaluation_status === 'needed' || entry.evaluation_status === 'draft') && (
+              {!atStation && (entry.evaluation_status === 'needed' || entry.evaluation_status === 'draft') && (
                 <button
                   type="button"
                   className="btn-secondary inline-flex items-center gap-1"

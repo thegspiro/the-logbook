@@ -31,6 +31,7 @@ import { calendarDaysFromToday, formatCalendarDate, formatDate } from '../../uti
 import { useTimezone } from '../../hooks/useTimezone';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { EmptyState } from '../../components/ux/EmptyState';
+import { useAuthStore } from '../../stores/authStore';
 import DriverExceptionsPanel from './DriverExceptionsPanel';
 import { useTablist } from '../../hooks/useTablist';
 
@@ -88,6 +89,7 @@ const SOURCE_STYLES: Record<string, { icon: React.ElementType; className: string
 const PositionRosterPage: React.FC = () => {
   const tablist = useTablist();
   const tz = useTimezone();
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
   const [activeTab, setActiveTab] = useState<TabId>('roster');
   const [position, setPosition] = useState<string>('driver');
   const [roster, setRoster] = useState<PositionRosterResponse | null>(null);
@@ -194,24 +196,27 @@ const PositionRosterPage: React.FC = () => {
     <div className="max-w-6xl py-6">
       <h2 className="sr-only">Who Can Fill What</h2>
 
-      <div className="tab-scroll mb-4" role="tablist" {...tablist} aria-label="Qualification views">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`mobile-touch-target px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
-              activeTab === tab.id
-                ? 'border-b-2 border-violet-600 text-violet-900 dark:text-violet-300'
-                : 'text-theme-text-muted hover:text-theme-text-primary'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      {/* The list and the decisions are closed at a station, which leaves one view. */}
+      {!atStation && (
+        <div className="tab-scroll mb-4" role="tablist" {...tablist} aria-label="Qualification views">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`mobile-touch-target px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+                activeTab === tab.id
+                  ? 'border-b-2 border-violet-600 text-violet-900 dark:text-violet-300'
+                  : 'text-theme-text-muted hover:text-theme-text-primary'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {activeTab === 'exceptions' ? (
         <DriverExceptionsPanel />

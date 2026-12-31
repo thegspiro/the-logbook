@@ -32,6 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import (
+    AtStation,
     _collect_user_permissions,
     _has_permission,
     access_token_from,
@@ -240,6 +241,7 @@ async def list_users(
         ),
     ),
     enabled_modules: frozenset[str] | None = Depends(get_request_enabled_modules),
+    at_station: AtStation = False,
 ):
     """
     List all members in the organization
@@ -255,6 +257,9 @@ async def list_users(
     A privacy notice should be displayed when contact information is shown,
     stating that it is for department purposes only and should not be used
     for commercial purposes.
+
+    At a shared station the list is only what picking a name needs: no contact
+    information, username or hire date, and no former members.
 
     **Authentication required**
 
@@ -292,9 +297,17 @@ async def list_users(
         include_contact_info=include_contact_info,
         contact_settings=contact_settings,
         honor_member_choice=not is_manager,
-        current_only=not sees_former,
+        current_only=at_station or not sees_former,
     )
-
+    if at_station:
+        withheld = {
+            "username": "",
+            "email": None,
+            "phone": None,
+            "mobile": None,
+            "hire_date": None,
+        }
+        return [row.model_copy(update=withheld) for row in users]
     return users
 
 

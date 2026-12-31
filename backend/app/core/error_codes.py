@@ -49,6 +49,7 @@ class ErrorCode(str, Enum):
     AUTH_MFA_CHALLENGE_EXPIRED = "LB-AUTH-011"
     AUTH_REFRESH_SUPERSEDED = "LB-AUTH-012"
     AUTH_STEPUP_REQUIRED = "LB-AUTH-013"
+    AUTH_STATION_RESTRICTED = "LB-AUTH-014"
 
     # --- Permissions ---------------------------------------------------
     PERM_INSUFFICIENT = "LB-PERM-001"
@@ -274,6 +275,19 @@ ERROR_CODE_CATALOG: dict[ErrorCode, ErrorCodeInfo] = {
             "for a member without MFA) and retries the action.",
             "Calling the API directly: POST /auth/step-up, then repeat the "
             "request within STEPUP_WINDOW_MINUTES.",
+        ),
+    ),
+    ErrorCode.AUTH_STATION_RESTRICTED: ErrorCodeInfo(
+        title="Not available on a shared station",
+        description=(
+            "The member is signed in at a shared station, and the page or "
+            "action is outside the areas chosen for that station, or needs "
+            "them to confirm it is them. Their own permissions are unchanged."
+        ),
+        resolution=(
+            "Do it on the member's own phone or computer.",
+            "If the station should open it, somebody who manages stations can "
+            "add the area under Administration > Stations.",
         ),
     ),
     ErrorCode.PERM_INSUFFICIENT: ErrorCodeInfo(

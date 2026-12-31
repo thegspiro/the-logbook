@@ -1735,6 +1735,18 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       { path: '/admin/audit-log', label: 'Audit log', permission: 'audit.view' },
       { path: '/admin/security-alerts', label: 'Security alerts', permission: 'audit.view' },
       { path: '/admin/errors', label: 'Error monitoring', permission: 'audit.view' },
+      { path: '/admin/stations', label: 'Shared stations', permission: 'system.manage_stations' },
+      { path: '/station-sign-in', label: 'Sign in at a station', note: 'Opened by the QR code on a shared station' },
+      {
+        path: '/station',
+        label: 'Shared station screen',
+        note: 'What a station shows with nobody signed in. On your own computer it offers to set one up; go back to leave it.',
+      },
+      {
+        path: '/station/home',
+        label: 'Station home',
+        note: 'Only while signed in at a station; elsewhere it opens the Dashboard',
+      },
       {
         path: '/ip-security',
         label: 'IP security',

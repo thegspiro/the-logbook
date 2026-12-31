@@ -36,6 +36,7 @@ vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() 
 import toast from 'react-hot-toast';
 
 import { ConfirmProvider } from '../../contexts/ConfirmContext';
+import { useAuthStore } from '../../stores/authStore';
 import EventStaffingCard from './EventStaffingCard';
 
 const EMPTY = { slots_total: 0, slots_filled: 0, roles: [], volunteers: [], request_id: null };
@@ -219,6 +220,19 @@ describe('EventStaffingCard', () => {
     slots_total: 2,
     roles: [{ role: 'educator', label: 'Educator', total: 2, filled: 0, remaining: 2 }],
   };
+
+  it('does not email the membership from a shared station', async () => {
+    useAuthStore.setState({ user: { station: { id: 's1', name: 'Hall', areas: ['events'] } } as never });
+    try {
+      getStaffing.mockResolvedValue({ ...OPEN_SHEET, volunteer_call_sent_at: '2026-11-22T15:00:00Z' });
+      renderCard();
+
+      expect(await screen.findByText(/^Last sent/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Email the Membership' })).not.toBeInTheDocument();
+    } finally {
+      useAuthStore.setState({ user: null });
+    }
+  });
 
   it("emails the membership from an event's own sheet", async () => {
     const user = userEvent.setup();

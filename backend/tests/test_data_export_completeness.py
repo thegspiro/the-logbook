@@ -106,6 +106,8 @@ NOT_EXPORTED = {
     "shift_pre_work_sessions": DEPARTMENT,
     "skill_checkoffs": OFFICERS,
     "skill_test_viewers": WORKING,
+    "station_codes": SECURITY,
+    "station_return_points": WORKING,
     "suggestion_box_reviewers": DEPARTMENT,
     "suggestion_box_watchers": DEPARTMENT,
     "suggestion_forwards": DEPARTMENT,

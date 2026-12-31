@@ -47,9 +47,10 @@ vi.mock('../../../services/api', () => ({
   },
 }));
 
+const mockUser: { current: unknown } = { current: null };
 vi.mock('../../../stores/authStore', () => ({
-  useAuthStore: (selector?: (s: { checkPermission: (p: string) => boolean }) => unknown) => {
-    const state = { checkPermission: (p: string) => mockCheckPermission(p) as boolean };
+  useAuthStore: (selector?: (s: { checkPermission: (p: string) => boolean; user: unknown }) => unknown) => {
+    const state = { checkPermission: (p: string) => mockCheckPermission(p) as boolean, user: mockUser.current };
     return selector ? selector(state) : state;
   },
 }));
@@ -329,6 +330,21 @@ describe('InventoryItemsPage', () => {
 
     await user.click(screen.getByRole('button', { name: /Receive Stock/ }));
     expect(await screen.findByText('receive-stock-modal')).toBeInTheDocument();
+  });
+
+  it('adds items one at a time at a shared station', async () => {
+    mockUser.current = { station: { id: 's-1', name: 'Supply room', areas: ['inventory'] } };
+    try {
+      mockGetItems.mockResolvedValue({ items: [makeItem()], total: 1 });
+      renderWithRouter(<InventoryItemsPage />);
+      await screen.findAllByText('Cordless Drill');
+
+      expect(screen.getByRole('button', { name: /Receive Stock/ })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Add Several/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Import CSV/ })).not.toBeInTheDocument();
+    } finally {
+      mockUser.current = null;
+    }
   });
 
   it('offers Receive Stock in the phone quick actions, where the header button is hidden', async () => {

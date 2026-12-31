@@ -51,6 +51,7 @@ class TestPrintLabelsPrinterErrorRedaction:
         ):
             with pytest.raises(HTTPException) as exc:
                 await print_labels(
+                    SimpleNamespace(state=SimpleNamespace()),
                     body,
                     db=MagicMock(),
                     current_user=_viewer(),
@@ -83,7 +84,13 @@ class TestLabelPresetPrinterScoping:
         ):
             db = MagicMock()
             db.commit = AsyncMock()
-            result = await set_label_preset("apparatus", body, db=db, current_user=user)
+            result = await set_label_preset(
+                SimpleNamespace(state=SimpleNamespace()),
+                "apparatus",
+                body,
+                db=db,
+                current_user=user,
+            )
 
         get_printer.assert_awaited_once_with("printer-2", ORG)
         assert set_preset.await_args.kwargs["printer_id"] == "printer-2"
@@ -113,7 +120,11 @@ class TestLabelPresetPrinterScoping:
             db = MagicMock()
             db.commit = AsyncMock()
             await set_label_preset(
-                "apparatus", body, db=db, current_user=_viewer(user_id=str(uuid4()))
+                SimpleNamespace(state=SimpleNamespace()),
+                "apparatus",
+                body,
+                db=db,
+                current_user=_viewer(user_id=str(uuid4())),
             )
 
         get_printer.assert_not_awaited()
@@ -136,7 +147,11 @@ class TestLabelPresetPrinterScoping:
             db = MagicMock()
             db.commit = AsyncMock()
             await set_label_preset(
-                "apparatus", body, db=db, current_user=_viewer(user_id=str(uuid4()))
+                SimpleNamespace(state=SimpleNamespace()),
+                "apparatus",
+                body,
+                db=db,
+                current_user=_viewer(user_id=str(uuid4())),
             )
 
         assert set_preset.await_args.kwargs["printer_id"] is None

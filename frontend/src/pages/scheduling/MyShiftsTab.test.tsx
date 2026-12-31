@@ -40,12 +40,21 @@ vi.mock('../../modules/scheduling/services/api', () => ({
 }));
 
 // Mock auth store
+const mockStation = vi.hoisted(() => ({ current: undefined as { name: string; areas: string[] } | undefined }));
 vi.mock('../../stores/authStore', () => {
   // A member with no scheduling grants at all — the viewer whose Decline used
   // to 403.
   const state = {
     checkPermission: () => false,
-    user: { id: 'user-1', first_name: 'Test', last_name: 'User', platoon: 'A' },
+    user: {
+      id: 'user-1',
+      first_name: 'Test',
+      last_name: 'User',
+      platoon: 'A',
+      get station() {
+        return mockStation.current;
+      },
+    },
   };
   const useAuthStore = (selector?: (s: unknown) => unknown) => (selector ? selector(state) : state);
   // Rendering an assignment row reaches the store outside React via
@@ -182,6 +191,21 @@ describe('MyShiftsTab', () => {
     await waitFor(() => {
       expect(screen.getByText(/^Upcoming/)).toBeInTheDocument();
     });
+  });
+
+  it('leaves the private calendar link out at a shared station', async () => {
+    const view = renderWithRouter(<MyShiftsTab onViewShift={mockOnViewShift} />);
+    expect(await screen.findByText('Subscribe to my shifts')).toBeInTheDocument();
+    view.unmount();
+
+    mockStation.current = { name: 'Meeting hall', areas: ['scheduling'] };
+    try {
+      renderWithRouter(<MyShiftsTab onViewShift={mockOnViewShift} />);
+      expect(await screen.findByText(/^Upcoming/)).toBeInTheDocument();
+      expect(screen.queryByText('Subscribe to my shifts')).not.toBeInTheDocument();
+    } finally {
+      mockStation.current = undefined;
+    }
   });
 
   it('should render empty state when no shifts', async () => {

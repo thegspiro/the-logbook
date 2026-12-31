@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import (
+    AtStation,
     _collect_user_permissions,
     _has_permission,
     can_view_officer_training_data,
@@ -1233,6 +1234,7 @@ async def list_records(
     limit: int = Query(MAX_TRAINING_RECORDS_PAGE, ge=1, le=MAX_TRAINING_RECORDS_PAGE),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     List training records, a page at a time.
@@ -1247,6 +1249,9 @@ async def list_records(
     carries the number of matching records, so a caller can tell a full
     page from the last one.
 
+    At a shared station an officer opens one named member's records at a
+    time; with no ``user_id`` they get their own, as any member does.
+
     **Authentication required**
     """
     query = select(TrainingRecord).where(
@@ -1256,7 +1261,7 @@ async def list_records(
     is_officer = _has_permission(
         "training.manage", _collect_user_permissions(current_user)
     )
-    if is_officer:
+    if is_officer and (user_id or not at_station):
         if user_id:
             query = query.where(TrainingRecord.user_id == str(user_id))
     elif (

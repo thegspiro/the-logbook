@@ -155,7 +155,10 @@ export const ShiftReportsTab: React.FC = () => {
   const canManage = checkPermission('training.manage');
   // Department-wide totals are a leadership view. Every company officer holds
   // training.manage to file reports, so it cannot be what gates them.
-  const canViewDepartment = canManage && checkPermission('training.view_analytics');
+  // The server opens only the officer's own reports and drafts at a shared
+  // station (_OFFICE_WORK in backend/app/core/station_areas.py).
+  const atStation = Boolean(user?.station);
+  const canViewDepartment = canManage && !atStation && checkPermission('training.view_analytics');
   // Mirrors the backend's update_report: a draft is the filing officer's to
   // complete. Managing training does not reach another officer's draft, only
   // one whose officer's account is gone and so has nobody else to finish it.
@@ -173,7 +176,12 @@ export const ShiftReportsTab: React.FC = () => {
   // module hands off — its "Go to Shift Reports" button links to
   // ?tab=shift-reports&view=create — and only `drafts` was ever honoured, so
   // that hand-off landed on the list of reports already filed.
-  const OFFICER_VIEWS: ViewMode[] = ['create', 'drafts', 'filed-by-me', 'pending-review', 'flagged'];
+  const OFFICER_VIEWS: ViewMode[] = [
+    'create',
+    'drafts',
+    'filed-by-me',
+    ...(atStation ? [] : (['pending-review', 'flagged'] as const)),
+  ];
 
   const initialView = (): ViewMode => {
     if (linkedShiftId && canManage) return 'create';
@@ -389,7 +397,7 @@ export const ShiftReportsTab: React.FC = () => {
   const [hasFlaggedWithReviewOff, setHasFlaggedWithReviewOff] = useState(false);
   const [hasPendingWithReviewOff, setHasPendingWithReviewOff] = useState(false);
   useEffect(() => {
-    if (!canManage || !config || config.report_review_required) return;
+    if (!canManage || atStation || !config || config.report_review_required) return;
     let cancelled = false;
     shiftCompletionService
       .getFlaggedReports()
@@ -410,12 +418,13 @@ export const ShiftReportsTab: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [canManage, config]);
+  }, [canManage, atStation, config]);
   // Kept while the view is open so clearing the last flag does not pull the
   // tab out from under the officer who just did it.
   const showReviewQueue =
-    Boolean(config?.report_review_required) || hasPendingWithReviewOff || viewMode === 'pending-review';
-  const showFlaggedView = Boolean(config?.report_review_required) || hasFlaggedWithReviewOff || viewMode === 'flagged';
+    !atStation && (Boolean(config?.report_review_required) || hasPendingWithReviewOff || viewMode === 'pending-review');
+  const showFlaggedView =
+    !atStation && (Boolean(config?.report_review_required) || hasFlaggedWithReviewOff || viewMode === 'flagged');
 
   // Rating display helpers using config
   const ratingLabel = config?.rating_label || 'Performance Rating';
@@ -1407,7 +1416,7 @@ export const ShiftReportsTab: React.FC = () => {
     // in the source, so a `sm:grid-cols-${n}` template would never be styled.
     // A fixed five-column grid left two empty cells whenever neither the
     // drafts nor the pending tile applied.
-    const tileCount = 3 + (draftCount > 0 ? 1 : 0) + (pendingCount > 0 ? 1 : 0);
+    const tileCount = 3 + (draftCount > 0 ? 1 : 0) + (pendingCount > 0 && !atStation ? 1 : 0);
     const tileGrid = tileCount === 5 ? 'sm:grid-cols-5' : tileCount === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3';
     return (
       <div className="card space-y-4 p-4 sm:p-5">
@@ -1448,7 +1457,7 @@ export const ShiftReportsTab: React.FC = () => {
               </p>
             </button>
           )}
-          {pendingCount > 0 && (
+          {pendingCount > 0 && !atStation && (
             <button
               type="button"
               className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-center transition-colors hover:bg-amber-500/10"
@@ -1566,7 +1575,7 @@ export const ShiftReportsTab: React.FC = () => {
     const isMine = Boolean(userId) && report.officer_id === userId;
     // Mirrors the server: a role reviewer reviews neither a report about
     // themselves nor one they filed.
-    const canReview = canManage || (reviewsByRole && !isMyReport && !isMine);
+    const canReview = !atStation && (canManage || (reviewsByRole && !isMyReport && !isMine));
     // The review window promises the filing officer sees the comment.
     const seesReviewerNotes = canReview || (isMine && !isMyReport);
     const canRevise = isMine && report.review_status === 'flagged';
@@ -2246,6 +2255,13 @@ export const ShiftReportsTab: React.FC = () => {
             </button>
           )}
         </div>
+      )}
+
+      {canManage && atStation && (
+        <p className="text-theme-text-secondary text-sm">
+          Only your own reports open at this station. Review other officers’ reports, and see the department’s, on your
+          own phone or computer.
+        </p>
       )}
 
       {/* Analytics dashboards */}

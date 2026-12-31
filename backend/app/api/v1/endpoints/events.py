@@ -34,6 +34,7 @@ from app.api.attendance_lock import (
     correction_confirm_http_error,
 )
 from app.api.dependencies import (
+    AtStation,
     get_current_user,
     require_permission,
     user_has_permission,
@@ -423,6 +424,32 @@ async def _authorize_event_admin(
     return ACCESS_TRAINING_MANAGER
 
 
+async def _refuse_training_credit_at_station(
+    db: AsyncSession, event_id: UUID, user: User, at_station: bool
+) -> None:
+    """Closing out a Training event writes its attendees' training records, and
+    a course can certify a qualification. The next person at a shared station
+    could do that in an absent officer's name, so there the event's times and
+    its close-out wait for the officer's own device. Checking members in does
+    not credit them, and still works.
+    """
+    if not at_station:
+        return
+    event_type = await db.scalar(
+        select(Event.event_type)
+        .where(Event.id == str(event_id))
+        .where(Event.organization_id == str(user.organization_id))
+    )
+    if event_type == EventType.TRAINING:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "A training event is closed out from your own phone or "
+                "computer, not at a shared station."
+            ),
+        )
+
+
 def _refuse_type_change_off_training(access: str, update_fields: dict) -> None:
     """A training manager edits a Training event but may not make it something
     else: that would take the event, and its attendance, out of training
@@ -780,12 +807,15 @@ def _names_to_resolve(event, current_user) -> Dict[str, str]:
     return wanted
 
 
-def _build_rsvp_response(rsvp, user=None, event=None) -> RSVPResponse:
+def _build_rsvp_response(
+    rsvp, user=None, event=None, *, at_station: bool = False
+) -> RSVPResponse:
     """Build an RSVPResponse from an EventRSVP model and optional User.
 
     ``credited_check_in_at``, ``credited_check_out_at`` and
     ``credited_duration_minutes`` need the event's schedule, so they are
-    reported only when the caller passes the event.
+    reported only when the caller passes the event. A shared station's screen
+    gets neither the email nor the two answers that can be medical.
     """
     status_val = rsvp.status.value if hasattr(rsvp.status, "value") else rsvp.status
     return RSVPResponse(
@@ -795,8 +825,8 @@ def _build_rsvp_response(rsvp, user=None, event=None) -> RSVPResponse:
         status=status_val,
         guest_count=rsvp.guest_count,
         notes=rsvp.notes,
-        dietary_restrictions=rsvp.dietary_restrictions,
-        accessibility_needs=rsvp.accessibility_needs,
+        dietary_restrictions=None if at_station else rsvp.dietary_restrictions,
+        accessibility_needs=None if at_station else rsvp.accessibility_needs,
         responded_at=rsvp.responded_at,
         updated_at=rsvp.updated_at,
         checked_in=rsvp.checked_in,
@@ -828,7 +858,7 @@ def _build_rsvp_response(rsvp, user=None, event=None) -> RSVPResponse:
         overridden_by=rsvp.overridden_by,
         overridden_at=rsvp.overridden_at,
         user_name=user.display_name if user else None,
-        user_email=user.email if user else None,
+        user_email=user.email if user and not at_station else None,
     )
 
 
@@ -2874,6 +2904,20 @@ async def cancel_event_series(
 # ============================================
 
 
+def _saved_needs(member: User) -> dict[str, str]:
+    """The member's saved dietary and accessibility answers, for a new reply.
+
+    The reply form starts with them everywhere but a shared station, whose
+    screen does not show them: without this the event's hosts would not hear of
+    an allergy the member had already saved.
+    """
+    saved = {
+        "dietary_restrictions": member.event_dietary_restrictions,
+        "accessibility_needs": member.event_accessibility_needs,
+    }
+    return {field: value for field, value in saved.items() if value}
+
+
 @router.post("/{event_id}/rsvp", response_model=RSVPResponse)
 async def create_or_update_rsvp(
     event_id: UUID,
@@ -2883,6 +2927,7 @@ async def create_or_update_rsvp(
     ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Create or update an RSVP for an event
@@ -2896,6 +2941,7 @@ async def create_or_update_rsvp(
         rsvp_data=rsvp_data,
         organization_id=current_user.organization_id,
         override=override,
+        saved_needs=_saved_needs(current_user) if at_station else None,
     )
 
     if error:
@@ -2909,7 +2955,7 @@ async def create_or_update_rsvp(
             )
         raise _event_error(error)
 
-    return _build_rsvp_response(rsvp, user=current_user)
+    return _build_rsvp_response(rsvp, user=current_user, at_station=at_station)
 
 
 @router.post("/{event_id}/rsvp-series", response_model=RSVPToSeriesResponse)
@@ -2922,6 +2968,7 @@ async def rsvp_to_series(
     ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     RSVP to all future events in a recurring series
@@ -2959,6 +3006,7 @@ async def rsvp_to_series(
             organization_id=current_user.organization_id,
             rsvp_data=rsvp_data,
             override=override,
+            saved_needs=_saved_needs(current_user) if at_station else None,
         )
     except SeriesPhaseGateWarning as warning:
         count = len(warning.occurrences)
@@ -3000,6 +3048,7 @@ async def list_event_rsvps(
     limit: int = Query(100, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     List all RSVPs for an event
@@ -3019,7 +3068,10 @@ async def list_event_rsvps(
     )
 
     responses = [
-        _build_rsvp_response(rsvp, user=rsvp.user, event=rsvp.event) for rsvp in rsvps
+        _build_rsvp_response(
+            rsvp, user=rsvp.user, event=rsvp.event, at_station=at_station
+        )
+        for rsvp in rsvps
     ]
     imported = await imported_record_ids(
         db,
@@ -3045,6 +3097,9 @@ async def list_event_rsvps(
         )
         for response, rsvp in zip(responses, rsvps):
             response.user_email = policy.email_for(rsvp.user) if rsvp.user else None
+    if at_station:
+        for response in responses:
+            response.user_email = None
     return responses
 
 
@@ -3239,6 +3294,7 @@ async def get_eligible_members(
     event_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Get all active organization members eligible for check-in at an event.
@@ -3290,7 +3346,8 @@ async def get_eligible_members(
             "first_name": member.first_name,
             "last_name": member.last_name,
             "preferred_name": member.preferred_name,
-            "email": policy.email_for(member),
+            "membership_number": member.membership_number,
+            "email": None if at_station else policy.email_for(member),
         }
         for member in members
     ]
@@ -3302,6 +3359,7 @@ async def check_in_attendee(
     check_in_data: CheckInRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Check in an attendee at the event
@@ -3341,7 +3399,7 @@ async def check_in_attendee(
         username=current_user.username,
     )
 
-    return _build_rsvp_response(rsvp, user=user)
+    return _build_rsvp_response(rsvp, user=user, at_station=at_station)
 
 
 @router.post("/{event_id}/add-attendee", response_model=RSVPResponse)
@@ -3350,6 +3408,7 @@ async def manager_add_attendee(
     attendee_data: ManagerAddAttendee,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Add an attendee to an event (manager action)
@@ -3400,7 +3459,7 @@ async def manager_add_attendee(
         username=current_user.username,
     )
 
-    return _build_rsvp_response(rsvp, user=user)
+    return _build_rsvp_response(rsvp, user=user, at_station=at_station)
 
 
 @router.post("/{event_id}/bulk-add-attendees", response_model=BulkAddAttendeesResponse)
@@ -3517,6 +3576,7 @@ async def override_rsvp_attendance(
     override_data: RSVPOverride,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Override attendance details for an RSVP (manager action)
@@ -3533,6 +3593,7 @@ async def override_rsvp_attendance(
         db, event_id, current_user, corrects_times=True
     )
     _refuse_own_attendance(access, current_user, user_id)
+    await _refuse_training_credit_at_station(db, event_id, current_user, at_station)
     service = EventService(db)
     rsvp, error = await service.override_rsvp_attendance(
         event_id=event_id,
@@ -3567,7 +3628,7 @@ async def override_rsvp_attendance(
         username=current_user.username,
     )
 
-    return _build_rsvp_response(rsvp, user=user)
+    return _build_rsvp_response(rsvp, user=user, at_station=at_station)
 
 
 @router.delete("/{event_id}/rsvps/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -3618,6 +3679,7 @@ async def promote_from_waitlist(
     event_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
+    at_station: AtStation = False,
 ):
     """
     Promote the next waitlisted user to 'going' status (manager action)
@@ -3670,7 +3732,7 @@ async def promote_from_waitlist(
         username=current_user.username,
     )
 
-    return _build_rsvp_response(rsvp, user=user)
+    return _build_rsvp_response(rsvp, user=user, at_station=at_station)
 
 
 @router.get("/{event_id}/stats", response_model=EventStats)
@@ -3707,6 +3769,7 @@ async def record_actual_times(
     times_data: RecordActualTimes,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Record actual start and end times for an event
@@ -3718,6 +3781,7 @@ async def record_actual_times(
     **Allowed: events.manage, or training.manage on a Training event**
     """
     await _authorize_event_admin(db, event_id, current_user, EVENT_MANAGER_PERMISSION)
+    await _refuse_training_credit_at_station(db, event_id, current_user, at_station)
     service = EventService(db)
     event, error = await service.record_actual_times(
         event_id=event_id,
@@ -4104,6 +4168,7 @@ async def finalize_attendance(
     event_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Finalize attendance duration for all checked-in members who didn't check out.
@@ -4121,6 +4186,7 @@ async def finalize_attendance(
     **Allowed: events.manage, or training.manage on a Training event**
     """
     await _authorize_event_admin(db, event_id, current_user, EVENT_MANAGER_PERMISSION)
+    await _refuse_training_credit_at_station(db, event_id, current_user, at_station)
     service = EventService(db)
     outcome = await service.finalize_event_attendance_detailed(
         event_id=event_id,
@@ -4146,6 +4212,7 @@ async def reopen_attendance(
     body: ReopenAttendanceRequest = ReopenAttendanceRequest(),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Reopen a finalized event so attendance can be corrected, then re-finalized.
@@ -4169,6 +4236,7 @@ async def reopen_attendance(
     access = await _authorize_event_admin(
         db, event_id, current_user, "events.reopen_attendance"
     )
+    await _refuse_training_credit_at_station(db, event_id, current_user, at_station)
     service = EventService(db)
     event, error = await service.reopen_event_attendance(
         event_id=event_id,
@@ -4210,6 +4278,7 @@ async def end_event(
     event_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     End an in-progress event early.
@@ -4221,6 +4290,7 @@ async def end_event(
     **Allowed: events.manage, or training.manage on a Training event**
     """
     await _authorize_event_admin(db, event_id, current_user, EVENT_MANAGER_PERMISSION)
+    await _refuse_training_credit_at_station(db, event_id, current_user, at_station)
     service = EventService(db)
     event, checked_out_count, error = await service.end_event(
         event_id=event_id,
@@ -4278,6 +4348,7 @@ async def get_qr_check_in_data(
     ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Get QR code check-in data for an event
@@ -4288,7 +4359,8 @@ async def get_qr_check_in_data(
     This endpoint is accessible to all authenticated members. `check_in_code`
     is filled in only for those who may run the event's attendance, and
     `nfc_tag_key` only for holders of events.manage: a member who could read
-    either could check in without being there (EV2-10).
+    either could check in without being there (EV2-10). The tag key does not
+    expire, so a shared station is never given it.
 
     **Authentication required**
     """
@@ -4309,7 +4381,7 @@ async def get_qr_check_in_data(
         data["check_in_code"] = event_check_in_code.display_code(
             organization_id, str(event.id)
         )
-    if access == ACCESS_EVENTS_MANAGER:
+    if access == ACCESS_EVENTS_MANAGER and not at_station:
         data["nfc_tag_key"] = event_check_in_code.event_tag_key(
             organization_id, str(event.id)
         )
@@ -4465,6 +4537,7 @@ async def self_check_in(
     ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Allow a user to check themselves in or out of an event via QR code
@@ -4534,7 +4607,9 @@ async def self_check_in(
             )
         # Special case: already checked in - return success with message
         if error == "ALREADY_CHECKED_IN":
-            response = _build_rsvp_response(rsvp, user=current_user)
+            response = _build_rsvp_response(
+                rsvp, user=current_user, at_station=at_station
+            )
             from fastapi.responses import JSONResponse
 
             return JSONResponse(
@@ -4558,7 +4633,7 @@ async def self_check_in(
         username=current_user.username,
     )
 
-    response = _build_rsvp_response(rsvp, user=current_user)
+    response = _build_rsvp_response(rsvp, user=current_user, at_station=at_station)
     if notice:
         # Early check-in succeeded; return the response with a non-blocking
         # notice telling the member when the official window opens.
@@ -4576,6 +4651,7 @@ async def get_check_in_monitoring(
     event_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
+    at_station: AtStation = False,
 ):
     """
     Get real-time check-in monitoring statistics for an event.
@@ -4593,6 +4669,10 @@ async def get_check_in_monitoring(
 
     if error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
+
+    if at_station and stats is not None:
+        for entry in [*stats["recent_check_ins"], *stats["early_check_ins"]]:
+            entry["user_email"] = ""
 
     return stats
 
@@ -5277,6 +5357,32 @@ class ExternalAttendeeResponse(BaseModel):
     created_at: str
 
 
+def _external_attendee_response(
+    attendee: EventExternalAttendee, *, at_station: bool
+) -> ExternalAttendeeResponse:
+    """A guest as the API returns them.
+
+    A shared station shows who came, without how to reach them or what an
+    officer wrote about them: anybody in the room can read its screen.
+    """
+    return ExternalAttendeeResponse(
+        id=attendee.id,
+        event_id=attendee.event_id,
+        name=attendee.name,
+        email=None if at_station else attendee.email,
+        phone=None if at_station else attendee.phone,
+        organization_name=attendee.organization_name,
+        checked_in=attendee.checked_in,
+        checked_in_at=(
+            attendee.checked_in_at.isoformat() if attendee.checked_in_at else None
+        ),
+        source=attendee.source,
+        notes=None if at_station else attendee.notes,
+        prospect_id=attendee.prospect_id,
+        created_at=attendee.created_at.isoformat() if attendee.created_at else "",
+    )
+
+
 @router.get(
     "/{event_id}/external-attendees", response_model=list[ExternalAttendeeResponse]
 )
@@ -5284,6 +5390,7 @@ async def list_external_attendees(
     event_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
+    at_station: AtStation = False,
 ):
     """List all external (non-member) attendees for an event."""
     result = await db.execute(
@@ -5296,21 +5403,8 @@ async def list_external_attendees(
     )
     attendees = result.scalars().all()
     return [
-        ExternalAttendeeResponse(
-            id=a.id,
-            event_id=a.event_id,
-            name=a.name,
-            email=a.email,
-            phone=a.phone,
-            organization_name=a.organization_name,
-            checked_in=a.checked_in,
-            checked_in_at=a.checked_in_at.isoformat() if a.checked_in_at else None,
-            source=a.source,
-            notes=a.notes,
-            prospect_id=a.prospect_id,
-            created_at=a.created_at.isoformat() if a.created_at else "",
-        )
-        for a in attendees
+        _external_attendee_response(attendee, at_station=at_station)
+        for attendee in attendees
     ]
 
 
@@ -5324,6 +5418,7 @@ async def add_external_attendee(
     data: ExternalAttendeeCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
+    at_station: AtStation = False,
 ):
     """Add an external (non-member) attendee to an event."""
     # Verify event exists
@@ -5355,20 +5450,7 @@ async def add_external_attendee(
     await db.commit()
     await db.refresh(attendee)
 
-    return ExternalAttendeeResponse(
-        id=attendee.id,
-        event_id=attendee.event_id,
-        name=attendee.name,
-        email=attendee.email,
-        phone=attendee.phone,
-        organization_name=attendee.organization_name,
-        checked_in=attendee.checked_in,
-        checked_in_at=None,
-        source=attendee.source,
-        notes=attendee.notes,
-        prospect_id=attendee.prospect_id,
-        created_at=attendee.created_at.isoformat() if attendee.created_at else "",
-    )
+    return _external_attendee_response(attendee, at_station=at_station)
 
 
 class ExternalAttendeeUpdate(_GuestDetails):
@@ -5385,6 +5467,7 @@ async def update_external_attendee(
     data: ExternalAttendeeUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
+    at_station: AtStation = False,
 ):
     """Update an external attendee's information."""
     await _assert_attendance_open(
@@ -5415,22 +5498,7 @@ async def update_external_attendee(
     await db.commit()
     await db.refresh(attendee)
 
-    return ExternalAttendeeResponse(
-        id=attendee.id,
-        event_id=attendee.event_id,
-        name=attendee.name,
-        email=attendee.email,
-        phone=attendee.phone,
-        organization_name=attendee.organization_name,
-        checked_in=attendee.checked_in,
-        checked_in_at=(
-            attendee.checked_in_at.isoformat() if attendee.checked_in_at else None
-        ),
-        source=attendee.source,
-        notes=attendee.notes,
-        prospect_id=attendee.prospect_id,
-        created_at=attendee.created_at.isoformat() if attendee.created_at else "",
-    )
+    return _external_attendee_response(attendee, at_station=at_station)
 
 
 @router.patch(

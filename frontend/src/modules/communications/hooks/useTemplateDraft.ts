@@ -8,7 +8,7 @@
  * component that drew the form.
  */
 
-import { useCallback, useMemo, useState, useEffect } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { EmailTemplate, EmailTemplateUpdate } from '../types';
 import { validateEmailList, parseEmailList } from '../../../hooks/useEmailListInput';
 
@@ -98,6 +98,9 @@ export function useTemplateDraft(template: EmailTemplate | null): TemplateDraft 
    * depending on identity re-ran on that and silently restored the form,
    * throwing away whatever was typed. There is no warning for that, and no
    * undo: the draft is simply gone.
+   *
+   * Done while rendering, not in an effect: an effect runs after the editor is
+   * on screen with the old values, and what was typed then was mixed in.
    */
   const baseline = [
     source.id,
@@ -113,12 +116,11 @@ export function useTemplateDraft(template: EmailTemplate | null): TemplateDraft 
     origPositions,
   ].join('\u0000');
 
-  useEffect(() => {
+  const [seededFrom, setSeededFrom] = useState(baseline);
+  if (seededFrom !== baseline) {
+    setSeededFrom(baseline);
     discard();
-    // `discard` is intentionally omitted: it changes identity with `source`,
-    // which is the very thing this must not react to.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseline]);
+  }
 
   const ccError = validateEmailList(defaultCc);
   const bccError = validateEmailList(defaultBcc);

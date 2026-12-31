@@ -9,7 +9,8 @@ Who may do what (owner decisions, 2026-11-22):
   (``events.manage`` is accepted too, for a department's own positions);
 * a resident's address, contact and the notes: ``crr.view_contact``, the
   Community Outreach Manager and above. Every response that carries them is
-  audited, once per request, by activity id and never by value.
+  audited, once per request, by activity id and never by value. A shared
+  station never gets them, whoever is signed in: its screen faces the room.
 """
 
 from datetime import datetime
@@ -18,7 +19,7 @@ from typing import Any, Awaitable, Callable, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import require_permission, user_has_permission
+from app.api.dependencies import AtStation, require_permission, user_has_permission
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import safe_error_detail
@@ -369,8 +370,8 @@ async def update_settings(
 _RECORD = ("crr.record", "events.manage")
 
 
-def _can_view_contact(user: User) -> bool:
-    return user_has_permission(user, "crr.view_contact")
+def _can_view_contact(user: User, at_station: bool) -> bool:
+    return not at_station and user_has_permission(user, "crr.view_contact")
 
 
 def _can_edit(user: User, activity: Any) -> bool:
@@ -381,9 +382,13 @@ def _can_edit(user: User, activity: Any) -> bool:
 
 
 def _row(
-    activity: Any, names: dict, user: User, earlier: Optional[int] = None
+    activity: Any,
+    names: dict,
+    user: User,
+    at_station: bool,
+    earlier: Optional[int] = None,
 ) -> CrrActivityResponse:
-    show = _can_view_contact(user)
+    show = _can_view_contact(user, at_station)
     has_details = any(getattr(activity, f) for f in RESIDENT_FIELDS)
     return CrrActivityResponse(
         id=activity.id,
@@ -430,27 +435,33 @@ def _row(
 
 
 async def _rows(
-    service: CrrActivityService, org_id: str, activities: list, user: User
+    service: CrrActivityService,
+    org_id: str,
+    activities: list,
+    user: User,
+    at_station: bool,
 ) -> list[CrrActivityResponse]:
     """The response rows, with each one's earlier visits for those who may
     know an address is in the records (owner decision, 2026-11-29)."""
     names = await service.names(org_id, activities)
     earlier = (
         await service.earlier_visit_counts(org_id, activities)
-        if _can_view_contact(user)
+        if _can_view_contact(user, at_station)
         else {}
     )
-    return [_row(a, names, user, earlier.get(a.id)) for a in activities]
+    return [_row(a, names, user, at_station, earlier.get(a.id)) for a in activities]
 
 
-async def _audit_details_read(db: AsyncSession, user: User, activities: list) -> None:
+async def _audit_details_read(
+    db: AsyncSession, user: User, activities: list, at_station: bool
+) -> None:
     """Record that resident details left the server, by activity id only.
 
     Once per request, and only when something was actually disclosed: the
     audit log is hash-chained and cannot be scrubbed, so it carries ids, never
     the address or name itself.
     """
-    if not _can_view_contact(user):
+    if not _can_view_contact(user, at_station):
         return
     disclosed = [
         a.id
@@ -474,6 +485,7 @@ async def _audit_details_read(db: AsyncSession, user: User, activities: list) ->
 async def get_form_options(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission(*_RECORD)),
+    at_station: AtStation = False,
 ):
     """
     What the activity form offers: active types with their active counts, the
@@ -488,7 +500,7 @@ async def get_form_options(
     await db.commit()
     data = await CrrActivityService(db).form_options(str(current_user.organization_id))
     return CrrFormOptionsResponse(
-        **data, can_view_contact=_can_view_contact(current_user)
+        **data, can_view_contact=_can_view_contact(current_user, at_station)
     )
 
 
@@ -502,6 +514,7 @@ async def list_activities(
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission(*_RECORD)),
+    at_station: AtStation = False,
 ):
     """
     The department's CRR activities, newest first.
@@ -519,8 +532,8 @@ async def list_activities(
         limit=limit,
         offset=offset,
     )
-    items = await _rows(service, org_id, activities, current_user)
-    await _audit_details_read(db, current_user, activities)
+    items = await _rows(service, org_id, activities, current_user, at_station)
+    await _audit_details_read(db, current_user, activities, at_station)
     return CrrActivityListResponse(items=items, total=total)
 
 
@@ -529,6 +542,7 @@ async def get_activity(
     activity_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission(*_RECORD)),
+    at_station: AtStation = False,
 ):
     """
     One CRR activity.
@@ -541,8 +555,8 @@ async def get_activity(
         activity = await service.get(org_id, activity_id)
     except LookupError as e:
         raise HTTPException(status_code=404, detail=str(e))
-    await _audit_details_read(db, current_user, [activity])
-    [row] = await _rows(service, org_id, [activity], current_user)
+    await _audit_details_read(db, current_user, [activity], at_station)
+    [row] = await _rows(service, org_id, [activity], current_user, at_station)
     return row
 
 
@@ -551,6 +565,7 @@ async def find_repeat_visits(
     body: CrrRepeatVisitQuery,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("crr.view_contact")),
+    at_station: AtStation = False,
 ):
     """
     How often the department has already visited the home at this street
@@ -562,6 +577,11 @@ async def find_repeat_visits(
 
     **Requires permission: crr.view_contact**
     """
+    if at_station:
+        raise HTTPException(
+            status_code=403,
+            detail="Resident details are not shown at a shared station",
+        )
     found = await CrrActivityService(db).repeat_visits(
         str(current_user.organization_id),
         body.street_address,
@@ -590,13 +610,24 @@ async def create_activity(
     body: CrrActivityCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission(*_RECORD)),
+    at_station: AtStation = False,
 ):
     """
     Record a CRR activity. A log entry credits Admin Hours to the members
-    named; one recorded against an outreach event credits nothing.
+    named; one recorded against an outreach event credits nothing. At a shared
+    station a log entry names nobody: the next person at the screen could
+    credit themselves hours under the signed-in member's name.
 
     **Requires permission: crr.record OR events.manage**
     """
+    if at_station and body.members and not body.event_id:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Naming who took part credits their hours, so do it from your "
+                "own phone or computer"
+            ),
+        )
     org_id = str(current_user.organization_id)
     service = CrrActivityService(db)
     activity = await _changed(
@@ -608,8 +639,8 @@ async def create_activity(
         event_id=body.event_id,
     )
     # The response carries the details back: a disclosure like any read.
-    await _audit_details_read(db, current_user, [activity])
-    [row] = await _rows(service, org_id, [activity], current_user)
+    await _audit_details_read(db, current_user, [activity], at_station)
+    [row] = await _rows(service, org_id, [activity], current_user, at_station)
     return row
 
 
@@ -634,6 +665,7 @@ async def update_activity(
     body: CrrActivityUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission(*_RECORD)),
+    at_station: AtStation = False,
 ):
     """
     Change an activity's counts, tags, location, notes or resident details.
@@ -644,7 +676,7 @@ async def update_activity(
     org_id = str(current_user.organization_id)
     await _editable(db, current_user, activity_id)
     updates = body.model_dump(exclude_unset=True)
-    if "notes" in updates and not _can_view_contact(current_user):
+    if "notes" in updates and not _can_view_contact(current_user, at_station):
         raise HTTPException(
             status_code=403,
             detail="Only members who can see resident details can change notes",
@@ -659,15 +691,15 @@ async def update_activity(
                 org_id,
                 activity_id,
                 updates,
-                may_edit_resident_details=_can_view_contact(current_user),
+                may_edit_resident_details=_can_view_contact(current_user, at_station),
             ),
             activity_id=activity_id,
             fields=sorted(updates),
         )
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e))
-    await _audit_details_read(db, current_user, [activity])
-    [row] = await _rows(service, org_id, [activity], current_user)
+    await _audit_details_read(db, current_user, [activity], at_station)
+    [row] = await _rows(service, org_id, [activity], current_user, at_station)
     return row
 
 
@@ -676,13 +708,23 @@ async def delete_activity(
     activity_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission(*_RECORD)),
+    at_station: AtStation = False,
 ):
     """
-    Delete an activity and the Admin Hours it credited.
+    Delete an activity and the Admin Hours it credited. At a shared station,
+    only one that credited nobody.
 
     **Requires permission: crr.record OR events.manage**
     """
-    await _editable(db, current_user, activity_id)
+    activity = await _editable(db, current_user, activity_id)
+    if at_station and activity.members:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Deleting this takes away the hours it credited, so do it from "
+                "your own phone or computer"
+            ),
+        )
     service = CrrActivityService(db)
     await _changed(
         db,

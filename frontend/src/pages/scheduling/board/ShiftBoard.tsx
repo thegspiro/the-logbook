@@ -918,7 +918,7 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
                   offersFromMe={offersFromMe}
                   onAnswerOffer={(offer, accept) => void handleAnswerOffer(offer, accept)}
                   onCancelOffer={(offer) => void handleCancelOffer(offer)}
-                  onAddToCalendar={() => void handleAddToCalendar()}
+                  onAddToCalendar={user?.station ? undefined : () => void handleAddToCalendar()}
                   onDismissConfirmation={() => setConfirmedShift(null)}
                   onViewShift={onViewShift}
                 />

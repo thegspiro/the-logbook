@@ -26,6 +26,7 @@ import toast from 'react-hot-toast';
 import { attendanceWaiverService } from '../../services/attendanceWaiverService';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useTimezone } from '../../hooks/useTimezone';
+import { useAuthStore } from '../../stores/authStore';
 import { ATTENDANCE_WAIVER_STATUS_COLORS, ATTENDANCE_WAIVER_STATUS_LABELS } from '../../constants/enums';
 import type { AttendanceWaiverRequest } from '../../types/attendanceWaiver';
 import { formatCalendarDate, formatDateTime } from '../../utils/dateFormatting';
@@ -84,6 +85,7 @@ interface MyAttendanceWaiverRequestsProps {
 }
 
 export const MyAttendanceWaiverRequests: React.FC<MyAttendanceWaiverRequestsProps> = ({ wrap }) => {
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
   const tz = useTimezone();
   const [requests, setRequests] = useState<AttendanceWaiverRequest[]>([]);
 
@@ -225,14 +227,17 @@ export const MyAttendanceWaiverRequests: React.FC<MyAttendanceWaiverRequestsProp
         {closesUndecidedText(request, tz) && (
           <span className="text-theme-text-muted block text-xs">{closesUndecidedText(request, tz)}</span>
         )}
-        {/* The request's own page is where its supporting documents are. */}
-        <Link
-          to={`/attendance-waivers/${request.id}`}
-          aria-label={`View request for ${request.event_title}, ${formatCalendarDate(request.session_date)}`}
-          className="touch:min-h-11 mt-1 inline-flex items-center text-sm font-medium text-red-800 underline-offset-2 hover:underline dark:text-red-300"
-        >
-          View request
-        </Link>
+        {/* The request's own page is where its supporting documents are, so a
+            shared station does not open it. */}
+        {!atStation && (
+          <Link
+            to={`/attendance-waivers/${request.id}`}
+            aria-label={`View request for ${request.event_title}, ${formatCalendarDate(request.session_date)}`}
+            className="touch:min-h-11 mt-1 inline-flex items-center text-sm font-medium text-red-800 underline-offset-2 hover:underline dark:text-red-300"
+          >
+            View request
+          </Link>
+        )}
       </span>
       <span className={`badge border ${ATTENDANCE_WAIVER_STATUS_COLORS[request.status] ?? ''}`}>
         {ATTENDANCE_WAIVER_STATUS_LABELS[request.status] ?? request.status}

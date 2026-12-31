@@ -9,6 +9,7 @@ vi.mock('../../services/attendanceWaiverService', () => ({
 }));
 vi.mock('../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
 
+import { useAuthStore } from '../../stores/authStore';
 import MyAttendanceWaiverRequests from './MyAttendanceWaiverRequests';
 
 const request = (over: Partial<AttendanceWaiverRequest> = {}): AttendanceWaiverRequest => ({
@@ -45,6 +46,20 @@ const wrap = (list: React.ReactNode) => <section aria-label="My Waiver Requests"
 describe('MyAttendanceWaiverRequests', () => {
   beforeEach(() => {
     mockListMine.mockReset();
+  });
+
+  // The request's own page has its documents, which stay off a shared screen.
+  it.each([
+    ['links each request to its page', null, 1],
+    ['leaves the link out at a shared station', { id: 's1', name: 'Bay desk', areas: ['training'] }, 0],
+  ])('%s', async (_name, station, count) => {
+    useAuthStore.setState({ user: { station } as never });
+    mockListMine.mockResolvedValue([request()]);
+    renderWithRouter(<MyAttendanceWaiverRequests wrap={wrap} />);
+
+    await screen.findByText(/Ladder Drill/);
+    expect(screen.queryAllByRole('link', { name: /View request/ })).toHaveLength(count);
+    useAuthStore.setState({ user: null });
   });
 
   it('renders nothing for a member who has made no request', async () => {

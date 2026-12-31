@@ -11,6 +11,7 @@ import { eventRequestService, eventService, meetingsService, trainingSessionServ
 import { eventDurationMinutes, templateStaffingRoles } from '../utils/outreachRoles';
 import { setupMinutes, volunteerArrivalLabel } from '../utils/volunteerSetup';
 import type { TrainingSessionResponse } from '../services/api';
+import type { EligibleCheckInMember } from '../services/eventServices';
 import { electionService } from '../services/electionService';
 import type { ElectionListItem } from '../types/election';
 import { electionTypeLabel, getStatusBadgeClass, getStatusLabel } from '../utils/electionHelpers';
@@ -280,9 +281,7 @@ export const EventDetailPage: React.FC = () => {
   const [showReopenPrompt, setShowReopenPrompt] = useState(false);
   const [reopeningAttendance, setReopeningAttendance] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [eligibleMembers, setEligibleMembers] = useState<
-    Array<{ id: string; first_name: string; last_name: string; email: string | null }>
-  >([]);
+  const [eligibleMembers, setEligibleMembers] = useState<EligibleCheckInMember[]>([]);
   const [memberSearch, setMemberSearch] = useState('');
   const [actualStartTime, setActualStartTime] = useState('');
   const [actualEndTime, setActualEndTime] = useState('');
@@ -314,7 +313,6 @@ export const EventDetailPage: React.FC = () => {
   // The server decides who (CLAUDE.md #29); events.manage is read locally too
   // so a manager's roster still loads without waiting for the event.
   const canManageAttendance = canManage || Boolean(event?.attendance_access);
-  const canCorrectAttendanceTimes = canManage || Boolean(event?.can_correct_attendance_times);
   // An organizer admitted on the event alone may not write their own row.
   const readOnlyAttendeeId = event?.attendance_access === 'organizer' ? currentUser?.id : undefined;
   // Card taps are shown to event managers; the integration only decides
@@ -324,7 +322,14 @@ export const EventDetailPage: React.FC = () => {
   // should not also be able to quietly reopen it and move the numbers.
   // A training manager also reopens a Training event (the server decides,
   // CLAUDE.md #29); the grant is read locally too, as it always was.
-  const canReopenAttendance = checkPermission('events.reopen_attendance') || Boolean(event?.can_reopen_attendance);
+  const atStation = Boolean(currentUser?.station);
+  // Closing out a training event writes training records, so a shared station
+  // leaves its times and close-out to the officer's own device (the server
+  // refuses them there).
+  const creditWaits = atStation && event?.event_type === EventTypeEnum.TRAINING;
+  const canCorrectAttendanceTimes = !creditWaits && (canManage || Boolean(event?.can_correct_attendance_times));
+  const canReopenAttendance =
+    !creditWaits && (checkPermission('events.reopen_attendance') || Boolean(event?.can_reopen_attendance));
   // Edit the event and close its attendance (End Event, Finalize, Record
   // Times): events.manage, or training.manage on a Training event.
   const canEditEvent = canManage || Boolean(event?.can_edit_event);
@@ -1181,7 +1186,9 @@ export const EventDetailPage: React.FC = () => {
   const attendancePetitionsOpen = checkInClosed && !event.is_cancelled && !event.is_draft;
   // Adds a fallback position holder a request was sent to, who need not run
   // the event; the server decides who that is, as for the pair above.
-  const canReviewAttendancePetitions = canManageOrganizers || Boolean(event.can_review_attendance_requests);
+  // Deciding them waits for the reviewer's own device (station_areas.py).
+  const canReviewAttendancePetitions =
+    !atStation && (canManageOrganizers || Boolean(event.can_review_attendance_requests));
   const checkInMembersButton =
     canManageAttendance && !isAttendanceFinalized ? (
       <button
@@ -1196,7 +1203,9 @@ export const EventDetailPage: React.FC = () => {
   // description, location) and refuses only the fields the credited durations
   // came from. Hiding this made a leader reopen attendance just to fix a typo,
   // which unlocks far more than the typo needed.
-  const editEventButton = (
+  // A shared station sets no event up: an edit would tell everybody who answered,
+  // in this member's name (station_areas.py).
+  const editEventButton = atStation ? null : (
     <Link
       to={`/events/${eventId}/edit`}
       className="btn-secondary text-theme-text-secondary inline-flex items-center text-sm font-medium shadow-xs"
@@ -1211,18 +1220,26 @@ export const EventDetailPage: React.FC = () => {
   // check-in has opened (and stays after it closes, for adding a member who
   // was missed), and Edit gives its place to End Event while the event runs.
   const checkInMembersInHeader = checkInOpen || checkInClosed || hasStarted;
-  const editInHeader = !(isOngoing && !isAttendanceFinalized);
+  const editInHeader = !(isOngoing && !isAttendanceFinalized) || creditWaits;
   // Not on a draft: the API refuses reminders for an unpublished event,
   // which members cannot see yet.
   // Gone with the event itself: a reminder that it is coming up is refused then.
-  const canSendReminders = !event.is_cancelled && !isAttendanceFinalized && !event.is_draft && !isEventOver;
+  // Nor at a shared station: every press writes to the members again in the officer's name.
+  const canSendReminders =
+    !atStation && !event.is_cancelled && !isAttendanceFinalized && !event.is_draft && !isEventOver;
   const menuItemClass =
     'text-theme-text-secondary hover:bg-theme-surface-hover w-full px-4 py-2.5 text-left text-sm disabled:opacity-50';
   const menuGroupClass = 'text-theme-text-muted px-4 pt-2 pb-1 text-xs font-semibold';
   const closeOutButtons = (
     <>
+      {creditWaits && hasStarted && !event.is_cancelled && !isAttendanceFinalized && (
+        <p className="text-theme-text-muted w-full text-sm">
+          Close out this training event from your own phone or computer. It writes training records, so a station does
+          not do it.
+        </p>
+      )}
       {/* End Event button — visible when event is in progress */}
-      {isOngoing && !isAttendanceFinalized && (
+      {isOngoing && !isAttendanceFinalized && !creditWaits && (
         <button
           onClick={() => setShowEndEventConfirm(true)}
           disabled={submitting}
@@ -1232,7 +1249,7 @@ export const EventDetailPage: React.FC = () => {
           End Event
         </button>
       )}
-      {isEventOver && !isAttendanceFinalized && (
+      {isEventOver && !isAttendanceFinalized && !creditWaits && (
         <button
           onClick={() => void handleFinalizeAttendance()}
           disabled={finalizingAttendance}
@@ -1402,7 +1419,8 @@ export const EventDetailPage: React.FC = () => {
               // Nothing about it can change, but it can be scheduled afresh or
               // cleared away (EV2-14). The API refuses to delete one whose
               // attendance is finalized.
-              canManage && (
+              canManage &&
+              !atStation && (
                 <div className="flex flex-wrap gap-2 sm:justify-end sm:gap-3">
                   <button
                     type="button"
@@ -1429,7 +1447,7 @@ export const EventDetailPage: React.FC = () => {
               // squeezing the event's name into a narrow column beside them.
               <div className="relative flex flex-wrap gap-2 sm:max-w-xl sm:justify-end sm:gap-3">
                 {/* Primary actions — always visible */}
-                {event.is_draft && canManage && (
+                {event.is_draft && canManage && !atStation && (
                   <button
                     onClick={() => {
                       if (!eventId) return;
@@ -1551,7 +1569,7 @@ export const EventDetailPage: React.FC = () => {
                   <>
                     {editEventButton}
                     {closeOutButtons}
-                    {!isAttendanceFinalized && (
+                    {!isAttendanceFinalized && !creditWaits && (
                       <button
                         onClick={openRecordTimesModal}
                         className="btn-secondary text-theme-text-secondary inline-flex items-center text-sm font-medium shadow-xs"
@@ -1639,7 +1657,7 @@ export const EventDetailPage: React.FC = () => {
                               </>
                             )}
                             <p className={menuGroupClass}>Manage</p>
-                            {!editInHeader && (
+                            {!editInHeader && !atStation && (
                               <button
                                 onClick={() => {
                                   setShowActionsMenu(false);
@@ -1661,17 +1679,19 @@ export const EventDetailPage: React.FC = () => {
                                 Check In Members
                               </button>
                             )}
-                            <button
-                              onClick={() => {
-                                setShowActionsMenu(false);
-                                void handleDuplicateEvent();
-                              }}
-                              disabled={submitting}
-                              className="text-theme-text-secondary hover:bg-theme-surface-hover w-full px-4 py-2.5 text-left text-sm disabled:opacity-50"
-                            >
-                              Duplicate Event
-                            </button>
-                            {!isAttendanceFinalized && (
+                            {!atStation && (
+                              <button
+                                onClick={() => {
+                                  setShowActionsMenu(false);
+                                  void handleDuplicateEvent();
+                                }}
+                                disabled={submitting}
+                                className="text-theme-text-secondary hover:bg-theme-surface-hover w-full px-4 py-2.5 text-left text-sm disabled:opacity-50"
+                              >
+                                Duplicate Event
+                              </button>
+                            )}
+                            {!isAttendanceFinalized && !creditWaits && (
                               <button
                                 onClick={() => {
                                   setShowActionsMenu(false);
@@ -1691,40 +1711,46 @@ export const EventDetailPage: React.FC = () => {
                             >
                               Monitoring Dashboard
                             </button>
-                            <button
-                              onClick={() => {
-                                setShowActionsMenu(false);
-                                void (async () => {
-                                  if (!eventId) return;
-                                  try {
-                                    await meetingsService.createFromEvent(eventId);
-                                    toast.success('Meeting created from event');
-                                    void navigate(`/minutes`);
-                                  } catch (err) {
-                                    toast.error(getErrorDetail(err) || 'Failed to create meeting');
-                                  }
-                                })();
-                              }}
-                              disabled={submitting}
-                              className="text-theme-text-secondary hover:bg-theme-surface-hover w-full px-4 py-2.5 text-left text-sm disabled:opacity-50"
-                            >
-                              Create Meeting
-                            </button>
-                            <button
-                              onClick={() => {
-                                setShowActionsMenu(false);
-                                setTemplateName(event.title);
-                                setTemplateDescription('');
-                                setShowTemplateModal(true);
-                              }}
-                              className="text-theme-text-secondary hover:bg-theme-surface-hover w-full px-4 py-2.5 text-left text-sm"
-                            >
-                              Save as Template
-                            </button>
+                            {!atStation && (
+                              <>
+                                <button
+                                  onClick={() => {
+                                    setShowActionsMenu(false);
+                                    void (async () => {
+                                      if (!eventId) return;
+                                      try {
+                                        await meetingsService.createFromEvent(eventId);
+                                        toast.success('Meeting created from event');
+                                        void navigate(`/minutes`);
+                                      } catch (err) {
+                                        toast.error(getErrorDetail(err) || 'Failed to create meeting');
+                                      }
+                                    })();
+                                  }}
+                                  disabled={submitting}
+                                  className="text-theme-text-secondary hover:bg-theme-surface-hover w-full px-4 py-2.5 text-left text-sm disabled:opacity-50"
+                                >
+                                  Create Meeting
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setShowActionsMenu(false);
+                                    setTemplateName(event.title);
+                                    setTemplateDescription('');
+                                    setShowTemplateModal(true);
+                                  }}
+                                  className="text-theme-text-secondary hover:bg-theme-surface-hover w-full px-4 py-2.5 text-left text-sm"
+                                >
+                                  Save as Template
+                                </button>
+                              </>
+                            )}
                             {/* Cancelling or deleting a closed event would
                                 contradict the attendance it already credited,
-                                and the API refuses both. */}
-                            {!isAttendanceFinalized && (
+                                and the API refuses both. A shared station calls
+                                nothing off: the reason would reach everybody who
+                                was coming, in this member's name. */}
+                            {!isAttendanceFinalized && !atStation && (
                               <>
                                 <div className="border-theme-surface-border my-1 border-t" />
                                 <p className={menuGroupClass}>Change status</p>
@@ -1967,13 +1993,15 @@ export const EventDetailPage: React.FC = () => {
                                 Alternate: {event.alternate_organizer_name}
                               </p>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => setShowTransferModal(true)}
-                              className="mt-1 text-sm font-medium text-blue-700 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-                            >
-                              Transfer event
-                            </button>
+                            {!atStation && (
+                              <button
+                                type="button"
+                                onClick={() => setShowTransferModal(true)}
+                                className="mt-1 text-sm font-medium text-blue-700 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                              >
+                                Transfer event
+                              </button>
+                            )}
                           </div>
                         </div>
                       )}
@@ -2156,7 +2184,7 @@ export const EventDetailPage: React.FC = () => {
 
                   {/* Attachments. Shown empty to someone who manages events, who
                       can attach the first file from here. */}
-                  {((event.attachments?.length ?? 0) > 0 || canManage) && (
+                  {((event.attachments?.length ?? 0) > 0 || (canManage && !atStation)) && (
                     <FoldedCard
                       title="Attachments"
                       summary="None yet"
@@ -2167,8 +2195,8 @@ export const EventDetailPage: React.FC = () => {
                         attachments={event.attachments ?? []}
                         eventId={event.id}
                         getAttachmentDownloadUrl={(eid, aid) => eventService.getAttachmentDownloadUrl(eid, aid)}
-                        onUpload={canManage ? handleAttachmentUpload : undefined}
-                        onDelete={canManage ? handleAttachmentDelete : undefined}
+                        onUpload={canManage && !atStation ? handleAttachmentUpload : undefined}
+                        onDelete={canManage && !atStation ? handleAttachmentDelete : undefined}
                       />
                     </FoldedCard>
                   )}
@@ -2444,8 +2472,9 @@ export const EventDetailPage: React.FC = () => {
                   {/* Still offered once attendance is closed, for the notices
                       that follow an event: End Event closes attendance in the
                       same step, and a missed-event notice is refused before
-                      the event has ended. */}
-                  {canManage && !event.is_cancelled && (
+                      the event has ended. Not at a shared station, where the
+                      next person could write to everybody in this member's name. */}
+                  {canManage && !atStation && !event.is_cancelled && (
                     <EventNotificationPanel
                       attendanceClosed={isAttendanceFinalized}
                       notificationType={notifications.notificationType}
@@ -2572,7 +2601,7 @@ export const EventDetailPage: React.FC = () => {
             checkingInUserIds={checkingInUserIds}
             onClose={() => setShowCheckInModal(false)}
             timezone={tz}
-            {...(checkInClosed && !isAttendanceFinalized && !event.is_cancelled && eventId
+            {...(checkInClosed && !creditWaits && !isAttendanceFinalized && !event.is_cancelled && eventId
               ? {
                   lateEntry: (
                     <EventLateAttendeeForm

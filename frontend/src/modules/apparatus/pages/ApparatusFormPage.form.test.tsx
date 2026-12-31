@@ -42,6 +42,8 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import ApparatusFormPage from './ApparatusFormPage';
+import { useAuthStore } from '../../../stores/authStore';
+import type { CurrentUser } from '../../../types/auth';
 
 const existing = {
   id: 'app-1',
@@ -277,6 +279,58 @@ describe('ApparatusFormPage shows what is on file', () => {
     expect(box).toHaveValue(null);
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
     expect(await screen.findByText('Minimum staffing is required')).toBeInTheDocument();
+  });
+
+  it('shows the required EVOC level at a shared station without letting it change', async () => {
+    store.currentApparatus = {
+      ...existing,
+      requiredEvocLevelId: 'evoc-2',
+      requiredEvocLevel: { id: 'evoc-2', name: 'Engine', levelNumber: 2 },
+    };
+    const { unmount } = renderAt('/apparatus/app-1/edit');
+    expect(await screen.findByRole('combobox', { name: /^Required EVOC Level/ })).toBeEnabled();
+    unmount();
+    useAuthStore.setState({ user: { station: { name: 'Bay', areas: ['apparatus'] } } as unknown as CurrentUser });
+    try {
+      renderAt('/apparatus/app-1/edit');
+      const level = await screen.findByRole('combobox', { name: /^Required EVOC Level/ });
+      expect(level).toHaveDisplayValue(/Engine/);
+      expect(level).toBeDisabled();
+    } finally {
+      useAuthStore.setState({ user: null });
+    }
+  });
+
+  it('offers no way back into service at a shared station', async () => {
+    const offered = store.statuses;
+    const down = { id: 'st-down', name: 'Down', requiresReason: false, isArchivedStatus: false, isAvailable: false };
+    store.statuses = [...offered.map((s) => ({ ...s, isAvailable: true })), down];
+    store.currentApparatus = { ...existing, statusId: down.id, statusRecord: down };
+    try {
+      const { unmount } = renderAt('/apparatus/app-1/edit');
+      const elsewhere = await screen.findByRole('combobox', { name: /^Status/ });
+      expect(within(elsewhere).getByRole('option', { name: 'In Service' })).toBeInTheDocument();
+      expect(screen.queryByText(/back in service from your own/)).not.toBeInTheDocument();
+      unmount();
+
+      useAuthStore.setState({ user: { station: { name: 'Bay', areas: ['apparatus'] } } as unknown as CurrentUser });
+      const view = renderAt('/apparatus/app-1/edit');
+      const status = await screen.findByRole('combobox', { name: /^Status/ });
+      expect(status).toHaveDisplayValue('Down');
+      expect(within(status).queryByRole('option', { name: 'In Service' })).not.toBeInTheDocument();
+      expect(screen.getByText(/back in service from your own/)).toBeInTheDocument();
+      view.unmount();
+
+      // One in service can still be taken out.
+      store.currentApparatus = { ...existing, statusId: 'st-in', statusRecord: { id: 'st-in', isAvailable: true } };
+      renderAt('/apparatus/app-1/edit');
+      const working = await screen.findByRole('combobox', { name: /^Status/ });
+      expect(within(working).getByRole('option', { name: 'Down' })).toBeInTheDocument();
+      expect(within(working).getByRole('option', { name: 'In Service' })).toBeInTheDocument();
+    } finally {
+      store.statuses = offered;
+      useAuthStore.setState({ user: null });
+    }
   });
 
   it('names a type and status that are no longer offered', async () => {

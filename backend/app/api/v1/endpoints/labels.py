@@ -20,7 +20,7 @@ branch on it.
 from typing import Annotated, List, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from loguru import logger
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,6 +30,7 @@ from app.api.dependencies import (
     _has_permission,
     get_current_user,
     require_permission,
+    require_station_prints,
 )
 from app.api.prospect_privacy import get_hidden_prospect_ids
 from app.core.audit import log_audit_event
@@ -105,6 +106,7 @@ class LabelPreviewBody(BaseModel):
 
 @router.post("/labels/preview")
 async def preview_labels(
+    request: Request,
     data: LabelPreviewBody,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -112,6 +114,7 @@ async def preview_labels(
 ):
     """Preview data (id, name, barcode value, subtitle, extra) for *module*."""
     _authorize_module(current_user, data.module)
+    require_station_prints(request, data.module)
     try:
         items = await LabelService(db).preview(
             current_user.organization_id,
@@ -126,6 +129,7 @@ async def preview_labels(
 
 @router.get("/label-preset/{module}")
 async def get_label_preset(
+    request: Request,
     module: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -135,6 +139,7 @@ async def get_label_preset(
     **Authentication required** · requires the module's view permission.
     """
     _authorize_module(current_user, module)
+    require_station_prints(request, module)
     return await LabelService(db).get_preset(
         user_id=UUID(current_user.id),
         organization_id=current_user.organization_id,
@@ -144,6 +149,7 @@ async def get_label_preset(
 
 @router.put("/label-preset/{module}")
 async def set_label_preset(
+    request: Request,
     module: str,
     data: LabelPresetBody,
     db: AsyncSession = Depends(get_db),
@@ -151,6 +157,7 @@ async def set_label_preset(
 ):
     """Save the label-printer preset for the caller's position in *module*."""
     _authorize_module(current_user, module)
+    require_station_prints(request, module)
     try:
         if data.printer_id is not None:
             # A remembered destination is a client-supplied foreign key. Check
@@ -182,6 +189,7 @@ async def set_label_preset(
 
 @router.post("/labels/generate")
 async def generate_labels(
+    request: Request,
     data: LabelGenerateBody,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -195,6 +203,7 @@ async def generate_labels(
     **Authentication required** · requires the module's view permission.
     """
     _authorize_module(current_user, data.module)
+    require_station_prints(request, data.module)
     try:
         pdf, auto_populated, label_count = await LabelService(db).generate(
             organization_id=current_user.organization_id,
@@ -501,6 +510,7 @@ async def probe_label_printer(
 
 @router.post("/labels/print")
 async def print_labels(
+    request: Request,
     data: LabelPrintBody,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -514,6 +524,7 @@ async def print_labels(
     **Authentication required** · requires the module's view permission.
     """
     _authorize_module(current_user, data.module)
+    require_station_prints(request, data.module)
     try:
         result = await LabelPrinterService(db).print_labels(
             organization_id=current_user.organization_id,

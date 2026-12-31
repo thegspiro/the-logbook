@@ -13,6 +13,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import Cookie, Depends, Header, HTTPException, Query, Request, status
 from loguru import logger
@@ -34,11 +35,19 @@ from app.core.permissions import (
     permission_matches,
     pick_duty_holders,
 )
+from app.core.station_areas import (
+    STATION_TOUCH_PATH,
+    sheet_only_shift,
+    station_allows,
+    station_prints,
+)
+from app.models.training import Shift
 from app.models.user import Organization, User
 from app.services.auth_service import AuthService
 from app.services.mfa_policy import grace_ends_at, grace_expired, is_privileged
 from app.services.passkey_service import has_passkey
 from app.services.shift_scope import MAX_SCOPE_WINDOW_DAYS, ShiftScope
+from app.services.station_service import STATION_DEVICE_COOKIE, StationService
 from app.services.suspension_policy import (
     SUSPENDED_MEMBER_PERMISSIONS,
     SUSPENDED_READ_ONLY,
@@ -426,6 +435,54 @@ def _forget_grace_notices(session: Session, previous_transaction: Any) -> None:
     ]
 
 
+async def in_station_browser(db: AsyncSession, request: HTTPConnection) -> bool:
+    """Whether the browser asking is a shared station's own screen."""
+    secret = request.cookies.get(STATION_DEVICE_COOKIE)
+    return await StationService(db).for_device(secret) is not None
+
+
+def _station_refusal() -> CodedHTTPException:
+    return CodedHTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail=(
+            "This isn't available on a shared station. Use your own phone or computer."
+        ),
+        error_code=ErrorCode.AUTH_STATION_RESTRICTED,
+    )
+
+
+def require_station_prints(request: Request, name: str) -> None:
+    """Refuse a label or document that belongs to none of the station's areas.
+
+    The printing endpoints name the module in the body, so the check on the
+    address in ``get_current_user`` cannot tell a shelf label from a member's
+    badge. Does nothing away from a station.
+    """
+    areas = getattr(request.state, "station_areas", None)
+    if areas is not None and not station_prints(areas, name):
+        raise _station_refusal()
+
+
+async def require_station_sheet(
+    db: AsyncSession, areas: Iterable[str] | None, user: User, shift_id: UUID | str
+) -> None:
+    """Hold a station without Scheduling to the sign-up sheets of events.
+
+    A sheet is stored as a shift, so the address alone cannot tell it from a
+    crew's own. Does nothing away from a station.
+    """
+    if areas is None or "scheduling" in areas:
+        return
+    is_sheet = await db.scalar(
+        select(Shift.is_outreach).where(
+            Shift.id == str(shift_id),
+            Shift.organization_id == str(user.organization_id),
+        )
+    )
+    if not is_sheet:
+        raise _station_refusal()
+
+
 async def get_current_user(
     request: Request,
     authorization: str | None = Header(None),
@@ -501,7 +558,14 @@ async def get_current_user(
         user = await auth_service.get_user_from_token(
             token,
             touch_activity=request.headers.get("x-background-request") != "1",
+            station_touch=request.url.path == STATION_TOUCH_PATH,
         )
+        station = auth_service.sign_in.station if auth_service.sign_in else None
+        if user and station is None and await in_station_browser(db, request):
+            # Setting a station up ends the session it finds, but a refresh
+            # already on its way can put one back. The row stays, so that the
+            # refresh that follows this 401 ends it (see refresh_access_token).
+            raise credentials_exception
     except Exception as e:
         if is_transient_db_error(e):
             # Database is temporarily unreachable (e.g. MySQL restart).
@@ -518,6 +582,17 @@ async def get_current_user(
 
     if not user:
         raise credentials_exception
+
+    # A shared station opens only its own areas, whatever the member holds.
+    if station is not None and not station_allows(
+        station.areas, request.method, request.url.path
+    ):
+        raise _station_refusal()
+    if station is not None:
+        shift_id = sheet_only_shift(station.areas, request.url.path)
+        if shift_id is not None:
+            await require_station_sheet(db, station.areas, user, shift_id)
+    request.state.station_areas = station.areas if station is not None else None
 
     # Enforce a required password change server-side: a user flagged
     # must_change_password may only reach the password-change/session paths
@@ -603,6 +678,30 @@ async def get_current_user(
     # audience rule for this member (app/core/event_audience.py).
     set_event_viewer(user)
     return user
+
+
+async def is_at_station(
+    request: Request, _user: User = Depends(get_current_user)
+) -> bool:
+    """Whether this request comes from a session opened at a shared station."""
+    return getattr(request.state, "station_areas", None) is not None
+
+
+# Contact details stay off every member list a station shows, because anybody
+# standing at an open screen can read it.
+AtStation = Annotated[bool, Depends(is_at_station)]
+
+
+async def get_station_areas(
+    request: Request, _user: User = Depends(get_current_user)
+) -> list[str] | None:
+    """The areas the station opens; None away from a station."""
+    return getattr(request.state, "station_areas", None)
+
+
+# For an address that serves several areas and learns which from the query or
+# the body, where the check on the address in ``get_current_user`` cannot see it.
+StationAreas = Annotated[list[str] | None, Depends(get_station_areas)]
 
 
 async def get_optional_current_user(
@@ -788,6 +887,10 @@ async def ensure_stepup(db: AsyncSession, token: str | None) -> None:
     """
     if await _stepup_is_fresh(db, token):
         return
+    # A station cannot step up, so asking for it would prompt for nothing.
+    session = await AuthService(db).get_session_for_token(token) if token else None
+    if getattr(session, "station_id", None) is not None:
+        raise _station_refusal()
     raise CodedHTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
         detail="Please confirm your identity to continue.",

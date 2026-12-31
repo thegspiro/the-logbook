@@ -35,6 +35,8 @@ export const ApparatusDetailHeader: React.FC<ApparatusDetailHeaderProps> = ({
 }) => {
   const checkPermission = useAuthStore((state) => state.checkPermission);
   const canManage = checkPermission('apparatus.manage');
+  // A shared station does not take a vehicle out of the fleet; the server refuses it.
+  const canArchive = useAuthStore((state) => !state.user?.station) && canManage && !isArchived;
   const canEdit = canManage || checkPermission('apparatus.edit');
   // Matches the gate on /inventory/admin/checklists/reports.
   const canViewChecks = checkPermission('inventory.check_view');
@@ -70,7 +72,7 @@ export const ApparatusDetailHeader: React.FC<ApparatusDetailHeaderProps> = ({
           </>
         }
         actions={
-          (canEdit || (canManage && !isArchived)) && (
+          (canEdit || canArchive) && (
             <>
               {canEdit && (
                 <Link to={`/apparatus/${id}/edit`} className="btn-secondary flex items-center space-x-2">
@@ -78,7 +80,7 @@ export const ApparatusDetailHeader: React.FC<ApparatusDetailHeaderProps> = ({
                   <span>Edit</span>
                 </Link>
               )}
-              {canManage && !isArchived && (
+              {canArchive && (
                 <button onClick={() => setArchiveOpen(true)} className="btn-secondary flex items-center space-x-2">
                   <Archive className="h-4 w-4" />
                   <span>Archive</span>

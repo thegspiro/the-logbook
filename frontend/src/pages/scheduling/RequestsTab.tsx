@@ -34,6 +34,11 @@ export const RequestsTab: React.FC = () => {
   const tz = useTimezone();
   const { filter: tileFilter, clear: clearTileFilter } = useStaffingTileFilter();
   const canManage = checkPermission('scheduling.manage');
+  // A reason for time off can be medical, so at a shared station the server
+  // sends only the member's own requests, without their reasons, and refuses
+  // decisions.
+  const atStation = Boolean(currentUser?.station);
+  const canDecideTimeOff = canManage && !atStation;
 
   // Honoured on mount so a link can name the view. Without it, a notification
   // or an administration alert about a *time-off* request landed on the swaps
@@ -68,10 +73,10 @@ export const RequestsTab: React.FC = () => {
       );
   // A supervisor also sees the pending requests the server flags as theirs to
   // decide (owner decision 2026-11-01: approvals route to the supervisor).
-  const visibleTimeOffRequests = canManage
+  const visibleTimeOffRequests = canDecideTimeOff
     ? timeOffRequests
     : timeOffRequests.filter(
-        (request) => request.user_id === currentUser?.id || request.reviewable_as_supervisor === true
+        (request) => request.user_id === currentUser?.id || (!atStation && request.reviewable_as_supervisor === true)
       );
 
   // Review modal
@@ -186,7 +191,8 @@ export const RequestsTab: React.FC = () => {
   /**
    * Review a swap, offering the qualification override when the server
    * refuses an exchange with LB-SCHED-002. Resolves false when the officer
-   * declines the override, leaving the request pending.
+   * declines the override, leaving the request pending. A shared station is
+   * refused the override, so there the refusal is all that shows.
    */
   const reviewSwap = async (id: string, review: SwapRequestReview): Promise<boolean> => {
     try {
@@ -194,7 +200,7 @@ export const RequestsTab: React.FC = () => {
       return true;
     } catch (err) {
       const appError = toAppError(err);
-      if (review.status !== 'approved' || appError.code !== EXCHANGE_NOT_QUALIFIED_CODE) throw err;
+      if (atStation || review.status !== 'approved' || appError.code !== EXCHANGE_NOT_QUALIFIED_CODE) throw err;
       const overridden = await confirm({
         title: 'Approve without qualification?',
         message: `${appError.message}. Approving anyway puts them in that seat. The override is recorded on the request and in the audit log.`,
@@ -353,6 +359,13 @@ export const RequestsTab: React.FC = () => {
           </select>
         </div>
       </div>
+
+      {atStation && activeView === 'timeoff' && (
+        <p className="text-theme-text-muted text-sm">
+          Only your own time off is listed at a station, without the reasons and notes. Officers and supervisors decide
+          requests from their own phone or computer.
+        </p>
+      )}
 
       {loading ? (
         <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
@@ -596,7 +609,7 @@ export const RequestsTab: React.FC = () => {
           <CalendarOff className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
           <h3 className="text-theme-text-primary mb-1 text-lg font-medium">No time-off requests</h3>
           <p className="text-theme-text-muted mx-auto max-w-sm text-sm">
-            {canManage
+            {canDecideTimeOff
               ? 'No time-off requests to review. Pending requests from members will appear here.'
               : 'Your time-off requests will appear here. Use the My Shifts tab to request time off.'}
           </p>
@@ -646,41 +659,42 @@ export const RequestsTab: React.FC = () => {
                     </div>
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-1">
-                    {(canManage || req.reviewable_as_supervisor === true) && req.status === RequestStatus.PENDING && (
-                      <>
-                        <button
-                          onClick={() => {
-                            void handleQuickReview('timeoff', req.id, 'approved');
-                          }}
-                          disabled={quickReviewing === req.id}
-                          className="touch:min-h-11 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-green-700 transition-colors hover:bg-green-500/10 dark:text-green-400 dark:hover:bg-green-500/20"
-                          aria-label={`Approve time off for ${req.user_name || 'member'}`}
-                        >
-                          <Check className="h-3.5 w-3.5" /> Approve
-                        </button>
-                        <button
-                          onClick={() => {
-                            void handleQuickReview('timeoff', req.id, 'denied');
-                          }}
-                          disabled={quickReviewing === req.id}
-                          className="touch:min-h-11 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20"
-                          aria-label={`Deny time off for ${req.user_name || 'member'}`}
-                        >
-                          <X className="h-3.5 w-3.5" /> Deny
-                        </button>
-                        <button
-                          onClick={() => {
-                            setReviewing({ type: 'timeoff', id: req.id });
-                            setReviewNotes('');
-                          }}
-                          className="text-theme-text-muted hover:text-theme-text-primary touch:min-h-11 rounded-lg px-2 py-1.5 text-[10px] transition-colors"
-                          aria-label={`Review the time off for ${req.user_name || 'member'} with notes`}
-                          title="Add reviewer notes"
-                        >
-                          + Notes
-                        </button>
-                      </>
-                    )}
+                    {(canDecideTimeOff || (!atStation && req.reviewable_as_supervisor === true)) &&
+                      req.status === RequestStatus.PENDING && (
+                        <>
+                          <button
+                            onClick={() => {
+                              void handleQuickReview('timeoff', req.id, 'approved');
+                            }}
+                            disabled={quickReviewing === req.id}
+                            className="touch:min-h-11 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-green-700 transition-colors hover:bg-green-500/10 dark:text-green-400 dark:hover:bg-green-500/20"
+                            aria-label={`Approve time off for ${req.user_name || 'member'}`}
+                          >
+                            <Check className="h-3.5 w-3.5" /> Approve
+                          </button>
+                          <button
+                            onClick={() => {
+                              void handleQuickReview('timeoff', req.id, 'denied');
+                            }}
+                            disabled={quickReviewing === req.id}
+                            className="touch:min-h-11 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20"
+                            aria-label={`Deny time off for ${req.user_name || 'member'}`}
+                          >
+                            <X className="h-3.5 w-3.5" /> Deny
+                          </button>
+                          <button
+                            onClick={() => {
+                              setReviewing({ type: 'timeoff', id: req.id });
+                              setReviewNotes('');
+                            }}
+                            className="text-theme-text-muted hover:text-theme-text-primary touch:min-h-11 rounded-lg px-2 py-1.5 text-[10px] transition-colors"
+                            aria-label={`Review the time off for ${req.user_name || 'member'} with notes`}
+                            title="Add reviewer notes"
+                          >
+                            + Notes
+                          </button>
+                        </>
+                      )}
                     {req.status === RequestStatus.PENDING &&
                       req.user_id === currentUser?.id &&
                       confirmingCancel?.id !== req.id && (

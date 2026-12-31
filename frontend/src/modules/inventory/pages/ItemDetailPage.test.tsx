@@ -8,6 +8,7 @@ import type { InventoryItem } from '../types';
 const mockGetItem = vi.fn();
 const mockGetCategories = vi.fn();
 const mockGetStorageAreas = vi.fn();
+const mockStation = vi.hoisted((): { current: { id: string } | null } => ({ current: null }));
 const mockGetItemHistory = vi.fn();
 const mockGetItemMaintenanceHistory = vi.fn();
 const mockGetNFPACompliance = vi.fn();
@@ -47,8 +48,11 @@ vi.mock('../../../services/facilitiesServices', () => ({
 }));
 
 vi.mock('../../../stores/authStore', () => ({
-  useAuthStore: (selector?: (s: { checkPermission: (p: string) => boolean }) => unknown) => {
-    const state = { checkPermission: (p: string) => mockCheckPermission(p) as boolean };
+  useAuthStore: (selector?: (s: { checkPermission: (p: string) => boolean; user: unknown }) => unknown) => {
+    const state = {
+      checkPermission: (p: string) => mockCheckPermission(p) as boolean,
+      user: mockStation.current ? { station: mockStation.current } : null,
+    };
     return selector ? selector(state) : state;
   },
 }));
@@ -161,6 +165,19 @@ describe('ItemDetailPage', () => {
       mockCompleteDecon.mockResolvedValue({});
       mockCreateExposure.mockReset();
       mockCreateExposure.mockResolvedValue({});
+    });
+
+    it('are not shown or asked for at a shared station', async () => {
+      mockStation.current = { id: 's1' };
+      try {
+        renderPage('/inventory/items/it-1?tab=exposures');
+        expect(await screen.findByRole('button', { name: 'NFPA Compliance' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Exposures' })).not.toBeInTheDocument();
+        await waitFor(() => expect(mockGetItemHistory).toHaveBeenCalled());
+        expect(mockGetExposureRecords).not.toHaveBeenCalled();
+      } finally {
+        mockStation.current = null;
+      }
     });
 
     it('closes a pending decontamination', async () => {

@@ -174,6 +174,21 @@ describe('CohortDetailPage', () => {
       expect(screen.getByRole('button', { name: /Add member/ })).toBeInTheDocument();
     });
 
+    it('gives an officer at a shared station the member view', async () => {
+      useAuthStore.setState({
+        user: {
+          id: 'u1',
+          permissions: ['training.manage'],
+          station: { id: 's1', name: 'Hall', areas: ['training'] },
+        } as never,
+      });
+      renderPage();
+
+      expect(await screen.findByText('Hose Handling')).toBeInTheDocument();
+      expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /shift|cancel|reschedule|add/i })).not.toBeInTheDocument();
+    });
+
     it('lets an officer with only training.manage look up and add a member', async () => {
       searchCandidates.mockResolvedValueOnce([{ id: 'u3', name: 'Sam Recruit' }]);
       addMembers.mockResolvedValueOnce({ success_count: 1, warnings: [] });

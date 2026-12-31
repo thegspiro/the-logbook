@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
+    AtStation,
     ShiftScopeParams,
     _collect_user_permissions,
     _has_permission,
@@ -375,13 +376,17 @@ async def batch_create_shift_reports(
 async def get_review_access(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """Whether the caller may work the review queue, and why.
 
     The Shift Reports screen asks rather than working it out, because the
     answer depends on the reviewer role and the caller's positions, which
-    the server decides (``require_report_reviewer``).
+    the server decides (``require_report_reviewer``). Nobody reviews from a
+    shared station.
     """
+    if at_station:
+        return {"can_review": False, "by_role": False}
     if _manages_training(current_user):
         return {"can_review": True, "by_role": False}
     by_role = await _reviews_by_role(db, current_user)
@@ -459,6 +464,7 @@ async def get_officer_analytics(
     scope: Literal["mine", "department"] = Query("mine"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("training.manage")),
+    at_station: AtStation = False,
 ):
     """Shift report analytics.
 
@@ -475,6 +481,11 @@ async def get_officer_analytics(
         raise HTTPException(
             status_code=403,
             detail="Department-wide analytics need the training.view_analytics permission",
+        )
+    if scope == "department" and at_station:
+        raise HTTPException(
+            status_code=403,
+            detail="Open the department's shift reports on your own phone or computer.",
         )
     service = ShiftCompletionService(db)
     return await service.get_officer_analytics(
@@ -640,16 +651,18 @@ async def get_draft_reports(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
     scope: ShiftScopeParams = ShiftScope(),
+    at_station: AtStation = False,
 ):
     """Get auto-created draft shift completion reports awaiting officer input.
 
     Drafts are created automatically when a shift is finalized for
     trainees with active program enrollments. Without training.manage the
     caller sees only drafts assigned to them — a Shift Officer completing
-    their own shift's drafts — never the department's.
+    their own shift's drafts — never the department's. So does everyone at a
+    shared station.
     """
     drafts = await _get_reports_by_review_status("draft", db, current_user, scope)
-    if _manages_training(current_user):
+    if _manages_training(current_user) and not at_station:
         return drafts
     if is_suspended(current_user):
         return []
@@ -737,8 +750,12 @@ async def get_shift_report(
     report_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
-    """Get a specific shift completion report."""
+    """Get a specific shift completion report.
+
+    At a shared station, only one about the caller or filed by them.
+    """
     service = ShiftCompletionService(db)
     report = await service.get_report(report_id, current_user.organization_id)
     if not report:
@@ -750,11 +767,12 @@ async def get_shift_report(
     # position does: a suspended officer reads only reports about themselves.
     is_filing_officer = report.officer_id == user_id and not is_suspended(current_user)
     user_perms = _collect_user_permissions(current_user)
-    has_manage = _has_permission("training.manage", user_perms)
+    has_manage = not at_station and _has_permission("training.manage", user_perms)
     # A role reviewer reads what the review queue shows them: a report awaiting
     # review or flagged, about somebody else.
     reviews_it = (
         not has_manage
+        and not at_station
         and not is_trainee
         and report.review_status in ("pending_review", "flagged")
         and await _reviews_by_role(db, current_user)
@@ -784,6 +802,7 @@ async def update_shift_report(
     data: ShiftCompletionReportUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """Update a draft shift completion report.
 
@@ -812,7 +831,8 @@ async def update_shift_report(
             organization_id=current_user.organization_id,
             officer_id=str(current_user.id),
             updates=update_fields,
-            manages_training=manages,
+            # Only for a draft with no officer left, which a station does not show.
+            manages_training=manages and not at_station,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))

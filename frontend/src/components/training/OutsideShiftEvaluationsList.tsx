@@ -12,6 +12,7 @@ import { Link } from 'react-router';
 import { Loader2, QrCode, Truck } from 'lucide-react';
 
 import { useTimezone } from '../../hooks/useTimezone';
+import { useAuthStore } from '../../stores/authStore';
 import { shiftEvaluationService } from '../../services/api';
 import type { OutsideShiftAwaitingEvaluation } from '../../types/training';
 import { formatCalendarDate, formatTime } from '../../utils/dateFormatting';
@@ -21,6 +22,8 @@ import { PreceptorLinkDialog } from './PreceptorLinkDialog';
 
 export const OutsideShiftEvaluationsList: React.FC = () => {
   const tz = useTimezone();
+  // The link works without a sign-in, so a shared station is not given it.
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const [rows, setRows] = useState<OutsideShiftAwaitingEvaluation[] | null>(null);
   const [error, setError] = useState('');
   const [linkFor, setLinkFor] = useState<OutsideShiftAwaitingEvaluation | null>(null);
@@ -82,13 +85,15 @@ export const OutsideShiftEvaluationsList: React.FC = () => {
                   </p>
                 </div>
                 <div className="split-row-aside flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    className="btn-secondary inline-flex shrink-0 items-center gap-1"
-                    onClick={() => setLinkFor(row)}
-                  >
-                    <QrCode className="h-4 w-4" aria-hidden="true" /> Preceptor link
-                  </button>
+                  {!atStation && (
+                    <button
+                      type="button"
+                      className="btn-secondary inline-flex shrink-0 items-center gap-1"
+                      onClick={() => setLinkFor(row)}
+                    >
+                      <QrCode className="h-4 w-4" aria-hidden="true" /> Preceptor link
+                    </button>
+                  )}
                   <Link
                     to={outsideShiftEvaluationPagePath(row.entry_id, row.scope_key)}
                     className="btn-primary shrink-0"

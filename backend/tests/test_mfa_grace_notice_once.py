@@ -192,7 +192,7 @@ def _token_resolves_to(user_id: str, barrier: asyncio.Barrier | None = None):
     request's own session; with ``barrier``, every request has read the member
     before any of them goes on."""
 
-    async def _resolve(self, token, touch_activity=True):
+    async def _resolve(self, token, touch_activity=True, station_touch=False):
         user = await _load(self.db, user_id)
         if barrier is not None:
             await barrier.wait()

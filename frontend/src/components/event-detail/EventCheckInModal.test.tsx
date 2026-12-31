@@ -66,4 +66,37 @@ describe('EventCheckInModal (workflow review W20)', () => {
     const names = screen.getAllByRole('button', { name: /^Check in / }).map((b) => b.getAttribute('aria-label'));
     expect(names).toEqual(['Check in Jordan Avery', 'Check in Alex Brooks', 'Check in Blair Carter']);
   });
+
+  // A shared station shows no email addresses.
+  it('tells two members of the same name apart by their membership number', () => {
+    const twins = ['42', '87'].map((number) => ({
+      id: `m${number}`,
+      first_name: 'Alex',
+      last_name: 'Rivera',
+      membership_number: number,
+      email: null,
+    }));
+    const modal = (search: string) => (
+      <EventCheckInModal
+        eligibleMembers={twins}
+        organizerName={null}
+        rsvps={[]}
+        memberSearch={search}
+        onMemberSearchChange={vi.fn()}
+        bulkAddLoading={false}
+        onBulkAddAllEligible={vi.fn()}
+        onCheckIn={vi.fn()}
+        onClose={vi.fn()}
+        timezone="America/Chicago"
+      />
+    );
+    const view = renderWithRouter(modal(''));
+    expect(screen.getByText('#42')).toBeInTheDocument();
+    expect(screen.getByText('#87')).toBeInTheDocument();
+    view.unmount();
+
+    renderWithRouter(modal('87'));
+    expect(screen.getByText('#87')).toBeInTheDocument();
+    expect(screen.queryByText('#42')).not.toBeInTheDocument();
+  });
 });

@@ -75,3 +75,29 @@ describe('Events Administration header', () => {
     expect(EVENTS_ADMIN_TITLE).toBe(BREADCRUMB_ROUTES[EVENTS_ADMIN_PATH]?.label);
   });
 });
+
+describe('at a shared station', () => {
+  it('leaves out Settings and setting events up, and opens Past Events for a link to either', () => {
+    const areas = eventsAdminAreasFor(() => true, true);
+    expect(areas.map((area) => area.id)).toEqual(['events', 'outreach', 'check_ins']);
+    expect(areas[0]?.destinations.map((tab) => tab.id)).toEqual(['past_events']);
+    for (const closed of ['settings', 'create', null]) {
+      expect(resolveEventsAdminLocation(closed, areas).tab).toBe('past_events');
+    }
+  });
+
+  it('leaves out the community’s requests, which carry their contact details', () => {
+    const outreach = eventsAdminAreasFor(() => true, true).find((area) => area.id === 'outreach');
+    expect(outreach?.destinations.map((tab) => tab.id)).toEqual(['crr_activities', 'youth_firesetter', 'community']);
+  });
+
+  it('leaves out imported sign-ups, which record hours for a member, and the history of card taps', () => {
+    const checkIns = eventsAdminAreasFor(() => true, true).find((area) => area.id === 'check_ins');
+    expect(checkIns?.destinations.map((tab) => tab.id)).toEqual(['analytics']);
+  });
+
+  it('leaves out an area with no page left in it', () => {
+    const areas = eventsAdminAreasFor((permission) => permission !== 'analytics.view', true);
+    expect(areas.map((area) => area.id)).toEqual(['events', 'outreach']);
+  });
+});

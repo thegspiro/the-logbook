@@ -76,6 +76,8 @@ _MAX_OPEN_CHALLENGES = 5
 PURPOSE_REGISTER = "register"
 PURPOSE_LOGIN = "login"
 PURPOSE_STEPUP = "stepup"
+# Approving a shared station's sign-in.
+PURPOSE_STATION = "station"
 
 RP_NAME = "The Logbook"
 

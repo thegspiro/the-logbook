@@ -24,6 +24,7 @@ import {
   type FieldSpecs,
 } from '@/hooks/useFieldErrors';
 import { firstRefused, saveExceptRefused } from '@/utils/saveExceptRefused';
+import { useAuthStore } from '../../../stores/authStore';
 import { useApparatusStore } from '../store/apparatusStore';
 import { apparatusService, evocLevelService } from '../services/api';
 import { useApparatusNfpaSettings } from '../hooks/useApparatusNfpaSettings';
@@ -332,6 +333,7 @@ export const ApparatusFormPage: React.FC = () => {
   const [summaryFocus, setSummaryFocus] = useState(0);
   const [savedExcept, setSavedExcept] = useState<string | null>(null);
   const [evocLevels, setEvocLevels] = useState<EvocLevel[]>([]);
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
 
   // Form state
   const clearedNumbers = useRef(new Set<string>());
@@ -562,9 +564,11 @@ export const ApparatusFormPage: React.FC = () => {
     editedApparatus?.requiredEvocLevel
   );
   // A unit that has left the fleet moves only between archived statuses; the
-  // server refuses it any other.
+  // server refuses it any other. It also refuses a shared station putting a rig
+  // back in service.
+  const staysOut = atStation && editedApparatus?.statusRecord?.isAvailable === false;
   const statusChoices = withStored<{ id: string; name: string }>(
-    statuses.filter((s) => s.isArchivedStatus === Boolean(editedApparatus?.isArchived)),
+    statuses.filter((s) => s.isArchivedStatus === Boolean(editedApparatus?.isArchived) && !(staysOut && s.isAvailable)),
     editedApparatus?.statusRecord
   );
 
@@ -894,6 +898,11 @@ export const ApparatusFormPage: React.FC = () => {
                   labelClassName={LABEL_CLASS}
                   required
                   error={errors.statusId}
+                  hint={
+                    staysOut
+                      ? 'Put this vehicle back in service from your own phone or computer, not at a shared station.'
+                      : undefined
+                  }
                 >
                   {(props) => (
                     <select
@@ -976,7 +985,11 @@ export const ApparatusFormPage: React.FC = () => {
                   label={FIELD_LABELS.requiredEvocLevelId}
                   labelClassName={LABEL_CLASS}
                   error={errors.requiredEvocLevelId}
-                  hint="EVOC level required to drive this apparatus"
+                  hint={
+                    atStation && isEditing
+                      ? 'Changed from your own phone or computer, not at a station'
+                      : 'EVOC level required to drive this apparatus'
+                  }
                 >
                   {(props) => (
                     <select
@@ -984,6 +997,7 @@ export const ApparatusFormPage: React.FC = () => {
                       name="requiredEvocLevelId"
                       value={formData.requiredEvocLevelId ?? ''}
                       onChange={handleChange}
+                      disabled={atStation && isEditing}
                       className="form-input w-full min-w-0"
                     >
                       <option value="">No EVOC requirement</option>

@@ -270,6 +270,42 @@ describe('CrrActivitiesPage', () => {
     );
   });
 
+  describe('at a shared station', () => {
+    beforeEach(() => {
+      const station = { id: 's1', name: 'Hall', areas: ['events'] };
+      useAuthStore.setState({ user: { id: 'me', station } as unknown as CurrentUser });
+    });
+
+    it('records an activity without naming anybody, and says why', async () => {
+      const user = userEvent.setup();
+      createActivity.mockResolvedValue(activity({ id: 'a2', members: [] }));
+      renderPage();
+
+      await user.click(await screen.findByRole('button', { name: 'Log a CRR activity' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Log a CRR activity' });
+      expect(within(dialog).queryByRole('button', { name: 'Add a member' })).not.toBeInTheDocument();
+      expect(within(dialog).getByText(/log this from your own phone or computer/)).toBeInTheDocument();
+      await user.selectOptions(within(dialog).getByLabelText(/Activity type/), 't-smoke');
+      await user.click(within(dialog).getByRole('button', { name: 'Record activity' }));
+
+      expect(createActivity).toHaveBeenCalledWith(expect.objectContaining({ members: {} }));
+    });
+
+    it('deletes only an activity that credited nobody', async () => {
+      listActivities.mockResolvedValue({
+        items: [activity({}), activity({ id: 'a2', activity_type_name: 'Car seat check', members: [] })],
+        total: 2,
+      });
+      renderPage();
+
+      expect(await screen.findByRole('button', { name: 'Delete this Car seat check activity' })).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Delete this Smoke alarm install activity' })
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Edit this Smoke alarm install activity' })).toBeInTheDocument();
+    });
+  });
+
   it('fills city and state from the ZIP code', async () => {
     const user = userEvent.setup();
     lookupZip.mockResolvedValue({ zip_code: '90210', city: 'Beverly Hills', state: 'CA', county: 'Los Angeles' });

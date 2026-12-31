@@ -28,6 +28,7 @@ vi.mock('../../services/api', () => ({
 }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
+import { useAuthStore } from '../../stores/authStore';
 import ShiftEvaluationSettingsPanel from './ShiftEvaluationSettingsPanel';
 
 const example: ShiftEvaluationTemplateWrite = {
@@ -96,6 +97,18 @@ describe('ShiftEvaluationSettingsPanel — templates', () => {
     mockRemove.mockResolvedValue(undefined);
     mockListOutstanding.mockReset();
     mockListOutstanding.mockResolvedValue([]);
+  });
+
+  it('offers only the outside-shift list at a shared station', async () => {
+    const before = useAuthStore.getState().user;
+    useAuthStore.setState({
+      user: { station: { id: 's1', name: 'Bay desk', areas: ['training'] } } as unknown as typeof before,
+    });
+    renderWithRouter(<ShiftEvaluationSettingsPanel />);
+    expect(await screen.findByText(/Nothing waiting/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Evaluation templates' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save settings' })).not.toBeInTheDocument();
+    useAuthStore.setState({ user: before });
   });
 
   it('no longer says the forms are not in use on shifts', async () => {

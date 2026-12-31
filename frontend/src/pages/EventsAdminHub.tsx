@@ -96,7 +96,11 @@ export const EventsAdminHub: React.FC = () => {
   // holds it; reading `user` recomputes the list when the user reloads.
   const user = useAuthStore((s) => s.user);
   const checkPermission = useAuthStore((s) => s.checkPermission);
-  const areas = useMemo(() => eventsAdminAreasFor(user ? checkPermission : () => false), [checkPermission, user]);
+  const atStation = Boolean(user?.station);
+  const areas = useMemo(
+    () => eventsAdminAreasFor(user ? checkPermission : () => false, atStation),
+    [checkPermission, user, atStation]
+  );
   const { area: activeArea, tab: activeTab } = resolveEventsAdminLocation(searchParams.get('tab'), areas);
   // Bumped when the settings tab saves, so the metrics row above it reflects
   // the new selection without a page reload.
@@ -121,8 +125,15 @@ export const EventsAdminHub: React.FC = () => {
 
   const actions: AdminHubAction[] = [
     { key: 'qr', label: 'QR code analytics', icon: QrCode, onClick: () => handleTabChange('analytics') },
-    { key: 'settings', label: 'Event settings', icon: Settings, onClick: () => handleTabChange('settings') },
   ];
+  if (!atStation) {
+    actions.push({
+      key: 'settings',
+      label: 'Event settings',
+      icon: Settings,
+      onClick: () => handleTabChange('settings'),
+    });
+  }
 
   return (
     <AdminHubFrame
@@ -133,12 +144,16 @@ export const EventsAdminHub: React.FC = () => {
       title="Events Administration"
       description={EVENTS_ADMIN_DESCRIPTION}
       actions={actions}
-      primaryAction={{
-        key: 'create',
-        label: 'Create Event',
-        icon: Plus,
-        onClick: () => void navigate('/events/new'),
-      }}
+      primaryAction={
+        atStation
+          ? undefined
+          : {
+              key: 'create',
+              label: 'Create Event',
+              icon: Plus,
+              onClick: () => void navigate('/events/new'),
+            }
+      }
       nav={
         <AdminHubAreaNav
           areas={areas}

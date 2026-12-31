@@ -51,6 +51,7 @@ import {
   type CrewBoard,
   type SeatRequest,
 } from '../../types/apparatusEvent';
+import { useAuthStore } from '../../stores/authStore';
 import EventApparatusCrewCard from './EventApparatusCrewCard';
 import { seatLabels } from './apparatus-crew/seatLabels';
 
@@ -668,6 +669,21 @@ describe('EventApparatusCrewCard', () => {
       expect(await screen.findByText('Could not check who can drive. Assigning still checks it.')).toBeInTheDocument();
       expect(screen.queryByText('Checking…')).not.toBeInTheDocument();
     });
+  });
+
+  it('changes no plan and messages nobody from a shared station', async () => {
+    useAuthStore.setState({ user: { station: { id: 's1', name: 'Hall', areas: ['events'] } } as never });
+    try {
+      mockGetBoard.mockResolvedValue(board({ can_manage: true }));
+      renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
+
+      expect(await screen.findByText(/One night|Night 1 of/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Edit this night/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Message crew/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Email members/ })).not.toBeInTheDocument();
+    } finally {
+      useAuthStore.setState({ user: null });
+    }
   });
 
   describe('Message crew', () => {

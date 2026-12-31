@@ -11,6 +11,7 @@ import toast from 'react-hot-toast';
 import { ChevronUp, ChevronDown } from 'lucide-react';
 import { inventoryService } from '../../../services/api';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { useAuthStore } from '../../../stores/authStore';
 import { blankToNull, formatNameList, formCoercions, parseNameList } from '../../../utils/formValues';
 import { ITEM_CONDITION_OPTIONS } from '../../../constants/enums';
 import { formatNumber } from '../../../utils/dateFormatting';
@@ -501,7 +502,9 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   const dateErrorProps = dateError ? ({ 'aria-invalid': true, 'aria-describedby': 'item-date-error' } as const) : {};
 
   /** Whether the selected category supports variant generation */
-  const supportsVariants = !editItem && VARIANT_ITEM_TYPES.has(itemType);
+  // One save makes an item per size, color and style: refused at a shared station.
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
+  const supportsVariants = !atStation && !editItem && VARIANT_ITEM_TYPES.has(itemType);
   // A lot-stocked item's real count is the sum of its in-date stock lots;
   // `quantity` is a best-effort mirror that the next delivery's carry-forward
   // overwrites. Matches MedicalItemFormModal: the form neither shows nor sends

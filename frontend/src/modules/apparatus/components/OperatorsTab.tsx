@@ -42,8 +42,11 @@ export const OperatorsTab: React.FC<OperatorsTabProps> = ({
   onRefresh,
 }) => {
   // Creating, editing and removing an operator all require apparatus.manage on
-  // the backend; apparatus.edit is not enough for any of them.
-  const canManage = useAuthStore((state) => state.checkPermission('apparatus.manage'));
+  // the backend; apparatus.edit is not enough for any of them. A shared station
+  // is refused all three (app/core/station_areas.py).
+  const holdsManage = useAuthStore((state) => state.checkPermission('apparatus.manage'));
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
+  const canManage = holdsManage && !atStation;
   const [showModal, setShowModal] = useState(false);
   const [editOperator, setEditOperator] = useState<ApparatusOperator | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ApparatusOperator | null>(null);
@@ -84,6 +87,11 @@ export const OperatorsTab: React.FC<OperatorsTabProps> = ({
             </button>
           )}
         </div>
+        {holdsManage && atStation && (
+          <p className="text-theme-text-muted mb-4 text-sm">
+            Operators cannot be changed at a shared station. Use your own phone or computer.
+          </p>
+        )}
         {loadingTab ? (
           <div className="py-8 text-center">
             <div className="border-theme-text-primary mx-auto h-8 w-8 animate-spin rounded-full border-b-2"></div>

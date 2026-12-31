@@ -82,7 +82,7 @@ const renderedComponents = (jsx: string): string[] => {
     'Fragment',
     'ProtectedRoute',
     'OnboardingGate',
-    'AppLayout',
+    'SignedInLayout',
     'PullToRefreshProvider',
   ]);
   return [...new Set([...jsx.matchAll(/<([A-Z]\w+)/g)].map(([, name]) => name ?? ''))].filter(
@@ -100,7 +100,7 @@ const renderedComponents = (jsx: string): string[] => {
  * render outside the layout, none was in the list, and all seven of their pages
  * were missing the landmark while the test passed.
  *
- * The layout boundary is found by removing the one `<Route element={... AppLayout ...}>`
+ * The layout boundary is found by removing the one `<Route element={... SignedInLayout ...}>`
  * block, brace-matched, from the `<Routes>` body. Anything left is public. The
  * count assertion below is what stops a parse that silently matches nothing.
  */
@@ -111,7 +111,7 @@ const routeJsx = (): { publicJsx: string; layoutJsx: string } => {
   // Excise the AppLayout route and its children, by `<Route>` depth.
   //
   // The tag scan has to be brace-aware. A route's `element` prop contains
-  // markup — `element={<ProtectedRoute><AppLayout /></ProtectedRoute>}` — so
+  // markup — `element={<ProtectedRoute><SignedInLayout /></ProtectedRoute>}` — so
   // neither `[^>]*>` (which stops at the first `>` inside the prop) nor a bare
   // `/>` token (which matches every self-closing element nested anywhere in the
   // block) finds the right boundary. Both failure modes end the block early and
@@ -129,7 +129,7 @@ const routeJsx = (): { publicJsx: string; layoutJsx: string } => {
     return { end: routesBody.length, selfClosing: false };
   };
 
-  const layoutStart = routesBody.lastIndexOf('<Route', routesBody.indexOf('<AppLayout'));
+  const layoutStart = routesBody.lastIndexOf('<Route', routesBody.indexOf('<SignedInLayout'));
   let depth = 0;
   let layoutEnd = routesBody.length;
   for (let i = layoutStart; i < routesBody.length;) {
@@ -309,6 +309,8 @@ const branchesMissingTarget = (page: string, component: string): number[] => {
     // `FinanceApprovalPage` renders every branch through one `<Shell>`.
     const root = /<([A-Z]\w+)/.exec(jsx);
     if (root?.[1]) {
+      // A redirect draws nothing to skip to.
+      if (root[1] === 'Navigate') return;
       const rootDeclaration = new RegExp(`const ${root[1]}[^=]*=[^=]*=>\\s*\\(`).exec(source);
       if (rootDeclaration && carriesTarget(source.slice(rootDeclaration.index, rootDeclaration.index + 2000))) {
         return;
@@ -395,6 +397,7 @@ const layoutPageFiles = (): Set<string> => {
  */
 const REPLACING_SHELLS: Record<string, string> = {
   'components/layout/AppLayout.tsx': 'the shell every route behind sign-in renders through',
+  'modules/stations/components/StationLayout.tsx': 'what SignedInLayout renders in place of AppLayout at a station',
   'components/ErrorBoundary.tsx':
     'the top-level fallback — an error boundary unmounts the tree it caught, AppLayout included',
   'components/NoSignalScreen.tsx':

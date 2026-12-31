@@ -10,6 +10,7 @@ import React, { useRef, useState } from 'react';
 import { Paperclip, Download, Trash2, Upload } from 'lucide-react';
 import { EmptyState } from '../ux';
 import type { EventAttachment } from '../../types/event';
+import { keepFileOffStation } from '@/utils/stationFiles';
 
 /** What the server accepts (EVENT_ATTACHMENT_RULES in endpoints/events.py). */
 export const EVENT_ATTACHMENT_ACCEPT =
@@ -145,6 +146,7 @@ export const EventAttachmentsList: React.FC<EventAttachmentsListProps> = ({
             <div className="flex shrink-0 items-center gap-1">
               <a
                 href={getAttachmentDownloadUrl(eventId, attachment.id)}
+                onClick={keepFileOffStation}
                 className="inline-flex items-center gap-1 text-sm text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
                 download
               >

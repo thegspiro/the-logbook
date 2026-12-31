@@ -6,6 +6,8 @@ const mockNavigate = vi.fn();
 const mockGetSessionSettings = vi.fn();
 const mockLoadPage = vi.fn();
 let mockUnattendedSince: number | null = null;
+let mockUser: unknown = null;
+const mockSaveReturnPoint = vi.fn();
 
 vi.mock('react-router', () => ({ useNavigate: () => mockNavigate }));
 vi.mock('react-hot-toast', () => ({
@@ -19,17 +21,20 @@ vi.mock('../stores/authStore', () => ({
   useAuthStore: Object.assign(
     (selector: (s: unknown) => unknown) => selector({ logout: mockLogout, isAuthenticated: true }),
     {
-      getState: () => ({ signOutUnconfirmed: false, unattendedSince: mockUnattendedSince }),
+      getState: () => ({ signOutUnconfirmed: false, unattendedSince: mockUnattendedSince, user: mockUser }),
       setState: (s: { unattendedSince: null }) => {
         mockUnattendedSince = s.unattendedSince;
       },
     }
   ),
 }));
+vi.mock('../modules/stations/services/sessionApi', () => ({
+  saveReturnPoint: (path: string) => mockSaveReturnPoint(path) as unknown,
+}));
 vi.mock('../utils/browserNavigation', () => ({ loadPage: (path: string) => mockLoadPage(path) as unknown }));
 
 import toast from 'react-hot-toast';
-import { readSignedOutNotice } from '../utils/signedOutReload';
+import { readSignedOutNotice } from '../utils/signedOutNotice';
 import {
   LAST_ACTIVITY_KEY,
   useIdleTimer,
@@ -48,6 +53,9 @@ beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   mockUnattendedSince = null;
+  mockUser = null;
+  mockSaveReturnPoint.mockReset();
+  mockSaveReturnPoint.mockResolvedValue(undefined);
   mockGetSessionSettings.mockResolvedValue({ session_timeout_minutes: TIMEOUT_MINUTES });
   vi.useFakeTimers();
 });
@@ -424,5 +432,52 @@ describe('useIdleTimer', () => {
     // The old 15-minute timer must not sign the kiosk out.
     await vi.advanceTimersByTimeAsync(TIMEOUT_MS + 1000);
     expect(mockLogout).not.toHaveBeenCalled();
+  });
+});
+
+describe('at a shared station', () => {
+  // Ten seconds inside the server's five minutes; see STATION_HEARTBEAT_MS.
+  const SIGNS_OUT_MS = 5 * 60 * 1000 - 10_000;
+
+  beforeEach(() => {
+    mockUser = { station: { id: 's', name: 'Bay desk', areas: ['inventory'] } };
+    mockGetSessionSettings.mockResolvedValue({ session_timeout_minutes: 5 });
+    window.history.replaceState(null, '', '/inventory/items?search=boots');
+  });
+
+  it('warns 30 seconds ahead and keeps the page, then signs out as automatic', async () => {
+    renderHook(() => useIdleTimer());
+    await armTimers();
+    await vi.advanceTimersByTimeAsync(SIGNS_OUT_MS - 31_000);
+    expect(toast).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('signs you out in 30 seconds'), expect.anything());
+    expect(mockSaveReturnPoint).toHaveBeenCalledWith('/inventory/items?search=boots');
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(mockLogout).toHaveBeenCalledWith({ automatic: true });
+  });
+
+  it('signs out even when the page could not be kept', async () => {
+    mockSaveReturnPoint.mockRejectedValue(new Error('Network Error'));
+    renderHook(() => useIdleTimer());
+    await armTimers();
+    await vi.advanceTimersByTimeAsync(SIGNS_OUT_MS + 1_000);
+    expect(mockLogout).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the page the idle limit the server applies', async () => {
+    mockGetSessionSettings.mockResolvedValue({ session_timeout_minutes: 12 });
+    const { result } = renderHook(() => useIdleTimer());
+    expect(result.current()).toBe(5 * 60_000);
+    await armTimers();
+    expect(result.current()).toBe(12 * 60_000);
+  });
+
+  it('never keeps a page on somebody’s own device', async () => {
+    mockUser = {};
+    renderHook(() => useIdleTimer());
+    await armTimers();
+    await vi.advanceTimersByTimeAsync(SIGNS_OUT_MS);
+    expect(mockSaveReturnPoint).not.toHaveBeenCalled();
   });
 });

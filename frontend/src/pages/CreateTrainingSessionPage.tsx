@@ -26,6 +26,8 @@ import { EventTemplatePicker } from '../components/event-form/EventTemplatePicke
 const CreateTrainingSessionPage: React.FC = () => {
   const navigate = useNavigate();
   const canManageEvents = useAuthStore((state) => state.checkPermission('events.manage'));
+  // The session's own page is an Events page, which a shared station may not open.
+  const opensEvents = useAuthStore((state) => state.user?.station?.areas.includes('events') ?? true);
   const tz = useTimezone();
   const [userEvents, setUserEvents] = useState<ConflictEvent[]>([]);
   // Training templates only: the type here is fixed to Training.
@@ -80,7 +82,7 @@ const CreateTrainingSessionPage: React.FC = () => {
   const handleSubmit = async (data: EventCreate) => {
     const event = await eventService.createEvent(data);
     toast.success('Training session created');
-    void navigate(`/events/${event.id}`);
+    void navigate(opensEvents ? `/events/${event.id}` : '/training/admin');
   };
 
   const handleSubmitRecurring = async (data: RecurringEventCreate) => {
@@ -89,7 +91,8 @@ const CreateTrainingSessionPage: React.FC = () => {
     toast.success(`Created ${events.length} recurring training session${events.length === 1 ? '' : 's'}`);
     // The first occurrence, where the series' own page begins.
     const first = events[0];
-    void navigate(first ? `/events/${first.id}` : '/events');
+    if (!opensEvents) void navigate('/training/admin');
+    else void navigate(first ? `/events/${first.id}` : '/events');
   };
 
   return (

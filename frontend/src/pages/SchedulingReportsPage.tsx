@@ -148,6 +148,7 @@ export const SchedulingReportsPage: React.FC = () => {
   const { formatRank } = useRanks();
   const checkPermission = useAuthStore((s) => s.checkPermission);
   const canManageSchedule = checkPermission('scheduling.manage');
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   // Availability is read with the grant that seats members, not the reports'.
   const canSeeAvailability = checkPermission('scheduling.assign');
   // Bumped when an outside shift is rejected or restored, so the apparatus
@@ -588,15 +589,22 @@ export const SchedulingReportsPage: React.FC = () => {
                 refreshKey={externalRefreshKey}
               />
 
-              <ExternalShiftsReview
-                startDate={memberHoursReport.period_start}
-                endDate={memberHoursReport.period_end}
-                canManage={canManageSchedule}
-                onChanged={() => {
-                  setExternalRefreshKey((k) => k + 1);
-                  void refreshMemberHours();
-                }}
-              />
+              {atStation ? (
+                <p className="text-theme-text-secondary mt-8 text-sm">
+                  Shifts members logged with other departments are reviewed on your own phone or computer, not at a
+                  station.
+                </p>
+              ) : (
+                <ExternalShiftsReview
+                  startDate={memberHoursReport.period_start}
+                  endDate={memberHoursReport.period_end}
+                  canManage={canManageSchedule}
+                  onChanged={() => {
+                    setExternalRefreshKey((k) => k + 1);
+                    void refreshMemberHours();
+                  }}
+                />
+              )}
             </div>
           ) : (
             <div className="card-secondary px-4 py-8 text-center">

@@ -12,6 +12,7 @@ const mockExportReport = vi.fn();
 const mockGetRecordAttachments = vi.fn();
 const mockDeleteAttachment = vi.fn();
 let mockPermissions: string[] = [];
+let mockStation: { id: string } | null = null;
 
 vi.mock('react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-router')>()),
@@ -53,8 +54,8 @@ vi.mock('../services/trainingServices', () => ({
 }));
 
 vi.mock('../stores/authStore', () => ({
-  useAuthStore: (selector: (s: { checkPermission: (p: string) => boolean }) => unknown) =>
-    selector({ checkPermission: (p: string) => mockPermissions.includes(p) }),
+  useAuthStore: (selector: (s: { checkPermission: (p: string) => boolean; user: unknown }) => unknown) =>
+    selector({ user: { station: mockStation }, checkPermission: (p: string) => mockPermissions.includes(p) }),
 }));
 
 // The page's period windows are measured from "today"; pin it so a record
@@ -99,6 +100,16 @@ describe('MemberTrainingHistoryPage officer corrections', () => {
     mockGetUser.mockReset();
     mockGetUser.mockResolvedValue({ id: 'member-1', full_name: 'Pat Member', username: 'pat' });
     mockPermissions = ['training.manage'];
+    mockStation = null;
+  });
+
+  it('offers no change to a record at a shared station', async () => {
+    mockStation = { id: 's1' };
+    renderWithRouter(<MemberTrainingHistoryPage />);
+
+    expect(await screen.findByText('HIPAA Awareness')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit HIPAA Awareness' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Void HIPAA Awareness' })).not.toBeInTheDocument();
   });
 
   it('voids a record only with a reason, then reloads the history', async () => {

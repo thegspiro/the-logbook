@@ -41,6 +41,7 @@ import { getTrainingStatusLabel } from '../utils/trainingColors';
 import { TRAINING_TYPE_LABELS } from '../constants/enums';
 import { StatGrid } from '../components/ux/StatGrid';
 import { SignatureLinesOption } from '../components/SignatureLinesOption';
+import { keepFileOffStation } from '@/utils/stationFiles';
 
 /**
  * Imported course names often end with their code — "CAPCE HIPAA Awareness
@@ -191,6 +192,7 @@ const RecordAttachmentsModal: React.FC<{
                   <div className="flex shrink-0 items-center gap-2">
                     <a
                       href={documentService.getAttachmentDownloadUrl(recordId, a)}
+                      onClick={keepFileOffStation}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex shrink-0 items-center gap-1 text-sm text-red-600 hover:text-red-500"
@@ -268,6 +270,9 @@ export const MemberTrainingHistoryPage: React.FC = () => {
   // Officer corrections. The backend enforces training.manage; this only
   // decides whether to offer the buttons.
   const canManage = useAuthStore((state) => state.checkPermission('training.manage'));
+  // Changing a record can grant a qualification, which waits for the officer's
+  // own device.
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
   const [editRecord, setEditRecord] = useState<TrainingRecord | null>(null);
   const [voidTarget, setVoidTarget] = useState<TrainingRecord | null>(null);
   const [voiding, setVoiding] = useState(false);
@@ -765,7 +770,7 @@ export const MemberTrainingHistoryPage: React.FC = () => {
                         </button>
                         {/* A voided record is final: editing it could hand back
                           credit the department removed. */}
-                        {canManage && !training.voided_at && (
+                        {canManage && !atStation && !training.voided_at && (
                           <>
                             <button
                               onClick={() => setEditRecord(training)}

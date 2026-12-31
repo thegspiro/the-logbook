@@ -11,6 +11,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { medicalSuppliesService } from '../../../services/medicalSuppliesService';
+import { useAuthStore } from '../../../stores/authStore';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDate, formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
@@ -32,6 +33,8 @@ const headClass = 'text-theme-text-muted px-4 py-3 text-xs font-semibold upperca
 
 export const LotRecallsPanel: React.FC<LotRecallsPanelProps> = ({ canManage, version, onChanged }) => {
   const tz = useTimezone();
+  // A shared station refuses lifting: it puts held stock back into use.
+  const canLift = !useAuthStore((s) => Boolean(s.user?.station)) && canManage;
   const [recalls, setRecalls] = useState<MedicalLotRecall[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [lifting, setLifting] = useState<MedicalLotRecall | null>(null);
@@ -100,7 +103,7 @@ export const LotRecallsPanel: React.FC<LotRecallsPanelProps> = ({ canManage, ver
               <th scope="col" className={`${headClass} text-right`}>
                 Still to pull
               </th>
-              {canManage && (
+              {canLift && (
                 <th scope="col" className={`${headClass} text-right`}>
                   <span className="sr-only">Actions</span>
                 </th>
@@ -131,7 +134,7 @@ export const LotRecallsPanel: React.FC<LotRecallsPanelProps> = ({ canManage, ver
                   <td data-label="Still to pull" className="text-theme-text-primary px-4 py-3 text-right tabular-nums">
                     {formatNumber(recall.units_on_shelf)} shelf · {formatNumber(recall.units_aboard)} on trucks
                   </td>
-                  {canManage && (
+                  {canLift && (
                     <td data-label="Actions" className="px-4 py-3 text-right">
                       <button
                         type="button"

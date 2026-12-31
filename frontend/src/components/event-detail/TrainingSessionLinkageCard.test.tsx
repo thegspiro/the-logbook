@@ -49,6 +49,8 @@ vi.mock('react-hot-toast', () => ({
   },
 }));
 
+import { useAuthStore } from '../../stores/authStore';
+import type { CurrentUser } from '../../types/auth';
 import TrainingSessionLinkageCard from './TrainingSessionLinkageCard';
 import type { TrainingApprovalSummary, TrainingSessionResponse } from '../../services/adminServices';
 
@@ -491,6 +493,18 @@ describe('TrainingSessionLinkageCard', () => {
       expect(screen.queryByRole('link', { name: 'Edit training details' })).not.toBeInTheDocument();
     });
 
+    it('leaves editing the details to the officer’s own device at a shared station', async () => {
+      useAuthStore.setState({ user: { station: { id: 's1', name: 'Hall', areas: ['events'] } } as never });
+      try {
+        renderCard({ canManage: true });
+
+        await screen.findByText('CPR / BLS');
+        expect(screen.queryByRole('link', { name: 'Edit training details' })).not.toBeInTheDocument();
+      } finally {
+        useAuthStore.setState({ user: null });
+      }
+    });
+
     it("follows the event's attendance lock, not the session's own flag", async () => {
       // The session reads unfinalized; the event's lock still wins. Counts
       // toward attendance stays editable in the form, so the link stays.
@@ -559,6 +573,7 @@ describe('TrainingSessionLinkageCard', () => {
 
   describe('the approval, once attendance is finalized', () => {
     beforeEach(() => {
+      useAuthStore.setState({ user: null });
       mockGetSessionByEvent.mockResolvedValue({ ...SESSION, require_completion_confirmation: true });
     });
 
@@ -585,6 +600,17 @@ describe('TrainingSessionLinkageCard', () => {
     it('offers no link without training.manage even if a token arrived', async () => {
       mockGetApprovalSummary.mockResolvedValue(PENDING);
       renderCard({ canManage: true, attendanceFinalized: true });
+
+      await screen.findByText(/Waiting for sign-off/);
+      expect(screen.queryByRole('link', { name: 'Review and approve' })).not.toBeInTheDocument();
+    });
+
+    it('offers no link at a shared station, which is refused the approval', async () => {
+      useAuthStore.setState({
+        user: { station: { id: 's1', name: 'Hall', areas: ['events', 'training'] } } as unknown as CurrentUser,
+      });
+      mockGetApprovalSummary.mockResolvedValue(PENDING);
+      renderCard({ canApprove: true, attendanceFinalized: true });
 
       await screen.findByText(/Waiting for sign-off/);
       expect(screen.queryByRole('link', { name: 'Review and approve' })).not.toBeInTheDocument();

@@ -14,6 +14,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
+import { useAuthStore } from '../../../stores/authStore';
 import { inventoryService } from '../../../services/api';
 import type { InventoryItem, InventoryCategory, ItemIssuance, AllowanceCheck } from '../types';
 import { loadAllItems } from '../utils/loadAllItems';
@@ -237,6 +238,8 @@ const PoolItemsPage: React.FC = () => {
   /* UI state */
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // A shared station issues to one member at a time; the server refuses the rest.
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [lowStockOnly, setLowStockOnly] = useState(false);
@@ -541,9 +544,11 @@ const PoolItemsPage: React.FC = () => {
           >
             <RefreshCw size={15} /> Refresh
           </button>
-          <button type="button" className="btn-info btn-md flex items-center gap-1" onClick={openBulkModal}>
-            <Users size={15} /> Bulk Issue
-          </button>
+          {!atStation && (
+            <button type="button" className="btn-info btn-md flex items-center gap-1" onClick={openBulkModal}>
+              <Users size={15} /> Bulk Issue
+            </button>
+          )}
         </div>
       </div>
 

@@ -21,7 +21,7 @@ drops the three columns. The two boxes stay ticked, because it cannot tell wheth
 one was ticked beforehand.
 
 Revision ID: b2e64f0c9a75
-Revises: f7b3c58d2e14
+Revises: 7c4e19b0a6d2
 Create Date: 2026-12-29 19:30:00.000000
 
 """
@@ -32,7 +32,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "b2e64f0c9a75"
-down_revision: Union[str, None] = "f7b3c58d2e14"
+down_revision: Union[str, None] = "7c4e19b0a6d2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

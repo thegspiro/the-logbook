@@ -32,6 +32,7 @@ from app.core.security import (
     validate_password_strength,
     verify_password,
 )
+from app.models.station import Station
 from app.models.user import Organization, PasswordHistory, Role
 from app.models.user import Session as UserSession
 from app.models.user import User, UserStatus
@@ -204,12 +205,18 @@ def _as_utc(value: object) -> Optional[datetime]:
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
 
 
-def session_limits(kiosk: bool) -> Tuple[int, int]:
-    """``(idle_minutes, absolute_hours)`` for a standard or a kiosk session.
+def session_limits(kiosk: bool, station: bool = False) -> Tuple[int, int]:
+    """``(idle_minutes, absolute_hours)`` for a standard, kiosk or station session.
 
     0 means the limit is off. Shared with ``GET /auth/session-settings`` so the
-    browser's timer and the server's enforcement read one definition.
+    browser's timer and the server's enforcement read one definition. A session
+    opened at a shared station keeps the station limits whatever else it is.
     """
+    if station:
+        return (
+            settings.SESSION_STATION_IDLE_TIMEOUT_MINUTES,
+            settings.SESSION_STATION_ABSOLUTE_MAX_HOURS,
+        )
     if kiosk:
         return (
             settings.SESSION_KIOSK_IDLE_TIMEOUT_MINUTES,
@@ -220,7 +227,7 @@ def session_limits(kiosk: bool) -> Tuple[int, int]:
 
 def session_ends_at(session: UserSession, kiosk: bool) -> Optional[datetime]:
     """When the absolute lifetime ends, or ``None`` when that cap is off."""
-    _, absolute_limit = session_limits(kiosk)
+    _, absolute_limit = session_limits(kiosk, session.station_id is not None)
     started = _as_utc(session.created_at)
     if absolute_limit <= 0 or started is None:
         return None
@@ -237,7 +244,7 @@ def session_end_reason(
     ``kiosk`` selects the longer kiosk limits; the caller passes it only after
     confirming the flag is set AND the user still holds the permission.
     """
-    idle_limit, absolute_limit = session_limits(kiosk)
+    idle_limit, absolute_limit = session_limits(kiosk, session.station_id is not None)
     last_active = _as_utc(session.last_activity)
     if (
         idle_limit > 0
@@ -256,6 +263,24 @@ def session_end_reason(
     return None
 
 
+def _refresh_claims(claims: dict, session_id: str, station_id: Optional[str]) -> dict:
+    """The refresh token's claims, naming its session and any shared station.
+
+    Both are read when the token matches no session, and the row that would
+    answer is gone.
+    """
+    named = {**claims, "sid": session_id}
+    return {**named, "station": str(station_id)} if station_id else named
+
+
+class SignInStation(NamedTuple):
+    """The shared station a session was opened at, as plain values."""
+
+    id: str
+    name: str
+    areas: Tuple[str, ...]
+
+
 class SignIn(NamedTuple):
     """The session a request authenticated with, as plain values.
 
@@ -269,6 +294,7 @@ class SignIn(NamedTuple):
     user_agent: Optional[str]
     # The outside provider signed in through; None for a password.
     provider: Optional[str] = None
+    station: Optional[SignInStation] = None
 
 
 class AuthService:
@@ -306,6 +332,22 @@ class AuthService:
         )
         user = result.scalar_one_or_none()
         return user is not None and user_has_permission(user, "security.kiosk_session")
+
+    async def station_for(self, session: UserSession) -> Optional[SignInStation]:
+        """The station ``session`` was opened at, while it is switched on.
+
+        ``None`` for a session with a ``station_id`` means it must end: the
+        caller refuses it rather than treating it as an ordinary session.
+        """
+        result = await self.db.execute(
+            select(Station.id, Station.name, Station.areas).where(
+                Station.id == str(session.station_id), Station.is_active.is_(True)
+            )
+        )
+        row = result.one_or_none()
+        if row is None:
+            return None
+        return SignInStation(str(row.id), row.name, tuple(row.areas or ()))
 
     async def get_session_for_token(self, token: str) -> Optional[UserSession]:
         """The session row an access token belongs to, if any."""
@@ -558,6 +600,7 @@ class AuthService:
         user: User,
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None,
+        station_id: Optional[str] = None,
         sign_in_provider: Optional[str] = None,
     ) -> Tuple[str, str]:
         """
@@ -567,6 +610,7 @@ class AuthService:
             user: User object
             ip_address: Client IP address
             user_agent: Client user agent
+            station_id: The shared station the member is signing in at
             sign_in_provider: The outside provider signed in through; None for
                 a password
 
@@ -585,7 +629,9 @@ class AuthService:
         access_token = create_access_token(token_data)
         # Names its session, so a token that no longer matches one can be told
         # apart later: used already, or left over from a session that ended.
-        refresh_token = create_refresh_token({**token_data, "sid": session_id})
+        refresh_token = create_refresh_token(
+            _refresh_claims(token_data, session_id, station_id)
+        )
 
         # Store session — use str() for id/user_id to match String(36) columns
         session = UserSession(
@@ -595,6 +641,7 @@ class AuthService:
             refresh_token=hash_data_sha256(refresh_token),
             ip_address=ip_address,
             user_agent=user_agent,
+            station_id=station_id,
             sign_in_provider=sign_in_provider,
             expires_at=datetime.now(timezone.utc)
             + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
@@ -621,7 +668,7 @@ class AuthService:
         return access_token, refresh_token
 
     async def refresh_access_token(
-        self, refresh_token: str
+        self, refresh_token: str, at_station: bool = False
     ) -> Tuple[Optional[str], Optional[str]]:
         """
         Refresh an access token using a refresh token.
@@ -634,6 +681,7 @@ class AuthService:
 
         Args:
             refresh_token: Refresh token string
+            at_station: The request comes from a shared station's own browser
 
         Returns:
             Tuple of (new_access_token, new_refresh_token) or (None, None)
@@ -660,6 +708,18 @@ class AuthService:
             )
             session = result.scalar_one_or_none()
 
+            station_id = payload.get("station")
+            if at_station and not station_id:
+                # An ordinary session left in a browser that has since become a
+                # station would open everything the member may see. It ends here
+                # and is not read as a replay, which would cost the member the
+                # sessions on their own devices.
+                logger.info(f"Refresh refused for user {user_id}: at a station")
+                if session:
+                    await self.db.delete(session)
+                    await self.db.commit()
+                return None, None
+
             session_id = payload.get("sid")
             if (
                 not session
@@ -672,6 +732,19 @@ class AuthService:
                 # everywhere else, including where they had just signed in.
                 # Nothing is left for the token to open.
                 logger.info(f"Refresh refused for user {user_id}: the session ended")
+                return None, None
+
+            if not session and station_id:
+                # A used token from a station's screen. What it could have
+                # opened is the session at that station, so that is what ends,
+                # and not the member's sessions on their own devices.
+                await self.db.execute(
+                    delete(UserSession).where(
+                        UserSession.user_id == str(user_id),
+                        UserSession.station_id == str(station_id),
+                    )
+                )
+                await self.db.commit()
                 return None, None
 
             if not session:
@@ -712,6 +785,11 @@ class AuthService:
                 await self.db.commit()
                 return None, None
 
+            if session.station_id and await self.station_for(session) is None:
+                await self.db.delete(session)
+                await self.db.commit()
+                return None, None
+
             # Get user — require the organization to still be active, mirroring
             # the login path's Organization.active filter. Without it, members
             # of a deactivated organization keep re-issuing 7-day refresh
@@ -740,7 +818,7 @@ class AuthService:
 
             new_access_token = create_access_token(token_data)
             new_refresh_token = create_refresh_token(
-                {**token_data, "sid": str(session.id)}
+                _refresh_claims(token_data, str(session.id), session.station_id)
             )
 
             # Rotate and immediately invalidate the token that was just used.
@@ -1083,7 +1161,7 @@ class AuthService:
         return True, None
 
     async def get_user_from_token(
-        self, token: str, touch_activity: bool = True
+        self, token: str, touch_activity: bool = True, station_touch: bool = False
     ) -> Optional[User]:
         """
         Get user from access token with server-side session validation.
@@ -1097,6 +1175,9 @@ class AuthService:
 
         Args:
             token: Access token
+            touch_activity: Whether this request shows that somebody is there
+            station_touch: Whether it reports a touch of the screen, the only
+                activity that counts at a shared station
 
         Returns:
             User object if token is valid and session exists, None otherwise
@@ -1150,7 +1231,14 @@ class AuthService:
                 logger.info(f"Session {ended} limit reached; token rejected")
                 return None
 
-            if touch_activity:
+            station = None
+            if session.station_id:
+                station = await self.station_for(session)
+                if station is None:
+                    logger.info("Token rejected: the station is switched off")
+                    return None
+
+            if touch_activity and (station_touch or not session.station_id):
                 session.last_activity = datetime.now(timezone.utc)
                 await self.db.flush()
 
@@ -1169,6 +1257,7 @@ class AuthService:
                 session.ip_address,
                 session.user_agent,
                 session.sign_in_provider,
+                station,
             )
             return user
 

@@ -688,8 +688,10 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
   const checkPermission = useAuthStore((s) => s.checkPermission);
   // Only the hub's tab edits the catalog. The Training menu's own page is
   // read-only for everyone, with a link to the tab for an officer (owner
-  // decision, 2026-12-30).
-  const isManager = checkPermission('training.manage');
+  // decision, 2026-12-30). A course can certify a qualification, so the server
+  // refuses changes to one at a shared station.
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
+  const isManager = checkPermission('training.manage') && !atStation;
   const canManage = isManager && embedded;
   // The department's own qualifications, for the Certifies field and the
   // badge on each card. Only a manager may read the list; anyone else sees a

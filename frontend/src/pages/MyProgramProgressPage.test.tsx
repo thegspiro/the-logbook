@@ -10,6 +10,8 @@ const mockGetProgramRequirements = vi.fn();
 const mockWithdrawEnrollment = vi.fn();
 const mockUpdateProgress = vi.fn();
 
+import { useAuthStore } from '../stores/authStore';
+
 vi.mock('../services/api', () => ({
   trainingProgramService: {
     getEnrollmentProgress: (...a: unknown[]) => mockGetEnrollmentProgress(...a) as unknown,
@@ -403,6 +405,19 @@ describe('MyProgramProgressPage — checklist steps', () => {
 
     await waitFor(() => expect(mockUpdateProgress).toHaveBeenCalledWith('rp-check', { checklist_claimed: ['s2'] }));
     expect(await screen.findByText(/PPE issued — awaiting officer validation/)).toBeInTheDocument();
+  });
+
+  it('shows the steps with nothing to change at a shared station', async () => {
+    useAuthStore.setState({ user: { id: 'u1', station: { id: 's1', name: 'Hall', areas: ['training'] } } as never });
+    try {
+      renderWithRouter(<MyProgramProgressPage />);
+
+      expect(await screen.findByText('PPE issued')).toBeInTheDocument();
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Leave program/i })).not.toBeInTheDocument();
+    } finally {
+      useAuthStore.setState({ user: null });
+    }
   });
 
   it('keeps an officer-only step off the page but still counts it', async () => {

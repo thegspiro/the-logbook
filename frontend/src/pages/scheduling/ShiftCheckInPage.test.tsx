@@ -1,10 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import toast from 'react-hot-toast';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 
 import { ConfirmProvider } from '../../contexts/ConfirmContext';
+import { useAuthStore } from '../../stores/authStore';
+import type { CurrentUser } from '../../types/auth';
 
 const mockGetShift = vi.fn();
 const mockGetMyAttendance = vi.fn();
@@ -238,5 +240,22 @@ describe('ShiftCheckInPage pre-shift work', () => {
 
     expect(await screen.findByText('No Active Shift')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Doing pre-shift work?' })).toBeInTheDocument();
+  });
+});
+
+describe('ShiftCheckInPage checklists at a shared station', () => {
+  afterEach(() => useAuthStore.setState({ user: null }));
+
+  it.each([
+    { areas: undefined, offered: true },
+    { areas: ['scheduling', 'inventory'], offered: true },
+    { areas: ['scheduling'], offered: false },
+  ])('with the areas $areas, offers them: $offered', async ({ areas, offered }) => {
+    useAuthStore.setState({
+      user: { id: 'u1', ...(areas && { station: { id: 's1', name: 'Bay desk', areas } }) } as CurrentUser,
+    });
+    renderPage();
+    await screen.findByRole('button', { name: 'Check Out' });
+    expect(screen.queryAllByRole('button', { name: "Open today's checklists" })).toHaveLength(offered ? 1 : 0);
   });
 });

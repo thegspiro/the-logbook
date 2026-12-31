@@ -137,6 +137,16 @@ class TokenRefresh(BaseModel):
     refresh_token: Optional[str] = None
 
 
+class CurrentStation(BaseModel):
+    """The shared station a session was opened at."""
+
+    id: str
+    name: str
+    # Keys from app.core.station_areas: the only parts of the app this session
+    # can reach.
+    areas: list[str]
+
+
 class CurrentUser(BaseModel):
     """Schema for current user info"""
 
@@ -178,6 +188,8 @@ class CurrentUser(BaseModel):
     # The member's chosen phone bottom-bar tabs; None means the bar uses its
     # role-based defaults. See app.schemas.user.normalize_bottom_nav_slots.
     bottom_nav_slots: Optional[list[str]] = None
+    # Set only for a session opened at a shared station.
+    station: Optional[CurrentStation] = None
 
 
 class PasswordChange(BaseModel):

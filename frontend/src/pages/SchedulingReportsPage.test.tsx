@@ -6,6 +6,7 @@ import { renderWithRouter } from '../test/utils';
 
 const mockGetComplianceReport = vi.fn();
 const withheld = vi.hoisted(() => ({ current: '' }));
+const station = vi.hoisted(() => ({ current: null as { id: string } | null }));
 const mockGetCallVolumeReport = vi.fn();
 vi.mock('../modules/scheduling/services/api', () => ({
   schedulingService: {
@@ -23,12 +24,15 @@ vi.mock('../hooks/useRanks', () => ({ useRanks: () => ({ formatRank: (r: string)
 vi.mock('../hooks/useTimezone', () => ({ useTimezone: () => 'America/Chicago' }));
 vi.mock('../stores/authStore', () => ({
   useAuthStore: (selector?: (s: { checkPermission: (permission: string) => boolean }) => unknown) => {
-    const state = { checkPermission: (permission: string) => permission !== withheld.current };
+    const state = {
+      user: { station: station.current },
+      checkPermission: (permission: string) => permission !== withheld.current,
+    };
     return selector ? selector(state) : state;
   },
 }));
 vi.mock('./scheduling/ExternalApparatusSummary', () => ({ ExternalApparatusSummary: () => null }));
-vi.mock('./scheduling/ExternalShiftsReview', () => ({ ExternalShiftsReview: () => null }));
+vi.mock('./scheduling/ExternalShiftsReview', () => ({ ExternalShiftsReview: () => <p>Outside shifts to review</p> }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
 import { SchedulingReportsPage } from './SchedulingReportsPage';
@@ -51,6 +55,7 @@ const requirement = (overrides: Record<string, unknown>) => ({
 
 beforeEach(() => {
   withheld.current = '';
+  station.current = null;
   mockGetCallVolumeReport.mockReset();
   mockGetCallVolumeReport.mockResolvedValue({ periods: [], avg_response_seconds: null });
   mockGetComplianceReport.mockReset();
@@ -201,5 +206,19 @@ describe('SchedulingReportsPage call volume', () => {
     await user.click(await screen.findByRole('button', { name: 'Generate Report' }));
 
     expect(await screen.findByText('6m 0s')).toBeInTheDocument();
+  });
+});
+
+describe('shifts logged with other departments', () => {
+  // The server refuses everybody's outside shifts at a shared station.
+  it.each([
+    ['are reviewed on the officer’s own device', null, 1],
+    ['are not reviewed at a shared station', { id: 's1' }, 0],
+  ])('%s', async (_name, at, reviews) => {
+    station.current = at;
+    renderWithRouter(<SchedulingReportsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: /generate|run|search/i }));
+    await screen.findByText(reviews ? 'Outside shifts to review' : /reviewed on your own phone or computer/);
+    expect(screen.queryAllByText('Outside shifts to review')).toHaveLength(reviews);
   });
 });

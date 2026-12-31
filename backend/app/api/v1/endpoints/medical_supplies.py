@@ -35,7 +35,7 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import StreamingResponse
 
-from app.api.dependencies import require_permission
+from app.api.dependencies import AtStation, StationAreas, require_permission
 from app.api.v1.endpoints.inventory import (
     _EXPORT_PAGE_SIZE,
     _IMPORT_TEMPLATE_ROWS,
@@ -371,6 +371,38 @@ async def delete_medical_category(
 # Items
 # ============================================
 
+# What a checklist needs to name a supply and count it. ``condition`` and
+# ``status`` are here because the response has no way to leave them out.
+_CHECKLIST_FIELDS = (
+    "id",
+    "organization_id",
+    "category_id",
+    "name",
+    "size",
+    "tracking_type",
+    "unit_of_measure",
+    "condition",
+    "status",
+    "active",
+    "created_at",
+    "updated_at",
+)
+
+
+def _for_checklists(
+    item: InventoryItem | InventoryItemResponse, station_areas: list[str] | None
+) -> InventoryItem | InventoryItemResponse:
+    """``item``, cut down at a station that does not open Medical supplies.
+
+    An Inventory station reads these addresses so a checklist line can name a
+    supply. Prices, suppliers, stock and notes belong to the other area.
+    """
+    if station_areas is None or "medical_supplies" in station_areas:
+        return item
+    full = InventoryItemResponse.model_validate(item)
+    named = {field: getattr(full, field) for field in _CHECKLIST_FIELDS}
+    return InventoryItemResponse(**named, quantity=0)
+
 
 @router.get("/items", response_model=ItemsListResponse)
 async def list_medical_items(
@@ -393,6 +425,7 @@ async def list_medical_items(
     current_user: User = Depends(
         require_permission("inventory.view_medical", "inventory.view")
     ),
+    station_areas: StationAreas = None,
 ):
     """
     List medical supply items
@@ -470,7 +503,12 @@ async def list_medical_items(
         **filters,
     )
     await _attach_medical_list_extras(db, service, org_id, items)
-    return ItemsListResponse(items=items, total=total, skip=skip, limit=limit)
+    return ItemsListResponse(
+        items=[_for_checklists(item, station_areas) for item in items],
+        total=total,
+        skip=skip,
+        limit=limit,
+    )
 
 
 async def _medical_filter_ids(
@@ -1643,6 +1681,7 @@ async def get_medical_item(
     current_user: User = Depends(
         require_permission("inventory.view_medical", "inventory.view")
     ),
+    station_areas: StationAreas = None,
 ):
     """
     Get a single medical supply item
@@ -1659,7 +1698,7 @@ async def get_medical_item(
     )
     if not item:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
-    return item
+    return _for_checklists(item, station_areas)
 
 
 @router.post(
@@ -1721,6 +1760,7 @@ async def create_medical_item_if_absent(
     current_user: User = Depends(
         require_permission("inventory.manage_medical", "inventory.manage")
     ),
+    station_areas: StationAreas = None,
 ):
     """
     Create a medical supply item, or return the one already carrying the name
@@ -1781,7 +1821,9 @@ async def create_medical_item_if_absent(
             username=current_user.username,
         )
 
-    return InventoryItemCreateIfAbsentResult(item=new_item, created=created)
+    return InventoryItemCreateIfAbsentResult(
+        item=_for_checklists(new_item, station_areas), created=created
+    )
 
 
 @router.patch("/items/{item_id}", response_model=InventoryItemResponse)
@@ -2214,6 +2256,7 @@ async def update_medical_lot(
     current_user: User = Depends(
         require_permission("inventory.manage_medical", "inventory.manage")
     ),
+    at_station: AtStation = False,
 ):
     """
     Update a medical stock lot (quantity, expiration, lot number, notes)
@@ -2236,11 +2279,14 @@ async def update_medical_lot(
             data=data.model_dump(exclude_unset=True),
             required_item_types=MEDICAL_ITEM_TYPES,
             updated_by=str(current_user.id),
+            at_station=at_station,
         )
     except LotQuantityChangedError as e:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
         )
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=safe_error_detail(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
     if lot is None:

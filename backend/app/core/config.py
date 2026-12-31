@@ -364,6 +364,11 @@ class Settings(BaseSettings):
     # security.kiosk_session permission). 0 disables the limit.
     SESSION_KIOSK_ABSOLUTE_MAX_HOURS: int = Field(default=168, ge=0)
     SESSION_KIOSK_IDLE_TIMEOUT_MINUTES: int = Field(default=720, ge=0)
+    # Limits for a member signed in at a shared station, which is a screen in a
+    # room other people use. The idle limit is also what the station's own
+    # timer runs on. 0 disables the absolute limit; the idle one cannot be off.
+    SESSION_STATION_IDLE_TIMEOUT_MINUTES: int = Field(default=5, ge=1)
+    SESSION_STATION_ABSOLUTE_MAX_HOURS: int = Field(default=4, ge=0)
     # Days a privileged member who has not enrolled in MFA keeps working before
     # the enrollment gate closes; 0 closes it at once.
     MFA_GRACE_DAYS: int = Field(default=14, ge=0)

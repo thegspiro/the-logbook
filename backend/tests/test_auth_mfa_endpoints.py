@@ -869,7 +869,12 @@ class TestAuthenticatorEnrollmentNeedsStepUpOverAPasskey:
         has_factor, fresh = _with_passkey(stepup_fresh=False)
 
         with has_factor, fresh, pytest.raises(CodedHTTPException) as exc:
-            await mfa_setup(request=MagicMock(), current_user=user, db=db)
+            await mfa_setup(
+                request=SimpleNamespace(headers={}),
+                current_user=user,
+                access_token_cookie=None,
+                db=db,
+            )
 
         assert exc.value.status_code == 403
         assert exc.value.error_code == ErrorCode.AUTH_STEPUP_REQUIRED
@@ -886,7 +891,8 @@ class TestAuthenticatorEnrollmentNeedsStepUpOverAPasskey:
             await mfa_verify_setup(
                 data=MFAVerify(code=code),
                 background_tasks=AsyncMock(),
-                request=MagicMock(),
+                request=SimpleNamespace(headers={}),
+                access_token_cookie=None,
                 current_user=user,
                 db=_locking_db_for(user),
             )

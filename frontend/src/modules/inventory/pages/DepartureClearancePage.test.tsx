@@ -18,6 +18,7 @@ vi.mock('../../../services/api', () => ({
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
+import { useAuthStore } from '../../../stores/authStore';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import DepartureClearancePage from './DepartureClearancePage';
 import { InsideQuartermaster } from '../test/InsideQuartermaster';
@@ -79,6 +80,7 @@ const renderPage = () =>
 
 describe('DepartureClearancePage', () => {
   beforeEach(() => {
+    useAuthStore.setState({ user: null });
     mockGetClearance.mockReset();
     mockResolve.mockReset();
     mockComplete.mockReset();
@@ -165,6 +167,24 @@ describe('DepartureClearancePage', () => {
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close incomplete' }));
 
     await waitFor(() => expect(mockComplete).toHaveBeenCalledWith('clr-1', { force_close: true, notes: undefined }));
+  });
+
+  it('takes returns at a shared station, but forgives nothing there', async () => {
+    useAuthStore.setState({
+      user: { id: 'u-9', station: { id: 's1', name: 'Quartermaster', areas: ['inventory'] } } as unknown as NonNullable<
+        ReturnType<typeof useAuthStore.getState>['user']
+      >,
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Resolve Gloves' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getAllByRole('radio')).toHaveLength(2);
+    expect(within(dialog).queryByRole('radio', { name: 'Written off' })).not.toBeInTheDocument();
+    expect(within(dialog).getByText(/use your own phone or computer/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('button', { name: 'Close incomplete' })).not.toBeInTheDocument();
   });
 
   it('completes a fully resolved clearance', async () => {

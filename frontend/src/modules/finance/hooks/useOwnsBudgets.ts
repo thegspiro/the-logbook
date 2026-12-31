@@ -18,7 +18,6 @@
 
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import { budgetService } from '../services/api';
 
 interface OwnsBudgetsState {
   /** The member the answer is for; a different member asks again. */
@@ -41,6 +40,9 @@ export const useOwnsBudgetsStore = create<OwnsBudgetsState>((set, get) => ({
     if (get().loading || get().userId === userId) return;
     set({ loading: true });
     try {
+      // Loaded when asked: the navigation is in the first load of every page, and
+      // Finance's whole API client came with it.
+      const { budgetService } = await import('../services/api');
       const { ownsAny, plansNextYear } = await budgetService.mySummary();
       set({ userId, ownsAny: Boolean(ownsAny), plansNextYear: Boolean(plansNextYear), loading: false });
     } catch {

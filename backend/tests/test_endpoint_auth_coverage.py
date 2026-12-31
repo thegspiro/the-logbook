@@ -89,6 +89,23 @@ ALLOWLISTED_PUBLIC = {
     # pending attempt on the connection), and the Treasurer must still hold
     # finance.manage (quickbooks_sync_service.complete_connect).
     ("quickbooks_online.py", "quickbooks_oauth_callback"),
+    # A shared station's own screen, which nobody is signed in on. Setting one up
+    # only hands out a code that means nothing until an IT Manager accepts it, and
+    # the polling screen proves itself with its setup cookie; per-IP limited.
+    ("stations.py", "start_device_setup"),
+    ("stations.py", "check_device_setup"),
+    # The rest of that screen: the httpOnly device cookie is the credential
+    # (_require_device). open_station signs in only a member who approved this
+    # station's current code from their own signed-in phone.
+    ("stations.py", "get_device_status"),
+    ("stations.py", "new_sign_in_code"),
+    ("stations.py", "cancel_device_sign_in"),
+    ("stations.py", "open_station"),
+    # Scanned by a phone that may not be signed in yet. Holds the code for that
+    # phone and answers with the station's name; approving it needs a session and
+    # a fresh second factor.
+    ("stations.py", "claim_station_code"),
+    ("stations.py", "get_claimed_station"),
 }
 
 BACKEND_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

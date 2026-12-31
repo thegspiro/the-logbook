@@ -17,6 +17,7 @@ import PreShiftWorkOffer from '../../modules/scheduling/components/PreShiftWorkO
 import { lateCheckOutMessage } from '../../modules/scheduling/utils/lateCheckOut';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useTimezone } from '../../hooks/useTimezone';
+import { useAuthStore } from '../../stores/authStore';
 import { formatCalendarDate, formatTime } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { formatHours } from '../../utils/hoursFormatting';
@@ -48,6 +49,8 @@ const ShiftCheckInPage: React.FC = () => {
    * the lookup fails: we only offer the step when we know it exists.
    */
   const [hasStartChecklist, setHasStartChecklist] = useState(false);
+  // Checklists are Inventory pages, which a shared station may not open.
+  const checklistsOpen = useAuthStore((s) => s.user?.station?.areas.includes('inventory') ?? true);
   /**
    * Pre-shift work: a running session (shown before anything else, since a
    * second scan is how the member ends it) and the upcoming shifts the member
@@ -341,7 +344,7 @@ const ShiftCheckInPage: React.FC = () => {
                 another page. Only offered when the shift actually has one
                 outstanding. Check Out stays the prominent button: it is the one
                 that closes the shift out, hours later, from this same screen. */}
-            {hasStartChecklist && (
+            {checklistsOpen && hasStartChecklist && (
               <button
                 onClick={() => void navigate(`/inventory/checklists/my?shift=${resolvedShiftId}`)}
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-violet-500/40 px-6 py-3 text-base font-semibold text-violet-700 transition-colors hover:bg-violet-500/10 dark:text-violet-300"
@@ -360,12 +363,14 @@ const ShiftCheckInPage: React.FC = () => {
               {processing ? <Loader2 className="h-6 w-6 animate-spin" /> : <LogOut className="h-6 w-6" />}
               Check Out
             </button>
-            <button
-              onClick={() => void navigate(`/inventory/checklists/my?shift=${resolvedShiftId}`)}
-              className="border-theme-surface-border text-theme-text-primary hover:bg-theme-surface-hover flex w-full items-center justify-center rounded-xl border px-4 py-3 text-sm font-medium transition-colors"
-            >
-              Open today&apos;s checklists
-            </button>
+            {checklistsOpen && (
+              <button
+                onClick={() => void navigate(`/inventory/checklists/my?shift=${resolvedShiftId}`)}
+                className="border-theme-surface-border text-theme-text-primary hover:bg-theme-surface-hover flex w-full items-center justify-center rounded-xl border px-4 py-3 text-sm font-medium transition-colors"
+              >
+                Open today&apos;s checklists
+              </button>
+            )}
           </div>
         ) : (
           <div className="space-y-3 text-center">

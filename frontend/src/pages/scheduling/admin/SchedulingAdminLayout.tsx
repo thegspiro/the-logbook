@@ -20,6 +20,7 @@ import { AdminHubFrame } from '../../../components/admin';
 import type { AdminHubAction } from '../../../components/admin';
 import { useAuthStore } from '../../../stores/authStore';
 import { useEnabledModules } from '../../../hooks/useEnabledModules';
+import { isStationPage } from '../../../modules/stations/stationPages';
 import { useSchedulingStore } from '../../../modules/scheduling/store/schedulingStore';
 import { SCHEDULING_HUB_CARDS } from './schedulingHubCards';
 import { CREATE_SHIFT_PATH, resolveSchedulingAdminLocation, schedulingAdminAreasFor } from './schedulingAdminAreas';
@@ -31,6 +32,7 @@ export const SchedulingAdminLayout: React.FC<{ children: React.ReactNode }> = ({
   const navigate = useNavigate();
   const checkPermission = useAuthStore((s) => s.checkPermission);
   const canManage = checkPermission('scheduling.manage');
+  const stationAreas = useAuthStore((s) => s.user?.station?.areas);
   // `isLoading` as well as the answer: `isModuleOn` reports every module on
   // while the lookup is in flight, which would put the Inventory checklist
   // pages in the strip for the width of that request.
@@ -58,10 +60,11 @@ export const SchedulingAdminLayout: React.FC<{ children: React.ReactNode }> = ({
         : SCHEDULING_HUB_CARDS.filter((card) => {
             if (card.requiresModule && !isModuleOn(card.requiresModule)) return false;
             if (card.requiresPlatoons && !platoonsEnabled) return false;
+            if (stationAreas && !isStationPage(stationAreas, card.path)) return false;
             if (card.anyPermission) return card.anyPermission.some((permission) => checkPermission(permission));
             return card.permission ? checkPermission(card.permission) : true;
           }),
-    [checkPermission, isModuleOn, modulesLoading, platoonsEnabled]
+    [checkPermission, isModuleOn, modulesLoading, platoonsEnabled, stationAreas]
   );
 
   // Bumped by the refresh action and when the metrics settings save, so the

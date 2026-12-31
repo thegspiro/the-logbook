@@ -4714,8 +4714,16 @@ class EventService:
         rsvp_data: RSVPCreate,
         organization_id: UUID | str,
         override: bool = False,
+        saved_needs: Optional[Dict[str, str]] = None,
     ) -> Tuple[Optional[EventRSVP], Optional[str]]:
-        """Create or update an RSVP"""
+        """Create or update an RSVP.
+
+        ``saved_needs`` are the dietary and accessibility answers on the
+        member's profile, for a caller whose screen does not show them. They
+        fill a new reply that says nothing of them, and never replace what an
+        earlier reply to this event already says: the member cannot see that
+        it would change.
+        """
         # Lock the event row to serialize concurrent RSVP capacity checks
         event_result = await self.db.execute(
             select(Event)
@@ -4814,6 +4822,27 @@ class EventService:
         # gap would deadlock at their inserts.
         if existing_rsvp is not None:
             await self.db.refresh(existing_rsvp, with_for_update=True)
+
+        # A member who is not going is not asked, so their first real answer is
+        # the one that follows.
+        first_answer = (
+            existing_rsvp is None or existing_rsvp.status == RSVPStatus.NOT_GOING
+        )
+        if (
+            saved_needs
+            and first_answer
+            and rsvp_data.status != RSVPStatus.NOT_GOING.value
+        ):
+            # model_copy marks what it adds as sent, which the update below
+            # goes by.
+            rsvp_data = rsvp_data.model_copy(
+                update={
+                    field: value
+                    for field, value in saved_needs.items()
+                    if field not in rsvp_data.model_fields_set
+                    and not getattr(existing_rsvp, field, None)
+                }
+            )
 
         # The count every guest/capacity check below must use: the incoming
         # value when the client actually sent one (a new RSVP always counts
@@ -5901,6 +5930,7 @@ class EventService:
         organization_id: UUID | str,
         rsvp_data: RSVPCreate,
         override: bool = False,
+        saved_needs: Optional[Dict[str, str]] = None,
     ) -> int:
         """
         RSVP to all future, non-cancelled events in a recurring series.
@@ -5991,6 +6021,7 @@ class EventService:
                 rsvp_data=rsvp_data,
                 organization_id=organization_id,
                 override=True,
+                saved_needs=saved_needs,
             )
             if error or rsvp is None:
                 # Roll back before moving on. create_or_update_rsvp commits its

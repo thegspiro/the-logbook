@@ -51,6 +51,7 @@
 - [Shift History Import — user guide](Scheduling-History-Import)
 - [Admin Hours](Module-Admin-Hours)
 - [Member ID Cards & Check-In Station](Member-ID-Cards)
+- [Shared Stations (sign in by phone)](Shared-Stations)
 - [Hours Board](Module-Hours-Board)
 - [Member ID Card — troubleshooting](Troubleshooting#member-id-card-issues)
 - [Apparatus](Module-Apparatus)

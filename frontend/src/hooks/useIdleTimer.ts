@@ -26,6 +26,7 @@ import type { PurgeResult } from '../utils/purgeLocalMemberData';
 import { finishSignOut } from '../utils/signedOutReload';
 import { authService } from '../services/api';
 import type { SessionSettings } from '../types/auth';
+import { saveReturnPoint } from '../modules/stations/services/sessionApi';
 
 /**
  * `click` as well as `mousedown`: voice control and some screen readers press a
@@ -124,7 +125,22 @@ const DEFAULT_TIMEOUT_MINUTES = 15;
  */
 const HEARTBEAT_INTERVAL_MS = 2 * 60 * 1000;
 
-export function useIdleTimer() {
+/**
+ * A shared station: five minutes instead of fifteen, so less warning, and the
+ * page is kept for the member to come back to.
+ *
+ * The heartbeat is short because the server counts from the last request it
+ * received, up to one heartbeat before the last touch. The screen signs out
+ * that much early, while the session it has to close is still live.
+ */
+const STATION_WARNING_SECONDS = 30;
+const STATION_HEARTBEAT_MS = 10_000;
+const STATION_DEFAULT_TIMEOUT_MINUTES = 5;
+
+const atStation = (): boolean => Boolean(useAuthStore.getState().user?.station);
+
+/** Returns a stable function giving the server's idle limit for this session, in ms. */
+export function useIdleTimer(): () => number {
   const navigate = useNavigate();
   const logout = useAuthStore((s) => s.logout);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -181,17 +197,26 @@ export function useIdleTimer() {
       }
 
       const timeoutMs = timeoutMsRef.current;
-      const warningMs = Math.max(timeoutMs - WARNING_SECONDS * 1000 - idleMs, 0);
+      const station = atStation();
+      const warningSeconds = station ? STATION_WARNING_SECONDS : WARNING_SECONDS;
+      const warningMs = Math.max(timeoutMs - warningSeconds * 1000 - idleMs, 0);
 
       warningRef.current = setTimeout(() => {
         warningShownRef.current = true;
         // Clear cached API data while the user is idle to reduce PII exposure window
         clearCache();
+        if (station) {
+          const { pathname, search, hash } = window.location;
+          // Failing costs the member their place, not their sign-out.
+          void saveReturnPoint(`${pathname}${search}${hash}`).catch(() => undefined);
+        }
         toast(
-          'Your session will expire in 60 seconds due to inactivity. Move the mouse or press a key to stay logged in.',
+          station
+            ? 'Still there? Touch the screen to stay signed in. This station signs you out in 30 seconds.'
+            : 'Your session will expire in 60 seconds due to inactivity. Move the mouse or press a key to stay logged in.',
           {
             id: 'idle-warning',
-            duration: WARNING_SECONDS * 1000,
+            duration: warningSeconds * 1000,
             icon: '\u26A0\uFE0F',
             style: {
               background: 'var(--toast-warning-bg)',
@@ -221,7 +246,8 @@ export function useIdleTimer() {
   // The absolute lifetime is enforced by the server whatever the browser does,
   // so the most this can do is give the member time to save their work.
   const applySettings = useCallback((data: SessionSettings) => {
-    timeoutMsRef.current = (data.session_timeout_minutes ?? DEFAULT_TIMEOUT_MINUTES) * 60 * 1000;
+    timeoutMsRef.current =
+      (data.session_timeout_minutes ?? DEFAULT_TIMEOUT_MINUTES) * 60 * 1000 - (atStation() ? STATION_HEARTBEAT_MS : 0);
     // The heartbeat re-reads settings every couple of minutes; rescheduling an
     // unchanged warning would dismiss and re-show it each time.
     const endsAtKey = data.session_ends_at ?? null;
@@ -265,6 +291,7 @@ export function useIdleTimer() {
     // Fetch session timeout once per authentication session
     if (!settingsFetchedRef.current) {
       settingsFetchedRef.current = true;
+      if (atStation()) timeoutMsRef.current = STATION_DEFAULT_TIMEOUT_MINUTES * 60 * 1000 - STATION_HEARTBEAT_MS;
       void authService
         .getSessionSettings()
         .then((data) => {
@@ -294,7 +321,7 @@ export function useIdleTimer() {
         lastSharedRef.current = now;
         shareActivity(now);
       }
-      const interval = Math.min(HEARTBEAT_INTERVAL_MS, timeoutMsRef.current / 3);
+      const interval = atStation() ? STATION_HEARTBEAT_MS : Math.min(HEARTBEAT_INTERVAL_MS, timeoutMsRef.current / 3);
       if (now - lastHeartbeatRef.current < interval) return;
       lastHeartbeatRef.current = now;
       // An ordinary (not background) request, so the server counts it. A 401
@@ -338,4 +365,6 @@ export function useIdleTimer() {
     };
     // resetTimers, applySettings and performLogout have stable identities (no external deps in useCallback)
   }, [isAuthenticated, resetTimers, applySettings, performLogout]);
+
+  return useCallback(() => timeoutMsRef.current + (atStation() ? STATION_HEARTBEAT_MS : 0), []);
 }

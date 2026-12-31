@@ -50,6 +50,7 @@ import type {
   TrainingSubmissionUpdate,
   TrainingType,
 } from '../types/training';
+import { keepFileOffStation } from '@/utils/stationFiles';
 
 // ==================== Constants ====================
 
@@ -1223,6 +1224,7 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
                           ? trainingSubmissionService.getAttachmentDownloadUrl(editSubmission.id, stored)
                           : '#'
                       }
+                      onClick={keepFileOffStation}
                       className="text-theme-text-secondary link-underline truncate"
                     >
                       {stored.file_name || `Attachment ${stored.index + 1}`}

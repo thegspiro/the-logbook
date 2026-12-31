@@ -17,9 +17,10 @@ const api = vi.hoisted(() => ({
 
 vi.mock('../../../services/api', () => ({ inventoryService: api }));
 
+const mockUser: { current: unknown } = { current: null };
 vi.mock('../../../stores/authStore', () => ({
-  useAuthStore: (selector: (s: { checkPermission: () => boolean }) => unknown) =>
-    selector({ checkPermission: () => true }),
+  useAuthStore: (selector: (s: { checkPermission: () => boolean; user: unknown }) => unknown) =>
+    selector({ checkPermission: () => true, user: mockUser.current }),
 }));
 
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
@@ -110,6 +111,7 @@ const figures = () => screen.getByRole('list', { name: 'Quartermaster figures' }
 
 describe('QuartermasterPage', () => {
   beforeEach(() => {
+    mockUser.current = null;
     for (const mock of Object.values(api)) mock.mockReset();
     api.getEquipmentRequests.mockResolvedValue({ requests: [], total: 0 });
     api.getReturnRequests.mockResolvedValue([]);
@@ -136,6 +138,15 @@ describe('QuartermasterPage', () => {
     expect(figures()).toHaveTextContent('Waiting for you 15');
     expect(screen.getByRole('tab', { name: 'Requests & Returns' })).toHaveAccessibleDescription(/13 need attention/);
     expect(screen.getByRole('tab', { name: 'Loans' })).toHaveAccessibleDescription(/2 need attention/);
+  });
+
+  it('lists only the pages a shared station opens', () => {
+    mockUser.current = { station: { id: 's-1', name: 'Supply room', areas: ['inventory'] } };
+    renderDesk();
+
+    expect(screen.getByRole('tab', { name: 'Kits & Limits' })).toBeInTheDocument();
+    // Write-offs and charges are both decided away from the station.
+    expect(screen.queryByRole('tab', { name: 'Losses & Charges' })).not.toBeInTheDocument();
   });
 
   it('files itself under Administration, not under the hub its address still sits in', () => {

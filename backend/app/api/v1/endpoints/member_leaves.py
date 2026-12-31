@@ -24,6 +24,7 @@ from sqlalchemy import and_, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
+    AtStation,
     PaginationParams,
     _collect_user_permissions,
     _has_permission,
@@ -342,15 +343,26 @@ async def list_leaves_of_absence(
 async def get_my_leaves(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
-    """Get current user's leaves of absence."""
+    """Get current user's leaves of absence.
+
+    SEC: a shared station's shift board reads these for their dates. The reason
+    and the kind of leave can be medical, and the next person at the screen
+    could read them, so both are left out there.
+    """
     svc = MemberLeaveService(db)
     leaves = await svc.list_leaves(
         organization_id=str(current_user.organization_id),
         user_id=str(current_user.id),
         active_only=True,
     )
-    return [_to_response(leave) for leave in leaves]
+    responses = [_to_response(leave) for leave in leaves]
+    if at_station:
+        for response in responses:
+            response.reason = None
+            response.leave_type = LeaveType.LEAVE_OF_ABSENCE.value
+    return responses
 
 
 @router.get("/{user_id}/leaves-of-absence", response_model=list[LeaveOfAbsenceResponse])

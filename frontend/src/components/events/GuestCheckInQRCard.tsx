@@ -63,6 +63,8 @@ export const GuestCheckInQRCard: React.FC<GuestCheckInQRCardProps> = ({
   timezone,
 }) => {
   const canManage = useAuthStore((s) => s.checkPermission)('events.manage');
+  // The hint says to edit the event, which a shared station does not do.
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const { confirm } = useConfirm();
   const userTz = useTimezone();
   const tz = timezone || userTz;
@@ -117,7 +119,7 @@ export const GuestCheckInQRCard: React.FC<GuestCheckInQRCardProps> = ({
   if (!canManage) return null;
 
   if (!allowGuestCheckIn) {
-    if (!showOffHint) return null;
+    if (!showOffHint || atStation) return null;
     return (
       <section className="card p-6" aria-labelledby="guest-qr-heading">
         <h2 id="guest-qr-heading" className="text-theme-text-primary mb-2 flex items-center gap-2 text-lg font-medium">

@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
+    AtStation,
     PaginationParams,
     can_view_kiosk_display_codes,
     get_current_user,
@@ -129,6 +130,7 @@ async def list_locations(
     pagination: PaginationParams = Depends(),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     List all locations
@@ -144,7 +146,8 @@ async def list_locations(
         limit=pagination.limit,
     )
 
-    include_codes = can_view_kiosk_display_codes(current_user)
+    # A code opens its room's public pages without a sign-in.
+    include_codes = not at_station and can_view_kiosk_display_codes(current_user)
     return [
         _location_to_list_item(loc, include_display_code=include_codes)
         for loc in locations

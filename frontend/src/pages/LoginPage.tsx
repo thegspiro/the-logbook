@@ -8,7 +8,7 @@ import toast from 'react-hot-toast';
 import { Fingerprint, KeyRound } from 'lucide-react';
 import type { MfaChallenge } from '../types/auth';
 import { getErrorMessage } from '../utils/errorHandling';
-import { clearSignedOutNotice, readSignedOutNotice } from '../utils/signedOutReload';
+import { clearSignedOutNotice, readSignedOutNotice, unsyncedDiscardedMessage } from '../utils/signedOutNotice';
 import { getPasskeyAssertion, passkeyPromptError, passkeysSupported } from '../utils/passkeys';
 
 // OAuth configuration - these would be loaded from organization settings
@@ -114,13 +114,7 @@ export const LoginPage: React.FC = () => {
   useEffect(() => {
     if (discardedAtSignOut > 0 && !discardedShownRef.current) {
       discardedShownRef.current = true;
-      const n = discardedAtSignOut;
-      toast(
-        `${n} unsent ${n === 1 ? 'item was' : 'items were'} cleared from this ` +
-          `device at sign-out to protect your privacy on a shared computer. ` +
-          `Re-enter ${n === 1 ? 'it' : 'them'} after signing back in.`,
-        { duration: 8000, icon: '🔒' }
-      );
+      toast(unsyncedDiscardedMessage(discardedAtSignOut), { duration: 8000, icon: '🔒' });
       clearLogoutPurgeNotice();
     }
   }, [discardedAtSignOut, clearLogoutPurgeNotice]);

@@ -621,6 +621,14 @@ SYSTEM_MANAGE_MAIL_SERVER = Permission(
     "Change the mail server or account that sends the department's email",
     PermissionCategory.ADMIN,
 )
+# A station lets other people's sign-ins onto a screen, so choosing which screens
+# are stations, and what each can open, is the IT Manager's (owner decision,
+# 2026-12-29). Held by no default role but the wildcard one.
+SYSTEM_MANAGE_STATIONS = Permission(
+    "system.manage_stations",
+    "Set up shared stations and choose what each can open",
+    PermissionCategory.ADMIN,
+)
 
 # Minutes
 MINUTES_VIEW = Permission(
@@ -1051,6 +1059,7 @@ ALL_PERMISSIONS: list[Permission] = [
     SYSTEM_RUN_TASKS,
     SYSTEM_MANAGE_LINK_DOMAIN,
     SYSTEM_MANAGE_MAIL_SERVER,
+    SYSTEM_MANAGE_STATIONS,
     # Minutes
     MINUTES_VIEW,
     MINUTES_MANAGE,

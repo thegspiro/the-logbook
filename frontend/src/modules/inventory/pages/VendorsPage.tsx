@@ -1063,6 +1063,8 @@ const UnlinkedNamesModal: React.FC<{
 export const VendorsPage: React.FC = () => {
   const { confirm } = useConfirm();
   const canManage = useAuthStore((s) => s.checkPermission)('inventory.manage');
+  // Refused at a shared station, since it moves every record of one vendor.
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const [vendors, setVendors] = useState<InventoryVendor[]>([]);
   // Every vendor on file, whatever the search or "Show inactive" says: the
   // tiles count the department, and a duplicate is often the inactive one.
@@ -1338,7 +1340,7 @@ export const VendorsPage: React.FC = () => {
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
-                        {allVendors.length > 1 && (
+                        {allVendors.length > 1 && !atStation && (
                           <button
                             type="button"
                             onClick={() => setMergeVendorId(vendor.id)}

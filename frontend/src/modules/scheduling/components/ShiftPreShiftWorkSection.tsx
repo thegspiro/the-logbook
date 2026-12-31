@@ -22,9 +22,13 @@ interface ShiftPreShiftWorkSectionProps {
 
 const ShiftPreShiftWorkSection: React.FC<ShiftPreShiftWorkSectionProps> = ({ shiftId, className }) => {
   const { user, checkPermission } = useAuthStore();
+  // Other members' time is reviewed on the officer's own device, and the server
+  // refuses the list at a shared station (station_areas.py).
+  const atStation = Boolean(user?.station);
   const [sessions, setSessions] = useState<PreShiftWorkSession[]>([]);
 
   useEffect(() => {
+    if (atStation) return;
     let cancelled = false;
     void schedulingService
       .getShiftPreShiftWork(shiftId)
@@ -37,7 +41,7 @@ const ShiftPreShiftWorkSection: React.FC<ShiftPreShiftWorkSectionProps> = ({ shi
     return () => {
       cancelled = true;
     };
-  }, [shiftId]);
+  }, [shiftId, atStation]);
 
   if (sessions.length === 0) return null;
 

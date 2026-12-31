@@ -62,6 +62,9 @@ export const ApparatusDetailPage: React.FC = () => {
   // endpoint takes `inventory.check_view` or `inventory.manage`. Linking it
   // unconditionally sent a shift officer to a page that refused them.
   const checkPermission = useAuthStore((state) => state.checkPermission);
+  // They change the rig's own record, which a shared station opens only with
+  // its Apparatus area.
+  const opensRig = useAuthStore((state) => state.user?.station?.areas.includes('apparatus') ?? true);
   const canOpenSupply = checkPermission('inventory.check_view') || checkPermission('inventory.manage');
 
   const tabParam = searchParams.get('tab');
@@ -371,7 +374,7 @@ export const ApparatusDetailPage: React.FC = () => {
             <section>
               <h2 className="text-theme-text-primary mb-2 text-sm font-semibold">Found on recent checks</h2>
               {/* A basic apparatus has neither repairs nor a status to change. */}
-              {unit.source === 'apparatus' && repairCheck && (
+              {unit.source === 'apparatus' && repairCheck && opensRig && (
                 <div className="mb-3">
                   <RigFindingsActions
                     apparatusId={apparatusId}

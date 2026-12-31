@@ -22,6 +22,7 @@ import { formatDateTime, getTodayLocalDate } from '../../../utils/dateFormatting
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { getStatusLabel, type InventoryCategory } from '../types';
 import type { LastSeenSource, NotSeenReport } from '../types/nfc';
+import { refuseFileAtStation } from '@/utils/stationFiles';
 
 const DAY_OPTIONS = [30, 90, 180, 365] as const;
 const DEFAULT_DAYS = 180;
@@ -85,6 +86,7 @@ export const InventoryNotSeenPage: React.FC = () => {
   }, [load]);
 
   const exportCsv = async () => {
+    if (refuseFileAtStation()) return;
     setExporting(true);
     try {
       const blob = await inventoryService.exportNotSeenReport({ days, category_id: categoryId || undefined });

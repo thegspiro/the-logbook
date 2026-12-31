@@ -74,6 +74,17 @@ export interface CurrentUser {
    * role-based defaults.
    */
   bottom_nav_slots?: string[] | null;
+  /**
+   * Set while signed in at a shared station: which one, and the areas it
+   * opens. Null or absent everywhere else.
+   */
+  station?: CurrentStation | null;
+}
+
+export interface CurrentStation {
+  id: string;
+  name: string;
+  areas: string[];
 }
 
 export interface PasswordChangeData {
@@ -115,6 +126,8 @@ export interface SessionSettings {
   is_kiosk?: boolean | undefined;
   /** Whether the member holds `security.kiosk_session`. */
   kiosk_available?: boolean | undefined;
+  /** The shared station this session is at. */
+  station?: CurrentStation | null | undefined;
 }
 
 export interface KioskSessionResult {

@@ -68,11 +68,13 @@ vi.mock('../services/api', () => ({
 
 // Grant training.manage so officer-only controls (the Required toggle) render.
 let mockHasPermission = true;
+let mockStation: object | null = null;
 // Set to grant exactly these permissions instead of the blanket answer above.
 let mockPermissions: string[] | null = null;
 vi.mock('../stores/authStore', () => ({
   useAuthStore: (selector: (s: unknown) => unknown) =>
     selector({
+      user: { id: 'me', station: mockStation },
       checkPermission: (permission: string) =>
         mockPermissions ? mockPermissions.includes(permission) : mockHasPermission,
     }),
@@ -138,6 +140,7 @@ describe('PipelineDetailPage — enrollment progress management', () => {
     mockListShiftEvaluationTemplates.mockResolvedValue([]);
     vi.clearAllMocks();
     mockHasPermission = true;
+    mockStation = null;
     mockGetProgram.mockResolvedValue(program);
     mockGetProgramPhases.mockResolvedValue([]);
     mockGetProgramRequirements.mockResolvedValue([]);
@@ -372,6 +375,28 @@ describe('PipelineDetailPage — enrollment progress management', () => {
     mockGetEnrollmentProgress.mockResolvedValue(progressWith('completed'));
     await userEvent.click(within(dialog).getByRole('button', { name: /Mark complete/i }));
     expect(await within(dialog).findByText('Verified')).toBeInTheDocument();
+  });
+
+  // The server refuses every change to a program or a member's progress there.
+  it('only shows progress to an officer at a shared station', async () => {
+    mockStation = { id: 's1', name: 'Hall', areas: ['training'] };
+    mockGetEnrollmentProgress.mockResolvedValue({
+      enrollment,
+      program,
+      requirement_progress: [{ ...certProgress, status: 'in_progress' }],
+      completed_requirements: 0,
+      total_requirements: 1,
+      next_milestones: [],
+      is_behind_schedule: false,
+    });
+    renderWithRouter(<PipelineDetailPage />);
+    await userEvent.click(await screen.findByRole('tab', { name: /Enrollments/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /Manage progress for Jane Recruit/i }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('CPR Certification')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /Mark complete|In progress|Reset/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Duplicate|Mark .*complete|Enroll/i })).not.toBeInTheDocument();
   });
 
   it('names every requirement type and says how many a calls requirement needs', async () => {

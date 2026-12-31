@@ -30,9 +30,11 @@ from sqlalchemy import String, Text, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
+    AtStation,
     _collect_user_permissions,
     _has_permission,
     get_current_user,
+    in_station_browser,
     require_permission,
     user_has_permission,
 )
@@ -40,12 +42,14 @@ from app.core.audit import log_audit_event
 from app.core.config import settings
 from app.core.database import async_session_factory, get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.core.station_areas import station_allows
 from app.core.utils import generate_uuid, safe_error_detail, sanitize_error_message
 from app.core.websocket_manager import ws_manager
 from app.models.inventory import (
     MEDICAL_ITEM_TYPES,
     AssignmentType,
     CheckOutRecord,
+    DepartureClearance,
     EquipmentRequest,
     InventoryCategory,
     InventoryItem,
@@ -3807,6 +3811,7 @@ async def export_impact_plan_pdf(
     payload: ImpactPlannerRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
+    at_station: AtStation = False,
 ):
     """
     Export the impact plan as a print-ready PDF for procurement.
@@ -3819,8 +3824,10 @@ async def export_impact_plan_pdf(
     """
     from fastapi.responses import StreamingResponse
 
-    contact_visibility = await _planner_contact_visibility(
-        db, current_user.organization_id
+    contact_visibility = (
+        {}
+        if at_station
+        else await _planner_contact_visibility(db, current_user.organization_id)
     )
 
     service = InventoryService(db)
@@ -4197,6 +4204,18 @@ async def mark_labels_printed(
 # ============================================
 
 
+def _clearance_row(
+    clearance: DepartureClearance, at_station: bool
+) -> DepartureClearanceResponse:
+    """A clearance as sent. A shared station takes the gear back without saying
+    why the member left, which is between them and the officers."""
+    row = DepartureClearanceResponse.model_validate(clearance)
+    if at_station:
+        row.departure_type = None
+        row.notes = None
+    return row
+
+
 @router.post(
     "/clearances",
     response_model=DepartureClearanceResponse,
@@ -4206,6 +4225,7 @@ async def initiate_departure_clearance(
     clearance_data: DepartureClearanceCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
+    at_station: AtStation = False,
 ):
     """
     Initiate a departure clearance for a member who is leaving.
@@ -4248,7 +4268,7 @@ async def initiate_departure_clearance(
         username=current_user.username,
     )
 
-    return clearance
+    return _clearance_row(clearance, at_station)
 
 
 @router.get("/clearances", response_model=dict)
@@ -4258,6 +4278,7 @@ async def list_departure_clearances(
     limit: int = Query(50, ge=1, le=200),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
+    at_station: AtStation = False,
 ):
     """
     List all departure clearances for the organization.
@@ -4274,6 +4295,9 @@ async def list_departure_clearances(
         skip=skip,
         limit=limit,
     )
+    if at_station:
+        for summary in summaries:
+            summary["departure_type"] = None
     return {
         "clearances": summaries,
         "total": total,
@@ -4287,6 +4311,7 @@ async def get_departure_clearance(
     clearance_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
+    at_station: AtStation = False,
 ):
     """
     Get a departure clearance with all line items.
@@ -4320,7 +4345,7 @@ async def get_departure_clearance(
             )
         )
     ).first()
-    response = DepartureClearanceResponse.model_validate(clearance)
+    response = _clearance_row(clearance, at_station)
     if member:
         response.member_name = (
             f"{member.first_name or ''} {member.last_name or ''}".strip() or None
@@ -4333,6 +4358,7 @@ async def get_user_departure_clearance(
     user_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Get the active departure clearance for a specific member.
@@ -4356,7 +4382,16 @@ async def get_user_departure_clearance(
             detail="No active departure clearance found for this member",
         )
 
-    return clearance
+    return _clearance_row(clearance, at_station)
+
+
+def _loss_decided_elsewhere() -> HTTPException:
+    """Letting gear go is a loss the department accepts, like a write-off."""
+    return HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Writing gear off or closing a clearance with gear still out is not "
+        "done at a shared station. Use your own phone or computer.",
+    )
 
 
 @router.post(
@@ -4369,6 +4404,7 @@ async def resolve_clearance_item(
     resolve_data: ResolveClearanceItemRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
+    at_station: AtStation = False,
 ):
     """
     Resolve a single clearance line item.
@@ -4383,9 +4419,13 @@ async def resolve_clearance_item(
     operation (unassign, check-in, or pool return) is performed
     automatically.
 
+    A shared station takes returns only.
+
     **Authentication required**
     **Requires permission: inventory.manage**
     """
+    if at_station and resolve_data.disposition in ("written_off", "waived"):
+        raise _loss_decided_elsewhere()
     service = DepartureClearanceService(db)
     line_item, error = await service.resolve_line_item(
         clearance_item_id=str(item_id),
@@ -4429,6 +4469,7 @@ async def complete_departure_clearance(
     complete_data: CompleteClearanceRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
+    at_station: AtStation = False,
 ):
     """
     Complete (close) a departure clearance.
@@ -4441,9 +4482,13 @@ async def complete_departure_clearance(
     dropped status and no remaining outstanding items, they are
     automatically archived.
 
+    A shared station closes only a clearance with nothing outstanding.
+
     **Authentication required**
     **Requires permission: inventory.manage**
     """
+    if at_station and complete_data.force_close:
+        raise _loss_decided_elsewhere()
     service = DepartureClearanceService(db)
     clearance, error = await service.complete_clearance(
         clearance_id=str(clearance_id),
@@ -4474,7 +4519,7 @@ async def complete_departure_clearance(
         username=current_user.username,
     )
 
-    return clearance
+    return _clearance_row(clearance, at_station)
 
 
 # ============================================
@@ -6562,6 +6607,17 @@ async def inventory_websocket(
             if not user:
                 await websocket.close(code=4001, reason="Invalid or revoked session")
                 return
+            # get_current_user applies this to every HTTP request; a socket
+            # never passes through it.
+            station = auth_service.sign_in.station if auth_service.sign_in else None
+            if station is not None and not station_allows(
+                station.areas, "GET", websocket.url.path
+            ):
+                await websocket.close(code=4003, reason="Not open on this station")
+                return
+            if station is None and await in_station_browser(db, websocket):
+                await websocket.close(code=4001, reason="Not signed in here")
+                return
             org_id = user.organization_id
             # The stream names which member is issued, assigned or checked out
             # which item. Reading another member's gear is inventory.manage
@@ -8426,6 +8482,7 @@ async def update_item_lot(
     data: InventoryLotUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
+    at_station: AtStation = False,
 ):
     """Update a stock lot (quantity, expiration, lot number, notes).
 
@@ -8439,11 +8496,14 @@ async def update_item_lot(
             organization_id=str(current_user.organization_id),
             data=data.model_dump(exclude_unset=True),
             updated_by=str(current_user.id),
+            at_station=at_station,
         )
     except LotQuantityChangedError as e:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
         )
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=safe_error_detail(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
     if lot is None:

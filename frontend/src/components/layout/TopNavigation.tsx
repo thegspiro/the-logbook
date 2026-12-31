@@ -486,6 +486,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
               { label: 'Audit Log', path: '/admin/audit-log', permission: 'audit.view' },
               { label: 'Security Alerts', path: '/admin/security-alerts', permission: 'audit.view' },
               { label: 'Error Monitor', path: '/admin/errors', permission: 'audit.view' },
+              { label: 'Shared Stations', path: '/admin/stations', permission: 'system.manage_stations' },
               ...(isModuleOn('testing') ? [{ label: 'Testing Home', path: '/testing' }] : []),
             ],
           } as NavItem,

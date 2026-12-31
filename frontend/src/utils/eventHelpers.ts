@@ -13,6 +13,7 @@ import {
 } from '../constants/config';
 import { RSVPStatus as RSVPStatusEnum } from '../constants/enums';
 import { formatDateCustom, formatTime, toLocalDateString } from './dateFormatting';
+import { refuseFileAtStation } from './stationFiles';
 
 /**
  * Get human-readable label for event type
@@ -171,6 +172,7 @@ export function downloadICSFile(event: {
   end_datetime: string;
   id: string;
 }): void {
+  if (refuseFileAtStation()) return;
   const content = generateICSContent(event);
   const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);

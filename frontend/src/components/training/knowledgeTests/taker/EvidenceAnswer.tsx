@@ -1,5 +1,6 @@
 import { knowledgeTestService } from '@/services/knowledgeTestService';
 import type { KnowledgeEvidenceFile, KnowledgeEvidenceKind } from '@/types/knowledgeTest';
+import { keepFileOffStation } from '@/utils/stationFiles';
 
 const fileTypes: Record<KnowledgeEvidenceKind, string> = {
   image: '.jpg,.jpeg,.png,.webp,.heic,.heif',
@@ -75,7 +76,11 @@ export function EvidenceList({
       {files.map((file) => (
         <li key={file.id} className="flex flex-wrap items-center gap-2">
           {openable ? (
-            <a className="break-all underline" href={knowledgeTestService.evidenceDownloadUrl(attemptId, file.id)}>
+            <a
+              className="break-all underline"
+              href={knowledgeTestService.evidenceDownloadUrl(attemptId, file.id)}
+              onClick={keepFileOffStation}
+            >
               {file.file_name}
             </a>
           ) : (

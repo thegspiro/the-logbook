@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 import { useAuthStore } from '../stores/authStore';
+import { STATION_DEVICE_KEY } from '../utils/stationDevice';
 import SkillsTestingTestRecordsTab from './SkillsTestingTestRecordsTab';
 import { calendarDaysBetween } from '../utils/dateFormatting';
 import type { SkillTestListItem, SkillTestListParams } from '../types/skillsTesting';
@@ -315,6 +316,36 @@ describe('SkillsTestingTestRecordsTab', () => {
     });
   });
 
+  describe('At a shared station', () => {
+    beforeEach(() => {
+      useAuthStore.setState({
+        user: {
+          id: 'officer-9',
+          permissions: ['training.manage'],
+          station: { id: 's1', name: 'Hall', areas: ['training'] },
+        } as never,
+      });
+    });
+    afterEach(() => {
+      useAuthStore.setState({ user: null });
+    });
+
+    it('offers no decision on a result, and still cancels an unfinished test', async () => {
+      mockTests = [pendingTest, completedTest, { ...practiceTest, id: 'test-9' }, unfinishedTest];
+      const user = userEvent.setup();
+      renderWithRouter(<SkillsTestingTestRecordsTab />);
+
+      expect(
+        screen.queryByRole('button', { name: /^(Validate result|Release results|Void test|Delete practice)/ })
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Cancel unfinished test/ })).toBeInTheDocument();
+
+      await user.selectOptions(screen.getByLabelText(/filter by status/i), 'pending_validation');
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Accept/ })).not.toBeInTheDocument();
+    });
+  });
+
   describe('Releasing a result', () => {
     beforeEach(() => {
       mockReleaseTest.mockReset();
@@ -512,6 +543,19 @@ describe('SkillsTestingTestRecordsTab', () => {
       // Paging is the list's business; the file is the whole filtered set.
       expect(query.has('limit')).toBe(false);
       expect(query.has('offset')).toBe(false);
+    });
+
+    it('offers no export link at a shared station, and says why', async () => {
+      localStorage.setItem(STATION_DEVICE_KEY, '1');
+      try {
+        renderWithRouter(<SkillsTestingTestRecordsTab />);
+
+        expect(await screen.findByRole('button', { name: /export unavailable/i })).toBeDisabled();
+        expect(screen.queryByRole('link', { name: /export/i })).not.toBeInTheDocument();
+        expect(screen.getByText(/not available at a shared station/i)).toBeInTheDocument();
+      } finally {
+        localStorage.removeItem(STATION_DEVICE_KEY);
+      }
     });
 
     it('cannot export once the range is cleared, and says why', async () => {

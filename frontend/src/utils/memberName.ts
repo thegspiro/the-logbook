@@ -31,6 +31,10 @@ export const formatMemberName = (member: MemberNameParts): string => joinParts(g
 /** First + last name, ignoring any preferred name, for records of note. */
 export const formatLegalName = (member: MemberNameParts): string => joinParts(member.first_name, member.last_name);
 
+/** "#42": tells two members of one name apart where nothing else is shown. */
+export const memberNumberTag = (member: { membership_number?: string | null | undefined }): string =>
+  member.membership_number ? `#${member.membership_number}` : '';
+
 export interface MemberNameFields extends MemberNameParts {
   display_name?: string | null | undefined;
   full_name?: string | null | undefined;

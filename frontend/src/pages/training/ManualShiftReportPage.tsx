@@ -31,7 +31,7 @@ import { useTimezone } from '../../hooks/useTimezone';
 import { addCalendarDays, getTodayLocalDate } from '../../utils/dateFormatting';
 import { enumLabel } from '../../utils/displayValue';
 import { getErrorMessage } from '../../utils/errorHandling';
-import { displayNameOf } from '../../utils/memberName';
+import { displayNameOf, memberNumberTag } from '../../utils/memberName';
 import { labelCallTypeChoices } from '../../modules/scheduling/components/callTypeChoices';
 import { useOrgCallTypes } from '../../modules/scheduling/hooks/useCallTypeLabels';
 import { StarRating } from '../../modules/scheduling/components/StarRating';
@@ -256,7 +256,10 @@ export const ManualShiftReportPage: React.FC = () => {
         const name = displayNameOf(m).toLowerCase();
         const legalName = `${m.first_name || ''} ${m.last_name || ''}`.toLowerCase();
         return (
-          (name.includes(q) || legalName.includes(q) || (m.username || '').toLowerCase().includes(q)) &&
+          (name.includes(q) ||
+            legalName.includes(q) ||
+            (m.username || '').toLowerCase().includes(q) ||
+            memberNumberTag(m).toLowerCase().includes(q)) &&
           !crew.some((c) => c.user_id === m.id) &&
           m.id !== user?.id
         );
@@ -621,7 +624,9 @@ export const ManualShiftReportPage: React.FC = () => {
                   >
                     <UserIcon className="text-theme-text-muted h-3.5 w-3.5 shrink-0" />
                     <span>{displayNameOf(m)}</span>
-                    <span className="text-theme-text-muted text-xs">@{m.username}</span>
+                    <span className="text-theme-text-muted text-xs">
+                      {m.username ? `@${m.username}` : memberNumberTag(m)}
+                    </span>
                   </button>
                 ))}
               </div>

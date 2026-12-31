@@ -91,6 +91,24 @@ describe('ManualShiftReportPage', () => {
     expect(await screen.findByRole('button', { name: /Jordan Avery/ })).toBeInTheDocument();
   });
 
+  // A shared station's member list carries no usernames.
+  it('tells two members of the same name apart by their membership number', async () => {
+    mockGetUsers.mockResolvedValue([
+      { id: 'u1', first_name: 'Alex', last_name: 'Rivera', username: '', membership_number: '42', status: 'active' },
+      { id: 'u2', first_name: 'Alex', last_name: 'Rivera', username: '', membership_number: '87', status: 'active' },
+    ]);
+    const user = userEvent.setup();
+    renderWithRouter(<ManualShiftReportPage />);
+    const search = await screen.findByPlaceholderText(/search/i);
+
+    await user.type(search, 'alex');
+    expect(await screen.findByRole('button', { name: /Alex Rivera\s*#42/ })).toBeInTheDocument();
+    await user.clear(search);
+    await user.type(search, '87');
+    expect(await screen.findByRole('button', { name: /Alex Rivera\s*#87/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /#42/ })).not.toBeInTheDocument();
+  });
+
   it('keeps a time the officer already typed when the settings load on a retry', async () => {
     mockGetConfig.mockRejectedValueOnce(new Error('offline'));
     mockGetConfig.mockResolvedValue({

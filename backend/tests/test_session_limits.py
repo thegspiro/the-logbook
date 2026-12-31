@@ -47,6 +47,7 @@ def _session(idle_minutes=1, age_hours=1, now=None, **extra):
         "user_agent": None,
         "user_id": "user-123",
         "is_kiosk": False,
+        "station_id": None,
         "sign_in_provider": None,
         "last_activity": now - timedelta(minutes=idle_minutes),
         "created_at": now - timedelta(hours=age_hours),
@@ -82,7 +83,7 @@ class TestSessionEndReason:
         assert session_end_reason(naive, NOW) == "absolute"
 
     def test_a_column_that_is_not_a_timestamp_does_not_end_the_session(self):
-        odd = SimpleNamespace(last_activity=MagicMock(), created_at=None)
+        odd = _session(last_activity=MagicMock(), created_at=None)
         assert session_end_reason(odd, NOW) is None
 
     def test_the_default_cap_is_twelve_hours(self):

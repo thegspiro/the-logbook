@@ -97,6 +97,15 @@ describe('GuestCheckInQRCard', () => {
     expect(getGuestCheckInLink).not.toHaveBeenCalled();
   });
 
+  it('does not send a shared station to the event form, which it does not open', () => {
+    useAuthStore.setState({
+      user: { permissions: ['events.manage'], station: { id: 's1', name: 'Hall', areas: ['events'] } } as never,
+    });
+    const { container } = renderCard({ allowGuestCheckIn: false, showOffHint: true });
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('names the switch as the event form labels it', () => {
     // The form's switch reads "Allow guest (non-member) sign-in"
     // (CheckInSection); a hint naming any other label sends the manager

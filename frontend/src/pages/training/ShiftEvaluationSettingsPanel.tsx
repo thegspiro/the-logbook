@@ -23,6 +23,7 @@ import { OutsideShiftEvaluationsList } from '../../components/training/OutsideSh
 import { ShiftEvaluationTemplateEditor } from '../../components/training/ShiftEvaluationTemplateEditor';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { shiftEvaluationTemplateService } from '../../services/api';
+import { useAuthStore } from '../../stores/authStore';
 import {
   GeneralShiftEvaluationMode,
   type ShiftEvaluationSettings,
@@ -74,7 +75,7 @@ const toWrite = (template: ShiftEvaluationTemplate): ShiftEvaluationTemplateWrit
 const itemCount = (template: ShiftEvaluationTemplateWrite) =>
   template.sections.reduce((total, section) => total + section.items.length, 0);
 
-const ShiftEvaluationSettingsPanel: React.FC = () => {
+const SettingsAndForms: React.FC = () => {
   const { confirm } = useConfirm();
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -483,6 +484,17 @@ const ShiftEvaluationSettingsPanel: React.FC = () => {
           </ul>
         )}
       </section>
+    </div>
+  );
+};
+
+/** A shared station changes no forms or settings, so it shows only the evaluations waiting to be entered. */
+const ShiftEvaluationSettingsPanel: React.FC = () => {
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
+  if (!atStation) return <SettingsAndForms />;
+  return (
+    <div className="py-6">
+      <OutsideShiftEvaluationsList />
     </div>
   );
 };

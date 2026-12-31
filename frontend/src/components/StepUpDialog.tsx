@@ -8,9 +8,10 @@
  * StepUpProvider, so it is not part of what every visit downloads.
  */
 
-import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Fingerprint, Loader2 } from 'lucide-react';
 import { Modal } from './Modal';
+import { StepUpPasswordHelp } from './StepUpPasswordHelp';
 import { authService } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
 import { getErrorMessage } from '../utils/errorHandling';
@@ -54,18 +55,6 @@ export const StepUpDialog: React.FC<StepUpDialogProps> = ({ onSettled }) => {
   useEffect(() => {
     if (offerPasskey) void loadPasskeyOptions();
   }, [offerPasskey, loadPasskeyOptions]);
-
-  // The help text sends the member to another tab to add a second factor. Once
-  // they have one the server refuses the password, so ask again on their return.
-  // A layout effect, so the listener is in place as soon as the text is shown.
-  useLayoutEffect(() => {
-    if (!explainPassword) return;
-    const refresh = () => {
-      if (document.visibilityState === 'visible') void useAuthStore.getState().loadUser({ background: true });
-    };
-    document.addEventListener('visibilitychange', refresh);
-    return () => document.removeEventListener('visibilitychange', refresh);
-  }, [explainPassword]);
 
   const submit = async () => {
     const proof = value.trim();
@@ -183,24 +172,7 @@ export const StepUpDialog: React.FC<StepUpDialogProps> = ({ onSettled }) => {
                 undefined
               }
             />
-            {/* A member who signs in with Google may never have had this
-                  password, and their Google one is the natural wrong guess. Plain links in
-                  a new tab: this dialog sits above the router, and the work
-                  behind the dialog stays where it is. */}
-            {explainPassword && (
-              <p id="stepup-password-help" className="text-theme-text-secondary mt-2 text-sm">
-                This is your Logbook password, not the one for the account you signed in with. If you don&apos;t have
-                one, open My Account to{' '}
-                <a href="/account?tab=security" target="_blank" rel="noopener noreferrer" className="underline">
-                  set up a passkey or authenticator app
-                </a>{' '}
-                or{' '}
-                <a href="/account?tab=password" target="_blank" rel="noopener noreferrer" className="underline">
-                  get a link to set a password
-                </a>
-                .
-              </p>
-            )}
+            {explainPassword && <StepUpPasswordHelp id="stepup-password-help" />}
           </div>
         )}
         {error && (
