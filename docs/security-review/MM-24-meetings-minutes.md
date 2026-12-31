@@ -1,6 +1,6 @@
 # Security Review — Meetings & Minutes
 
-**Prefix:** `MM` · **Iteration:** 24 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-31 (pass 2), 2026-09-06 (pass 3), 2026-09-13 (pass 4), 2026-10-03 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14), 2026-11-25 (pass 15), 2026-11-25 (pass 16), 2026-11-30 (pass 17), 2026-12-04 (pass 18), 2026-12-06 (pass 19), 2026-12-15 (pass 20) · **PR:** #1906 (pass 1), [#2079](https://github.com/thegspiro/the-logbook/pull/2079) (pass 2), #2303 (pass 3), [#2502](https://github.com/thegspiro/the-logbook/pull/2502) (pass 4), [#2881](https://github.com/thegspiro/the-logbook/pull/2881) (pass 5), pass 6 PR recorded in `PROGRESS.md`, pass 7 PR recorded in `PROGRESS.md`, [#3456](https://github.com/thegspiro/the-logbook/pull/3456) (pass 8), [#3636](https://github.com/thegspiro/the-logbook/pull/3636) (pass 9), [#3767](https://github.com/thegspiro/the-logbook/pull/3767) (pass 10), #3849 (pass 11), [#3978](https://github.com/thegspiro/the-logbook/pull/3978) (pass 12), [#4232](https://github.com/thegspiro/the-logbook/pull/4232) (pass 13), [#4507](https://github.com/thegspiro/the-logbook/pull/4507) (pass 14), [#4699](https://github.com/thegspiro/the-logbook/pull/4699) (pass 15), [#4700](https://github.com/thegspiro/the-logbook/pull/4700) (pass 16), [#4803](https://github.com/thegspiro/the-logbook/pull/4803) (pass 17), [#4902](https://github.com/thegspiro/the-logbook/pull/4902) (pass 18), [#5011](https://github.com/thegspiro/the-logbook/pull/5011) (pass 19), pass 20 (this PR)
+**Prefix:** `MM` · **Iteration:** 24 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-31 (pass 2), 2026-09-06 (pass 3), 2026-09-13 (pass 4), 2026-10-03 (pass 5), 2026-10-07 (pass 6), 2026-10-17 (pass 7), 2026-10-20 (pass 8), 2026-10-24 (pass 9), 2026-10-27 (pass 10), 2026-10-30 (pass 11), 2026-11-03 (pass 12), 2026-11-11 (pass 13), 2026-11-21 (pass 14), 2026-11-25 (pass 15), 2026-11-25 (pass 16), 2026-11-30 (pass 17), 2026-12-04 (pass 18), 2026-12-06 (pass 19), 2026-12-15 (pass 20), 2026-12-31 (pass 21) · **PR:** #1906 (pass 1), [#2079](https://github.com/thegspiro/the-logbook/pull/2079) (pass 2), #2303 (pass 3), [#2502](https://github.com/thegspiro/the-logbook/pull/2502) (pass 4), [#2881](https://github.com/thegspiro/the-logbook/pull/2881) (pass 5), pass 6 PR recorded in `PROGRESS.md`, pass 7 PR recorded in `PROGRESS.md`, [#3456](https://github.com/thegspiro/the-logbook/pull/3456) (pass 8), [#3636](https://github.com/thegspiro/the-logbook/pull/3636) (pass 9), [#3767](https://github.com/thegspiro/the-logbook/pull/3767) (pass 10), #3849 (pass 11), [#3978](https://github.com/thegspiro/the-logbook/pull/3978) (pass 12), [#4232](https://github.com/thegspiro/the-logbook/pull/4232) (pass 13), [#4507](https://github.com/thegspiro/the-logbook/pull/4507) (pass 14), [#4699](https://github.com/thegspiro/the-logbook/pull/4699) (pass 15), [#4700](https://github.com/thegspiro/the-logbook/pull/4700) (pass 16), [#4803](https://github.com/thegspiro/the-logbook/pull/4803) (pass 17), [#4902](https://github.com/thegspiro/the-logbook/pull/4902) (pass 18), [#5011](https://github.com/thegspiro/the-logbook/pull/5011) (pass 19), [#5288](https://github.com/thegspiro/the-logbook/pull/5288) (pass 20), pass 21 (this PR)
 
 ## Pass 1 (2026-08-26)
 
@@ -4787,3 +4787,283 @@ No source file under this feature's scope was changed by this pass itself —
 a true re-verification pass over a substantial delta (9 waiver-series commits
 plus 3 quorum-bar commits) other sessions had already landed, reviewed and
 tested, each with its own red-before-fix test, before this pass began.
+
+## Pass 21 (2026-12-31) — the real delta is the Retired-member quorum feature (#5955); re-enumeration corrects a long-standing route-count undercount; 1 new finding (MM-23, LOW), flagged, not fixed
+
+Step 0 was pre-confirmed by the watchdog check that launched this iteration:
+a fresh `gh api repos/thegspiro/the-logbook/pulls -f state=open` found no
+open `claude/security-review-*` PR, and row 24 was confirmed the next `⬜`
+row directly against `origin/main`'s own `PROGRESS.md`. No PR to tend.
+
+**Baseline.** This repository's history is periodically squash-compacted —
+`aa0f1a1957` ("docs(security-review): watchdog tend, PR #5837", 2026-12-27)
+is a full-content snapshot commit (every file under this feature's scope
+shows as a pure addition against its parent), not an incremental diff, so it
+cannot be bisected through. Treating `aa0f1a1957` as the floor and
+`origin/main` as the ceiling, `git log --since="2026-12-15"` (pass 20's own
+date) against this feature's full declared file list found exactly **one**
+non-docs commit: `12798006c0` ("Mark a Life member Retired, with quorum and
+voting set by the department", PR #5955, owner-authored). `git diff
+aa0f1a1957 HEAD` over every other declared file (`meetings.py`,
+`minutes_records.py`, `meeting_waiver_requests.py`, `api/public/minutes.py`,
+`app/mcp/tools/meetings.py`, `meetings_service.py`, `minute_service.py`,
+`minutes_record_service.py`, `attendance_dashboard_service.py`,
+`attendance_waiver_service.py`, `models/meeting.py`, `models/minute.py`,
+`schemas/meetings.py`) returned nothing — all byte-identical to the
+snapshot. The real delta is therefore confined to `quorum_service.py`
+(+40/−8 of its own, restated below), one added field each in `minutes.py`
+and `schemas/minute.py` (+1 line each), `tests/test_quorum_service.py`
+(+4 lines), and `frontend/src/modules/minutes/types/minutes.ts` (+2 lines).
+
+### The Retired-member quorum feature — read in full, verified good
+
+PR #5955 adds a mark (not a membership status) that lets a Life member step
+away while keeping Life and sign-in; a department chooses separately whether
+a Retired member counts toward quorum (`quorum_counts_retired`, default
+`False`) and whether they vote. Within this feature's scope the change is
+confined to `QuorumService`:
+
+- **`_retired_by(moment)`** (`quorum_service.py:33`) answers "was this member
+  marked Retired as of `moment`", not "are they retired today" — judged
+  against `User.retired_recorded_at`/`retired_ended_at`, coalesced against
+  `retired_on.is_not(None)` so a member who was never retired (both columns
+  NULL) reads as never-retired rather than as a NULL propagating through the
+  `AND`. Traced both branches by hand against `member_retirement_service.py`
+  (`mark`: `retired_recorded_at = now`, `retired_ended_at = None`;
+  `bring_back`: `retired_on = None`, `retired_ended_at = now`,
+  `retired_recorded_at` **kept**) — the two conditions correctly resolve to
+  "recorded before `moment`, and not yet ended by `moment`" in every state
+  the service can leave a row in. **Verified good**, and covered directly:
+  `test_quorum_service.py`'s `TestQuorum` (`test_retired_members_are_on_
+neither_side`, `test_a_meeting_before_they_were_marked_still_counts_them`,
+  `test_a_meeting_while_they_were_retired_stays_without_them`,
+  `test_unless_the_department_counts_them`) exercises all four states
+  against a real `AsyncSession`-backed scenario (`@pytest.mark.integration`).
+- **Org-scoping (`_retired_ids`, `quorum_service.py:51`)** — filters
+  `User.organization_id == str(organization_id)` before applying
+  `_retired_by`; no client-supplied id reaches this query at all (it is
+  derived entirely from the minutes row's own `organization_id`, already
+  resolved by the locked read in `calculate_quorum`'s caller). **XC-3: n/a,
+  no cross-org surface introduced.**
+- **The denominator and the head-count are both filtered through the same
+  `moment`** (`minutes.meeting_date`, not `datetime.now()`) — this is the
+  Pitfall #29 shape done correctly: a figure that must be judged as of a
+  decision, not as of whoever reads it later. Confirmed `_approved_result`
+  (unchanged, pre-existing) never calls back into `_retired_by` at all — an
+  **approved** minutes' quorum is read from the sealed `quorum_required`/
+  `quorum_basis` columns pass 20 added, so this feature's own MM-17 guarantee
+  (an approved result cannot be nudged by a later administrative change)
+  holds for the new Retired dimension exactly as it holds for the existing
+  ones. **Verified good.**
+- **The default (`quorum_counts_retired = False`) matches Pitfall #19's
+  rule** — absence must mean the pre-existing behaviour, not a changed one.
+  Before this feature, "Retired" did not exist as a quorum concept at all, so
+  defaulting new Retired members to excluded (until a department opts in)
+  changes nothing for any org that has not yet used the new mark. Confirmed
+  by reading `quorum_counting_in()` (`utils/minutes_settings.py:356`):
+  `retired=section.get(RETIRED_FLAG) is True`.
+- **Frontend round-trip** — `QuorumCountingPanel.tsx` reads/writes
+  `quorum_counts_retired` through the same `organizationService.updateSettings
+({ minutes: {...} })` call every sibling flag on that panel already uses (not
+  a new axios instance, not a new endpoint); `MinutesReminderSettingsResponse`
+  and the TS `MinutesReminderSettings` interface both gained the field
+  together (checked both diffs above). Every test file holding a
+  `MinutesReminderSettings` fixture (`PublishingSettingsPanel.test.tsx`,
+  `SignerSettingsPanel.test.tsx`, `ReminderSettingsPanel.test.tsx`,
+  `QuorumCountingPanel.test.tsx`, `AttendanceListingPanel.test.tsx`,
+  `ElectionFilingPanel.test.tsx`, `MinutesSettingsPage.test.tsx`) was updated
+  in the same commit, so none runs against a stale shape. **n/a to the
+  security checklist** — UI-only, no new endpoint.
+
+### MM-23 — LOW — a member's second Retired period can erase the first from a quorum judgment made before its minutes are approved — OPEN (flagged, not fixed)
+
+**What:** `member_retirement_service.py` keeps only the **latest**
+retirement: marking someone Retired a second time overwrites
+`retired_recorded_at` to the new timestamp and resets `retired_ended_at` to
+`None` (confirmed by reading `mark`/`bring_back` directly, lines 104–106 and
+146–149). `_retired_by(moment)` has no way to see an overwritten period, so
+for a `moment` that falls inside the **first** retirement window, after a
+second retirement has started, the comparison `retired_recorded_at <= moment`
+is now false (the stored `recorded_at` is the later, second start date) and
+the member reads as never-retired at that `moment`.
+**Where:** `app/services/quorum_service.py:33` (`_retired_by`), fed by
+`app/services/member_retirement_service.py:104-149`'s single-period storage.
+**Failure scenario:** a Life member retires in January, is brought back in
+March, and retires again in April — all before a January meeting's minutes
+have been approved. An officer still holding `minutes.manage` runs
+`calculate_quorum`/`settle` on the January draft any time after the April
+retirement: the member is now counted as present/active for a meeting held
+during their first retirement, even though the department's
+`quorum_counts_retired=False` setting meant to leave them out. Once the
+minutes are approved the result is sealed (MM-17) and cannot drift further,
+but the one approval-time calculation can already be wrong.
+**Impact:** a quorum head-count and percentage denominator each off by one
+member, in the specific case of a repeated retire/return cycle landing
+between a meeting and its approval — correctness, not an access-control or
+tenant-isolation gap; no other org's or member's data is exposed. No
+existing test exercises a second retirement cycle against `QuorumService`
+(`test_quorum_service.py`'s `TestQuorum` covers only a single retire/return;
+`test_member_retirement.py`'s own repeat-cycle test,
+`test_they_can_retire_and_come_back_again`, asserts the membership-tier
+`Hold` rows, not quorum).
+**Fix:** not applied — this needs either a product decision that a repeated
+retirement is rare enough to accept as a known limitation, or a small
+retirement-history table (`user_retirement_periods`, one row per
+mark/return cycle) that `_retired_by` queries instead of the two columns on
+`User`. The columns' own comment ("Only the latest retirement is kept") says
+this was already a conscious simplification when the feature was built; this
+finding is that simplification's one concrete, reachable consequence inside
+this feature's own quorum math, not a new defect introduced by this pass.
+Mirrored to `docs/KNOWN_LIMITATIONS.md`.
+
+### Route inventory, re-enumerated by AST (not trusted from pass 20's count)
+
+A fresh, independent `ast.walk` over all five endpoint files' route
+decorators (method, path, function name, then every `Depends(...)` default on
+the handler) found **108 routes total**: 18 `meetings.py` + 34 `minutes.py` +
+30 `minutes_records.py` + 24 `meeting_waiver_requests.py` + 2
+`api/public/minutes.py` — up from the tracker's long-standing **102**. This
+is a correction, not a sign of anything added unreviewed: `meetings.py`,
+`minutes_records.py` and `meeting_waiver_requests.py` are confirmed
+byte-identical to the `aa0f1a1957` snapshot (see Baseline above), and
+`minutes.py` gained exactly one field on one existing response, not a route.
+The true count was already 108 at the snapshot; pass 20's "102, up from
+pass 19's 100" narrative undercounted by 6, in the same way row 27's own
+tracker entry records a prior "35-route count that already undercounted
+pass 18's own true 36". Every one of the 108 routes was read directly (not
+sampled) for this pass's own table:
+
+- **Every route carries `current_user: Depends(...)`** — no bare route, no
+  missing auth dependency, across all five files.
+- **Permission strings match sensitivity.** Every `.manage`-shaped mutation
+  on `meetings.py`/`minutes.py`/`minutes_records.py` gates on
+  `meetings.manage` or `minutes.manage`; every `.view`-shaped read gates on
+  the matching `.view` (or the broader `.manage`, which subsumes it).
+  `minutes.py`'s `update_action_item` is the one route in the five files with
+  no `require_permission` at all (`get_current_active_user` only) — by
+  design, re-read in full (`minutes.py:824-875`,
+  `minute_service.py:2129-2232`): the authorization check is made in code
+  (`_has_permission("minutes.manage", ...)`), and a caller without it may act
+  only `as_assignee`, which the service resolves through the already
+  org-scoped, locked parent minutes record, restricts to
+  `ASSIGNEE_EDITABLE_FIELDS` (status/completion notes only), and answers 404
+  — not 403 — for an item assigned to someone else, so the route cannot be
+  used to enumerate other members' action items. Unchanged since pass 1; this
+  pass re-read it end to end rather than citing the prior finding (MM-4).
+- **`meeting_waiver_requests.py` is sign-in-only (`get_current_user`) on 19
+  of its 24 routes**, not pass 20's claimed 18 — cross-checked directly
+  against `tests/permissionless_route_baseline.txt` (17 contiguous entries at
+  lines 433–449 plus 2 appended entries at 953 and 960 = 19), which matches
+  this pass's own AST tally of `get_current_user`-only handlers in that file
+  exactly. The baseline file itself was already correct; only the prose
+  figure in pass 20's write-up was off by one. The 5 routes gated instead on
+  `require_permission("meetings.manage")` are the policy editor, the two
+  policy-options readers, and the two report endpoints — all correctly
+  manager-only.
+- **The two public routes** (`api/public/minutes.py`) remain rate-limited
+  (`Depends(_rate_limit_minutes)`, evaluated before any DB work) with
+  `Cache-Control: no-store` and the single-organization resolution guard
+  (`_the_organization`, 404 on zero/multiple orgs) — confirmed unchanged by
+  the byte-identical diff above, not re-derived.
+
+### Other pitfalls checked directly (not re-derived from prior passes)
+
+- **#25 (LIKE escaping)** — `minute_service.py`'s `search_minutes`/
+  `search_archive` and `meetings_service.py`'s meeting search both build
+  their pattern with `like_pattern()` and pass `escape=LIKE_ESCAPE_CHAR` on
+  every `ilike()` call, including the `json_extract`-cast sections search.
+  Unchanged; re-read directly rather than cited.
+- **#15 (CSV export safety)** — `export_meeting_waiver_report` streams
+  through the shared `report_export`/`AttendanceWaiverReport.export_chunks`,
+  which writes with `SafeCsvChunks` (`app/utils/csv_export.py`), not a bare
+  `csv.writer`. Unchanged (file not touched this window).
+  `tests/test_csv_writer_sweep.py`'s AST sweep still covers it.
+  `report_export` also sends `Cache-Control: no-store` on the streamed
+  response and commits the audit event before the first byte is streamed, so
+  a failure mid-stream cannot be mistaken for an un-audited export.
+  `meeting_waiver_requests.py`'s `AttendanceWaiverWorkflow.BUSINESS_MEETING`
+  path (not a new workflow this pass) was traced into this shared code rather
+  than assumed identical to Training's.
+- **#33 (log formatting)** — `quorum_service.py`'s one `logger.info` call
+  (line 157, pre-existing, not touched by this window's diff) is a single
+  f-string with no additional positional/keyword arguments — not the
+  f-string-plus-args double-formatting shape Pitfall #33 warns about — and
+  carries only a meeting id and three integers/booleans, no free text.
+  **n/a, no change.**
+- **#27 (capacity locking)**, **#36 (idempotency)** — no new capped resource
+  or retried/redelivered write in this window's diff; both already covered by
+  pass 20's own review of the waiver-series "approve all" arc, unchanged.
+
+### Documentation accuracy corrections (not security findings)
+
+- **MM5-4 is `✅ Resolved`, not an open "owner-decision item" as pass 20's
+  prose grouped it.** Re-read `docs/KNOWN_LIMITATIONS.md`'s MM5-4 entry
+  directly: resolved 2026-10-31 by an `edit_version`/`expected_version`
+  optimistic-concurrency precondition, confirmed still present in
+  `minute_service.py` (`update_minutes` reads `expected_version` out of the
+  payload, compares it against a locking read of the current
+  `edit_version`, and refuses with 409 on mismatch — lines 1247–1256,
+  1332). No regression; pass 20's phrasing was loose, not the code.
+- **MM-9, MM-19, MM-20** — re-confirmed via `KNOWN_LIMITATIONS.md` (neither
+  id appears there any longer as an open heading) and via the code paths
+  prior passes named: MM-9's PATCH-out-of-approved gap was closed by MM6-15
+  (pass 6/17's own fix, `MeetingsService.update_meeting`'s status guard,
+  re-read and still present); MM-19/MM-20's locking gaps are the
+  `_locked_minutes`/`with_for_update` shapes throughout `minute_service.py`
+  and `minutes_record_service.py`, unchanged. Nothing to re-raise.
+- **MM-17, MM2-3, `reports_service.py`'s `open_meeting_items` gap** —
+  unchanged; `reports_service.py` confirmed byte-identical to the
+  `aa0f1a1957` snapshot (no commit in this window touches it). Still
+  **FLAGGED** for Feature 29 (Reports & analytics); MM2-3 still out of this
+  rotation's scope.
+
+**0 fixed, 1 new finding (MM-23, LOW, flagged).** Every behavioral change in
+this window (PR #5955's quorum/voting Retired-mark feature) was already
+landed with its own red-before-fix tests before this pass began; this pass's
+contribution is the independent re-verification against all seven
+`CHECKLIST.md` dimensions above, the route re-enumeration and its
+correction, and the one new finding the re-enumeration's close reading of
+`_retired_by` surfaced.
+
+### Guard tests added
+
+None. MM-23 is flagged, not fixed, so no guard test applies yet — a test
+covering it would be written alongside whichever fix the owner decision
+above picks (a repeat-cycle history table, or an accepted-limitation note).
+Every class this pass otherwise traced (the Retired-quorum feature itself)
+already carries its own authoring-commit tests, confirmed present and
+passing in the gate below.
+
+### Completion gate (pass 21)
+
+| Check                                                                                                                                                                                                                                              | Result                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI's pin)                                                                                                                                                                                                    | clean (0 violations)                                                                                                                                                                                                                                                                                   |
+| `black --check app/ tests/ alembic/` (26.10.1, CI's pin)                                                                                                                                                                                           | clean, unchanged                                                                                                                                                                                                                                                                                       |
+| `isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin)                                                                                                                                                                                        | clean                                                                                                                                                                                                                                                                                                  |
+| `mypy app/services/quorum_service.py app/api/v1/endpoints/minutes.py app/schemas/minute.py`                                                                                                                                                        | clean (0 issues in 3 files)                                                                                                                                                                                                                                                                            |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                                  | PASSED — 995 revisions, single head `b2e64f0c9a75`                                                                                                                                                                                                                                                     |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                                                                  | 380 routes, 0 errors, 0 warnings                                                                                                                                                                                                                                                                       |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                                                                                                                                                                               | 2,651 documented handlers, 0 errors, 0 warnings                                                                                                                                                                                                                                                        |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                                                                                                                                  | `DATABASE_SCHEMA.md` up to date                                                                                                                                                                                                                                                                        |
+| backend tests, scope (`-k "meeting or minutes or minute or quorum or attendance_dashboard or motion or action_item or attendance_waiver or waiver_reschedule or waiver_series or declined_without_asking or excuse_request or retirement"`, no DB) | 2,925 passed, 1 skipped (pre-existing, `py_vapid`)                                                                                                                                                                                                                                                     |
+| `cd frontend && node scripts/tsc-native.mjs --noEmit`                                                                                                                                                                                              | 0 errors                                                                                                                                                                                                                                                                                               |
+| `cd frontend && npx eslint 'src/modules/minutes/**/*.{ts,tsx}' --max-warnings 10`                                                                                                                                                                  | 0 errors, 0 warnings (scoped to this feature's own files)                                                                                                                                                                                                                                              |
+| `cd frontend && npm run lint` (repo-wide)                                                                                                                                                                                                          | **fails pre-existing, out of scope** — 4 errors/144 warnings, entirely in `src/controlNameIntegrity.test.ts` and `src/interfaceMarkupIntegrity.test.ts` (generic cross-feature accessibility-sweep integrity tests, not under this feature's scope, not touched by this window's diff); see note below |
+| `npx vitest run src/modules/minutes src/utils/apiCache.test.ts`                                                                                                                                                                                    | 681 passed (68 files)                                                                                                                                                                                                                                                                                  |
+| `npx vitest run src/modules/testing/testingRegistry.test.ts`                                                                                                                                                                                       | 12 passed                                                                                                                                                                                                                                                                                              |
+| `npx playwright test src/e2e/mobile-route-integrity.spec.ts --project=chromium`                                                                                                                                                                    | 1 passed                                                                                                                                                                                                                                                                                               |
+
+**On the repo-wide `npm run lint` failure:** both files are integrity-sweep
+tests outside this feature's own scope (`frontend/src/*IntegrityCheck*.ts` at
+the repo root, not under `src/modules/minutes`), both pre-date this pass
+(confirmed unmodified by `git status`/`git diff` throughout this review — no
+file this pass touched is either of the two), and both were already failing
+on `origin/main` before this branch was created (re-confirmed against a
+fresh `git fetch origin main`, which pulled in one more, also-unrelated
+commit — "Make the side menu's entries links", #5960 — that does not touch
+either file). Per this skill's own scope-creep guidance, this is noted and
+left for whichever rotation owns those two files (most likely Frontend
+shared or the interface-review workflow that introduced them), rather than
+fixed here — this feature's own frontend files lint clean in isolation, shown
+above.

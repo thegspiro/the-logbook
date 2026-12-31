@@ -11005,6 +11005,40 @@ cannot both pass. The page keeps whatever was in the editor and shows a
 Covered by `tests/test_minutes_edit_conflict_integration.py` and the
 rich-text page test.
 
+## MM-23 — A Member's Second Retired Period Can Erase the First From a Quorum Judgment Made Before Its Minutes Are Approved (2026-12-31)
+
+_(security review MM-24, pass 21.)_ `member_retirement_service.py` keeps only
+the **latest** retirement period: marking a Life member Retired a second
+time overwrites `retired_recorded_at` to the new start date and resets
+`retired_ended_at` to `None`, with no record of the earlier period. The
+model's own comment already states this is a conscious simplification
+("Only the latest retirement is kept").
+
+`QuorumService._retired_by(moment)` judges whether a member was Retired "as
+of" a given meeting's date, reading those same two columns — so once a
+member has retired a second time, a quorum calculation for a meeting held
+during their **first** retirement period now reads them as never having been
+retired at all, because the stored `retired_recorded_at` is the later,
+second start date. Reachable scenario: a Life member retires in January,
+returns in March, and retires again in April, all before a January
+meeting's minutes are approved — any `calculate_quorum`/`settle` run on that
+draft after April counts the member as present even though the department's
+`quorum_counts_retired=False` setting meant to leave them out. Once minutes
+are approved the result is sealed (MM-17) and cannot drift further, but the
+one approval-time calculation can already be wrong by one member.
+
+**Not a tenant-isolation or access-control gap** — no other member's or
+organization's data is exposed; this is a correctness edge case, narrow to a
+repeated retire/return cycle landing between a meeting and its approval.
+
+**Owner decision needed:** either accept this as a known limitation of the
+single-period design, or add a small retirement-history table (one row per
+mark/return cycle, e.g. `user_retirement_periods`) that `_retired_by` queries
+instead of the two columns on `User`. Not fixed this pass — a schema change
+and a product decision both exceed a security-review pass's own scope. See
+`docs/security-review/MM-24-meetings-minutes.md` → Pass 21 for the full
+trace.
+
 ## Finance — Emailed Approvals Cannot Be Re-Sent, and Show the Approver Nothing to Decide On (2026-10-14)
 
 Found driving W62 (`docs/workflow-review/W62-approval-chains-and-finance-settings.md`,
