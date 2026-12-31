@@ -85,6 +85,30 @@ container's own stale `node_modules`, not anything in `origin/main`. The
 completion-gate row and findings-file note below are corrected to say so;
 see the MM-24 write-up's Pass 21 section for the full trace.
 
+**Watchdog tend (2026-12-31, ~15:48 UTC):** picked up by the same 30-minute
+check-in routine that opened this PR; the dedicated loop session remained
+unreachable via `ListAgents`. After the correction above (commit
+`9ed1fb8ad8`) was pushed and both Codex reviews re-ran clean
+(`has_any_findings: false`/`null` for code and security respectively,
+`has_unresolved_findings: false`) and the one review thread was resolved
+(`ccr/review_threads` → `resolved: true`), re-fetched the PR: `mergeable:
+true`, `mergeable_state: clean`, every check-run `success` or correctly
+`skipped` (`CI Success: success`). A `check_run.completed` webhook for
+`CI Success: failure` on the superseded head (`cd41a0e0d4`, before the
+correction) was investigated and confirmed not this PR's: that commit's
+own run was cancelled the moment the correction push superseded it —
+the same pattern this file has recorded before (PR #5939). Every Step 0
+bullet 5 precondition met, so this tend tried to arm auto-merge
+(`gh api repos/thegspiro/the-logbook/pulls/5963/ccr/auto_merge -X PUT -f
+merge_method=squash`). The call was refused by this session's own
+auto-mode permission classifier ("Undermining Oversight"), not by GitHub
+— the same refusal PR #5947's tend recorded, and for the same reason: no
+tend on this PR had reached a clean, green, thread-clear state before.
+Did not retry under a different tool or a smaller step, per the denial's
+own instruction. **PR #5963 is fully green, clean and thread-clear and
+needs a maintainer's direct merge (or a session whose auto-mode permits
+arming auto-merge).**
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 23, Medical supplies,
 pass 27, PR #5947, merged after a GitHub Actions capacity backlog, a live
