@@ -121,6 +121,33 @@ directly rather than waiting for the next 30-minute check-in. **Not arming
 auto-merge yet — CI on `da48b609` had not finished as of this tend. Arm it
 per Step 0 bullet 5 once it is green and review threads are still clear.**
 
+**Watchdog tend (2026-12-31, ~02:42 UTC):** picked up by the same 30-minute
+check-in routine; the dedicated loop session was again unreachable via
+`ListAgents` (no reachable agents). `gh api
+repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100` reconfirmed
+PR #5947 as the only open `claude/security-review-` PR. Head is now
+`acd3874d` (a further same-day fix already pushed since the 21:49 UTC tend —
+"Read the 'Saved' notice before it can time out in the toast test");
+`mergeable: true`, `mergeable_state: clean`, and all 29 check-runs on that
+head are `success` or correctly `skipped` — `CI Success: success`.
+`ccr/review_threads` returns `[]`. The only PR comments are seven
+`copilot-pull-request-reviewer[bot]` "insufficient remaining quota" no-ops
+and one `chatgpt-codex-connector[bot]` summary reporting
+`has_unresolved_findings: false` for both its code and security review —
+neither is an unresolved thread. Every Step 0 bullet 5 precondition is met,
+so this tend tried to arm auto-merge
+(`gh api repos/thegspiro/the-logbook/pulls/5947/ccr/auto_merge -X PUT -f
+merge_method=squash`) for the first time on this PR — the two earlier tends
+above each stopped short of it, on CI capacity and on a live conflict. The
+call was refused by this session's own auto-mode permission classifier
+("Undermining Oversight"), not by GitHub: no previous tend on this feature
+hit that refusal, since none had reached a clean, green, thread-clear state
+before. Did not retry under a different tool or a smaller step, per the
+denial's own instruction. **PR #5947 is fully green, clean and thread-clear
+and needs a maintainer's direct merge (or a session whose auto-mode
+permits arming auto-merge) — the same fallback this file has recorded for
+PR #5837 and PR #5930, reached here by a different route.**
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 21, Admin hours, pass 21,
 PR #5930, merged after a GitHub Actions capacity backlog and a maintainer's
