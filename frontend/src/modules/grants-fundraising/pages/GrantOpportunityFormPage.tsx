@@ -27,6 +27,7 @@ import { getErrorMessage } from '@/utils/errorHandling';
 import { FormField } from '@/components/ux/FormField';
 import { mapServerFieldErrors, type ServerFieldSpec } from '@/utils/serverFieldErrors';
 import { blankToNull } from '@/utils/formValues';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { useLeaveForm } from '@/modules/finance/hooks/useLeaveForm';
 import { GRANT_CATEGORY_LABELS } from '../utils/labels';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
@@ -211,6 +212,8 @@ const GrantOpportunityFormPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const leave = useLeaveForm(dirty, '/grants/opportunities');
+  // The header's Home crumb is a plain link, so it needs the same question.
+  const guardLinks = useLeaveGuard(dirty);
   const [loading, setLoading] = useState(isEditing);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -364,11 +367,13 @@ const GrantOpportunityFormPage: React.FC = () => {
 
   return (
     <div className="max-w-4xl space-y-6">
-      <AdminPageHeader
-        title={isEditing ? 'Edit Grant Opportunity' : 'Add Grant Opportunity'}
-        description="A grant program the department may apply to. Applications can then be started from it."
-        breadcrumbs={formTrail('Opportunities', leave)}
-      />
+      <div onClickCapture={guardLinks}>
+        <AdminPageHeader
+          title={isEditing ? 'Edit Grant Opportunity' : 'Add Grant Opportunity'}
+          description="A grant program the department may apply to. Applications can then be started from it."
+          breadcrumbs={formTrail('Opportunities', leave)}
+        />
+      </div>
 
       {loading && (
         <div className="flex justify-center py-12" role="status" aria-live="polite">

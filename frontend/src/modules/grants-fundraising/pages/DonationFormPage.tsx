@@ -37,6 +37,7 @@ import { formatCalendarDate, getTodayLocalDate, localToUTC, toLocalISODate } fro
 import { blankToNull } from '@/utils/formValues';
 import { useTimezone } from '@/hooks/useTimezone';
 import { formatCurrency } from '@/utils/currencyFormatting';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { useLeaveForm } from '@/modules/finance/hooks/useLeaveForm';
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, donorDisplayName } from '../utils/labels';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
@@ -151,6 +152,8 @@ const DonationFormPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const leave = useLeaveForm(dirty, '/grants/donations');
+  // The header's Home crumb is a plain link, so it needs the same question.
+  const guardLinks = useLeaveGuard(dirty);
   const clearError = (field: DonationField) =>
     setErrors((prev) => {
       if (!prev[field]) return prev;
@@ -371,11 +374,13 @@ const DonationFormPage: React.FC = () => {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <AdminPageHeader
-        title={isEdit ? 'Edit Donation' : 'Record Donation'}
-        description="A completed gift linked to a campaign or donor counts toward that campaign's total and the donor's giving history."
-        breadcrumbs={formTrail('Donations', leave)}
-      />
+      <div onClickCapture={guardLinks}>
+        <AdminPageHeader
+          title={isEdit ? 'Edit Donation' : 'Record Donation'}
+          description="A completed gift linked to a campaign or donor counts toward that campaign's total and the donor's giving history."
+          breadcrumbs={formTrail('Donations', leave)}
+        />
+      </div>
 
       {loadState === 'loading' && (
         <p className="text-theme-text-secondary" role="status">

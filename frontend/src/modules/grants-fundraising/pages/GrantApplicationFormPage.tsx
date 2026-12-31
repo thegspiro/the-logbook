@@ -27,6 +27,7 @@ import type { BudgetAmounts, ContactRow } from '../utils/applicationStructuredFi
 import { getErrorMessage, toAppError } from '@/utils/errorHandling';
 import { formCoercions } from '@/utils/formValues';
 import { FormField } from '@/components/ux/FormField';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { useLeaveForm } from '@/modules/finance/hooks/useLeaveForm';
 import { mapServerFieldErrors, type ServerFieldSpec } from '@/utils/serverFieldErrors';
 import { displayNameOf } from '@/utils/memberName';
@@ -208,6 +209,8 @@ export const GrantApplicationFormPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [dirty, setDirty] = useState(false);
   const leave = useLeaveForm(dirty, '/grants/applications');
+  // The header's Home crumb is a plain link, so it needs the same question.
+  const guardLinks = useLeaveGuard(dirty);
   // An edit starts loading, so the blank form is never on screen before the
   // record is; and a failed load shows no form at all. Saving the blank form
   // that used to stand in sent a PUT that nulled every field left untouched.
@@ -500,15 +503,17 @@ export const GrantApplicationFormPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader
-        title={isEditing ? 'Edit Application' : 'New Grant Application'}
-        description={
-          isEditing
-            ? 'Update the details of this application'
-            : 'Only the program name and agency are required. You can add the rest later.'
-        }
-        breadcrumbs={formTrail('Applications', leave)}
-      />
+      <div onClickCapture={guardLinks}>
+        <AdminPageHeader
+          title={isEditing ? 'Edit Application' : 'New Grant Application'}
+          description={
+            isEditing
+              ? 'Update the details of this application'
+              : 'Only the program name and agency are required. You can add the rest later.'
+          }
+          breadcrumbs={formTrail('Applications', leave)}
+        />
+      </div>
 
       <form
         onSubmit={(e) => {
