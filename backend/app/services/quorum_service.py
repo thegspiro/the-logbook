@@ -11,7 +11,7 @@ from typing import Dict, Optional, Tuple
 from uuid import UUID
 
 from loguru import logger
-from sqlalchemy import ColumnElement, and_, func, not_, or_, select
+from sqlalchemy import ColumnElement, and_, func, not_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.minute import MeetingMinutes, MinutesStatus
@@ -31,17 +31,16 @@ QuorumResult = Tuple[bool, int, int, Optional[str]]
 
 
 def _retired_by(moment: datetime) -> ColumnElement[bool]:
-    """Whether a member was already marked Retired at ``moment``.
+    """Whether a member was marked Retired at ``moment``.
 
     Asked of the meeting, not of today: marking somebody afterwards, with any
-    date the officer likes, must not change whether that meeting had a quorum.
+    date the officer likes, or bringing them back, must not change whether
+    that meeting had a quorum.
     """
+    # Coalesced, so that neither answer is NULL: the caller also asks NOT this.
     return and_(
-        User.retired_on.is_not(None),
-        or_(
-            User.retired_recorded_at.is_(None),
-            User.retired_recorded_at <= moment,
-        ),
+        func.coalesce(User.retired_recorded_at <= moment, User.retired_on.is_not(None)),
+        func.coalesce(User.retired_ended_at > moment, User.retired_on.is_not(None)),
     )
 
 

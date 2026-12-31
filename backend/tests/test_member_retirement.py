@@ -334,6 +334,31 @@ class TestRetiring:
         await bench.retire()
         assert await asked() == (0, 0)
 
+    async def test_a_corrected_voting_start_goes_with_the_old_row(self, bench):
+        """As on any change of member type, both on the way in and back."""
+
+        async def correct():
+            await bench.db.execute(
+                update(User)
+                .where(User.id == bench.ids["alice"])
+                .values(
+                    voting_wait_from=date(2001, 1, 1),
+                    voting_wait_override_reason="Earlier service",
+                )
+            )
+            await bench.db.commit()
+
+        async def correction():
+            member = await bench.member()
+            return member.voting_wait_from, member.voting_wait_override_reason
+
+        await correct()
+        await bench.retire()
+        assert await correction() == (None, None)
+        await correct()
+        await bench.back()
+        assert await correction() == (None, None)
+
     async def test_only_a_life_member(self, bench):
         answer = await bench.retire("bob")
         assert answer.status_code == 400
@@ -623,6 +648,19 @@ class TestQuorum:
         _met, present, required, basis = await self._measure(bench, days_from_now=-1)
         assert (present, required) == (3, 2)
         assert "50% of 3 active members" in basis
+
+    async def test_a_meeting_while_they_were_retired_stays_without_them(self, bench):
+        await bench.retire()
+        await bench.db.execute(
+            update(User)
+            .where(User.id == bench.ids["alice"])
+            .values(retired_recorded_at=datetime.now(timezone.utc) - timedelta(days=9))
+        )
+        await bench.back()
+        _met, present, required, _basis = await self._measure(bench, days_from_now=-1)
+        assert (present, required) == (2, 1)
+        _met, present, required, _basis = await self._measure(bench, days_from_now=1)
+        assert (present, required) == (3, 2)
 
     async def test_unless_the_department_counts_them(self, bench):
         await bench.retire()

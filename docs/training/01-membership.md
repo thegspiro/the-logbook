@@ -2385,7 +2385,8 @@ Your department decides two more things:
   how long they wait and which meetings they must attend. A waiting period
   counted from becoming retired starts on the day an officer marked them, not
   on the date they entered. Somebody who manages elections can set an earlier
-  start on the member's voting card.
+  start on the member's voting card. A start corrected earlier is cleared when
+  they are marked or brought back, as on any change of member type.
 
 To list them, choose **Retired** in the member list's membership-status filter.
 Their profile shows the date they retired.

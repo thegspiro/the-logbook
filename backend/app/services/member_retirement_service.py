@@ -103,6 +103,7 @@ class MemberRetirementService:
         now = datetime.now(timezone.utc)
         member.retired_on = retired_on or today
         member.retired_recorded_at = now
+        member.retired_ended_at = None
         member.no_longer_rides = True
         member.compliance_exempt = True
         # A warning or proposal about a requirement they no longer answer to
@@ -145,7 +146,7 @@ class MemberRetirementService:
         if member.retired_on is None:
             raise ValueError("This member is not marked Retired.")
         member.retired_on = None
-        member.retired_recorded_at = None
+        member.retired_ended_at = datetime.now(timezone.utc)
         member.no_longer_rides = False
         member.compliance_exempt = False
         await self.db.flush()
