@@ -260,6 +260,17 @@ _MANY_AT_ONCE = re.compile(
     r"|/medical-supplies/items/bulk-retire"
     r"|/inventory/impact-planner(/.*)?|/inventory/vendors/[^/]+/merge"
 )
+# SEC: how every member stands, and what each still owes, on one screen for whoever
+# comes next: the officers' overviews and reports. One member's record, a class
+# list and a shift's crew are what a station is for, and stay.
+_EVERYBODYS_STANDING = re.compile(
+    r"/compliance/(annual-report|contributed-hours|incomplete-records"
+    r"|iso-readiness|record-completeness)"
+    r"|/training/(certifications/expiring|competency/department|compliance-matrix"
+    r"|dashboard-summary|expiring-certifications|records/member-status"
+    r"|reports/compliance-forecast)"
+    r"|/scheduling/reports(/.*)?"
+)
 # Lists of everybody's that share an address with adding one's own.
 _EVERYBODYS_LISTS = _read(
     r"/scheduling/external-hours/?", rf"/events/{_ID}/attendance-petitions"
@@ -509,7 +520,13 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
     rest = path[len(_API) :]
     if any(
         closed.fullmatch(rest)
-        for closed in (_NEVER, _FILES, _OFFICE_WORK, _MANY_AT_ONCE)
+        for closed in (
+            _NEVER,
+            _FILES,
+            _OFFICE_WORK,
+            _MANY_AT_ONCE,
+            _EVERYBODYS_STANDING,
+        )
     ):
         return False
     if _matches(_EVERYBODYS_LISTS, method, rest):

@@ -57,6 +57,8 @@ describe('station pages', () => {
     [['scheduling'], '/scheduling/admin/planning/templates', false],
     [['scheduling'], '/scheduling/admin/planning/patterns', false],
     [['scheduling'], '/scheduling/admin/planning', true],
+    [['scheduling'], '/scheduling/admin/reports', false],
+    [['training'], '/training/print/compliance', false],
     [['training'], '/scheduling/outside-shifts/e-1/evaluations/general', true],
     [['training'], '/scheduling/outside-shifts', false],
     [['training'], '/training/integrations', false],

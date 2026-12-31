@@ -143,7 +143,7 @@ export const STATION_PAGES: Record<string, StationPages> = {
     module: 'scheduling',
     prefix: '/scheduling',
     closed: [
-      /^\/scheduling\/admin\/(settings|history-import|platoons|signup-reviews|planning\/(templates|patterns))(\/|$)/,
+      /^\/scheduling\/admin\/(settings|history-import|platoons|reports|signup-reviews|planning\/(templates|patterns))(\/|$)/,
     ],
     tiles: [
       {
@@ -160,7 +160,7 @@ export const STATION_PAGES: Record<string, StationPages> = {
       },
       {
         label: 'Manage scheduling',
-        description: 'Planning, close-out and reports',
+        description: 'Planning and close-out',
         path: '/scheduling/admin',
         icon: Settings2,
         anyPermission: ['scheduling.manage'],
@@ -189,6 +189,7 @@ export const STATION_PAGES: Record<string, StationPages> = {
     closed: [
       /^\/training\/(compliance-config|integrations|cohorts|member-visibility)$/,
       /^\/training\/approve\//,
+      /^\/training\/print\/compliance$/,
       /^\/training\/skills-testing\/templates\//,
     ],
     // Opened from Training Administration's list; it loads and saves under /training.

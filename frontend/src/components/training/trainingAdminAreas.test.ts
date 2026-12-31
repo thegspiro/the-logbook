@@ -251,12 +251,31 @@ describe('at a shared station', () => {
       'recertification',
       'competency',
       'multi-agency',
+      // How every member stands, on one screen.
+      'overview',
+      'compliance',
+      'expiring-certs',
+      'member-status',
+      'reports',
+      'annual-report',
+      'iso-readiness',
+      'record-completeness',
+      'forecast',
     ];
     const others = (list: typeof areas) =>
       list
         .filter((area) => area.id !== 'settings')
         .flatMap((area) => area.destinations.map((destination) => destination.id));
     expect(others(areas)).toEqual(others(trainingAdminAreasFor(null, grantsAll)).filter((id) => !closed.includes(id)));
+  });
+
+  it('opens on the first page left when the one asked for is closed', () => {
+    const areas = trainingAdminAreasFor(null, grantsAll, true);
+    expect(areas.map((area) => area.id)).not.toContain('dashboard');
+    const landing = { area: 'records', tab: 'sessions' };
+    expect(resolveTrainingAdminLocation(null, null, areas)).toEqual(landing);
+    expect(resolveTrainingAdminLocation('dashboard', 'overview', areas)).toEqual(landing);
+    expect(resolveTrainingAdminLocation('compliance', 'annual-report', areas)).toEqual(landing);
   });
 });
 

@@ -250,6 +250,21 @@ class TestAreas:
             "/users/leaves-of-absence",
             # What a member's protective gear was exposed to, and at which call.
             "/inventory/items/i-1/exposures",
+            # How every member stands, on one screen.
+            "/compliance/annual-report",
+            "/compliance/contributed-hours",
+            "/compliance/incomplete-records",
+            "/compliance/iso-readiness",
+            "/compliance/record-completeness",
+            "/training/certifications/expiring",
+            "/training/competency/department",
+            "/training/compliance-matrix",
+            "/training/dashboard-summary",
+            "/training/expiring-certifications",
+            "/training/records/member-status",
+            "/training/reports/compliance-forecast",
+            "/scheduling/reports/member-hours",
+            "/scheduling/reports/compliance",
             "/inventory/items/i-1/exposures/e-1/decon",
         ],
     )

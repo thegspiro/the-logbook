@@ -172,6 +172,11 @@ the screen could make them in your name:
   gear out to one member at a time or taking it back still work.
 - Item allowances, the inventory setup and importing past training.
 
+Lists of how every member stands stay off the screen too: the training dashboard, the
+compliance matrix, expiring certifications, monthly status, the compliance reports and
+the scheduling reports. An officer opens them on their own device. One member's record,
+a class list and a shift's crew still open.
+
 Reasons that may be medical stay off a shared screen as well. Training waivers,
 other members' requests to be excused, Chief overrides and leaves of absence do
 not open there. Time off lists only your own requests, without their

@@ -414,7 +414,10 @@ export const resolveTrainingAdminLocation = (
 
   const area =
     byPage ??
-    (page && RETIRED_AREA_DEFAULTS[page] ? getTrainingAdminArea(RETIRED_AREA_DEFAULTS[page], areas) : undefined);
+    (page ? areas.find((candidate) => candidate.id === RETIRED_AREA_DEFAULTS[page]) : undefined) ??
+    // The default page may be one this viewer is not offered, as at a shared
+    // station, which leaves out the overview.
+    (areas.some((candidate) => candidate.id === DEFAULT_LOCATION.area) ? undefined : areas[0]);
   if (area) return { area: area.id, tab: defaultTabOf(area) };
 
   return { ...DEFAULT_LOCATION };

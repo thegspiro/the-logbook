@@ -24,7 +24,8 @@ const EVALUATIONS_DESCRIPTION: Record<PracticalSkillsMethod, string> = {
  * knowledge tests, the reasons members gave for being excused, which can be
  * medical, the review of training they logged, imported training, credit for
  * courses, who is qualified, what the department requires and the programs and
- * cohorts members follow, and the attestations signed in an officer's name.
+ * cohorts members follow, the attestations signed in an officer's name, and
+ * every list of how all the members stand.
  */
 const CLOSED_AT_STATION: readonly string[] = [
   'manual-entry',
@@ -55,6 +56,15 @@ const CLOSED_AT_STATION: readonly string[] = [
   'recertification',
   'competency',
   'multi-agency',
+  'overview',
+  'compliance',
+  'expiring-certs',
+  'member-status',
+  'reports',
+  'annual-report',
+  'iso-readiness',
+  'record-completeness',
+  'forecast',
 ];
 
 /** The hub as this department and this viewer see it, at a shared station or not. */
@@ -72,4 +82,4 @@ export const trainingAdminAreasFor = (
         !isHiddenByPracticalSkills(destination.id, method) &&
         isPermittedDestination(destination, checkPermission)
     ),
-  }));
+  })).filter((area) => area.destinations.length > 0);
