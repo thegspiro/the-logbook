@@ -960,6 +960,17 @@ async def set_my_station_pin(
     Needs a recent re-verification, which is also what turns card sign-in back
     on after too many wrong PINs.
     """
+    # One confirmation covers ten minutes, and each change hashes, writes to the
+    # audit log and sends a notice.
+    await check_rate_limit(
+        request,
+        max_requests=10,
+        window_seconds=600,
+        lockout_seconds=0,
+        scope="station_pin",
+        account=str(current_user.id),
+        across_addresses=True,
+    )
     sign_in = getattr(request.state, "sign_in", None)
     try:
         row = await StationPinService(db).set(

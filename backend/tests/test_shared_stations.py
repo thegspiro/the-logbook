@@ -3579,6 +3579,25 @@ class TestMyStationPin:
         assert (await account.delete("/station-sign-in/pin")).status_code == 204
         assert (await account.get("/station-sign-in/pin")).json()["state"] == "none"
 
+    async def test_it_can_be_changed_ten_times_in_ten_minutes(
+        self, client, db_session, member, manager, notices, monkeypatch
+    ):
+        monkeypatch.setattr(settings, "RATE_LIMIT_ENABLED", True)
+        account = client()
+        await _sign_in(db_session, account, member)
+        for _ in range(10):
+            kept = await account.put("/station-sign-in/pin", json={"pin": PIN})
+            assert kept.status_code == 200, kept.text
+        refused = await account.put("/station-sign-in/pin", json={"pin": PIN})
+        assert refused.status_code == 429
+        assert len(notices) == 10
+
+        # Counted for the member, not for the address they share with others.
+        other = client()
+        await _sign_in(db_session, other, manager)
+        kept = await other.put("/station-sign-in/pin", json={"pin": PIN})
+        assert kept.status_code == 200, kept.text
+
     @pytest.mark.parametrize("pin", ["48291", "4829133", "48291a", "４８２９１３"])
     async def test_only_six_digits_are_taken(self, client, db_session, member, pin):
         account = client()
