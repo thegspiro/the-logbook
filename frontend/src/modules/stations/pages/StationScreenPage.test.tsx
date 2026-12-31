@@ -10,6 +10,8 @@ const device = vi.hoisted(() => ({
   startSetup: vi.fn(),
   checkSetup: vi.fn(),
   newSignInCode: vi.fn(),
+  open: vi.fn(),
+  openWithCard: vi.fn(),
   cancel: vi.fn(),
 }));
 const auth = vi.hoisted(() => ({
@@ -38,8 +40,8 @@ vi.mock('../../../hooks/useSessionCheckRetry', () => ({ useSessionCheckRetry: re
 
 import StationScreenPage from './StationScreenPage';
 
-const is = (state: DeviceStatus['state'], station_name: string | null = 'Bay desk') =>
-  device.status.mockResolvedValue({ state, station_name });
+const is = (state: DeviceStatus['state'], station_name: string | null = 'Bay desk', card_sign_in = false) =>
+  device.status.mockResolvedValue({ state, station_name, card_sign_in });
 
 const show = async () => {
   render(
@@ -196,7 +198,8 @@ describe('StationScreenPage', () => {
     ['/inventory/items?search=boots', 'items page'],
     ['/finance', 'station home'],
   ])('opens with return page %s at "%s"', async (returnPath, page) => {
-    auth.state.openStation.mockImplementation(() => {
+    auth.state.openStation.mockImplementation((open: () => unknown) => {
+      open();
       auth.state.user = { station: { id: 's', name: 'Bay desk', areas: ['inventory'] } };
       return Promise.resolve(returnPath);
     });
@@ -204,6 +207,7 @@ describe('StationScreenPage', () => {
     await show();
     expect(screen.getByText(page)).toBeInTheDocument();
     expect(auth.state.openStation).toHaveBeenCalledTimes(1);
+    expect(device.open).toHaveBeenCalledTimes(1);
   });
 
   it('takes the code down when the network goes, and recovers by itself', async () => {
@@ -234,5 +238,129 @@ describe('StationScreenPage', () => {
     await show();
     expect(screen.getByRole('heading', { name: 'This station is switched off' })).toBeInTheDocument();
     expect(device.newSignInCode).not.toHaveBeenCalled();
+  });
+});
+
+describe('StationScreenPage with a card', () => {
+  /** Whether the reader's Enter was left for the page to act on. */
+  const read = (card: string) => {
+    for (const key of card) fireEvent.keyDown(document.body, { key });
+    return fireEvent.keyDown(document.body, { key: 'Enter' });
+  };
+  const enter = async (pin: string) => {
+    for (const digit of pin) fireEvent.click(screen.getByRole('button', { name: digit }));
+    await wait(0);
+  };
+  const digitsEntered = () => screen.getByRole('status').textContent;
+
+  beforeEach(() => {
+    is('waiting', 'Bay desk', true);
+    // As the store does it: the call it is given decides who signs in.
+    auth.state.openStation.mockImplementation(async (open: () => Promise<{ return_path: string | null }>) => {
+      const { return_path } = await open();
+      auth.state.user = { station: { id: 's', name: 'Bay desk', areas: ['inventory'] } };
+      return return_path;
+    });
+    device.openWithCard.mockResolvedValue({ return_path: '/inventory/items' });
+  });
+
+  it('signs in with the card and the PIN together, and goes back to the page', async () => {
+    await show();
+    fireEvent.click(screen.getByRole('button', { name: 'Use my card instead' }));
+    expect(screen.getByRole('heading', { name: 'Scan or tap your ID card' })).toBeInTheDocument();
+    read('MB-23456789AB');
+    expect(screen.getByRole('heading', { name: 'Enter your PIN' })).toBeInTheDocument();
+    await enter('48291');
+    expect(device.openWithCard).not.toHaveBeenCalled();
+    await enter('3');
+    expect(device.openWithCard).toHaveBeenCalledExactlyOnceWith('MB-23456789AB', '482913');
+    expect(screen.getByText('items page')).toBeInTheDocument();
+  });
+
+  it('takes a card shown to the code screen, without a tap first', async () => {
+    await show();
+    // Handled, so the reader's Enter cannot also press a button.
+    expect(read('04A224B1C2D380')).toBe(false);
+    expect(screen.getByRole('heading', { name: 'Enter your PIN' })).toBeInTheDocument();
+  });
+
+  it('says why it was refused and lets the member try the PIN again', async () => {
+    device.openWithCard.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 400, data: { detail: 'That card and PIN did not match.' } },
+    });
+    await show();
+    read('MB-23456789AB');
+    await enter('000001');
+    expect(screen.getByRole('alert')).toHaveTextContent('That card and PIN did not match.');
+    expect(digitsEntered()).toBe('0 of 6 digits entered');
+    await enter('482913');
+    expect(device.openWithCard).toHaveBeenLastCalledWith('MB-23456789AB', '482913');
+    expect(screen.getByText('items page')).toBeInTheDocument();
+  });
+
+  it('starts the PIN again for another card, and can delete a digit', async () => {
+    await show();
+    read('MB-23456789AB');
+    await enter('123');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(digitsEntered()).toBe('2 of 6 digits entered');
+    read('MB-ZZZZZZZZZZ');
+    expect(digitsEntered()).toBe('0 of 6 digits entered');
+    await enter('482913');
+    expect(device.openWithCard).toHaveBeenCalledExactlyOnceWith('MB-ZZZZZZZZZZ', '482913');
+  });
+
+  it('goes back to the code when it is left alone, but not while in use', async () => {
+    await show();
+    read('MB-23456789AB');
+    await wait(50_000);
+    await enter('1');
+    await wait(50_000);
+    expect(screen.getByRole('heading', { name: 'Enter your PIN' })).toBeInTheDocument();
+    await wait(10_000);
+    expect(screen.getByRole('img', { name: 'Sign-in code' })).toBeInTheDocument();
+  });
+
+  it('asks for nothing while disconnected', async () => {
+    await show();
+    read('MB-23456789AB');
+    device.status.mockRejectedValue(new Error('Network Error'));
+    await wait(4_000);
+    expect(screen.getByRole('heading', { name: 'Not connected' })).toBeInTheDocument();
+    read('MB-23456789AB');
+    is('waiting', 'Bay desk', true);
+    await wait(2_000);
+    expect(screen.getByRole('img', { name: 'Sign-in code' })).toBeInTheDocument();
+  });
+
+  it('makes way for a phone that scanned the code first', async () => {
+    await show();
+    read('MB-23456789AB');
+    is('claimed', 'Bay desk', true);
+    await wait(2_000);
+    expect(screen.getByRole('heading', { name: 'Finish on your phone' })).toBeInTheDocument();
+    is('waiting', 'Bay desk', true);
+    await wait(2_000);
+    expect(screen.queryByRole('heading', { name: 'Enter your PIN' })).toBeNull();
+  });
+
+  it('offers no card at a station that does not take them', async () => {
+    is('waiting');
+    await show();
+    read('MB-23456789AB');
+    expect(screen.queryByRole('button', { name: 'Use my card instead' })).toBeNull();
+    expect(screen.getByRole('img', { name: 'Sign-in code' })).toBeInTheDocument();
+  });
+
+  it('ignores typing that is too slow or too short to be a card', async () => {
+    await show();
+    for (const key of 'MB-23456789AB') {
+      fireEvent.keyDown(document.body, { key });
+      await wait(200);
+    }
+    expect(fireEvent.keyDown(document.body, { key: 'Enter' })).toBe(true);
+    expect(read('12')).toBe(true);
+    expect(screen.getByRole('img', { name: 'Sign-in code' })).toBeInTheDocument();
   });
 });

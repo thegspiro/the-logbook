@@ -4,7 +4,7 @@
  * Uses the global axios instance (withCredentials and CSRF already set up).
  * Four callers share this file, as they share the backend's one router: the
  * office managing stations, the signed-out screen, the member's phone, and a
- * member signed in at a station. `sessionApi` holds the two calls that the app
+ * member signed in at a station. `sessionApi` holds the one call that the app
  * downloads on every visit.
  */
 import api from '../../../services/apiClient';
@@ -15,6 +15,8 @@ import type { PasskeyAssertion, PasskeyRequestOptions } from '../../../utils/pas
 import type {
   ClaimedStation,
   DeviceStatus,
+  MyStationPin,
+  OpenedStation,
   SetupCode,
   SetupStatus,
   SignInCode,
@@ -83,6 +85,16 @@ export const stationDeviceService = {
     return (await api.post<SignInCode>('/station-device/sign-in-code')).data;
   },
 
+  /** Collect the approved sign-in. Works once; sets the session cookies. */
+  async open(): Promise<OpenedStation> {
+    return (await api.post<OpenedStation>('/station-device/open')).data;
+  },
+
+  /** The same, for a member who shows their card and enters their PIN instead. */
+  async openWithCard(card: string, pin: string): Promise<OpenedStation> {
+    return (await api.post<OpenedStation>('/station-device/card-sign-in', { card, pin })).data;
+  },
+
   async cancel(): Promise<void> {
     await api.post('/station-device/cancel');
   },
@@ -115,6 +127,18 @@ export const stationSignInService = {
 
   async endSession(id: string): Promise<void> {
     await api.delete(`/station-sign-in/sessions/${id}`);
+  },
+
+  async pin(): Promise<MyStationPin> {
+    return (await api.get<MyStationPin>('/station-sign-in/pin')).data;
+  },
+
+  async setPin(pin: string): Promise<MyStationPin> {
+    return (await api.put<MyStationPin>('/station-sign-in/pin', { pin })).data;
+  },
+
+  async removePin(): Promise<void> {
+    await api.delete('/station-sign-in/pin');
   },
 };
 

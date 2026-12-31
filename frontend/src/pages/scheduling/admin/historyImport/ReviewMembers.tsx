@@ -9,7 +9,8 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import { HISTORY_IMPORT_RESOLUTION_COLORS, userStatusLabel } from '../../../../constants/enums';
+import { userStatusLabel } from '../../../../constants/enums';
+import { HISTORY_IMPORT_RESOLUTION_COLORS } from './resolutionColors';
 import type {
   HistoryImportAnalysis,
   HistoryImportMappingsUpdate,

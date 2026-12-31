@@ -1,5 +1,6 @@
 """
-Shared stations: registering a screen, and opening it from a member's phone.
+Shared stations: registering a screen, and opening it from a member's phone
+or with their ID card and a PIN.
 
 Two codes appear on a station's screen, and both are proofs of being in the
 room rather than of being anybody:
@@ -36,7 +37,11 @@ from app.models.user import Organization
 from app.models.user import Session as UserSession
 from app.models.user import User
 from app.services.auth_service import AuthService
+from app.services.nfc_tag_service import NfcTagService
+from app.services.station_pin_service import StationPinService, burn_pin_check
 from app.services.suspension_policy import may_sign_in
+from app.utils.member_badge import is_badge_code, normalize_scanned_code
+from app.utils.nfc_integration import nfc_id_cards_enabled
 from app.utils.org_scoping import assert_in_org
 
 KIND_SETUP = "setup"
@@ -45,6 +50,10 @@ KIND_SIGN_IN = "sign_in"
 SHOWN = "shown"
 CLAIMED = "claimed"
 APPROVED = "approved"
+
+# What a card sign-in is recorded as having been proved with.
+PROOF_ID_CARD = "id_card_and_pin"
+PROOF_NFC_CARD = "nfc_card_and_pin"
 
 # The cookie that makes a browser a station's screen; it holds the secret.
 STATION_DEVICE_COOKIE = "station_device"
@@ -95,6 +104,13 @@ class OpenedStation(NamedTuple):
     proof_method: Optional[str]
     sign_in_provider: Optional[str]
     return_path: Optional[str]
+
+
+class RefusedCard(NamedTuple):
+    # Whose card it was, for the audit log. Never told to the screen.
+    user: Optional[User] = None
+    # Whether this try was the one that turned their card sign-in off.
+    turned_off: bool = False
 
 
 def _now() -> datetime:
@@ -211,6 +227,7 @@ class StationService:
         name: str,
         areas: Iterable[str],
         location_id: Optional[str],
+        card_sign_in: bool = True,
     ) -> Station:
         """Make the screen showing ``setup_code`` a station."""
         code = await self._lock_setup_code(setup_code)
@@ -227,6 +244,7 @@ class StationService:
             name=name.strip(),
             areas=normalize_areas(areas),
             location_id=location_id,
+            card_sign_in=card_sign_in,
             created_by=str(created_by),
         )
         self.db.add(station)
@@ -263,6 +281,8 @@ class StationService:
             station.location_id = changes["location_id"]
         if "areas" in changes:
             station.areas = normalize_areas(changes["areas"])
+        if "card_sign_in" in changes:
+            station.card_sign_in = changes["card_sign_in"]
         if "name" in changes:
             station.name = changes["name"].strip()
         await self._flush_name()
@@ -450,25 +470,114 @@ class StationService:
         ).scalar_one_or_none()
         if code is None:
             return None
-        user = (
-            await self.db.execute(
-                select(User)
-                .join(Organization, User.organization_id == Organization.id)
-                .where(
-                    User.id == code.user_id,
-                    User.organization_id == station.organization_id,
-                    User.deleted_at.is_(None),
-                    Organization.active.is_(True),
-                )
-                .options(selectinload(User.roles))
-            )
-        ).scalar_one_or_none()
+        user = await self._member(station, code.user_id)
         method, provider = code.proof_method, code.sign_in_provider
         await self._drop_codes(station)
-        if user is None or not await may_sign_in(self.db, user):
+        if user is None:
             await self.db.commit()
             return None
+        return await self._open(station, user, method, provider, ip_address, user_agent)
 
+    async def sign_in_with_card(
+        self,
+        station: Station,
+        card: str,
+        pin: str,
+        ip_address: Optional[str],
+        user_agent: Optional[str],
+    ) -> OpenedStation | RefusedCard:
+        """Open the station for the member whose card and PIN these are. Commits.
+
+        A refusal does not say why: whoever holds a card they found should not
+        learn whether it is still anybody's, or whether they have a PIN.
+        """
+        device = station.device_secret_hash
+        current = await self._lock_station(Station.id == station.id)
+        if (
+            current is None
+            or not current.is_active
+            or not current.card_sign_in
+            or current.device_secret_hash != device
+        ):
+            await self.db.commit()
+            return RefusedCard()
+        user_id, proof = await self._card_holder(station, card)
+        # Locked before the PIN, in the order a change to how they sign in takes.
+        user = await self._member(station, user_id, lock=True) if user_id else None
+        if user is None:
+            burn_pin_check()
+            await self.db.commit()
+            return RefusedCard()
+        row, turned_off = await StationPinService(self.db).check(str(user.id), pin)
+        if row is None:
+            await self.db.commit()
+            return RefusedCard(user, turned_off)
+        provider = row.sign_in_provider
+        # A phone that had taken the code on screen is too late.
+        await self._drop_codes(station)
+        return await self._open(station, user, proof, provider, ip_address, user_agent)
+
+    async def _card_holder(
+        self, station: Station, card: str
+    ) -> tuple[Optional[str], str]:
+        """Whose card this is, by the random code on it or its chip's number.
+
+        Only those. An older card carries a membership number or part of the
+        member's id, which the directory shows to everybody.
+        """
+        organization_id = str(station.organization_id)
+        code = normalize_scanned_code(card)
+        if is_badge_code(code):
+            holder = await self.db.scalar(
+                select(User.id).where(
+                    User.organization_id == organization_id,
+                    User.badge_code == code,
+                    User.deleted_at.is_(None),
+                )
+            )
+            return holder, PROOF_ID_CARD
+        if not await nfc_id_cards_enabled(self.db, organization_id):
+            return None, PROOF_NFC_CARD
+        _tag, member, refusal = await NfcTagService(self.db).resolve_tag(
+            organization_id, [card]
+        )
+        usable = member is not None and refusal is None
+        return (str(member.id) if member and usable else None), PROOF_NFC_CARD
+
+    async def _member(
+        self, station: Station, user_id: Optional[str], lock: bool = False
+    ) -> Optional[User]:
+        """The member, if they may sign in here now."""
+        query = (
+            select(User)
+            .join(Organization, User.organization_id == Organization.id)
+            .where(
+                User.id == user_id,
+                User.organization_id == station.organization_id,
+                User.deleted_at.is_(None),
+                Organization.active.is_(True),
+            )
+            .options(selectinload(User.roles))
+        )
+        if lock:
+            query = query.with_for_update(of=User).execution_options(
+                populate_existing=True
+            )
+        user = (await self.db.execute(query)).scalar_one_or_none()
+        if user is None or not await may_sign_in(self.db, user):
+            return None
+        return user
+
+    async def _open(
+        self,
+        station: Station,
+        user: User,
+        method: Optional[str],
+        provider: Optional[str],
+        ip_address: Optional[str],
+        user_agent: Optional[str],
+    ) -> OpenedStation:
+        """Sign the locked station in as ``user``. Commits."""
         return_path = await self.db.scalar(
             select(StationReturnPoint.path).where(
                 StationReturnPoint.station_id == station.id,
@@ -490,6 +599,19 @@ class StationService:
         return OpenedStation(
             access, refresh, user, station, method, provider, return_path
         )
+
+    async def takes_cards(self, organization_id: str) -> bool:
+        """Whether a PIN is any use: some station here opens with a card."""
+        found = await self.db.scalar(
+            select(Station.id)
+            .where(
+                Station.organization_id == str(organization_id),
+                Station.is_active.is_(True),
+                Station.card_sign_in.is_(True),
+            )
+            .limit(1)
+        )
+        return found is not None
 
     # -- The member's phone ------------------------------------------------
 

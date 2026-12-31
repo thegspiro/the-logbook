@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**487 tables · 7419 columns · 1622 foreign keys**
+**488 tables · 7426 columns · 1623 foreign keys**
 
 ---
 
@@ -895,8 +895,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`station_codes`](#station_codes) | `StationCode` | 12 | A code on a station's screen, from being shown to being used once. |
+| [`station_pins`](#station_pins) | `StationPin` | 6 | The PIN a member enters after their ID card. It works only at stations. |
 | [`station_return_points`](#station_return_points) | `StationReturnPoint` | 5 | The page a member was on when a station signed them out for being idle. |
-| [`stations`](#stations) | `Station` | 12 |  |
+| [`stations`](#stations) | `Station` | 13 |  |
 
 ### Stored_File_Scan
 
@@ -12882,6 +12883,21 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - UNIQUE `uq_station_codes_code_hash` (`code_hash`)
 
+### `station_pins`
+
+**StationPin** · `app/models/station.py`
+
+> The PIN a member enters after their ID card. It works only at stations.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `user_id` | VARCHAR(36) | no | PK, FK |  | → `users.id` ON DELETE CASCADE |
+| `pin_hash` | VARCHAR(255) | no |  |  |  |
+| `wrong_tries` | INTEGER | no |  | `0` |  |
+| `turned_off_at` | DATETIME | yes |  |  |  |
+| `sign_in_provider` | VARCHAR(50) | yes |  |  |  |
+| `set_at` | DATETIME | no |  |  |  |
+
 ### `station_return_points`
 
 **StationReturnPoint** · `app/models/station.py`
@@ -12917,6 +12933,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `location_id` | VARCHAR(36) | yes | FK, IDX |  | → `locations.id` ON DELETE SET NULL |
 | `device_secret_hash` | VARCHAR(64) | yes | UQ |  |  |
 | `is_active` | BOOL | no |  | `1` |  |
+| `card_sign_in` | BOOL | no |  | `1` |  |
 | `created_by` | VARCHAR(36) | yes | FK, IDX |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
@@ -16322,7 +16339,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (571 references)
+### → `users` (572 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16829,6 +16846,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `staffing_holds` | `user_id` | CASCADE | no |
 | `standing_shift_claims` | `user_id` | CASCADE | no |
 | `station_codes` | `user_id` | CASCADE | yes |
+| `station_pins` | `user_id` | CASCADE | no |
 | `station_return_points` | `user_id` | CASCADE | no |
 | `stations` | `created_by` | SET NULL | yes |
 | `storage_areas` | `created_by` | RESTRICT | yes |
@@ -18962,6 +18980,7 @@ These tables are not directly tenant-scoped. Each must reach its organization th
 | `shift_history_import_rows` | `shift_history_imports` |
 | `skill_test_viewers` | `skill_tests`, `users` |
 | `station_codes` | `stations`, `users` |
+| `station_pins` | `users` |
 | `station_return_points` | `stations`, `users` |
 | `training_course_link_records` | `training_course_links`, `training_records` |
 | `user_positions` | `positions`, `users` |

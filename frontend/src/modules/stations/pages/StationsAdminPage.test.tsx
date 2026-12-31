@@ -28,6 +28,7 @@ const station = (over: Partial<Station> = {}): Station => ({
   location_id: 'loc-1',
   location_name: 'Bay 2',
   is_active: true,
+  card_sign_in: true,
   device_connected: true,
   last_seen_at: null,
   last_used_at: null,
@@ -97,6 +98,7 @@ describe('StationsAdminPage', () => {
       name: 'Meeting hall',
       areas: ['events'],
       location_id: undefined,
+      card_sign_in: true,
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
@@ -111,6 +113,20 @@ describe('StationsAdminPage', () => {
       name: 'Bay desk',
       areas: ['inventory'],
       location_id: null,
+      card_sign_in: true,
+    });
+  });
+
+  it('switches the ID card off for one station', async () => {
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Bay desk' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /Also take an ID card and PIN/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(service.update).toHaveBeenCalledWith('st-1', {
+      name: 'Bay desk',
+      areas: ['inventory'],
+      location_id: 'loc-1',
+      card_sign_in: false,
     });
   });
 

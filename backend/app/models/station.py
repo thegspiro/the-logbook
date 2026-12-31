@@ -1,5 +1,6 @@
 """
-Shared stations: department-owned screens members sign in to with their phone.
+Shared stations: department-owned screens members sign in to with their phone,
+or with their ID card and a PIN.
 
 A station is one device in one room. It is not a user and holds no permission:
 it holds a device secret (only the hash is here) that lets it show a sign-in
@@ -14,6 +15,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    Integer,
     String,
     UniqueConstraint,
 )
@@ -49,6 +51,11 @@ class Station(Base):
         String(64), nullable=True, unique=True
     )
     is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="1"
+    )
+    # Whether a member may open it with their ID card and PIN, and not only with
+    # their phone.
+    card_sign_in: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="1"
     )
     created_by: Mapped[Optional[str]] = mapped_column(
@@ -129,6 +136,30 @@ class StationCode(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class StationPin(Base):
+    """The PIN a member enters after their ID card. It works only at stations."""
+
+    __tablename__ = "station_pins"
+
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    # Argon2 over a keyed digest (station_pin_service), never the PIN.
+    pin_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Since the last right one. At the limit, turned_off_at is set and the PIN
+    # stops working until the member sets another.
+    wrong_tries: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    turned_off_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # How the session that set it signed in, for the sessions it opens (see
+    # ``Session.sign_in_provider``).
+    sign_in_provider: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    set_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class StationReturnPoint(Base):

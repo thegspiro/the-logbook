@@ -153,6 +153,7 @@ from app.services.rank_permissions import rank_permissions_for
 from app.services.security_monitoring import report_privilege_escalation_attempt
 from app.services.separation_of_duties import SeparationOfDutiesError
 from app.services.staffing_clearance_service import StaffingClearanceService
+from app.services.station_pin_service import forget_station_pin
 from app.services.upload_scanning import reject_if_malicious
 from app.services.user_deletion_service import (
     count_records_removed_with_member,
@@ -3226,7 +3227,8 @@ async def admin_reset_password(
     Reset a user's password (IT Lead / Admin only)
 
     Allows administrators to set a new password for any member.
-    By default the user is required to change the password on next login.
+    By default the user is required to change the password on next login. Their
+    station PIN is dropped.
 
     **Authentication required**
 
@@ -3284,6 +3286,7 @@ async def admin_reset_password(
         await _save_password_to_history(db, str(user.id), user.password_hash)
 
     user.password_hash = hash_password(reset_data.new_password)
+    await forget_station_pin(db, str(user.id))
     user.must_change_password = reset_data.force_change
     # An emailed reset link still open would undo what the administrator set.
     user.password_reset_token = None
@@ -3358,8 +3361,8 @@ async def admin_reset_mfa(
     Reset (disable) a user's two-factor authentication (IT Lead / Admin only).
 
     For members who have lost their authenticator device and exhausted their
-    recovery codes. Clears the MFA secret, every passkey and the recovery
-    codes so the member can re-enroll from their own Security settings. If the org requires MFA, the
+    recovery codes. Clears the MFA secret, every passkey, the station PIN and the
+    recovery codes so the member can re-enroll from their own Security settings. If the org requires MFA, the
     member is forced back into enrollment on next login.
 
     Admins cannot reset their own MFA here (they retain their recovery codes or
@@ -3407,6 +3410,7 @@ async def admin_reset_mfa(
     user.mfa_secret = None
     user.mfa_backup_codes = None
     passkeys_removed = await passkey_service.delete_all_passkeys(db, str(user.id))
+    await forget_station_pin(db, str(user.id))
 
     # Revoke active sessions so the reset takes effect immediately (and the org
     # MFA requirement, if any, re-challenges enrollment on next login).
@@ -3467,8 +3471,8 @@ async def admin_reset_provider_link(
 
     For a member whose account at the provider was deleted and made again: the
     new one has a different id, so their sign-in is refused. The next provider
-    sign-in with the member's email address makes a new link. Their password,
-    MFA and passkeys are untouched. They are signed out everywhere, and any
+    sign-in with the member's email address makes a new link. Their station PIN is
+    dropped; their password, MFA and passkeys are untouched. They are signed out everywhere, and any
     Claude connections they made end.
 
     Admins cannot reset their own link here.
@@ -3514,6 +3518,7 @@ async def admin_reset_provider_link(
 
     user.oauth_provider = None
     user.oauth_subject = None
+    await forget_station_pin(db, str(user.id))
 
     # Sessions and Claude connections the old account opened must not outlive
     # its link.

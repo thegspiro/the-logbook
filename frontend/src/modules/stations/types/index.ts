@@ -16,6 +16,8 @@ export interface Station {
   location_id: string | null;
   location_name: string | null;
   is_active: boolean;
+  /** Whether members can also sign in here with their ID card and PIN. */
+  card_sign_in: boolean;
   device_connected: boolean;
   last_seen_at: string | null;
   last_used_at: string | null;
@@ -28,12 +30,14 @@ export interface StationCreate {
   name: string;
   areas: string[];
   location_id?: string | undefined;
+  card_sign_in: boolean;
 }
 
 export interface StationUpdate {
   name: string;
   areas: string[];
   location_id: string | null;
+  card_sign_in: boolean;
 }
 
 export interface SetupCode {
@@ -49,6 +53,7 @@ export interface SetupStatus {
 export interface DeviceStatus {
   state: 'unregistered' | 'off' | 'waiting' | 'claimed' | 'approved';
   station_name: string | null;
+  card_sign_in: boolean;
 }
 
 export interface SignInCode {
@@ -66,6 +71,14 @@ export interface StationSession {
   id: string;
   station_name: string;
   since: string;
+}
+
+export interface MyStationPin {
+  /** 'off' after five wrong tries at a station; a new PIN turns it on again. */
+  state: 'none' | 'on' | 'off';
+  set_at: string | null;
+  /** False when no station would take a card, so there is no reason to set one. */
+  stations_take_cards: boolean;
 }
 
 export interface OpenedStation {
