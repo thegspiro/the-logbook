@@ -1,5 +1,55 @@
 # Script currency
 
+## 2026-12-31 documentation pass
+
+Covers what merged after #5929, through #5955. The recorded narration was searched
+for what changed and the matching lines were read. Footage was not watched, and
+nothing was recorded. #5945, #5950, #5951, #5953 and #5958 had already brought the
+treasurer guide, 07-secretary-00, 15C, 15D, 8IM and many captures up to date.
+
+**Re-record: the narration is now wrong**
+
+- **`02-setup-06-finish`**: "Once a provider is working, Forgot password sends
+  members to that provider instead." Reset links are now sent whichever sign-in the
+  department uses (#5931).
+- **Short 8HQ (`8hq-propose-not-publish`)**: "In Governance, Legal Documents." It is
+  under **Administration → Organization Settings** (#5945).
+- **Twenty finance shorts** say "Finance, then Dues", Budgets, Reports or QuickBooks
+  Export. Those pages left the **Finance** menu for **Administration → Finance
+  Administration** (#5945). Say "In Finance Administration": 8HP, 8IC, 8IF, 8IG, 8IL,
+  8IY, 8JC, 8JG, 8JH, 8JJ, 8JL, 8JN, 8JP, 8JT, 8KC, 8KE, 8KF, 8KI, 8KM and 8KR.
+
+None of these has a YouTube link. Shorts about a member's own finance pages
+(8BY, 8HZ, 8IZ, 8JO, 8KA) are still right.
+
+**Narration still true, with something to change at the next re-record**
+
+- **`03-admin-02-members`, `07-secretary-05-roster`, `24-membership-01-journey` and
+  Short 8F**: a new probationary operational member starts not cleared to staff, and is
+  emailed why (#5954).
+- **Short 8DG (`8dg-who-counts-toward-quorum`)**: the Quorum section has one more
+  switch, **Retired Life members count** (#5955).
+- **`07-secretary-05-roster`**: "Other account changes, like on leave or retired."
+  Neither is an account status any more (#5961). A leave is recorded with its dates, and
+  a Life member who steps back is marked **Retired** on the **Membership** tab (#5955).
+  To be filmed again with new words.
+- **Shorts 8CB and `26-communications-18-links`**: Short Links is now under
+  **Administration → Forms & Comms**.
+- **Footage of the side menu** in any video shows Finance setup, Grants & Fundraising,
+  Short Links, Legal Documents and Inventory in their old places. Do not re-record for
+  that alone.
+
+**Promotional:** #5941 changed two scenes in the Binder shorts. Render those again
+before publishing.
+
+**Edited:** 02, 08 and 24.
+
+**Candidate new shorts:** signing in at a shared station; adding a station; watching a
+certification lapse and deciding who is cleared; letting recruit school clear a member;
+marking a Life member Retired and bringing them back; resetting a member's Google
+sign-in; setting a backup password. Hold the station ones until a real screen has been
+tested.
+
 ## 2026-12-30 documentation pass
 
 Covers what merged after `d9739435`, through #5929. The recorded narration was

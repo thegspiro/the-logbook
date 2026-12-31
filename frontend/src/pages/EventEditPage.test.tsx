@@ -1098,7 +1098,7 @@ describe('EventEditPage', () => {
       });
       vi.mocked(userService.getUsers).mockResolvedValue([
         { id: 'u-dana', username: 'dokafor', first_name: 'Dana', last_name: 'Okafor', status: 'active' },
-        { id: 'u-owen', username: 'okitt', first_name: 'Owen', last_name: 'Kittredge', status: 'retired' },
+        { id: 'u-owen', username: 'okitt', first_name: 'Owen', last_name: 'Kittredge', status: 'deceased' },
         { id: 'u-lee', username: 'lpark', first_name: 'Lee', last_name: 'Park', status: 'archived' },
       ] as never);
       window.history.replaceState({}, '', '/events/evt-1/edit?step=training');

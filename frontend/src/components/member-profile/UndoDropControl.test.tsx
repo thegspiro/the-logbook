@@ -41,18 +41,32 @@ describe('UndoDropControl', () => {
     const user = userEvent.setup();
     renderWithRouter(<UndoDropControl userId="u1" memberName="Sam Smith" tz="UTC" onUndone={onUndone} />);
 
-    await user.selectOptions(await screen.findByLabelText('Restore as'), 'leave');
+    await user.selectOptions(await screen.findByLabelText('Restore as'), 'probationary');
     await user.type(screen.getByLabelText('Reason (optional)'), 'Wrong Smith');
     await user.click(screen.getByRole('button', { name: /undo drop/i }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Undo this drop?' });
-    expect(dialog).toHaveTextContent('Sam Smith goes back to On Leave');
+    expect(dialog).toHaveTextContent('Sam Smith goes back to Probationary');
     await user.click(within(dialog).getByRole('button', { name: 'Undo drop' }));
 
     await waitFor(() =>
-      expect(undoDrop).toHaveBeenCalledWith('u1', { restore_status: 'leave', reason: 'Wrong Smith' })
+      expect(undoDrop).toHaveBeenCalledWith('u1', { restore_status: 'probationary', reason: 'Wrong Smith' })
     );
     expect(onUndone).toHaveBeenCalledTimes(1);
+  });
+
+  it('undoes a member recorded as deceased by mistake, with no time limit', async () => {
+    const user = userEvent.setup();
+    getAvailability.mockResolvedValue({ available: true, available_until: null });
+    undoDrop.mockResolvedValue({ user_id: 'u1', previous_status: 'deceased', new_status: 'active' });
+    renderWithRouter(<UndoDropControl userId="u1" memberName="Sam Smith" deceased tz="UTC" onUndone={onUndone} />);
+
+    expect(await screen.findByText(/You can undo it at any time/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Undo it' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Not deceased?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Undo it' }));
+
+    await waitFor(() => expect(undoDrop).toHaveBeenCalledWith('u1', { restore_status: 'active', reason: undefined }));
   });
 
   it('says so when the server puts a member on probation back as Probationary', async () => {

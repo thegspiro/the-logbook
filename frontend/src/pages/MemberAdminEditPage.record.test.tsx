@@ -152,7 +152,7 @@ describe('MemberAdminEditPage › what the profile can also edit', () => {
     mockUpdateContactInfo.mockResolvedValue({});
     mockUpdateNotifications.mockResolvedValue(undefined);
     mockGetUserConsents.mockResolvedValue([{ consent_type: 'sms_notifications', granted: true }]);
-    mockChangeStatus.mockResolvedValue({ user_id: 'u1', previous_status: 'active', new_status: 'leave' });
+    mockChangeStatus.mockResolvedValue({ user_id: 'u1', previous_status: 'active', new_status: 'suspended' });
     mockReactivate.mockResolvedValue({ user_id: 'u1', new_status: 'active' });
   });
 
@@ -162,12 +162,12 @@ describe('MemberAdminEditPage › what the profile can also edit', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Change status, currently Active' }));
     const dialog = screen.getByRole('dialog', { name: 'Change Member Status' });
-    await userEvent.selectOptions(within(dialog).getByRole('combobox'), 'leave');
-    mockGetUserWithRoles.mockResolvedValue({ ...member, status: 'leave' });
+    await userEvent.selectOptions(within(dialog).getByRole('combobox'), 'suspended');
+    mockGetUserWithRoles.mockResolvedValue({ ...member, status: 'suspended' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Update Status' }));
 
-    expect(await screen.findByRole('button', { name: 'Change status, currently On Leave' })).toBeInTheDocument();
-    expect(mockChangeStatus).toHaveBeenCalledWith('u1', { new_status: 'leave', reason: undefined });
+    expect(await screen.findByRole('button', { name: 'Change status, currently Suspended' })).toBeInTheDocument();
+    expect(mockChangeStatus).toHaveBeenCalledWith('u1', { new_status: 'suspended', reason: undefined });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByLabelText(/^Phone/)).toHaveValue('703-555-0199');
   });

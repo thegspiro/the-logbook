@@ -254,7 +254,7 @@ async def test_standings_cover_current_members_with_their_counts(db_session):
     org = await _org(db_session)
     adams = await _member(db_session, org, last="Adams")
     baker = await _member(db_session, org, last="Baker")
-    await _member(db_session, org, last="Gone", status=UserStatus.INACTIVE)
+    await _member(db_session, org, last="Gone", status=UserStatus.DROPPED_VOLUNTARY)
     await _profile(db_session, org, [OUTREACH])
     for month in (2, 3, 4):
         event = await _event(db_session, org, _at(month, 1))

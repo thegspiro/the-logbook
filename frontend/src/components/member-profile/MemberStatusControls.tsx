@@ -51,11 +51,20 @@ export const MemberStatusControls: React.FC<MemberStatusControlsProps> = ({
           You see this because you manage members. Other members see a status only when it is not Active.
         </p>
       )}
-      {/* W15-3: a drop made by mistake can be undone for a week;
+      {/* W15-3: a drop made by mistake can be undone for a week, and a member
+          recorded as deceased at any time;
           the control asks the server whether it still can. */}
       {!isSelf &&
-        (member.status === UserStatus.DROPPED_VOLUNTARY || member.status === UserStatus.DROPPED_INVOLUNTARY) && (
-          <UndoDropControl userId={member.id} memberName={memberName} tz={tz} onUndone={onUndone} />
+        (member.status === UserStatus.DROPPED_VOLUNTARY ||
+          member.status === UserStatus.DROPPED_INVOLUNTARY ||
+          member.status === UserStatus.DECEASED) && (
+          <UndoDropControl
+            userId={member.id}
+            memberName={memberName}
+            deceased={member.status === UserStatus.DECEASED}
+            tz={tz}
+            onUndone={onUndone}
+          />
         )}
       {/* What a drop would ask the member to return, before the
           officer drops them; read-only, same grant as the drop. */}

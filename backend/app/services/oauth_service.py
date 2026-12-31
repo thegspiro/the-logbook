@@ -27,7 +27,7 @@ from app.core.config import settings
 from app.core.security import email_fingerprints
 from app.models.user import Organization, User
 from app.services.passkey_service import has_second_factor
-from app.services.suspension_policy import may_sign_in
+from app.services.suspension_policy import may_sign_in, sign_in_refusal
 
 GOOGLE_AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"  # nosec B105
@@ -162,7 +162,7 @@ async def _link_existing_user(
         logger.warning(f"{provider} login: no local account for email")
         return None, "no_account"
     if not await may_sign_in(db, user):
-        return None, "inactive"
+        return None, sign_in_refusal(user)[0]
 
     refusal = await _bind_provider(
         db, user, org, subject, provider, second_factor_passed=False

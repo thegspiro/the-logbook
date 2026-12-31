@@ -64,7 +64,7 @@ async def _retired(db_session, org, reason="Moved out of the district"):
     return await _user(
         db_session,
         org,
-        status=UserStatus.RETIRED,
+        status=UserStatus.DECEASED,
         status_changed_at=changed,
         status_change_reason=reason,
     )
@@ -92,7 +92,7 @@ async def test_reads_the_last_change_and_its_reason(db_session):
 
     record = await get_status_change(member.id, db=db_session, current_user=officer)
 
-    assert record.status == "retired"
+    assert record.status == "deceased"
     assert record.status_change_reason == "Moved out of the district"
     assert record.status_changed_at is not None
 
@@ -112,7 +112,7 @@ async def test_corrects_the_reason_and_leaves_the_change_alone(db_session):
 
     assert record.status_change_reason == "Retired after 20 years of service"
     await db_session.refresh(member)
-    assert member.status == UserStatus.RETIRED
+    assert member.status == UserStatus.DECEASED
     assert member.status_changed_at == changed_at
     [entry] = await _audit_rows(db_session, member)
     assert entry.event_data["previous_reason"] == "Moved out of the district"

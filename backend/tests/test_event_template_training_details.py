@@ -431,7 +431,7 @@ class TestTrainingTemplatesOverHttp:
         self, bench: _Bench
     ) -> None:
         course_id = await bench.course(bench.org_id, active=False)
-        instructor_id = await bench.member(bench.org_id, status="retired")
+        instructor_id = await bench.member(bench.org_id, status="deceased")
         response = await bench.create(
             event_type="training",
             training_details={

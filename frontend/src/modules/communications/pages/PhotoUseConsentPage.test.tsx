@@ -234,7 +234,7 @@ describe('PhotoUseConsentPage', () => {
     renderWithRouter(<PhotoUseConsentPage />);
     await waitFor(() => expect(mockGetRoster).toHaveBeenCalledWith(false));
 
-    await user.click(screen.getByLabelText('Include inactive members'));
+    await user.click(screen.getByLabelText('Include suspended and former members'));
 
     await waitFor(() => expect(mockGetRoster).toHaveBeenCalledWith(true));
   });
@@ -285,7 +285,7 @@ describe('PhotoUseConsentPage', () => {
     renderWithRouter(<PhotoUseConsentPage />);
     await screen.findByText('Dana Agreed');
 
-    await user.click(screen.getByLabelText('Include inactive members'));
+    await user.click(screen.getByLabelText('Include suspended and former members'));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('boom');
     expect(screen.queryByText('Dana Agreed')).not.toBeInTheDocument();
@@ -316,7 +316,7 @@ describe('PhotoUseConsentPage', () => {
     renderWithRouter(<PhotoUseConsentPage />);
     expect(await screen.findByText('Dana Agreed')).toBeInTheDocument();
 
-    const checkbox = screen.getByLabelText('Include inactive members');
+    const checkbox = screen.getByLabelText('Include suspended and former members');
     await user.click(checkbox);
     await user.click(checkbox);
     await waitFor(() => expect(mockGetRoster).toHaveBeenCalledTimes(3));
@@ -594,7 +594,7 @@ describe('PhotoUseConsentPage station filter', () => {
     renderWithRouter(<PhotoUseConsentPage />);
     expect(await screen.findByText('Dana Agreed')).toBeInTheDocument();
 
-    const checkbox = screen.getByLabelText('Include inactive members');
+    const checkbox = screen.getByLabelText('Include suspended and former members');
     await user.click(checkbox);
     await screen.findByText('Ivy Inactive');
     await user.selectOptions(screen.getByLabelText('Filter by station'), 'Station 7');
@@ -631,7 +631,7 @@ describe('PhotoUseConsentPage on a phone (W59)', () => {
     // 18px and 16px before W59 at 390px wide.
     expect(screen.getByRole('button', { name: 'Clear the search' })).toHaveClass('touch-target-phone');
     expect(screen.getByRole('button', { name: 'Clear all' })).toHaveClass('touch:min-h-11');
-    expect(screen.getByText('Include inactive members')).toHaveClass('touch:min-h-11');
+    expect(screen.getByText('Include suspended and former members')).toHaveClass('touch:min-h-11');
     expect(screen.getByRole('link', { name: 'Dana Agreed' })).toHaveClass('touch:leading-11');
   });
 });

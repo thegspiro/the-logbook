@@ -286,6 +286,7 @@ The sheet groups its rows under three headings, in this order _(2026-12-21)_:
 | **Log a shift report** | Log something | Officers who can manage training, when Training is turned on |
 | **Clock in**           | Check in      | Everyone                                                     |
 | **Check into a shift** | Check in      | Everyone, when Scheduling is turned on                       |
+| **Scan a station** | Check in | Everyone _(2026-12-29)_. It signs you in at a [shared station](./00-getting-started.md#signing-in-at-a-shared-station-2026-12-29) |
 | **Scan a member ID**   | Check in      | Members who can view the member list or manage members       |
 | **Request equipment**  | Department    | Everyone, when Inventory is turned on                        |
 | **Create an event**    | Department    | Officers who can manage all events                           |

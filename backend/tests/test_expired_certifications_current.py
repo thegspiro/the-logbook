@@ -156,7 +156,9 @@ class TestExpiringCertificationsList:
     async def test_a_departed_members_cards_are_not_listed(self, db_session):
         org = await _org(db_session)
         officer = await _member(db_session, org, "Officer")
-        gone = await _member(db_session, org, "Former", status=UserStatus.INACTIVE)
+        gone = await _member(
+            db_session, org, "Former", status=UserStatus.DROPPED_VOLUNTARY
+        )
         await _card(db_session, org, gone, expires_in=-90, name="CPR")
 
         assert await _listed(db_session, officer) == []
@@ -168,7 +170,9 @@ class TestHubExpiredRow:
         officer = await _member(db_session, org, "Officer")
         renewed = await _member(db_session, org, "Smithers")
         lapsed = await _member(db_session, org, "Park")
-        gone = await _member(db_session, org, "Former", status=UserStatus.INACTIVE)
+        gone = await _member(
+            db_session, org, "Former", status=UserStatus.DROPPED_VOLUNTARY
+        )
         await _card(db_session, org, renewed, expires_in=-41, name="CPR")
         await _card(db_session, org, renewed, expires_in=700, name="CPR")
         await _card(db_session, org, lapsed, expires_in=-12, name="CPR")

@@ -236,7 +236,7 @@ class TestConsentRoster:
     async def test_inactive_members_are_excluded_unless_asked_for(self, db_session):
         org = await _make_org(db_session)
         await _add_member(db_session, org, "Current")
-        await _add_member(db_session, org, "Retired", status=UserStatus.RETIRED)
+        await _add_member(db_session, org, "Retired", status=UserStatus.DECEASED)
         service = ConsentService(db_session)
 
         active_only = await service.roster(org.id, ConsentType.PHOTO_USE)
@@ -249,4 +249,4 @@ class TestConsentRoster:
             "Current",
             "Retired",
         ]
-        assert with_inactive["members"][1]["member_status"] == "retired"
+        assert with_inactive["members"][1]["member_status"] == "deceased"

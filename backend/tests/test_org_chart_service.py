@@ -395,9 +395,9 @@ class TestReviewFindings:
         ("status", "listed"),
         [
             ("dropped_voluntary", False),
-            ("retired", False),
+            ("deceased", False),
             ("archived", False),
-            ("leave", True),
+            ("suspended", True),
         ],
     )
     async def test_a_hand_listed_member_who_left_is_not_published(

@@ -708,7 +708,7 @@ class TestTheForecastReadsTheCharge:
             org,
             ScreeningChargeUpdate(cost_override=Decimal("40")),
             # Not on the roster, so not due a physical of their own.
-            await _member(db_session, org, status="retired"),
+            await _member(db_session, org, status="deceased"),
         )
         year = await _year(db_session, org, _today(), days=200)
 
@@ -731,7 +731,7 @@ class TestTheForecastReadsTheCharge:
             record.id,
             org,
             ScreeningChargeUpdate(cost_override=Decimal("85")),
-            await _member(db_session, org, status="retired"),
+            await _member(db_session, org, status="deceased"),
         )
         year = await _year(db_session, org, _today(), days=200)
 

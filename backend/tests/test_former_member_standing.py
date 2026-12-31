@@ -43,9 +43,8 @@ from tests.test_profile_card_standing import (
 pytestmark = [pytest.mark.integration]
 
 FORMER_STATUSES = [
-    UserStatus.INACTIVE,
-    UserStatus.RETIRED,
     UserStatus.DROPPED_VOLUNTARY,
+    UserStatus.DECEASED,
     UserStatus.ARCHIVED,
 ]
 
@@ -168,7 +167,7 @@ async def test_a_certificate_earned_after_leaving_does_not_count(db_session):
         completed=today,
         expires=today + timedelta(days=700),
     )
-    user.status = UserStatus.RETIRED
+    user.status = UserStatus.DECEASED
     user.status_changed_at = datetime(
         left.year, left.month, left.day, 12, tzinfo=timezone.utc
     )

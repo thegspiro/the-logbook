@@ -238,9 +238,10 @@ date per document (`legal.privacy_policy_effective_date` /
 is read only as a fallback), and no date is shown if it does not — the
 built-in date describes the built-in text and would misdate custom wording.
 
-### Editing the wording: Governance -> Legal Documents
+### Editing the wording: Legal Documents
 
-`/governance/legal` is where a department changes what those pages say, instead
+**Administration → Organization Settings → Legal Documents** (`/governance/legal`;
+in the Governance menu before 2026-12-30) is where a department changes what those pages say, instead
 of hand-editing a JSON settings column. It shows the live text for each
 document, the open proposals, and the published history.
 
@@ -483,11 +484,10 @@ see `docs/KNOWN_LIMITATIONS.md` ("Prospective Members — Purge Scope and
 Auto-Purge") for its rules.
 
 **Former members in the directory and pickers** _(2026-12-20)_. Dropped,
-retired and archived members have left the department, and only holders of
+deceased and archived members have left the department, and only holders of
 `members.manage` are sent them. A member without that permission is served
 the directory from `GET /users/directory`, which lists current members only
-(`CURRENT_MEMBER_STATUSES`: active, probationary, inactive, on leave and
-suspended). `GET /users`, which feeds most member pickers, also leaves former
+(`CURRENT_MEMBER_STATUSES`: active, probationary and suspended). `GET /users`, which feeds most member pickers, also leaves former
 members out for everyone without `members.manage`, coordinators included; an
 old record naming somebody who has left reads "Former member" to them. The
 one exception is History: while the module is on, a `history.manage` holder

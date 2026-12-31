@@ -75,7 +75,9 @@ async def test_coordinator_and_assistant_but_not_other_managers(db_session):
     coordinator = await _user(db_session, org, "coord", [coord_pos])
     assistant = await _user(db_session, org, "asst", [asst_pos])
     await _user(db_session, org, "chief", [chief_pos])
-    await _user(db_session, org, "former", [asst_pos], status=UserStatus.INACTIVE)
+    await _user(
+        db_session, org, "former", [asst_pos], status=UserStatus.DROPPED_VOLUNTARY
+    )
     await _user(db_session, org, "noemail", [coord_pos], email=False)
 
     assert await _recipient_ids(db_session, org) == {coordinator.id, assistant.id}

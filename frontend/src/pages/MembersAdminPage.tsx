@@ -23,8 +23,8 @@
  * - Member class: operational, administrative or social. No permissions.
  * - Membership status: the ladder standing — probationary, regular, life, or
  *   one of the department's own tiers. No permissions; the tier ladder
- *   advances it by years of service, and any class can hold any standing.
- * - Status: the account lifecycle — active, on leave, retired, dropped —
+ *   advances it by their service, and any class can hold any standing.
+ * - Status: the account lifecycle — active, suspended, dropped, deceased —
  *   changed from the member's profile.
  */
 
@@ -62,13 +62,14 @@ type ViewMode = 'by-member' | 'by-role';
  * Account statuses listed on the Former Members page rather than Member
  * Management (owner decision 2026-11-10). The shift history import files every
  * former member it meets as archived, so an older department's roster here was
- * mostly people who left long ago. Retired and on-leave members stay on Member
- * Management: officers still manage their records and positions.
+ * mostly people who left long ago. A member marked
+ * Retired stays on Member Management: they are still a member.
  */
 const FORMER_MEMBER_STATUSES: readonly string[] = [
   UserStatus.ARCHIVED,
   UserStatus.DROPPED_VOLUNTARY,
   UserStatus.DROPPED_INVOLUNTARY,
+  UserStatus.DECEASED,
 ];
 
 const SIGN_IN_PROVIDER_NAMES: Record<string, string> = {
@@ -82,7 +83,7 @@ function isFormerMember(status: string | null | undefined): boolean {
 }
 
 interface MembersAdminPageProps {
-  /** Current members (Member Management) or archived and dropped ones (Former Members). */
+  /** Current members (Member Management) or archived, dropped and deceased ones (Former Members). */
   population?: 'current' | 'former';
 }
 
@@ -635,13 +636,13 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
           Class and status are shown together under Membership and grant nothing on their own. Every member holds the
           base Member position. Positions named after a rank &mdash; Chief, Captain, Firefighter &mdash; are not listed
           here: a rank is set in the Rank field and carries its own access. A member&rsquo;s account{' '}
-          <strong>status</strong> &mdash; on leave, retired, dropped &mdash; is changed from their profile.
+          <strong>status</strong> &mdash; suspended, dropped, deceased &mdash; is changed from their profile.
         </p>
 
         {showingFormer && (
           <p className="text-theme-text-muted mb-4 text-sm">
-            Archived and dropped members. A member is moved back to the roster by changing their account status on their
-            profile.
+            Archived, dropped and deceased members. A member is moved back to the roster by changing their account
+            status on their profile.
           </p>
         )}
 

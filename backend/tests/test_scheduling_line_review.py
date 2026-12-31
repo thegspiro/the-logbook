@@ -73,7 +73,9 @@ async def dept(db_session: AsyncSession):
         name: await _member(db_session, org_id, name.title())
         for name in ("chief", "alice", "bob")
     }
-    users["gone"] = await _member(db_session, org_id, "Gone", status="inactive")
+    users["gone"] = await _member(
+        db_session, org_id, "Gone", status="dropped_voluntary"
+    )
     await db_session.commit()
     return org_id, users
 

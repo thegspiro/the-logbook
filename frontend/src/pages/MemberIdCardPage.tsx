@@ -46,11 +46,10 @@ import { VIEW_OTHER_MEMBER_ID_CARD_PERMISSIONS, canViewMemberIdCard } from '../u
 import { displayNameOf, givenName } from '../utils/memberName';
 import { userStatusLabel } from '../constants/enums';
 
+const OTHER_STATUS_COLOR = 'bg-theme-surface-secondary text-theme-text-secondary';
+
 const STATUS_COLORS: Record<string, string> = {
   active: 'bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-400',
-  inactive: 'bg-theme-surface-secondary text-theme-text-secondary',
-  leave: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-400',
-  retired: 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-400',
   suspended: 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-400',
   probationary: 'bg-purple-100 text-purple-800 dark:bg-purple-500/20 dark:text-purple-400',
 };
@@ -69,7 +68,7 @@ const certDate = (status: CertificationStatus): string | null => {
 };
 
 function getStatusColor(status: string): string {
-  return STATUS_COLORS[status] ?? STATUS_COLORS['inactive'] ?? '';
+  return STATUS_COLORS[status] ?? OTHER_STATUS_COLOR;
 }
 
 export const MemberIdCardPage: React.FC = () => {

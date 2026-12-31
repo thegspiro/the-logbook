@@ -74,12 +74,10 @@ COUNTED_STATUSES = (
 _STATUS_LABELS = {
     UserStatus.ACTIVE.value: "active",
     UserStatus.PROBATIONARY.value: "probationary",
-    UserStatus.LEAVE.value: "on leave",
-    UserStatus.INACTIVE.value: "inactive",
     UserStatus.SUSPENDED.value: "suspended",
 }
 # The statuses a gate may admit: a member who can sign in to file. A dropped,
-# retired or archived member is no longer a member to pay back.
+# deceased or archived member is no longer a member to pay back.
 GATEABLE_STATUSES = tuple(_STATUS_LABELS)
 
 

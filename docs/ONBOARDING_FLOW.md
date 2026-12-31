@@ -842,7 +842,8 @@ Tier **ids** are not editable, for the reason rank codes are not: `id` is what
 id is a rung emptied — `split_membership_type` refuses to guess a class for an
 id it does not recognise, and those members leave the operational body and the
 electorate at once. The display name, the years threshold, the order and every
-benefit are all editable; the id is derived once when a tier is created.
+benefit are all editable, as are the total hours and calls a tier asks for beside
+its years; the id is derived once when a tier is created.
 
 `PUT /users/membership-tiers/config` validates through `MembershipTierSettings`
 and refuses to drop a tier members hold, naming how many. `GET` reports

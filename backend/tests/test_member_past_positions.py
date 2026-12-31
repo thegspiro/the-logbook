@@ -215,7 +215,7 @@ class TestAdding:
 
     async def test_the_historian_may_not_open_a_former_member_this_way(self, dept):
         """Their profile is closed to anyone but the membership managers."""
-        dept["member"].status = UserStatus.RETIRED
+        dept["member"].status = UserStatus.DECEASED
         await dept["db"].flush()
         term = _typed("Secretary", date(2020, 1, 1), date(2021, 6, 30))
         with pytest.raises(HTTPException) as refused:

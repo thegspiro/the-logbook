@@ -1398,7 +1398,7 @@ percent}`, each ending later than the last, the last within the
     migration `1c5c29f79f15`; owner decisions 2026-12-16 and 2026-12-24).
     The daily `reimbursement_commitment_departures` task (08:40 department
     time) finds approved or paid requests with a commitment whose member's
-    status is dropped (voluntary or involuntary), retired or archived. Leave
+    status is dropped (voluntary or involuntary), deceased or archived. A leave
     and suspension trigger nothing. The day they left is the department-time
     date of `users.status_changed_at`. It records `member_left_on` and
     `repayment_due`, worked out on what was **paid**, never the approved

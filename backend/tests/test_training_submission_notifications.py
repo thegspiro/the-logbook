@@ -91,7 +91,7 @@ async def _department(db):
     position = await _training_officer_position(db, org)
     alice = await _member(db, org, "Alice")
     bob = await _member(db, org, "Bob")
-    gone = await _member(db, org, "Gone", status=UserStatus.INACTIVE)
+    gone = await _member(db, org, "Gone", status=UserStatus.DROPPED_VOLUNTARY)
     for officer in (alice, bob, gone):
         await _assign(db, officer, position)
     member = await _member(db, org, "Casey")

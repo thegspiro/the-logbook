@@ -299,7 +299,8 @@ class TestRefusals:
             )
 
     @pytest.mark.parametrize(
-        "status", [UserStatus.INACTIVE, UserStatus.RETIRED, UserStatus.ARCHIVED]
+        "status",
+        [UserStatus.DROPPED_VOLUNTARY, UserStatus.DECEASED, UserStatus.ARCHIVED],
     )
     async def test_a_supervisor_who_is_not_a_current_member_is_refused(
         self, db_session, status
@@ -603,7 +604,7 @@ class TestDefaultEvaluator:
         await svc.set_supervisor(
             org.id, member.id, chief.id, starts_on=None, actor_id=None
         )
-        chief.status = UserStatus.RETIRED
+        chief.status = UserStatus.DECEASED
         await db_session.flush()
 
         assert (
@@ -758,7 +759,7 @@ class TestEndpoints:
         probie = await _user(
             db_session, org, last="Probie", status=UserStatus.PROBATIONARY
         )
-        await _user(db_session, org, last="Retired", status=UserStatus.RETIRED)
+        await _user(db_session, org, last="Retired", status=UserStatus.DECEASED)
         await _user(db_session, org, last="Deleted", deleted=True)
         await _user(db_session, other, last="Elsewhere")
 

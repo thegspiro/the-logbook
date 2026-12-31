@@ -584,7 +584,7 @@ SCHEDULE = {
     },
     "reimbursement_commitment_departures": {
         "description": (
-            "Record each member who left (dropped, retired or archived) "
+            "Record each member who left (dropped, deceased or archived) "
             "during the service commitment on a reimbursement request: close "
             "the request, release what it still holds, work out what they owe "
             "back by the type's repayment rule, and email the finance office "

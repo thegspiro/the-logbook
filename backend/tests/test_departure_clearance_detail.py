@@ -34,7 +34,7 @@ async def _org_with_member(db):
         text(
             "INSERT INTO users (id, organization_id, username, first_name, last_name, "
             "email, password_hash, status) VALUES (:id, :org, :un, 'Dana', 'Reyes', "
-            ":em, 'hashed', 'inactive')"
+            ":em, 'hashed', 'dropped_voluntary')"
         ),
         {"id": user_id, "org": org_id, "un": f"dr{user_id[:6]}", "em": "dr@test.com"},
     )

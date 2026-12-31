@@ -970,6 +970,12 @@ early. Before, the room dropped a Window event the moment it ended, while
 members using the event's own QR code could still check in. An event whose
 attendance has been finalized leaves the room straight away.
 
+> **A room kiosk is not a shared station.** On a kiosk nobody signs in. On a
+> [shared station](./08-admin-reports.md#shared-stations-2026-12-29) a member signs
+> in with their phone and can then reply to events, sign up and take attendance.
+> Creating, editing, publishing or cancelling an event, and writing to members about
+> one, wait for the officer's own device _(2026-12-29)_.
+
 ### ID-card check-in at a room kiosk
 
 A room's public kiosk display can also accept **member ID card taps**, from an
@@ -1020,8 +1026,9 @@ Forms & Comms → Integrations**) is turned on. The full walkthrough is in
 What matters for events:
 
 - A station is set up for one specific event or meeting.
-- Retired and on-leave members are accepted, because they attend meetings and
-  banquets. Inactive, suspended, dropped, archived and deleted members are
+- Members who are not cleared to staff, on a leave, or Retired Life members are
+  accepted, because they attend meetings and banquets.
+  Suspended, dropped, deceased, archived and deleted members are
   not.
 - A tap from an unregistered card, or from a member already checked in, is
   shown on screen, and the station stays ready for the next person.
@@ -1687,7 +1694,7 @@ a value saved on the template itself. Starting an event from that template
 carries the saved value in, like every other template setting.
 
 > **Good to know.** "All active members" never reaches another department and
-> leaves out inactive members. **No reminders** stops reminders even if
+> leaves out suspended and former members. **No reminders** stops reminders even if
 > reminder times are still set; to turn them back on, choose an audience and
 > a time. Choosing an audience does not guarantee an email: each member's own
 > preferences still apply. _(2026-12-22)_ **All active members** leaves out
@@ -2937,8 +2944,8 @@ member must match every group you narrowed (Regular _and_ Lieutenant). The
 dialog shows how many members will be emailed before you send, and **Send
 email** stays off until at least one will be.
 
-Only current members are emailed, never anyone on leave, suspended, retired
-or dropped, and members who turned off **Volunteer calls** in their email
+Only current members are emailed, never anyone on leave, suspended or
+dropped, and Retired Life members only if you choose them, and members who turned off **Volunteer calls** in their email
 settings are skipped (the count says how many). It is email only, never a
 text. You can send again later; the card shows when the membership was last
 emailed and to how many. If email is not set up for the department, nothing

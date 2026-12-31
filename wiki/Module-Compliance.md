@@ -242,7 +242,7 @@ Taken".
 - **Former members read "Not a Current Member"** (#4606). The member profile's
   compliance card and the officer's view of a member (the Training History
   page's **Requirements** section) no longer grade anyone whose account status
-  is outside **Active** / **Probationary** (so **Leave** and **Suspended**
+  is outside **Active** / **Probationary** (so **Suspended**
   too) or whose account was deleted. The card is grey with one sentence saying
   the person is not graded; their records are still listed. The matrix
   already left them out.

@@ -341,7 +341,7 @@ class TestEmailTriggers:
             first_name="Lee",
             last_name="Park",
             email="lee@fire.example.org",
-            status=UserStatus.RETIRED,
+            status=UserStatus.DECEASED,
         )
         db = _seq_db([_result(event_request), _result(former)])
         current_user = SimpleNamespace(id=USER_ID, organization_id=ORG_ID)
@@ -366,7 +366,7 @@ class TestEmailTriggers:
             first_name="Lee",
             last_name="Park",
             email="lee@fire.example.org",
-            status=UserStatus.RETIRED,
+            status=UserStatus.DECEASED,
         )
         db = _seq_db([_result(event_request), _result(former), _result(org)])
         current_user = SimpleNamespace(id=USER_ID, organization_id=ORG_ID)

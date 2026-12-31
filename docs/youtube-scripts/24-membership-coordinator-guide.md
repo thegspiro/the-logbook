@@ -226,6 +226,11 @@ Convert to Member.]**
 > "Maya Brooks is now a probationary member, with an account of her own, and a
 > welcome email on its way."
 
+**[PRODUCTION NOTE — 2026-12-31. Still true, but since #5954 a new probationary
+operational member starts not cleared to staff, and the Conversion Complete window says
+so. At the next recording add: "Maya starts not cleared to staff, because Maya is still
+in training. An officer clears Maya, or finishing recruit school does."]**
+
 **[SCREEN: The Converted tab, with Maya on it.]**
 
 > "That was seven stages in about five weeks. The form, the emails and the votes

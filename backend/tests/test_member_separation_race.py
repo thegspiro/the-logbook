@@ -105,7 +105,7 @@ class TestConcurrentSeparation:
                 try:
                     await change_member_status(
                         uuid.UUID(member_id),
-                        MemberStatusChangeRequest(new_status="retired"),
+                        MemberStatusChangeRequest(new_status="deceased"),
                         BackgroundTasks(),
                         db=session,
                         current_user=caller,
@@ -126,7 +126,7 @@ class TestConcurrentSeparation:
             refused = [o for o in outcomes if isinstance(o, HTTPException)]
             assert len(refused) == 1, f"expected exactly one refusal, got {outcomes!r}"
             assert refused[0].status_code == 400
-            assert "already retired" in refused[0].detail
+            assert "already deceased" in refused[0].detail
 
             async with database_manager.session_factory() as check:
                 rows = (
@@ -169,7 +169,7 @@ class TestSeparationReadsLock:
             id="m1", organization_id="o1", hire_date=date(2012, 1, 1)
         )
         await MemberServiceHistoryService(_Db()).record_separation(
-            member, UserStatus.RETIRED, date(2026, 9, 30), None
+            member, UserStatus.DECEASED, date(2026, 9, 30), None
         )
 
         [stmt] = statements

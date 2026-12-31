@@ -29,11 +29,17 @@ def _member(status):
     )
 
 
-def test_a_member_on_leave_is_not_offered_probationary():
-    record = _status_change_record(_member(UserStatus.LEAVE))
+def test_a_dropped_member_is_offered_only_a_return():
+    record = _status_change_record(_member(UserStatus.DROPPED_VOLUNTARY))
 
-    assert "probationary" not in record.allowed_next_statuses
-    assert "active" in record.allowed_next_statuses
+    assert set(record.allowed_next_statuses) == {"active", "probationary"}
+
+
+def test_a_deceased_member_is_offered_nothing():
+    # Recorded by mistake, it is undone; nobody rejoins from it.
+    record = _status_change_record(_member(UserStatus.DECEASED))
+
+    assert record.allowed_next_statuses == []
 
 
 @pytest.mark.parametrize("status", list(UserStatus))

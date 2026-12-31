@@ -565,7 +565,7 @@ async def apply_default_assignee(
         )
     ):
         # The coordinator left the department: their account is now former
-        # (archived, retired, dropped, inactive), deleted, or belongs to
+        # (archived, deceased, dropped, suspended), deleted, or belongs to
         # another organization. Leave the request unassigned rather than
         # pointing it at somebody who is no longer there — an unassigned
         # request is visible in the queue, one assigned to a departed member

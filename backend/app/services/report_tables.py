@@ -176,7 +176,7 @@ def _department_overview_rows(data: Mapping[str, Any]) -> List[Dict[str, Any]]:
     return [
         {"metric": "Total Members", "value": _get(data, "members", "total")},
         {"metric": "Active Members", "value": _get(data, "members", "active")},
-        {"metric": "Inactive Members", "value": _get(data, "members", "inactive")},
+        {"metric": "Members Not Active", "value": _get(data, "members", "inactive")},
         {
             "metric": "Training Records",
             "value": _get(data, "training", "total_records"),
@@ -274,7 +274,7 @@ def _kpis(
         return [
             ("Total Members", v("total_members")),
             ("Active", v("active_members")),
-            ("Inactive", v("inactive_members")),
+            ("Not active", v("inactive_members")),
         ]
     if report_type == "training_summary":
         return [
@@ -399,13 +399,11 @@ def _kpis(
 #: equal.
 _ACCOUNT_STATUS_LABELS = {
     "active": "Active",
-    "inactive": "Inactive",
     "suspended": "Suspended",
     "probationary": "Probationary",
-    "leave": "On Leave",
-    "retired": "Retired",
     "dropped_voluntary": "Dropped (voluntary)",
     "dropped_involuntary": "Dropped (involuntary)",
+    "deceased": "Deceased",
     "archived": "Archived",
 }
 

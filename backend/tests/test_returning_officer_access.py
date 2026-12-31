@@ -108,7 +108,11 @@ async def _read(db, member_id: str) -> User:
     )
 
 
-FORMER = [UserStatus.ARCHIVED, UserStatus.RETIRED, UserStatus.DROPPED_VOLUNTARY]
+FORMER = [
+    UserStatus.ARCHIVED,
+    UserStatus.DROPPED_INVOLUNTARY,
+    UserStatus.DROPPED_VOLUNTARY,
+]
 
 
 @pytest.mark.parametrize("status", FORMER)
@@ -169,7 +173,7 @@ async def test_moving_a_former_officer_between_left_statuses_is_still_refused(
         await change_member_status(
             user_id=UUID(member.id),
             request=MemberStatusChangeRequest(
-                new_status="retired", send_property_return_email=False
+                new_status="deceased", send_property_return_email=False
             ),
             background_tasks=BackgroundTasks(),
             db=db_session,

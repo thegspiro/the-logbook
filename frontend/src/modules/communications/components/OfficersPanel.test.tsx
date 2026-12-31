@@ -150,7 +150,7 @@ describe('OfficersPanel', () => {
     const roster = [
       ...members,
       { id: 'u2', full_name: 'Sam Cole', email: 'sam@fd.org', status: 'archived' },
-      { id: 'u3', full_name: 'Lee Park', email: 'lee@fd.org', status: 'retired' },
+      { id: 'u3', full_name: 'Lee Park', email: 'lee@fd.org', status: 'deceased' },
     ];
 
     render(<OfficersPanel members={roster} isLoadingMembers={false} />);

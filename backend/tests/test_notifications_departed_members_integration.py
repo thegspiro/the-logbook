@@ -91,7 +91,7 @@ async def test_cert_alerts_skip_a_departed_member_and_reach_a_probationary_one(
     db_session,
 ):
     org = await _org(db_session, {"cert_alert_config": {"enabled": True}})
-    gone = await _user(db_session, org, UserStatus.INACTIVE)
+    gone = await _user(db_session, org, UserStatus.DROPPED_VOLUNTARY)
     probie = await _user(db_session, org, UserStatus.PROBATIONARY)
     db_session.add_all([_cert(org, gone), _cert(org, probie)])
     await db_session.commit()
@@ -106,7 +106,7 @@ async def test_cert_alerts_skip_a_departed_member_and_reach_a_probationary_one(
 async def test_going_reminders_skip_a_departed_member(db_session):
     org = await _org(db_session)
     active = await _user(db_session, org, UserStatus.ACTIVE)
-    gone = await _user(db_session, org, UserStatus.INACTIVE)
+    gone = await _user(db_session, org, UserStatus.DROPPED_VOLUNTARY)
     now = datetime.now(timezone.utc)
     event = Event(
         id=str(uuid.uuid4()),

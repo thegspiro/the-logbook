@@ -10,14 +10,19 @@
 
 import React, { useMemo, useState } from 'react';
 import { userStatusLabel } from '../../../../constants/enums';
-import { HISTORY_IMPORT_RESOLUTION_COLORS } from './resolutionColors';
 import type {
   HistoryImportAnalysis,
   HistoryImportMappingsUpdate,
   HistoryImportMember,
   MemberMapping,
 } from '../../../../modules/scheduling/types/historyImport';
-import { decisionsLeft, isSettled, memberSourceLabel, RESOLUTION_LABELS } from './historyImportLabels';
+import {
+  HISTORY_IMPORT_RESOLUTION_COLORS,
+  decisionsLeft,
+  isSettled,
+  memberSourceLabel,
+  RESOLUTION_LABELS,
+} from './historyImportLabels';
 import RememberedBadge from './RememberedBadge';
 
 interface ReviewMembersProps {

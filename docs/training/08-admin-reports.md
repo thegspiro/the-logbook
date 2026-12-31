@@ -61,6 +61,7 @@ names it the way the **Role Management** screen lists it; for example
 17. [Error Monitoring](#error-monitoring)
 18. [Privacy, Retention & Data Rights](#privacy-retention--data-rights)
 19. [Security and Compliance](#security-and-compliance)
+    - [Shared Stations](#shared-stations-2026-12-29)
 20. [Scheduled Tasks](#scheduled-tasks)
 21. [Governance: Legal Documents](#governance-legal-documents)
 22. [Governance: Organizational Chart](#governance-organizational-chart)
@@ -103,7 +104,7 @@ Pipeline** and **Set Up Integrations**.
 
 Most steps tick themselves once the work is done (for example, once members
 exist). The member, sign-in and two-step sign-in counts include current
-members only, so members who have left, retired or been removed do not count
+members only, so members who have left, died or been removed do not count
 _(2026-12-13)_. **Enable Multi-Factor Authentication** ticks once every
 administrator has two-step sign-in, not just one member _(2026-12-23)_.
 **Set Up Integrations** counts the integrations shown as active
@@ -963,7 +964,7 @@ never hide the number its own list is measuring.
 
 | Page      | Built-in three                                   |
 | --------- | ------------------------------------------------ |
-| Members   | Active, Probationary, Inactive                   |
+| Members   | Active, Probationary, Not cleared                |
 | Training  | Compliance, Hours this quarter, Active programs  |
 | Inventory | Items tracked, Issued to members, Out for repair |
 | Events    | Upcoming, RSVPs this week, Check-ins logged      |
@@ -1182,7 +1183,7 @@ now.
 
 | Report                                  | Category   | Date Range | What it contains                                                                                                                                            |
 | --------------------------------------- | ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Member Roster**                       | Member     |            | Every member, active and inactive, with email, rank, station, and roles                                                                                     |
+| **Member Roster**                       | Member     |            | Every member, current and former, with email, rank, station, and roles                                                                                      |
 | **Training & Program Progress Summary** | Training   | ✓          | Training hours and course completion by member and course, and training-program progress by requirement — not requirement compliance                        |
 | **Event Attendance**                    | Events     | ✓          | RSVPs, Going, check-ins and attendance rate for each event in the reporting period (see below)                                                              |
 | **Training Progress**                   | Training   |            | Each member's progress through their training programs and requirements                                                                                     |
@@ -3686,7 +3687,7 @@ under the variable list, because they work in every template.
    phone).
 2. **The member linked to the office.** The details follow that member's
    profile, so a new phone number flows through without editing a template. A
-   linked member who has left (deactivated or retired) is skipped, and the
+   linked member who has left (deactivated, dropped or deceased) is skipped, and the
    office falls to step 3 _(2026-12-02; before, they kept signing emails with
    their own email and phone)_. A title, email or phone typed for that member
    is dropped with them _(2026-12-23)_.
@@ -4311,6 +4312,55 @@ Three more protections:
 | A member signs in on many devices                                                  | There is no limit. More than three at once is flagged for review but not blocked                                                                                                             |
 | Emailed links open "localhost" or will not load                                    | The email link address is wrong. See [The email link address](#the-email-link-address). Links already sent keep the old address, so re-send anything still needed                            |
 
+### Shared Stations _(2026-12-29)_
+
+A shared station is a touchscreen the department owns, such as a Raspberry Pi in
+the quartermaster's office. Members sign in to it with their phone. What they see
+is in
+[Signing in at a Shared Station](./00-getting-started.md#signing-in-at-a-shared-station-2026-12-29).
+
+**Who can do this:** the IT Manager, or anyone given **Set up shared stations and
+choose what each can open** (`system.manage_stations`). No other built-in position
+has it. The Logbook must be on an `https://` address.
+
+> **Not yet tried on a real Raspberry Pi.** Go through
+> [What to test first](../../wiki/Shared-Stations.md#what-to-test-first) before
+> relying on a station.
+
+**To add one:**
+
+1. Set up the device. For a Raspberry Pi, follow
+   [Setting one up](../../wiki/Shared-Stations.md#setting-one-up). On any other
+   computer, open `/station` on your department's address and keep the browser full
+   screen. Either way the screen shows a setup code.
+2. Open **Administration → Organization Settings → Shared Stations**
+   (`/admin/stations`) and select **Add a station**.
+3. Type the setup code. Give the station a name members will recognize, and choose
+   its room.
+4. Under **What it opens**, tick the areas: Inventory, Medical supplies, Events,
+   Scheduling, Apparatus or Training. Tick only what that room needs.
+5. Select **Add station**. The screen changes to its sign-in code by itself.
+
+**To change one later:**
+
+| Button             | What it does                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| **Edit**           | Changes the name, room or areas. New areas apply at once                            |
+| **Switch off**     | Signs out whoever is there and stops the station. **Switch on** brings it back      |
+| **Replace screen** | Moves the station to another device. The old screen stops working                   |
+| **Remove**         | Deletes the station and signs out whoever is there. The audit log keeps its history |
+
+An area never gives a member more than their positions do. A module that is turned
+off does not open at a station.
+
+> **What if a station is stolen?** Select **Switch off** or **Remove** straight
+> away; it stops working at once. It holds no password. Change the Wi-Fi password
+> too, because the device remembers it.
+
+> **What if members say a station signs them out too soon?** It signs out after 5
+> minutes without a touch, and after 4 hours at most. Whoever runs the server can
+> change both; see [Time limits](../../wiki/Shared-Stations.md#time-limits).
+
 ### Who can read a shift completion report
 
 A shift completion report can be opened only by the trainee it is about, the
@@ -4425,18 +4475,19 @@ There is no menu entry for these pages. Ask your administrator for the link.
 
 The Logbook runs regular jobs on its own. Examples:
 
-| Task                                  | What it does                                                                                                                                                          |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Process Certification Alerts**      | Sends notices about certifications about to expire                                                                                                                    |
-| **Advance Membership Tiers**          | Moves eligible members up a tier, where automatic advancement is on                                                                                                   |
-| **Process Property Return Reminders** | Sends overdue property-return emails                                                                                                                                  |
-| **Detect Struggling Members**         | Flags members behind on training                                                                                                                                      |
-| **Mark Overdue Checkouts**            | Flags inventory checkouts past their return date                                                                                                                      |
-| **Send Event Reminders**              | Sends event reminders to members who replied to an event                                                                                                              |
-| **Clean Up Sessions**                 | Removes expired sign-ins                                                                                                                                              |
-| **Process Scheduled Emails**          | Sends the membership pipeline's automatic emails (checks every minute)                                                                                                |
-| **Generate Compliance Reports**       | Produces the scheduled compliance reports                                                                                                                             |
-| **Self-Report Attachment Retention**  | Daily: deletes approved or rejected self-reported certificate files older than the department's retention period, where one is set (see [Training](./02-training.md)) |
+| Task                                  | What it does                                                                                                                                                                                                                                                    |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Process Certification Alerts**      | Sends notices about certifications about to expire                                                                                                                                                                                                              |
+| **Advance Membership Tiers**          | Moves eligible members up a tier, where automatic advancement is on                                                                                                                                                                                             |
+| **Process Property Return Reminders** | Sends overdue property-return emails                                                                                                                                                                                                                            |
+| **Detect Struggling Members**         | Flags members behind on training                                                                                                                                                                                                                                |
+| **Mark Overdue Checkouts**            | Flags inventory checkouts past their return date                                                                                                                                                                                                                |
+| **Send Event Reminders**              | Sends event reminders to members who replied to an event                                                                                                                                                                                                        |
+| **Clean Up Sessions**                 | Removes expired sign-ins                                                                                                                                                                                                                                        |
+| **Clearance Watch**                   | Daily: warns members about a lapse your department watches, and asks an officer to decide when their time runs out. It does nothing until you turn a lapse on; see [What Counts Against Clearance](./01-membership.md#what-counts-against-clearance-2026-12-27) |
+| **Process Scheduled Emails**          | Sends the membership pipeline's automatic emails (checks every minute)                                                                                                                                                                                          |
+| **Generate Compliance Reports**       | Produces the scheduled compliance reports                                                                                                                                                                                                                       |
+| **Self-Report Attachment Retention**  | Daily: deletes approved or rejected self-reported certificate files older than the department's retention period, where one is set (see [Training](./02-training.md))                                                                                           |
 
 Others send start-of-shift reminders, clean up old notifications, send overdue
 inventory notices, create equipment-check reminders, extend recurring event
@@ -4469,8 +4520,8 @@ auto-sync, which now continues past the integration that failed.
 **Daily, weekly and monthly tasks run at set times** _(2026-12-09)_. Each one
 has its own time of day on the department's clock: the
 [department's timezone](#the-departments-timezone-is-the-clock) under
-**Settings → Organization → Profile → Timezone**. For example, certification
-alerts go out at 06:00, medical screening due-date reminders at 06:15, leave
+**Settings → Organization → Profile → Timezone**. For example, clearance
+warnings go out at 05:50 _(2026-12-27)_, certification alerts at 06:00, medical screening due-date reminders at 06:15, leave
 reminders at 07:20, property-return reminders at 07:45, **Detect Struggling
 Members** runs on Mondays at 07:00, and tier advancement on the 1st of the
 month at 08:00. Retention and clean-up jobs run in the small hours, between
@@ -5339,6 +5390,10 @@ have moved, been renamed or work differently.
 
 ### Renamed or moved
 
+- **Finance, Grants & Fundraising, Short Links and Legal Documents** are in the
+  **Administration** part of the menu _(2026-12-30)_. Finance setup and approvals are
+  under **Finance Administration**; Short Links is under **Forms & Comms**; Legal
+  Documents is under **Organization Settings**. The pages' addresses did not change.
 - **Contact Visibility and Membership IDs** are under **Members →
   Administration → Settings**, not Organization Settings. Old links still arrive
   at them.

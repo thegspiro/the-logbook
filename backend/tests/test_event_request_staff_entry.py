@@ -202,7 +202,7 @@ async def _dept(db_session, pipeline=None):
     for key, status in (
         ("coordinator", UserStatus.ACTIVE),
         ("other", UserStatus.ACTIVE),
-        ("former", UserStatus.INACTIVE),
+        ("former", UserStatus.DROPPED_VOLUNTARY),
     ):
         user = User(
             organization_id=org.id,

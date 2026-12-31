@@ -385,7 +385,7 @@ class TestPerItemEligibility(TestTokenBallotSetup):
         data = setup_ballot_election
         _, raw_token = await self._issue_token(db_session, data)
         await db_session.execute(
-            text("UPDATE users SET status = 'inactive' WHERE id = :id"),
+            text("UPDATE users SET status = 'dropped_voluntary' WHERE id = :id"),
             {"id": data["user_id"]},
         )
 

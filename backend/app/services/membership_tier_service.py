@@ -1,7 +1,7 @@
 """
 Membership Tier Service
 
-Handles tier auto-advancement based on years of service and provides
+Handles tier advancement by years of service, hours and calls, and provides
 meeting attendance calculation for voting eligibility.
 """
 
@@ -54,6 +54,7 @@ from app.services.member_service_history_service import (
     whole_years,
 )
 from app.services.separation_of_duties import SeparationOfDutiesError
+from app.services.service_totals import ServiceTotals, ServiceTotalsReader
 from app.utils.counted import counted
 from app.utils.membership import (
     LEGACY_MEMBERSHIP_TYPES,
@@ -452,14 +453,47 @@ def wait_ineligibility_reason(outcome: WaitOutcome) -> Optional[str]:
     return None
 
 
+def uses_totals(tier: Dict[str, Any]) -> bool:
+    """Whether the department asks for hours or calls to reach ``tier``."""
+    return bool(tier.get("hours_required") or tier.get("calls_required"))
+
+
+def reaches_tier(
+    tier: Dict[str, Any], years: int, totals: Optional[ServiceTotals]
+) -> bool:
+    """Whether a member's service meets what ``tier`` asks for.
+
+    Years, hours and calls each count only when the tier sets them, and the
+    department says whether a member needs all of them or any one. A tier that
+    asks for nothing is open to everyone below it. ``totals`` may be left out
+    when no tier in question uses them; one that does is then not met.
+    """
+    checks: List[bool] = []
+    if tier.get("years_required"):
+        checks.append(years >= tier["years_required"])
+    if tier.get("hours_required"):
+        checks.append(totals is not None and totals.hours >= tier["hours_required"])
+    if tier.get("calls_required"):
+        checks.append(totals is not None and totals.calls >= tier["calls_required"])
+    if not checks:
+        return True
+    return any(checks) if tier.get("criteria_match") == "any" else all(checks)
+
+
+#: Hours and calls that meet anything a department can ask for.
+_ENOUGH = ServiceTotals(hours=float("inf"), calls=2**62)
+
+
 @dataclass(frozen=True)
 class AwaitingMember:
-    """A member with the years for a tier that an officer has to confirm."""
+    """A member who meets a tier that an officer has to confirm."""
 
     member: User
     current_tier: Dict[str, Any]
     tier: Dict[str, Any]
     credited_years: int
+    # Their hours and calls, when the tier asks for either.
+    totals: Optional[ServiceTotals]
     # Set while an officer has said "Not now".
     deferral: Optional[MembershipTierDeferral]
 
@@ -673,12 +707,15 @@ class MembershipTierService:
         return whole_years(hire_date, today)
 
     def resolve_tier(
-        self, tiers: List[Dict[str, Any]], yos: int
+        self,
+        tiers: List[Dict[str, Any]],
+        yos: int,
+        totals: Optional[ServiceTotals] = None,
     ) -> Optional[Dict[str, Any]]:
-        """Return the highest tier the member qualifies for by years of service."""
+        """Return the highest tier the member qualifies for by their service."""
         best = None
         for tier in tiers:
-            if yos >= tier.get("years_required", 0):
+            if reaches_tier(tier, yos, totals):
                 if best is None or tier.get("sort_order", 0) > best.get(
                     "sort_order", 0
                 ):
@@ -687,14 +724,20 @@ class MembershipTierService:
 
     @staticmethod
     def next_rungs(
-        tiers: Sequence[Dict[str, Any]], current: Dict[str, Any], years: int
+        tiers: Sequence[Dict[str, Any]],
+        current: Dict[str, Any],
+        years: int,
+        totals: Optional[ServiceTotals] = None,
     ) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
-        """Where ``years`` of service take a member standing on ``current``.
+        """Where their service takes a member standing on ``current``.
 
         ``(automatic, awaiting)``: the rung the monthly run moves them to by
         itself, and the first rung above it that an officer has to confirm.
         The climb stops there, so no automatic rung higher up carries a member
-        past a tier nobody has confirmed.
+        past a tier nobody has confirmed. A rung to confirm that they have not
+        reached holds them below it too: a tier above can ask for less, such
+        as years alone where this one asks for hours. An officer can still
+        confirm them onto a higher one.
 
         A rung to confirm that shares its stored standing with one below it
         is passed over: nobody can stand on it, so the same member would be
@@ -703,19 +746,53 @@ class MembershipTierService:
         """
         automatic: Optional[Dict[str, Any]] = None
         floor = current.get("sort_order", 0)
+        held_below = False
         for tier in sorted(tiers, key=lambda t: t.get("sort_order", 0)):
-            if (
-                tier.get("sort_order", 0) <= floor
-                or years < tier.get("years_required", 0)
-                or tier["id"] == current["id"]
-            ):
+            if tier.get("sort_order", 0) <= floor or tier["id"] == current["id"]:
                 continue
+            reached = reaches_tier(tier, years, totals)
             if tier.get("requires_confirmation"):
                 if tier_for_status(tiers, tier["id"]) is not tier:
                     continue
-                return automatic, tier
-            automatic, floor = tier, tier.get("sort_order", 0)
+                if reached:
+                    return automatic, tier
+                held_below = True
+            elif reached and not held_below:
+                automatic, floor = tier, tier.get("sort_order", 0)
         return automatic, None
+
+    async def _climb(
+        self,
+        organization_id: str,
+        tiers: Sequence[Dict[str, Any]],
+        current: Dict[str, Any],
+        member: User,
+        periods: Sequence[MemberServicePeriod],
+        today: date,
+        org_tz: ZoneInfo,
+        reader: ServiceTotalsReader,
+    ) -> Tuple[
+        Optional[Dict[str, Any]],
+        Optional[Dict[str, Any]],
+        int,
+        Optional[ServiceTotals],
+    ]:
+        """``next_rungs`` for one member, with their credited years and totals.
+
+        The hours and calls are several queries a member, so they are read only
+        for one whose next rung depends on them, or whose waiting tier shows
+        them to the officer.
+        """
+        years = summarize(member, periods, today, org_tz).credited_years
+        automatic, awaiting = self.next_rungs(tiers, current, years)
+        totals: Optional[ServiceTotals] = None
+        undecided = (automatic, awaiting) != self.next_rungs(
+            tiers, current, years, _ENOUGH
+        )
+        if undecided or (awaiting is not None and uses_totals(awaiting)):
+            totals = await reader.read(organization_id, member, periods, today, org_tz)
+            automatic, awaiting = self.next_rungs(tiers, current, years, totals)
+        return automatic, awaiting, years, totals
 
     def get_tier_by_id(
         self, tiers: List[Dict[str, Any]], tier_id: str
@@ -1024,11 +1101,10 @@ class MembershipTierService:
         # should say how much of it.
         off_ladder = 0
         now = datetime.now(timezone.utc)
+        reader = ServiceTotalsReader(self.db)
 
         for candidate in members:
-            yos = summarize(
-                candidate, stints_by_member.get(str(candidate.id), []), today, org_tz
-            ).credited_years
+            stints = stints_by_member.get(str(candidate.id), [])
             current_tier_def = self.tier_for_status(
                 tiers, self._current_standing(candidate)
             )
@@ -1039,7 +1115,17 @@ class MembershipTierService:
                 off_ladder += 1
                 continue
             # Upward only, and never onto a tier an officer confirms.
-            if self.next_rungs(tiers, current_tier_def, yos)[0] is None:
+            reached, _, yos, totals = await self._climb(
+                organization_id,
+                tiers,
+                current_tier_def,
+                candidate,
+                stints,
+                today,
+                org_tz,
+                reader,
+            )
+            if reached is None:
                 continue
 
             # Lock this member's row before mutating it: this is another
@@ -1071,7 +1157,13 @@ class MembershipTierService:
             if current_tier_def is None:
                 off_ladder += 1
                 continue
-            target_tier = self.next_rungs(tiers, current_tier_def, yos)[0]
+            # They were left out above when nothing depended on them, which a
+            # standing changed since can alter.
+            if totals is None and any(uses_totals(t) for t in tiers):
+                totals = await reader.read(
+                    organization_id, member, stints, today, org_tz
+                )
+            target_tier = self.next_rungs(tiers, current_tier_def, yos, totals)[0]
             if target_tier is None:
                 continue
             # The officer who runs this by hand waits for the monthly run or
@@ -1117,7 +1209,7 @@ class MembershipTierService:
     async def list_awaiting_confirmation(
         self, organization_id: str
     ) -> List[AwaitingMember]:
-        """Current members with the years for a tier an officer confirms.
+        """Current members who meet a tier an officer confirms.
 
         Includes the ones set aside with "Not now", each carrying its
         deferral, so a caller can list them apart. Read whether or not the
@@ -1167,15 +1259,25 @@ class MembershipTierService:
         }
         org_tz = scheduling_timezone(organization)
         today = today_in(org_tz)
+        # The administration hub asks on every visit, so a department whose
+        # tiers count hours or calls reuses its totals for a few minutes.
+        reader = ServiceTotalsReader(self.db)
+        await reader.recall(str(organization_id), today)
         waiting: List[AwaitingMember] = []
         for member in members:
             current = self.tier_for_status(tiers, self._current_standing(member))
             if current is None:
                 continue
-            years = summarize(
-                member, stints.get(str(member.id), []), today, org_tz
-            ).credited_years
-            tier = self.next_rungs(tiers, current, years)[1]
+            _, tier, years, totals = await self._climb(
+                str(organization_id),
+                tiers,
+                current,
+                member,
+                stints.get(str(member.id), []),
+                today,
+                org_tz,
+                reader,
+            )
             if tier is not None:
                 waiting.append(
                     AwaitingMember(
@@ -1183,9 +1285,11 @@ class MembershipTierService:
                         current_tier=current,
                         tier=tier,
                         credited_years=years,
+                        totals=totals,
                         deferral=deferrals.get((str(member.id), tier["id"])),
                     )
                 )
+        await reader.remember(str(organization_id), today)
         return waiting
 
     async def _lock_awaiting(
@@ -1235,9 +1339,21 @@ class MembershipTierService:
             str(organization_id), str(user_id), for_update=True
         )
         org_tz = scheduling_timezone(organization)
-        years = summarize(member, periods, today_in(org_tz), org_tz).credited_years
         current = self.tier_for_status(tiers, self._current_standing(member))
-        tier = self.next_rungs(tiers, current, years)[1] if current else None
+        tier: Optional[Dict[str, Any]] = None
+        years = 0
+        totals: Optional[ServiceTotals] = None
+        if current is not None:
+            _, tier, years, totals = await self._climb(
+                str(organization_id),
+                tiers,
+                current,
+                member,
+                periods,
+                today_in(org_tz),
+                org_tz,
+                ServiceTotalsReader(self.db),
+            )
         if current is None or tier is None or tier["id"] != tier_id:
             raise ValueError(
                 f"{member.display_name} is no longer waiting for this tier. "
@@ -1254,7 +1370,9 @@ class MembershipTierService:
                 .with_for_update()
             )
         ).scalar_one_or_none()
-        return organization, AwaitingMember(member, current, tier, years, deferral)
+        return organization, AwaitingMember(
+            member, current, tier, years, totals, deferral
+        )
 
     async def confirm_tier(
         self,

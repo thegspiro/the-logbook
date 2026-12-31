@@ -369,7 +369,7 @@ class TestVerifying:
     async def test_the_only_finance_manager_cannot_claim_for_a_member(
         self, db_session, dept
     ):
-        dept["deputy"].status = UserStatus.RETIRED
+        dept["deputy"].status = UserStatus.DECEASED
         await db_session.flush()
         filed = await _approved(db_session, dept, questions=[])
         seen = (await _get(db_session, dept["treasurer"], filed["id"])).json()

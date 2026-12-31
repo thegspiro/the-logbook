@@ -30,11 +30,9 @@ from app.utils.org_scoping import assert_current_members
 pytestmark = [pytest.mark.integration]
 
 FORMER = [
-    UserStatus.INACTIVE,
-    UserStatus.SUSPENDED,
-    UserStatus.LEAVE,
-    UserStatus.RETIRED,
     UserStatus.DROPPED_VOLUNTARY,
+    UserStatus.SUSPENDED,
+    UserStatus.DECEASED,
     UserStatus.DROPPED_INVOLUNTARY,
     UserStatus.ARCHIVED,
 ]
@@ -100,7 +98,7 @@ class TestTheHelper:
 
     async def test_a_kept_former_member_passes(self, db_session):
         org = await _org(db_session)
-        former = await _member(db_session, org, UserStatus.RETIRED)
+        former = await _member(db_session, org, UserStatus.DECEASED)
 
         await assert_current_members(db_session, [former.id], org.id, keep=[former.id])
 
@@ -139,7 +137,7 @@ class TestTheEventsDefaultCoordinator:
         manager = await _member(db_session, org)
         coordinator = await _member(db_session, org)
         await self._save(db_session, manager, coordinator.id)
-        coordinator.status = UserStatus.RETIRED
+        coordinator.status = UserStatus.DECEASED
         await db_session.flush()
 
         merged = await self._save(db_session, manager, coordinator.id)
@@ -170,7 +168,7 @@ class TestTheGrantAssignee:
             {"grant_program_name": "AFG", "assigned_to": assignee.id},
             actor.id,
         )
-        assignee.status = UserStatus.RETIRED
+        assignee.status = UserStatus.DECEASED
         await db_session.flush()
 
         updated = await service.update_application(
@@ -239,7 +237,7 @@ class TestTheGrantComplianceTaskAssignee:
             },
             actor.id,
         )
-        assignee.status = UserStatus.RETIRED
+        assignee.status = UserStatus.DECEASED
         await db_session.flush()
 
         updated = await service.update_compliance_task(
@@ -279,7 +277,7 @@ class TestTheInstructorQualification:
     async def test_a_former_member_is_refused(self, db_session):
         org = await _org(db_session)
         actor = await _member(db_session, org)
-        former = await _member(db_session, org, UserStatus.RETIRED)
+        former = await _member(db_session, org, UserStatus.DECEASED)
 
         with pytest.raises(ValueError, match="Only current members"):
             await InstructorQualificationService(db_session).create_qualification(
@@ -328,7 +326,7 @@ class TestTheCohortRoster:
     async def test_a_former_member_is_skipped_with_a_warning(self, db_session):
         org = await _org(db_session)
         actor = await _member(db_session, org)
-        former = await _member(db_session, org, UserStatus.RETIRED)
+        former = await _member(db_session, org, UserStatus.DECEASED)
         cohort = SimpleNamespace(id=str(uuid.uuid4()), program_id=None)
 
         added, warnings = await CourseCohortService(db_session)._add_members(

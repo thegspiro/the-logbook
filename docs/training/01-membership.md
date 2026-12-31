@@ -91,23 +91,22 @@ You can:
   only when you can see at least one email address. Officers can also search
   by username. You can search by a member's preferred name or their legal
   first name.
-- **Filter** by status: **All Statuses**, **Active**, **Inactive** or
-  **On Leave**. Officers who manage members also get **All Current**,
-  **Dropped**, **Retired** and **Archived**.
+- **Filter** by status: **All Statuses**, **Active** or **Not cleared to
+  staff**. Officers who manage members also get **All Current**, **Dropped**,
+  **Deceased** and **Archived**.
 - **Open a member's profile** by selecting their row, their card on a phone,
   or their name. The name is a real link, so you can open it in a new tab.
 
 **Which list opens first.** A member's directory opens on **Active**. Choose
-**All Statuses** to include inactive, on-leave and suspended members. The
-directory lists current members only: dropped, retired and archived members
-never appear in it.
+**All Statuses** to include suspended members. The directory lists current
+members only: dropped, deceased and archived members never appear in it.
 
 An officer who can manage members opens on **All Current**: everyone still in
-the department, which leaves out dropped, retired and archived members. To see
-them, choose **Dropped**, **Retired**, **Archived** or **All Statuses**.
+the department, which leaves out dropped, deceased and archived members. To see
+them, choose **Dropped**, **Deceased**, **Archived** or **All Statuses**.
 
 **Former members are for membership managers.** Only someone with the
-manage membership permission sees dropped, retired and archived members, in
+manage membership permission sees dropped, deceased and archived members, in
 the Members list, in member pickers, or on their profile. Anyone else who opens
 a former member's profile reads _"Unable to load member information. The
 member may not exist or you may not have access."_ The member can still open
@@ -123,11 +122,11 @@ such as their service start and end dates, needs the manage membership
 permission; managing history does not include it.
 
 **Member counts.** **Total Members** counts current members only (active,
-probationary, on leave, inactive and suspended), the same number the
-dashboard's member total shows. Everyone sees **Total Members**, **Active**,
-**Inactive** and **On Leave**. There is no **Retired** tile any more. An
-officer who can manage members also sees **Former**: the dropped and retired
-members together. Archived members are not in it.
+probationary and suspended), the same number the dashboard's member total
+shows. Everyone sees **Total Members**, **Active** and **Not cleared to staff**
+_(2026-12-29)_. A member who is not cleared is still an active member, so they
+are in both. An officer who can manage members also sees **Former**: the
+dropped and deceased members together. Archived members are not in it.
 
 **Your filters stay put for the day.** The status, class, membership-status and
 Time in seat filters, the sort order and the page size are kept when you leave
@@ -181,23 +180,26 @@ On a desktop, select a column heading as before.
 
 **Member statuses:**
 
-The roster's status pill spells each status as below, in capitals: **ON
-LEAVE**, **DROPPED (VOLUNTARY)**. **Probationary** is coloured like Active,
-because a probationary member is a current member. _(2026-12-13; before, On
-Leave read "LEAVE", the dropped statuses kept an underscore, and Probationary
-was greyed like Inactive.)_
+The roster's status pill spells each status as below, in capitals: **DROPPED
+(VOLUNTARY)**. **Probationary** is coloured like Active, because a probationary
+member is a current member.
 
 | Status                    | Meaning                                    |
 | ------------------------- | ------------------------------------------ |
 | **Active**                | Currently serving                          |
-| **Inactive**              | Not taking part for now                    |
-| **Suspended**             | Account suspended by the department        |
 | **Probationary**          | New member in their probation period       |
-| **On Leave**              | On an approved leave of absence            |
-| **Retired**               | Retired from active service                |
+| **Suspended**             | Kept out by the department for a time      |
 | **Dropped (voluntary)**   | Left the department by choice              |
 | **Dropped (involuntary)** | Removed from the department                |
+| **Deceased**              | A member who has died                      |
 | **Archived**              | A former member whose departure is settled |
+
+**Inactive and On Leave are no longer statuses** _(2026-12-29)_. A member who
+can't staff a shift for now stays **Active** and is marked **Not cleared**, with
+the reason. See the [Clearance to Staff guide](./22-clearance-to-staff.md). A
+leave is recorded with its dates; see [Leave of Absence](#leave-of-absence).
+**Retired** is a mark on a Life member, not a status; see
+[Retired Life members](#retired-life-members-2026-12-29).
 
 **Platoons.** The Platoon Roster panel in Scheduling shows each member's
 current platoon, taken from their member record.
@@ -409,9 +411,9 @@ as a block, with **Select all shown** above it. You can now change more than 200
 cards at once; before, a larger selection was refused. They are sent in groups
 of 200, and if one group fails, the cards already changed stay changed.
 
-When a member moves to a status whose taps are already refused (inactive,
-suspended, dropped or archived; not retired or on leave, whose cards keep
-working), their active cards are suspended automatically and marked
+When a member moves to a status whose taps are already refused (suspended,
+dropped, deceased or archived), their active cards are suspended automatically
+and marked
 as suspended by the system. If the member returns, only those cards come back;
 a card an officer suspended or reported lost stays that way.
 
@@ -689,7 +691,7 @@ today, counting only current (Active or Probationary) members:
   Each member shows their rank, station and the date they started reporting
   to that supervisor.
 - **Reporting to someone who is no longer a current member**: members whose
-  **Reports To** still names someone who left, retired, is on leave or is
+  **Reports To** still names someone who left, retired or is
   suspended. They have no supervisor today, so they also appear below as the
   top of a line or outside every line. Choose a new supervisor on each profile.
 - **Supervision loop**: members who report to each other, recorded before
@@ -927,12 +929,11 @@ Import**.
 
 ![Add Member form with personal information and role assignment fields](./images/01-05-add-member-form.png)
 
-**Status.** Under Department Information, **Status** offers **Active** (the
-default), **Inactive** and **On Leave**. The member is created with the one
-you pick. A member added **Inactive** or **On Leave** cannot sign in until
-their status is set to Active. Retired and dropped are not offered. Set those
-from the member's profile once they are added, so their service history is
-recorded.
+**Status.** The form no longer asks for one _(2026-12-29)_. A new member is
+**Active**, or **Probationary** when that is their membership status, and can
+sign in. A new probationary member who staffs apparatus starts
+[not cleared to staff](#members-in-training-2026-12-27). If the member is on a
+leave, record it on the **Waivers** page once they are added.
 
 **Rank or Position?** They share names, such as Chief or Captain, and both
 give access. The form explains each one:
@@ -1472,9 +1473,9 @@ you had no permission to update the member.)
 _Updated 2026-11-10._ **Former members have their own page.** In Members
 Administration, the **Roster** strip now holds **Member Management** and
 **Former Members** (`?tab=former`). Archived, **Dropped (Voluntary)** and
-**Dropped (Involuntary)** members are listed only on **Former Members**, with
-the same views and actions. Retired and on-leave members stay on Member
-Management. The page reads "Archived and dropped members. A member is moved
+**Dropped (Involuntary)** members, and members recorded as **Deceased**, are
+listed only on **Former Members**, with the same views and actions. Retired Life
+members stay on Member Management. The page reads "Archived and dropped members. A member is moved
 back to the roster by changing their account status on their profile." Each
 page says so when it has nobody: "No current members." or "No archived or
 dropped members."
@@ -1488,7 +1489,7 @@ dropped members."
   nothing else reads **No other positions**. On an archived member the Member
   chip stays, because its **×** is how baseline access is removed.
 - The separate **Status** column is gone. The **Membership** cell shows an
-  account-status badge (for example **On Leave** or **Retired**) only when the
+  account-status badge (for example **Suspended**) only when the
   account is not Active and the badge would not repeat the membership status.
   The sign-in lock note sits there too. On a phone the cell stacks.
 - **Edit** and **Manage Positions** stay on the row. **Reset Password**,
@@ -1681,7 +1682,7 @@ audit event. Past and in-progress shifts are untouched.
 
 > **Important.** Deletion is permanent and cannot be undone. If you may need
 > the member's records later, change their status to **Dropped** or
-> **Retired** instead. A dropped member can be reactivated.
+> **Deceased** instead. A dropped member can be reactivated.
 
 ### Deactivate, Archive or Delete?
 
@@ -1741,11 +1742,11 @@ Anonymizing permanently removes a departed member's personal information. The
 department keeps its record of what they did.
 
 1. Open the member's profile. They must be **Dropped** (voluntary or
-   involuntary) or **Archived**. If not, change their status first.
+   involuntary) or **Archived**. If not, change their status first. The record of
+   a **Deceased** member is kept and cannot be anonymized.
 2. In the **Membership** card, under **Status**, select
    **Anonymize member**. Only officers who can manage members see it. It
-   never shows on your own profile, or for a Retired, Inactive or Active
-   member.
+   never shows on your own profile, or for a current member.
 3. Read what is removed and what is kept. Type the member's name to confirm,
    and select **Anonymize**. To back out, select **Keep their details**.
 
@@ -2319,10 +2320,11 @@ show **Rank**.
 
 > **Two different "statuses".** The member status above is the membership
 > ladder. It is not the same as the account status in
-> [Member Status Management](#member-status-management) (Active, Inactive,
-> Leave and so on), which decides whether someone can sign in. A probationary
-> member on the ladder normally has an Active account. A member on Leave is
-> still a regular member on the ladder.
+> [Member Status Management](#member-status-management) (Active, Suspended,
+> Dropped and so on), which decides whether someone can sign in. Whether they
+> can staff a shift is a third question, answered by
+> [Cleared to Staff](#cleared-to-staff-2026-12-27). A regular member on a leave
+> is still regular, still Active, and not cleared until the leave ends.
 
 ### Members who no longer ride
 
@@ -2683,11 +2685,10 @@ You change a member's account status from their profile page.
    Membership panel. Both open the **Change Member Status** dialog. It is a
    true dialog: **Esc** closes it (not while it is saving), and keyboard focus
    stays inside it.
-3. Choose the new status under **New Status**: Active, Inactive, Suspended,
-   Probationary, On Leave, Retired, Dropped (voluntary) or Dropped
-   (involuntary). The badge beside the member's name and the Membership panel
-   use the same names as the roster _(2026-12-13; before, the same status could
-   read "Dropped Voluntary", "dropped voluntary" or "leave" on one profile)_.
+3. Choose the new status under **New Status**: Active, Suspended,
+   Probationary, Dropped (voluntary), Dropped (involuntary) or Deceased.
+   **What each status means** is listed beneath _(2026-12-29)_. The badge beside
+   the member's name and the Membership panel use the same names as the roster.
 4. Optionally enter a **Reason**.
 5. Select **Update Status**. The button stays greyed out until you pick a
    status different from the current one.
@@ -2697,15 +2698,14 @@ Setting a member's **Membership status** to **Probationary** (or to a
 department tier that **Counts as** probationary) puts an Active account on
 **Probationary**, and any other membership status (including the monthly tier
 advance) moves a Probationary account back to **Active**. The member's class
-does not affect this _(2026-10-29)_. Inactive,
-Suspended, Leave, Retired, Dropped and Archived are never touched. The status
+does not affect this _(2026-10-29)_. Suspended, Dropped, Deceased and Archived
+are never touched. The status
 history records the move with the reason "Follows membership type". A status
 you set by hand in this dialog holds until the membership status is next
 changed.
 
 **Coming back while still on probation** _(2026-12-23)_. When you return a
-member to **Active** from leave, inactive, suspended, retired, dropped or
-archived, and their **Membership status** is still Probationary, they come back
+member to **Active** from suspended, dropped or archived, and their **Membership status** is still Probationary, they come back
 as **Probationary**. To end the probation, change their Membership status.
 
 **Archived is not in the list.** A dropped member is archived automatically
@@ -2715,20 +2715,22 @@ instead.
 
 **Not every change is allowed.** _(2026-11-20)_ **New Status** lists only the
 statuses the member's current status can change to (the table below), so a
-change The Logbook would refuse, such as Leave to Probationary, is no longer
+change The Logbook would refuse, such as Dropped to Suspended, is not
 offered. If the list cannot be loaded, every status is offered as before, and
 picking a refused one shows an error that lists the statuses you can choose.
 
-| Current status        | Can change to                                                     |
-| --------------------- | ----------------------------------------------------------------- |
-| Active                | Probationary, Inactive, Suspended, Leave, Retired, either Dropped |
-| Inactive              | Probationary, Active, Suspended, Leave, Retired, either Dropped   |
-| Probationary          | Active, Inactive, Suspended, Leave, either Dropped                |
-| Leave                 | Active, Inactive, Suspended, Retired, either Dropped              |
-| Suspended             | Probationary, Active, Inactive, either Dropped                    |
-| Retired               | Active, Inactive                                                  |
-| Dropped (either kind) | Probationary, Active                                              |
-| Archived              | Use **Reactivate Member**                                         |
+| Current status        | Can change to                                     |
+| --------------------- | ------------------------------------------------- |
+| Active                | Probationary, Suspended, either Dropped, Deceased |
+| Probationary          | Active, Suspended, either Dropped, Deceased       |
+| Suspended             | Probationary, Active, either Dropped, Deceased    |
+| Dropped (either kind) | Probationary, Active                              |
+| Deceased              | Undo it on the profile if it was a mistake        |
+| Archived              | Use **Reactivate Member**                         |
+
+**To keep a member off shifts for now**, leave their status alone. Mark them
+**Not cleared** under **Cleared to staff** on the same profile, or record a
+[leave](#leave-of-absence) if they are away. Either way they can still sign in.
 
 **Dropping a member.** When you choose either Dropped status, the dialog
 says: _"Dropping a member creates a property return report and may send an
@@ -2744,7 +2746,15 @@ report would ask them to return (each item's name, serial number or asset tag,
 how it is held, quantity and value, with the total) and saves, sends and
 changes nothing.
 
-**Bringing a former member back.** When a dropped or retired member returns,
+**Recording a member's death** _(2026-12-29)_. Choose **Deceased** and give the
+date. No property letter or email goes out. The member comes off the member
+total, their coming shifts and every mailing, and their ID cards stop working.
+Their records and service are kept. While History is on, their record there is
+closed on that date with the note "Deceased". Honor Roll entries are still made
+by hand, and a quartermaster still collects any department property from their
+inventory record.
+
+**Bringing a former member back.** When a dropped member returns,
 the dialog also asks:
 
 - **Earlier service**: **Continue prior service** (earlier service keeps
@@ -2767,7 +2777,7 @@ the drop's **Effective date** (the day the member left) not the day you
 recorded it. A drop entered with an effective date more than 7 days back
 cannot be undone.
 
-1. Under **Restore as**, choose Active, Probationary, Inactive or On Leave.
+1. Under **Restore as**, choose Active or Probationary.
 2. Optionally enter a reason.
 3. Select **Undo drop**, then confirm. The Logbook asks for your password or
    authenticator code if you have not given it recently.
@@ -2785,6 +2795,9 @@ carries on with no gap. This works even on the day of the drop.
 
 The property return report and any departure clearance the drop created stay
 open. The quartermaster closes them.
+
+**Recorded as Deceased by mistake?** The same panel, with **Undo it**, puts the
+member back. It has no time limit _(2026-12-29)_.
 
 > **What if the member really left and has now come back?** Don't undo the
 > drop. Change their status instead, so The Logbook records that they
@@ -2809,7 +2822,7 @@ department with no administrator. Give another current member a position that
 can manage members first.
 
 This matters because only Active and Probationary members can sign in. If the
-only administrator were set to Inactive, nobody could get back into the member
+only administrator were suspended, nobody could get back into the member
 tools without help from whoever runs the department's server.
 
 > **Note.** **Active** and **Probationary** members both count as
@@ -2819,16 +2832,24 @@ tools without help from whoever runs the department's server.
 
 ### Which Statuses Can Sign In
 
-| Status                                                               | Can sign in? | What it means                                                                     |
-| -------------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------- |
-| Active, Probationary                                                 | Yes          | Can sign in, be put on shifts, get messages and complete checklists               |
-| Inactive, Suspended, Leave, Retired, Dropped (either kind), Archived | No           | Sign-in is refused with _"Account is inactive. Please contact an administrator."_ |
+| Status                          | Can sign in?                      | What they read if not                                                                                |
+| ------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Active, Probationary            | Yes                               | Nothing                                                                                              |
+| Suspended                       | Only if your department allows it | _"Your membership is suspended, so you cannot sign in. Contact your department with any questions."_ |
+| Dropped (either kind), Archived | No                                | _"Your membership has ended, so you cannot sign in. Contact your department with any questions."_    |
+| Deceased                        | No                                | _"This account is closed. Contact your department."_                                                 |
+
+These messages are shown only after the right password _(2026-12-29)_. Anyone
+else gets the same answer as for a wrong password.
+
+Being not cleared to staff, on a leave, or a Retired Life member never stops
+someone signing in.
 
 A **Suspended** member can sign in only where the department allows it under
 **Members Admin → Settings → Suspension**; see
 [What a Suspension Blocks](#what-a-suspension-blocks-2026-12-16).
 
-An officer can still check in a retired or on-leave member at a check-in
+A member on a leave and a Retired Life member can still check in at a check-in
 station. See
 [Member ID Cards](#member-id-cards-and-the-check-in-station).
 
@@ -2873,7 +2894,7 @@ every member suspended at that moment: with shifts off, all their future
 seats and standing shifts are released; with only events off, their outreach
 seats.
 
-Only **Suspended** is affected. Inactive, On Leave, Retired, Dropped and
+Only **Suspended** is affected. Dropped, Deceased and
 Archived members keep every restriction. A suspended member's ID cards stay
 suspended even when the events switch is on.
 
@@ -3623,7 +3644,7 @@ department recognizes.
 The Logbook compares each current member's rank with your department's
 operational ranks and the built-in default ranks. A rank that doesn't match
 exactly is flagged, even if it differs only in capital letters or spaces.
-Archived, retired and dropped members are not checked.
+Archived, deceased and dropped members are not checked.
 
 ### Viewing Rank Mismatches
 
@@ -3645,8 +3666,8 @@ unrecognized ranks"_. It lists each member's name and the rank they hold.
 
 **Who can do this:** officers who can **Manage member profiles**.
 
-Membership tiers group members by years of service. Each tier decides what its
-members get: whether they can hold office, whether they owe dues, and whether
+Membership tiers group members by their service: years and, if you ask for
+them, hours and calls. Each tier decides what its members get: whether they can hold office, whether they owe dues, and whether
 they are graded for training. Who may vote is set per member type under **Election Settings →
 Voter Eligibility** _(2026-11-13)_; see
 [Elections](./14-elections.md#voter-eligibility-2026-10-29).
@@ -3670,26 +3691,50 @@ On this screen you can:
   how many credited years make a **Life** member, or any other tier; the
   shipped twenty for Life is a common arrangement, not a rule;
 - set what a tier of your own **Counts as** (see below);
-- open **Show rights** to set what the tier gives its members (see below);
-- turn **Advance members automatically by years of service** on or off; and
+- open **Show details** to set what it takes to reach the tier and what the
+  tier gives its members (see below);
+- turn **Advance members automatically** on or off; and
 - choose what happens **When a former member rejoins**.
 
 Select **Save tiers** to apply your changes. Until you do, the screen says
 _"These tiers have not been saved yet — nothing reads them until you do."_
 **Discard changes** throws your edits away.
 
-**What each tier gives its members (Show rights):**
+**What it takes to get here (Show details)** _(2026-12-29)_. Beside the years, a
+tier can ask for:
+
+| Setting            | What it does                                                                                       |
+| ------------------ | -------------------------------------------------------------------------------------------------- |
+| **Total hours**    | Hours the member has been credited, over their whole time in the department. Empty means not asked |
+| **Total calls**    | Calls the member has been credited, the same way                                                   |
+| **A member needs** | **All of these** or **Any one of these**. Shown once you ask for hours or calls                    |
+
+A line beneath says the rule back to you, such as _"Reached with 10 years of
+service or 5,000 hours."_ For a tier reached by hours or calls alone, set its
+years to 0. Hours and calls are counted as the
+[Hours Board](#hours-board-2026-12-16) counts them, whether or not the board is
+turned on, so what was never recorded or imported does not count. Service that
+does not count toward the member's credited years brings no hours either. The
+figures can be up to five minutes old.
+
+Anything else your bylaws ask for, such as a vote, is for the officer: tick
+**An officer confirms each member**, and confirm them with the date of the vote.
+
+**Example.** Life takes 20 years, or 15,000 hours. Set **Years of service** to
+20, **Total hours** to 15000 and **A member needs** to **Any one of these**.
+
+**What each tier gives its members (Show details):**
 
 | Setting                               | What it does                                                                                                                                                                                                                                              |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **An officer confirms each member**   | The monthly run never moves anyone onto this tier. Members with the years wait under [Tier Confirmations](#tiers-an-officer-confirms) until an officer confirms them. Ticked on the Life tier to start with _(2026-12-26)_                                |
+| **An officer confirms each member**   | The monthly run never moves anyone onto this tier. Members who meet it wait under [Tier Confirmations](#tiers-an-officer-confirms) until an officer confirms them. Ticked on Senior and Life to start with _(2026-12-29)_                                 |
 | **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                                                                    |
 | **No dues**                           | When dues are generated, on any schedule, these members' dues read **Exempt**, with the tier as the reason. Dues already generated do not change. Off for every tier to start with. See [Finance](./11-finance.md#marking-a-member-exempt) _(2026-12-26)_ |
 | **Exempt from training requirements** | Members at this tier are not graded on training requirements anywhere: the Compliance Matrix, the dashboard, the profile card, My Training and the reports show them as **Not applicable** _(2026-12-22)_                                                 |
 | **Only members who don't ride**       | Shown under the exemption. Limits it to administrative and social members and those marked [No longer rides](#members-who-no-longer-ride). Ticked on the Life tier to start with, so a life member who still rides is graded _(2026-12-26)_               |
 
 _(2026-11-13)_ **Can vote in elections** and **Must meet a meeting-attendance
-threshold to vote** are no longer on this screen. **Show rights** opens with
+threshold to vote** are no longer on this screen. The rights open with
 _"Who may vote, and the meeting attendance it takes, is set for each member
 type in Election Settings"_, linking there. A tier's old voting settings only
 seeded the department's first per-type voter rules.
@@ -3726,7 +3771,8 @@ Life rungs are the built-in statuses themselves and need nothing here.
   saving alongside it.
 - **Renaming is safe.** Changing a tier's name does not move anyone off it.
 - **Higher tiers need at least as many years as lower ones.** If a tier sits
-  above another but needs fewer years, the save is refused. The message
+  above another but needs fewer years, the save is refused. A tier reached by
+  hours or calls alone is left out of this check. The message
   explains that this order would move a long-serving member down. Reorder the
   tiers or change their years.
 
@@ -3746,9 +3792,9 @@ This is separate from the member's status on their profile.
 
 ### Auto-Advancement
 
-When **Advance members automatically by years of service** is on, The Logbook
+When **Advance members automatically** is on, The Logbook
 moves members up on the **first of each month**. Each Active or Probationary
-member moves to the highest tier their **credited years of service** qualify
+member moves to the highest tier their credited service qualifies
 them for. Someone who reaches a threshold mid-month moves at the start of the
 next month.
 
@@ -3759,7 +3805,7 @@ be reached automatically.
 Auto-advancement follows five rules:
 
 - **Never onto or past a tier an officer confirms** _(2026-12-26)_. A member
-  with the years for such a tier stops on the rung below it.
+  who meets such a tier stops on the rung below it.
 - **Only up, never down.** Nobody is moved to a lower tier.
 - **Only along the ladder.** A member whose current membership status is not one
   of your tiers is skipped. Set a starting tier for them by hand.
@@ -3791,10 +3837,10 @@ month.
 actually in the department:
 
 - A member who has never left is counted from their **hire date**.
-- A member who was dropped or retired and later came back is not credited for
+- A member who was dropped and later came back is not credited for
   the time away. Each unbroken stretch of membership (a _stint_) is listed in
   the **Service History** card on the **Membership** tab of their profile.
-- Leave of absence, suspension and inactive status still count as membership,
+- Leave of absence, suspension and being not cleared still count as membership,
   so that time keeps counting.
 - A stint's end date is the member's last day of service, and it counts as a
   day served: a stint from 1 January 2000 to 31 December 2019 is 20 years.
@@ -3804,12 +3850,17 @@ actually in the department:
 _(2026-12-26)_ **Who can do this:** officers who can **Manage member profiles**.
 
 A tier with **An officer confirms each member** ticked is reached only when an
-officer says so. Life starts out this way; every other tier starts out
-automatic. Members who already hold Life are not affected.
+officer says so. Senior and Life start out this way; every other tier starts
+out automatic. Members who already hold them are not affected.
+
+_(2026-12-31)_ The monthly run never carries a member past such a tier, even
+when they have what a higher automatic tier asks for. They stay below it until
+they meet it and an officer confirms them.
 
 Open **Administration > Members > Tier Confirmations**
 (`/members/admin/advancements`). **Waiting for confirmation** lists every
-Active or Probationary member with the credited years for such a tier. It works
+Active or Probationary member who meets such a tier, with what they have against
+what it asks for: _"12 of 10 years · 5,210 of 5,000 hours"_. It works
 whether or not automatic advancement is on. While anyone is waiting, the
 Members admin page also lists it under **Needs attention**.
 
@@ -3825,14 +3876,17 @@ Members admin page also lists it under **Needs attention**.
 
 Each of these is recorded in the member's audit history, with the note.
 
+A member who already meets both Senior and Life is listed for **Senior** first.
+Confirm it, and they are listed for Life.
+
 ### Former Members Who Rejoin
 
 <!-- video: 8bb-former-member-vertical.mp4 -->
 <!-- /video -->
 
 Bringing a former member back starts a new stint. This happens when you
-select **Reactivate** for an archived member, or change a dropped or retired
-member's status back to Active, Probationary or Inactive.
+select **Reactivate** for an archived member, or change a dropped
+member's status back to Active or Probationary.
 
 The dialog asks how their **Earlier service** counts:
 
@@ -4150,8 +4204,8 @@ The station works with two kinds of reader:
 | Member status                                   | Tap accepted | Why                                                        |
 | ----------------------------------------------- | ------------ | ---------------------------------------------------------- |
 | Active, Probationary                            | Yes          | —                                                          |
-| **Retired, On leave**                           | **Yes**      | They attend meetings and banquets, which a station records |
-| Inactive, Suspended, Dropped, Archived, deleted | No           | —                                                          |
+| Not cleared, on a leave, or Retired Life        | **Yes**      | They attend meetings and banquets, which a station records |
+| Suspended, Dropped, Deceased, Archived, deleted | No           | —                                                          |
 
 **What the lists offer:**
 
@@ -4233,7 +4287,7 @@ A tap from a card nobody has registered is logged as **Unknown card**, without
 the card's number.
 
 **When a member leaves, their cards stop by themselves.** Changing a member to
-Inactive, Suspended, Dropped or Archived suspends their active cards, because
+Suspended, Dropped, Deceased or Archived suspends their active cards, because
 those members' taps are refused anyway. If the member comes back, only the
 cards suspended this way are reactivated. A card an officer suspended, reported
 lost or revoked stays as it is.
@@ -4372,9 +4426,9 @@ straight away.
 
 ### Who Is on the Board
 
-- **Current members** are on it: active, probationary, inactive, on leave and
+- **Current members** are on it: active, probationary and
   suspended members alike.
-- **Former members** (resigned, retired or dropped) appear only when
+- **Former members** (dropped or deceased) appear only when
   **Include members who have left** is on, and only if they have hours or
   calls in that period. They are marked "Former member".
 - **Archived** accounts are never on it.
@@ -5032,7 +5086,7 @@ The Public Portal's **Configuration** tab points to this section.
 | An email fails with a connection error                         | Ask your administrator to check the email settings. Gmail and Office 365 use port 587; some self-hosted mail servers use port 465.                                                                                                                                                                                                                                                           |
 | A dropped member still shows as active                         | The status change may not have saved. Check it on the member's profile.                                                                                                                                                                                                                                                                                                                      |
 | No property return report is produced                          | The member must have equipment assigned. With none assigned, there is nothing to report.                                                                                                                                                                                                                                                                                                     |
-| A member's tier did not go up                                  | Check that **Advance members automatically by years of service** is on; that the member is Active or Probationary; that their current membership status is one of your tiers; and that their hire date or Service History gives enough credited years. Advancement happens on the 1st of each month.                                                                                         |
+| A member's tier did not go up                                  | Check that **Advance members automatically** is on; that the member is Active or Probationary; that their current membership status is one of your tiers; and that their hire date or Service History gives enough credited years, and enough hours and calls if the tier asks for them. Advancement happens on the 1st of each month.                                                       |
 | A leave of absence did not adjust training                     | On the Waivers page, look at the leave's **Applies to** column. **Meetings & Shifts** means training was left out. Create a separate training waiver on the same page.                                                                                                                                                                                                                       |
 | A rank shows as not recognised                                 | The member's rank must exactly match a rank your department has set up, including capitals and spaces. Edit the member's rank, or add it under **Members Admin → Settings → Operational Ranks**.                                                                                                                                                                                             |
 | A member's audit history is empty                              | The history only holds changes made since the feature was turned on. Older changes do not appear.                                                                                                                                                                                                                                                                                            |

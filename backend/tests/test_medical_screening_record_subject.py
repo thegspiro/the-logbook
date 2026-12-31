@@ -105,9 +105,9 @@ class TestSubjectPicker:
         self, db_session: AsyncSession, setup_org_and_admin
     ):
         org_id, admin_id = setup_org_and_admin
-        on_leave = await _add_user(db_session, org_id, "Lee", "Leave", "leave")
+        on_leave = await _add_user(db_session, org_id, "Lee", "Leave", "suspended")
         suspended = await _add_user(db_session, org_id, "Sue", "Suspended", "suspended")
-        await _add_user(db_session, org_id, "Rita", "Retired", "retired")
+        await _add_user(db_session, org_id, "Rita", "Retired", "deceased")
         await _add_user(db_session, org_id, "Dee", "Deleted", deleted=True)
         open_prospect = await _add_prospect(db_session, org_id, "Al", "Applicant")
         held = await _add_prospect(db_session, org_id, "Hal", "Held", "on_hold")
@@ -137,8 +137,8 @@ class TestSubjectPicker:
         self, db_session: AsyncSession, setup_org_and_admin
     ):
         org_id, admin_id = setup_org_and_admin
-        retired = await _add_user(db_session, org_id, "Rita", "Retired", "retired")
-        await _add_user(db_session, org_id, "Ned", "Norecord", "retired")
+        retired = await _add_user(db_session, org_id, "Rita", "Retired", "deceased")
+        await _add_user(db_session, org_id, "Ned", "Norecord", "deceased")
         withdrawn = await _add_prospect(
             db_session, org_id, "Rowan", "Withdrawn", "withdrawn"
         )

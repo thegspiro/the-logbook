@@ -141,7 +141,7 @@ const REPORT_CARDS: ReportCardDefinition[] = [
   {
     id: 'member-roster',
     title: 'Member Roster',
-    description: 'Every member, active and inactive, with email, rank, station, and roles',
+    description: 'Every member, active or not, with email, rank, station, and roles',
     icon: 'Users',
     category: 'member',
   },

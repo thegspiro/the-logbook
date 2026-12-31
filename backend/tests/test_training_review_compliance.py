@@ -376,7 +376,7 @@ class TestReportFiguresFromTheDatabase:
         org = await _department(db_session)
         two_current = await _person(db_session, org)
         lapsed = await _person(db_session, org)
-        left = await _person(db_session, org, status="retired")
+        left = await _person(db_session, org, status="deceased")
         today = date(2026, 6, 15)
 
         def qualification(user, expires, active=True):

@@ -289,7 +289,7 @@ class TestWhoIsAsked:
     async def test_an_organizer_who_left_falls_through_to_the_fallback(
         self, db_session, dept
     ):
-        gone = await _user(db_session, dept["org"], "Gil", status="retired")
+        gone = await _user(db_session, dept["org"], "Gil", status="deceased")
         event_id = await _event(db_session, dept["org"], organizer=gone)
 
         await _ask(db_session, event_id, dept["member"])
@@ -430,7 +430,7 @@ class TestWhoMayDecide:
         secretary_id = await _user(
             db_session, dept["org"], "Sue", position=secretary_pos
         )
-        gone = await _user(db_session, dept["org"], "Gil", status="retired")
+        gone = await _user(db_session, dept["org"], "Gil", status="deceased")
         event_id = await _event(db_session, dept["org"], organizer=gone)
         petition = await _ask(db_session, event_id, dept["member"])
         assert len(await _open_prompts(db_session, secretary_id)) == 1
@@ -494,7 +494,7 @@ class TestWaitingForYou:
     ):
         secretary_pos = await _position(db_session, dept["org"], "secretary")
         secretary = await _user(db_session, dept["org"], "Sue", position=secretary_pos)
-        gone = await _user(db_session, dept["org"], "Gil", status="retired")
+        gone = await _user(db_session, dept["org"], "Gil", status="deceased")
         event_id = await _event(db_session, dept["org"], organizer=gone)
         petition = await _ask(db_session, event_id, dept["member"])
 
@@ -517,7 +517,7 @@ class TestWaitingForYou:
         # them; the department-wide view is scope=all.
         organized = await _event(db_session, dept["org"], organizer=dept["organizer"])
         await _ask(db_session, organized, dept["member"])
-        gone = await _user(db_session, dept["org"], "Gil", status="retired")
+        gone = await _user(db_session, dept["org"], "Gil", status="deceased")
         orphaned = await _event(db_session, dept["org"], organizer=gone)
         last_resort = await _ask(db_session, orphaned, dept["member"])
 
@@ -1027,7 +1027,7 @@ class TestPostEventValidationFollowsTheOrganizer:
     async def test_an_unreachable_organizer_falls_back_to_the_creator(
         self, db_session, dept
     ):
-        gone = await _user(db_session, dept["org"], "Gwen", status="inactive")
+        gone = await _user(db_session, dept["org"], "Gwen", status="dropped_voluntary")
         await self._ended(db_session, dept, created_by=dept["manager"], organizer=gone)
 
         await self._run(db_session)
@@ -1101,7 +1101,7 @@ class TestPostEventValidationFollowsTheOrganizer:
         assert await _notices(db_session, dept["manager"], "event_validation")
 
     async def test_nobody_to_ask_is_marked_and_not_retried(self, db_session, dept):
-        gone = await _user(db_session, dept["org"], "Gwen", status="retired")
+        gone = await _user(db_session, dept["org"], "Gwen", status="deceased")
         event_id = await self._ended(db_session, dept, organizer=gone)
 
         await self._run(db_session)

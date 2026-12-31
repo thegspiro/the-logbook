@@ -476,7 +476,7 @@ async def test_former_officers_are_not_asked_to_approve_attendance(
         first_name="Lee",
         last_name="Former",
         password_hash="x",
-        status=UserStatus.RETIRED,
+        status=UserStatus.DECEASED,
     )
     role = Role(
         id=str(uuid.uuid4()),

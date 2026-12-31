@@ -521,10 +521,17 @@ export interface MembershipTierName {
   ranks_as?: string | null | undefined;
 }
 
+export type TierCriteriaMatch = 'all' | 'any';
+
 export interface MembershipTier {
   id: string;
   name: string;
   years_required: number;
+  /** Total credited hours to reach the tier; null or absent means it does not ask. */
+  hours_required?: number | null | undefined;
+  calls_required?: number | null | undefined;
+  /** Whether a member needs all of the years, hours and calls set, or any one. */
+  criteria_match?: TierCriteriaMatch | undefined;
   sort_order: number;
   benefits: MembershipTierBenefits;
   /**
@@ -597,7 +604,7 @@ export interface PropertyReturnReport {
 
 /**
  * How a reinstated member's earlier service counts. Sent on reactivation, and
- * on a status change that brings a dropped or retired member back; every field
+ * on a status change that brings a dropped member back; every field
  * falls back to a server default (the department setting, today, and the
  * member's last status change respectively).
  */
@@ -704,7 +711,7 @@ export interface ReportingLines {
   members: ReportingLineMember[];
 }
 
-/** A member with the years for a tier an officer confirms. */
+/** A member who meets a tier an officer confirms. */
 export interface TierAdvancement {
   user_id: string;
   name: string;
@@ -715,6 +722,12 @@ export interface TierAdvancement {
   tier_name: string;
   years_required: number;
   credited_years: number;
+  hours_required?: number | null | undefined;
+  calls_required?: number | null | undefined;
+  criteria_match?: TierCriteriaMatch | undefined;
+  /** The member's own figures; null when the tier asks for neither. */
+  credited_hours?: number | null | undefined;
+  credited_calls?: number | null | undefined;
   hire_date: string | null;
   /** Set while an officer has said "Not now". */
   deferral: { note: string | null; by_name: string | null; deferred_at: string } | null;

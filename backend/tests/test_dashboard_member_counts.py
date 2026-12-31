@@ -21,14 +21,12 @@ pytestmark = [pytest.mark.integration]
 # setup_org_and_admin's admin is active, so it is one of the current members.
 CURRENT = (
     UserStatus.PROBATIONARY,
-    UserStatus.INACTIVE,
-    UserStatus.LEAVE,
     UserStatus.SUSPENDED,
 )
 FORMER = (
     UserStatus.DROPPED_VOLUNTARY,
     UserStatus.DROPPED_INVOLUNTARY,
-    UserStatus.RETIRED,
+    UserStatus.DECEASED,
     UserStatus.ARCHIVED,
 )
 
@@ -61,7 +59,7 @@ async def test_stats_total_leaves_out_former_members(db_session, setup_org_and_a
     )
 
     # The admin plus the four current statuses; none of the four former ones.
-    assert stats.total_members == 5
+    assert stats.total_members == 3
     assert stats.active_members == 2
 
 
@@ -86,7 +84,7 @@ async def test_admin_summary_total_leaves_out_former_members(
             current_user=SimpleNamespace(id=admin_id, organization_id=org_id),
         )
 
-    assert summary.total_members == 5
+    assert summary.total_members == 3
     assert summary.active_members == 2
-    # Inactive, on leave and suspended: current but not active today.
-    assert summary.inactive_members == 3
+    # Suspended: current but not active today.
+    assert summary.inactive_members == 1

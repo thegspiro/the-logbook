@@ -236,7 +236,7 @@ class TestShiftRemindersRosterFilter:
         deactivated = await _insert_user(
             db_session,
             org_id=org_id,
-            status="inactive",
+            status="dropped_voluntary",
             first_name="Carol",
         )
 
@@ -428,7 +428,9 @@ class TestShiftRemindersDedupFlagNotStampedWhenRosterEmpty:
         db_session: AsyncSession,
     ):
         org_id = await _insert_org(db_session)
-        inactive_user = await _insert_user(db_session, org_id=org_id, status="inactive")
+        inactive_user = await _insert_user(
+            db_session, org_id=org_id, status="dropped_voluntary"
+        )
         shift_id, _, _ = await _insert_shift(
             db_session,
             org_id=org_id,
@@ -907,7 +909,9 @@ class TestEndOfShiftChecklistReminderDedupFlag:
         from app.services.scheduled_tasks import run_end_of_shift_checklist_reminders
 
         org_id = await _insert_org(db_session)
-        inactive_user = await _insert_user(db_session, org_id=org_id, status="inactive")
+        inactive_user = await _insert_user(
+            db_session, org_id=org_id, status="dropped_voluntary"
+        )
         shift_id, _, _ = await _insert_shift(
             db_session,
             org_id=org_id,

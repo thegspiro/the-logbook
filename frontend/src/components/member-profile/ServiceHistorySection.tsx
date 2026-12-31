@@ -29,7 +29,7 @@ import { formatServiceSpan, spanBetween, spanFromDays, spanServed } from '../../
 const SEPARATION_LABELS: Record<SeparationStatus, string> = {
   [SeparationStatus.DROPPED_VOLUNTARY]: 'Dropped (voluntary)',
   [SeparationStatus.DROPPED_INVOLUNTARY]: 'Dropped (involuntary)',
-  [SeparationStatus.RETIRED]: 'Retired',
+  [SeparationStatus.DECEASED]: 'Deceased',
 };
 
 interface EditRow {

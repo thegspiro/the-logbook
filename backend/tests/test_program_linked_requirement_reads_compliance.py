@@ -397,7 +397,7 @@ class TestAnExemptTier:
 
 
 class TestAMemberWhoHasLeft:
-    @pytest.mark.parametrize("status", [UserStatus.RETIRED, UserStatus.ACTIVE])
+    @pytest.mark.parametrize("status", [UserStatus.DECEASED, UserStatus.ACTIVE])
     async def test_opening_their_enrollment_does_not_expire_or_reset_it(
         self, db_session, status
     ):

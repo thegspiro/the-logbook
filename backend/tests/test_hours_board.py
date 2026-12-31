@@ -447,7 +447,7 @@ class TestLists:
         left = await _member(
             db_session, org, "Left", "Early", status="dropped_voluntary"
         )
-        await _member(db_session, org, "Long", "Gone", status="retired")
+        await _member(db_session, org, "Long", "Gone", status="deceased")
         await _shift(db_session, org, left, date(2025, 2, 1), 600, 2)
 
         await _configure(db_session, org)
@@ -463,11 +463,11 @@ class TestLists:
             ("Still Here", False),
         ]
 
-    async def test_an_inactive_member_is_still_a_current_member(self, db_session):
-        # Inactive is not time away (member_service_history_service), so the
+    async def test_a_suspended_member_is_still_a_current_member(self, db_session):
+        # A suspension is not time away (member_service_history_service), so the
         # member's work stays on the default board, unmarked.
         org = await _org(db_session)
-        quiet = await _member(db_session, org, "Quiet", "Spell", status="inactive")
+        quiet = await _member(db_session, org, "Quiet", "Spell", status="suspended")
         await _shift(db_session, org, quiet, date(2025, 2, 1), 600, 2)
 
         await _configure(db_session, org)
@@ -812,7 +812,7 @@ class TestKeptBoard:
     async def test_an_anonymized_member_leaves_a_kept_board_at_once(self, db_session):
         org = await _org(db_session)
         dana = await _member(db_session, org, "Dana", "Whitaker")
-        kim = await _member(db_session, org, "Kim", "Ortiz", status="retired")
+        kim = await _member(db_session, org, "Kim", "Ortiz", status="deceased")
         await _shift(db_session, org, dana, date(2025, 2, 1), 600, 2)
         await _shift(db_session, org, kim, date(2025, 2, 1), 600, 5)
         await _configure(db_session, org, include_former_members=True)
