@@ -62,7 +62,9 @@ current recommendation, which auditors do check.
    orphans every registered NFC tag and ID card: their UIDs are stored only
    as a hash peppered with the salt (`nfc_tag_service.hash_tag_uid`), a hash
    cannot be converted to a new salt, and every tag and card would have to be
-   registered again. Key rotation never needs the salt to change.
+   registered again. Warnings about an overdue screening are matched the same
+   way (`clearance_lapses.screening_cause`), so members with one would be
+   warned about it again. Key rotation never needs the salt to change.
 4. Restart the stack. Verify sign-in with an MFA-enabled account (proves the
    ring reads old ciphertext).
 5. Drain: re-encrypt everything under the new key. The same run recomputes

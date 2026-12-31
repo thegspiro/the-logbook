@@ -1420,6 +1420,12 @@ export const MOBILE_ROUTE_COVERAGE: readonly MobileRouteCoverage[] = [
     detail: 'fast route-level mobile presentation ratchet',
   },
   {
+    path: '/members/admin/clearance',
+    source: 'src/modules/membership/routes.tsx',
+    coverage: 'ratchet',
+    detail: 'populated from helpers.ts fixtures and measured through the mobile presentation ratchet',
+  },
+  {
     path: '/members/admin/advancements',
     source: 'src/modules/membership/routes.tsx',
     coverage: 'ratchet',

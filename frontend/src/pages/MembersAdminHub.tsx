@@ -15,7 +15,7 @@
 
 import React, { Suspense, useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { Award, CreditCard, Network, ScanLine, Upload, UserPlus } from 'lucide-react';
+import { Award, BadgeCheck, CreditCard, Network, ScanLine, Upload, UserPlus } from 'lucide-react';
 import { AdminHubFrame, AdminMetricsSettings } from '../components/admin';
 import type { AdminHubAction } from '../components/admin';
 import { attentionCountsForTabs } from '../components/admin/attentionCounts';
@@ -157,6 +157,14 @@ export const MembersAdminHub: React.FC = () => {
       onClick: () => void navigate('/members/admin/advancements'),
     },
   ];
+  if (checkPermission('members.confirm_clearance')) {
+    actions.push({
+      key: 'clearance',
+      label: 'Clearance to staff',
+      icon: BadgeCheck,
+      onClick: () => void navigate('/members/admin/clearance'),
+    });
+  }
   // The card page is its own route, gated on the card grant alone, so it is
   // an action here rather than a tab: a tab would demand members.manage too.
   if (canManageCards && isConnected(NFC_ID_CARDS_INTEGRATION)) {

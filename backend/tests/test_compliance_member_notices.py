@@ -8,7 +8,7 @@ configured, email-first.
 """
 
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -243,6 +243,33 @@ class TestTheTask:
         assert send["to"] == [member.email]
         assert send["subject"] == ("Reminder: Annual Live Fire is due October 25, 2026")
         assert "9 of 12 hours so far" in send["text"]
+
+    async def test_todays_clearance_warning_takes_its_place(
+        self, db_session, mailer, monkeypatch
+    ):
+        from app.models.staffing_hold import HoldReason, HoldState, StaffingHold
+
+        org, member = await _department(db_session, notify=False)
+        req = _req()
+        hold = StaffingHold(
+            organization_id=org.id,
+            user_id=member.id,
+            reason=HoldReason.OUT_OF_COMPLIANCE,
+            state=HoldState.WARNED,
+            cause=f"requirement:{req.id}",
+            warned_at=datetime.now(timezone.utc),
+        )
+        db_session.add(hold)
+        await db_session.flush()
+        ev = _ev("not_started", TODAY + timedelta(days=14))
+        _stub_grading(monkeypatch, member, "at_risk", [(req, ev)])
+        assert await notices.send_member_compliance_notices(db_session, org) == 0
+
+        # Counted as sent, so it does not follow a day later.
+        hold.warned_at = datetime.now(timezone.utc) - timedelta(days=1)
+        await db_session.flush()
+        assert await notices.send_member_compliance_notices(db_session, org) == 0
+        assert mailer.sends == []
 
     async def test_the_next_offset_is_a_new_reminder(
         self, db_session, mailer, monkeypatch

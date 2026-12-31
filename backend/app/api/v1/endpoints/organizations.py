@@ -48,7 +48,8 @@ from app.core.database import get_db
 from app.core.security_middleware import check_rate_limit, get_client_ip
 from app.core.utils import ensure_found, handle_service_errors, safe_error_detail
 from app.models.passkey import UserPasskey
-from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
+from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
+from app.schemas.clearance_lapses import ClearanceLapseSettings
 from app.schemas.organization import (
     AppearanceSettings,
     AuthServerStatus,
@@ -79,6 +80,12 @@ from app.schemas.organization import (
 from app.services import file_storage_service as file_storage
 from app.services import remote_storage
 from app.services.branding_service import reset_branding_cache
+from app.services.clearance_lapses import SETTINGS_KEY as LAPSE_SETTINGS_KEY
+from app.services.clearance_lapses import (
+    LapseKind,
+    LapseSettings,
+    assert_lapse_requirements,
+)
 from app.services.member_shift_release_service import (
     release_seats_the_suspension_policy_forbids,
 )
@@ -1101,6 +1108,99 @@ async def update_suspension_settings(
         )
 
         return suspension_settings
+
+
+@router.get("/settings/clearance-lapses", response_model=ClearanceLapseSettings)
+async def get_clearance_lapse_settings(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission(
+            "settings.manage",
+            "organization.update_settings",
+            "members.manage",
+            "members.confirm_clearance",
+        )
+    ),
+):
+    """
+    Which lapses count against a member's clearance to staff
+
+    As the daily run reads them, defaults included.
+
+    This endpoint requires any of:
+    - settings.manage
+    - organization.update_settings
+    - members.manage
+    - members.confirm_clearance
+
+    **Authentication and permission required**
+    """
+    org = await db.get(Organization, str(current_user.organization_id))
+    return ClearanceLapseSettings.from_stored(
+        LapseSettings.from_settings(org.settings if org else None)
+    )
+
+
+@router.patch("/settings/clearance-lapses", response_model=ClearanceLapseSettings)
+async def update_clearance_lapse_settings(
+    lapse_settings: ClearanceLapseSettings,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission(
+            "settings.manage", "organization.update_settings", "members.manage"
+        )
+    ),
+):
+    """
+    Update which lapses count against a member's clearance to staff
+
+    The whole section is written on every save. Turning a lapse off withdraws
+    its warnings and proposals with the next daily run; a member an officer
+    already marked not cleared stays so. A date a member was already given is
+    never brought forward. Saving with automatic return on also needs
+    `members.confirm_clearance`; turning it off does not.
+
+    This endpoint requires any of:
+    - settings.manage
+    - organization.update_settings
+    - members.manage
+
+    **Authentication and permission required**
+    """
+    org_id = str(current_user.organization_id)
+    # With automatic return on, no officer stands between these rules and a
+    # member's clearance: a held member could turn it on once their lapse is
+    # fixed, or loosen the rule that holds them, and so clear themselves.
+    if lapse_settings.automatic_return and not user_has_permission(
+        current_user, "members.confirm_clearance"
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="While members are cleared as soon as everything is fixed, "
+            "only someone who confirms clearance can change these settings.",
+        )
+    stored = lapse_settings.model_dump(mode="json")
+    async with handle_service_errors("Failed to update clearance settings"):
+        await assert_lapse_requirements(
+            db,
+            org_id,
+            {
+                LapseKind.CERTIFICATION: lapse_settings.certification.requirement_ids,
+                LapseKind.TRAINING: lapse_settings.training.requirement_ids,
+                LapseKind.ACTIVITY: lapse_settings.activity.requirement_ids,
+            },
+        )
+        await OrganizationService(db).save_clearance_lapses(org_id, stored)
+        await log_audit_event(
+            db=db,
+            event_type="organization_settings_updated",
+            event_category="administration",
+            severity="warning",
+            event_data={"settings_changed": [LAPSE_SETTINGS_KEY], **stored},
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        return lapse_settings
 
 
 @router.patch("/settings/clearance", response_model=ClearanceSettings)

@@ -40,7 +40,7 @@ from app.schemas.organization import (
     decrypt_settings_secrets,
     encrypt_settings_secrets,
 )
-from app.services.clearance_policy import ClearancePolicy
+from app.services.clearance_policy import LAPSE_SETTINGS_KEY, ClearancePolicy
 from app.services.file_storage_service import (
     ACTIVATION_KEY as FILE_STORAGE_ACTIVATION_KEY,
 )
@@ -572,6 +572,19 @@ class OrganizationService:
             raise ValueError("Organization not found")
         return _it_team_settings_from((org.settings or {}).get("it_team"))
 
+    async def save_clearance_lapses(
+        self, organization_id: str, section: Dict[str, Any]
+    ) -> None:
+        """Replace which lapses count against clearance to staff, whole."""
+        # Locked for the reason given in update_organization_settings.
+        org = await self.get_organization(organization_id, for_update=True)
+        if not org:
+            raise ValueError("Organization not found")
+        current = copy.deepcopy(org.settings or {})
+        current[LAPSE_SETTINGS_KEY] = section
+        org.settings = current
+        await self.db.commit()
+
     async def update_organization_settings(
         self,
         organization_id: UUID | str,
@@ -634,6 +647,10 @@ class OrganizationService:
             # The hours board has its own endpoint, which checks each list's
             # ranks and positions are this department's before storing them.
             and k != "hours_board"
+            # Which lapses count against clearance to staff has its own
+            # endpoint. It checks the picked requirements, and that the caller
+            # may confirm clearance while returns are automatic.
+            and k != LAPSE_SETTINGS_KEY
         }
         # Likewise the waiver policies, training and business meeting: each
         # has its own endpoint, which requires training.manage or

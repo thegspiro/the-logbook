@@ -20,6 +20,9 @@ from sqlalchemy.engine import CursorResult
 
 from app.utils import org_timezone
 from app.utils.org_timezone import local_day_start_utc, org_today, scheduling_timezone
+from tests.clearance_support import _nobody_warned_today
+
+__all__ = ["_nobody_warned_today"]
 
 pytestmark = pytest.mark.unit
 
@@ -142,6 +145,7 @@ class TestHelpers:
         )
 
 
+@pytest.mark.usefixtures("_nobody_warned_today")
 class TestCertificationAlerts:
     async def test_the_tier_is_chosen_from_the_departments_date(self, monkeypatch):
         """61 days out locally is the 90-day tier; the UTC date (one day on)

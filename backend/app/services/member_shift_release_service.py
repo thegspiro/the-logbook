@@ -25,9 +25,10 @@ release a night shift that began an hour ago.
 Reinstating the member does not put anything back; the officer re-rosters.
 """
 
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
-from typing import Awaitable, Callable, List, Optional
+from typing import Awaitable, Callable, Dict, List, NamedTuple, Optional, Sequence
 from uuid import UUID
 
 from loguru import logger
@@ -55,6 +56,142 @@ class ShiftReleaseSummary:
     assignments_released: int = 0
     standing_claims_ended: int = 0
     released_days: List[date] = field(default_factory=list)
+
+
+class _Seat(NamedTuple):
+    """A seat's own facts, read before a release commits and expires the
+    rows they came from."""
+
+    assignment_id: str
+    user_id: str
+    shift_id: str
+
+
+async def _future_seats(
+    db: AsyncSession,
+    organization_id: str,
+    user_ids: Sequence[str],
+    cutoff: datetime,
+    *,
+    outreach_only: bool = False,
+    crew_only: bool = False,
+    keep_training_seats: bool = False,
+) -> List[_Seat]:
+    """Seats on shifts that have not started, narrowed as
+    ``release_future_shift_commitments`` describes."""
+    rows = await db.execute(
+        select(
+            ShiftAssignment.id,
+            ShiftAssignment.position,
+            ShiftAssignment.user_id,
+            Shift,
+        )
+        .join(Shift, Shift.id == ShiftAssignment.shift_id)
+        .where(
+            ShiftAssignment.user_id.in_(user_ids),
+            ShiftAssignment.organization_id == organization_id,
+            Shift.organization_id == organization_id,
+            Shift.start_time > cutoff,
+            *((Shift.is_outreach.is_(True),) if outreach_only else ()),
+            *((Shift.is_outreach.is_(False),) if crew_only else ()),
+            ShiftAssignment.assignment_status.notin_(
+                SchedulingService.INACTIVE_ASSIGNMENT_STATUSES
+            ),
+        )
+        .order_by(Shift.shift_date, Shift.start_time)
+    )
+    return [
+        _Seat(
+            str(assignment_id),
+            str(user_id),
+            str(shift.id),
+        )
+        for assignment_id, position, user_id, shift in rows.all()
+        if not (
+            keep_training_seats
+            and SchedulingService.training_seat_on_shift(shift, position) is not None
+        )
+    ]
+
+
+class _OfficerPost(NamedTuple):
+    """A shift that names a member its officer, and whether they also hold a
+    seat on it. A shift with no officer seat names its officer without one."""
+
+    shift_id: str
+    user_id: str
+    seated: bool
+
+
+async def _future_officer_posts(
+    db: AsyncSession,
+    organization_id: str,
+    user_ids: Sequence[str],
+    cutoff: datetime,
+    *,
+    outreach_only: bool = False,
+    crew_only: bool = False,
+) -> List[_OfficerPost]:
+    """Shifts not yet started that name one of these members officer."""
+    seated = (
+        select(ShiftAssignment.id)
+        .where(
+            ShiftAssignment.shift_id == Shift.id,
+            ShiftAssignment.user_id == Shift.shift_officer_id,
+            ShiftAssignment.assignment_status.notin_(
+                SchedulingService.INACTIVE_ASSIGNMENT_STATUSES
+            ),
+        )
+        .exists()
+    )
+    rows = await db.execute(
+        select(Shift.id, Shift.shift_officer_id, seated)
+        .where(
+            Shift.organization_id == organization_id,
+            Shift.shift_officer_id.in_(user_ids),
+            Shift.start_time > cutoff,
+            Shift.status != ShiftStatus.CANCELLED,
+            *((Shift.is_outreach.is_(True),) if outreach_only else ()),
+            *((Shift.is_outreach.is_(False),) if crew_only else ()),
+        )
+        .order_by(Shift.shift_date, Shift.start_time)
+    )
+    return [
+        _OfficerPost(str(shift_id), str(user_id), bool(held))
+        for shift_id, user_id, held in rows.all()
+    ]
+
+
+async def future_crew_seat_counts(
+    db: AsyncSession,
+    organization_id: str,
+    user_ids: Sequence[str],
+    *,
+    keep_training_seats: bool,
+) -> Dict[str, int]:
+    """How many shifts each member would give up on being marked not cleared,
+    counted by the queries that would release them."""
+    if not user_ids:
+        return {}
+    ids = [str(user_id) for user_id in user_ids]
+    now = datetime.now(timezone.utc)
+    seats = await _future_seats(
+        db,
+        str(organization_id),
+        ids,
+        now,
+        crew_only=True,
+        keep_training_seats=keep_training_seats,
+    )
+    posts = await _future_officer_posts(
+        db, str(organization_id), ids, now, crew_only=True
+    )
+    return dict(
+        Counter(
+            [seat.user_id for seat in seats]
+            + [post.user_id for post in posts if not post.seated]
+        )
+    )
 
 
 async def release_future_shift_commitments(
@@ -150,40 +287,21 @@ async def release_future_shift_commitments(
         await db.commit()
 
     scheduling = SchedulingService(db)
-    rows = (
-        await db.execute(
-            select(ShiftAssignment.id, ShiftAssignment.position, Shift)
-            .join(Shift, Shift.id == ShiftAssignment.shift_id)
-            .where(
-                ShiftAssignment.user_id == user_id,
-                ShiftAssignment.organization_id == organization_id,
-                Shift.organization_id == organization_id,
-                Shift.start_time > cutoff,
-                *((Shift.is_outreach.is_(True),) if outreach_only else ()),
-                *((Shift.is_outreach.is_(False),) if crew_only else ()),
-                ShiftAssignment.assignment_status.notin_(
-                    SchedulingService.INACTIVE_ASSIGNMENT_STATUSES
-                ),
-            )
-            .order_by(Shift.shift_date, Shift.start_time)
-        )
-    ).all()
-    # Read before the first release, whose commit expires the shifts.
-    seated = [str(shift.id) for _, _, shift in rows]
-    seats = [
-        (assignment_id, str(shift.id))
-        for assignment_id, position, shift in rows
-        if not (
-            keep_training_seats
-            and SchedulingService.training_seat_on_shift(shift, position) is not None
-        )
-    ]
-    for assignment_id, shift_id in seats:
+    seats = await _future_seats(
+        db,
+        organization_id,
+        [user_id],
+        cutoff,
+        outreach_only=outreach_only,
+        crew_only=crew_only,
+        keep_training_seats=keep_training_seats,
+    )
+    for seat in seats:
         # The shift first, then the member the check locks: the order seating a
         # member takes the two in, so they cannot deadlock. One that started
         # while this waited for the lock keeps its crew.
         shift = await scheduling.get_shift_by_id(
-            shift_id, organization_id, for_update=True
+            seat.shift_id, organization_id, for_update=True
         )
         if (
             shift is None
@@ -197,7 +315,7 @@ async def release_future_shift_commitments(
             continue
         shift_date = shift.shift_date
         ok, error = await scheduling.delete_assignment(
-            UUID(str(assignment_id)), organization_id
+            UUID(seat.assignment_id), organization_id
         )
         if ok:
             summary.assignments_released += 1
@@ -205,32 +323,24 @@ async def release_future_shift_commitments(
         else:
             # Most often the seat was removed by somebody else meanwhile.
             logger.warning(
-                f"Could not release assignment {assignment_id} for member "
+                f"Could not release assignment {seat.assignment_id} for member "
                 f"{user_id}: {error}"
             )
 
     # Removing a seat takes the officer's name off its shift, but a shift with
     # no officer seat has its officer named with no seat to remove, and being
     # named is what lets them run the crew, attendance and closeout.
-    named = (
-        await db.execute(
-            select(Shift.id)
-            .where(
-                Shift.organization_id == organization_id,
-                Shift.shift_officer_id == user_id,
-                Shift.start_time > cutoff,
-                Shift.status != ShiftStatus.CANCELLED,
-                *((Shift.is_outreach.is_(True),) if outreach_only else ()),
-                *((Shift.is_outreach.is_(False),) if crew_only else ()),
-            )
-            .order_by(Shift.shift_date, Shift.start_time)
-        )
-    ).all()
-    released_seats = {shift_id for _, shift_id in seats}
-    still_seated = set(seated) - released_seats
-    for (shift_id,) in named:
+    posts = await _future_officer_posts(
+        db,
+        organization_id,
+        [user_id],
+        cutoff,
+        outreach_only=outreach_only,
+        crew_only=crew_only,
+    )
+    for post in posts:
         shift = await scheduling.get_shift_by_id(
-            shift_id, organization_id, for_update=True
+            post.shift_id, organization_id, for_update=True
         )
         # Judged as the lock finds it: a shift cancelled or started meanwhile is
         # history, and keeps its officer.
@@ -246,7 +356,7 @@ async def release_future_shift_commitments(
         ):
             shift.shift_officer_id = None
             # A recruit who keeps a training seat there is still on the shift.
-            if str(shift_id) not in still_seated:
+            if not post.seated:
                 summary.assignments_released += 1
                 summary.released_days.append(shift.shift_date)
         await db.commit()

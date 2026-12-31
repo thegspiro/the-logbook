@@ -10,7 +10,7 @@ events.
 
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from fastapi import FastAPI
@@ -22,7 +22,7 @@ from app.api.v1.endpoints import staffing_clearance as endpoints
 from app.core.database import get_db
 from app.models.audit import AuditLog
 from app.models.notification import NotificationLog
-from app.models.staffing_hold import HoldState, StaffingHold
+from app.models.staffing_hold import HoldReason, HoldState, StaffingHold
 from app.models.training import AssignmentStatus, Shift, ShiftAssignment, ShiftStatus
 from app.models.user import MemberLeaveOfAbsence, Position, User, UserStatus
 from app.services.email_policy import EMAIL_POLICIES, EmailKind
@@ -739,3 +739,163 @@ class TestClearingThem:
             f"{bench.url('bob')}/holds/{hold}/end", json={}
         )
         assert answer.status_code == 404
+
+
+async def _lapse(bench, state=HoldState.PROPOSED, member="alice", **fields):
+    row = StaffingHold(
+        organization_id=bench.org_id,
+        user_id=bench.ids[member],
+        reason=HoldReason.OUT_OF_COMPLIANCE,
+        state=state,
+        **{
+            "cause": "screening:abc",
+            "label": "Annual physical",
+            "lapses_on": date(2026, 1, 31),
+            "warned_at": datetime(2026, 1, 1, tzinfo=timezone.utc),
+            "grace_ends_on": date(2026, 2, 28),
+            **fields,
+        },
+    )
+    row.open_key = StaffingHold.open_key_for(row.user_id, row.reason, row.cause)
+    bench.db.add(row)
+    await bench.db.commit()
+    return str(row.id)
+
+
+class TestDecidingALapse:
+    async def test_confirming_takes_effect_and_says_what_lapsed(
+        self, bench, monkeypatch
+    ):
+        async def still_lapsed(*_args):
+            return None
+
+        # The lapse is made by hand here, with no settings that would find it.
+        monkeypatch.setattr(endpoints, "confirm_refusal", still_lapsed)
+        await bench.shift()
+        hold = await _lapse(bench)
+        answer = await bench.client.post(
+            f"{bench.url()}/holds/{hold}/confirm", json={"note": "See me"}
+        )
+        assert answer.status_code == 200, answer.text
+        body = answer.json()
+        assert body["shifts_released"] == 1
+        assert body["clearance"]["cleared"] is False
+        # The Chief cannot see screenings, so learns only that one is due.
+        [shown] = body["clearance"]["holds"]
+        assert shown["label"] == "A department requirement"
+        assert "Annual physical" not in answer.text
+        [mail] = _to_member(bench)
+        assert "Annual physical" in mail["html"]
+        assert "See me" in mail["html"]
+
+    async def test_one_still_inside_its_grace_cannot_be_confirmed(self, bench):
+        hold = await _lapse(bench, HoldState.WARNED)
+        answer = await bench.client.post(f"{bench.url()}/holds/{hold}/confirm", json={})
+        assert answer.status_code == 400
+        assert "still inside the time" in answer.json()["detail"]
+        assert bench.sent == []
+
+    async def test_one_fixed_since_the_last_run_is_not_confirmed(
+        self, bench, monkeypatch
+    ):
+        async def fixed(*_args):
+            return "The member has fixed this since it was proposed."
+
+        monkeypatch.setattr(endpoints, "confirm_refusal", fixed)
+        hold = await _lapse(bench)
+        answer = await bench.client.post(f"{bench.url()}/holds/{hold}/confirm", json={})
+        assert answer.status_code == 400
+        assert "has fixed this" in answer.json()["detail"]
+        state = await bench.client.get(bench.url())
+        assert state.json()["cleared"] is True
+        assert bench.sent == []
+
+    @pytest.mark.parametrize("act", ["confirm", "dismiss", "told"])
+    async def test_a_former_members_lapse_is_not_decided(self, bench, act):
+        """They have left the list, and the answer would carry their history."""
+        hold = await _lapse(bench)
+        bench.users["alice"].status = UserStatus.RETIRED
+        await bench.db.flush()
+        answer = await bench.as_("chief").client.post(
+            f"{bench.url()}/holds/{hold}/{act}", json={}
+        )
+        assert (answer.status_code, answer.json()) == (
+            404,
+            {"detail": "Member not found"},
+        )
+        states = await bench.db.scalars(
+            select(StaffingHold.state).where(StaffingHold.id == hold)
+        )
+        assert list(states) == [HoldState.PROPOSED]
+
+    async def test_dismissing_leaves_them_cleared(self, bench):
+        hold = await _lapse(bench)
+        answer = await bench.client.post(
+            f"{bench.url()}/holds/{hold}/dismiss", json={"note": "Extension"}
+        )
+        assert answer.status_code == 200
+        body = answer.json()
+        assert (body["cleared"], body["lapses"], body["holds"]) == (True, [], [])
+        again = await bench.client.post(f"{bench.url()}/holds/{hold}/confirm", json={})
+        assert again.status_code == 400
+
+    @pytest.mark.parametrize("action", ["confirm", "dismiss", "told"])
+    async def test_only_another_confirming_officer_decides(self, bench, action):
+        hold = await _lapse(bench, member="chief")
+        url = f"{bench.url('chief')}/holds/{hold}/{action}"
+        assert (await bench.client.post(url, json={})).status_code == 400
+        for name in ("secretary", "bob"):
+            answer = await bench.as_(name).client.post(url, json={})
+            assert answer.status_code == 403
+
+    @pytest.mark.parametrize("action", ["confirm", "dismiss", "told"])
+    async def test_a_lapse_is_reached_only_through_its_own_member(self, bench, action):
+        hold = await _lapse(bench)
+        answer = await bench.client.post(
+            f"{bench.url('bob')}/holds/{hold}/{action}", json={}
+        )
+        assert answer.status_code == 404
+
+
+class TestWhoIsWaiting:
+    async def test_the_list_says_what_an_officer_needs(self, bench):
+        await bench.shift()
+        await bench.shift(outreach=True)
+        # Named officer of one shift with no seat, and of one they sit on.
+        unseated, _ = await bench.shift(member="secretary")
+        seated, _ = await bench.shift()
+        for shift in (unseated, seated):
+            shift.shift_officer_id = bench.ids["alice"]
+        await bench.db.flush()
+        await _lapse(bench)
+        await _lapse(bench, HoldState.WARNED, "chief", cause="dues", label="Dues")
+        await _lapse(
+            bench,
+            HoldState.IN_EFFECT,
+            "bob",
+            effective_at=datetime(2026, 3, 1, tzinfo=timezone.utc),
+            fixed_at=datetime(2026, 3, 9, tzinfo=timezone.utc),
+        )
+        answer = await bench.client.get("/users/clearance/waiting")
+        assert answer.status_code == 200
+        members = {m["user_id"]: m for m in answer.json()["members"]}
+        alice = members[bench.ids["alice"]]
+        assert (alice["future_shifts"], alice["ready"]) == (3, False)
+        assert alice["items"][0]["label"] == "A department requirement"
+        assert members[bench.ids["bob"]]["ready"] is True
+        own = members[bench.ids["chief"]]
+        assert own["can_decide"] is False
+        assert own["items"][0]["label"] == "Dues"
+
+    async def test_it_needs_the_permission(self, bench):
+        for name in ("secretary", "bob"):
+            answer = await bench.as_(name).client.get("/users/clearance/waiting")
+            assert answer.status_code == 403
+
+    async def test_the_member_sees_their_own_warning_and_colleagues_do_not(self, bench):
+        await _lapse(bench)
+        own = (await bench.as_("alice").client.get(bench.url())).json()
+        assert own["cleared"] is True
+        assert own["lapses"][0]["label"] == "Annual physical"
+        other = (await bench.as_("bob").client.get(bench.url())).json()
+        assert other["lapses"] == []

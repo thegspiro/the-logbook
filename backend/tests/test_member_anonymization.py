@@ -144,6 +144,7 @@ class TestAnonymizeMember:
                 state=HoldState.ENDED,
                 note="Back injury",
                 end_note="Doctor cleared the back injury",
+                label="Annual physical",
             )
         )
         await db_session.flush()
@@ -207,7 +208,7 @@ class TestAnonymizeMember:
                 select(StaffingHold).where(StaffingHold.user_id == user.id)
             )
         ).scalar_one()
-        assert (hold.note, hold.end_note) == (None, None)
+        assert (hold.note, hold.end_note, hold.label) == (None, None, None)
         assert hold.reason is HoldReason.OFFICER_DECISION  # what happened is kept
 
     async def test_clears_the_preferred_name_the_display_name_prefers(self, db_session):

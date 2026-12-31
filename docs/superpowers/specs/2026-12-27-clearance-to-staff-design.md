@@ -56,3 +56,10 @@ leave ends); a row per reason (chosen).
 - What each reason stops is a department setting (`settings.clearance.stops`,
   read by `clearance_policy.py`). Crew seats are not a choice. Voting is not
   offered until the election rules read it.
+- Which lapses count, how early each warns and how long it waits is
+  `settings.clearance_lapses`, read by `clearance_lapses.py`. All start off.
+  The daily `clearance_watch` task warns, then proposes; it never marks anybody
+  not cleared. A proposal needs a warning that reached the member, or an
+  officer who recorded telling them.
+- Automatic return, when a department turns it on, clears only holds that came
+  from a lapse. An officer's own reason always needs an officer.

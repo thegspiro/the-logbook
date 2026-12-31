@@ -4752,9 +4752,10 @@ Check it before you save.
 
 ![Changing the department’s Compliant threshold to 85% is refused because the Interior Firefighter profile has a 90% At-Risk override](./images/08-178-compliance-threshold-profile-refusal.png)
 
-**Grace Period (days)** is on this tab but is **not in effect yet**. The screen
-says so: the value is saved, but nothing uses it, so a deadline is not extended
-by it.
+There is no grace period on this tab. _(The **Grace Period (days)** box was
+removed on 2026-12-27; it was saved but never used.)_ To give members time to
+fix a lapse before it affects their shifts, see
+[What Counts Against Clearance](./01-membership.md#what-counts-against-clearance-2026-12-27).
 
 **Notifications** on the same tab are sent by email once a day:
 

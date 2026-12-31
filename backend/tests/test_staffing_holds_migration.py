@@ -26,8 +26,8 @@ GRANT = "members.confirm_clearance"
 CHIEFS = ("fire_chief", "deputy_chief", "assistant_chief")
 
 
-def _load():
-    [path] = list(_VERSIONS.glob("*_a5d17c3e9f42_*.py"))
+def _load(revision="a5d17c3e9f42"):
+    [path] = list(_VERSIONS.glob(f"*_{revision}_*.py"))
     spec = importlib.util.spec_from_file_location("_staffing_holds", path)
     assert spec is not None
     assert spec.loader is not None
@@ -95,8 +95,13 @@ def test_the_downgrade_takes_both_back(scratch):
 
 
 def test_the_table_matches_the_model(scratch):
+    """With the later revision that adds the warnings: the model is what the
+    whole chain builds, not what this one started with."""
     module, engine = scratch
     _run(engine, module.upgrade)
+    warnings = _load("f7b3c58d2e14")
+    warnings.HOLDS = module.HOLDS
+    _run(engine, warnings.upgrade)
     built = {c["name"]: c for c in sa.inspect(engine).get_columns(module.HOLDS)}
     model = StaffingHold.__table__.columns
     assert set(built) == set(model.keys())

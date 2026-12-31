@@ -1,5 +1,6 @@
 /**
- * Clearance to Staff: what each reason for being not cleared stops.
+ * Clearance to Staff: what counts against it, and what each reason for being
+ * not cleared stops.
  *
  * A crew seat is not a switch. Every reason except leave stops one, because
  * that is what "not cleared to staff" means, and an officer cannot assign a
@@ -18,6 +19,7 @@ import type { ClearanceStops } from '../../../../types/user';
 import { ClearanceActivity } from '../../../../constants/clearance';
 import { CLEARANCE_REASON_LABELS, ClearanceReason } from '../../../../constants/enums';
 import { useEnabledModules } from '../../../../hooks/useEnabledModules';
+import ClearanceLapsesSettings from './ClearanceLapsesSettings';
 import { SettingsPanelHead } from '../../../../components/settings/SettingsPanelHead';
 import { SettingsToggle as Toggle } from '../../../../components/settings/SettingsToggle';
 
@@ -91,9 +93,10 @@ const REASONS: { reason: ClearanceReason; fixed: string; choices: Choice[] }[] =
 interface Props {
   /** The page's autosave; see ContactVisibilitySection for why it is not our own. */
   save: (saver: () => Promise<unknown>) => void;
+  saveDebounced: (key: string, saver: () => Promise<unknown>) => void;
 }
 
-const ClearanceSettingsSection: React.FC<Props> = ({ save }) => {
+const ClearanceSettingsSection: React.FC<Props> = ({ save, saveDebounced }) => {
   const { isModuleOn } = useEnabledModules();
   // Null until the choices land. The switches do not all start off, so there
   // is no honest value to draw before then.
@@ -139,8 +142,23 @@ const ClearanceSettingsSection: React.FC<Props> = ({ save }) => {
     <div>
       <SettingsPanelHead
         title="Clearance to Staff"
-        description="What a member who is not cleared to staff cannot do, for each reason. They can always sign in and sign up for training. When more than one reason applies, anything either one stops is stopped."
+        description="What counts against a member's clearance to staff an apparatus, and what they cannot do while they are not cleared. They can always sign in and sign up for training."
       />
+      <h3 className="text-theme-text-primary text-base font-semibold">What counts against clearance</h3>
+      <p className="text-theme-text-secondary mt-1 mb-4 text-sm">
+        The member is emailed first. If it is still not fixed when their time runs out, the officers who confirm
+        clearance are asked to decide. Nobody becomes not cleared until one of them does. Turning one off withdraws its
+        warnings, but not a decision an officer has already made.
+      </p>
+      <ClearanceLapsesSettings save={save} saveDebounced={saveDebounced} />
+
+      <h3 className="text-theme-text-primary mt-8 text-base font-semibold">
+        What a member who is not cleared cannot do
+      </h3>
+      <p className="text-theme-text-secondary mt-1 mb-4 text-sm">
+        Set for each reason. When more than one applies, anything either one stops is stopped. A change applies from now
+        on: seats, RSVPs and orders members already have are kept.
+      </p>
       {failed ? (
         <div className="alert-warning flex flex-wrap items-center gap-2 text-sm" role="alert">
           <span className="min-w-0 flex-1">
@@ -160,14 +178,11 @@ const ClearanceSettingsSection: React.FC<Props> = ({ save }) => {
         </p>
       ) : (
         <div className="space-y-6">
-          <p className="text-theme-text-secondary text-sm">
-            A change applies from now on. Seats, RSVPs and orders members already have are kept.
-          </p>
           {REASONS.map(({ reason, fixed, choices }) => (
             <section key={reason} aria-labelledby={`clearance-${reason}`}>
-              <h3 id={`clearance-${reason}`} className="text-theme-text-primary text-base font-semibold">
+              <h4 id={`clearance-${reason}`} className="text-theme-text-primary text-sm font-semibold">
                 {CLEARANCE_REASON_LABELS[reason]}
-              </h3>
+              </h4>
               <p className="text-theme-text-muted mt-0.5 text-xs">{fixed}</p>
               {choices
                 .filter((choice) => !choice.module || isModuleOn(choice.module))

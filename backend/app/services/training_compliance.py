@@ -385,6 +385,16 @@ def _month_rows(
     return months
 
 
+def biannual_certificate(req, counted):
+    """The record whose expiration date ends a BIANNUAL hours or courses
+    requirement, or None. See :func:`lapsed_biannual_certificate`."""
+    freq = getattr(req.frequency, "value", req.frequency)
+    if freq != RequirementFrequency.BIANNUAL.value:
+        return None
+    dated = [r for r in counted if r.expiration_date]
+    return max(dated, key=lambda r: r.expiration_date) if dated else None
+
+
 def lapsed_biannual_certificate(req, counted, as_of: date):
     """For a BIANNUAL hours or courses requirement, the lapsed certificate that
     overrides its count, or None.
@@ -408,14 +418,8 @@ def lapsed_biannual_certificate(req, counted, as_of: date):
     (:func:`graded_records_clause`), so the counted records are the set every
     caller can read.
     """
-    freq = getattr(req.frequency, "value", req.frequency)
-    if freq != RequirementFrequency.BIANNUAL.value:
-        return None
-    dated = [r for r in counted if r.expiration_date]
-    if not dated:
-        return None
-    newest = max(dated, key=lambda r: r.expiration_date)
-    return newest if newest.expiration_date < as_of else None
+    newest = biannual_certificate(req, counted)
+    return newest if newest and newest.expiration_date < as_of else None
 
 
 def biannual_window(req, today: date) -> tuple[date, date]:
@@ -1312,6 +1316,10 @@ class RequirementEvaluation:
     status: str
     completion_date: Optional[str] = None
     expiry_date: Optional[str] = None
+    # Met requirements only: the last day it stays met, because a record it
+    # rests on expires then. ``expiry_date`` is the newest record's own date,
+    # which does not always end anything.
+    good_until: Optional[str] = None
     progress_current: Optional[float] = None
     progress_required: Optional[float] = None
     progress_unit: Optional[str] = None
@@ -1514,6 +1522,7 @@ def _grade_member_requirement(
         base=None,
         waived=0,
         pace: Optional[MonthlyPace] = None,
+        good_until: Optional[str] = None,
     ) -> RequirementEvaluation:
         # The months adjust_required prorated by, split by reason.
         reasons = excused_month_reasons(
@@ -1523,6 +1532,7 @@ def _grade_member_requirement(
             status=status,
             completion_date=comp,
             expiry_date=exp,
+            good_until=good_until,
             progress_current=current,
             progress_required=required,
             progress_unit=unit,
@@ -1653,7 +1663,14 @@ def _grade_member_requirement(
         if (required > 0 and meets_required_hours(total_hours, required)) or (
             base_required > 0 and required <= 0
         ):
-            return _ev("completed", latest_comp, latest_exp, **progress)
+            ends = biannual_certificate(req, type_matched)
+            return _ev(
+                "completed",
+                latest_comp,
+                latest_exp,
+                good_until=ends.expiration_date.isoformat() if ends else None,
+                **progress,
+            )
         elif total_hours > 0:
             return _ev("in_progress", latest_comp, latest_exp, **progress)
         else:
@@ -1709,7 +1726,14 @@ def _grade_member_requirement(
             )
 
         if matched_count >= len(course_ids):
-            return _ev("completed", latest_comp, latest_exp, **progress)
+            ends = biannual_certificate(req, counted)
+            return _ev(
+                "completed",
+                latest_comp,
+                latest_exp,
+                good_until=ends.expiration_date.isoformat() if ends else None,
+                **progress,
+            )
         elif matched_count > 0:
             return _ev("in_progress", latest_comp, latest_exp, **progress)
         else:
@@ -1730,7 +1754,7 @@ def _grade_member_requirement(
             )
             if latest.expiration_date and latest.expiration_date < real_today:
                 return _ev("expired", latest_comp, latest_exp)
-            return _ev("completed", latest_comp, latest_exp)
+            return _ev("completed", latest_comp, latest_exp, good_until=latest_exp)
         return _ev("not_started", None, None)
 
     # ---- SHIFTS requirements ----
@@ -1966,7 +1990,7 @@ def _grade_member_requirement(
         )
         if latest.expiration_date and latest.expiration_date < real_today:
             return _ev("expired", latest_comp, latest_exp)
-        return _ev("completed", latest_comp, latest_exp)
+        return _ev("completed", latest_comp, latest_exp, good_until=latest_exp)
     else:
         # Only a member who is sitting it, awaiting a review, or may sit it
         # again is in progress. A failure with no attempts left is not (owner

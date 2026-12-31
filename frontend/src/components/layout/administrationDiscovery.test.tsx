@@ -168,6 +168,23 @@ describe('the checklist officer can find the console they administer', () => {
   });
 });
 
+describe('a chief officer who only confirms clearance can find the page for it', () => {
+  beforeEach(() => {
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockImplementation((permission: string) => permission === 'members.confirm_clearance');
+  });
+
+  it('offers Clearance to Staff in the side navigation', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
+    // The directory's own entry is a second "Members" button; the group expands.
+    const group = screen.getAllByRole('button', { name: /^Members/ }).find((b) => b.hasAttribute('aria-expanded'));
+    expect(group, 'no Members group in the Administration section').toBeDefined();
+    await user.click(group as HTMLElement);
+    expect(screen.getByRole('button', { name: 'Clearance to Staff' })).toBeInTheDocument();
+  });
+});
+
 describe('the scheduling officer can find the schedule they administer', () => {
   beforeEach(() => {
     mockCheckPermission.mockReset();

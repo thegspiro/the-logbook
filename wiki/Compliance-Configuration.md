@@ -81,11 +81,12 @@ A member nothing grades — no requirement applies, a profile selects none, or
 every one is still in its catch-up period — is **not applicable**: shown as
 N/A and left out of every department percentage, never counted as 100%.
 
-### Grace Period — not in effect
+### Grace Period
 
-The **Grace Period (days)** box is saved but no compliance calculation reads
-it, and the screen labels it "Not in effect yet". Setting it does not extend
-any deadline.
+There is none on this page. The **Grace Period (days)** box was removed on
+2026-12-27 because no calculation read it. The time a member has to fix a lapse
+before it can affect their shifts is set per lapse under **Members Admin →
+Settings → Clearance to Staff**.
 
 ### Evaluation Period
 
