@@ -13,7 +13,7 @@ import {
   SUGGESTION_DISPOSITION_COLORS,
   SUGGESTION_DISPOSITION_LABELS,
   SuggestionDisposition,
-} from '../../../constants/enums';
+} from '../../../constants/suggestions';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDateTime } from '../../../utils/dateFormatting';

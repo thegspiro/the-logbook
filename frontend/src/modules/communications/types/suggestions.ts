@@ -10,7 +10,7 @@ import type {
   SuggestionAnonymityMode,
   SuggestionDisposition,
   SuggestionIntakeQuestionType,
-} from '../../../constants/enums';
+} from '../../../constants/suggestions';
 
 /** `day` marks a timestamp truncated to protect an anonymous author. */
 export type TimestampPrecision = 'exact' | 'day';

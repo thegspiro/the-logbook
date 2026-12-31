@@ -11,7 +11,7 @@ import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { Lightbulb, Pencil, Plus, Trash2 } from 'lucide-react';
 import { EmptyState, SkeletonPage } from '../../../components/ux';
-import { SUGGESTION_ANONYMITY_LABELS } from '../../../constants/enums';
+import { SUGGESTION_ANONYMITY_LABELS } from '../../../constants/suggestions';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import SuggestionBoxDeleteDialog from '../components/SuggestionBoxDeleteDialog';

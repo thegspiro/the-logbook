@@ -13,7 +13,7 @@ import {
   SUGGESTION_INTAKE_QUESTION_TYPE_LABELS,
   SuggestionAnonymityMode,
   SuggestionIntakeQuestionType,
-} from '../../../constants/enums';
+} from '../../../constants/suggestions';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import {
   CONDITION_OPERATORS_WITH_VALUE,
