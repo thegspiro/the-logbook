@@ -88,21 +88,21 @@ describe('the Evaluations navigation entry', () => {
   it('is one side-navigation row, current on every evaluation page, with Reports not current', () => {
     renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
 
-    const rows = screen.getAllByRole('button', { name: 'Evaluations' });
+    const rows = screen.getAllByRole('link', { name: 'Evaluations' });
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveAttribute('aria-current', 'page');
     for (const label of OLD_LABELS) {
-      expect(screen.queryByRole('button', { name: label })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: label })).not.toBeInTheDocument();
     }
-    expect(screen.getByRole('button', { name: 'Reports' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Reports' })).not.toHaveAttribute('aria-current');
   });
 
   it('leaves Reports current on its own pages', () => {
     window.history.pushState({}, '', '/reports/saved');
     renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
 
-    expect(screen.getByRole('button', { name: 'Reports' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: 'Evaluations' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Reports' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Evaluations' })).not.toHaveAttribute('aria-current');
   });
 
   it('is one top-navigation link to My evaluations, current on every evaluation page', () => {

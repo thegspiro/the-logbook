@@ -73,6 +73,6 @@ describe('side navigation — a group whose rows arrive late', () => {
     act(() => budgets.setOwns(true));
 
     await waitFor(() => expect(finance).toHaveAttribute('aria-expanded', 'true'));
-    expect(screen.getByRole('button', { name: 'My Budgets' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'My Budgets' })).toBeInTheDocument();
   });
 });

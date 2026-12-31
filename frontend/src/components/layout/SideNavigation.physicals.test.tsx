@@ -58,20 +58,23 @@ describe('side navigation — Physicals', () => {
   it('lists Physicals for every member and marks it current on its page', () => {
     renderAt('/medical-screening/info');
 
-    expect(screen.getByRole('button', { name: 'Physicals' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Physicals' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('does not mark the officers\u2019 Members group or Medical Screening entry current there', () => {
     renderAt('/medical-screening/info');
 
     // The member directory and the administration group share the label.
-    for (const members of screen.getAllByRole('button', { name: 'Members' })) {
+    for (const members of [
+      ...screen.getAllByRole('link', { name: 'Members' }),
+      ...screen.getAllByRole('button', { name: 'Members' }),
+    ]) {
       expect(members).not.toHaveAttribute('aria-current', 'page');
     }
     // The group is collapsed while nothing in it is current, so the entry may
     // not be drawn at all; whichever copies are drawn must not be current.
     const current = screen
-      .queryAllByRole('button', { name: 'Medical Screening' })
+      .queryAllByRole('link', { name: 'Medical Screening' })
       .filter((entry) => entry.getAttribute('aria-current') === 'page');
     expect(current).toEqual([]);
   });
@@ -79,7 +82,7 @@ describe('side navigation — Physicals', () => {
   it('still marks Medical Screening current on the officers\u2019 page, and not Physicals', () => {
     renderAt('/medical-screening');
 
-    expect(screen.getByRole('button', { name: 'Physicals' })).not.toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: 'Medical Screening' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Physicals' })).not.toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Medical Screening' })).toHaveAttribute('aria-current', 'page');
   });
 });
