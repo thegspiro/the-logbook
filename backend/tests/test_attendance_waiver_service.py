@@ -877,7 +877,7 @@ class TestRouting:
 
     async def test_an_inactive_holder_is_not_asked(self, db_session, dept):
         await db_session.execute(
-            text("UPDATE users SET status = 'inactive' WHERE id = :id"),
+            text("UPDATE users SET status = 'dropped_voluntary' WHERE id = :id"),
             {"id": dept.officer.id},
         )
         request = await _submit(db_session, dept)

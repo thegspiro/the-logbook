@@ -7,13 +7,12 @@
  */
 
 import React from 'react';
-import { HISTORY_IMPORT_RESOLUTION_COLORS } from './resolutionColors';
 import type {
   HistoryImportAnalysis,
   HistoryImportMappingsUpdate,
 } from '../../../../modules/scheduling/types/historyImport';
 import { positionLabel } from '../../../../modules/scheduling/utils/positionLabels';
-import { isSettled, RESOLUTION_LABELS } from './historyImportLabels';
+import { HISTORY_IMPORT_RESOLUTION_COLORS, isSettled, RESOLUTION_LABELS } from './historyImportLabels';
 import RememberedBadge from './RememberedBadge';
 
 interface ReviewPositionsProps {

@@ -333,10 +333,13 @@ describe('MemberIdCardPage', () => {
     });
 
     it('spells out a status whose stored value is not a word on its own', async () => {
-      vi.mocked(userService.getUserWithRoles).mockResolvedValue({ ...mockMember, status: 'leave' } as never);
+      vi.mocked(userService.getUserWithRoles).mockResolvedValue({
+        ...mockMember,
+        status: 'dropped_voluntary',
+      } as never);
       renderWithRouter(<MemberIdCardPage />);
 
-      expect(await screen.findByText('On Leave')).toBeInTheDocument();
+      expect(await screen.findByText('Dropped (voluntary)')).toBeInTheDocument();
     });
 
     it('should display organization name', async () => {

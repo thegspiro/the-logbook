@@ -70,7 +70,7 @@ from app.services.member_shift_release_service import (
     release_future_shift_commitments,
     suspension_release_check,
 )
-from app.services.membership_tier_service import MembershipTierService
+from app.services.membership_tier_service import MembershipTierService, uses_totals
 from app.services.nfc_card_status_sync import sync_cards_with_member_status
 from app.services.rejoin_access_service import RemovedAccess, return_within_ceiling
 from app.services.separation_of_duties import SeparationOfDutiesError
@@ -94,84 +94,34 @@ from app.utils.org_timezone import (
 router = APIRouter()
 
 # Lifecycle state machine for admin-driven status changes (module audit,
-# roles #5 — previously any-to-any). Transitions reflect the membership
-# lifecycle: probationary/active/inactive/leave/suspended interchange within
-# membership; retirement and drops end it; a dropped or retired member can be
-# reinstated (probationary or active, per bylaws). ARCHIVED is deliberately
-# absent on both sides: /archive and /reactivate are dedicated endpoints with
-# their own side effects, and this endpoint must not bypass them.
+# roles #5 — previously any-to-any). Current statuses interchange, a drop or a
+# death ends membership, and a dropped member can be reinstated (probationary
+# or active, per bylaws). DECEASED leads nowhere: nobody rejoins from it, and
+# one recorded by mistake is undone (/undo-drop), which leaves no gap in their
+# service. ARCHIVED is deliberately absent on both sides: /archive and
+# /reactivate are dedicated endpoints with their own side effects, and this
+# endpoint must not bypass them.
+_LEAVES_MEMBERSHIP = frozenset(
+    {
+        UserStatus.DROPPED_VOLUNTARY,
+        UserStatus.DROPPED_INVOLUNTARY,
+        UserStatus.DECEASED,
+    }
+)
 ALLOWED_STATUS_TRANSITIONS: dict[UserStatus, frozenset[UserStatus]] = {
-    UserStatus.PROBATIONARY: frozenset(
-        {
-            UserStatus.ACTIVE,
-            UserStatus.INACTIVE,
-            UserStatus.SUSPENDED,
-            UserStatus.LEAVE,
-            UserStatus.DROPPED_VOLUNTARY,
-            UserStatus.DROPPED_INVOLUNTARY,
-        }
-    ),
-    UserStatus.ACTIVE: frozenset(
-        {
-            UserStatus.PROBATIONARY,
-            UserStatus.INACTIVE,
-            UserStatus.SUSPENDED,
-            UserStatus.LEAVE,
-            UserStatus.RETIRED,
-            UserStatus.DROPPED_VOLUNTARY,
-            UserStatus.DROPPED_INVOLUNTARY,
-        }
-    ),
-    UserStatus.INACTIVE: frozenset(
-        {
-            UserStatus.PROBATIONARY,
-            UserStatus.ACTIVE,
-            UserStatus.SUSPENDED,
-            UserStatus.LEAVE,
-            UserStatus.RETIRED,
-            UserStatus.DROPPED_VOLUNTARY,
-            UserStatus.DROPPED_INVOLUNTARY,
-        }
-    ),
-    # Suspension resolves to reinstatement or termination — never straight
-    # to leave/retirement, which would launder an unresolved suspension.
-    UserStatus.SUSPENDED: frozenset(
-        {
-            UserStatus.PROBATIONARY,
-            UserStatus.ACTIVE,
-            UserStatus.INACTIVE,
-            UserStatus.DROPPED_VOLUNTARY,
-            UserStatus.DROPPED_INVOLUNTARY,
-        }
-    ),
-    UserStatus.LEAVE: frozenset(
-        {
-            UserStatus.ACTIVE,
-            UserStatus.INACTIVE,
-            UserStatus.SUSPENDED,
-            UserStatus.RETIRED,
-            UserStatus.DROPPED_VOLUNTARY,
-            UserStatus.DROPPED_INVOLUNTARY,
-        }
-    ),
-    UserStatus.RETIRED: frozenset(
-        {
-            UserStatus.ACTIVE,
-            UserStatus.INACTIVE,
-        }
-    ),
+    UserStatus.PROBATIONARY: frozenset({UserStatus.ACTIVE, UserStatus.SUSPENDED})
+    | _LEAVES_MEMBERSHIP,
+    UserStatus.ACTIVE: frozenset({UserStatus.PROBATIONARY, UserStatus.SUSPENDED})
+    | _LEAVES_MEMBERSHIP,
+    UserStatus.SUSPENDED: frozenset({UserStatus.PROBATIONARY, UserStatus.ACTIVE})
+    | _LEAVES_MEMBERSHIP,
     UserStatus.DROPPED_VOLUNTARY: frozenset(
-        {
-            UserStatus.PROBATIONARY,
-            UserStatus.ACTIVE,
-        }
+        {UserStatus.PROBATIONARY, UserStatus.ACTIVE}
     ),
     UserStatus.DROPPED_INVOLUNTARY: frozenset(
-        {
-            UserStatus.PROBATIONARY,
-            UserStatus.ACTIVE,
-        }
+        {UserStatus.PROBATIONARY, UserStatus.ACTIVE}
     ),
+    UserStatus.DECEASED: frozenset(),
     UserStatus.ARCHIVED: frozenset(),
 }
 
@@ -189,6 +139,11 @@ def assert_transition_allowed(
     if new_status not in allowed:
         if current_status == UserStatus.ARCHIVED:
             detail = "Member is archived; use the reactivate endpoint"
+        elif current_status == UserStatus.DECEASED:
+            detail = (
+                "This member is recorded as deceased. If that was a mistake, "
+                "undo it on their profile."
+            )
         else:
             valid = ", ".join(sorted(s.value for s in allowed))
             detail = (
@@ -205,7 +160,7 @@ class MemberStatusChangeRequest(RejoinServiceOptions):
     """Request body for changing a member's status.
 
     The inherited service-credit fields apply only when the change brings a
-    dropped or retired member back into membership; they are ignored otherwise.
+    dropped member back into membership; they are ignored otherwise.
     """
 
     new_status: str = Field(
@@ -217,7 +172,7 @@ class MemberStatusChangeRequest(RejoinServiceOptions):
         description=(
             "The day the member left; defaults to today on the department's "
             "calendar. Used only when the change takes a member out of "
-            "membership (to dropped or retired), where it closes their "
+            "membership (to dropped or deceased), where it closes their "
             "service stint. It does not move status_changed_at, which records "
             "when the change was made."
         ),
@@ -566,7 +521,9 @@ async def change_member_status(
                 officer_dated=request.separation_date is not None,
             )
             history_person_id = await HistoryMemberSync(db).member_left(
-                member, str(current_user.id)
+                member,
+                str(current_user.id),
+                deceased=new_status == UserStatus.DECEASED,
             )
         except ValueError as e:
             raise HTTPException(
@@ -923,18 +880,8 @@ DROPPED_STATUSES = frozenset(
 )
 
 # Where an undone drop may put the member back. Suspended is left out: a
-# suspension is imposed by its own action, not restored by an undo. Leave stays
-# available whatever the member's status before the drop, a suspension
-# included, though a suspended member cannot be moved straight to leave (owner
-# decision ORU2-8, 2026-12-15).
-UNDO_DROP_RESTORE_STATUSES = frozenset(
-    {
-        UserStatus.ACTIVE,
-        UserStatus.PROBATIONARY,
-        UserStatus.INACTIVE,
-        UserStatus.LEAVE,
-    }
-)
+# suspension is imposed by its own action, not restored by an undo.
+UNDO_DROP_RESTORE_STATUSES = frozenset({UserStatus.ACTIVE, UserStatus.PROBATIONARY})
 
 
 class UndoDropAvailability(BaseModel):
@@ -944,15 +891,17 @@ class UndoDropAvailability(BaseModel):
 
 
 class UndoDropRequest(BaseModel):
-    restore_status: str = Field(
-        "active", description="active | probationary | inactive | leave"
-    )
+    restore_status: str = Field("active", description="active | probationary")
     reason: str | None = Field(None, max_length=500)
 
 
 async def _undo_drop_availability(
     db: AsyncSession, member: User
 ) -> UndoDropAvailability:
+    if member.status == UserStatus.DECEASED:
+        # No window: a member recorded as deceased by mistake never left, so
+        # there is no rejoin to record however late it is noticed.
+        return UndoDropAvailability(available=True)
     if member.status not in DROPPED_STATUSES:
         return UndoDropAvailability(
             available=False, detail="Only a dropped member's drop can be undone."
@@ -1014,6 +963,8 @@ async def get_undo_drop_availability(
     """
     Whether this member's drop can still be undone, and until when.
 
+    A member recorded as deceased can be put back at any time.
+
     Requires `members.manage` permission.
     """
     member = await _load_member(
@@ -1031,9 +982,10 @@ async def undo_member_drop(
     _stepup: User = Depends(require_stepup),
 ):
     """
-    Undo a drop made by mistake (W15-3).
+    Undo a drop made by mistake (W15-3), or a member recorded as deceased.
 
-    Within a week of the drop's effective date, puts the member back in the status they should
+    Within a week of a drop's effective date, or at any time for a member
+    recorded as deceased, puts the member back in the status they should
     have (Active unless told otherwise) and reopens the service stint the drop
     closed, so their length of service runs on as if the drop had not
     happened. Unlike a rejoin, no gap and no new stint are recorded. The History
@@ -1083,7 +1035,11 @@ async def undo_member_drop(
         restore = await MembershipTierService(db).status_on_return(member)
     member.status = restore
     member.status_changed_at = datetime.now(timezone.utc)
-    member.status_change_reason = request.reason or "Drop undone"
+    member.status_change_reason = request.reason or (
+        "Recorded as deceased by mistake"
+        if dropped_as == UserStatus.DECEASED
+        else "Drop undone"
+    )
     await sync_cards_with_member_status(
         db,
         organization_id=str(current_user.organization_id),
@@ -1790,7 +1746,7 @@ async def list_tier_advancements(
     current_user: User = Depends(require_permission("members.manage")),
 ):
     """
-    Members with the years of service for a tier an officer confirms.
+    Members who meet the years, hours or calls for a tier an officer confirms.
 
     A member set aside with "Not now" is included with a `deferral`, so the
     screen can list them apart and put them back.
@@ -1836,6 +1792,11 @@ async def list_tier_advancements(
                 tier_name=str(w.tier.get("name") or w.tier["id"]),
                 years_required=int(w.tier.get("years_required") or 0),
                 credited_years=w.credited_years,
+                hours_required=w.tier.get("hours_required"),
+                calls_required=w.tier.get("calls_required"),
+                criteria_match=w.tier.get("criteria_match") or "all",
+                credited_hours=w.totals.hours if w.totals else None,
+                credited_calls=w.totals.calls if w.totals else None,
                 hire_date=w.member.hire_date,
                 deferral=(
                     TierDeferralInfo(
@@ -2150,14 +2111,39 @@ def _dues_right_changes(settings: Any, tiers: list[dict]) -> dict[str, dict[str,
     }
 
 
+def _entry_criteria(tier: dict) -> tuple:
+    """What a member needs to reach ``tier``, for telling two saves apart."""
+    asks_more = uses_totals(tier)
+    return (
+        int(tier.get("years_required") or 0),
+        int(tier.get("hours_required") or 0),
+        int(tier.get("calls_required") or 0),
+        # With one thing asked, "any" and "all" are the same rule.
+        (tier.get("criteria_match") or "all") if asks_more else "all",
+    )
+
+
+def _advancement_rules(section: Any) -> list[tuple]:
+    """Everything about a ladder that decides who the monthly run moves."""
+    return sorted(
+        (
+            int(t.get("sort_order") or 0),
+            str(t.get("id")),
+            *_entry_criteria(t),
+            bool(t.get("requires_confirmation")),
+        )
+        for t in configured_tiers({"membership_tiers": section})
+    )
+
+
 def _no_dues_entry_changes(settings: Any, tiers: list[dict]) -> list[str]:
-    """The tiers that pay no dues, before and after a save, whose years or
+    """The tiers that pay no dues, before and after a save, whose criteria or
     officer confirmation it changes: who is excused, by another setting."""
 
-    def entry(ladder: list[dict]) -> dict[str, tuple[int, bool]]:
+    def entry(ladder: list[dict]) -> dict[str, tuple]:
         return {
             str(t.get("id")): (
-                int(t.get("years_required") or 0),
+                *_entry_criteria(t),
                 bool(t.get("requires_confirmation")),
             )
             for t in ladder
@@ -2217,6 +2203,21 @@ def _newly_automatic_no_dues(
     if not names:
         return None
     stored = (settings or {}).get("membership_tiers") or {}
+    # The comparison below tries each length of service. Hours and calls would
+    # multiply that past what one save should cost, so on a ladder that uses
+    # them any change to who advances is taken as one that could.
+    if any(uses_totals(t) for t in [*configured_tiers(settings), *section["tiers"]]):
+        unchanged = section.get("auto_advance", True) == stored.get(
+            "auto_advance", True
+        ) and _advancement_rules(section) == _advancement_rules(stored)
+        automatic = [
+            str(t["name"])
+            for t in section["tiers"]
+            if str(t["id"]) in names and not t.get("requires_confirmation")
+        ]
+        if unchanged or not section.get("auto_advance", True) or not automatic:
+            return None
+        return automatic[0]
     years = {
         int(t.get("years_required") or 0)
         for t in [*configured_tiers(settings), *section["tiers"]]
@@ -2247,7 +2248,9 @@ async def update_membership_tier_config(
     - `voting_attendance_period_months` — look-back window for attendance
     - `training_exempt` / `training_exempt_types` — training exemptions
     - `can_hold_office` — office eligibility
-    - `years_required` — years of service for auto-advancement
+    - `years_required` — years of service to reach the tier
+    - `hours_required` / `calls_required` — total hours and calls to reach it
+    - `criteria_match` — whether a member needs `all` of them or `any`
 
     **Requires permission: members.manage**
     """
@@ -2349,7 +2352,12 @@ async def update_membership_tier_config(
     # Refused here rather than silently rewriting either field: which one the
     # department meant is not something to guess -- moving the rung and moving
     # the threshold are different intentions.
-    by_order = sorted(tiers, key=lambda t: t.get("sort_order", 0))
+    #
+    # A tier reached by hours or calls alone has no years to compare.
+    by_order = sorted(
+        (t for t in tiers if t["years_required"] or not uses_totals(t)),
+        key=lambda t: t.get("sort_order", 0),
+    )
     for higher, lower in zip(by_order, by_order[1:]):
         if lower.get("years_required", 0) < higher.get("years_required", 0):
             raise HTTPException(
@@ -2384,7 +2392,7 @@ async def update_membership_tier_config(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=(
                 f"{entry_changes[0]} pays no dues, so changing its years of "
-                "service or officer confirmation takes the Manage finances "
+                "service, hours, calls or officer confirmation takes the Manage finances "
                 "permission. Ask your Treasurer to change it, or put it back as "
                 "it was and save the rest."
             ),

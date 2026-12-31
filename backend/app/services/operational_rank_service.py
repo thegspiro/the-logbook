@@ -33,7 +33,7 @@ from app.utils.org_locks import (
 # Members with these statuses are no longer interacting with the platform,
 # so an outdated rank on their record should not surface as an error.
 _INACTIVE_STATUSES = {
-    UserStatus.RETIRED,
+    UserStatus.DECEASED,
     UserStatus.ARCHIVED,
     UserStatus.DROPPED_VOLUNTARY,
     UserStatus.DROPPED_INVOLUNTARY,

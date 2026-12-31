@@ -163,13 +163,6 @@ export const GoogleAccountStatus = {
 } as const;
 export type GoogleAccountStatus = (typeof GoogleAccountStatus)[keyof typeof GoogleAccountStatus];
 
-export const GOOGLE_ACCOUNT_STATUS_COLORS: Record<string, string> = {
-  pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-400',
-  created: 'bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-400',
-  linked_existing: 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-400',
-  failed: 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-400',
-};
-
 /** Why a member is not cleared to staff. `on_leave` is read from the leave record. */
 export const ClearanceReason = {
   IN_TRAINING: 'in_training',
@@ -184,31 +177,27 @@ export type ClearanceReason = (typeof ClearanceReason)[keyof typeof ClearanceRea
 // ============================================
 export const UserStatus = {
   ACTIVE: 'active',
-  INACTIVE: 'inactive',
   SUSPENDED: 'suspended',
   PROBATIONARY: 'probationary',
-  LEAVE: 'leave',
-  RETIRED: 'retired',
   DROPPED_VOLUNTARY: 'dropped_voluntary',
   DROPPED_INVOLUNTARY: 'dropped_involuntary',
+  DECEASED: 'deceased',
   ARCHIVED: 'archived',
 } as const;
 export type UserStatus = (typeof UserStatus)[keyof typeof UserStatus];
 
 /**
  * How an account status reads on screen, in the roster's own words: the
- * stored values are identifiers, and `leave` or `dropped_voluntary` printed
+ * stored values are identifiers, and `dropped_voluntary` printed
  * as-is is not something to put on a member's ID card.
  */
 export const USER_STATUS_LABELS: Record<UserStatus, string> = {
   active: 'Active',
-  inactive: 'Inactive',
   suspended: 'Suspended',
   probationary: 'Probationary',
-  leave: 'On Leave',
-  retired: 'Retired',
   dropped_voluntary: 'Dropped (voluntary)',
   dropped_involuntary: 'Dropped (involuntary)',
+  deceased: 'Deceased',
   archived: 'Archived',
 };
 
@@ -232,16 +221,11 @@ export function isActiveAccount(status: string | null | undefined): boolean {
 /**
  * Statuses of somebody still in the department, whether or not they can take
  * part today. Mirrors `CURRENT_MEMBER_STATUSES` in `backend/app/models/user.py`:
- * dropped, retired and archived members have left (owner decision,
+ * dropped, deceased and archived members have left (owner decision,
  * 2026-12-20), so they are not counted in a roster's total and a member
  * without members.manage is never sent them.
  */
-export const CURRENT_MEMBER_STATUSES: readonly UserStatus[] = [
-  ...ACTIVE_ACCOUNT_STATUSES,
-  UserStatus.INACTIVE,
-  UserStatus.LEAVE,
-  UserStatus.SUSPENDED,
-];
+export const CURRENT_MEMBER_STATUSES: readonly UserStatus[] = [...ACTIVE_ACCOUNT_STATUSES, UserStatus.SUSPENDED];
 
 export function isCurrentMember(status: string | null | undefined): boolean {
   return !!status && (CURRENT_MEMBER_STATUSES as readonly string[]).includes(status);
@@ -254,7 +238,7 @@ export const DROPPED_STATUSES: readonly UserStatus[] = [UserStatus.DROPPED_VOLUN
 export const SEPARATED_STATUSES: readonly UserStatus[] = [
   UserStatus.DROPPED_VOLUNTARY,
   UserStatus.DROPPED_INVOLUNTARY,
-  UserStatus.RETIRED,
+  UserStatus.DECEASED,
   UserStatus.ARCHIVED,
 ];
 
@@ -262,7 +246,7 @@ export const SEPARATED_STATUSES: readonly UserStatus[] = [
  * Statuses the backend lets an officer anonymize a member from — mirrors
  * `_DEPARTED_STATUSES` in `member_anonymization_service.py`, which refuses
  * every other status, so offering the action for one would only fail. Unlike
- * SEPARATED_STATUSES it excludes Retired.
+ * SEPARATED_STATUSES it excludes Deceased.
  */
 export const ANONYMIZABLE_STATUSES: readonly UserStatus[] = [
   UserStatus.DROPPED_VOLUNTARY,
@@ -281,7 +265,7 @@ export type RejoinServiceCredit = (typeof RejoinServiceCredit)[keyof typeof Rejo
 export const SeparationStatus = {
   DROPPED_VOLUNTARY: 'dropped_voluntary',
   DROPPED_INVOLUNTARY: 'dropped_involuntary',
-  RETIRED: 'retired',
+  DECEASED: 'deceased',
 } as const;
 export type SeparationStatus = (typeof SeparationStatus)[keyof typeof SeparationStatus];
 
@@ -1097,22 +1081,6 @@ export const REQUIREMENT_FREQUENCY_LABELS: Record<string, string> = {
   one_time: 'One time',
 };
 
-/** Order the requirement-type picker offers, commonest first. */
-export const REQUIREMENT_TYPE_OPTIONS: { value: string; label: string }[] = [
-  'hours',
-  'shifts',
-  'calls',
-  'courses',
-  'skills_evaluation',
-  'knowledge_test',
-  'checklist',
-  'certification',
-  'evaluated_shifts',
-  'transports',
-  'refusals',
-  'evaluated_calls',
-].map((value) => ({ value, label: REQUIREMENT_TYPE_LABELS[value] ?? value }));
-
 /** Weekday numbers used by meeting patterns (0 = Monday, matching Python). */
 export const MEETING_WEEKDAYS: { value: number; label: string; short: string }[] = [
   { value: 0, label: 'Monday', short: 'Mon' },
@@ -1366,20 +1334,6 @@ export const SuggestionIntakeQuestionType = {
 } as const;
 export type SuggestionIntakeQuestionType =
   (typeof SuggestionIntakeQuestionType)[keyof typeof SuggestionIntakeQuestionType];
-
-export const SUGGESTION_INTAKE_QUESTION_TYPE_LABELS: Record<string, string> = {
-  select: 'Dropdown',
-  radio: 'Single choice',
-  checkbox: 'Checkboxes (pick any)',
-  text: 'Short text',
-  textarea: 'Long text',
-  date: 'Date',
-  number: 'Number',
-  rating: 'Rating (1–5)',
-  time: 'Time',
-  member: 'Pick a member',
-  apparatus: 'Pick a vehicle',
-};
 
 /** Which year a membership number's {YYYY} and yearly restart follow. */
 export const MembershipYearBasis = {

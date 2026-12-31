@@ -308,7 +308,7 @@ class TestWhoMayReadIt:
             {"target_user_id": bench.ids["alice"], "record_count": 1}
         ]
 
-    @pytest.mark.parametrize("status", [UserStatus.RETIRED, UserStatus.ARCHIVED])
+    @pytest.mark.parametrize("status", [UserStatus.DECEASED, UserStatus.ARCHIVED])
     async def test_a_former_members_is_for_those_who_manage_the_membership(
         self, bench, status
     ):
@@ -330,7 +330,7 @@ class TestWhoMayReadIt:
         """The answer to a change carries the history, so it follows the same
         rule as reading it."""
         held = (await bench.place()).json()["clearance"]["holds"][0]["id"]
-        bench.users["alice"].status = UserStatus.RETIRED
+        bench.users["alice"].status = UserStatus.DECEASED
         await bench.db.flush()
         bench.sent.clear()
         nobody = {"detail": "Member not found"}
@@ -373,7 +373,7 @@ class TestWhoMayReadIt:
             await service.db.execute(
                 update(User)
                 .where(User.id == user_id)
-                .values(status=UserStatus.RETIRED)
+                .values(status=UserStatus.DECEASED)
                 .execution_options(synchronize_session=False)
             )
             return await lock(service, organization_id, user_id)
@@ -814,7 +814,7 @@ class TestDecidingALapse:
     async def test_a_former_members_lapse_is_not_decided(self, bench, act):
         """They have left the list, and the answer would carry their history."""
         hold = await _lapse(bench)
-        bench.users["alice"].status = UserStatus.RETIRED
+        bench.users["alice"].status = UserStatus.DECEASED
         await bench.db.flush()
         answer = await bench.as_("chief").client.post(
             f"{bench.url()}/holds/{hold}/{act}", json={}

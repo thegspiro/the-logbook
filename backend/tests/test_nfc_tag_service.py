@@ -8,7 +8,7 @@ that stops a card held a beat too long from closing the arrival it just made.
 DB mocked.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -68,7 +68,7 @@ def _tag(status=NfcTagStatus.ACTIVE, user_id="u1"):
     )
 
 
-def _user(status=UserStatus.ACTIVE, deleted_at=None):
+def _user(status=UserStatus.ACTIVE, deleted_at=None, retired_on=None):
     return SimpleNamespace(
         id="u1",
         organization_id=ORG,
@@ -79,6 +79,7 @@ def _user(status=UserStatus.ACTIVE, deleted_at=None):
         membership_number="1042",
         status=status,
         deleted_at=deleted_at,
+        retired_on=retired_on,
     )
 
 
@@ -153,7 +154,7 @@ class TestResolveTag:
         still turning up, so a card must not go on recording attendance.
         """
         service = NfcTagService(
-            _db([_one(_tag()), _one(_user(status=UserStatus.INACTIVE))])
+            _db([_one(_tag()), _one(_user(status=UserStatus.DROPPED_VOLUNTARY))])
         )
         _t, _u, refusal = await service.resolve_tag(ORG, [None, "04A2245B"])
         assert refusal == NfcCheckInStatus.MEMBER_INACTIVE
@@ -161,12 +162,19 @@ class TestResolveTag:
     async def test_retired_member_may_still_tap_in(self):
         """Retired members attend meetings and banquets — that is the point."""
         service = NfcTagService(
-            _db([_one(_tag()), _one(_user(status=UserStatus.RETIRED))])
+            _db([_one(_tag()), _one(_user(retired_on=date(2026, 5, 1)))])
         )
         tag, user, refusal = await service.resolve_tag(ORG, [None, "04A2245B"])
         assert refusal is None
         assert tag is not None
         assert user is not None
+
+    async def test_a_deceased_members_card_is_refused(self):
+        service = NfcTagService(
+            _db([_one(_tag()), _one(_user(status=UserStatus.DECEASED))])
+        )
+        _t, _u, refusal = await service.resolve_tag(ORG, [None, "04A2245B"])
+        assert refusal == NfcCheckInStatus.MEMBER_INACTIVE
 
     async def test_deleted_member_is_refused(self):
         service = NfcTagService(

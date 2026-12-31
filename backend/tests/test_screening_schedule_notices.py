@@ -401,7 +401,7 @@ class TestTheConfirmation:
         assert await _notices(db_session, record.id) == 0
 
     async def test_a_departed_member_is_not_emailed(self, db_session, mailer):
-        record = await _scene(db_session, member_kwargs={"status": "retired"})
+        record = await _scene(db_session, member_kwargs={"status": "deceased"})
 
         result = await ScreeningScheduleNotices(db_session).notify(record)
 

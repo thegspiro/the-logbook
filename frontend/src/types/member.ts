@@ -4,6 +4,8 @@
  * Defines the member structure for the membership management module.
  */
 
+import type { UserStatus } from '../constants/enums';
+
 export interface EmergencyContact {
   id?: string;
   name: string;
@@ -57,7 +59,7 @@ export interface Member {
 
   // Department Info
   joinDate: string;
-  status: 'active' | 'inactive' | 'leave' | 'retired';
+  status: UserStatus;
   memberClass?: 'operational' | 'administrative' | 'social';
   /** A built-in ladder status or one of the department's tier ids. */
   memberStatus?: string;
@@ -97,8 +99,6 @@ export interface MemberFormData {
 
   // Department
   joinDate: string;
-  /** Initial account status (W08-1); the create endpoint accepts these three. */
-  status: 'active' | 'inactive' | 'leave';
   memberClass: 'operational' | 'administrative' | 'social';
   /** A built-in ladder status or one of the department's tier ids. */
   memberStatus: string;
@@ -155,13 +155,4 @@ export interface CSVMemberRow {
   emergencyRelationship2?: string | undefined;
   emergencyPhone2?: string | undefined;
   emergencyEmail2?: string | undefined;
-}
-
-export interface MemberStats {
-  total: number;
-  active: number;
-  inactive: number;
-  onLeave: number;
-  retired: number;
-  expiringCertifications: number;
 }

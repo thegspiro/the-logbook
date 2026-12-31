@@ -224,7 +224,7 @@ class TestTheExpiringListNamesTheRoster:
         }
 
         await db_session.execute(
-            text("UPDATE users SET status = 'retired' WHERE id = :id"),
+            text("UPDATE users SET status = 'deceased' WHERE id = :id"),
             {"id": departed},
         )
         await db_session.execute(

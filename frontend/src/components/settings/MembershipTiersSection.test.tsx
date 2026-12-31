@@ -52,7 +52,7 @@ const renderSection = (tiers: MembershipTier[], extra: { canExcuseDues?: boolean
 
 /** Open one tier's rights panel, where the benefit controls live. */
 const openRights = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(screen.getByRole('button', { name: 'Show rights' }));
+  await user.click(screen.getByRole('button', { name: 'Show details' }));
 };
 
 describe('the advancement cadence', () => {
@@ -180,7 +180,7 @@ describe('excusing a tier from dues without managing finances', () => {
     expect(life).toHaveAccessibleDescription(/takes the manage finances permission/i);
     expect(senior).toBeEnabled();
 
-    const [showLife] = screen.getAllByRole('button', { name: 'Show rights' });
+    const [showLife] = screen.getAllByRole('button', { name: 'Show details' });
     await user.click(showLife as HTMLElement);
     expect(screen.getByRole('checkbox', { name: /^an officer confirms each member/i })).toBeDisabled();
   });
@@ -332,5 +332,45 @@ describe('the bylaws warning', () => {
     expect(
       screen.getByText(/may hold office and whether they are graded for training.*election settings/i)
     ).toBeInTheDocument();
+  });
+});
+
+describe('what it takes to reach a tier', () => {
+  it('asks for hours and calls, and sends nothing for an emptied box', async () => {
+    const user = userEvent.setup();
+    renderSection([tier({ hours_required: 5 })]);
+    await openRights(user);
+
+    await user.type(screen.getByLabelText('Total calls'), '9');
+    expect(onUpdateTier).toHaveBeenLastCalledWith('active', { calls_required: 9 });
+    await user.clear(screen.getByLabelText('Total hours'));
+    // Null, not a missing key: an omitted field would leave the old number.
+    expect(onUpdateTier).toHaveBeenLastCalledWith('active', { hours_required: null });
+  });
+
+  it('offers all or any only once there is more than the years', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderSection([tier({ years_required: 10 })]);
+    await openRights(user);
+    expect(screen.queryByLabelText('A member needs')).not.toBeInTheDocument();
+    expect(screen.getByText('Reached with 10 years of service.')).toBeInTheDocument();
+    unmount();
+
+    renderSection([tier({ years_required: 10, hours_required: 5000, criteria_match: 'any' })]);
+    await openRights(user);
+    expect(screen.getByText('Reached with 10 years of service or 5,000 hours.')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('A member needs'), 'All of these');
+    expect(onUpdateTier).toHaveBeenLastCalledWith('active', { criteria_match: 'all' });
+  });
+
+  it('is locked on a no-dues tier for somebody who does not manage finances', async () => {
+    const user = userEvent.setup();
+    renderSection([tier({ benefits: { dues_exempt: true }, hours_required: 10 })], { canExcuseDues: false });
+    await openRights(user);
+    expect(screen.getByLabelText('Total hours')).toBeDisabled();
+    expect(screen.getByLabelText('A member needs')).toBeDisabled();
+    expect(screen.getByLabelText('Total hours')).toHaveAccessibleDescription(
+      /Changing this takes the Manage finances permission/
+    );
   });
 });

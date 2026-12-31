@@ -2171,8 +2171,8 @@ switch and the officer's duty-email setting).
 
 ## Former members in pickers _(2026-11-19, #4380, #4432)_
 
-`GET /users` returns every account, including the archived, retired, dropped
-and inactive members a roster import brings in. The training pickers that
+`GET /users` returns every account, including the archived, deceased and dropped
+members a roster import brings in. The training pickers that
 listed them all now offer current members only (`isActiveAccount`: active or
 probationary): cohort roster, add instructor qualification, manual shift
 report crew, training session lead instructor (a course's named instructor

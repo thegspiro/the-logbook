@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import type { MembershipTier } from '../../types/user';
 import { MEMBER_STATUS_LABELS, MemberStatus, RejoinServiceCredit } from '../../constants/enums';
 import { isBuiltinStatus } from '../../utils/membership';
+import { describeTierCriteria } from '../../utils/tierCriteria';
 
 interface MembershipTiersSectionProps {
   tiers: MembershipTier[];
@@ -132,18 +133,16 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
             onChange={(e) => onSetAutoAdvance(e.target.checked)}
           />
           <span>
-            <span className="text-theme-text-primary block text-sm font-medium">
-              Advance members automatically by years of service
-            </span>
+            <span className="text-theme-text-primary block text-sm font-medium">Advance members automatically</span>
             <span className="text-theme-text-muted block text-sm">
               {/* Monthly, not nightly: `membership_tier_advance` is registered
                 with cron `0 8 1 * *`. Saying "nightly" would have a member
                 sitting on the wrong tier — and so with the wrong voting and
                 training treatment — for up to a month after their anniversary,
                 with the screen insisting it had already happened. */}
-              On the first of each month, a scheduled job promotes every member to the highest tier their years of
-              service qualify them for, so someone reaching a threshold mid-month moves at the start of the next one. It
-              stops below any tier marked An officer confirms each member. Turn this off if no tier should be reached
+              On the first of each month, a scheduled job promotes every member to the highest tier their service
+              qualifies them for, so someone reaching a threshold mid-month moves at the start of the next one. It stops
+              below any tier marked An officer confirms each member. Turn this off if no tier should be reached
               automatically.
             </span>
           </span>
@@ -320,7 +319,7 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                         aria-expanded={isOpen}
                         className="text-theme-text-secondary hover:text-theme-text-primary touch-target-phone rounded-md px-2 py-1 text-xs font-medium"
                       >
-                        {isOpen ? 'Hide rights' : 'Show rights'}
+                        {isOpen ? 'Hide details' : 'Show details'}
                       </button>
                       <button
                         type="button"
@@ -337,6 +336,73 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
 
                   {isOpen && (
                     <div className="border-theme-surface-border space-y-3 border-t p-4">
+                      <fieldset disabled={entryLocked} className="m-0 min-w-0 space-y-2 border-0 p-0">
+                        <legend className="text-theme-text-primary text-sm font-medium">
+                          What it takes to get here
+                        </legend>
+                        <p id={`criteria-help-${tier.id}`} className="text-theme-text-muted text-xs">
+                          Beside the years above, you can ask for total hours, total calls or both. They are counted as
+                          the Hours Board counts them, over the member&apos;s whole time in the department. Leave a box
+                          empty to not ask.
+                          {entryLocked && ' Changing this takes the Manage finances permission.'}
+                        </p>
+                        <div className="flex flex-wrap items-end gap-3">
+                          {(
+                            [
+                              ['hours_required', 'Total hours'],
+                              ['calls_required', 'Total calls'],
+                            ] as const
+                          ).map(([field, label]) => (
+                            <div key={field} className="w-32">
+                              <label
+                                className="text-theme-text-muted mb-1 block text-xs font-medium"
+                                htmlFor={`${field}-${tier.id}`}
+                              >
+                                {label}
+                              </label>
+                              <input
+                                id={`${field}-${tier.id}`}
+                                type="number"
+                                inputMode="numeric"
+                                min={1}
+                                step={1}
+                                className="form-input"
+                                aria-describedby={`criteria-help-${tier.id}`}
+                                value={tier[field] ?? ''}
+                                onChange={(e) => {
+                                  const asked = Math.trunc(Number(e.target.value));
+                                  onUpdateTier(tier.id, { [field]: asked > 0 ? asked : null });
+                                }}
+                              />
+                            </div>
+                          ))}
+                          {(tier.hours_required || tier.calls_required) && (
+                            <div className="w-56">
+                              <label
+                                className="text-theme-text-muted mb-1 block text-xs font-medium"
+                                htmlFor={`criteria-match-${tier.id}`}
+                              >
+                                A member needs
+                              </label>
+                              <select
+                                id={`criteria-match-${tier.id}`}
+                                className="form-input"
+                                value={tier.criteria_match ?? 'all'}
+                                onChange={(e) =>
+                                  onUpdateTier(tier.id, { criteria_match: e.target.value === 'any' ? 'any' : 'all' })
+                                }
+                              >
+                                <option value="all">All of these</option>
+                                <option value="any">Any one of these</option>
+                              </select>
+                            </div>
+                          )}
+                        </div>
+                        <p className="text-theme-text-secondary text-sm" data-testid={`criteria-summary-${tier.id}`}>
+                          {describeTierCriteria(tier)}
+                        </p>
+                      </fieldset>
+
                       {/* Who may vote, and the meeting attendance it takes, is set per
                         member type in Election Settings. A tier's stored voting
                         benefits are left as they are: they only seed a department's
@@ -363,7 +429,7 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                         <span className="text-theme-text-secondary text-sm">
                           An officer confirms each member
                           <span className="text-theme-text-muted block text-xs">
-                            Members with the years are listed under Members Administration, Tier Confirmations, until an
+                            Members who meet it are listed under Members Administration, Tier Confirmations, until an
                             officer confirms them. When cleared, the monthly job moves them up.
                             {entryLocked && ' Changing this takes the Manage finances permission.'}
                           </span>

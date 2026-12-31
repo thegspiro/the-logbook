@@ -3,7 +3,7 @@
  *
  * Active and probationary members, the same set the API accepts
  * (`eligible_member_clause` in event_organizer_service.py): a probationary
- * member running a drill is ordinary, one on leave or retired is not someone
+ * member running a drill is ordinary, one suspended or gone is not someone
  * to route attendance requests to. Read from `GET /users`, which the baseline
  * member position may call, so the organizer and alternate can hand an event
  * over without holding events.manage.

@@ -2692,8 +2692,9 @@ After creating a schedule, you need to generate individual dues records for each
 5. The Logbook bills every active member the schedule applies to (every
    active member if no membership type is ticked) who does not already have
    dues for that period. A member who already has them is skipped. _Active_
-   means an account status of Active or Probationary: members on leave,
-   inactive or suspended are not billed.
+   means an account status of Active or Probationary, so members on a leave and
+   members not cleared to staff are billed _(2026-12-29)_. Suspended members are
+   not. To excuse one member, see [Marking a Member Exempt](#marking-a-member-exempt).
 6. Each new record is for the schedule's full amount, due on the period's due
    date. It is **Pending**, or **Overdue** if that date has passed.
 7. A message reports how many members were billed, or that everyone already had

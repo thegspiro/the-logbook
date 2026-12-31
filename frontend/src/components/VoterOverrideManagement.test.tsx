@@ -40,7 +40,7 @@ describe('VoterOverrideManagement', () => {
     mocks.getUsers.mockReset();
     mocks.getUsers.mockResolvedValue([
       { id: 'u-alex', username: 'alex', full_name: 'Alex Brooks', status: 'active' },
-      { id: 'u-gone', username: 'gone', full_name: 'Former Member', status: 'retired' },
+      { id: 'u-gone', username: 'gone', full_name: 'Former Member', status: 'deceased' },
     ]);
   });
 

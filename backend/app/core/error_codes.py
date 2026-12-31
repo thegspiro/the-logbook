@@ -145,11 +145,14 @@ ERROR_CODE_CATALOG: dict[ErrorCode, ErrorCodeInfo] = {
         ),
     ),
     ErrorCode.AUTH_ACCOUNT_INACTIVE: ErrorCodeInfo(
-        title="Account inactive",
-        description=("The credentials were correct, but the account is deactivated."),
+        title="Account may not sign in",
+        description=(
+            "The credentials were correct, but the member is suspended or no "
+            "longer in the department."
+        ),
         resolution=(
-            "An administrator can reactivate the account from the Members "
-            "page if the deactivation was unintended.",
+            "Whoever manages the membership can change the member's status on "
+            "their profile if that is not right.",
         ),
     ),
     ErrorCode.AUTH_PASSWORD_CHANGE_REQUIRED: ErrorCodeInfo(

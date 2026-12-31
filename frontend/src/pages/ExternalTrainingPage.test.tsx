@@ -258,7 +258,7 @@ describe('ExternalTrainingPage — user mappings', () => {
         username: 'lpark',
         first_name: 'Lee',
         last_name: 'Park',
-        status: 'retired',
+        status: 'deceased',
       },
     ]);
     await openUsersTab();
@@ -277,7 +277,7 @@ describe('ExternalTrainingPage — user mappings', () => {
         username: 'lpark',
         first_name: 'Lee',
         last_name: 'Park',
-        status: 'retired',
+        status: 'deceased',
       },
     ]);
     mockGetUserMappings.mockResolvedValue([

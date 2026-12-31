@@ -1316,7 +1316,7 @@ describe('EventForm', () => {
     const roster = [
       { id: 'u-olive', first_name: 'Olive', last_name: 'Organizer', username: 'olive', status: 'active' },
       { id: 'u-alex', first_name: 'Alex', last_name: 'Alternate', username: 'alex', status: 'probationary' },
-      { id: 'u-rita', first_name: 'Rita', last_name: 'Retired', username: 'rita', status: 'retired' },
+      { id: 'u-rita', first_name: 'Rita', last_name: 'Retired', username: 'rita', status: 'deceased' },
     ];
 
     beforeEach(() => {

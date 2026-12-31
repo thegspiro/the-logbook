@@ -6,6 +6,9 @@
  * member and reopens the service stint the drop closed, as if it had not
  * happened — unlike a status change back to Active, which records a rejoin
  * with a gap. The window and the rule are the server's; this only asks.
+ *
+ * A member recorded as deceased by mistake is put right the same way, and with
+ * no time limit: nobody rejoins from Deceased, so this is the only way back.
  */
 
 import React, { useEffect, useState } from 'react';
@@ -20,6 +23,8 @@ import { getErrorMessage } from '../../utils/errorHandling';
 interface UndoDropControlProps {
   userId: string;
   memberName: string;
+  /** They were recorded as deceased rather than dropped. */
+  deceased?: boolean | undefined;
   tz: string;
   onUndone: () => void | Promise<void>;
 }
@@ -27,11 +32,15 @@ interface UndoDropControlProps {
 const RESTORE_OPTIONS: { value: UndoDropRestoreStatus; label: string }[] = [
   { value: 'active', label: 'Active' },
   { value: 'probationary', label: 'Probationary' },
-  { value: 'inactive', label: 'Inactive' },
-  { value: 'leave', label: 'On Leave' },
 ];
 
-export const UndoDropControl: React.FC<UndoDropControlProps> = ({ userId, memberName, tz, onUndone }) => {
+export const UndoDropControl: React.FC<UndoDropControlProps> = ({
+  userId,
+  memberName,
+  deceased = false,
+  tz,
+  onUndone,
+}) => {
   const { confirm } = useConfirm();
   const [availability, setAvailability] = useState<UndoDropAvailability | null>(null);
   const [restoreStatus, setRestoreStatus] = useState<UndoDropRestoreStatus>('active');
@@ -58,12 +67,23 @@ export const UndoDropControl: React.FC<UndoDropControlProps> = ({ userId, member
 
   const restoreLabel = RESTORE_OPTIONS.find((o) => o.value === restoreStatus)?.label ?? 'Active';
 
+  const done = deceased ? 'No longer recorded as deceased' : 'Drop undone';
+
   const handleUndo = async () => {
     const ok = await confirm({
-      title: 'Undo this drop?',
-      message: `${memberName} goes back to ${restoreLabel} and their service continues as if the drop had not happened, with no gap. If they really left and have come back, keep the drop and change their status instead, which records the rejoin.`,
-      confirmLabel: 'Undo drop',
-      cancelLabel: 'Keep the drop',
+      ...(deceased
+        ? {
+            title: 'Not deceased?',
+            message: `${memberName} goes back to ${restoreLabel} and their service continues with no gap. Shifts they were taken off are not given back.`,
+            confirmLabel: 'Undo it',
+            cancelLabel: 'Keep as deceased',
+          }
+        : {
+            title: 'Undo this drop?',
+            message: `${memberName} goes back to ${restoreLabel} and their service continues as if the drop had not happened, with no gap. If they really left and have come back, keep the drop and change their status instead, which records the rejoin.`,
+            confirmLabel: 'Undo drop',
+            cancelLabel: 'Keep the drop',
+          }),
       variant: 'warning',
     });
     if (!ok) return;
@@ -77,12 +97,12 @@ export const UndoDropControl: React.FC<UndoDropControlProps> = ({ userId, member
       // say what it did rather than what was picked.
       toast.success(
         result.new_status === restoreStatus
-          ? 'Drop undone'
-          : `Drop undone. ${memberName} is ${userStatusLabel(result.new_status)} again.`
+          ? done
+          : `${done}. ${memberName} is ${userStatusLabel(result.new_status)} again.`
       );
       await onUndone();
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Could not undo the drop'));
+      toast.error(getErrorMessage(err, deceased ? 'Could not undo it' : 'Could not undo the drop'));
     } finally {
       setWorking(false);
     }
@@ -91,8 +111,11 @@ export const UndoDropControl: React.FC<UndoDropControlProps> = ({ userId, member
   return (
     <div className="alert-warning mt-3 space-y-2 text-sm" data-testid="undo-drop">
       <p>
-        Dropped by mistake? You can undo this drop until{' '}
-        {availability.available_until ? formatDateTime(availability.available_until, tz) : 'the end of the week'}.
+        {deceased
+          ? 'Recorded as deceased by mistake? You can undo it at any time.'
+          : `Dropped by mistake? You can undo this drop until ${
+              availability.available_until ? formatDateTime(availability.available_until, tz) : 'the end of the week'
+            }.`}
       </p>
       <div className="flex flex-wrap items-end gap-2">
         <div>
@@ -133,7 +156,7 @@ export const UndoDropControl: React.FC<UndoDropControlProps> = ({ userId, member
           disabled={working}
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
-          Undo drop
+          {deceased ? 'Undo it' : 'Undo drop'}
         </button>
       </div>
     </div>

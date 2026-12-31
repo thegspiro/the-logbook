@@ -71,17 +71,18 @@ type RosterMember = MemberDirectoryEntry & Partial<User>;
 const CURRENT_MEMBERS_FILTER = 'current';
 /** Status-filter value for dropped members, voluntary and involuntary alike. */
 const DROPPED_MEMBERS_FILTER = 'dropped';
+/** Status-filter value for members the roster marks Not cleared, whatever the reason. */
+const NOT_CLEARED_FILTER = 'not_cleared';
 
 /**
  * The tiles above the roster. Total counts current members only (owner
  * decision, 2026-12-20), the same count as the dashboard's; Former is the
- * dropped and retired members a coordinator can still look up.
+ * dropped and deceased members a coordinator can still look up.
  */
 interface RosterStats {
   total: number;
   active: number;
-  inactive: number;
-  onLeave: number;
+  notCleared: number;
   former: number;
 }
 
@@ -134,12 +135,11 @@ const Members: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const offeredStatuses: readonly string[] = [
     ...(canManageMembers
-      ? [CURRENT_MEMBERS_FILTER, DROPPED_MEMBERS_FILTER, UserStatus.RETIRED, UserStatus.ARCHIVED]
+      ? [CURRENT_MEMBERS_FILTER, DROPPED_MEMBERS_FILTER, UserStatus.DECEASED, UserStatus.ARCHIVED]
       : []),
     'all',
     UserStatus.ACTIVE,
-    UserStatus.INACTIVE,
-    UserStatus.LEAVE,
+    NOT_CLEARED_FILTER,
   ];
   const [linkedStatus] = useState(() => {
     const requested = searchParams.get('status');
@@ -167,18 +167,17 @@ const Members: React.FC = () => {
   const [stats, setStats] = useState<RosterStats>({
     total: 0,
     active: 0,
-    inactive: 0,
-    onLeave: 0,
+    notCleared: 0,
     former: 0,
   });
   const [searchQuery, setSearchQuery] = useState('');
   // A member's directory opens on Active (W15-4); the server sends it current
-  // members only, so a dropped or retired member never reaches their browser.
-  // A coordinator opens on the current members: dropped, retired and archived
+  // members only, so a dropped or deceased member never reaches their browser.
+  // A coordinator opens on the current members: dropped, deceased and archived
   // members have left (owner decision, 2026-12-20), and the shift history
   // import files every former member it meets as archived, so an older
   // department's "All" is mostly people who left decades ago. They stay one
-  // filter choice away, under Dropped, Retired, Archived or All Statuses.
+  // filter choice away, under Dropped, Deceased, Archived or All Statuses.
   const defaultFilterStatus = canManageMembers ? CURRENT_MEMBERS_FILTER : UserStatus.ACTIVE;
   // A link wins over the status remembered from earlier today, since it was
   // followed to see that list.
@@ -302,10 +301,9 @@ const Members: React.FC = () => {
       const calculatedStats: RosterStats = {
         total: users.filter((u) => isCurrentMember(u.status)).length,
         active: users.filter((u) => isActiveAccount(u.status)).length,
-        inactive: users.filter((u) => u.status === UserStatus.INACTIVE).length,
-        onLeave: users.filter((u) => u.status === UserStatus.LEAVE).length,
+        notCleared: users.filter((u) => u.cleared_to_staff === false).length,
         former: users.filter(
-          (u) => u.status === UserStatus.RETIRED || (DROPPED_STATUSES as readonly string[]).includes(u.status)
+          (u) => u.status === UserStatus.DECEASED || (DROPPED_STATUSES as readonly string[]).includes(u.status)
         ).length,
       };
       setStats(calculatedStats);
@@ -421,6 +419,7 @@ const Members: React.FC = () => {
         (filterStatus === CURRENT_MEMBERS_FILTER && isCurrentMember(member.status)) ||
         (filterStatus === DROPPED_MEMBERS_FILTER && (DROPPED_STATUSES as readonly string[]).includes(member.status)) ||
         (filterStatus === UserStatus.ACTIVE && isActiveAccount(member.status)) ||
+        (filterStatus === NOT_CLEARED_FILTER && member.cleared_to_staff === false) ||
         member.status === filterStatus;
 
       const memberClass = effectiveMemberClass(member.member_class, member.membership_type);
@@ -661,12 +660,6 @@ const Members: React.FC = () => {
       case UserStatus.ACTIVE:
       case UserStatus.PROBATIONARY:
         return 'bg-green-500/10 text-green-800 dark:text-green-400 border-green-500/30';
-      case UserStatus.INACTIVE:
-        return 'bg-theme-surface-secondary text-theme-text-muted border-theme-surface-border';
-      case UserStatus.LEAVE:
-        return 'bg-yellow-500/10 text-yellow-800 dark:text-yellow-400 border-yellow-500/30';
-      case UserStatus.RETIRED:
-        return 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/30';
       default:
         return 'bg-theme-surface-secondary text-theme-text-muted border-theme-surface-border';
     }
@@ -721,7 +714,7 @@ const Members: React.FC = () => {
         )}
 
         {/* Stats Cards */}
-        <StatGrid columns={canManageMembers ? 5 : 4} className="mb-6 sm:mb-8">
+        <StatGrid columns={canManageMembers ? 4 : 3} className="mb-6 sm:mb-8">
           <div className="card p-4">
             <p className="text-theme-text-muted text-xs font-medium uppercase">Total Members</p>
             <p className="text-theme-text-primary mt-1 text-2xl font-bold">{stats.total}</p>
@@ -731,12 +724,8 @@ const Members: React.FC = () => {
             <p className="mt-1 text-2xl font-bold text-green-700 dark:text-green-400">{stats.active}</p>
           </div>
           <div className="card p-4">
-            <p className="text-theme-text-muted text-xs font-medium uppercase">Inactive</p>
-            <p className="text-theme-text-muted mt-1 text-2xl font-bold">{stats.inactive}</p>
-          </div>
-          <div className="card p-4">
-            <p className="text-theme-text-muted text-xs font-medium uppercase">On Leave</p>
-            <p className="mt-1 text-2xl font-bold text-yellow-700 dark:text-yellow-400">{stats.onLeave}</p>
+            <p className="text-theme-text-muted text-xs font-medium uppercase">Not cleared to staff</p>
+            <p className="mt-1 text-2xl font-bold text-amber-800 dark:text-amber-300">{stats.notCleared}</p>
           </div>
           {/* Only a coordinator's roster holds former members to count. */}
           {canManageMembers && (
@@ -778,10 +767,9 @@ const Members: React.FC = () => {
                 {canManageMembers && <option value={CURRENT_MEMBERS_FILTER}>All Current</option>}
                 <option value="all">All Statuses</option>
                 <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="leave">On Leave</option>
+                <option value={NOT_CLEARED_FILTER}>Not cleared to staff</option>
                 {canManageMembers && <option value={DROPPED_MEMBERS_FILTER}>Dropped</option>}
-                {canManageMembers && <option value={UserStatus.RETIRED}>Retired</option>}
+                {canManageMembers && <option value={UserStatus.DECEASED}>Deceased</option>}
                 {canManageMembers && <option value={UserStatus.ARCHIVED}>Archived</option>}
               </select>
               <select

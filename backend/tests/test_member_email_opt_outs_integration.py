@@ -98,7 +98,9 @@ async def test_only_this_departments_current_members_with_opt_outs_are_listed(
         db_session, org_id, "Clark", prefs=SHIFTS_OFF, status="probationary"
     )
     await _member(db_session, org_id, "Davis", prefs=SHIFTS_OFF, deleted=True)
-    await _member(db_session, org_id, "Evans", prefs=SHIFTS_OFF, status="inactive")
+    await _member(
+        db_session, org_id, "Evans", prefs=SHIFTS_OFF, status="dropped_voluntary"
+    )
     await _member(db_session, other_org, "Foster", prefs=SHIFTS_OFF)
     await db_session.flush()
 

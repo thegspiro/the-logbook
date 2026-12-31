@@ -259,7 +259,7 @@ class TestRaisingForAMember:
     async def test_a_former_member_is_refused(self, db_session, dept):
         officer_id, _client = await _officer(db_session, dept["org_id"])
         await db_session.execute(
-            text("UPDATE users SET status = 'inactive' WHERE id = :id"),
+            text("UPDATE users SET status = 'dropped_voluntary' WHERE id = :id"),
             {"id": dept["member_id"]},
         )
         with pytest.raises(AdvanceHolderError):
@@ -312,7 +312,8 @@ class TestRaisingForAMember:
     ):
         gone = await _user(db_session, dept["org_id"])
         await db_session.execute(
-            text("UPDATE users SET status = 'inactive' WHERE id = :id"), {"id": gone}
+            text("UPDATE users SET status = 'dropped_voluntary' WHERE id = :id"),
+            {"id": gone},
         )
         elsewhere = await _user(db_session, await _org(db_session))
         _id, client = await _officer(db_session, dept["org_id"])

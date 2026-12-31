@@ -184,12 +184,20 @@ async def dept(db_session: AsyncSession, _no_audit):
         "treasurer": await _user(db_session, org_id, "treasurer", [treasurer_pos]),
         "it": await _user(db_session, org_id, "itmanager", [admin_pos]),
         "old_treasurer": await _user(
-            db_session, org_id, "oldtreasurer", [treasurer_pos], status="inactive"
+            db_session,
+            org_id,
+            "oldtreasurer",
+            [treasurer_pos],
+            status="dropped_voluntary",
         ),
         "trainer": await _user(db_session, org_id, "trainer", [training_officer]),
         "co_trainer": await _user(db_session, org_id, "cotrainer", [training_officer]),
         "old_trainer": await _user(
-            db_session, org_id, "oldtrainer", [training_officer], status="inactive"
+            db_session,
+            org_id,
+            "oldtrainer",
+            [training_officer],
+            status="dropped_voluntary",
         ),
         "chief": await _user(db_session, org_id, "chief", [chief]),
         "member": await _user(db_session, org_id, "member", [firefighter]),

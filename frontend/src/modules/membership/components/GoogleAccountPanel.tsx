@@ -20,9 +20,16 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDateTime } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
-import { GOOGLE_ACCOUNT_STATUS_COLORS, GoogleAccountStatus } from '../../../constants/enums';
+import { GoogleAccountStatus } from '../../../constants/enums';
 import type { GoogleAccount } from '../types/googleAccount';
 import { directoryVendor, retryAction } from '../constants/googleAccount';
+
+const GOOGLE_ACCOUNT_STATUS_COLORS: Record<string, string> = {
+  pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-400',
+  created: 'bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-400',
+  linked_existing: 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-400',
+  failed: 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-400',
+};
 
 const STATUS_LABELS: Record<GoogleAccountStatus, string> = {
   pending: 'Being created',

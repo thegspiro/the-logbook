@@ -205,7 +205,7 @@ Requires `members.manage` permission. Drawn with the same two-level navigation a
 
 A missing or unknown `?tab=`, or one the viewer lacks the permission for, opens Member Management.
 
-Member Management lists every member except the archived and dropped (voluntary or involuntary) ones; Former Members lists only those, with the same views and actions. Retired and on-leave members stay on Member Management.
+Member Management lists every member except the archived, deceased and dropped (voluntary or involuntary) ones; Former Members lists only those, with the same views and actions.
 
 ### Members Admin Pages
 
@@ -1708,8 +1708,8 @@ A missing or unknown `?tab=` opens Overview.
 >
 > **"Not answered" is counted separately from "Declined" and means the same
 > thing.** Both are "do not publish"; they are split because only one of them
-> describes a member who can still be asked. Inactive members are hidden by
-> default (a retiree's photo can still be in the archive, so the toggle exists).
+> describes a member who can still be asked. Suspended and former members are hidden by
+> default (a former member's photo can still be in the archive, so the toggle exists).
 >
 > **Permission: `notifications.manage`, `members.manage`, or `users.edit`.**
 > `users.view` was the first choice and was wrong _(corrected in review)_: it

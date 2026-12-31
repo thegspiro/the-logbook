@@ -7,9 +7,9 @@ three separately in ``settings["suspension"]`` (owner decision 2026-12-16).
 Every switch defaults to off, so a department that never opens the screen
 keeps exactly the behaviour it had before the switches existed.
 
-Only ``SUSPENDED`` is affected. Retired, dropped, archived, inactive and
-on-leave accounts keep every restriction they had; leave in particular is not
-a suspension and must not borrow these switches.
+Only ``SUSPENDED`` is affected. Dropped, deceased and archived accounts keep
+every restriction they had. A leave of absence is not a suspension and does not
+borrow these switches: it is a clearance question (staffing_clearance_service).
 
 A suspended member who may sign in does not keep the permissions of their
 positions or rank: see ``SUSPENDED_MEMBER_PERMISSIONS`` and
@@ -320,6 +320,38 @@ async def may_sign_in(db: AsyncSession, user: Any) -> bool:
         return False
     policy = await load_suspension_policy(db, user.organization_id)
     return policy.may_sign_in
+
+
+# Every code ``sign_in_refusal`` can answer.
+SIGN_IN_REFUSALS = ("suspended", "membership_ended", "inactive")
+
+
+def sign_in_refusal(user: Any) -> Tuple[str, str]:
+    """Why ``may_sign_in`` said no: a code for a redirect, and the sentence.
+
+    Only ever told to somebody who has proved who they are, with the right
+    password or their identity provider. Anybody else gets the same answer as
+    for a wrong password, so an address cannot be tested for a former member.
+    """
+    status = status_value(user)
+    if status == UserStatus.SUSPENDED.value:
+        return (
+            "suspended",
+            "Your membership is suspended, so you cannot sign in. Contact your "
+            "department with any questions.",
+        )
+    if status in (
+        UserStatus.DROPPED_VOLUNTARY.value,
+        UserStatus.DROPPED_INVOLUNTARY.value,
+        UserStatus.ARCHIVED.value,
+    ):
+        return (
+            "membership_ended",
+            "Your membership has ended, so you cannot sign in. Contact your "
+            "department with any questions.",
+        )
+    # Deceased as well: whoever is reading this is not the member.
+    return "inactive", "This account is closed. Contact your department."
 
 
 async def may_attend_events(db: AsyncSession, user: Any) -> bool:

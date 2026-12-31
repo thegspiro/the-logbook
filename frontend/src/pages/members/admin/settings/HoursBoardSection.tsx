@@ -452,8 +452,8 @@ const HoursBoardSection: React.FC<Props> = ({ save, saveDebounced }) => {
         <div className="min-w-0">
           <p className="text-theme-text-primary text-sm font-medium">Include members who have left</p>
           <p className="text-theme-text-muted text-xs">
-            Shows members who resigned, retired or were dropped, marked as former members, when they have hours or calls
-            in the period.
+            Shows members who resigned, were dropped or have died, marked as former members, when they have hours or
+            calls in the period.
           </p>
         </div>
         <Toggle

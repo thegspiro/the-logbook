@@ -150,11 +150,11 @@ async def dept(db_session: AsyncSession):
         "manager": await _user(db_session, org_id, "manager", [manager_pos]),
         "co_manager": await _user(db_session, org_id, "comanager", [manager_pos]),
         "old_manager": await _user(
-            db_session, org_id, "oldmanager", [manager_pos], status="inactive"
+            db_session, org_id, "oldmanager", [manager_pos], status="dropped_voluntary"
         ),
         "viewer": await _user(db_session, org_id, "viewer", [viewer_pos]),
         "old_viewer": await _user(
-            db_session, org_id, "oldviewer", [viewer_pos], status="inactive"
+            db_session, org_id, "oldviewer", [viewer_pos], status="dropped_voluntary"
         ),
         "plain": await _user(db_session, org_id, "plain", [plain_pos]),
         "their_manager": await _user(

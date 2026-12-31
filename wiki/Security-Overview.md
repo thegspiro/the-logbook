@@ -236,7 +236,7 @@ deployment-wide rather than per-organization:
   the other workers through `geoip_sync`). The cost the owner accepted:
   with no tenant context, one department's exception admits that address for
   every request. A member's exceptions are revoked, and
-  their pending requests rejected, when they leave (dropped, retired, archived
+  their pending requests rejected, when they leave (dropped, deceased, archived
   or deleted), and one is not approved for a member who is not current
   _(2026-12-22, SEC7-7)_;
   sign-in is still required

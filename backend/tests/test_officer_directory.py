@@ -397,7 +397,7 @@ class TestAssigningAMemberWhoHasLeft:
 
     async def test_a_retired_member_is_refused(self, db_session):
         org_id = await _insert_org(db_session)
-        retired = await _insert_member(db_session, org_id, "retired")
+        retired = await _insert_member(db_session, org_id, "deceased")
         await db_session.flush()
 
         with pytest.raises(ValueError, match="not a current member"):

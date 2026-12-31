@@ -107,7 +107,7 @@ class TestWhoItReaches:
         w = await _world(db_session)
         monday, _wednesday = await _two_nights(db_session, w)
         await db_session.execute(
-            text("UPDATE users SET status = 'inactive' WHERE id = :u"),
+            text("UPDATE users SET status = 'dropped_voluntary' WHERE id = :u"),
             {"u": w.elf.id},
         )
         send = AsyncMock(return_value=(1, 0))
@@ -246,7 +246,7 @@ class TestTheRecord:
         w = await _world(db_session)
         monday, _wednesday = await _two_nights(db_session, w)
         await db_session.execute(
-            text("UPDATE users SET status = 'inactive' WHERE id = :u"),
+            text("UPDATE users SET status = 'dropped_voluntary' WHERE id = :u"),
             {"u": w.elf.id},
         )
 

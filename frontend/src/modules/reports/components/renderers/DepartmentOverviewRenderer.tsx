@@ -27,7 +27,7 @@ export const DepartmentOverviewRenderer: React.FC<Props> = ({ data }) => {
         <div className="grid grid-cols-3 gap-3">
           <StatCard label="Total Members" value={members.total} />
           <StatCard label="Active" value={members.active} />
-          <StatCard label="Inactive" value={members.inactive} />
+          <StatCard label="Not active" value={members.inactive} />
         </div>
       </div>
 
@@ -79,7 +79,7 @@ export function getDepartmentOverviewExportData(data: DepartmentOverviewReport) 
   const rows = [
     { metric: 'Total Members', value: data.members.total },
     { metric: 'Active Members', value: data.members.active },
-    { metric: 'Inactive Members', value: data.members.inactive },
+    { metric: 'Members Not Active', value: data.members.inactive },
     { metric: 'Training Records', value: data.training.total_records },
     { metric: 'Training Completed', value: data.training.completed },
     { metric: 'Training Completion Rate', value: `${data.training.completion_rate}%` },

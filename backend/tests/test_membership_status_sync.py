@@ -56,11 +56,9 @@ class TestTheRule:
     @pytest.mark.parametrize(
         "status",
         [
-            UserStatus.INACTIVE,
-            UserStatus.SUSPENDED,
-            UserStatus.LEAVE,
-            UserStatus.RETIRED,
             UserStatus.DROPPED_VOLUNTARY,
+            UserStatus.SUSPENDED,
+            UserStatus.DECEASED,
             UserStatus.DROPPED_INVOLUNTARY,
             UserStatus.ARCHIVED,
         ],
@@ -169,10 +167,10 @@ class TestTheFlushListener:
         assert member.status is UserStatus.PROBATIONARY
 
     def test_a_member_on_leave_stays_on_leave(self):
-        member = _member(status=UserStatus.LEAVE)
+        member = _member(status=UserStatus.SUSPENDED)
         member.membership_type = "probationary"
         _reconcile_membership(None, None, member)
-        assert member.status is UserStatus.LEAVE
+        assert member.status is UserStatus.SUSPENDED
         assert member.status_change_reason is None
 
     def test_a_by_hand_probation_survives_an_unrelated_save(self):

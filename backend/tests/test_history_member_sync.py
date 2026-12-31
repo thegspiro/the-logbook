@@ -122,7 +122,7 @@ def _spans(person: HistoricalMember) -> list[tuple]:
 
 class TestLeaving:
     @pytest.mark.parametrize(
-        "status", ["dropped_voluntary", "dropped_involuntary", "retired"]
+        "status", ["dropped_voluntary", "dropped_involuntary", "deceased"]
     )
     async def test_leaving_starts_a_linked_draft(self, db_session, dept, status):
         org_id, officer, member = dept
@@ -147,6 +147,50 @@ class TestLeaving:
         assert [t.title.name for t in period.titles] == ["Firefighter"]
         assert HistoryService.added_on_departure(person)
 
+    async def test_a_member_who_died_has_it_on_their_last_period(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        await _change(db_session, officer, member, "deceased")
+        (person,) = await _records(db_session, org_id)
+        assert [p.notes for p in person.service_periods] == ["Deceased"]
+
+        # Recorded by mistake: nothing of it is left.
+        await _undo(db_session, officer, member)
+        assert await _records(db_session, org_id) == []
+
+    async def test_a_record_already_there_says_so_too_and_is_put_right(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        history = HistoryService(db_session)
+        person = await history.create_from_member(
+            org_id, str(member.id), str(officer.id)
+        )
+        await history.replace_periods(
+            person,
+            [
+                {
+                    "start_date": HIRED,
+                    "start_precision": "day",
+                    "is_ongoing": True,
+                    "titles": [],
+                }
+            ],
+            edit_kind="substantial",
+            edit_note="Started",
+            actor_id=str(officer.id),
+        )
+        await _change(db_session, officer, member, "deceased")
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(HIRED, date.today(), False)]
+        assert person.service_periods[0].notes == "Deceased"
+
+        await _undo(db_session, officer, member)
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(HIRED, None, True)]
+        assert person.service_periods[0].notes is None
+
     async def test_the_record_does_not_say_why_they_left(self, db_session, dept):
         org_id, officer, member = dept
         await _change(
@@ -167,10 +211,10 @@ class TestLeaving:
     async def test_nothing_is_started_with_the_module_off(self, db_session, dept):
         org_id, officer, member = dept
         await _modules(db_session, org_id, history=False)
-        await _change(db_session, officer, member, "retired")
+        await _change(db_session, officer, member, "dropped_voluntary")
         assert await _records(db_session, org_id) == []
 
-    @pytest.mark.parametrize("status", ["leave", "suspended", "inactive"])
+    @pytest.mark.parametrize("status", ["suspended", "probationary"])
     async def test_a_member_who_has_not_left_gets_none(self, db_session, dept, status):
         org_id, officer, member = dept
         await _change(db_session, officer, member, status)
@@ -194,7 +238,7 @@ class TestLeaving:
             edit_note=None,
             actor_id=officer.id,
         )
-        await _change(db_session, officer, member, "retired")
+        await _change(db_session, officer, member, "dropped_voluntary")
 
         (person,) = await _records(db_session, org_id)
         assert _spans(person) == [(date(2015, 1, 1), date.today(), False)]
@@ -213,7 +257,7 @@ class TestLeaving:
             edit_note=None,
             actor_id=officer.id,
         )
-        await _change(db_session, officer, member, "retired")
+        await _change(db_session, officer, member, "dropped_voluntary")
         (person,) = await _records(db_session, org_id)
         assert _spans(person) == [(date(2014, 1, 1), this_year, False)]
 
@@ -244,7 +288,7 @@ class TestLeaving:
             db_session,
             officer,
             member,
-            "retired",
+            "dropped_voluntary",
             separation_date=date.today() - timedelta(days=9),
         )
         (person,) = await _records(db_session, org_id)
@@ -260,7 +304,7 @@ class TestLeaving:
         person.public_revision_number = person.revision_number
         await db_session.flush()
         before = person.public_snapshot
-        await _change(db_session, officer, member, "retired")
+        await _change(db_session, officer, member, "dropped_voluntary")
         (person,) = await _records(db_session, org_id)
         assert person.public_snapshot == before
         assert service.public_changes_pending(person)
@@ -281,7 +325,7 @@ class TestLeaving:
         )
         title.is_retired = True
         await db_session.flush()
-        await _change(db_session, officer, member, "retired")
+        await _change(db_session, officer, member, "dropped_voluntary")
         (person,) = await _records(db_session, org_id)
         assert [t.title.name for t in person.service_periods[0].titles] == [
             "Lamplighter"
@@ -323,13 +367,15 @@ class TestComingBack:
         assert person.user_id == member.id
         assert _spans(person) == [(HIRED, left, False), (back, None, True)]
 
-    async def test_a_retired_member_returns_and_leaves_again(self, db_session, dept):
+    async def test_a_dropped_member_returns_and_leaves_again(self, db_session, dept):
         org_id, officer, member = dept
         first = date.today() - timedelta(days=90)
         back = date.today() - timedelta(days=30)
-        await _change(db_session, officer, member, "retired", separation_date=first)
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=first
+        )
         await _change(db_session, officer, member, "active", rejoin_date=back)
-        await _change(db_session, officer, member, "retired")
+        await _change(db_session, officer, member, "dropped_voluntary")
         (person,) = await _records(db_session, org_id)
         assert _spans(person) == [
             (HIRED, first, False),
@@ -343,7 +389,9 @@ class TestComingBack:
         org_id, officer, member = dept
         await _modules(db_session, org_id, history=False)
         left = date.today() - timedelta(days=30)
-        await _change(db_session, officer, member, "retired", separation_date=left)
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=left
+        )
         await _modules(db_session, org_id, history=True)
         await _change(db_session, officer, member, "active")
         assert await _records(db_session, org_id) == []
@@ -492,7 +540,9 @@ class TestOffices:
             ended_precision=DatePrecision.YEAR,
         )
         await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
-        await _change(db_session, officer, member, "retired", separation_date=left)
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=left
+        )
 
         (person,) = await _records(db_session, org_id)
         (period,) = person.service_periods
@@ -537,7 +587,7 @@ class TestOffices:
         await _held(
             db_session, org_id, member, "Foreman", date(2018, 5, 1), date(2018, 6, 1)
         )
-        await _change(db_session, officer, member, "retired")
+        await _change(db_session, officer, member, "dropped_voluntary")
 
         (person,) = await _records(db_session, org_id)
         (period,) = person.service_periods
@@ -557,7 +607,7 @@ class TestOffices:
             db_session,
             officer,
             member,
-            "retired",
+            "dropped_voluntary",
             separation_date=given - timedelta(days=5),
         )
         (person,) = await _records(db_session, org_id)
@@ -571,11 +621,15 @@ class TestOffices:
         left = date.today() - timedelta(days=3)
         await _modules(db_session, org_id, history=False)
         await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
-        await _change(db_session, officer, member, "retired", separation_date=away)
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=away
+        )
         await _change(db_session, officer, member, "active", rejoin_date=back)
         await _modules(db_session, org_id, history=True)
         await db_session.refresh(await db_session.get(Organization, org_id))
-        await _change(db_session, officer, member, "retired", separation_date=left)
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=left
+        )
 
         (person,) = await _records(db_session, org_id)
         assert _spans(person) == [(HIRED, away, False), (back, left, False)]
@@ -602,7 +656,9 @@ class TestOffices:
             person, [period], edit_kind="minor", edit_note=None, actor_id=officer.id
         )
         left = date.today() - timedelta(days=3)
-        await _change(db_session, officer, member, "retired", separation_date=left)
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=left
+        )
 
         (person,) = await _records(db_session, org_id)
         assert _spans(person) == [(HIRED, left, False)]
@@ -705,7 +761,9 @@ class TestOffices:
             actor_id=officer.id,
         )
         left = date(2025, 6, 30)
-        await _change(db_session, officer, member, "retired", separation_date=left)
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=left
+        )
 
         (person,) = await _records(db_session, org_id)
         assert [_titles(period)["Treasurer"] for period in person.service_periods] == [
@@ -857,7 +915,7 @@ class TestOffices:
     ):
         org_id, officer, member = dept
         member.hire_date = hired
-        member.status = UserStatus.RETIRED
+        member.status = UserStatus.DROPPED_VOLUNTARY
         member.status_changed_at = datetime(2022, 6, 1, 17, tzinfo=timezone.utc)
         await _held(
             db_session, org_id, member, "Treasurer", date(2016, 1, 1), date(2017, 1, 1)

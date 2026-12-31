@@ -27,7 +27,7 @@ import { getWaiverStatusBadge } from '../utils/waiverStatus';
 import { useTimezone } from '../hooks/useTimezone';
 import { useRanks } from '../hooks/useRanks';
 import { getErrorMessage, toAppError } from '../utils/errorHandling';
-import { UserStatus } from '../constants/enums';
+import { isActiveAccount } from '../constants/enums';
 import { useConfirm } from '../contexts/ConfirmContext';
 import toast from 'react-hot-toast';
 import AdminPageHeader from '../components/admin/AdminPageHeader';
@@ -447,9 +447,7 @@ export const WaiverManagementPage: React.FC = () => {
   // Active members sorted by name for the member picker
   const activeMembers = useMemo(() => {
     return members
-      .filter(
-        (m) => m.status === UserStatus.ACTIVE || m.status === UserStatus.PROBATIONARY || m.status === UserStatus.LEAVE
-      )
+      .filter((m) => isActiveAccount(m.status))
       .sort((a, b) => (a.full_name || a.username || '').localeCompare(b.full_name || b.username || ''));
   }, [members]);
 

@@ -23,17 +23,17 @@ recorded in the transaction (``name_pending``), sent after the commit, and
 retried by the same sweep. The address is never changed, and an existing
 account The Logbook only linked to is never renamed.
 
-Only the line crossing matters, never the route. On leave, inactive and
-suspended-in-The-Logbook members keep their account (owner decision,
-2026-10-15). Retired members keep theirs too unless the department's directory
-integration has ``suspend_on_retirement`` on (owner decision, 2026-10-23). The
-switch applies to members who retire while it is on; turning it on or off does
+Only the line crossing matters, never the route. Members on leave, not cleared
+to staff or suspended in The Logbook keep their account (owner decision,
+2026-10-15). A Life member marked Retired (``User.retired_on``) keeps theirs
+too unless the department's directory integration has ``suspend_on_retirement``
+on (owner decision, 2026-10-23). The switch applies to members who retire while it is on; turning it on or off does
 not reach back to members already retired. A retired member who returns gets
 their account back whatever the switch says now.
 """
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any, Optional
 
 from loguru import logger
@@ -54,7 +54,12 @@ from app.models.user import User, UserStatus
 
 # A member in one of these, or deleted, has left the department.
 DEPARTED_STATUSES = frozenset(
-    {UserStatus.DROPPED_VOLUNTARY, UserStatus.DROPPED_INVOLUNTARY, UserStatus.ARCHIVED}
+    {
+        UserStatus.DROPPED_VOLUNTARY,
+        UserStatus.DROPPED_INVOLUNTARY,
+        UserStatus.DECEASED,
+        UserStatus.ARCHIVED,
+    }
 )
 
 # Accounts that exist in the directory, and so can be suspended.
@@ -73,24 +78,19 @@ _tasks: set["asyncio.Task[None]"] = set()
 
 
 def has_departed(
-    status: Any, deleted_at: Optional[datetime], suspend_retired: bool
+    status: Any,
+    deleted_at: Optional[datetime],
+    retired_on: Optional[date],
+    suspend_retired: bool,
 ) -> bool:
     if deleted_at is not None:
         return True
     try:
-        member_status = UserStatus(status)
+        if UserStatus(status) in DEPARTED_STATUSES:
+            return True
     except ValueError:
         return False
-    if member_status == UserStatus.RETIRED:
-        return suspend_retired
-    return member_status in DEPARTED_STATUSES
-
-
-def _is_retired(status: Any) -> bool:
-    try:
-        return UserStatus(status) == UserStatus.RETIRED
-    except ValueError:
-        return False
+    return retired_on is not None and suspend_retired
 
 
 def suspends_retired(config: Any) -> bool:
@@ -228,10 +228,11 @@ def _detect_departures(session: Session, flush_context: Any, instances: Any) -> 
         if not (
             state.attrs.status.history.has_changes()
             or state.attrs.deleted_at.history.has_changes()
+            or state.attrs.retired_on.history.has_changes()
         ):
             continue
-        previous_status = _previous(obj, "status")
-        if _is_retired(previous_status) or _is_retired(obj.status):
+        previously_retired_on = _previous(obj, "retired_on")
+        if previously_retired_on is not None or obj.retired_on is not None:
             # Whether a retirement suspended the account depends on the
             # switch as it stood then, not now, so the record decides: stage
             # what the member's status means today, wherever the record wants
@@ -242,14 +243,19 @@ def _detect_departures(session: Session, flush_context: Any, instances: Any) -> 
             _stage(
                 session,
                 obj,
-                suspended=has_departed(obj.status, obj.deleted_at, suspend_retired),
+                suspended=has_departed(
+                    obj.status, obj.deleted_at, obj.retired_on, suspend_retired
+                ),
                 only_a_change=True,
             )
             continue
         was_gone = has_departed(
-            previous_status, _previous(obj, "deleted_at"), suspend_retired=False
+            _previous(obj, "status"),
+            _previous(obj, "deleted_at"),
+            None,
+            suspend_retired=False,
         )
-        is_gone = has_departed(obj.status, obj.deleted_at, suspend_retired=False)
+        is_gone = has_departed(obj.status, obj.deleted_at, None, suspend_retired=False)
         if was_gone != is_gone:
             _stage(session, obj, suspended=is_gone)
     for obj in list(session.deleted):

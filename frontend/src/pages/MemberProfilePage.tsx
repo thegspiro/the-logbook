@@ -1002,7 +1002,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                     </h1>
                     {/* The account lifecycle status is leadership's concern; a
                         colleague only needs to know when it is NOT the ordinary
-                        case: on leave, retired, suspended. */}
+                        case: suspended, dropped, deceased. */}
                     {(canManageMembers || user.status !== UserStatus.ACTIVE) && (
                       <span
                         className={`badge ${

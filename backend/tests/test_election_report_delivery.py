@@ -147,7 +147,7 @@ class TestAutomaticReport:
         creator = await dept.member("sec", position="secretary")
         await dept.member("chief", position="chief")
         await dept.member("ff", position="member")
-        await dept.member("oldpres", position="president", status="inactive")
+        await dept.member("oldpres", position="president", status="dropped_voluntary")
         election_id = await dept.closed_election(creator)
 
         ok, message, mailed = await _send(db_session, dept, election_id)
@@ -174,7 +174,9 @@ class TestAutomaticReport:
         self, db_session: AsyncSession
     ):
         dept = await _Department(db_session).create()
-        creator = await dept.member("gone", position="member", status="inactive")
+        creator = await dept.member(
+            "gone", position="member", status="dropped_voluntary"
+        )
         await dept.member("chief", position="chief")
         election_id = await dept.closed_election(creator)
 
@@ -213,7 +215,7 @@ class TestAutomaticReport:
         self, db_session: AsyncSession
     ):
         dept = await _Department(db_session).create()
-        creator = await dept.member("gone", status="inactive")
+        creator = await dept.member("gone", status="dropped_voluntary")
         election_id = await dept.closed_election(creator)
 
         ok, message, mailed = await _send(db_session, dept, election_id)

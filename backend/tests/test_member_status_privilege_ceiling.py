@@ -95,7 +95,7 @@ class TestStatusChange:
         with pytest.raises(HTTPException) as exc:
             await change_member_status(
                 owner.id,
-                MemberStatusChangeRequest(new_status="inactive"),
+                MemberStatusChangeRequest(new_status="suspended"),
                 BackgroundTasks(),
                 db=db_session,
                 current_user=_caller(org, "members.manage"),
@@ -118,14 +118,14 @@ class TestStatusChange:
 
         await change_member_status(
             member.id,
-            MemberStatusChangeRequest(new_status="inactive"),
+            MemberStatusChangeRequest(new_status="suspended"),
             BackgroundTasks(),
             db=db_session,
             current_user=_caller(org, "members.manage", "events.view"),
         )
 
         refreshed = await db_session.get(User, member_id)
-        assert refreshed.status == UserStatus.INACTIVE
+        assert refreshed.status == UserStatus.SUSPENDED
         escalation_report.assert_not_awaited()
 
 

@@ -416,7 +416,7 @@ class TestTheDailyCheck:
             db_session, dept, ends_in_days=-100, repayment="prorated"
         )
         await _deposit_paid(db_session, dept, filed["id"])
-        await _leaves(db_session, dept, UserStatus.RETIRED)
+        await _leaves(db_session, dept, UserStatus.DECEASED)
 
         await _run(db_session, dept)
 
@@ -474,10 +474,9 @@ class TestTheDailyCheck:
         assert "Nothing had been paid" not in body
         assert "they owe nothing back on what was paid" in body
 
-    @pytest.mark.parametrize("status", [UserStatus.LEAVE, UserStatus.SUSPENDED])
-    async def test_leave_and_suspension_are_not_leaving(self, db_session, dept, status):
+    async def test_a_suspension_is_not_leaving(self, db_session, dept):
         filed = await _committed(db_session, dept, ends_in_days=30)
-        await _leaves(db_session, dept, status)
+        await _leaves(db_session, dept, UserStatus.SUSPENDED)
 
         changed, _sent = await _run(db_session, dept)
 

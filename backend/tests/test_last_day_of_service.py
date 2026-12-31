@@ -20,7 +20,7 @@ TODAY = date(2026, 12, 15)
 
 
 def _member(changed_at=None):
-    return SimpleNamespace(status="retired", status_changed_at=changed_at)
+    return SimpleNamespace(status="deceased", status_changed_at=changed_at)
 
 
 def _stint(start, end):

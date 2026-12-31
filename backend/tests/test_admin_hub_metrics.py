@@ -124,7 +124,7 @@ class TestSlotResolution:
         self.spec = MODULE_REGISTRY["members"]
 
     def test_a_saved_selection_is_kept_in_order(self):
-        chosen = ["inactive_members", "active_members", "members_on_leave"]
+        chosen = ["not_cleared_members", "active_members", "members_on_leave"]
         assert self.service._sanitize(self.spec, chosen, make_context()) == chosen
 
     def test_an_unknown_key_falls_back_to_the_module_default(self):
@@ -140,7 +140,7 @@ class TestSlotResolution:
         # must not be left with a card that can never render.
         resolved = self.service._sanitize(
             self.spec,
-            ["prospective_members", "active_members", "inactive_members"],
+            ["prospective_members", "active_members", "not_cleared_members"],
             make_context(enabled={"members"}),
         )
         assert "prospective_members" not in resolved
@@ -149,7 +149,7 @@ class TestSlotResolution:
     def test_a_metric_whose_permission_is_missing_is_dropped_not_rendered(self):
         resolved = self.service._sanitize(
             self.spec,
-            ["screening_current", "active_members", "inactive_members"],
+            ["screening_current", "active_members", "not_cleared_members"],
             make_context(permissions={"members.manage"}),
         )
         assert "screening_current" not in resolved
@@ -158,7 +158,7 @@ class TestSlotResolution:
     def test_the_same_metric_cannot_occupy_two_slots(self):
         resolved = self.service._sanitize(
             self.spec,
-            ["active_members", "active_members", "inactive_members"],
+            ["active_members", "active_members", "not_cleared_members"],
             make_context(),
         )
         assert resolved.count("active_members") == 1
@@ -169,7 +169,7 @@ class TestSlotResolution:
             self.spec,
             [
                 "active_members",
-                "inactive_members",
+                "not_cleared_members",
                 "members_on_leave",
                 "screening_current",
             ],
@@ -177,7 +177,7 @@ class TestSlotResolution:
         )
         assert resolved == [
             "active_members",
-            "inactive_members",
+            "not_cleared_members",
             "members_on_leave",
         ]
 

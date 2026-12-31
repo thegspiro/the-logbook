@@ -16,7 +16,7 @@ from app.api.v1.endpoints.member_status import (
     assert_transition_allowed,
 )
 from app.core.permissions import DEFAULT_POSITIONS
-from app.models.user import UserStatus
+from app.models.user import CURRENT_MEMBER_STATUSES, UserStatus
 from app.services.email_template_service import EmailTemplateService
 
 
@@ -36,26 +36,21 @@ class TestTransitionGraph:
         for source, targets in ALLOWED_STATUS_TRANSITIONS.items():
             assert source not in targets
 
-    def test_suspension_resolves_before_leave_or_retirement(self):
-        targets = ALLOWED_STATUS_TRANSITIONS[UserStatus.SUSPENDED]
-        assert UserStatus.RETIRED not in targets
-        assert UserStatus.LEAVE not in targets
+    def test_a_death_can_be_recorded_from_every_current_status(self):
+        for source in CURRENT_MEMBER_STATUSES:
+            assert UserStatus.DECEASED in ALLOWED_STATUS_TRANSITIONS[source]
+
+    def test_nobody_rejoins_from_deceased(self):
+        assert ALLOWED_STATUS_TRANSITIONS[UserStatus.DECEASED] == frozenset()
 
     def test_drops_reachable_from_every_membership_state(self):
-        for source in (
-            UserStatus.PROBATIONARY,
-            UserStatus.ACTIVE,
-            UserStatus.INACTIVE,
-            UserStatus.SUSPENDED,
-            UserStatus.LEAVE,
-        ):
+        for source in CURRENT_MEMBER_STATUSES:
             targets = ALLOWED_STATUS_TRANSITIONS[source]
             assert UserStatus.DROPPED_VOLUNTARY in targets
             assert UserStatus.DROPPED_INVOLUNTARY in targets
 
     def test_reinstatement_paths_exist(self):
         for source in (
-            UserStatus.RETIRED,
             UserStatus.DROPPED_VOLUNTARY,
             UserStatus.DROPPED_INVOLUNTARY,
         ):
@@ -65,14 +60,16 @@ class TestTransitionGraph:
 class TestAssertTransitionAllowed:
 
     def test_allowed_transition_passes(self):
-        assert_transition_allowed(UserStatus.ACTIVE, UserStatus.LEAVE)
+        assert_transition_allowed(UserStatus.ACTIVE, UserStatus.SUSPENDED)
 
     def test_blocked_transition_raises_400_with_allowed_list(self):
         with pytest.raises(HTTPException) as exc:
-            assert_transition_allowed(UserStatus.SUSPENDED, UserStatus.RETIRED)
+            assert_transition_allowed(
+                UserStatus.DROPPED_VOLUNTARY, UserStatus.SUSPENDED
+            )
         assert exc.value.status_code == 400
+        assert "dropped_voluntary" in exc.value.detail
         assert "suspended" in exc.value.detail
-        assert "retired" in exc.value.detail
         # The error teaches the caller what IS allowed.
         assert "active" in exc.value.detail
 
@@ -87,6 +84,12 @@ class TestAssertTransitionAllowed:
             assert_transition_allowed(UserStatus.ARCHIVED, UserStatus.ACTIVE)
         assert exc.value.status_code == 400
         assert "reactivate" in exc.value.detail
+
+    def test_deceased_source_points_to_the_undo(self):
+        with pytest.raises(HTTPException) as exc:
+            assert_transition_allowed(UserStatus.DECEASED, UserStatus.ACTIVE)
+        assert exc.value.status_code == 400
+        assert "undo it on their profile" in exc.value.detail
 
 
 class TestMemberBaselinePermissions:

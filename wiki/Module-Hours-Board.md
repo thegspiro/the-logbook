@@ -97,8 +97,8 @@ member's own hours page and their evaluations for the same dates.
 Hours are rounded to the quarter hour. Equal figures share a place (1, 2, 2,
 4). A leave of absence does not remove days from the period.
 
-**Who is on it:** current members (active, probationary, inactive, on leave
-or suspended); former members (resigned, retired or dropped) only when
+**Who is on it:** current members (active, probationary or suspended); former
+members (dropped or deceased) only when
 **Include members who have left** is on and they have credit in the period,
 marked "Former member". Archived accounts never appear.
 

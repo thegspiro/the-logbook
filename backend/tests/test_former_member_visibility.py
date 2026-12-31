@@ -70,13 +70,13 @@ def _caller(org, permissions: list[str]) -> MagicMock:
 
 async def _roster(db_session):
     org = await _org(db_session)
-    current = await _member(db_session, org, UserStatus.LEAVE)
+    current = await _member(db_session, org, UserStatus.SUSPENDED)
     former = [
         await _member(db_session, org, status)
         for status in (
             UserStatus.DROPPED_VOLUNTARY,
             UserStatus.DROPPED_INVOLUNTARY,
-            UserStatus.RETIRED,
+            UserStatus.DECEASED,
             UserStatus.ARCHIVED,
         )
     ]

@@ -28,6 +28,7 @@ from app.services.suspension_policy import (
     is_suspended,
     may_attend_events,
     may_sign_in,
+    sign_in_refusal,
     suspended_request_allowed,
     suspended_write_allowed,
 )
@@ -143,11 +144,31 @@ class TestSignIn:
         assert await may_sign_in(db, _member("suspended")) is False
 
     @pytest.mark.parametrize(
-        "status", ["retired", "leave", "inactive", "archived", "dropped_voluntary"]
+        "status", ["deceased", "archived", "dropped_voluntary", "dropped_involuntary"]
     )
     async def test_the_switch_does_not_readmit_other_statuses(self, status):
         db = _db_with_settings(ALL_ON)
         assert await may_sign_in(db, _member(status)) is False
+
+    def test_the_refusal_says_what_happened_to_the_membership(self):
+        def refusal(status):
+            return sign_in_refusal(SimpleNamespace(status=status))
+
+        code, detail = refusal(UserStatus.SUSPENDED)
+        assert code == "suspended"
+        assert "Your membership is suspended" in detail
+        for status in (
+            UserStatus.DROPPED_VOLUNTARY,
+            UserStatus.DROPPED_INVOLUNTARY,
+            UserStatus.ARCHIVED,
+        ):
+            code, detail = refusal(status)
+            assert code == "membership_ended"
+            assert "Your membership has ended" in detail
+        # Whoever is reading this one is not the member.
+        code, detail = refusal(UserStatus.DECEASED)
+        assert code == "inactive"
+        assert "Your" not in detail
 
     async def test_no_user_may_not_sign_in(self):
         assert await may_sign_in(_db_with_settings(ALL_ON), None) is False

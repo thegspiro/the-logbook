@@ -210,7 +210,7 @@ async def dept(db_session):
         "training_pos": reviewer_pos,
         "member": await _user(db_session, org_id, "Sam"),
         "subject": await _user(db_session, org_id, "Riley"),
-        "former": await _user(db_session, org_id, "Old", status="inactive"),
+        "former": await _user(db_session, org_id, "Old", status="dropped_voluntary"),
     }
     await db_session.flush()
     return dept

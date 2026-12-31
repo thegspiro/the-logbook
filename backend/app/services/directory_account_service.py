@@ -166,7 +166,7 @@ def member_has_departed(user: User, suspend_retired: bool) -> bool:
     *suspend_retired* is the department's ``suspend_on_retirement`` switch
     (:func:`suspends_retired` on the integration's config).
     """
-    return has_departed(user.status, user.deleted_at, suspend_retired)
+    return has_departed(user.status, user.deleted_at, user.retired_on, suspend_retired)
 
 
 class ProvisionRetryError(Exception):

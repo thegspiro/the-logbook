@@ -73,7 +73,7 @@ describe('ServiceHistorySection', () => {
       start_date: '2020-03-01',
       start_is_hire_date: false,
       end_date: '2021-02-28',
-      separation_status: 'retired',
+      separation_status: 'deceased',
       days: 365,
     };
     mockGetServiceHistory.mockResolvedValue({ ...IMPLIED, periods: [closed], is_recorded: true });
@@ -140,7 +140,7 @@ describe('ServiceHistorySection', () => {
       ...IMPLIED,
       is_recorded: true,
       periods: [
-        { ...IMPLIED_STINT, id: 'p1', end_date: '2015-01-01', separation_status: 'retired' },
+        { ...IMPLIED_STINT, id: 'p1', end_date: '2015-01-01', separation_status: 'deceased' },
         { ...IMPLIED_STINT, id: 'p2', start_is_hire_date: false, start_date: '2020-01-01' },
       ],
     });
@@ -356,7 +356,7 @@ describe('ServiceHistorySection', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit service history' }));
 
     mockGetServiceHistory.mockResolvedValue({ ...IMPLIED, revision: 'r2' });
-    rerender(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="retired" />);
+    rerender(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="deceased" />);
     await waitFor(() => expect(mockGetServiceHistory).toHaveBeenCalledTimes(2));
     await user.click(await screen.findByRole('button', { name: 'Save history' }));
 

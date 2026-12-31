@@ -407,7 +407,7 @@ class TestExportsKeepQuarterHours:
         current = await _insert_member(db_session, org_id)
         former = await _insert_member(db_session, org_id, last_name="Former")
         await db_session.execute(
-            text("UPDATE users SET status = 'inactive' WHERE id = :id"),
+            text("UPDATE users SET status = 'dropped_voluntary' WHERE id = :id"),
             {"id": former},
         )
         for user_id in (current, former):

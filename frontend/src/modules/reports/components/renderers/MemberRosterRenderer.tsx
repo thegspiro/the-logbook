@@ -50,7 +50,7 @@ export const MemberRosterRenderer: React.FC<Props> = ({ data }) => {
       <div className="mb-4 grid grid-cols-3 gap-3">
         <StatCard label="Total Members" value={data.total_members} />
         <StatCard label="Active" value={data.active_members} />
-        <StatCard label="Inactive" value={data.inactive_members} />
+        <StatCard label="Not active" value={data.inactive_members} />
       </div>
       <ReportTable
         rows={data.members as unknown as Array<Record<string, unknown>>}

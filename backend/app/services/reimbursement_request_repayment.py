@@ -70,7 +70,7 @@ if TYPE_CHECKING:
 LEAVING_STATUSES = (
     UserStatus.DROPPED_VOLUNTARY,
     UserStatus.DROPPED_INVOLUNTARY,
-    UserStatus.RETIRED,
+    UserStatus.DECEASED,
     UserStatus.ARCHIVED,
 )
 

@@ -25,7 +25,7 @@ describe('useApproverOptions — members', () => {
     mockGetUsers.mockResolvedValue([
       { id: 'u1', username: 'sortiz', first_name: 'Sam', last_name: 'Ortiz', status: 'active' },
       { id: 'u2', username: 'dreyes', first_name: 'Dana', last_name: 'Reyes', status: 'probationary' },
-      { id: 'u3', username: 'lpark', first_name: 'Lee', last_name: 'Park', status: 'retired' },
+      { id: 'u3', username: 'lpark', first_name: 'Lee', last_name: 'Park', status: 'deceased' },
     ]);
   });
 

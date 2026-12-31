@@ -93,7 +93,7 @@ async def _seed(db):
     await _record(db, org, former, HOURS_TYPES[0], date(YEAR, 3, 1))
     # After their last day, so neither counted nor graded.
     await _record(db, org, former, HOURS_TYPES[1], date(YEAR, 9, 1), hours=6.0)
-    await _leave(db, former, UserStatus.RETIRED, date(YEAR, 6, 30))
+    await _leave(db, former, UserStatus.DECEASED, date(YEAR, 6, 30))
 
     earlier = await _member(db, org, "Earlier")
     await _record(db, org, earlier, HOURS_TYPES[0], date(YEAR, 2, 1))
@@ -189,7 +189,7 @@ async def test_a_member_who_left_after_the_period_counts_in_its_figures(
     org = await _seed(db_session)
     later = await _member(db_session, org, "Later")
     await _record(db_session, org, later, HOURS_TYPES[0], date(YEAR, 3, 1))
-    await _leave(db_session, later, UserStatus.RETIRED, date(YEAR + 1, 1, 1))
+    await _leave(db_session, later, UserStatus.DECEASED, date(YEAR + 1, 1, 1))
 
     report = await AnnualComplianceReportService(db_session).generate_annual_report(
         org.id, YEAR
@@ -240,7 +240,7 @@ async def test_a_member_away_at_the_period_end_is_not_counted_in_it(db_session):
                 end_date=end,
             )
         )
-    await _leave(db_session, returner, UserStatus.RETIRED, date(YEAR + 1, 1, 2))
+    await _leave(db_session, returner, UserStatus.DECEASED, date(YEAR + 1, 1, 2))
 
     report = await AnnualComplianceReportService(db_session).generate_annual_report(
         org.id, YEAR
@@ -274,7 +274,7 @@ async def test_a_former_member_is_graded_on_the_window_they_left_in(db_session):
     )
     former = await _member(db_session, org, "Former")
     await _record(db_session, org, former, HOURS_TYPES[0], date(YEAR, 5, 10))
-    await _leave(db_session, former, UserStatus.RETIRED, date(YEAR, 6, 30))
+    await _leave(db_session, former, UserStatus.DECEASED, date(YEAR, 6, 30))
 
     report = await AnnualComplianceReportService(db_session).generate_annual_report(
         org.id, YEAR
@@ -298,7 +298,7 @@ async def test_a_former_member_keeps_the_months_their_profile_grades(db_session)
     await _hours_reqs(db_session, org, 1)
     former = await _member(db_session, org, "Former")
     await _record(db_session, org, former, HOURS_TYPES[0], date(YEAR, 6, 5))
-    await _leave(db_session, former, UserStatus.RETIRED, date(YEAR, 6, 15))
+    await _leave(db_session, former, UserStatus.DECEASED, date(YEAR, 6, 15))
 
     card = await get_compliance_summary(
         user_id=UUID(former.id),

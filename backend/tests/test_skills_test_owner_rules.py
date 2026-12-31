@@ -158,7 +158,9 @@ async def _start(db, dept, candidate, practice):
 @pytest.mark.integration
 class TestOnlyCurrentMembersAreTested:
     @pytest.mark.parametrize("practice", [True, False])
-    @pytest.mark.parametrize("status", [UserStatus.INACTIVE, UserStatus.RETIRED])
+    @pytest.mark.parametrize(
+        "status", [UserStatus.DROPPED_VOLUNTARY, UserStatus.DECEASED]
+    )
     async def test_a_former_member_is_refused(self, db_session, dept, status, practice):
         dept["member"].status = status
         await db_session.flush()

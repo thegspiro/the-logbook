@@ -206,11 +206,11 @@ target the check-in endpoint would refuse.
 
 ### Who may tap in
 
-| Status                                | Tap accepted? | Why                                                                        |
-| ------------------------------------- | ------------- | -------------------------------------------------------------------------- |
-| Active, probationary                  | Yes           | — (probationary members can also sign in to the app since 2026-10-03)      |
-| **Retired, on leave**                 | **Yes**       | They attend meetings and banquets, which is exactly what a station records |
-| Suspended, dropped, archived, deleted | No            | —                                                                          |
+| Status                                          | Tap accepted? | Why                                                                        |
+| ----------------------------------------------- | ------------- | -------------------------------------------------------------------------- |
+| Active, probationary                            | Yes           | — (probationary members can also sign in to the app since 2026-10-03)      |
+| **Not cleared, on a leave, Retired**            | **Yes**       | They attend meetings and banquets, which is exactly what a station records |
+| Suspended, dropped, deceased, archived, deleted | No            | —                                                                          |
 
 ### Outcomes are shown, not thrown
 
@@ -302,7 +302,7 @@ so the clerk the page was built for had no menu entry to it. Four tabs:
 <!-- video: 8ey-managing-id-cards-vertical.mp4 -->
 <!-- /video -->
 
-Moving a member to Inactive, Suspended, Dropped (either kind) or Archived
+Moving a member to Suspended, Dropped (either kind), Deceased or Archived
 suspends their active cards and flags them `auto_suspended`; returning
 restores only those. The set is the same one the tap-time refusal reads
 (`BLOCKED_MEMBER_STATUSES` in `nfc_card_status_sync.py`), so a card is
