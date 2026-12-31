@@ -2,6 +2,7 @@ import { test, type Locator, type Page, type Route } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, SCREEN, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * Short 8AR — "A Suggestion Box Nobody Can Trace".
@@ -115,13 +116,14 @@ test('capture 8ar-suggestion-box', async ({ page, context }) => {
   await settle(page);
   const png = await screenshotPng(page);
 
+  const menu = page.getByRole('navigation', { name: 'Side navigation' });
   const seen = (loc: Locator) => loc.locator('visible=true').first();
   const keyPanel = page.getByRole('status').filter({ hasText: 'Save your follow-up key' });
 
   await recordShots(page, '8ar-suggestion-box', async (shot) => {
     await shot('hook', async () => {
       await tap(page, seen(page.getByRole('button', { name: /^More/ })));
-      const suggestions = seen(page.getByRole('button', { name: 'Suggestions', exact: true }));
+      const suggestions = seen(menuEntry(menu, { name: 'Suggestions', exact: true }));
       await suggestions.waitFor();
       await suggestions.scrollIntoViewIfNeeded();
       await page.waitForTimeout(400);

@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import {
   ANSWERS,
   ATTEMPT_ID,
@@ -69,7 +70,7 @@ test('capture 6-member-10-knowledge-tests', async ({ page }) => {
 
   const main = page.getByRole('main');
   const nav = page.getByRole('navigation', { name: 'Side navigation' });
-  const training = nav.getByRole('button', { name: 'Training', exact: true });
+  const training = menuEntry(nav, { name: 'Training', exact: true });
   await training.waitFor({ timeout: 15_000 });
   await settle(page);
 
@@ -81,7 +82,7 @@ test('capture 6-member-10-knowledge-tests', async ({ page }) => {
   await recordShots(page, '6-member-10-knowledge-tests', async (shot) => {
     await shot('list', async () => {
       await tap(page, training);
-      const item = nav.getByRole('button', { name: 'Knowledge Tests', exact: true });
+      const item = menuEntry(nav, { name: 'Knowledge Tests', exact: true });
       await centre(page, item);
       await tap(page, item);
       await expect(main.getByRole('heading', { name: 'Knowledge Tests', exact: true })).toBeVisible();

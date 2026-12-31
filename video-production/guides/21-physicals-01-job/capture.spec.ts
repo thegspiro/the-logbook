@@ -1,6 +1,7 @@
 import { TAB, physicalsGuide } from '../../lib/physicals';
 import { desk } from '../../lib/physicals-scenes';
 import { holdStill, offCamera, settle, tap } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * Physicals Coordinator, Episode 1 — "Your Job in Medical Screening".
@@ -22,14 +23,14 @@ physicalsGuide(
       async () => {
         await open('/dashboard');
         await page.getByRole('button', { name: 'Expand navigation' }).click();
-        await menu.getByRole('button', { name: 'Members' }).last().scrollIntoViewIfNeeded();
+        await menuEntry(menu, { name: 'Members' }).last().scrollIntoViewIfNeeded();
         await settle(page);
       }
     );
     await shot('find', async () => {
       await beat(1);
-      await tap(page, menu.getByRole('button', { name: 'Members' }).last());
-      const entry = menu.getByRole('button', { name: 'Medical Screening' });
+      await tap(page, menuEntry(menu, { name: 'Members' }).last());
+      const entry = menuEntry(menu, { name: 'Medical Screening' });
       await entry.scrollIntoViewIfNeeded();
       await beat(0.6);
       await tap(page, entry);

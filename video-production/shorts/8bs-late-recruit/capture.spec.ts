@@ -201,7 +201,7 @@ test('capture 8bs-late-recruit', async ({ page }) => {
       await date.fill(dayKey(zoneDay(3)));
       await page.waitForTimeout(500);
       await tap(page, second.getByRole('button', { name: 'Schedule', exact: true }));
-      await seen(second.getByText(/^Make-up session /)).waitFor();
+      await seen(second.getByText(/^Make-up session (?!starts)/)).waitFor();
       if (!makeup) throw new Error('the make-up was not sent');
       await page.waitForTimeout(600);
     });

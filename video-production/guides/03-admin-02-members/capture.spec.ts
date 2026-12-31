@@ -5,6 +5,7 @@ import { expect, test, type Page, type Request, type Route } from '@playwright/t
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
 import { NOTHING_WAITING } from '../../lib/dashboardWork';
 import { SCALE, ZONE, centre, choose, dayKey, prepare, recordShots, settle, tap, zoneDay } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -465,6 +466,7 @@ const imported = (
   last_name: last,
   address_country: 'USA',
   send_welcome_email: false,
+  already_serving: true,
   membership_number: number,
   phone,
   hire_date: hired,
@@ -879,7 +881,7 @@ test('capture 03-admin-02-members', async ({ page }) => {
   await settle(page);
 
   const nav = page.getByRole('navigation', { name: 'Side navigation' });
-  const navButton = (name: string) => nav.getByRole('button', { name, exact: true });
+  const navButton = (name: string) => menuEntry(nav, { name, exact: true });
   const membersGroup = nav.locator('button[aria-controls="submenu-Members"]');
   const areaCard = (name: string) =>
     main.getByRole('tablist', { name: 'Members admin areas' }).getByRole('tab', { name, exact: true });

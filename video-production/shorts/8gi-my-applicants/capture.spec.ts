@@ -19,6 +19,7 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 
 /**
@@ -509,7 +510,7 @@ test('capture 8gi-my-applicants', async ({ page }) => {
     await shot('menu', async () => {
       await tap(page, await bottomMost(page.getByRole('button', { name: /^More: open full navigation menu/ })));
       await menu.waitFor();
-      const entry = menu.getByRole('button', { name: 'My Applicants', exact: true });
+      const entry = menuEntry(menu, { name: 'My Applicants', exact: true });
       await centre(page, entry);
       await page.waitForTimeout(300);
       await tap(page, entry);

@@ -13,6 +13,7 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * Member Guide, Chapter 5 — "Scheduling, Shifts & Your Gear", on a landscape
@@ -614,8 +615,8 @@ test('capture 6-member-05-scheduling', async ({ page }) => {
   const cell = (n: number) => grid.getByRole('gridcell', { name: new RegExp(`^${n} `) });
   const dialog = page.getByRole('dialog');
   const navItem = async (parent: string, child: string) => {
-    const target = nav.getByRole('button', { name: child, exact: true });
-    if (!(await target.isVisible())) await tap(page, nav.getByRole('button', { name: parent, exact: true }));
+    const target = menuEntry(nav, { name: child, exact: true });
+    if (!(await target.isVisible())) await tap(page, menuEntry(nav, { name: parent, exact: true }));
     await tap(page, target);
   };
   const toTop = async () => {
@@ -631,7 +632,7 @@ test('capture 6-member-05-scheduling', async ({ page }) => {
   await recordShots(page, '6-member-05-scheduling', async (shot) => {
     await shot('intro', async () => {
       await page.waitForTimeout(500);
-      await tap(page, nav.getByRole('button', { name: 'Shift Scheduling', exact: true }));
+      await tap(page, menuEntry(nav, { name: 'Shift Scheduling', exact: true }));
       await page.waitForURL('**/scheduling**');
       await settle(page);
       await tap(page, main.getByRole('tab', { name: 'Month', exact: true }));

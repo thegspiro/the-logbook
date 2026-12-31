@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, SCREEN, ZONE, bottomMost, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * Short 8CY — "Who Sees the Hours Board", on a phone.
@@ -272,7 +273,7 @@ test('capture 8cy-hours-board', async ({ page }) => {
       async () => {
         await tap(page, await bottomMost(page.getByRole('button', { name: /^More: open full navigation menu/ })));
         await menu.waitFor();
-        const entry = menu.getByRole('button', { name: 'Hours Board', exact: true });
+        const entry = menuEntry(menu, { name: 'Hours Board', exact: true });
         await tap(page, entry);
         await page.waitForURL('**/members/hours-board');
         await expect(main.getByRole('heading', { name: 'Hours Board', exact: true })).toBeVisible();

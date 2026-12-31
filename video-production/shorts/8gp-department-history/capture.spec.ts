@@ -15,6 +15,7 @@ import {
   tap,
   zoneDay,
 } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 
 /**
@@ -348,8 +349,8 @@ test('capture 8gp-department-history', async ({ page }) => {
       await tap(page, await bottomMost(page.getByRole('button', { name: /^More: open full navigation menu/ })));
       await menu.waitFor();
       // tap scrolls the drawer to each item itself; a centre first cost seconds.
-      await tap(page, menu.getByRole('button', { name: 'History', exact: true }));
-      const overview = menu.getByRole('button', { name: 'Overview', exact: true });
+      await tap(page, menuEntry(menu, { name: 'History', exact: true }));
+      const overview = menuEntry(menu, { name: 'Overview', exact: true });
       await overview.waitFor();
       await tap(page, overview);
       await page.waitForURL('**/history');
@@ -420,7 +421,7 @@ test('capture 8gp-department-history', async ({ page }) => {
   // Without a History permission the overview asks for no drafts (the dev
   // build's strict mode runs the load twice).
   expect(state.peopleQueries.length).toBeGreaterThan(0);
-  expect(state.peopleQueries.every((q) => JSON.stringify(q) === '{"limit":"8"}')).toBe(true);
+  for (const query of state.peopleQueries) expect(query).toEqual({ published: 'true', limit: '8' });
   await expect(page.locator('body')).not.toContainText(DEV_SERVER);
   expect([...state.unmocked]).toEqual([]);
 });

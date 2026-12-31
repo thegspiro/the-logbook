@@ -2,6 +2,7 @@ import { test, type Page } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, SCREEN, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * Short 8B — "Checking Your Training Compliance Status".
@@ -109,9 +110,7 @@ test('capture 8b-compliance', async ({ page }) => {
       await page.waitForTimeout(400);
       await tap(
         page,
-        page
-          .getByRole('navigation', { name: 'Side navigation' })
-          .getByRole('button', { name: 'My Training', exact: true })
+        menuEntry(page.getByRole('navigation', { name: 'Side navigation' }), { name: 'My Training', exact: true })
       );
       await settle(page);
     });

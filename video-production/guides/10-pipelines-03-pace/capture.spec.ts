@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, offCamera, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import {
   ENROLLMENT,
   ENROLLMENT_ID,
@@ -382,9 +383,9 @@ test('capture 10-pipelines-03-pace', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: 'Side navigation' });
   const notice = main.getByText(NOTICE.subject).first();
   const trainingLink = async (name: string) => {
-    const link = nav.getByRole('button', { name, exact: true });
+    const link = menuEntry(nav, { name, exact: true });
     if (!(await link.isVisible())) {
-      await tap(page, nav.getByRole('button', { name: 'Training', exact: true }));
+      await tap(page, menuEntry(nav, { name: 'Training', exact: true }));
       await page.waitForTimeout(400);
     }
     await tap(page, link);
@@ -437,7 +438,7 @@ test('capture 10-pipelines-03-pace', async ({ page }) => {
       await centre(page, main.getByText('+ 2 more steps your officer records').first());
     });
     await shot('ahead', async () => {
-      await tap(page, nav.getByRole('button', { name: 'Events', exact: true }));
+      await tap(page, menuEntry(nav, { name: 'Events', exact: true }));
       await page.waitForURL('**/events');
       await settle(page);
       const card = main.getByText('Live Fire Evolutions: Burn Building, Day 1').first();

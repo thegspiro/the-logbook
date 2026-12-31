@@ -4,6 +4,7 @@ import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
 import { NOTHING_WAITING } from '../../lib/dashboardWork';
 import { mockPastMeetings } from '../../lib/pastMeetings';
 import { SCALE, ZONE, centre, choose, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -749,7 +750,7 @@ test('capture 03-admin-05-modules', async ({ page }) => {
   await settle(page);
 
   const nav = page.getByRole('navigation', { name: 'Side navigation' });
-  const navButton = (name: string) => nav.getByRole('button', { name, exact: true });
+  const navButton = (name: string) => menuEntry(nav, { name, exact: true });
   const group = (label: string) =>
     nav.locator(`button[aria-controls="submenu-${label.replace(/[^a-zA-Z0-9]+/g, '-')}"]`);
   const openGroup = async (label: string) => {
@@ -796,7 +797,7 @@ test('capture 03-admin-05-modules', async ({ page }) => {
     });
 
     await shot('off-page', async () => {
-      await expect(nav.getByRole('button', { name: 'Finance', exact: true })).toHaveCount(0);
+      await expect(menuEntry(nav, { name: 'Finance', exact: true })).toHaveCount(0);
       await openAddress('/finance');
       await main.getByRole('heading', { name: 'Finance is not enabled', level: 2 }).waitFor();
       await expect(main.getByRole('link', { name: 'Open module settings', exact: true })).toBeVisible();

@@ -1,5 +1,6 @@
 import { tap } from '../../lib/recorder';
 import { CHIEF, MEMBER, OFFICER, communicationsGuide } from '../../lib/communications';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * The Communications Guide, Episode 1 — "Which Tool for Which Job".
@@ -15,7 +16,7 @@ communicationsGuide(
   '/communications/messages',
   async ({ page, shot, as, menu, ring, beat }) => {
     let side = page.getByRole('navigation', { name: 'Side navigation' });
-    const row = (name: string) => side.getByRole('button', { name, exact: true });
+    const row = (name: string) => menuEntry(side, { name, exact: true });
 
     await shot(
       'hook',

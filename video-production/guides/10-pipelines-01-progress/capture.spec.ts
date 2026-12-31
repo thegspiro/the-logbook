@@ -3,6 +3,7 @@ import { test, type Page } from '@playwright/test';
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
 import { ENROLLMENT_ID, MY_TRAINING_ENROLLMENT, inDays, json, mockPipeline } from './pipeline';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * Training Pipelines, Member's Guide, Chapters 1 and 2 — "Your Pipeline &
@@ -153,9 +154,9 @@ test('capture 10-pipelines-01-progress', async ({ page }) => {
       await card.getByText(/Next requirement: Fundamentals Training Hours/).waitFor();
     });
     await shot('mytraining', async () => {
-      await tap(page, nav.getByRole('button', { name: 'Training', exact: true }));
+      await tap(page, menuEntry(nav, { name: 'Training', exact: true }));
       await page.waitForTimeout(400);
-      await tap(page, nav.getByRole('button', { name: 'My Training', exact: true }));
+      await tap(page, menuEntry(nav, { name: 'My Training', exact: true }));
       await page.waitForURL('**/training/my-training');
       await settle(page);
       await centre(page, main.getByText('Pipeline Progress').first());
