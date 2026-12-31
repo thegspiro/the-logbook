@@ -117,7 +117,7 @@ async def test_former_members_holding_the_position_are_not_notified(db_session):
     probationary = await _member(
         db_session, org, "probie", captain, status=UserStatus.PROBATIONARY
     )
-    await _member(db_session, org, "retired", captain, status=UserStatus.RETIRED)
+    await _member(db_session, org, "retired", captain, status=UserStatus.DECEASED)
     deleted = await _member(db_session, org, "deleted", captain)
     deleted.deleted_at = datetime.now(timezone.utc)
     decliner = await _member(db_session, org, "decliner")

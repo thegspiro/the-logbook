@@ -4,7 +4,8 @@ A member who leaves gets a past-member record, linked to their account, without
 anyone having to remember to start one (owner decision, 2026-12-21). It is a
 draft: the Historian decides what is published. It carries the name, badge
 number, rank, dates of service, and the offices and committees they held, and
-nothing about why they left.
+nothing about why they left. The one exception is a member who died: the period
+their service ended with says so.
 
 The account is untouched. Whoever manages the membership brings the person back
 through Reactivate, a status change or Undo drop, and the record follows: a
@@ -54,6 +55,7 @@ from app.utils.partial_dates import ends_before_it_starts, last_day, partial_dat
 HISTORY_MODULE = "history"
 
 NOTE_LEFT = "Left the department"
+NOTE_DECEASED = "Deceased"
 NOTE_STARTED = "Started from the member list"
 NOTE_RETURNED = "Returned to the department"
 NOTE_DROP_UNDONE = "Drop undone"
@@ -165,7 +167,9 @@ class HistoryMemberSync:
     # The three moments
     # ------------------------------------------------------------------
 
-    async def member_left(self, member: User, actor_id: str) -> Optional[str]:
+    async def member_left(
+        self, member: User, actor_id: str, *, deceased: bool = False
+    ) -> Optional[str]:
         """Close the member's record, or start one. Returns a new record's id.
 
         Called once the service stint is closed: that is where the dates come
@@ -181,7 +185,7 @@ class HistoryMemberSync:
         if person is not None:
             if stints:
                 start, end = stints[-1]
-                await self._close(member, person, start, end, actor_id)
+                await self._close(member, person, start, end, actor_id, deceased)
             return None
         if not (member.last_name or "").strip():
             return None
@@ -192,9 +196,10 @@ class HistoryMemberSync:
         if HISTORY_MODULE not in enabled.enabled_modules:
             return None
 
-        person = await self._start(
-            member, [_stint_values(s, e) for s, e in stints], NOTE_LEFT, actor_id
-        )
+        periods = [_stint_values(s, e) for s, e in stints]
+        if periods and deceased:
+            periods[-1]["notes"] = NOTE_DECEASED
+        person = await self._start(member, periods, NOTE_LEFT, actor_id)
         person.departure_revision_number = person.revision_number
         left_on = stints[-1][1] if stints else None
         person.departure_closed_on = left_on
@@ -274,6 +279,8 @@ class HistoryMemberSync:
                 and period["end_precision"] == DatePrecision.DAY
             ):
                 period.update(end_date=None, end_circa=False, is_ongoing=True)
+                if period["notes"] == NOTE_DECEASED:
+                    period["notes"] = None
                 reopened = True
                 break
         if reopened:
@@ -549,6 +556,7 @@ class HistoryMemberSync:
         start: Optional[date],
         end: date,
         actor_id: str,
+        deceased: bool,
     ) -> None:
         # Undo drop may only take back an end this departure wrote.
         person.departure_closed_on = None
@@ -581,7 +589,11 @@ class HistoryMemberSync:
                 await self._save(person, periods, NOTE_LEFT, actor_id)
             return
         else:
-            periods.append(_stint_values(start, end))
+            current = _stint_values(start, end)
+            periods.append(current)
+        # The Historian's own words about the period are kept.
+        if deceased and not (current.get("notes") or "").strip():
+            current["notes"] = NOTE_DECEASED
         person.departure_closed_on = end
         person.departure_closed_offices = await self._close_offices(
             member, periods, end

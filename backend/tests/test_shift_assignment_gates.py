@@ -63,7 +63,7 @@ async def dept(db_session: AsyncSession):
         ("chief", "active"),
         ("alice", "active"),
         ("bob", "active"),
-        ("gone", "inactive"),
+        ("gone", "dropped_voluntary"),
     ):
         uid = _uid()
         await db_session.execute(

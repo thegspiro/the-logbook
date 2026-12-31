@@ -84,7 +84,7 @@ class TestAssigneePicker:
         probationary = await _user(
             db_session, org, "Bob", status=UserStatus.PROBATIONARY
         )
-        await _user(db_session, org, "Carol", status=UserStatus.RETIRED)
+        await _user(db_session, org, "Carol", status=UserStatus.DECEASED)
         await _user(db_session, other, "Dave")
 
         members = await MinuteService(db_session).list_assignable_members(org.id)
@@ -112,7 +112,7 @@ class TestAssigneePicker:
 
     async def test_add_refuses_an_inactive_or_foreign_member(self, db_session):
         org, other = await _org(db_session), await _org(db_session)
-        retired = await _user(db_session, org, "Carol", status=UserStatus.RETIRED)
+        retired = await _user(db_session, org, "Carol", status=UserStatus.DECEASED)
         foreign = await _user(db_session, other, "Dave")
         minutes = await _minutes(db_session, org)
         service = MinuteService(db_session)

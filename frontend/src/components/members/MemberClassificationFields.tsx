@@ -109,7 +109,7 @@ export const MemberClassificationFields: React.FC<MemberClassificationFieldsProp
         <p id={`${idPrefix}-member-status-help`} className="text-theme-text-muted mt-1 text-xs">
           {classUnknown
             ? 'Choose the member class first. It was never recorded for this member.'
-            : 'Where they sit on the membership ladder. Any class can be probationary, regular or life; the tier ladder advances this by years of service.'}
+            : 'Where they sit on the membership ladder. Any class can be probationary, regular or life; the tier ladder advances this by their service.'}
         </p>
       </div>
     </>

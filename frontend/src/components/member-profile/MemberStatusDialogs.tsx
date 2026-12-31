@@ -16,6 +16,19 @@ import { RejoinServiceFields } from '../RejoinServiceFields';
 
 const isSeparatedStatus = (status: string) => (SEPARATED_STATUSES as readonly string[]).includes(status);
 
+/** What each status does, shown in the box where it is chosen. */
+const STATUS_MEANINGS: Partial<Record<UserStatus, string>> = {
+  active: 'A current member. They sign in and take part.',
+  probationary: 'A current member still on probation. They sign in and take part like an active one.',
+  suspended:
+    'Kept off shifts and events, and out of the app unless your suspension settings allow it. They are still a member and can be brought back.',
+  dropped_voluntary: 'They left on their own. They no longer sign in, and their property is asked for.',
+  dropped_involuntary:
+    'The department ended their membership. They no longer sign in, and their property is asked for.',
+  deceased:
+    'Takes them off the member total and their future shifts, and stops email to them. Their records are kept, and it can be undone if it was a mistake.',
+};
+
 interface ChangeStatusDialogProps {
   member: UserWithRoles;
   tz: string;
@@ -52,16 +65,22 @@ const ChangeStatusDialog: React.FC<ChangeStatusDialogProps> = ({ member, tz, onC
     };
   }, [member.id]);
 
-  // A dropped or retired member brought back opens a new service stint, so the
+  // A dropped member brought back opens a new service stint, so the
   // dialog asks how their earlier service counts. Loaded whenever the dialog
   // opens on such a member, and shown once the chosen status is a rejoin.
   const mayRejoin = isSeparatedStatus(member.status);
   const rejoin = useRejoinServiceOptions(member.id, mayRejoin, tz);
   const isRejoining = mayRejoin && !isSeparatedStatus(newStatus);
-  // The reverse: a current member dropped or retired has their service stint
+  // The reverse: a current member who leaves has their service stint
   // closed, on the date the officer gives here rather than always today.
   const isLeaving = !mayRejoin && isSeparatedStatus(newStatus);
   const blocked = newStatus === member.status || (isRejoining && (rejoin.loading || rejoin.hasInvalidDates));
+
+  // Archiving has its own endpoint and preconditions; the status change
+  // rejects it, so offering it here only produces an error.
+  const offeredStatuses = Object.values(UserStatus)
+    .filter((s) => s !== UserStatus.ARCHIVED)
+    .filter((s) => !allowedNextStatuses || s === member.status || allowedNextStatuses.includes(s));
 
   const handleSave = async () => {
     if (blocked) return;
@@ -110,17 +129,24 @@ const ChangeStatusDialog: React.FC<ChangeStatusDialogProps> = ({ member, tz, onC
               onChange={(e) => setNewStatus(e.target.value)}
               className="form-input px-3 text-sm focus:ring-blue-500"
             >
-              {/* Archiving has its own endpoint and preconditions; the status
-                  change rejects it, so offering it here only produces an error. */}
-              {Object.values(UserStatus)
-                .filter((s) => s !== UserStatus.ARCHIVED)
-                .filter((s) => !allowedNextStatuses || s === member.status || allowedNextStatuses.includes(s))
-                .map((s) => (
-                  <option key={s} value={s}>
-                    {userStatusLabel(s)}
-                  </option>
-                ))}
+              {offeredStatuses.map((s) => (
+                <option key={s} value={s}>
+                  {userStatusLabel(s)}
+                </option>
+              ))}
             </select>
+            <dl aria-label="What each status means" className="mt-2 space-y-1 text-xs">
+              {offeredStatuses.map((s) => (
+                <div key={s} className={s === newStatus ? 'text-theme-text-primary' : 'text-theme-text-muted'}>
+                  <dt className="inline font-semibold">{userStatusLabel(s)}: </dt>
+                  <dd className="inline">{STATUS_MEANINGS[s]}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-theme-text-muted mt-2 text-xs">
+              To keep a member off shifts without changing their status, use Clearance to staff on their record. For a
+              leave of absence, record the dates under Leave.
+            </p>
             <p className="text-theme-text-muted mt-1 text-xs">
               Probationary follows the member&rsquo;s membership type: setting the type to Probationary on their record,
               or the tier ladder advancing them off it, moves this status on its own. A status set here holds until the
@@ -161,7 +187,8 @@ const ChangeStatusDialog: React.FC<ChangeStatusDialogProps> = ({ member, tz, onC
                 className="form-input px-3 text-sm focus:ring-blue-500"
               />
               <p id="status-separation-date-hint" className="text-theme-text-muted mt-1 text-xs">
-                The day they left. Their service history ends on this date.
+                {newStatus === UserStatus.DECEASED ? 'The day they died. ' : 'The day they left. '}Their service history
+                ends on this date.
               </p>
             </div>
           )}

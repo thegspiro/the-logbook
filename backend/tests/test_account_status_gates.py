@@ -176,8 +176,8 @@ class TestProbationaryMembersAreCounted:
         org_id = await _org(db_session)
         active = await _member(db_session, org_id, "active")
         probationary = await _member(db_session, org_id, "probationary")
-        await _member(db_session, org_id, "inactive")
-        await _member(db_session, org_id, "retired")
+        await _member(db_session, org_id, "suspended")
+        await _member(db_session, org_id, "deceased")
 
         assert await QuorumService(db_session).get_active_member_count(org_id) == 2
 

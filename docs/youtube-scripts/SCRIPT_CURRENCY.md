@@ -30,8 +30,9 @@ None of these has a YouTube link. Shorts about a member's own finance pages
 - **Short 8DG (`8dg-who-counts-toward-quorum`)**: the Quorum section has one more
   switch, **Retired Life members count** (#5955).
 - **`07-secretary-05-roster`**: "Other account changes, like on leave or retired."
-  True of the account status. A Life member who steps back is marked **Retired** on the
-  **Membership** tab instead (#5955).
+  Neither is an account status any more (#5961). A leave is recorded with its dates, and
+  a Life member who steps back is marked **Retired** on the **Membership** tab (#5955).
+  To be filmed again with new words.
 - **Shorts 8CB and `26-communications-18-links`**: Short Links is now under
   **Administration → Forms & Comms**.
 - **Footage of the side menu** in any video shows Finance setup, Grants & Fundraising,

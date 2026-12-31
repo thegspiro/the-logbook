@@ -714,7 +714,7 @@ class TestEnrollmentRefusesWhatCannotBeFinished:
         svc = TrainingProgramService(db_session)
         program = await _program(svc, org_id, member_id, "Pump Operator")
         member = await db_session.get(User, member_id)
-        member.status = UserStatus.RETIRED
+        member.status = UserStatus.DECEASED
         await db_session.flush()
 
         rows = await svc.get_enrollment_eligibility(uuid.UUID(program.id), org_id)

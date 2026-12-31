@@ -127,7 +127,9 @@ class TestTraineeReportFollowUp:
     async def test_a_trainee_who_has_left_is_not_chased(self, db_session):
         org_id = await _insert_org(db_session)
         officer = await _insert_user(db_session, org_id=org_id)
-        trainee = await _insert_user(db_session, org_id=org_id, status="inactive")
+        trainee = await _insert_user(
+            db_session, org_id=org_id, status="dropped_voluntary"
+        )
         await _report(
             db_session,
             org_id,
@@ -385,7 +387,7 @@ class TestLeave:
             db_session, org_id=org_id, status="dropped_voluntary", first_name="Gone"
         )
         away = await _insert_user(
-            db_session, org_id=org_id, status="leave", first_name="Away"
+            db_session, org_id=org_id, status="suspended", first_name="Away"
         )
         for user_id in (gone, away):
             await self._open_leave(db_session, org_id, user_id)
@@ -401,9 +403,8 @@ class TestLeave:
         assert "Gone" not in listed
 
     async def test_a_member_on_leave_is_reminded_it_is_ending(self, db_session):
-        """Their account says On Leave, and the reminder skipped it."""
         org_id = await _insert_org(db_session)
-        away = await _insert_user(db_session, org_id=org_id, status="leave")
+        away = await _insert_user(db_session, org_id=org_id, status="active")
         await self._open_leave(
             db_session, org_id, away, end=date.today() + timedelta(days=3)
         )

@@ -787,9 +787,10 @@ describe('MembersAdminPage — Member Management and Former Members split the ro
       first_name: 'Rex',
       last_name: 'Retired',
       full_name: 'Rex Retired',
-      status: 'retired',
+      status: 'active',
+      retired_on: '2026-03-01',
     },
-    { ...member, id: 'user-leave', first_name: 'Lee', last_name: 'Leave', full_name: 'Lee Leave', status: 'leave' },
+    { ...member, id: 'user-leave', first_name: 'Lee', last_name: 'Leave', full_name: 'Lee Leave', status: 'suspended' },
   ];
   const former = [
     {
@@ -830,7 +831,7 @@ describe('MembersAdminPage — Member Management and Former Members split the ro
     vi.mocked(userService.assignUserRoles).mockReset();
   });
 
-  it('lists current, retired and on-leave members on Member Management, and no former ones', async () => {
+  it('lists current, retired and suspended members on Member Management, and no former ones', async () => {
     renderWithRouter(<MembersAdminPage />);
 
     await screen.findByRole('row', { name: /Jordan Avery/ });
@@ -998,7 +999,7 @@ describe('MembersAdminPage — a row says each thing once', () => {
         last_name: 'Leave',
         full_name: 'Lee Leave',
         member_status: 'regular',
-        status: 'leave',
+        status: 'suspended',
       },
       {
         ...member,
@@ -1024,7 +1025,7 @@ describe('MembersAdminPage — a row says each thing once', () => {
     await screen.findByRole('row', { name: /Jordan Avery/ });
     expect(screen.queryByRole('columnheader', { name: 'Status' })).not.toBeInTheDocument();
     expect(within(screen.getByRole('row', { name: /Jordan Avery/ })).queryByText('Active')).not.toBeInTheDocument();
-    expect(within(screen.getByRole('row', { name: /Lee Leave/ })).getByText('On Leave')).toBeInTheDocument();
+    expect(within(screen.getByRole('row', { name: /Lee Leave/ })).getByText('Suspended')).toBeInTheDocument();
     // "Probationary" beside "Probationary member" would say it twice.
     const probie = screen.getByRole('row', { name: /Pia Probie/ });
     expect(within(probie).getAllByText(/Probationary/)).toHaveLength(1);

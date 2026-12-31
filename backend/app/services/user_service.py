@@ -41,7 +41,7 @@ class UserService:
             organization_id: The organization ID
             include_contact_info: Whether to include contact information
             contact_settings: Settings dict controlling which contact fields to show
-            current_only: Leave out dropped, retired and archived members, as
+            current_only: Leave out dropped, deceased and archived members, as
                 for a caller who does not manage the membership (owner
                 decision, 2026-12-20)
 
@@ -119,7 +119,7 @@ class UserService:
         directory is by definition the view of somebody who does not
         administer these records.
 
-        Only current members are listed: dropped, retired and archived members
+        Only current members are listed: dropped, deceased and archived members
         are left out (W15-4; owner decision 2026-12-20). A former member is not
         somebody a member looks up, and the coordinators who manage their
         records see them on the management roster (``GET /users``).

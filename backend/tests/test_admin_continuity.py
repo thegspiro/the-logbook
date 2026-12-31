@@ -299,7 +299,7 @@ class TestLastWildcardHolder:
         chief = await _make_user(db_session, org, "chief", [owner])
         await _make_user(db_session, org, "coordinator", [coordinator])
         await _make_user(
-            db_session, org, "retired", [owner], status=UserStatus.INACTIVE
+            db_session, org, "retired", [owner], status=UserStatus.DROPPED_VOLUNTARY
         )
 
         with pytest.raises(LastAdministratorError):

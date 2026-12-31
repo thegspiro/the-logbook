@@ -44,7 +44,6 @@ from app.models.user import (
     MemberLeaveOfAbsence,
     Organization,
     User,
-    UserStatus,
 )
 from app.services.email_policy import (
     EmailKind,
@@ -246,9 +245,7 @@ async def send_leave_ending_reminders(db: AsyncSession, org: Organization) -> in
                 select(User).where(
                     User.id == str(leave.user_id),
                     User.organization_id == org_id,
-                    # A member whose account is set to On Leave is the very one
-                    # this is for, although they cannot sign in.
-                    User.status.in_((*ACTIVE_ACCOUNT_STATUSES, UserStatus.LEAVE)),
+                    User.status.in_(ACTIVE_ACCOUNT_STATUSES),
                     User.deleted_at.is_(None),
                 )
             )

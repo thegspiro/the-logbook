@@ -609,7 +609,7 @@ describe('MemberProfilePage membership and privacy', () => {
       history: [],
     });
     changeStatus.mockReset();
-    changeStatus.mockResolvedValue({ user_id: TARGET_ID, previous_status: 'retired', new_status: 'active' });
+    changeStatus.mockResolvedValue({ user_id: TARGET_ID, previous_status: 'dropped_voluntary', new_status: 'active' });
     getStatusChange.mockReset();
     getStatusChange.mockResolvedValue({
       user_id: TARGET_ID,
@@ -621,10 +621,10 @@ describe('MemberProfilePage membership and privacy', () => {
 
   it('shows a members-manager the reason for the last status change', async () => {
     grantedPermissions = ['members.manage'];
-    getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.RETIRED });
+    getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.DROPPED_VOLUNTARY });
     getStatusChange.mockResolvedValue({
       user_id: TARGET_ID,
-      status: 'retired',
+      status: 'dropped_voluntary',
       status_changed_at: '2026-10-01T15:00:00Z',
       status_change_reason: 'Moved out of the district',
     });
@@ -743,10 +743,10 @@ describe('MemberProfilePage membership and privacy', () => {
   });
 
   it('still badges a member who is not active', async () => {
-    getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.LEAVE });
+    getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.SUSPENDED });
     renderWithRouter(<MemberProfilePage />);
 
-    expect(await screen.findByText('On Leave')).toBeInTheDocument();
+    expect(await screen.findByText('Suspended')).toBeInTheDocument();
   });
 
   it('lets a member flip what colleagues see, saving the whole choice each time', async () => {
@@ -917,7 +917,7 @@ describe('MemberProfilePage membership and privacy', () => {
     });
 
     // The backend refuses every status but dropped and archived.
-    it.each([UserStatus.ACTIVE, UserStatus.RETIRED, UserStatus.INACTIVE])(
+    it.each([UserStatus.ACTIVE, UserStatus.DECEASED, UserStatus.SUSPENDED])(
       'does not offer it for a %s member',
       async (status) => {
         getUserWithRoles.mockResolvedValue({ ...redactedColleague, status });
@@ -998,10 +998,10 @@ describe('MemberProfilePage membership and privacy', () => {
     expect(screen.queryByRole('button', { name: 'Edit service history' })).not.toBeInTheDocument();
   });
 
-  it('asks how earlier service counts when a retired member is brought back', async () => {
+  it('asks how earlier service counts when a former member is brought back', async () => {
     const user = userEvent.setup();
     grantedPermissions = ['members.manage'];
-    getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.RETIRED });
+    getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.DROPPED_VOLUNTARY });
     renderWithRouter(<MemberProfilePage />);
 
     await user.click(await screen.findByTitle('Change member status'));
@@ -1027,26 +1027,26 @@ describe('MemberProfilePage membership and privacy', () => {
     renderWithRouter(<MemberProfilePage />);
 
     await user.click(await screen.findByTitle('Change member status'));
-    await user.selectOptions(await screen.findByRole('combobox'), UserStatus.LEAVE);
+    await user.selectOptions(await screen.findByRole('combobox'), UserStatus.SUSPENDED);
     await user.click(screen.getByRole('button', { name: 'Update Status' }));
 
     await waitFor(() =>
-      expect(changeStatus).toHaveBeenCalledWith(TARGET_ID, { new_status: UserStatus.LEAVE, reason: undefined })
+      expect(changeStatus).toHaveBeenCalledWith(TARGET_ID, { new_status: UserStatus.SUSPENDED, reason: undefined })
     );
   });
 
-  // W11-14: the dialog offered every status, so a member on leave could be
+  // W11-14: the dialog offered every status, so a suspended member could be
   // set to Probationary and the officer learned only from the server's 400.
   it('offers only the changes the server will take from the current status', async () => {
     const user = userEvent.setup();
     grantedPermissions = ['members.manage'];
-    getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.LEAVE });
+    getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.SUSPENDED });
     getStatusChange.mockResolvedValue({
       user_id: TARGET_ID,
-      status: 'leave',
+      status: 'suspended',
       status_changed_at: null,
       status_change_reason: null,
-      allowed_next_statuses: ['active', 'inactive', 'retired'],
+      allowed_next_statuses: ['active', 'probationary', 'dropped_voluntary'],
     });
     renderWithRouter(<MemberProfilePage />);
 
@@ -1060,8 +1060,31 @@ describe('MemberProfilePage membership and privacy', () => {
         within(select)
           .getAllByRole('option')
           .map((o) => o.getAttribute('value'))
-      ).toEqual(['active', 'inactive', 'leave', 'retired'])
+      ).toEqual(['active', 'suspended', 'probationary', 'dropped_voluntary'])
     );
+  });
+
+  it('says what each status on offer means', async () => {
+    const user = userEvent.setup();
+    grantedPermissions = ['members.manage'];
+    getStatusChange.mockResolvedValue({
+      user_id: TARGET_ID,
+      status: 'active',
+      status_changed_at: null,
+      status_change_reason: null,
+      allowed_next_statuses: ['suspended', 'deceased'],
+    });
+    renderWithRouter(<MemberProfilePage />);
+
+    await user.click(await screen.findByTitle('Change member status'));
+    await waitFor(() =>
+      expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual([
+        'Active: ',
+        'Suspended: ',
+        'Deceased: ',
+      ])
+    );
+    expect(screen.getByText(/stops email to them/)).toBeInTheDocument();
   });
 
   it('asks when a current member left, and sends the date given', async () => {
@@ -1073,7 +1096,7 @@ describe('MemberProfilePage membership and privacy', () => {
     // A change within membership closes no stint, so no date is asked.
     expect(screen.queryByLabelText('Effective date')).not.toBeInTheDocument();
 
-    await user.selectOptions(await screen.findByRole('combobox', { name: 'New Status' }), UserStatus.RETIRED);
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'New Status' }), UserStatus.DROPPED_VOLUNTARY);
     const effective = screen.getByLabelText('Effective date');
     expect(effective).toHaveAttribute('min', '2019-03-02');
     await user.clear(effective);
@@ -1082,17 +1105,17 @@ describe('MemberProfilePage membership and privacy', () => {
 
     await waitFor(() =>
       expect(changeStatus).toHaveBeenCalledWith(TARGET_ID, {
-        new_status: UserStatus.RETIRED,
+        new_status: UserStatus.DROPPED_VOLUNTARY,
         reason: undefined,
         separation_date: '2026-01-15',
       })
     );
   });
 
-  it('asks no effective date when a retired member is brought back', async () => {
+  it('asks no effective date when a former member is brought back', async () => {
     const user = userEvent.setup();
     grantedPermissions = ['members.manage'];
-    getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.RETIRED });
+    getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.DROPPED_VOLUNTARY });
     renderWithRouter(<MemberProfilePage />);
 
     await user.click(await screen.findByTitle('Change member status'));
@@ -1122,14 +1145,14 @@ describe('MemberProfilePage membership and privacy', () => {
     shown.mockRestore();
   });
 
-  it('says when a retired officer came back without their old rank and roles', async () => {
+  it('says when a former officer came back without their old rank and roles', async () => {
     const user = userEvent.setup();
     grantedPermissions = ['members.manage'];
     toastSuccess.mockReset();
-    getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.RETIRED });
+    getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.DROPPED_VOLUNTARY });
     changeStatus.mockResolvedValue({
       user_id: TARGET_ID,
-      previous_status: 'retired',
+      previous_status: 'dropped_voluntary',
       new_status: 'active',
       access_removed: true,
     });
@@ -1152,13 +1175,13 @@ describe('MemberProfilePage membership and privacy', () => {
     renderWithRouter(<MemberProfilePage />);
 
     await user.click(await screen.findByTitle('Change member status'));
-    await user.selectOptions(await screen.findByRole('combobox', { name: 'New Status' }), UserStatus.LEAVE);
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'New Status' }), UserStatus.SUSPENDED);
     await user.type(screen.getByRole('textbox', { name: 'Reason (optional)' }), 'Deployed overseas');
     await user.click(screen.getByRole('button', { name: 'Update Status' }));
 
     await waitFor(() =>
       expect(changeStatus).toHaveBeenCalledWith(TARGET_ID, {
-        new_status: UserStatus.LEAVE,
+        new_status: UserStatus.SUSPENDED,
         reason: 'Deployed overseas',
       })
     );
@@ -1877,14 +1900,14 @@ describe('MemberProfilePage status wording', () => {
 
   it('words a status as the roster does, everywhere on the profile', async () => {
     // The header badge and the Membership card printed the stored value
-    // ("leave", "dropped voluntary"); the roster says "On Leave".
-    getUserWithRoles.mockResolvedValue({ ...targetUser, status: UserStatus.LEAVE });
+    // ("suspended", "dropped voluntary"); the roster says "Suspended".
+    getUserWithRoles.mockResolvedValue({ ...targetUser, status: UserStatus.SUSPENDED });
 
     renderWithRouter(<MemberProfilePage />);
 
     await screen.findByRole('heading', { name: 'Jane Doe' });
-    expect((await screen.findAllByText('On Leave')).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/^leave$/i)).not.toBeInTheDocument();
+    expect((await screen.findAllByText('Suspended')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('suspended')).not.toBeInTheDocument();
   });
 });
 

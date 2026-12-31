@@ -70,7 +70,7 @@ describe('schedulingStore', () => {
       mockGetUsers.mockResolvedValue([
         { id: '1', first_name: 'Jane', last_name: 'Doe', email: 'jane@test.com', status: 'active' },
         { id: '2', first_name: 'John', last_name: 'Smith', email: 'john@test.com', status: 'active' },
-        { id: '3', first_name: 'Bob', last_name: 'Inactive', email: 'bob@test.com', status: 'inactive' },
+        { id: '3', first_name: 'Bob', last_name: 'Inactive', email: 'bob@test.com', status: 'suspended' },
       ]);
 
       await useSchedulingStore.getState().loadMembers();
@@ -113,7 +113,7 @@ describe('schedulingStore', () => {
       const users = [
         { id: '1', first_name: 'Jane', last_name: 'Doe', email: 'jane@test.com', status: 'active' },
         { id: '2', first_name: 'Sam', last_name: 'Suspended', email: 'sam@test.com', status: 'suspended' },
-        { id: '3', first_name: 'Rita', last_name: 'Retired', email: 'rita@test.com', status: 'retired' },
+        { id: '3', first_name: 'Rita', last_name: 'Retired', email: 'rita@test.com', status: 'deceased' },
       ];
       mockGetUsers.mockResolvedValue(users);
 

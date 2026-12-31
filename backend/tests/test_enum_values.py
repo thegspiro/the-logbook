@@ -33,10 +33,9 @@ def test_identifier_type_enum_values():
 def test_user_status_enum_values():
     """Test that UserStatus enum has correct lowercase values"""
     assert UserStatus.ACTIVE.value == "active"
-    assert UserStatus.INACTIVE.value == "inactive"
     assert UserStatus.SUSPENDED.value == "suspended"
     assert UserStatus.PROBATIONARY.value == "probationary"
-    assert UserStatus.RETIRED.value == "retired"
+    assert UserStatus.DECEASED.value == "deceased"
 
 
 @pytest.mark.asyncio

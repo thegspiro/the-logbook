@@ -973,9 +973,9 @@ A tap will not attach to a shift once it is **finalized** — but not merely
 because its end time has passed. Checking out has no deadline, so an
 unfinalized shift is one somebody may still need to tap out of, and a
 clock-based cutoff would take the station away from a crew at the moment they
-go off duty. Retired and on-leave members are accepted — they attend meetings
-and banquets, which is what a station records — while inactive, suspended,
-dropped, archived and deleted members are refused. A lost or revoked card is
+go off duty. Members not cleared to staff, on a leave, or marked Retired are
+accepted, because they attend meetings and banquets, while suspended, dropped,
+deceased, archived and deleted members are refused. A lost or revoked card is
 never reactivated; a replacement is a fresh registration.
 
 An ID card tapped at an officer-operated station into an admin-hours category

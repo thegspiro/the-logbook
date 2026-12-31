@@ -229,7 +229,9 @@ export const LoginPage: React.FC = () => {
       domain_not_allowed: "That account's email domain isn't allowed. Contact your administrator.",
       no_account: 'No member has that email address. Ask your administrator to check the email on your member record.',
       no_email: 'That sign-in account has no email address. Contact your administrator.',
-      inactive: 'Your account is inactive. Contact your administrator.',
+      suspended: 'Your membership is suspended, so you cannot sign in. Contact your department with any questions.',
+      membership_ended: 'Your membership has ended, so you cannot sign in. Contact your department with any questions.',
+      inactive: 'This account is closed. Contact your department.',
       account_conflict:
         'Your member record is linked to a different sign-in account. Sign in with your password, or contact your administrator.',
       unverified_email: 'Your sign-in provider has not verified your email address.',

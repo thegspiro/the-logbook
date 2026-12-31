@@ -282,7 +282,7 @@ to see everyone.
 For each person, open the dropdown and choose one of:
 
 - **Map to an existing member.** The likely candidates are listed first, and
-  inactive or archived members can be chosen too.
+  suspended or former members can be chosen too.
 - **Create as an archived former member.** For people who no longer serve.
 
 **Create all _N_ unmatched as archived** does the second for every _No match_

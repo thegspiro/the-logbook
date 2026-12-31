@@ -586,6 +586,20 @@ class HoursBoardService:
             )
         return figures
 
+    async def totals_between(
+        self, organization_id: str, member: User, start: date, end: date, tz: Any
+    ) -> Tuple[float, int]:
+        """One member's total hours and calls from ``start`` to ``end``, as a
+        board of those dates would show them."""
+        figures = await self._figures(
+            organization_id,
+            member,
+            Coverage(start=start, end=end, excluded=()),
+            (*TOTALLED_COLUMNS, "total_hours", "calls"),
+            tz,
+        )
+        return float(figures["total_hours"]), int(figures["calls"])
+
     async def board(
         self,
         organization_id: str,

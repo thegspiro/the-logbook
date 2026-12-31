@@ -54,7 +54,7 @@ const application = {
 
 const members = [
   { id: 'user-pat', first_name: 'Pat', last_name: 'Quinn', status: 'active' },
-  { id: 'user-lee', first_name: 'Lee', last_name: 'Park', status: 'retired' },
+  { id: 'user-lee', first_name: 'Lee', last_name: 'Park', status: 'deceased' },
 ];
 
 function renderPage() {

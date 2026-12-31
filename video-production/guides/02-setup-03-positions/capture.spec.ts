@@ -1,8 +1,22 @@
-import { expect, test, type Page, type Request, type Route } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Page,
+  type Request,
+  type Route,
+} from "@playwright/test";
 
-import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
-import { SCALE, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
-import { json } from '../10-pipelines-01-progress/pipeline';
+import { TEST_USER, mockApi } from "../../../frontend/src/e2e/helpers";
+import {
+  SCALE,
+  ZONE,
+  centre,
+  prepare,
+  recordShots,
+  settle,
+  tap,
+} from "../../lib/recorder";
+import { json } from "../10-pipelines-01-progress/pipeline";
 
 /**
  * First-Time Setup, Chapter 5 — "Ranks, Tiers & Positions", on a landscape
@@ -51,18 +65,18 @@ import { json } from '../10-pipelines-01-progress/pipeline';
 
 const SCREEN = { width: 1180, height: 820 };
 
-const DEPARTMENT = 'Oakville Fire Department';
-const SESSION = 'onboarding-session-video';
-const CSRF = 'csrf-video';
-const ORG_ID = 'org-1';
-const ENABLED_MODULES = ['members', 'events', 'documents', 'forms'];
+const DEPARTMENT = "Oakville Fire Department";
+const SESSION = "onboarding-session-video";
+const CSRF = "csrf-video";
+const ORG_ID = "org-1";
+const ENABLED_MODULES = ["members", "events", "documents", "forms"];
 
 const OWNER = {
-  id: 'owner-1',
-  first: 'Dana',
-  last: 'Whitfield',
-  username: 'dwhitfield',
-  email: 'dana.whitfield@example.com',
+  id: "owner-1",
+  first: "Dana",
+  last: "Whitfield",
+  username: "dwhitfield",
+  email: "dana.whitfield@example.com",
 };
 
 // ── Membership ladder: MembershipTierSettings' defaults, as created with the org ──
@@ -87,19 +101,19 @@ interface TierConfig {
 
 const SHIPPED_LADDER: TierConfig = {
   auto_advance: true,
-  rejoin_service_credit: 'continue',
+  rejoin_service_credit: "continue",
   tiers: [
     {
-      id: 'probationary',
-      name: 'Probationary',
+      id: "probationary",
+      name: "Probationary",
       years_required: 0,
       sort_order: 0,
       benefits: benefits({ voting_eligible: false, can_hold_office: false }),
       ranks_as: null,
     },
     {
-      id: 'active',
-      name: 'Active Member',
+      id: "active",
+      name: "Active Member",
       years_required: 1,
       sort_order: 1,
       benefits: benefits({
@@ -109,16 +123,16 @@ const SHIPPED_LADDER: TierConfig = {
       ranks_as: null,
     },
     {
-      id: 'senior',
-      name: 'Senior Member',
+      id: "senior",
+      name: "Senior Member",
       years_required: 10,
       sort_order: 2,
       benefits: benefits(),
-      ranks_as: 'regular',
+      ranks_as: "regular",
     },
     {
-      id: 'life',
-      name: 'Life Member',
+      id: "life",
+      name: "Life Member",
       years_required: 20,
       sort_order: 3,
       benefits: benefits({ training_exempt: true, training_exempt_non_riding_only: true }),
@@ -134,15 +148,15 @@ const MEMBER_COUNTS = { probationary: 0, active: 1, senior: 0, life: 0 };
 // ── Rank ladder: DEFAULT_RANKS for a fire department ──
 
 const CHIEF_SEATS = [
-  'officer',
-  'driver',
-  'firefighter',
-  'ems',
-  'captain',
-  'lieutenant',
-  'probationary',
-  'volunteer',
-  'other',
+  "officer",
+  "driver",
+  "firefighter",
+  "ems",
+  "captain",
+  "lieutenant",
+  "probationary",
+  "volunteer",
+  "other",
 ];
 
 interface Rank {
@@ -160,11 +174,17 @@ interface Rank {
   updated_at: string;
 }
 
-const STAMP = '2026-12-01T15:00:00Z';
+const STAMP = "2026-12-01T15:00:00Z";
 const rankId = (n: number) => `5b0c7e1a-3d42-4f6e-9a1b-00000000000${n}`;
 
 /** Counts are len(OPERATIONAL_RANKS[code]["default_permissions"]). */
-const rank = (n: number, code: string, name: string, seats: string[], count: number): Rank => ({
+const rank = (
+  n: number,
+  code: string,
+  name: string,
+  seats: string[],
+  count: number,
+): Rank => ({
   id: rankId(n),
   organization_id: ORG_ID,
   rank_code: code,
@@ -179,7 +199,7 @@ const rank = (n: number, code: string, name: string, seats: string[], count: num
   updated_at: STAMP,
 });
 
-const NEW_RANK_ID = '5b0c7e1a-3d42-4f6e-9a1b-000000000008';
+const NEW_RANK_ID = "5b0c7e1a-3d42-4f6e-9a1b-000000000008";
 
 interface State {
   arrived: boolean;
@@ -189,7 +209,11 @@ interface State {
   rankPatches: { id: string; body: Record<string, unknown> }[];
   rankCreates: Record<string, unknown>[];
   reorders: { id: string; sort_order: number }[][];
-  positions: { body: Record<string, unknown>; session: string | undefined; csrf: string | undefined } | null;
+  positions: {
+    body: Record<string, unknown>;
+    session: string | undefined;
+    csrf: string | undefined;
+  } | null;
   unexpected: string[];
 }
 
@@ -198,14 +222,26 @@ const state: State = {
   tiers: structuredClone(SHIPPED_LADDER),
   tierSaves: [],
   ranks: [
-    rank(0, 'fire_chief', 'Chief', CHIEF_SEATS, 114),
-    rank(1, 'deputy_chief', 'Deputy Chief', CHIEF_SEATS, 91),
-    rank(2, 'assistant_chief', 'Assistant Chief', CHIEF_SEATS, 84),
-    rank(3, 'captain', 'Captain', ['captain', 'officer', 'driver', 'firefighter', 'ems', 'lieutenant'], 49),
-    rank(4, 'lieutenant', 'Lieutenant', ['lieutenant', 'officer', 'driver', 'firefighter', 'ems'], 42),
-    rank(5, 'engineer', 'Engineer', ['driver', 'firefighter', 'ems'], 19),
-    rank(6, 'firefighter', 'Firefighter', ['firefighter', 'ems'], 16),
-    rank(7, 'emt', 'EMT', ['ems', 'firefighter'], 16),
+    rank(0, "fire_chief", "Chief", CHIEF_SEATS, 114),
+    rank(1, "deputy_chief", "Deputy Chief", CHIEF_SEATS, 91),
+    rank(2, "assistant_chief", "Assistant Chief", CHIEF_SEATS, 84),
+    rank(
+      3,
+      "captain",
+      "Captain",
+      ["captain", "officer", "driver", "firefighter", "ems", "lieutenant"],
+      49,
+    ),
+    rank(
+      4,
+      "lieutenant",
+      "Lieutenant",
+      ["lieutenant", "officer", "driver", "firefighter", "ems"],
+      42,
+    ),
+    rank(5, "engineer", "Engineer", ["driver", "firefighter", "ems"], 19),
+    rank(6, "firefighter", "Firefighter", ["firefighter", "ems"], 16),
+    rank(7, "emt", "EMT", ["ems", "firefighter"], 16),
   ],
   rankPatches: [],
   rankCreates: [],
@@ -214,12 +250,16 @@ const state: State = {
   unexpected: [],
 };
 
-const sortedRanks = () => [...state.ranks].sort((a, b) => a.sort_order - b.sort_order);
+const sortedRanks = () =>
+  [...state.ranks].sort((a, b) => a.sort_order - b.sort_order);
 
 function onboarding(route: Route, request: Request) {
-  const endpoint = new URL(request.url()).pathname.replace('/api/v1/onboarding/', '');
+  const endpoint = new URL(request.url()).pathname.replace(
+    "/api/v1/onboarding/",
+    "",
+  );
   switch (`${request.method()} ${endpoint}`) {
-    case 'GET status':
+    case "GET status":
       return json(route, {
         needs_onboarding: true,
         is_completed: false,
@@ -228,18 +268,30 @@ function onboarding(route: Route, request: Request) {
         steps_completed: { admin_user: { completed: true } },
         organization_name: DEPARTMENT,
       });
-    case 'POST session/positions': {
-      const body = request.postDataJSON() as { positions: { id: string; name: string; is_custom?: boolean }[] };
+    case "POST session/positions": {
+      const body = request.postDataJSON() as {
+        positions: { id: string; name: string; is_custom?: boolean }[];
+      };
       const headers = request.headers();
-      state.positions = { body, session: headers['x-session-id'], csrf: headers['x-csrf-token'] };
-      const created = body.positions.filter((p) => p.is_custom).map((p) => p.name);
-      const updated = body.positions.filter((p) => !p.is_custom).map((p) => p.name);
-      const removed = body.positions.some((p) => p.id === 'meeting_hall_coordinator')
+      state.positions = {
+        body,
+        session: headers["x-session-id"],
+        csrf: headers["x-csrf-token"],
+      };
+      const created = body.positions
+        .filter((p) => p.is_custom)
+        .map((p) => p.name);
+      const updated = body.positions
+        .filter((p) => !p.is_custom)
+        .map((p) => p.name);
+      const removed = body.positions.some(
+        (p) => p.id === "meeting_hall_coordinator",
+      )
         ? []
-        : ['Meeting Hall Coordinator'];
+        : ["Meeting Hall Coordinator"];
       return json(route, {
         success: true,
-        message: 'Positions configured successfully',
+        message: "Positions configured successfully",
         created,
         updated,
         removed,
@@ -248,28 +300,41 @@ function onboarding(route: Route, request: Request) {
       });
     }
     default:
-      if (state.arrived) state.unexpected.push(`${request.method()} ${endpoint}`);
+      if (state.arrived)
+        state.unexpected.push(`${request.method()} ${endpoint}`);
       return json(route, { detail: `Not in this guide: ${endpoint}` }, 404);
   }
 }
 
 function tierConfig(route: Route, request: Request) {
-  if (request.method() === 'PUT') {
+  if (request.method() === "PUT") {
     const body = request.postDataJSON() as TierConfig;
     state.tierSaves.push(body as unknown as Record<string, unknown>);
     state.tiers = structuredClone(body);
     return json(route, body);
   }
-  return json(route, { ...state.tiers, is_saved: true, member_counts: MEMBER_COUNTS });
+  return json(route, {
+    ...state.tiers,
+    is_saved: true,
+    member_counts: MEMBER_COUNTS,
+  });
 }
 
 function ranks(route: Route, request: Request) {
-  const path = new URL(request.url()).pathname.replace(/^.*\/api\/v1\/operational-ranks/, '');
+  const path = new URL(request.url()).pathname.replace(
+    /^.*\/api\/v1\/operational-ranks/,
+    "",
+  );
   const method = request.method();
-  if (method === 'GET' && path === '') return json(route, sortedRanks());
-  if (method === 'GET' && path === '/validate') return json(route, { issues: [], total: 0 });
-  if (method === 'POST' && path === '') {
-    const body = request.postDataJSON() as { rank_code: string; display_name: string; sort_order: number };
+  if (method === "GET" && path === "") return json(route, sortedRanks());
+  if (method === "GET" && path === "/validate")
+    return json(route, { issues: [], total: 0 });
+  if (method === "POST" && path === "") {
+    const body = request.postDataJSON() as {
+      rank_code: string;
+      display_name: string;
+      sort_order: number;
+    };
     state.rankCreates.push(body);
     const created: Rank = {
       ...rank(8, body.rank_code, body.display_name, [], 0),
@@ -280,8 +345,10 @@ function ranks(route: Route, request: Request) {
     state.ranks.push(created);
     return json(route, created, 201);
   }
-  if (method === 'POST' && path === '/reorder') {
-    const body = request.postDataJSON() as { ranks: { id: string; sort_order: number }[] };
+  if (method === "POST" && path === "/reorder") {
+    const body = request.postDataJSON() as {
+      ranks: { id: string; sort_order: number }[];
+    };
     state.reorders.push(body.ranks);
     for (const item of body.ranks) {
       const found = state.ranks.find((r) => r.id === item.id);
@@ -289,17 +356,18 @@ function ranks(route: Route, request: Request) {
     }
     return json(route, sortedRanks());
   }
-  if (method === 'PATCH') {
-    const id = path.replace(/^\//, '');
+  if (method === "PATCH") {
+    const id = path.replace(/^\//, "");
     const body = request.postDataJSON() as Partial<Rank>;
     state.rankPatches.push({ id, body: body as Record<string, unknown> });
     const found = state.ranks.find((r) => r.id === id);
-    if (!found) return json(route, { detail: 'Rank not found' }, 404);
+    if (!found) return json(route, { detail: "Rank not found" }, 404);
     Object.assign(found, body, { updated_at: STAMP });
     return json(route, found);
   }
-  if (state.arrived) state.unexpected.push(`${method} operational-ranks${path}`);
-  return json(route, { detail: 'Not in this guide' }, 404);
+  if (state.arrived)
+    state.unexpected.push(`${method} operational-ranks${path}`);
+  return json(route, { detail: "Not in this guide" }, 404);
 }
 
 async function mockSetup(page: Page) {
@@ -307,12 +375,20 @@ async function mockSetup(page: Page) {
   // passing; the routes below are registered later, so they win where they
   // overlap.
   await mockApi(page);
-  await page.route('**/api/v1/onboarding/**', (route) => onboarding(route, route.request()));
-  await page.route('**/api/v1/users/membership-tiers/config', (route) => tierConfig(route, route.request()));
-  await page.route('**/api/v1/operational-ranks**', (route) => ranks(route, route.request()));
+  await page.route("**/api/v1/onboarding/**", (route) =>
+    onboarding(route, route.request()),
+  );
+  await page.route("**/api/v1/users/membership-tiers/config", (route) =>
+    tierConfig(route, route.request()),
+  );
+  await page.route("**/api/v1/operational-ranks**", (route) =>
+    ranks(route, route.request()),
+  );
   // Nothing stored yet, so the seat picker offers the built-in seats only.
-  await page.route('**/api/v1/scheduling/shift-settings', (route) => json(route, { settings: {}, stored: false }));
-  await page.route('**/api/v1/auth/me', (route) =>
+  await page.route("**/api/v1/scheduling/shift-settings", (route) =>
+    json(route, { settings: {}, stored: false }),
+  );
+  await page.route("**/api/v1/auth/me", (route) =>
     json(route, {
       ...TEST_USER,
       id: OWNER.id,
@@ -322,68 +398,69 @@ async function mockSetup(page: Page) {
       first_name: OWNER.first,
       last_name: OWNER.last,
       // register_user leaves the System Owner on the column default.
-      membership_type: 'active',
+      membership_type: "active",
       rank: null,
-      permissions: ['*'],
-    })
+      permissions: ["*"],
+    }),
   );
 }
 
 /** The plain round logo 02-setup-01-organization uploaded, as the data URL the draft keeps. */
 async function drawLogo(page: Page): Promise<string> {
   const url = await page.evaluate(() => {
-    const canvas = document.createElement('canvas');
+    const canvas = document.createElement("canvas");
     canvas.width = 256;
     canvas.height = 256;
-    const g = canvas.getContext('2d');
-    if (!g) return '';
-    g.fillStyle = '#991b1b';
+    const g = canvas.getContext("2d");
+    if (!g) return "";
+    g.fillStyle = "#991b1b";
     g.beginPath();
     g.arc(128, 128, 120, 0, Math.PI * 2);
     g.fill();
-    g.strokeStyle = '#ffffff';
+    g.strokeStyle = "#ffffff";
     g.lineWidth = 8;
     g.beginPath();
     g.arc(128, 128, 100, 0, Math.PI * 2);
     g.stroke();
-    g.fillStyle = '#ffffff';
-    g.font = 'bold 64px sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('OFD', 128, 132);
-    return canvas.toDataURL('image/png');
+    g.fillStyle = "#ffffff";
+    g.font = "bold 64px sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText("OFD", 128, 132);
+    return canvas.toDataURL("image/png");
   });
-  if (!url) throw new Error('could not draw the logo');
+  if (!url) throw new Error("could not draw the logo");
   return url;
 }
 
 test.use({ viewport: SCREEN, deviceScaleFactor: SCALE, timezoneId: ZONE });
 
-test('capture 02-setup-03-positions', async ({ page }) => {
+test("capture 02-setup-03-positions", async ({ page }) => {
   test.setTimeout(600_000);
   if (process.env.VIDEO_DEBUG) {
-    page.on('request', (r) => {
-      if (r.url().includes('/api/v1/')) console.log('REQ', r.method(), r.url().replace(/^.*?\/api\/v1/, ''));
+    page.on("request", (r) => {
+      if (r.url().includes("/api/v1/"))
+        console.log("REQ", r.method(), r.url().replace(/^.*?\/api\/v1/, ""));
     });
-    page.on('console', (m) => {
-      if (m.type() === 'error') console.log('CONSOLE', m.text().slice(0, 300));
+    page.on("console", (m) => {
+      if (m.type() === "error") console.log("CONSOLE", m.text().slice(0, 300));
     });
   }
   await prepare(page);
   await mockSetup(page);
 
   // Off camera: leave the draft and the session as steps 1 to 4 would have.
-  await page.goto('/privacy');
+  await page.goto("/privacy");
   const logo = await drawLogo(page);
   await page.evaluate(
     ({ department, logoData, owner, modules, session, csrf }) => {
-      localStorage.setItem('has_session', '1');
+      localStorage.setItem("has_session", "1");
       localStorage.setItem(
-        'onboarding-storage',
+        "onboarding-storage",
         JSON.stringify({
           state: {
             departmentName: department,
-            organizationType: 'fire_department',
+            organizationType: "fire_department",
             logoData,
             systemOwnerFirstName: owner.first,
             systemOwnerLastName: owner.last,
@@ -391,109 +468,158 @@ test('capture 02-setup-03-positions', async ({ page }) => {
             positionsConfig: null,
             reconciledSeededSlugs: [],
             selectedModules: modules,
-            moduleStatuses: Object.fromEntries(modules.map((id) => [id, 'enabled'])),
+            moduleStatuses: Object.fromEntries(
+              modules.map((id) => [id, "enabled"]),
+            ),
           },
           version: 0,
-        })
+        }),
       );
-      sessionStorage.setItem('onboarding_session_id', session);
-      sessionStorage.setItem('onboarding_csrf_token', csrf);
+      sessionStorage.setItem("onboarding_session_id", session);
+      sessionStorage.setItem("onboarding_csrf_token", csrf);
     },
-    { department: DEPARTMENT, logoData: logo, owner: OWNER, modules: ENABLED_MODULES, session: SESSION, csrf: CSRF }
+    {
+      department: DEPARTMENT,
+      logoData: logo,
+      owner: OWNER,
+      modules: ENABLED_MODULES,
+      session: SESSION,
+      csrf: CSRF,
+    },
   );
   // A protected page loads the signed-in account; then on to the step.
-  const me = page.waitForResponse('**/api/v1/auth/me');
-  await page.goto('/setup-resume');
+  const me = page.waitForResponse("**/api/v1/auth/me");
+  await page.goto("/setup-resume");
   await me;
-  await page.getByRole('heading', { level: 1 }).first().waitFor();
+  await page.getByRole("heading", { level: 1 }).first().waitFor();
   state.arrived = true;
   await page.evaluate(() => {
-    window.history.pushState(null, '', '/onboarding/positions');
-    window.dispatchEvent(new PopStateEvent('popstate'));
+    window.history.pushState(null, "", "/onboarding/positions");
+    window.dispatchEvent(new PopStateEvent("popstate"));
   });
 
-  const main = page.getByRole('main');
-  await main.getByRole('heading', { name: 'Set Up Ranks & Positions' }).waitFor();
+  const main = page.getByRole("main");
+  await main
+    .getByRole("heading", { name: "Set Up Ranks & Positions" })
+    .waitFor();
   const ladder = main
-    .locator('div.card')
-    .filter({ has: page.getByRole('heading', { name: 'Your Membership Ladder' }) });
-  const rankLadder = main.locator('div.card').filter({ has: page.getByRole('heading', { name: 'Your Rank Ladder' }) });
-  await ladder.locator('#name-probationary').waitFor();
-  await rankLadder.getByText('(fire_chief)', { exact: true }).waitFor();
+    .locator("div.card")
+    .filter({
+      has: page.getByRole("heading", { name: "Your Membership Ladder" }),
+    });
+  const rankLadder = main
+    .locator("div.card")
+    .filter({ has: page.getByRole("heading", { name: "Your Rank Ladder" }) });
+  await ladder.locator("#name-probationary").waitFor();
+  await rankLadder.getByText("(fire_chief)", { exact: true }).waitFor();
   await settle(page);
   await page.waitForTimeout(800);
 
   const retype = async (field: string, text: string) => {
     const input = page.locator(field);
     await tap(page, input);
-    await input.press('ControlOrMeta+a');
+    await input.press("ControlOrMeta+a");
     await input.pressSequentially(text, { delay: 55 });
   };
   const rankRow = (code: string) =>
-    rankLadder.locator('div.group').filter({ has: page.getByText(`(${code})`, { exact: true }) });
+    rankLadder
+      .locator("div.group")
+      .filter({ has: page.getByText(`(${code})`, { exact: true }) });
   const positionCard = (name: string) =>
-    main.locator('div.card').filter({ has: page.getByRole('button', { name: new RegExp(`^${name} - click to`) }) });
-  const selectedCount = main.locator('span.text-2xl.font-bold');
+    main
+      .locator("div.card")
+      .filter({
+        has: page.getByRole("button", {
+          name: new RegExp(`^${name} - click to`),
+        }),
+      });
+  const selectedCount = main.locator("span.text-2xl.font-bold");
 
-  await recordShots(page, '02-setup-03-positions', async (shot) => {
-    await shot('intro', async () => {
-      await expect(main.getByText('Step 5 of 12: Ranks & Positions')).toBeAttached();
+  await recordShots(page, "02-setup-03-positions", async (shot) => {
+    await shot("intro", async () => {
       await expect(
-        main.getByText('This step is optional. You can skip it — every required step is done.')
+        main.getByText("Step 5 of 12: Ranks & Positions"),
+      ).toBeAttached();
+      await expect(
+        main.getByText(
+          "This step is optional. You can skip it — every required step is done.",
+        ),
       ).toBeAttached();
       await page.waitForTimeout(1500);
       await centre(
         page,
-        main.getByText('Your membership ladder first, then the ranks your members hold', { exact: false })
+        main.getByText(
+          "Your membership ladder first, then the ranks your members hold",
+          { exact: false },
+        ),
       );
     });
 
-    await shot('ladder', async () => {
-      await centre(page, page.locator('#name-active'));
+    await shot("ladder", async () => {
+      await centre(page, page.locator("#name-active"));
       for (const [id, name, years] of [
-        ['probationary', 'Probationary', '0'],
-        ['active', 'Active Member', '1'],
-        ['senior', 'Senior Member', '10'],
-        ['life', 'Life Member', '20'],
+        ["probationary", "Probationary", "0"],
+        ["active", "Active Member", "1"],
+        ["senior", "Senior Member", "10"],
+        ["life", "Life Member", "20"],
       ] as const) {
         await expect(page.locator(`#name-${id}`)).toHaveValue(name);
         await expect(page.locator(`#years-${id}`)).toHaveValue(years);
       }
     });
 
-    await shot('rename', async () => {
-      await retype('#name-active', 'Full Member');
+    await shot("rename", async () => {
+      await retype("#name-active", "Full Member");
       await page.waitForTimeout(300);
-      await retype('#years-active', '2');
-      await expect(page.locator('#years-active')).toHaveValue('2');
+      await retype("#years-active", "2");
+      await expect(page.locator("#years-active")).toHaveValue("2");
       // The owner's rung: renamable, not removable.
-      await expect(ladder.getByRole('button', { name: 'Remove Full Member' })).toBeDisabled();
-      await centre(page, ladder.getByText('Your own account is on', { exact: false }));
-      await expect(ladder.getByText('Your own account is on', { exact: false })).toContainText('Full Member');
+      await expect(
+        ladder.getByRole("button", { name: "Remove Full Member" }),
+      ).toBeDisabled();
+      await centre(
+        page,
+        ladder.getByText("Your own account is on", { exact: false }),
+      );
+      await expect(
+        ladder.getByText("Your own account is on", { exact: false }),
+      ).toContainText("Full Member");
     });
 
-    await shot('rights', async () => {
-      const show = ladder.getByRole('button', { name: 'Show rights' });
+    await shot("rights", async () => {
+      const show = ladder.getByRole("button", { name: "Show details" });
       await tap(page, show.first());
-      const office = ladder.getByRole('checkbox', { name: /Can hold elected office/ });
+      const office = ladder.getByRole("checkbox", {
+        name: /Can hold elected office/,
+      });
       await expect(office).not.toBeChecked();
       await centre(page, office);
       await page.waitForTimeout(1800);
       await tap(page, show.last());
-      const exempt = ladder.getByRole('checkbox', { name: /Exempt from training requirements/ });
+      const exempt = ladder.getByRole("checkbox", {
+        name: /Exempt from training requirements/,
+      });
       await expect(exempt).toBeChecked();
       await expect(ladder.getByRole('checkbox', { name: /Only members who don't ride/ })).toBeChecked();
       await centre(page, exempt);
       await page.waitForTimeout(1200);
-      await centre(page, ladder.getByRole('link', { name: 'Election Settings' }));
+      await centre(
+        page,
+        ladder.getByRole("link", { name: "Election Settings" }),
+      );
     });
 
-    await shot('advance', async () => {
-      const advance = ladder.getByRole('checkbox', { name: /Advance members automatically by years of service/ });
+    await shot("advance", async () => {
+      const advance = ladder.getByRole("checkbox", {
+        name: /Advance members automatically/,
+      });
       await expect(advance).toBeChecked();
       await centre(page, advance);
       await expect(
-        ladder.getByText('On the first of each month, a scheduled job promotes', { exact: false })
+        ladder.getByText(
+          "On the first of each month, a scheduled job promotes",
+          { exact: false },
+        ),
       ).toBeVisible();
       await page.waitForTimeout(8000);
       const confirms = ladder.getByRole('checkbox', { name: /An officer confirms each member/ }).last();
@@ -503,77 +629,125 @@ test('capture 02-setup-03-positions', async ({ page }) => {
       await centre(page, advance);
     });
 
-    await shot('rejoin', async () => {
-      const rejoin = ladder.getByRole('group', { name: 'When a former member rejoins' });
+    await shot("rejoin", async () => {
+      const rejoin = ladder.getByRole("group", {
+        name: "When a former member rejoins",
+      });
       await centre(page, rejoin);
-      await expect(rejoin.getByRole('radio', { name: /Continue prior service/ })).toBeChecked();
+      await expect(
+        rejoin.getByRole("radio", { name: /Continue prior service/ }),
+      ).toBeChecked();
       await page.waitForTimeout(2500);
-      await centre(page, rejoin.getByRole('radio', { name: /Restart at zero/ }));
+      await centre(
+        page,
+        rejoin.getByRole("radio", { name: /Restart at zero/ }),
+      );
     });
 
-    await shot('save-tiers', async () => {
-      await centre(page, page.locator('#new-tier-name'));
+    await shot("save-tiers", async () => {
+      await centre(page, page.locator("#new-tier-name"));
       await page.waitForTimeout(2200);
-      const save = ladder.getByRole('button', { name: 'Save tiers' });
+      const save = ladder.getByRole("button", { name: "Save tiers" });
       await tap(page, save);
-      await expect(page.getByText('Membership tiers saved')).toBeVisible();
+      await expect(page.getByText("Membership tiers saved")).toBeVisible();
       await expect(save).toBeHidden();
       expect(state.tierSaves).toHaveLength(1);
       const saved = state.tierSaves[0] ?? {};
-      expect(saved).not.toHaveProperty('member_counts');
-      expect(saved).not.toHaveProperty('is_saved');
+      expect(saved).not.toHaveProperty("member_counts");
+      expect(saved).not.toHaveProperty("is_saved");
       expect(saved).toMatchObject({
         auto_advance: true,
-        rejoin_service_credit: 'continue',
+        rejoin_service_credit: "continue",
         tiers: [
-          { id: 'probationary', name: 'Probationary', years_required: 0, sort_order: 0 },
-          { id: 'active', name: 'Full Member', years_required: 2, sort_order: 1 },
-          { id: 'senior', name: 'Senior Member', years_required: 10, sort_order: 2 },
-          { id: 'life', name: 'Life Member', years_required: 20, sort_order: 3 },
+          {
+            id: "probationary",
+            name: "Probationary",
+            years_required: 0,
+            sort_order: 0,
+          },
+          {
+            id: "active",
+            name: "Full Member",
+            years_required: 2,
+            sort_order: 1,
+          },
+          {
+            id: "senior",
+            name: "Senior Member",
+            years_required: 10,
+            sort_order: 2,
+          },
+          {
+            id: "life",
+            name: "Life Member",
+            years_required: 20,
+            sort_order: 3,
+          },
         ],
       });
-      await expect(page.locator('#name-active')).toHaveValue('Full Member');
+      await expect(page.locator("#name-active")).toHaveValue("Full Member");
     });
 
-    await shot('ranks', async () => {
-      await centre(page, rankLadder.getByRole('heading', { name: 'Your Rank Ladder' }));
-      await expect(rankLadder.locator('div.group')).toHaveCount(8);
+    await shot("ranks", async () => {
+      await centre(
+        page,
+        rankLadder.getByRole("heading", { name: "Your Rank Ladder" }),
+      );
+      await expect(rankLadder.locator("div.group")).toHaveCount(8);
       await page.waitForTimeout(1500);
-      await centre(page, rankRow('engineer'));
-      await expect(rankRow('emt').getByText('EMT', { exact: true }).first()).toBeVisible();
+      await centre(page, rankRow("engineer"));
+      await expect(
+        rankRow("emt").getByText("EMT", { exact: true }).first(),
+      ).toBeVisible();
     });
 
-    await shot('rename-rank', async () => {
-      const row = rankRow('engineer');
+    await shot("rename-rank", async () => {
+      const row = rankRow("engineer");
       await row.hover();
       await page.waitForTimeout(600);
-      await tap(page, row.getByRole('button', { name: 'Edit Engineer' }));
-      await expect(rankLadder.getByText('Edit Rank')).toBeVisible();
+      await tap(page, row.getByRole("button", { name: "Edit Engineer" }));
+      await expect(rankLadder.getByText("Edit Rank")).toBeVisible();
       // Setup withholds the code field; only the name changes.
-      await expect(page.locator('#rank-code')).toHaveCount(0);
-      await retype('#rank-display-name', 'Driver Operator');
-      await tap(page, rankLadder.getByRole('button', { name: 'Save', exact: true }));
-      await expect(page.getByText('Rank updated')).toBeVisible();
-      await expect(row.getByText('Driver Operator', { exact: true })).toBeVisible();
-      expect(state.rankPatches).toEqual([{ id: rankId(5), body: { display_name: 'Driver Operator' } }]);
+      await expect(page.locator("#rank-code")).toHaveCount(0);
+      await retype("#rank-display-name", "Driver Operator");
+      await tap(
+        page,
+        rankLadder.getByRole("button", { name: "Save", exact: true }),
+      );
+      await expect(page.getByText("Rank updated")).toBeVisible();
+      await expect(
+        row.getByText("Driver Operator", { exact: true }),
+      ).toBeVisible();
+      expect(state.rankPatches).toEqual([
+        { id: rankId(5), body: { display_name: "Driver Operator" } },
+      ]);
       await centre(page, row);
     });
 
-    await shot('add-rank', async () => {
-      await tap(page, rankLadder.getByRole('button', { name: 'Add Rank' }));
-      await expect(rankLadder.getByText('New Rank')).toBeVisible();
-      await retype('#rank-display-name', 'Firefighter II');
-      await tap(page, rankLadder.getByRole('button', { name: 'Add', exact: true }));
-      await expect(page.getByText('Rank added')).toBeVisible();
+    await shot("add-rank", async () => {
+      await tap(page, rankLadder.getByRole("button", { name: "Add Rank" }));
+      await expect(rankLadder.getByText("New Rank")).toBeVisible();
+      await retype("#rank-display-name", "Firefighter II");
+      await tap(
+        page,
+        rankLadder.getByRole("button", { name: "Add", exact: true }),
+      );
+      await expect(page.getByText("Rank added")).toBeVisible();
       expect(state.rankCreates).toEqual([
-        { rank_code: 'firefighter_ii', display_name: 'Firefighter II', sort_order: 8 },
+        {
+          rank_code: "firefighter_ii",
+          display_name: "Firefighter II",
+          sort_order: 8,
+        },
       ]);
-      const row = rankRow('firefighter_ii');
+      const row = rankRow("firefighter_ii");
       await centre(page, row);
-      await tap(page, row.getByRole('button', { name: 'Move up' }));
+      await tap(page, row.getByRole("button", { name: "Move up" }));
       await page.waitForTimeout(500);
-      await tap(page, row.getByRole('button', { name: 'Move up' }));
-      await expect(rankLadder.locator('div.group').nth(6)).toContainText('Firefighter II');
+      await tap(page, row.getByRole("button", { name: "Move up" }));
+      await expect(rankLadder.locator("div.group").nth(6)).toContainText(
+        "Firefighter II",
+      );
       // The ladder redraws at once and each reorder is sent behind it, so the
       // second tap's request can still be in flight when the row has moved.
       await expect
@@ -591,121 +765,217 @@ test('capture 02-setup-03-positions', async ({ page }) => {
         ]);
     });
 
-    await shot('seats', async () => {
-      const row = rankRow('firefighter_ii');
-      await tap(page, row.getByRole('button', { name: '+ Choose shift positions this rank can fill' }));
-      await expect(row.getByText('Select the shift positions this rank can fill:')).toBeVisible();
-      await page.waitForTimeout(600);
-      await tap(page, row.getByRole('button', { name: 'Firefighter', exact: true }));
-      await expect(row.getByRole('button', { name: 'Firefighter', exact: true })).toHaveAttribute(
-        'aria-pressed',
-        'true'
+    await shot("seats", async () => {
+      const row = rankRow("firefighter_ii");
+      await tap(
+        page,
+        row.getByRole("button", {
+          name: "+ Choose shift positions this rank can fill",
+        }),
       );
-      await tap(page, row.getByRole('button', { name: 'EMT', exact: true }));
-      await expect(row.getByRole('button', { name: 'EMT', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await expect(
+        row.getByText("Select the shift positions this rank can fill:"),
+      ).toBeVisible();
+      await page.waitForTimeout(600);
+      await tap(
+        page,
+        row.getByRole("button", { name: "Firefighter", exact: true }),
+      );
+      await expect(
+        row.getByRole("button", { name: "Firefighter", exact: true }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await tap(page, row.getByRole("button", { name: "EMT", exact: true }));
+      await expect(
+        row.getByRole("button", { name: "EMT", exact: true }),
+      ).toHaveAttribute("aria-pressed", "true");
       await page.waitForTimeout(800);
-      await tap(page, row.getByRole('button', { name: 'Done' }));
+      await tap(page, row.getByRole("button", { name: "Done" }));
       await expect.poll(() => state.rankPatches.length).toBe(3);
       expect(state.rankPatches.slice(1)).toEqual([
-        { id: NEW_RANK_ID, body: { eligible_positions: ['firefighter'] } },
-        { id: NEW_RANK_ID, body: { eligible_positions: ['firefighter', 'ems'] } },
+        { id: NEW_RANK_ID, body: { eligible_positions: ["firefighter"] } },
+        {
+          id: NEW_RANK_ID,
+          body: { eligible_positions: ["firefighter", "ems"] },
+        },
       ]);
     });
 
-    await shot('rank-vs-position', async () => {
-      const badge = rankRow('firefighter_ii').getByText('No default permissions');
+    await shot("rank-vs-position", async () => {
+      const badge = rankRow("firefighter_ii").getByText(
+        "No default permissions",
+      );
       await expect(badge).toBeVisible();
-      await expect(rankRow('firefighter').getByText('No default permissions')).toHaveCount(0);
+      await expect(
+        rankRow("firefighter").getByText("No default permissions"),
+      ).toHaveCount(0);
       await centre(page, badge);
       await page.waitForTimeout(2500);
-      await centre(page, rankLadder.getByText('Most access comes from a position', { exact: false }));
+      await centre(
+        page,
+        rankLadder.getByText("Most access comes from a position", {
+          exact: false,
+        }),
+      );
     });
 
-    await shot('positions', async () => {
-      await expect(selectedCount).toHaveText('39');
-      await centre(page, main.getByRole('heading', { name: 'Available Position Templates' }));
+    await shot("positions", async () => {
+      await expect(selectedCount).toHaveText("39");
+      await centre(
+        page,
+        main.getByRole("heading", { name: "Available Position Templates" }),
+      );
       await page.waitForTimeout(1500);
-      await centre(page, main.getByRole('heading', { name: 'Leadership', exact: true }));
+      await centre(
+        page,
+        main.getByRole("heading", { name: "Leadership", exact: true }),
+      );
       // Held until the narration reaches the two aides, then moved to them.
       await page.waitForTimeout(7000);
-      await centre(page, main.getByText('Administrative Aide to the Chief', { exact: true }).first());
+      await centre(
+        page,
+        main
+          .getByText("Administrative Aide to the Chief", { exact: true })
+          .first(),
+      );
       // Regular Member's own category starts collapsed; the selected list shows it.
       await expect(
-        main.getByRole('button', { name: 'Regular Member - click to expand permissions', exact: true })
+        main.getByRole("button", {
+          name: "Regular Member - click to expand permissions",
+          exact: true,
+        }),
       ).toBeAttached();
       await expect(
-        main.getByRole('button', { name: 'IT Manager - click to expand permissions', exact: true })
+        main.getByRole("button", {
+          name: "IT Manager - click to expand permissions",
+          exact: true,
+        }),
       ).toBeAttached();
     });
 
-    await shot('permissions', async () => {
-      await tap(page, main.getByRole('button', { name: 'Chief - click to expand permissions', exact: true }));
-      const chief = positionCard('Chief');
+    await shot("permissions", async () => {
+      await tap(
+        page,
+        main.getByRole("button", {
+          name: "Chief - click to expand permissions",
+          exact: true,
+        }),
+      );
+      const chief = positionCard("Chief");
       await expect(
-        chief.getByRole('button', { name: 'Disable manage permission for Member Management' })
+        chief.getByRole("button", {
+          name: "Disable manage permission for Member Management",
+        }),
       ).toBeVisible();
-      await expect(chief.getByRole('button', { name: 'Disable manage permission for Events & RSVP' })).toBeVisible();
-      await centre(page, chief.getByText('Organization Settings', { exact: true }));
+      await expect(
+        chief.getByRole("button", {
+          name: "Disable manage permission for Events & RSVP",
+        }),
+      ).toBeVisible();
+      await centre(
+        page,
+        chief.getByText("Organization Settings", { exact: true }),
+      );
       await page.waitForTimeout(1500);
-      await tap(page, main.getByRole('button', { name: 'Firefighter - click to expand permissions', exact: true }));
-      const firefighter = positionCard('Firefighter');
+      await tap(
+        page,
+        main.getByRole("button", {
+          name: "Firefighter - click to expand permissions",
+          exact: true,
+        }),
+      );
+      const firefighter = positionCard("Firefighter");
       await expect(
-        firefighter.getByRole('button', { name: 'Disable view permission for Member Management' })
+        firefighter.getByRole("button", {
+          name: "Disable view permission for Member Management",
+        }),
       ).toBeVisible();
       await expect(
-        firefighter.getByRole('button', { name: 'Enable manage permission for Member Management' })
+        firefighter.getByRole("button", {
+          name: "Enable manage permission for Member Management",
+        }),
       ).toBeVisible();
       await expect(
-        firefighter.getByRole('button', { name: 'Enable view permission for Training & Certifications' })
+        firefighter.getByRole("button", {
+          name: "Enable view permission for Training & Certifications",
+        }),
       ).toHaveCount(0);
-      const hidden = firefighter.getByText('13 modules you did not enable are hidden.', { exact: false });
+      const hidden = firefighter.getByText(
+        "13 modules you did not enable are hidden.",
+        { exact: false },
+      );
       await centre(page, hidden);
-      await expect(firefighter.getByRole('button', { name: 'Show all modules' })).toBeVisible();
+      await expect(
+        firefighter.getByRole("button", { name: "Show all modules" }),
+      ).toBeVisible();
     });
 
-    await shot('lieutenant', async () => {
-      await centre(page, main.getByText('How Permissions Work'));
+    await shot("lieutenant", async () => {
+      await centre(page, main.getByText("How Permissions Work"));
       await page.waitForTimeout(1500);
-      await tap(page, main.getByRole('button', { name: 'Lieutenant - click to expand permissions', exact: true }));
-      const lieutenant = positionCard('Lieutenant');
-      const manageEvents = lieutenant.getByRole('button', { name: 'Enable manage permission for Events & RSVP' });
+      await tap(
+        page,
+        main.getByRole("button", {
+          name: "Lieutenant - click to expand permissions",
+          exact: true,
+        }),
+      );
+      const lieutenant = positionCard("Lieutenant");
+      const manageEvents = lieutenant.getByRole("button", {
+        name: "Enable manage permission for Events & RSVP",
+      });
       await centre(page, manageEvents);
       await tap(page, manageEvents);
       await expect(
-        lieutenant.getByRole('button', { name: 'Disable manage permission for Events & RSVP' })
+        lieutenant.getByRole("button", {
+          name: "Disable manage permission for Events & RSVP",
+        }),
       ).toBeVisible();
     });
 
-    await shot('custom', async () => {
-      const remove = main.getByRole('button', { name: 'Remove Meeting Hall Coordinator position' });
+    await shot("custom", async () => {
+      const remove = main.getByRole("button", {
+        name: "Remove Meeting Hall Coordinator position",
+      });
       await centre(page, remove);
       await tap(page, remove);
       await expect(remove).toHaveCount(0);
-      await expect(selectedCount).toHaveText('38');
+      await expect(selectedCount).toHaveText("38");
       await page.waitForTimeout(1500);
-      await tap(page, main.getByRole('button', { name: 'Create Custom Position' }));
-      const dialog = page.getByRole('dialog', { name: 'Create Custom Position' });
+      await tap(
+        page,
+        main.getByRole("button", { name: "Create Custom Position" }),
+      );
+      const dialog = page.getByRole("dialog", {
+        name: "Create Custom Position",
+      });
       await dialog.waitFor();
-      await retype('#custom-position-name', 'Chaplain');
-      await retype('#custom-position-description', 'Offers support to members and their families');
-      await tap(page, dialog.getByRole('button', { name: 'Create Position' }));
-      await expect(page.getByText('Created custom position: Chaplain')).toBeVisible();
-      await expect(selectedCount).toHaveText('39');
-      const chaplain = positionCard('Chaplain');
-      await expect(chaplain.getByText('Custom', { exact: true })).toBeVisible();
+      await retype("#custom-position-name", "Chaplain");
+      await retype(
+        "#custom-position-description",
+        "Offers support to members and their families",
+      );
+      await tap(page, dialog.getByRole("button", { name: "Create Position" }));
+      await expect(
+        page.getByText("Created custom position: Chaplain"),
+      ).toBeVisible();
+      await expect(selectedCount).toHaveText("39");
+      const chaplain = positionCard("Chaplain");
+      await expect(chaplain.getByText("Custom", { exact: true })).toBeVisible();
       await centre(page, chaplain);
     });
 
-    await shot('continue', async () => {
-      const go = main.getByRole('button', { name: 'Continue to Stations' });
+    await shot("continue", async () => {
+      const go = main.getByRole("button", { name: "Continue to Stations" });
       await centre(page, go);
       await page.waitForTimeout(1500);
       await tap(page, go);
       await expect(
-        page.getByText('Positions saved: 1 created, 38 updated, removed: Meeting Hall Coordinator')
+        page.getByText(
+          "Positions saved: 1 created, 38 updated, removed: Meeting Hall Coordinator",
+        ),
       ).toBeVisible();
-      await page.waitForURL('**/onboarding/stations');
-      await page.getByRole('heading', { name: 'Your Stations' }).waitFor();
+      await page.waitForURL("**/onboarding/stations");
+      await page.getByRole("heading", { name: "Your Stations" }).waitFor();
 
       expect(state.positions?.session).toBe(SESSION);
       expect(state.positions?.csrf).toBe(CSRF);
@@ -719,27 +989,36 @@ test('capture 02-setup-03-positions', async ({ page }) => {
       }[];
       const byId = new Map(sent.map((p) => [p.id, p]));
       expect(sent).toHaveLength(39);
-      expect(byId.has('meeting_hall_coordinator')).toBe(false);
-      for (const kept of ['it_manager', 'member', 'fire_chief', 'firefighter', 'emt'])
+      expect(byId.has("meeting_hall_coordinator")).toBe(false);
+      for (const kept of [
+        "it_manager",
+        "member",
+        "fire_chief",
+        "firefighter",
+        "emt",
+      ])
         expect(byId.has(kept)).toBe(true);
-      expect(byId.get('member')).toMatchObject({ name: 'Regular Member', is_custom: false });
-      expect(byId.get('lieutenant')?.permissions).toMatchObject({
+      expect(byId.get("member")).toMatchObject({
+        name: "Regular Member",
+        is_custom: false,
+      });
+      expect(byId.get("lieutenant")?.permissions).toMatchObject({
         events: { view: true, manage: true },
         training: { view: true, manage: true },
         scheduling: { view: true, manage: true },
         members: { view: true, manage: false },
       });
       // Untouched, so exactly the seeded grants.
-      expect(byId.get('firefighter')?.permissions).toMatchObject({
+      expect(byId.get("firefighter")?.permissions).toMatchObject({
         members: { view: true, manage: false },
         events: { view: true, manage: false },
         positions: { view: false, manage: false },
         settings: { view: false, manage: false },
       });
-      const chaplain = byId.get('chaplain');
+      const chaplain = byId.get("chaplain");
       expect(chaplain).toMatchObject({
-        name: 'Chaplain',
-        description: 'Offers support to members and their families',
+        name: "Chaplain",
+        description: "Offers support to members and their families",
         priority: 50,
         is_custom: true,
       });

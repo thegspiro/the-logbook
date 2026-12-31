@@ -27,7 +27,7 @@ cannot be configured into hiding the number its own queue is measuring.
 
 | Module     | Built-in default three                           |
 | ---------- | ------------------------------------------------ |
-| Members    | Active, Probationary, Inactive                   |
+| Members    | Active, Probationary, Not cleared                |
 | Training   | Compliance, Hours this quarter, Active programs  |
 | Inventory  | Items tracked, Issued to members, Out for repair |
 | Events     | Upcoming, RSVPs this week, Check-ins logged      |

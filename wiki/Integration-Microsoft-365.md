@@ -95,10 +95,11 @@ Logbook creates will carry its value there instead.
 
 ## When a Member Leaves or Returns
 
-The same events as Google Workspace: a drop or delete blocks sign-in (and ends
-active sessions); undoing the drop, a rejoin or a reactivation unblocks an
-account The Logbook blocked. On-leave, inactive and Logbook-suspended members
-keep their account, and so do retired members unless **Block sign-in when a
+The same events as Google Workspace: a drop, a death or a delete blocks sign-in
+(and ends active sessions); undoing it, a rejoin or a reactivation unblocks an
+account The Logbook blocked. Members on a leave, not cleared to staff or
+suspended in The Logbook keep their account, and so do Life members marked
+Retired unless **Block sign-in when a
 member retires** is turned on in the integration's settings (it works as the
 Google Workspace setting does). A member's name change renames an account The Logbook
 created (display name included; never the sign-in name or address), as on

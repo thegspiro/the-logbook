@@ -327,7 +327,9 @@ recoverable failures:
 | `no_email`               | No email present in the verified claims                                                         |
 | `domain_not_allowed`     | Email domain not in the configured allowlist                                                    |
 | `no_account`             | No matching active local user for the verified email                                            |
-| `inactive`               | Matched local user is not active                                                                |
+| `suspended`              | The member is suspended, and the department does not let suspended members sign in              |
+| `membership_ended`       | The member was dropped or archived                                                              |
+| `inactive`               | The account is closed (deceased)                                                                |
 | `provider_off`           | The provider works on the server, but the department uses another sign-in method _(2026-12-30)_ |
 | `account_conflict`       | Email already bound to a different IdP subject/provider                                         |
 

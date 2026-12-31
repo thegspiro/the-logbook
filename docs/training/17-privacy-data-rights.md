@@ -262,7 +262,8 @@ roster: **Administration → Forms & Comms → Photo Use Consent**.
 - It shows who has agreed, who has declined and who has not answered.
 - It shows only what identifies a member on a photo call sheet: name, rank,
   station and membership number. No contact details.
-- Inactive members are left out unless **Include inactive members** is ticked.
+- Suspended and former members are left out unless **Include suspended and
+  former members** is ticked.
 - The roster is read-only. Your consent is yours to set.
 
 Who can open it: officers who can view member privacy consent records, send

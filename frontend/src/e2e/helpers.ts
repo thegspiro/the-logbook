@@ -5089,7 +5089,7 @@ const HUB_FIGURES = {
   members: [
     ['active_members', 'Active', '36', 'across 3 membership types'],
     ['probationary_members', 'Probationary', '2', 'still on probation'],
-    ['inactive_members', 'Inactive', '1', 'on the roster, not active'],
+    ['not_cleared_members', 'Not cleared', '1', 'not cleared to staff'],
   ],
   training: [
     ['compliance_rate', 'Compliance', '91.7%', '33 of 36 members current'],

@@ -297,7 +297,7 @@ class TestTheHubTile:
             db=db_session, organization_id=member.organization_id, today=TODAY
         )
         # The status alone is not a leave.
-        officer.status = UserStatus.LEAVE
+        officer.status = UserStatus.SUSPENDED
         await db_session.flush()
         assert (await _members_on_leave(ctx))[0] == "0"
 

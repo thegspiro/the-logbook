@@ -343,7 +343,7 @@ test(`capture ${ID}`, async ({ page }) => {
   const photoUse = main.getByRole('group', { name: /^Photo use/ });
   const yes = photoUse.getByRole('radio', { name: 'Yes', exact: true });
   const nav = page.getByRole('navigation', { name: 'Side navigation' });
-  const inactive = main.getByRole('checkbox', { name: 'Include inactive members' });
+  const inactive = main.getByRole('checkbox', { name: 'Include suspended and former members' });
   const card = (name: string) => main.getByRole('row').filter({ hasText: name });
   const tile = (label: string) => main.getByRole('button', { name: new RegExp(`^${label}`) });
 

@@ -143,22 +143,30 @@ async def test_a_switched_off_provider_does_not_say_who_is_a_member(
 
 
 @pytest.mark.parametrize("provider", list(SERVICES))
+@pytest.mark.parametrize(
+    ("status", "code"),
+    [
+        (UserStatus.ARCHIVED, "membership_ended"),
+        (UserStatus.SUSPENDED, "suspended"),
+        (UserStatus.DECEASED, "inactive"),
+    ],
+)
 async def test_a_member_refused_by_status_is_named_on_the_record(
-    db_session, monkeypatch, provider
+    db_session, monkeypatch, provider, status, code
 ):
-    org, user = await _seed(db_session, provider, status=UserStatus.ARCHIVED)
+    org, user = await _seed(db_session, provider, status=status)
     user_id = str(user.id)
     email = user.email
     before = len(await _refusals(db_session))
 
     location = await _come_back(db_session, monkeypatch, provider, email)
 
-    assert location.endswith("error=inactive")
+    assert location.endswith(f"error={code}")
     rows = await _refusals(db_session)
     assert len(rows) == before + 1
     row = max(rows, key=lambda r: r.id)
     assert str(row.user_id) == user_id
-    assert row.event_data["reason"] == "inactive"
+    assert row.event_data["reason"] == code
     assert row.event_data["stage"] == provider
     assert email not in str(row.event_data)
 

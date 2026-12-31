@@ -63,7 +63,7 @@ from app.utils.counted import counted
 # enroll picker. Leave and suspension are not in it, since whether a member
 # away for a time can be enrolled is the department's call (B18 pass 7).
 DEPARTED_STATUSES = (
-    UserStatus.RETIRED,
+    UserStatus.DECEASED,
     UserStatus.DROPPED_VOLUNTARY,
     UserStatus.DROPPED_INVOLUNTARY,
     UserStatus.ARCHIVED,

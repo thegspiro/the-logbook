@@ -44,7 +44,9 @@ class TestDepartmentCompetencies:
         org_id, _ = setup_org_and_admin
         evaluated = await _member(db_session, org_id, "Alpha")
         unevaluated = await _member(db_session, org_id, "Bravo")
-        departed = await _member(db_session, org_id, "Charlie", status="inactive")
+        departed = await _member(
+            db_session, org_id, "Charlie", status="dropped_voluntary"
+        )
 
         skill = SkillEvaluation(
             organization_id=org_id, name="Ladder Raise", category="Firefighting"

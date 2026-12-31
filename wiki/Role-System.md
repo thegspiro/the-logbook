@@ -438,7 +438,7 @@ deleting a custom position, renaming it, or removing it from a member is
 refused when it carries permissions the person doing it does not hold.
 
 **A former member who comes back is the exception** _(2026-12-23)_. Reactivating
-an archived member, or returning a dropped or retired one to service, is
+an archived member, or returning a dropped one to service, is
 allowed even when their old rank and positions reach beyond the officer's own
 permissions. The rank and every position but **Member** are removed as they
 return, and the audit log records it as `member_access_removed_on_return`.

@@ -145,6 +145,7 @@ from app.services.scheduling_service import (
 )
 from app.services.screening_long_gaps import list_long_gaps
 from app.services.skills_testing_service import pending_validation_criteria
+from app.services.staffing_clearance_service import StaffingClearanceService
 from app.services.storefront_service import cancelled_with_money_criteria
 from app.services.training_compliance import (
     compute_org_compliance_tally,
@@ -470,16 +471,22 @@ async def _members_probationary(ctx: MetricContext) -> tuple[str, str]:
     return _fmt_int(count), "still on probation"
 
 
-async def _members_inactive(ctx: MetricContext) -> tuple[str, str]:
-    count = await _scalar(
-        ctx.db,
-        select(func.count(User.id)).where(
-            User.organization_id == ctx.organization_id,
-            User.status == UserStatus.INACTIVE,
-            User.deleted_at.is_(None),
-        ),
+async def _members_not_cleared(ctx: MetricContext) -> tuple[str, str]:
+    members = (
+        await ctx.db.scalars(
+            select(User).where(
+                User.organization_id == ctx.organization_id,
+                User.status.in_(CURRENT_MEMBER_STATUSES),
+                User.deleted_at.is_(None),
+            )
+        )
+    ).all()
+    # The roster's own answer, so the tile counts the badges it shows. It leaves
+    # out suspended members unless the department lets them work shifts.
+    cleared = await StaffingClearanceService(ctx.db).cleared_today(
+        ctx.organization_id, members
     )
-    return _fmt_int(count), "on the roster, not active"
+    return _fmt_int(sum(not ok for ok in cleared.values())), "not cleared to staff"
 
 
 async def _members_on_leave(ctx: MetricContext) -> tuple[str, str]:
@@ -2810,7 +2817,11 @@ MODULE_REGISTRY: dict[str, ModuleSpec] = {
     "members": ModuleSpec(
         key="members",
         permission="members.manage",
-        default_metrics=("active_members", "probationary_members", "inactive_members"),
+        default_metrics=(
+            "active_members",
+            "probationary_members",
+            "not_cleared_members",
+        ),
         attention=_members_attention,
         extra_attention=(
             ("medical_screening.view", _members_screening_attention),
@@ -2830,10 +2841,13 @@ MODULE_REGISTRY: dict[str, ModuleSpec] = {
                 resolve=_members_probationary,
             ),
             MetricSpec(
-                key="inactive_members",
-                label="Inactive",
-                description="Members on the roster who are not currently active",
-                resolve=_members_inactive,
+                key="not_cleared_members",
+                label="Not cleared",
+                description=(
+                    "Members who may not staff today: still in training, on "
+                    "leave, out of compliance, or by an officer's decision"
+                ),
+                resolve=_members_not_cleared,
             ),
             MetricSpec(
                 key="members_on_leave",

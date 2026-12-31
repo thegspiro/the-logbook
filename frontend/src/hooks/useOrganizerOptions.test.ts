@@ -9,8 +9,8 @@ describe('toOrganizerOptions', () => {
     const options = toOrganizerOptions([
       user({ id: 'a', first_name: 'Ann', last_name: 'Active', status: 'active' }),
       user({ id: 'p', first_name: 'Pat', last_name: 'Probie', status: 'probationary' }),
-      user({ id: 'l', first_name: 'Lee', last_name: 'Leave', status: 'leave' }),
-      user({ id: 'r', first_name: 'Ray', last_name: 'Retired', status: 'retired' }),
+      user({ id: 'l', first_name: 'Lee', last_name: 'Leave', status: 'suspended' }),
+      user({ id: 'r', first_name: 'Ray', last_name: 'Retired', status: 'deceased' }),
     ]);
 
     expect(options.map((o) => o.id)).toEqual(['a', 'p']);

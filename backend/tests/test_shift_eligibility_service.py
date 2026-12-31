@@ -176,7 +176,7 @@ class TestGetEligiblePositions:
     async def test_administrative_override_does_not_reactivate_account(self):
         shift = _shift([{"position": "support", "allow_administrative_members": True}])
         user = _user(rank=None, membership_type="administrative")
-        user.status = "inactive"
+        user.status = "dropped_voluntary"
         service = ShiftEligibilityService(_db([_one(_org()), _one(shift)]))
 
         assert await service.get_eligible_positions(user, "org-1", "sh1") == []
@@ -1358,7 +1358,7 @@ class TestAccountStatusGate:
 
         db = _db([_one(_org()), _one(self._ambulance_shift())])
         eligible = await ShiftEligibilityService(db).get_eligible_positions(
-            _user_with_status(UserStatus.RETIRED, rank="emt"), "org-1", "s1"
+            _user_with_status(UserStatus.DECEASED, rank="emt"), "org-1", "s1"
         )
         assert eligible == []
 

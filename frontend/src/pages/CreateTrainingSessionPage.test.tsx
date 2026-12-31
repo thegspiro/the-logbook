@@ -356,7 +356,7 @@ describe('CreateTrainingSessionPage templates', () => {
   it('clears an instructor who is no longer a member, with a note', async () => {
     withDetails();
     getCourses.mockResolvedValue([CPR]);
-    getUsers.mockResolvedValue([{ ...RITA, status: 'retired' }]);
+    getUsers.mockResolvedValue([{ ...RITA, status: 'deceased' }]);
     const user = userEvent.setup();
     renderWithRouter(<CreateTrainingSessionPage />);
 
@@ -819,7 +819,7 @@ describe('CreateTrainingSessionPage training info step', () => {
   it('does not offer a former member as lead instructor, nor pick one a course names', async () => {
     getUsers.mockResolvedValue([
       RITA,
-      { id: 'u-gone', username: 'opike', first_name: 'Owen', last_name: 'Pike', status: 'retired' },
+      { id: 'u-gone', username: 'opike', first_name: 'Owen', last_name: 'Pike', status: 'deceased' },
     ]);
     getCourses.mockResolvedValue([{ ...CPR, instructor: 'Owen Pike' }]);
     const user = userEvent.setup();

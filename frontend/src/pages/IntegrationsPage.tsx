@@ -1992,9 +1992,10 @@ const IntegrationsPage: React.FC = () => {
               <span>
                 <span className="text-theme-text-primary text-sm">Suspend the account when a member retires</span>
                 <span className="text-theme-text-muted block text-xs">
-                  Off by default: retired members keep their account. When on, retiring suspends the account as a drop
-                  does, and returning to active lifts it. It applies to members who retire while it is on; members
-                  already retired are not changed when you turn it on or off.
+                  Off by default: a Life member marked Retired keeps their account. When on, the Retired mark suspends
+                  the account as a drop does, and removing the mark lifts it. It applies to members marked while it is
+                  on; members already marked are not changed when you turn it on or off. A member recorded as deceased
+                  always has the account suspended.
                 </span>
               </span>
             </label>
@@ -2179,9 +2180,10 @@ const IntegrationsPage: React.FC = () => {
               <span>
                 <span className="text-theme-text-primary text-sm">Block sign-in when a member retires</span>
                 <span className="text-theme-text-muted block text-xs">
-                  Off by default: retired members keep their account. When on, retiring blocks the account as a drop
-                  does, and returning to active lifts it. It applies to members who retire while it is on; members
-                  already retired are not changed when you turn it on or off.
+                  Off by default: a Life member marked Retired keeps their account. When on, the Retired mark blocks the
+                  account as a drop does, and removing the mark lifts it. It applies to members marked while it is on;
+                  members already marked are not changed when you turn it on or off. A member recorded as deceased
+                  always has the account blocked.
                 </span>
               </span>
             </label>

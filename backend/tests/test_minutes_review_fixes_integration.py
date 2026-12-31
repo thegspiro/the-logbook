@@ -138,7 +138,7 @@ class TestMeetingActionItems:
     async def test_a_departed_member_cannot_be_given_one(self, world):
         meeting = await _meeting(world, date(2026, 10, 1))
         await world.db.execute(
-            text("UPDATE users SET status = 'retired' WHERE id = :id"),
+            text("UPDATE users SET status = 'deceased' WHERE id = :id"),
             {"id": world.assignee.id},
         )
         service = MeetingsService(world.db)
@@ -155,7 +155,7 @@ class TestMeetingActionItems:
         owner = str(world.assignee.id)
         item = await self._item(world, meeting, "Order hose", owner=owner)
         await world.db.execute(
-            text("UPDATE users SET status = 'retired' WHERE id = :id"), {"id": owner}
+            text("UPDATE users SET status = 'deceased' WHERE id = :id"), {"id": owner}
         )
         saved, error = await MeetingsService(world.db).update_action_item(
             UUID(item.id), world.org_id, {"status": "completed", "assigned_to": owner}

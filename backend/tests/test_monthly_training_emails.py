@@ -677,7 +677,7 @@ class TestThePickerCanSeeAnEmptyPosition:
             db_session, org, "Pat", "Second", positions=["training_officer", "captain"]
         )
         retired = await _user(db_session, org, "Cal", "Chief", positions=["fire_chief"])
-        retired.status = UserStatus.RETIRED
+        retired.status = UserStatus.DECEASED
         no_email = await _user(db_session, org, "Ann", "Nomail", positions=["captain"])
         no_email.email = ""
         await db_session.flush()

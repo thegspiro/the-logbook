@@ -225,7 +225,7 @@ async def _record(db, org_id, requirement, **fields) -> ScreeningRecord:
 
 
 async def _year(db, org_id, start: date, days=364) -> FiscalYear:
-    creator = await _member(db, org_id, status="retired")
+    creator = await _member(db, org_id, status="deceased")
     year = FiscalYear(
         organization_id=org_id,
         name="FY",
@@ -356,7 +356,7 @@ class TestTheForecast:
 
     async def test_a_former_member_is_left_out(self, db_session):
         org = await _org(db_session)
-        await _member(db_session, org, status="retired")
+        await _member(db_session, org, status="deceased")
         await _requirement(db_session, org)
         year = await _year(db_session, org, _today())
 
@@ -542,7 +542,7 @@ class TestTheForecast:
     ):
         # Leaving does not cancel the clinic's bill for a visit already held.
         org = await _org(db_session)
-        former = await _member(db_session, org, status="retired")
+        former = await _member(db_session, org, status="deceased")
         requirement = await _requirement(
             db_session, org, billing_cadence=ScreeningBillingCadence.MONTHLY
         )

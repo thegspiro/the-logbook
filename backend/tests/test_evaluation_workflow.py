@@ -577,7 +577,7 @@ class TestDrafting:
         request must not draft a retired member or name a departed evaluator,
         who could never act on the evaluation."""
         manager = await make_client(dept.manager)
-        dept.evaluator.status = "retired"
+        dept.evaluator.status = "deceased"
         await dept.db.flush()
         response = await manager.post(
             "/evaluations",
@@ -591,7 +591,7 @@ class TestDrafting:
         assert response.json()["detail"] == "Name a current member of the department."
 
         dept.evaluator.status = "active"
-        dept.member.status = "inactive"
+        dept.member.status = "dropped_voluntary"
         await dept.db.flush()
         response = await manager.post(
             "/evaluations",

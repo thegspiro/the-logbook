@@ -438,7 +438,7 @@ class TestAdminRecipientsExcludeFormerOfficers:
 
         retired = await _make_member(db_session, org)
         retired.email = "retired-qm@example.org"
-        retired.status = UserStatus.RETIRED
+        retired.status = UserStatus.DECEASED
         await self._grant(db_session, retired, position)
 
         recipients = await StorefrontNotificationService(

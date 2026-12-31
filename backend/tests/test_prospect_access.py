@@ -741,7 +741,7 @@ class TestAssigning:
 
     async def test_a_former_member_cannot_be_assigned(self, db_session, world, mail):
         await db_session.execute(
-            text("UPDATE users SET status = 'retired' WHERE id = :id"),
+            text("UPDATE users SET status = 'deceased' WHERE id = :id"),
             {"id": world.stranger.id},
         )
         await db_session.commit()

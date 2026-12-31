@@ -97,13 +97,28 @@ class TestSuspendingRechecksBeforeEachRelease:
 
     async def test_other_statuses_release_without_the_check(self, db_session, release):
         org, member = await _org_and_member(db_session)
+        caller = _caller(org)
+        # Leaving records who closed the member's service, so they must exist.
+        db_session.add(
+            User(
+                id=caller.id,
+                organization_id=org.id,
+                username=f"u{uuid.uuid4().hex[:8]}",
+                email=f"{caller.id}@suspension.test",
+                first_name="Sec",
+                last_name="Retary",
+                password_hash="x",
+                status=UserStatus.ACTIVE,
+            )
+        )
+        await db_session.flush()
 
         await change_member_status(
             member.id,
-            MemberStatusChangeRequest(new_status="inactive"),
+            MemberStatusChangeRequest(new_status="deceased"),
             BackgroundTasks(),
             db=db_session,
-            current_user=_caller(org),
+            current_user=caller,
         )
 
         release.assert_awaited_once()

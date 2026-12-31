@@ -444,7 +444,7 @@ class TestCrewList:
 
     async def test_a_former_member_supervises_nobody(self, db_session, crew):
         await db_session.execute(
-            text("UPDATE users SET status = 'retired' WHERE id = :id"),
+            text("UPDATE users SET status = 'deceased' WHERE id = :id"),
             {"id": crew.captain.id},
         )
         svc = MemberSupervisorService(db_session)

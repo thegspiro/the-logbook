@@ -129,7 +129,11 @@ from app.services.station_service import (
     StationService,
     forget_return_point,
 )
-from app.services.suspension_policy import may_sign_in
+from app.services.suspension_policy import (
+    SIGN_IN_REFUSALS,
+    may_sign_in,
+    sign_in_refusal,
+)
 from app.utils.constant_time import text_equals
 from app.utils.counted import counted
 from app.utils.password_expiry import is_password_expired
@@ -587,12 +591,12 @@ async def _refuse_oauth_login(
 ) -> RedirectResponse:
     """Audit a refused provider sign-in and send the browser back to sign in.
 
-    The member is named only for the two refusals that found one through a
-    verified address. The address itself is not kept, as for a password.
+    The member is named only for the refusals that found one through a
+    verified address: their status, or a different sign-in on their account. The address itself is not kept, as for a password.
     """
     reason = reason or "login_failed"
     member = None
-    if reason in ("inactive", "account_conflict"):
+    if reason in (*SIGN_IN_REFUSALS, "account_conflict"):
         email = claims.get("email") or claims.get("preferred_username") or ""
         found = await db.execute(
             select(User.id, User.organization_id)
@@ -1156,7 +1160,7 @@ async def login(
         )
         raise CodedHTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Account is inactive. Please contact an administrator.",
+            detail=sign_in_refusal(user)[1],
             error_code=ErrorCode.AUTH_ACCOUNT_INACTIVE,
         )
 

@@ -244,7 +244,7 @@ describe('Members roster — regular member (no members.manage)', () => {
         first_name: 'Ina',
         last_name: 'Inactive',
         membership_number: '099',
-        status: UserStatus.INACTIVE,
+        status: UserStatus.SUSPENDED,
       }),
     ]);
     await renderRoster();
@@ -393,7 +393,7 @@ describe('Members roster — regular member (no members.manage)', () => {
     const user = userEvent.setup();
     await renderRoster();
 
-    await user.selectOptions(screen.getByRole('combobox', { name: /filter by status/i }), 'leave');
+    await user.selectOptions(screen.getByRole('combobox', { name: /filter by status/i }), 'not_cleared');
 
     // Feedback on the filter they chose, without the create prompt.
     expect(await screen.findByText('No Members Found')).toBeInTheDocument();
@@ -640,8 +640,8 @@ describe('Members roster — archived members', () => {
   });
 });
 
-describe('Members roster — dropped and retired members', () => {
-  // Owner decision, 2026-12-20: dropped and retired members have left the
+describe('Members roster — dropped and deceased members', () => {
+  // Owner decision, 2026-12-20: dropped and deceased members have left the
   // department. A coordinator finds them only by asking for them; nobody
   // else is offered them, and no total counts them.
   const DROPPED = makeMember({
@@ -662,23 +662,23 @@ describe('Members roster — dropped and retired members', () => {
     membership_number: '055',
     status: UserStatus.DROPPED_INVOLUNTARY,
   });
-  const RETIRED = makeMember({
+  const DECEASED = makeMember({
     id: 'u6',
     username: 'flife',
     email: 'f.life@example.org',
     first_name: 'Frank',
     last_name: 'Lifer',
     membership_number: '066',
-    status: UserStatus.RETIRED,
+    status: UserStatus.DECEASED,
   });
-  const ON_LEAVE = makeMember({
+  const SUSPENDED = makeMember({
     id: 'u7',
     username: 'gaway',
     email: 'g.away@example.org',
     first_name: 'Gale',
     last_name: 'Away',
     membership_number: '077',
-    status: UserStatus.LEAVE,
+    status: UserStatus.SUSPENDED,
   });
 
   const renderAt = (url: string) =>
@@ -698,10 +698,10 @@ describe('Members roster — dropped and retired members', () => {
   describe('as a membership coordinator (members.manage)', () => {
     beforeEach(() => {
       installDefaults(['members.manage', 'users.create']);
-      mockRoster.mockResolvedValue([...ROSTER, DROPPED, DROPPED_INVOLUNTARY, RETIRED, ON_LEAVE]);
+      mockRoster.mockResolvedValue([...ROSTER, DROPPED, DROPPED_INVOLUNTARY, DECEASED, SUSPENDED]);
     });
 
-    it('leaves dropped and retired members out of the opening list and the total', async () => {
+    it('leaves dropped and deceased members out of the opening list and the total', async () => {
       await renderRoster();
 
       expect(within(table()).getByText('Gale Away')).toBeInTheDocument();
@@ -710,6 +710,28 @@ describe('Members roster — dropped and retired members', () => {
       expect(within(table()).queryByText('Frank Lifer')).not.toBeInTheDocument();
       expect(tile('Total Members', ROSTER.length + 1)).toBeInTheDocument();
       expect(tile('Former', 3)).toBeInTheDocument();
+    });
+
+    it('counts and lists the members not cleared to staff', async () => {
+      const user = userEvent.setup();
+      mockRoster.mockResolvedValue([
+        ...ROSTER,
+        makeMember({
+          id: 'u8',
+          username: 'htrainee',
+          email: 'h.trainee@example.org',
+          first_name: 'Hal',
+          last_name: 'Trainee',
+          membership_number: '088',
+          cleared_to_staff: false,
+        }),
+      ]);
+      await renderRoster();
+
+      expect(tile('Not cleared to staff', 1)).toBeInTheDocument();
+      await user.selectOptions(screen.getByLabelText('Filter by status'), 'Not cleared to staff');
+      expect(await within(table()).findByText('Hal Trainee')).toBeInTheDocument();
+      expect(within(table()).queryByText('Laura Adams')).not.toBeInTheDocument();
     });
 
     it('offers a Dropped filter that lists both kinds of dropped member', async () => {
@@ -735,12 +757,12 @@ describe('Members roster — dropped and retired members', () => {
   describe('as a regular member (no members.manage)', () => {
     beforeEach(() => installDefaults([]));
 
-    it('offers neither the Dropped nor the Retired filter, nor the Former tile', async () => {
+    it('offers neither the Dropped nor the Deceased filter, nor the Former tile', async () => {
       await renderRoster();
 
       const filter = screen.getByLabelText('Filter by status');
       expect(within(filter).queryByRole('option', { name: 'Dropped' })).not.toBeInTheDocument();
-      expect(within(filter).queryByRole('option', { name: 'Retired' })).not.toBeInTheDocument();
+      expect(within(filter).queryByRole('option', { name: 'Deceased' })).not.toBeInTheDocument();
       expect(screen.queryByText('Former')).not.toBeInTheDocument();
     });
 
@@ -1274,7 +1296,7 @@ describe('Members roster — opened from the Active members tile', () => {
         email: 'i@example.org',
         first_name: 'Ivan',
         last_name: 'Idle',
-        status: UserStatus.INACTIVE,
+        status: UserStatus.SUSPENDED,
       }),
     ]);
   });
@@ -1319,7 +1341,7 @@ describe('Members roster — status pills', () => {
   beforeEach(() => {
     installDefaults(['members.manage']);
     mockRoster.mockResolvedValue([
-      makeMember({ status: UserStatus.LEAVE }),
+      makeMember({ status: UserStatus.SUSPENDED }),
       makeMember({
         id: 'u2',
         username: 'bprobie',
@@ -1332,9 +1354,9 @@ describe('Members roster — status pills', () => {
   });
 
   it('names each status as the rest of the app does, and colours a probationary member as current', async () => {
-    // The pill printed the stored code: leave read "LEAVE", and a probationary
-    // member, who is on the roster today (Pitfall 32), was greyed like an
-    // inactive one.
+    // The pill printed the stored code: suspended read "SUSPENDED", and a probationary
+    // member, who is on the roster today (Pitfall 32), was greyed like one
+    // who is not.
     render(
       <MemoryRouter initialEntries={['/members']}>
         <ConfirmProvider>
@@ -1344,7 +1366,7 @@ describe('Members roster — status pills', () => {
     );
     await screen.findByRole('table');
 
-    expect(within(table()).getByText('On Leave', { selector: 'span' })).toBeInTheDocument();
+    expect(within(table()).getByText('Suspended', { selector: 'span' })).toBeInTheDocument();
     const probie = within(table()).getByText('Probationary', { selector: 'span' });
     expect(probie.className).toContain('text-green-800');
   });

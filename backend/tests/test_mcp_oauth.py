@@ -624,7 +624,7 @@ class TestCodeExchange:
     async def test_member_deactivated_between_consent_and_exchange(self, flow):
         verifier = _verifier()
         code = await flow.code(verifier=verifier)
-        flow.member.status = "inactive"
+        flow.member.status = "dropped_voluntary"
         await flow.db.flush()
         with pytest.raises(oauth.CodeBurned):
             await flow.service.exchange_code(
@@ -859,7 +859,7 @@ class TestAccessToken:
 
     async def test_deactivated_member_is_refused(self, flow):
         tokens = await flow.tokens()
-        flow.member.status = "inactive"
+        flow.member.status = "dropped_voluntary"
         await flow.db.flush()
         with pytest.raises(McpAuthError):
             await flow.principal(tokens.access_token)

@@ -105,11 +105,9 @@ class TestOperatorMustBeCurrentMember:
     @pytest.mark.parametrize(
         "status",
         [
-            UserStatus.INACTIVE,
-            UserStatus.SUSPENDED,
-            UserStatus.LEAVE,
-            UserStatus.RETIRED,
             UserStatus.DROPPED_VOLUNTARY,
+            UserStatus.SUSPENDED,
+            UserStatus.DECEASED,
             UserStatus.DROPPED_INVOLUNTARY,
             UserStatus.ARCHIVED,
         ],
@@ -140,7 +138,7 @@ class TestTurningAnOperatorBackOn:
         operator = await _add_operator(db_session, org, member)
         for field, value in state.items():
             setattr(operator, field, value)
-        member.status = UserStatus.RETIRED
+        member.status = UserStatus.DECEASED
         await db_session.flush()
         return org, member, operator
 

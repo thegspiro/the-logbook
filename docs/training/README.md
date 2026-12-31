@@ -35,6 +35,7 @@ Welcome to the training documentation for The Logbook. New users can learn the s
 | 16  | [Integrations](./16-integrations.md)                               | Salesforce, calendar feeds, Slack/Discord/Teams, PayPal store reconciliation, Zeffy fundraising payments, weather alerts, ePCR import, NEMSIS/NFIRS export, webhooks                                                                                                                                                                        |
 | 17  | [Privacy & Your Data](./17-privacy-data-rights.md)                 | Privacy choices/consent, personal-data export, what officers can see, records retention, anonymizing departed members, records requests                                                                                                                                                                                                     |
 | 18  | [Department Store](./18-storefront.md)                             | Store settings, catalog & options, personalization, product photos, order windows, member ordering, payment buttons (Venmo/PayPal/Cash App/Zelle), payment rules for unpaid orders, recording payment, PayPal reconciliation, vendor order & embroidery tallies, notification switches, previews & test sends, rewording the store's emails |
+| 22  | [Clearance to Staff](./22-clearance-to-staff.md)                   | Who may take a crew seat: first setup, warnings and grace periods, confirming and clearing members, recruit school, worked examples, questions members ask                                                                                                                                                                                  |
 
 ---
 
@@ -68,6 +69,7 @@ All of the above, plus:
 - [Documents, Forms & Communications](./07-documents-forms.md) - All sections including form builder walkthrough
 - [Administration & Reports](./08-admin-reports.md) - Sections 5-6 (reports, analytics)
 - [Elections & Voting](./14-elections.md) - All sections (secretary/officer responsibilities)
+- [Clearance to Staff](./22-clearance-to-staff.md) - Setting it up, and deciding who is cleared (Chief, Deputy Chief, Assistant Chief)
 - [Prospective Members Pipeline](./15-prospective-members.md) - All sections (membership coordinator responsibilities)
 - [Department Store](./18-storefront.md) - All sections (quartermaster responsibilities: catalog, windows, orders, payments)
 

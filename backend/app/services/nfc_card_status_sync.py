@@ -25,21 +25,20 @@ from app.models.nfc_tag import NfcTag, NfcTagStatus
 from app.models.user import UserStatus
 
 # Members whose card must stop working even though the record still exists.
-# Mirrors ``User.is_active`` (ACTIVE or PROBATIONARY, not deleted) apart from two
-# deliberate exceptions: a retired or on-leave member keeps a working card,
-# because they still attend meetings and banquets, which is exactly what a
-# station records. INACTIVE carries no such meaning — it is the plain "not an
-# active member" state — so a card must not go on recording attendance for one.
+# Mirrors ``User.is_active`` (ACTIVE or PROBATIONARY, not deleted). A Retired
+# Life member, and one on leave or not cleared to staff, is active and keeps a
+# working card: they still attend meetings and banquets, which is exactly what
+# a station records.
 #
 # The tap-time refusal in nfc_tag_service and the suspension below both read
 # this one set, so a card is suspended for exactly the members whose taps are
 # refused anyway.
 BLOCKED_MEMBER_STATUSES = frozenset(
     {
-        UserStatus.INACTIVE,
         UserStatus.SUSPENDED,
         UserStatus.DROPPED_VOLUNTARY,
         UserStatus.DROPPED_INVOLUNTARY,
+        UserStatus.DECEASED,
         UserStatus.ARCHIVED,
     }
 )

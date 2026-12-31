@@ -89,7 +89,7 @@ class TestWhoIsEmailed:
         w = await _world(db_session)
         away = await _user(db_session, w.org, "away")
         await db_session.flush()
-        await _set(db_session, away, status="leave")
+        await _set(db_session, away, status="suspended")
 
         emails = await _emails(db_session, w)
 

@@ -39,11 +39,10 @@ from app.utils.model_updates import reject_null_for_required
 from app.utils.sql_results import rows_affected
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
-# Statuses spelled the same on the account and on the membership ladder (see
-# the module docstring of app/models/user.py). A department means the ladder
-# when it targets "probationary members" or "retired members". A retired one is a
-# Life member with the Retired mark, whose account stays active. A new member is
-# added at ladder status probationary with an active account, so matching the
+# Statuses of the membership ladder a message can be sent to. A department
+# means the ladder when it targets "probationary members" or "retired members".
+# A retired one is a Life member with the Retired mark, whose account stays
+# active. A new member is added at ladder status probationary with an active account, so matching the
 # account status alone missed every probie added the usual way. The account
 # status still counts, so a member an admin set to probationary through
 # "Change status" keeps receiving these messages.
@@ -1414,7 +1413,9 @@ class MessagingService:
                 raise AudienceError(
                     "At least one target status is required", "target_statuses"
                 )
-            valid_statuses = {status.value for status in UserStatus}
+            valid_statuses = {
+                status.value for status in UserStatus
+            } | LADDER_TARGETABLE_STATUSES
             if any(str(status) not in valid_statuses for status in target_statuses):
                 raise AudienceError(
                     "One or more target statuses are invalid", "target_statuses"

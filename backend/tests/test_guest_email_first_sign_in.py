@@ -590,7 +590,7 @@ class TestLookup:
 
     async def test_former_member_is_not_found(self, bench, client, db_session):
         email = _email()
-        await _member(db_session, bench.org_id, email, status="retired")
+        await _member(db_session, bench.org_id, email, status="deceased")
 
         async with client as c:
             r = await c.post(

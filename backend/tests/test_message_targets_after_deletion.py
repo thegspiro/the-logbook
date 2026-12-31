@@ -477,7 +477,7 @@ class TestCleanupOfADeletedRecipient:
         )
         assert error is None, error
         message_id = message.id
-        away.status = UserStatus.LEAVE
+        away.status = UserStatus.SUSPENDED
         goes.deleted_at = datetime.now(timezone.utc)
         await db_session.commit()
 

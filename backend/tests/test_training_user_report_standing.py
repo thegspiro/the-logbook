@@ -138,7 +138,7 @@ async def test_a_requirement_in_its_catch_up_period_is_not_pending(db_session):
     assert catching_up not in met | pending
 
 
-@pytest.mark.parametrize("status", ["retired", "dropped_voluntary"])
+@pytest.mark.parametrize("status", ["deceased", "dropped_voluntary"])
 async def test_a_former_member_is_graded_to_their_departure_as_the_card_is(
     db_session, status
 ):

@@ -587,57 +587,18 @@ describe('AddMember', { timeout: 20_000 }, () => {
       }
     });
 
-    it('offers the starting statuses the server accepts, and no Preferred Contact control', async () => {
+    it('asks for no account status and no preferred contact, and sends neither', async () => {
+      const user = userEvent.setup();
       renderWithRouter(<AddMember />);
       await waitFor(() => expect(mockGetRoles).toHaveBeenCalled());
 
-      const status = screen.getByRole('combobox', { name: /^status$/i });
-      expect(
-        within(status)
-          .getAllByRole('option')
-          .map((o) => o.textContent)
-      ).toEqual(['Active', 'Inactive', 'On Leave']);
+      expect(screen.queryByRole('combobox', { name: /^status$/i })).not.toBeInTheDocument();
       expect(screen.queryByText('Preferred Contact Method')).not.toBeInTheDocument();
-    });
-
-    // W08-9: a member added Inactive or On Leave is refused at sign-in
-    // ("Account is inactive"), while the form still asks for their password.
-    it('says that an inactive or on-leave member cannot sign in', async () => {
-      renderWithRouter(<AddMember />);
-      await waitFor(() => expect(mockGetRoles).toHaveBeenCalled());
-
-      expect(screen.getByRole('combobox', { name: /^status$/i })).toHaveAccessibleDescription(
-        /inactive or on leave cannot sign in until their status is set to active/i
-      );
-    });
-
-    // W08-1: the status used to be shown and not sent, so "On Leave" created
-    // an active member.
-    it('sends the status the operator picked', async () => {
-      const user = userEvent.setup();
-      renderWithRouter(<AddMember />);
-      await waitFor(() => expect(mockGetRoles).toHaveBeenCalled());
-
-      await fillRequired(user);
-      await user.selectOptions(screen.getByRole('combobox', { name: /^status$/i }), 'leave');
-      await user.click(screen.getByRole('button', { name: /save member/i }));
-
-      await waitFor(() => expect(mockCreateMember).toHaveBeenCalled());
-      const payload = mockCreateMember.mock.calls[0]?.[0] as Record<string, unknown>;
-      expect(payload.status).toBe('leave');
-    });
-
-    it('sends Active when the status is left alone', async () => {
-      const user = userEvent.setup();
-      renderWithRouter(<AddMember />);
-      await waitFor(() => expect(mockGetRoles).toHaveBeenCalled());
 
       await fillRequired(user);
       await user.click(screen.getByRole('button', { name: /save member/i }));
-
       await waitFor(() => expect(mockCreateMember).toHaveBeenCalled());
-      const payload = mockCreateMember.mock.calls[0]?.[0] as Record<string, unknown>;
-      expect(payload.status).toBe('active');
+      expect(mockCreateMember.mock.calls[0]?.[0]).not.toHaveProperty('status');
     });
 
     it('refuses a password the server would, at the field, and lists the rules', async () => {

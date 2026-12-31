@@ -839,7 +839,7 @@ describe('ShiftHistoryImportReviewPage', () => {
           seats: [],
           members: [
             { id: 'u-1', name: 'Pat Gone', membership_number: '7', status: 'dropped_voluntary' },
-            { id: 'u-2', name: 'Lee Away', membership_number: '8', status: 'leave' },
+            { id: 'u-2', name: 'Lee Away', membership_number: '8', status: 'suspended' },
           ],
         },
       })
@@ -848,7 +848,7 @@ describe('ShiftHistoryImportReviewPage', () => {
     await userEvent.click(await screen.findByRole('tab', { name: /^Members/ }));
 
     expect(screen.getByRole('option', { name: 'Pat Gone (#7) — Dropped (voluntary)' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Lee Away (#8) — On Leave' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Lee Away (#8) — Suspended' })).toBeInTheDocument();
   });
 
   it('says where a blank position gets its seat', async () => {

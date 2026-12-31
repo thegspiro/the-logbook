@@ -310,7 +310,7 @@ class TestWhoIsOwedOne:
         self, db_session, dept, clock, outbox
     ):
         await db_session.execute(
-            text("UPDATE users SET status = 'inactive' WHERE id = :id"),
+            text("UPDATE users SET status = 'dropped_voluntary' WHERE id = :id"),
             {"id": dept.member},
         )
         await _rsvp(db_session, dept.org, dept.drill, dept.member)

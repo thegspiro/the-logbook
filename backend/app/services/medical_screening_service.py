@@ -143,12 +143,11 @@ def _page(query: Select, skip: int, limit: Optional[int]) -> Select:
 
 
 # Members a screening can be recorded for: everyone still on the roster,
-# including a member on leave or suspended — a return-to-duty physical is
-# exactly the record those two statuses need. Former members are left out.
+# including a suspended member — a return-to-duty physical is exactly the
+# record that status needs. Former members are left out.
 _SCREENABLE_MEMBER_STATUSES = (
     UserStatus.ACTIVE,
     UserStatus.PROBATIONARY,
-    UserStatus.LEAVE,
     UserStatus.SUSPENDED,
 )
 # Prospects still in the pipeline. An approved prospect becomes a member and
