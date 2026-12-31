@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import type { BudgetRequest } from '../../../frontend/src/modules/finance/types';
 import { SCALE, centre, choose, recordShots, tap } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import {
   CHIEF,
   FY26,
@@ -215,9 +216,10 @@ test('capture 17-treasurer-03-plan-next-year', async ({ page }) => {
       async () => {
         await ring(
           page,
-          page
-            .getByRole('navigation', { name: 'Side navigation' })
-            .getByRole('button', { name: "Next year's budget", exact: true }),
+          menuEntry(page.getByRole('navigation', { name: 'Side navigation' }), {
+            name: "Next year's budget",
+            exact: true,
+          }),
           1500
         );
         await tap(page, main.getByRole('button', { name: 'Request an amount' }));

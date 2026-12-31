@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { attentionButton, openAttention } from '../../lib/adminHub';
 import { SCALE, centre, recordShots, settle, tap } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import {
   CHIEF,
   JORDAN,
@@ -151,12 +152,12 @@ test('capture 17-treasurer-01-your-job', async ({ page }) => {
     await shot('menu', async () => {
       // The dashboard is Finance Administration's page, so the member's Finance
       // group is still shut here.
-      const group = nav.getByRole('button', { name: 'Finance', exact: true });
+      const group = menuEntry(nav, { name: 'Finance', exact: true });
       await expect(group).toHaveAttribute('aria-expanded', 'false');
       await tap(page, group);
-      await centre(page, nav.getByRole('button', { name: 'Expense Reports', exact: true }));
+      await centre(page, menuEntry(nav, { name: 'Expense Reports', exact: true }));
       for (const label of ['Purchase Requests', 'Expense Reports', 'Check Requests', 'Reimbursement Requests']) {
-        await ring(page, nav.getByRole('button', { name: label, exact: true }), 1000);
+        await ring(page, menuEntry(nav, { name: label, exact: true }), 1000);
       }
     });
 

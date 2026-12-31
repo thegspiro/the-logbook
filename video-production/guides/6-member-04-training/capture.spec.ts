@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, dayKey, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * Member Guide, Chapter 4 — "Training & Certifications", on a landscape tablet.
@@ -308,9 +309,9 @@ test('capture 6-member-04-training', async ({ page }) => {
   await recordShots(page, '6-member-04-training', async (shot) => {
     await shot('intro', async () => {
       await page.waitForTimeout(600);
-      await tap(page, nav.getByRole('button', { name: 'Training', exact: true }));
+      await tap(page, menuEntry(nav, { name: 'Training', exact: true }));
       await page.waitForTimeout(400);
-      await tap(page, nav.getByRole('button', { name: 'My Training', exact: true }));
+      await tap(page, menuEntry(nav, { name: 'My Training', exact: true }));
       await page.waitForURL('**/training/my-training');
       await settle(page);
     });
@@ -389,7 +390,7 @@ test('capture 6-member-04-training', async ({ page }) => {
       await settle(page);
     });
     await shot('pending', async () => {
-      await tap(page, nav.getByRole('button', { name: 'My Training', exact: true }));
+      await tap(page, menuEntry(nav, { name: 'My Training', exact: true }));
       await page.waitForURL('**/training/my-training');
       await settle(page);
       const self = section('Self-Reported Training');
@@ -402,7 +403,7 @@ test('capture 6-member-04-training', async ({ page }) => {
       await centre(page, main.getByText('Firefighter I Pipeline').first());
     });
     await shot('library', async () => {
-      await tap(page, nav.getByRole('button', { name: 'Course Library', exact: true }));
+      await tap(page, menuEntry(nav, { name: 'Course Library', exact: true }));
       await page.waitForURL('**/training/courses');
       await settle(page);
     });

@@ -2,6 +2,7 @@ import { expect, test, type Page, type Request, type Route } from '@playwright/t
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -896,7 +897,7 @@ test('capture 02-setup-06-finish', async ({ page }) => {
     const nav = page.getByRole('navigation', { name: 'Side navigation' });
 
     await shot('dashboard', async () => {
-      await tap(page, nav.getByRole('button', { name: 'Dashboard', exact: true }));
+      await tap(page, menuEntry(nav, { name: 'Dashboard', exact: true }));
       await page.waitForURL('**/dashboard');
       await page
         .getByRole('main')
@@ -908,7 +909,7 @@ test('capture 02-setup-06-finish', async ({ page }) => {
     });
 
     await shot('outro', async () => {
-      const setup = nav.getByRole('button', { name: 'Department Setup', exact: true });
+      const setup = menuEntry(nav, { name: 'Department Setup', exact: true });
       await expect(setup).toBeVisible();
       await centre(page, setup);
       await settle(page);

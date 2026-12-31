@@ -2,6 +2,7 @@ import { expect, test, type Page, type Request, type Route } from '@playwright/t
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -361,7 +362,7 @@ test('capture 03-admin-01-organization', async ({ page }) => {
   await settle(page);
 
   const nav = page.getByRole('navigation', { name: 'Side navigation' });
-  const navButton = (name: string) => nav.getByRole('button', { name, exact: true });
+  const navButton = (name: string) => menuEntry(nav, { name, exact: true });
   // A group's header carries aria-controls naming its submenu (submenuId in
   // SideNavigation.tsx).
   const group = (id: string) => nav.locator(`button[aria-controls="submenu-${id}"]`);

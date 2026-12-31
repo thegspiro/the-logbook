@@ -3,6 +3,7 @@ import type { Locator } from '@playwright/test';
 import mail from './communications-mail.json';
 import { settle } from './recorder';
 import { recordedGuide, type Call, type Email, type Recorded } from './recorded';
+import { menuEntry } from './sideMenu';
 
 /**
  * What the Communications guides (Script 26) share: the invented Oakville
@@ -60,7 +61,7 @@ export function communicationsGuide(
           const unfold = page.getByRole('button', { name: 'Expand navigation' });
           if (await unfold.isVisible()) await unfold.click();
           const side = page.getByRole('navigation', { name: 'Side navigation' });
-          const group = side.getByRole('button', { name: 'Forms & Comms' });
+          const group = menuEntry(side, { name: 'Forms & Comms' });
           await group.waitFor();
           await group.evaluate((el) => el.scrollIntoView({ block: 'start' }));
           await page.waitForTimeout(600);

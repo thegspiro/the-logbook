@@ -15,6 +15,7 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * Short 8HZ — "My Budgets for Line Owners", on a phone.
@@ -397,19 +398,19 @@ test('capture 8hz-my-budgets', async ({ page }) => {
       await tapMore();
       await menu.waitFor();
       await page.waitForTimeout(300);
-      const finance = menu.getByRole('button', { name: 'Finance', exact: true });
+      const finance = menuEntry(menu, { name: 'Finance', exact: true });
       if ((await finance.getAttribute('aria-expanded')) !== 'true') {
         await centre(page, finance);
         await tap(page, finance);
         await expect(finance).toHaveAttribute('aria-expanded', 'true');
       }
       // No finance.view: the request lists are the member's own, "My …".
-      await expect(menu.getByRole('button', { name: 'My Purchase Requests', exact: true })).toBeVisible();
+      await expect(menuEntry(menu, { name: 'My Purchase Requests', exact: true })).toBeVisible();
       await page.waitForTimeout(600);
     });
 
     await shot('menu', async () => {
-      const entry = menu.getByRole('button', { name: 'My Budgets', exact: true });
+      const entry = menuEntry(menu, { name: 'My Budgets', exact: true });
       await centre(page, entry);
       await page.waitForTimeout(1600);
       await tap(page, entry);

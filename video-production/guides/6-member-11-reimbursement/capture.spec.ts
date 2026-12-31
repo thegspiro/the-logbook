@@ -4,6 +4,7 @@ import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, choose, prepare, recordShots, settle, tap } from '../../lib/recorder';
 import { MEMBER_PERMISSIONS, OUTLINE, fillEmtRequest } from './flow';
 import { PREFERRED, mockReimbursements, state } from './reimbursement';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * Member Guide, Chapter 7 — "Reimbursement Requests", as an ordinary member
@@ -34,7 +35,7 @@ test('capture 6-member-11-reimbursement', async ({ page }) => {
 
   const main = page.getByRole('main');
   const nav = page.getByRole('navigation', { name: 'Side navigation' });
-  const finance = nav.getByRole('button', { name: 'Finance', exact: true });
+  const finance = menuEntry(nav, { name: 'Finance', exact: true });
   await finance.waitFor({ timeout: 15_000 });
   await settle(page);
 
@@ -43,7 +44,7 @@ test('capture 6-member-11-reimbursement', async ({ page }) => {
       await centre(page, finance);
       await page.waitForTimeout(800);
       await tap(page, finance);
-      const mine = nav.getByRole('button', { name: 'My Reimbursement Requests', exact: true });
+      const mine = menuEntry(nav, { name: 'My Reimbursement Requests', exact: true });
       await page.waitForTimeout(500);
       await tap(page, mine);
       await page.waitForURL('**/finance/reimbursement-requests');

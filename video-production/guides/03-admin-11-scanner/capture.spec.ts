@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -105,7 +106,7 @@ test('capture 03-admin-11-scanner', async ({ page }) => {
     await shot('added', async () => {
       await expect(nav.getByText('Administration', { exact: true }).first()).toBeVisible();
       if ((await scan.count()) === 0) {
-        const group = nav.getByRole('button', { name: 'Members', exact: true }).last();
+        const group = menuEntry(nav, { name: 'Members', exact: true }).last();
         await centre(page, group);
         await tap(page, group);
       }

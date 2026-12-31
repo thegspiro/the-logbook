@@ -16,6 +16,7 @@ import {
 } from '../../lib/recorder';
 import { attentionButton, openAttention } from '../../lib/adminHub';
 import { dashboardWork, workRow } from '../../lib/dashboardWork';
+import { menuEntry } from '../../lib/sideMenu';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -1170,7 +1171,7 @@ test('capture 07-secretary-09-weekly', async ({ page }) => {
       'meeting',
       async () => {
         const nav = page.getByRole('navigation', { name: 'Side navigation' });
-        await tap(page, nav.getByRole('button', { name: 'Events', exact: true }));
+        await tap(page, menuEntry(nav, { name: 'Events', exact: true }));
         await page.waitForURL(/\/events$/);
         const card = main.getByRole('link', { name: new RegExp(`^${NEXT_TITLE}`) });
         await card.waitFor({ timeout: 15_000 });

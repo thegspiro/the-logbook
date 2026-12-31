@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import { EVERYONE, board, mockHoursBoard } from '../04-chief-17-hours-board/hoursBoard';
 
 /**
@@ -65,7 +66,7 @@ test('capture 6-member-09-hours-board', async ({ page }) => {
 
   const main = page.getByRole('main');
   const nav = page.getByRole('navigation', { name: 'Side navigation' });
-  const menuItem = nav.getByRole('button', { name: 'Hours Board', exact: true });
+  const menuItem = menuEntry(nav, { name: 'Hours Board', exact: true });
   await menuItem.waitFor({ timeout: 15_000 });
   await settle(page);
 

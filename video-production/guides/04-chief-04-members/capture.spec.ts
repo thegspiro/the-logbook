@@ -14,6 +14,7 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -1168,7 +1169,7 @@ test('capture 04-chief-04-members', async ({ page }) => {
     const toDecide = main.locator('section[aria-labelledby="to-decide-heading"]');
     const request = toDecide.locator('li').filter({ hasText: nameOf(JORDAN) });
     await shot('leave', async () => {
-      const menuItem = nav.getByRole('button', { name: 'Leave Requests (1)', exact: true });
+      const menuItem = menuEntry(nav, { name: 'Leave Requests (1)', exact: true });
       await expect(menuItem).toBeVisible();
       await page.waitForTimeout(600);
       await tap(page, menuItem);
@@ -1196,7 +1197,7 @@ test('capture 04-chief-04-members', async ({ page }) => {
         expect(state.votes).toEqual([{ vote: 'approve', note: NOTE }]);
         await expect(toasts.filter({ hasText: 'Approved. The leave is now recorded.' })).toBeVisible();
         await expect(toDecide.getByText('Nothing is waiting on a decision.', { exact: true })).toBeVisible();
-        await expect(nav.getByRole('button', { name: 'Leave Requests', exact: true })).toBeVisible();
+        await expect(menuEntry(nav, { name: 'Leave Requests', exact: true })).toBeVisible();
         await page.waitForTimeout(1500);
       },
       toastsGone
@@ -1325,7 +1326,7 @@ test('capture 04-chief-04-members', async ({ page }) => {
       await governance.waitFor();
       if ((await governance.getAttribute('aria-expanded')) !== 'true') await tap(page, governance);
       await expect(governance).toHaveAttribute('aria-expanded', 'true');
-      await tap(page, nav.getByRole('button', { name: 'Org Chart', exact: true }));
+      await tap(page, menuEntry(nav, { name: 'Org Chart', exact: true }));
       await heading('Organizational Chart').waitFor({ timeout: 15_000 });
       await diagram.waitFor({ timeout: 15_000 });
       await settle(page);

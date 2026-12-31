@@ -15,6 +15,7 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * Short 8GY — "Photo Use Consent", on a phone.
@@ -373,7 +374,7 @@ test(`capture ${ID}`, async ({ page }) => {
       await tap(page, group);
       await expect(group).toHaveAttribute('aria-expanded', 'true');
       await page.waitForTimeout(200);
-      await tap(page, nav.getByRole('button', { name: 'Photo Use Consent', exact: true }));
+      await tap(page, menuEntry(nav, { name: 'Photo Use Consent', exact: true }));
       await page.waitForURL('**/communications/photo-use-consent');
       await main.getByRole('heading', { name: 'Photo Use Consent', level: 1 }).waitFor();
       await expect(tile('Agreed')).toContainText('3');

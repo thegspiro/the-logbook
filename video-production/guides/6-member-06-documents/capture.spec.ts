@@ -2,6 +2,7 @@ import { test, type Locator, type Page, type Route } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre as centreOn, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * Member Guide, Chapter 6 — "Documents, Directory & Elections", on a landscape
@@ -821,8 +822,8 @@ test('capture 6-member-06-documents', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: 'Side navigation' });
   const dialog = page.getByRole('dialog');
   const navTo = async (name: string | RegExp, parent?: string) => {
-    const target = nav.getByRole('button', { name, exact: typeof name === 'string' }).first();
-    if (parent && !(await target.isVisible())) await tap(page, nav.getByRole('button', { name: parent, exact: true }));
+    const target = menuEntry(nav, { name, exact: typeof name === 'string' }).first();
+    if (parent && !(await target.isVisible())) await tap(page, menuEntry(nav, { name: parent, exact: true }));
     await centre(page, target);
     await tap(page, target);
     await settle(page);

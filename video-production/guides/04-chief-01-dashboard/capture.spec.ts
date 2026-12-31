@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
 import { CHIEF_PERMISSIONS, COMPLIANCE_PCT, ME, SCREEN, mock } from './dashboard';
+import { menuEntry } from '../../lib/sideMenu';
 
 /**
  * Fire Chief & Department Leadership, Chapters 1 and 2 — "Introduction —
@@ -55,7 +56,7 @@ test('capture 04-chief-01-dashboard', async ({ page }) => {
 
   const main = page.getByRole('main');
   const nav = page.getByRole('navigation', { name: 'Side navigation' });
-  const navButton = (name: string) => nav.getByRole('button', { name, exact: true });
+  const navButton = (name: string) => menuEntry(nav, { name, exact: true });
   // A group's header carries aria-controls naming its submenu (submenuId in
   // SideNavigation.tsx); the top-level Members link carries none.
   const group = (id: string) => nav.locator(`button[aria-controls="submenu-${id}"]`);
