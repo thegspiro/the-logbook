@@ -8482,6 +8482,7 @@ async def update_item_lot(
     data: InventoryLotUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
+    at_station: AtStation = False,
 ):
     """Update a stock lot (quantity, expiration, lot number, notes).
 
@@ -8495,11 +8496,14 @@ async def update_item_lot(
             organization_id=str(current_user.organization_id),
             data=data.model_dump(exclude_unset=True),
             updated_by=str(current_user.id),
+            at_station=at_station,
         )
     except LotQuantityChangedError as e:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
         )
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=safe_error_detail(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
     if lot is None:

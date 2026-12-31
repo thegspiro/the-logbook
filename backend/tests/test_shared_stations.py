@@ -33,6 +33,7 @@ from app.models.inventory import (
     DepartureType,
     InventoryCategory,
     InventoryItem,
+    InventoryLot,
 )
 from app.models.location import Location
 from app.models.operational_rank import OperationalRank
@@ -2025,6 +2026,50 @@ class TestAtTheStation:
             for detail in ("1234.56", "PO-9981", "Acme Medical", "Locked cabinet"):
                 assert (detail in answer.text) == (len(areas) == 2), (url, detail)
         assert "PO-9981" in (await office.get(path)).text
+
+    @pytest.mark.parametrize("area", ["inventory", "medical_supplies"])
+    async def test_expired_stock_is_not_made_usable_there(
+        self, client, db_session, department, manager, area
+    ):
+        """A later expiry date puts the lot back among those handed out."""
+        department.settings = {"modules": {"medical_supplies": True}}
+        category = InventoryCategory(
+            organization_id=department.id, name="Drugs", item_type="medical"
+        )
+        db_session.add(category)
+        await db_session.flush()
+        item = InventoryItem(
+            organization_id=department.id,
+            category_id=category.id,
+            name="Naloxone",
+            tracking_type="pool",
+            quantity=4,
+        )
+        db_session.add(item)
+        await db_session.flush()
+        lot = InventoryLot(
+            organization_id=department.id,
+            inventory_item_id=item.id,
+            lot_number="N-1",
+            quantity=4,
+            expiration_date=date(2026, 1, 31),
+        )
+        db_session.add(lot)
+        await db_session.flush()
+        screen, _, office = await _registered(client, db_session, manager, areas=[area])
+        await _opened(client, db_session, screen, manager)
+        path = f"/{area.replace('_', '-')}/lots/{lot.id}"
+
+        for later in ("2099-01-31", None):
+            refused = await screen.patch(path, json={"expiration_date": later})
+            assert refused.status_code == 403, refused.text
+            assert "expiry date" in refused.json()["detail"]
+        same = {"lot_number": "N-2", "expiration_date": "2026-01-31"}
+        assert (await screen.patch(path, json=same)).status_code == 200
+        sooner = await screen.patch(path, json={"expiration_date": "2025-12-31"})
+        assert sooner.status_code == 200, sooner.text
+        later = await office.patch(path, json={"expiration_date": "2099-01-31"})
+        assert later.status_code == 200, later.text
 
     async def test_a_google_member_is_not_asked_for_a_password_at_a_station(
         self, client, db_session, manager

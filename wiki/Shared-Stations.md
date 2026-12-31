@@ -136,6 +136,9 @@ the screen could make them in your name:
   leaving member did not bring back. You can report a loss and take returns.
 - Lifting a medical recall, which puts the held stock back into use. You can record a
   recall.
+- Giving a lot in stock a later expiry date, or clearing the date, which would let
+  expired stock be handed out. An earlier date can still be entered, and so can the
+  date on a new delivery.
 - Saying who took part in a community risk reduction activity, and deleting one that
   named members, because each changes their Admin Hours. You can still log an activity
   with nobody named, or one done at an event.

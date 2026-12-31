@@ -35,7 +35,7 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import StreamingResponse
 
-from app.api.dependencies import StationAreas, require_permission
+from app.api.dependencies import AtStation, StationAreas, require_permission
 from app.api.v1.endpoints.inventory import (
     _EXPORT_PAGE_SIZE,
     _IMPORT_TEMPLATE_ROWS,
@@ -2256,6 +2256,7 @@ async def update_medical_lot(
     current_user: User = Depends(
         require_permission("inventory.manage_medical", "inventory.manage")
     ),
+    at_station: AtStation = False,
 ):
     """
     Update a medical stock lot (quantity, expiration, lot number, notes)
@@ -2278,11 +2279,14 @@ async def update_medical_lot(
             data=data.model_dump(exclude_unset=True),
             required_item_types=MEDICAL_ITEM_TYPES,
             updated_by=str(current_user.id),
+            at_station=at_station,
         )
     except LotQuantityChangedError as e:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
         )
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=safe_error_detail(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
     if lot is None:
