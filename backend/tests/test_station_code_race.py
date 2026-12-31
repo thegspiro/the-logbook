@@ -20,6 +20,7 @@ from app.models.user import Organization
 from app.models.user import Session as UserSession
 from app.models.user import User, UserStatus
 from app.services import station_service
+from app.services.station_pin_service import StationPinService
 from app.services.station_service import StationError, StationService
 
 pytestmark = [pytest.mark.integration]
@@ -317,3 +318,29 @@ async def test_clearing_out_codes_spares_one_just_accepted(
             )
         )
     assert kept == "approved"
+
+
+async def test_wrong_pins_sent_together_are_each_counted(engine, station_id):
+    """Read-then-write without the lock would count five tries as one."""
+    async with AsyncSession(engine, expire_on_commit=False) as db:
+        station = await db.get_one(Station, station_id)
+        member = (
+            await db.scalars(
+                select(User).where(User.organization_id == station.organization_id)
+            )
+        ).one()
+        await StationPinService(db).set(member, "482913", None)
+        await db.commit()
+
+    async def wrong():
+        async with AsyncSession(engine, expire_on_commit=False) as db:
+            # Read first, as a request has: what it then sees must not be stale.
+            await StationPinService(db).get(member.id)
+            result = await StationPinService(db).check(member.id, "000001")
+            await db.commit()
+            return result
+
+    answers = await _together(*[wrong() for _ in range(5)])
+    assert sorted(turned_off for _, turned_off in answers) == [False] * 4 + [True]
+    async with AsyncSession(engine) as db:
+        assert await StationPinService(db).check(member.id, "482913") == (None, False)

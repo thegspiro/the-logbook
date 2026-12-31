@@ -4,6 +4,7 @@ The screen and the phone are two HTTP clients with their own cookie jars, since
 who holds which cookie is what these rules are made of.
 """
 
+import hashlib
 import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
@@ -28,6 +29,7 @@ from app.models.apparatus import (
 from app.models.audit import AuditLog
 from app.models.compliance_config import ComplianceConfig
 from app.models.event import Event, EventRSVP, EventType, RSVPStatus
+from app.models.integration import Integration
 from app.models.inventory import (
     DepartureClearance,
     DepartureType,
@@ -36,7 +38,9 @@ from app.models.inventory import (
     InventoryLot,
 )
 from app.models.location import Location
+from app.models.nfc_tag import NfcTag, NfcTagStatus
 from app.models.operational_rank import OperationalRank
+from app.models.passkey import UserPasskey
 from app.models.skills_testing import SkillTemplate, SkillTest
 from app.models.station import Station, StationCode, StationReturnPoint
 from app.models.training import (
@@ -56,7 +60,10 @@ from app.models.user import Session as UserSession
 from app.models.user import User, UserStatus
 from app.services import event_check_in_code
 from app.services.auth_service import AuthService
+from app.services.member_badge_service import MemberBadgeService
 from app.services.member_supervisor_service import MemberSupervisorService
+from app.services.nfc_tag_service import hash_tag_uid
+from app.services.station_pin_service import StationPinService, is_easy_pin
 from app.services.station_service import (
     MAX_PENDING_SETUPS,
     StationError,
@@ -3278,6 +3285,7 @@ async def test_changing_a_station_needs_a_recent_confirmation(
         ("PATCH", "/stations/{station_id}"),
         ("POST", "/stations/{station_id}/connect"),
         ("POST", "/stations/{station_id}/turn-on"),
+        ("PUT", "/station-sign-in/pin"),
     }
 
 
@@ -3292,3 +3300,437 @@ async def test_two_phones_scanning_together_leave_one_holder(
     assert secret
     with pytest.raises(StationError):
         await service.claim(code, "some-other-phone")
+
+
+# ---------------------------------------------------------------------------
+# A member card and a PIN
+# ---------------------------------------------------------------------------
+
+PIN = "482913"
+
+
+@pytest.mark.unit
+class TestEasyPins:
+    @pytest.mark.parametrize(
+        "pin", ["111111", "121212", "123123", "123456", "654321", "890123", "210987"]
+    )
+    def test_the_first_ones_anybody_tries_are_refused(self, pin):
+        assert is_easy_pin(pin, None)
+
+    @pytest.mark.parametrize("number", ["1042", "FD-1042", "001042"])
+    def test_so_is_the_number_printed_on_the_card(self, number):
+        assert is_easy_pin("001042", number)
+
+    @pytest.mark.parametrize(
+        ("pin", "number"),
+        [
+            ("202601", "2026-014"),
+            ("026014", "2026-014"),
+            ("201900", "NOFR-2019-0041"),
+            ("190041", "NOFR-2019-0041"),
+            ("104200", "1042"),
+        ],
+    )
+    def test_so_is_any_six_digits_of_it_or_it_filled_up_with_zeros(self, pin, number):
+        assert is_easy_pin(pin, number)
+
+    @pytest.mark.parametrize("number", [None, "", "FD", "1042", "NOFR-2019-0041"])
+    def test_an_ordinary_one_is_not(self, number):
+        assert not is_easy_pin(PIN, number)
+
+
+async def _with_pin(db, user, pin=PIN, provider=None) -> str:
+    """Gives ``user`` a PIN; returns the code on their ID card."""
+    await StationPinService(db).set(user, pin, provider)
+    return user.badge_code
+
+
+async def _present(screen, card, pin=PIN):
+    return await screen.post(
+        "/station-device/card-sign-in", json={"card": card, "pin": pin}
+    )
+
+
+@pytest.fixture
+def notices(monkeypatch):
+    sent = []
+
+    async def notify(db, user, *, subject, **_):
+        sent.append((user.id, subject))
+
+    monkeypatch.setattr("app.api.v1.endpoints.stations.notify_security_event", notify)
+    return sent
+
+
+@pytest.mark.integration
+class TestCardSignIn:
+    async def test_a_card_and_pin_open_the_station_as_its_member(
+        self, client, db_session, manager, member
+    ):
+        screen, station, _ = await _registered(client, db_session, manager)
+        card = await _with_pin(db_session, member)
+
+        # As a reader types it: lower case, with a line end.
+        opened = await _present(screen, f"{card.lower()}\r\n")
+
+        assert opened.status_code == 200, opened.text
+        assert opened.json()["user"]["id"] == member.id
+        assert opened.json()["user"]["station"]["id"] == station["id"]
+        assert (await screen.get("/inventory/summary")).status_code != 401
+        session = (
+            await db_session.scalars(
+                select(UserSession).where(UserSession.user_id == member.id)
+            )
+        ).one()
+        assert session.station_id == station["id"]
+        signed_in = (
+            await db_session.scalars(
+                select(AuditLog).where(
+                    AuditLog.user_id == member.id, AuditLog.event_type == "login"
+                )
+            )
+        ).one()
+        assert signed_in.event_data["method"] == "station_card"
+        assert signed_in.event_data["proof"] == "id_card_and_pin"
+
+    async def test_a_registered_nfc_card_works_while_the_department_uses_them(
+        self, client, db_session, manager, member, department
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        await _with_pin(db_session, member)
+        serial = "04:A2:24:B1:C2:D3:80"
+        tag = NfcTag(
+            organization_id=department.id,
+            user_id=member.id,
+            uid_hash=hash_tag_uid(serial),
+            uid_preview="D380",
+        )
+        db_session.add(tag)
+        await db_session.flush()
+
+        assert (await _present(screen, serial)).status_code == 400
+        db_session.add(
+            Integration(
+                organization_id=department.id,
+                integration_type="nfc-id-cards",
+                name="NFC ID Cards",
+                category="Other",
+                status="connected",
+                enabled=True,
+            )
+        )
+        await db_session.flush()
+        # A desk reader types the same number without the colons.
+        assert (await _present(screen, serial.replace(":", ""))).status_code == 200
+
+        tag.status = NfcTagStatus.LOST
+        await db_session.flush()
+        assert (await _present(screen, serial)).status_code == 400
+
+    async def test_five_wrong_pins_turn_it_off_until_a_new_one_is_set(
+        self, client, db_session, manager, member, notices
+    ):
+        screen, station, _ = await _registered(client, db_session, manager)
+        card = await _with_pin(db_session, member)
+        account = client()
+        await _sign_in(db_session, account, member)
+
+        for _ in range(4):
+            assert (await _present(screen, card, "000001")).status_code == 400
+        # A right one starts the count again.
+        assert (await _present(screen, card)).status_code == 200
+        await screen.post("/auth/logout")
+        for tries in range(5):
+            assert notices == [], tries
+            assert (await _present(screen, card, "000001")).status_code == 400
+        assert notices == [(member.id, "Card sign-in was turned off for you")]
+
+        assert (await _present(screen, card)).status_code == 400
+        mine = (await account.get("/station-sign-in/pin")).json()
+        assert mine["state"] == "off"
+
+        changed = await account.put("/station-sign-in/pin", json={"pin": "739105"})
+        assert changed.status_code == 200, changed.text
+        assert changed.json()["state"] == "on"
+        assert (await _present(screen, card)).status_code == 400
+        assert (await _present(screen, card, "739105")).status_code == 200
+
+    async def test_every_refusal_reads_the_same(
+        self, client, db_session, manager, member, department
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        no_pin = await _member(db_session, department)
+        gone = await _member(db_session, department)
+        card_of_gone = await _with_pin(db_session, gone)
+        gone.status = UserStatus.INACTIVE
+        member.membership_number = "FD-7"
+        card = await _with_pin(db_session, member)
+        await db_session.flush()
+
+        answers = [
+            await _present(screen, *tried)
+            for tried in (
+                (card, "000001"),
+                (no_pin.badge_code,),
+                (card_of_gone,),
+                ("MB-23456789AB",),
+                # What the directory shows to everybody, and older cards carry.
+                ("FD-7",),
+                (member.id.replace("-", "")[:12],),
+                (f'{{"type": "member_id", "id": "{member.id}"}}',),
+            )
+        ]
+        assert {answer.status_code for answer in answers} == {400}
+        assert len({answer.text for answer in answers}) == 1
+
+    async def test_a_card_from_another_department_opens_nothing(
+        self, client, db_session, manager
+    ):
+        elsewhere = Organization(
+            id=str(uuid.uuid4()),
+            name="Elsewhere",
+            slug=f"else-{uuid.uuid4().hex[:8]}",
+            timezone="UTC",
+        )
+        db_session.add(elsewhere)
+        await db_session.flush()
+        stranger = await _member(db_session, elsewhere)
+        card = await _with_pin(db_session, stranger)
+        screen, _, _ = await _registered(client, db_session, manager)
+        assert (await _present(screen, card)).status_code == 400
+
+    async def test_it_works_only_at_a_station_that_takes_cards(
+        self, client, db_session, manager, member
+    ):
+        card = await _with_pin(db_session, member)
+        assert (await _present(client(), card)).status_code == 409
+
+        screen, station, office = await _registered(client, db_session, manager)
+        status = (await screen.get("/station-device/status")).json()
+        assert status["card_sign_in"] is True
+        changed = await office.patch(
+            f"/stations/{station['id']}", json={"card_sign_in": False}
+        )
+        assert changed.json()["card_sign_in"] is False
+        status = (await screen.get("/station-device/status")).json()
+        assert status["card_sign_in"] is False
+        assert (await _present(screen, card)).status_code == 400
+
+        await office.post(f"/stations/{station['id']}/turn-off")
+        assert (await _present(screen, card)).status_code == 409
+
+    async def test_a_new_card_code_stops_the_old_card(
+        self, client, db_session, manager, member, department
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        old = await _with_pin(db_session, member)
+        await MemberBadgeService(db_session).reissue(department.id, member.id)
+        assert (await _present(screen, old)).status_code == 400
+        assert (await _present(screen, member.badge_code)).status_code == 200
+
+    async def test_a_phone_part_way_through_is_too_late(
+        self, client, db_session, manager, member
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        card = await _with_pin(db_session, member)
+        phone, _ = await _claimed(client, db_session, screen, manager)
+        assert (await _present(screen, card)).status_code == 200
+        late = await phone.post("/station-sign-in/approve", json={"password": PASSWORD})
+        assert late.status_code == 410
+
+    async def test_it_goes_back_to_the_page_an_idle_sign_out_interrupted(
+        self, client, db_session, manager, member
+    ):
+        screen, station, _ = await _registered(client, db_session, manager)
+        card = await _with_pin(db_session, member)
+        await StationService(db_session).remember_page(
+            station["id"], member.id, "/inventory/items"
+        )
+        opened = await _present(screen, card)
+        assert opened.json()["return_path"] == "/inventory/items"
+
+    async def test_a_member_who_signs_in_with_google_is_not_asked_for_a_password(
+        self, client, db_session, manager, member
+    ):
+        """Their Logbook password may have run out without their ever using it."""
+        screen, _, _ = await _registered(client, db_session, manager)
+        member.must_change_password = True
+        card = await _with_pin(db_session, member, provider="google")
+        opened = await _present(screen, card)
+        assert opened.json()["user"]["must_change_password"] is False
+
+    @pytest.mark.parametrize(
+        "owes", ["a new password", "an expired password", "two-factor"]
+    )
+    async def test_an_account_that_owes_something_first_is_told_what(
+        self, client, db_session, manager, member, department, monkeypatch, owes
+    ):
+        """Every page would be refused, and no station has the page to settle it."""
+        screen, _, _ = await _registered(client, db_session, manager)
+        card = await _with_pin(db_session, member)
+        long_ago = datetime.now(timezone.utc) - timedelta(days=900)
+        if owes == "a new password":
+            member.must_change_password = True
+        elif owes == "an expired password":
+            monkeypatch.setattr(settings, "HIPAA_MAXIMUM_PASSWORD_AGE_DAYS", 90)
+            member.password_changed_at = long_ago
+            member.password_expiry_notified_at = long_ago
+        else:
+            department.settings = {"security": {"mfa_required": True}}
+        await db_session.flush()
+
+        refused = await _present(screen, card)
+        assert refused.status_code == 400
+        what = (
+            "set up two-factor authentication"
+            if owes == "two-factor"
+            else "change your password"
+        )
+        assert what in refused.json()["detail"]
+        assert await _state(screen) == "waiting"
+        opened = select(UserSession).where(UserSession.user_id == member.id)
+        assert (await db_session.scalars(opened)).all() == []
+        # Nobody learns it from the card alone.
+        wrong = await _present(screen, card, "000001")
+        assert what not in wrong.json()["detail"]
+
+
+@pytest.mark.integration
+class TestMyStationPin:
+    async def test_setting_one_needs_a_recent_confirmation(
+        self, client, db_session, member, monkeypatch
+    ):
+        async def stale(db, token):
+            return False
+
+        monkeypatch.setattr("app.api.dependencies._stepup_is_fresh", stale)
+        account = client()
+        await _sign_in(db_session, account, member)
+        refused = await account.put("/station-sign-in/pin", json={"pin": PIN})
+        assert refused.status_code == 403
+        assert await StationPinService(db_session).get(member.id) is None
+
+    async def test_it_can_be_set_and_removed(
+        self, client, db_session, manager, member, notices
+    ):
+        account = client()
+        await _sign_in(db_session, account, member)
+        assert (await account.get("/station-sign-in/pin")).json() == {
+            "state": "none",
+            "set_at": None,
+            "stations_take_cards": False,
+        }
+        await _registered(client, db_session, manager)
+        assert (await account.put("/station-sign-in/pin", json={"pin": PIN})).json()[
+            "stations_take_cards"
+        ] is True
+        assert notices == [(member.id, "Your station PIN was set")]
+        row = await StationPinService(db_session).get(member.id)
+        assert PIN not in row.pin_hash
+
+        assert (await account.delete("/station-sign-in/pin")).status_code == 204
+        assert (await account.get("/station-sign-in/pin")).json()["state"] == "none"
+
+    async def test_it_can_be_changed_ten_times_in_ten_minutes(
+        self, client, db_session, member, manager, notices, monkeypatch
+    ):
+        monkeypatch.setattr(settings, "RATE_LIMIT_ENABLED", True)
+        account = client()
+        await _sign_in(db_session, account, member)
+        for _ in range(10):
+            kept = await account.put("/station-sign-in/pin", json={"pin": PIN})
+            assert kept.status_code == 200, kept.text
+        refused = await account.put("/station-sign-in/pin", json={"pin": PIN})
+        assert refused.status_code == 429
+        assert len(notices) == 10
+
+        # Counted for the member, not for the address they share with others.
+        other = client()
+        await _sign_in(db_session, other, manager)
+        kept = await other.put("/station-sign-in/pin", json={"pin": PIN})
+        assert kept.status_code == 200, kept.text
+
+    @pytest.mark.parametrize("way", ["changed", "reset by email"])
+    async def test_a_new_password_removes_it(self, client, db_session, member, way):
+        """Whoever held the account may have set it, and may hold the card."""
+        await _with_pin(db_session, member)
+        new = "Another-Safe-Phrase-58!"
+        auth = AuthService(db_session)
+        if way == "changed":
+            done, error = await auth.change_password(member, PASSWORD, new)
+        else:
+            token = "emailed-link"
+            member.password_reset_token = hashlib.sha256(token.encode()).hexdigest()
+            member.password_reset_expires_at = datetime.now(timezone.utc) + timedelta(
+                minutes=10
+            )
+            await db_session.flush()
+            done, error = await auth.reset_password_with_token(token, new)
+        assert done, error
+        assert await StationPinService(db_session).get(member.id) is None
+
+    @pytest.mark.parametrize("pin", ["48291", "4829133", "48291a", "４８２９１３"])
+    async def test_only_six_digits_are_taken(self, client, db_session, member, pin):
+        account = client()
+        await _sign_in(db_session, account, member)
+        refused = await account.put("/station-sign-in/pin", json={"pin": pin})
+        assert refused.status_code == 400
+        assert refused.json()["detail"] == "A PIN is six digits."
+
+    async def test_it_cannot_be_changed_from_a_station(
+        self, client, db_session, manager, member
+    ):
+        screen, _, _ = await _registered(client, db_session, manager)
+        await _present(screen, await _with_pin(db_session, member))
+        for answer in (
+            await screen.get("/station-sign-in/pin"),
+            await screen.put("/station-sign-in/pin", json={"pin": "739105"}),
+            await screen.delete("/station-sign-in/pin"),
+        ):
+            assert answer.status_code == 403
+
+    @pytest.mark.parametrize("what", ["reset-password", "reset-mfa"])
+    async def test_an_administrator_resetting_the_account_drops_it(
+        self, client, db_session, manager, member, what, monkeypatch
+    ):
+        async def notify(*_, **__):
+            return None
+
+        monkeypatch.setattr("app.api.v1.endpoints.users.notify_security_event", notify)
+        member.mfa_enabled = True
+        await _with_pin(db_session, member)
+        office = client()
+        await _sign_in(db_session, office, manager)
+        done = await office.post(
+            f"/users/{member.id}/{what}",
+            json={"new_password": "Different-Horse-42-Staple!"},
+        )
+        assert done.status_code == 200, done.text
+        assert await StationPinService(db_session).get(member.id) is None
+
+    async def test_so_does_removing_a_lost_phones_passkey(
+        self, client, db_session, manager, member, monkeypatch
+    ):
+        """Whoever has the phone could have set the PIN and read the card's code."""
+
+        async def notify(*_, **__):
+            return None
+
+        monkeypatch.setattr("app.api.v1.endpoints.users.notify_security_event", notify)
+        passkey = UserPasskey(
+            user_id=member.id,
+            organization_id=member.organization_id,
+            credential_id="bG9zdC1waG9uZQ",
+            credential_id_hash=hashlib.sha256(b"lost-phone").hexdigest(),
+            rp_id="testserver",
+            public_key="cHVibGljLWtleQ",
+            sign_count=0,
+            name="Lost phone",
+        )
+        db_session.add(passkey)
+        await _with_pin(db_session, member)
+        office = client()
+        await _sign_in(db_session, office, manager)
+        done = await office.delete(f"/users/{member.id}/passkeys/{passkey.id}")
+        assert done.status_code == 200, done.text
+        assert await StationPinService(db_session).get(member.id) is None

@@ -38,6 +38,7 @@ from app.models.user import Session as UserSession
 from app.models.user import User, UserStatus
 from app.services.email_theme import callout
 from app.services.passkey_service import has_second_factor
+from app.services.station_pin_service import forget_station_pin
 from app.services.suspension_policy import may_sign_in
 from app.utils.counted import counted
 from app.utils.password_expiry import is_password_expired
@@ -1151,6 +1152,8 @@ class AuthService:
         # and invalidates any stolen tokens
         revoked = await self._revoke_all_user_sessions(str(user.id))
         await self._revoke_mcp_connections(str(user.id))
+        # A PIN somebody else set would open a station with the member's card.
+        await forget_station_pin(self.db, str(user.id))
 
         await self.db.commit()
 
@@ -1534,6 +1537,8 @@ class AuthService:
         # and invalidates any stolen tokens that triggered the reset
         await self._revoke_all_user_sessions(str(user.id))
         await self._revoke_mcp_connections(str(user.id))
+        # A PIN somebody else set would open a station with the member's card.
+        await forget_station_pin(self.db, str(user.id))
 
         await self.db.commit()
         logger.info("Password successfully reset via token")

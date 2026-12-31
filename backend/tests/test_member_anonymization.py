@@ -53,6 +53,7 @@ from app.models.user import (
 from app.services import file_storage_service, member_anonymization_service
 from app.services.attendance_waiver_service import MEETING_WAIVER_TEXT
 from app.services.member_anonymization_service import MemberAnonymizationService
+from app.services.station_pin_service import StationPinService
 from tests.fake_request import fake_request
 
 pytestmark = pytest.mark.integration
@@ -149,10 +150,12 @@ class TestAnonymizeMember:
         )
         await db_session.flush()
         original_email = user.email
+        await StationPinService(db_session).set(user, "482913", None)
 
         summary = await MemberAnonymizationService(db_session).anonymize_member(user)
 
         assert user.anonymized_at is not None
+        assert await StationPinService(db_session).get(user.id) is None
         assert user.first_name == "Former"
         assert user.last_name.startswith("Member-")
         assert user.email != original_email

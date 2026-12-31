@@ -652,6 +652,11 @@ app/api/v1/endpoints/stations.py::end_my_station_session
 app/api/v1/endpoints/stations.py::list_my_station_sessions
 # The page to return the caller to, for the station their own session is on.
 app/api/v1/endpoints/stations.py::save_return_point
+# The caller's own station PIN, found by their user id. Setting one also needs a
+# fresh second factor.
+app/api/v1/endpoints/stations.py::get_my_station_pin
+app/api/v1/endpoints/stations.py::remove_my_station_pin
+app/api/v1/endpoints/stations.py::set_my_station_pin
 
 # Any member who may open the profile learns cleared or not; the handler checks
 # self or a directory permission, and blanks the reasons, notes and history for

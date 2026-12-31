@@ -7,7 +7,7 @@
  */
 
 import React from 'react';
-import { HISTORY_IMPORT_RESOLUTION_COLORS } from '../../../../constants/enums';
+import { HISTORY_IMPORT_RESOLUTION_COLORS } from './resolutionColors';
 import type {
   HistoryImportAnalysis,
   HistoryImportMappingsUpdate,

@@ -101,6 +101,9 @@ ALLOWLISTED_PUBLIC = {
     ("stations.py", "new_sign_in_code"),
     ("stations.py", "cancel_device_sign_in"),
     ("stations.py", "open_station"),
+    # The device cookie again, then the member's own card and PIN: both checked
+    # together, five wrong PINs turn it off, per-IP limited.
+    ("stations.py", "sign_in_with_card"),
     # Scanned by a phone that may not be signed in yet. Holds the code for that
     # phone and answers with the station's name; approving it needs a session and
     # a fresh second factor.

@@ -107,6 +107,7 @@ NOT_EXPORTED = {
     "skill_checkoffs": OFFICERS,
     "skill_test_viewers": WORKING,
     "station_codes": SECURITY,
+    "station_pins": SECURITY,
     "station_return_points": WORKING,
     "suggestion_box_reviewers": DEPARTMENT,
     "suggestion_box_watchers": DEPARTMENT,

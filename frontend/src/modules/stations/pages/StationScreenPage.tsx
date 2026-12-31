@@ -13,11 +13,13 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useAuthStore } from '../../../stores/authStore';
 import { useSessionCheckRetry } from '../../../hooks/useSessionCheckRetry';
 import { clearSignedOutNotice, readSignedOutNotice, unsyncedDiscardedMessage } from '../../../utils/signedOutNotice';
+import { CardSignIn } from '../components/CardSignIn';
 import { ConnectToWifiButton } from '../components/ConnectToWifiButton';
+import { useCardReader } from '../hooks/useCardReader';
 import { stationDeviceService } from '../services/api';
 import { setStationDevice } from '../setStationDevice';
 import { STATION_HOME_PATH, isStationPage } from '../stationPages';
-import type { DeviceStatus } from '../types';
+import type { DeviceStatus, OpenedStation } from '../types';
 
 const POLL_MS = 2_000;
 /** Failed checks in a row before the screen says it is offline. */
@@ -39,7 +41,7 @@ const Frame: React.FC<{ children: React.ReactNode; name?: string | null | undefi
 const Code: React.FC<{ value: string; label: string }> = ({ value, label }) => (
   // White whatever the theme: a phone's camera needs the contrast.
   <div className="rounded-xl bg-white p-4 shadow-lg">
-    <QRCodeSVG value={value} title={label} level="M" marginSize={2} className="h-[min(52vh,80vw,26rem)] w-auto" />
+    <QRCodeSVG value={value} title={label} level="M" marginSize={2} className="h-[min(44vh,80vw,26rem)] w-auto" />
   </div>
 );
 
@@ -59,6 +61,9 @@ const StationScreenPage: React.FC = () => {
   const [setupCode, setSetupCode] = useState<string | null>(null);
   const [signInCode, setSignInCode] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [takesCards, setTakesCards] = useState(false);
+  // Non-null while a member is using a card; `read` counts the cards shown.
+  const [cardEntry, setCardEntry] = useState<{ card: string | null; read: number } | null>(null);
   const failures = useRef(0);
   // State as well as a ref: the member is signed in a moment before this page
   // knows where to take them, and must not be sent home in between.
@@ -109,10 +114,29 @@ const StationScreenPage: React.FC = () => {
     setSetupCode(code);
   }, [endSessionLocally]);
 
+  const open = useCallback(
+    async (call: () => Promise<OpenedStation>) => {
+      openingRef.current = true;
+      setOpening(true);
+      try {
+        const returnPath = await openStation(call);
+        const areas = useAuthStore.getState().user?.station?.areas ?? [];
+        const pathname = returnPath?.split(/[?#]/)[0] ?? '';
+        void navigate(returnPath && isStationPage(areas, pathname) ? returnPath : STATION_HOME_PATH, { replace: true });
+      } catch (err: unknown) {
+        openingRef.current = false;
+        setOpening(false);
+        throw err;
+      }
+    },
+    [navigate, openStation]
+  );
+
   const check = useCallback(async () => {
     const status = await stationDeviceService.status();
     setStationDevice(status.state !== 'unregistered');
     setName(status.station_name);
+    setTakesCards(status.card_sign_in);
     if (status.state === 'unregistered') {
       await setUp();
     } else if (status.state === 'waiting') {
@@ -127,22 +151,11 @@ const StationScreenPage: React.FC = () => {
       nextCodeAt.current = 0;
     }
     if (status.state === 'approved' && !openingRef.current) {
-      openingRef.current = true;
-      setOpening(true);
-      try {
-        const returnPath = await openStation();
-        const areas = useAuthStore.getState().user?.station?.areas ?? [];
-        const pathname = returnPath?.split(/[?#]/)[0] ?? '';
-        void navigate(returnPath && isStationPage(areas, pathname) ? returnPath : STATION_HOME_PATH, { replace: true });
-      } catch (err: unknown) {
-        openingRef.current = false;
-        setOpening(false);
-        throw err;
-      }
+      await open(() => stationDeviceService.open());
       return;
     }
     setScreen(status.state);
-  }, [navigate, openStation, setUp]);
+  }, [open, setUp]);
 
   useEffect(() => {
     let stopped = false;
@@ -179,6 +192,17 @@ const StationScreenPage: React.FC = () => {
       setCancelling(false);
     }
   };
+
+  // Only while the sign-in code is up: disconnected, switched off or busy with
+  // somebody's phone, a card would open nothing.
+  const cardsWork = screen === 'waiting' && takesCards && signInCode !== null && !visitUnknown;
+  if (cardEntry && !cardsWork && !opening) setCardEntry(null);
+  const readCard = useCallback((card: string) => {
+    // A second card shown while the first is being checked is ignored.
+    if (!openingRef.current) setCardEntry((entry) => ({ card, read: (entry?.read ?? 0) + 1 }));
+  }, []);
+  useCardReader(cardsWork, readCard);
+  const closeCard = useCallback(() => setCardEntry(null), []);
 
   if (user?.station && !opening) return <Navigate to={STATION_HOME_PATH} replace />;
 
@@ -271,11 +295,33 @@ const StationScreenPage: React.FC = () => {
     );
   }
 
+  if (cardsWork && cardEntry) {
+    return (
+      <Frame name={name}>
+        <CardSignIn
+          key={cardEntry.read}
+          card={cardEntry.card}
+          onSubmit={(card, pin) => open(() => stationDeviceService.openWithCard(card, pin))}
+          onClose={closeCard}
+        />
+      </Frame>
+    );
+  }
+
   if (screen === 'waiting' && signInCode && !visitUnknown) {
     return (
       <Frame name={name}>
         <h1 className="text-theme-text-primary text-3xl font-bold">Scan with your phone to sign in</h1>
         <Code value={`${origin}/station-sign-in#${signInCode}`} label="Sign-in code" />
+        {takesCards && (
+          <button
+            type="button"
+            onClick={() => setCardEntry({ card: null, read: 0 })}
+            className="btn-secondary min-h-14 px-8 text-lg font-semibold"
+          >
+            Use my card instead
+          </button>
+        )}
         <p className="text-theme-text-secondary max-w-xl text-lg">
           Use your phone&apos;s camera. If this station signed you out for being idle, signing in within 30 minutes
           takes you back to the same page.

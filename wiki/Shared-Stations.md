@@ -30,6 +30,33 @@ you out at five. Sign in to the same station again within 30 minutes and it open
 the page you were on. Pressing **Done** clears that, so the next sign-in starts at
 the station's home page.
 
+### Without your phone: ID card and PIN
+
+You can also sign in with your ID card and a six-digit station PIN. Set the PIN
+beforehand, on your own phone or computer, under **your account settings →
+Security → Station PIN**. The Logbook asks you to confirm it is you first.
+
+1. Scan the code on your ID card with the station's reader, or tap your NFC card.
+   You can press **Use my card instead** first, but you do not have to.
+2. Enter your PIN on the screen. The station opens as soon as the sixth digit is
+   right.
+
+- The PIN works only at shared stations, together with your card. It never replaces
+  your password.
+- PINs that repeat, count up or down, or match your membership number are refused.
+- **Five wrong PINs turn it off**, and The Logbook tells you. Choose a new PIN under
+  the same settings to turn it on again. You can always sign in with your phone.
+- An ID card printed before cards carried their own random code holds only a
+  membership number, which other members can see. It is not accepted: ask for a new card.
+- A card that is replaced, or an NFC card marked lost or suspended, stops working at
+  once.
+- Changing or resetting your password removes your PIN, and so does an administrator
+  resetting your two-factor or provider sign-in, or removing the passkey of a phone you
+  lost. Set a new one afterwards.
+
+A station that is not connected does not ask for a card or a PIN. It goes back to
+its code after a minute if nobody finishes.
+
 Your phone stays signed in to The Logbook throughout, and the page you confirmed on can sign
 the station out for you. The station's screen clears within a few seconds.
 A station that loses its connection closes your page once the idle limit has passed (five minutes by default).
@@ -46,6 +73,12 @@ are not available at a station. Use your own device for those.
 - Raspberry Pi OS **with desktop**. The Lite version has no desktop to show the
   station on.
 - A keyboard, for the setup only.
+- For ID cards, a reader that types what it reads, as nearly all USB and wireless
+  readers do, and ends with Enter. A card printed with a barcode needs any barcode
+  reader; one printed with a QR code needs a reader for **2D codes**. A USB NFC reader works for NFC cards while
+  the NFC ID Cards integration is on. It types only the chip's serial number, so a card
+  registered by the code written on it does not work there: register it by its serial
+  number, or use the code on the ID card.
 - The Logbook on an `https://` address. Phones refuse passkeys on any other.
 
 Any other computer with a browser can be a station too: open
@@ -71,7 +104,7 @@ setup script and its protections are for the Raspberry Pi only.
    areas it opens. The screen changes to the sign-in code by itself, and anybody who
    was signed in to that browser is signed out. The screen warns them first, because
    work they have not sent is cleared.
-   From then on that browser is signed in to only by phone: the server refuses a
+   From then on that browser is signed in to only by phone, or by card and PIN: the server refuses a
    password, Google, Microsoft or Authentik sign-in there until the station is removed.
 
 Run the script again to change the address. `sudo sh setup-station.sh --remove`
@@ -227,6 +260,8 @@ Manager has. Each station shows who is signed in now, when it was last used and
 when its screen was last seen.
 
 - **Edit** changes its name, room and areas. New areas apply at once.
+- **Also take an ID card and PIN**, on the same form, is on to begin with. Untick it for
+  a station that should open only by phone.
 - **Switch off** signs out whoever is there and stops the station. **Switch on**
   brings it back.
 - **Replace screen** moves the station to another Pi. The old screen stops
@@ -240,7 +275,7 @@ of the key cannot take a sign-in that a member makes at the real screen. Change
 the Wi-Fi password too, because the Pi remembers it.
 
 The audit log records each sign-in at a station with the member, the method and
-the station, and each change to a station.
+the station, each card or PIN that was refused, and each change to a station.
 
 ### Time limits
 
@@ -260,6 +295,8 @@ These depend on the real screen, reader and network:
   touched, and does not cover the box.
 - Touch lands where the finger is, in the way the screen is mounted.
 - A USB barcode reader types into the inventory search box.
+- The reader reads the code on a member's ID card from the waiting screen, and the
+  station asks for the PIN.
 - **Connect to Wi-Fi** opens the network's page, and the station returns
   afterwards.
 - Buttons that print. The setup script stops files from being saved on the Pi, so
@@ -267,8 +304,8 @@ These depend on the real screen, reader and network:
 
 ## Not included yet
 
-Signing in with a member card and PIN, scanning an item from any station screen,
-and an event's check-in on the waiting screen are planned as separate changes.
+Scanning an item from any station screen and an event's check-in on the waiting
+screen are planned as separate changes.
 
 ## When something is wrong
 
@@ -278,4 +315,6 @@ and an event's check-in on the waiting screen are planned as separate changes.
 | "This station is switched off"              | Switch it on under **Administration → Shared Stations**                                                     |
 | The setup code again, on a station in use   | It was removed, or its browser data was erased. Add it, or use **Replace screen** to keep its settings      |
 | "Not available at this station"             | The page is outside the station's areas. **Edit** the station to add its area                               |
+| "That card and PIN did not match"           | Try the PIN again, or sign in with your phone and check **Station PIN** under your account settings         |
+| "Your PIN is right, but you need to…"       | Sign in to The Logbook on your own phone or computer and do what it says, then use the card again           |
 | "That code has expired or was already used" | It changed or was already used. Scan the one on the screen now                                              |

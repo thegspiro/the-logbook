@@ -154,6 +154,7 @@ from app.services.passkey_service import delete_all_passkeys
 from app.services.pending_file_deletions import (
     enqueue as enqueue_pending_file_deletions,
 )
+from app.services.station_pin_service import forget_station_pin
 from app.services.upload_relocation import areas_for
 from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.sql_results import rows_affected
@@ -321,6 +322,7 @@ class MemberAnonymizationService:
         )
         counts["password_history_deleted"] = rows_affected(result) or 0
         counts["passkeys_deleted"] = await delete_all_passkeys(self.db, str(user.id))
+        await forget_station_pin(self.db, str(user.id))
 
         # --- body measurements -----------------------------------------
         result = await self.db.execute(

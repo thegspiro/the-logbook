@@ -36,6 +36,7 @@ import { authService, userService } from '../services/api';
 import { MfaSettingsCard } from '../components/settings/MfaSettingsCard';
 import { EventNeedsSettings } from '../components/settings/EventNeedsSettings';
 import { PasskeySettingsCard } from '../components/settings/PasskeySettingsCard';
+import { StationPinCard } from '../modules/stations/components/StationPinCard';
 import { AppVersionSection } from '../components/settings/AppVersionSection';
 import { useAuthStore } from '../stores/authStore';
 import { useTheme } from '../contexts/ThemeContext';
@@ -1453,6 +1454,7 @@ export const UserSettingsPage: React.FC = () => {
                   }}
                 />
               </div>
+              <StationPinCard />
             </div>
           )}
 

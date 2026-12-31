@@ -13,7 +13,7 @@
 import { create } from 'zustand';
 import { toast } from 'react-hot-toast';
 import { authService } from '../services/api';
-import { openStation } from '../modules/stations/services/sessionApi';
+import type { OpenedStation } from '../modules/stations/types';
 import { markLoginComplete, clearTempAccessToken } from '../services/apiClient';
 import { setPasswordChangePending } from '../services/passwordChangeGate';
 import type { CurrentUser, LoginCredentials, RegisterData } from '../types/auth';
@@ -377,11 +377,11 @@ interface AuthState {
   completeMfaLogin: (code?: string, recoveryCode?: string, passkeyCredential?: PasskeyAssertion) => Promise<void>;
   cancelMfa: () => void;
   /**
-   * Sign this screen in as the member who approved it on their phone, once
-   * the station's status says somebody has. Resolves to the page an idle
-   * sign-out interrupted, or null.
+   * Sign this screen in as the member `open` answers with: the one who
+   * approved it on their phone, or who showed their card and PIN. Resolves to
+   * the page an idle sign-out interrupted, or null.
    */
-  openStation: () => Promise<string | null>;
+  openStation: (open: () => Promise<OpenedStation>) => Promise<string | null>;
   register: (data: RegisterData) => Promise<void>;
   /**
    * Sign out. `automatic` is for a sign-out nobody asked for (the idle
@@ -637,9 +637,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   cancelMfa: () => set({ mfaRequired: false, mfaToken: null, error: null, isLoading: false }),
 
-  openStation: async () => {
+  openStation: async (open) => {
     const csrfBefore = getCsrfCookie();
-    const { user, return_path } = await openStation();
+    const { user, return_path } = await open();
     await beginSession(csrfBefore);
     set({ ...(await signedInAs(user)), isLoading: false });
     return return_path;
