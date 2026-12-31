@@ -271,6 +271,15 @@ _EVERYBODYS_STANDING = re.compile(
     r"|reports/compliance-forecast)"
     r"|/scheduling/reports(/.*)?"
 )
+# SEC: calling an event or a shift off sends the reason somebody types to everybody
+# who was coming, under the signed-in officer's name, and deleting one takes it out
+# of the records without a word. Changing one, and who is on it, stays.
+_CALLING_IT_OFF = (
+    _call("POST", rf"/events/{_ID}/(cancel|cancel-series|postpone)"),
+    _call("DELETE", rf"/events/{_ID}(/series)?"),
+    _call("POST", rf"/scheduling/shifts/{_ID}/cancel"),
+    _call("DELETE", rf"/scheduling/shifts/{_ID}"),
+)
 # Lists of everybody's that share an address with adding one's own.
 _EVERYBODYS_LISTS = _read(
     r"/scheduling/external-hours/?", rf"/events/{_ID}/attendance-petitions"
@@ -529,7 +538,7 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
         )
     ):
         return False
-    if _matches(_EVERYBODYS_LISTS, method, rest):
+    if _matches((*_EVERYBODYS_LISTS, *_CALLING_IT_OFF), method, rest):
         return False
     if _MAY_BE_MEDICAL.fullmatch(rest) and not _matches(
         _OWN_WAIVER_REQUESTS, method, rest

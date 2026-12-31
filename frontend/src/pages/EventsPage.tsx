@@ -1520,7 +1520,7 @@ export const EventsPage: React.FC = () => {
             <Download className="h-4 w-4" aria-hidden="true" />
             Export CSV
           </button>
-          {canManage && (
+          {canManage && !atStation && (
             <button
               onClick={() => setShowCancelConfirm(true)}
               disabled={bulkActionLoading || selectedEvents.size === 0}

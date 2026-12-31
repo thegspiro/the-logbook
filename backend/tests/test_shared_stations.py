@@ -370,6 +370,35 @@ class TestAreas:
     @pytest.mark.parametrize(
         ("method", "path"),
         [
+            ("POST", "/events/e-1/cancel"),
+            ("POST", "/events/e-1/cancel-series"),
+            ("POST", "/events/e-1/postpone"),
+            ("DELETE", "/events/e-1"),
+            ("DELETE", "/events/e-1/series"),
+            ("POST", "/scheduling/shifts/s-1/cancel"),
+            ("DELETE", "/scheduling/shifts/s-1"),
+        ],
+    )
+    def test_nothing_is_called_off_there(self, method, path):
+        """The reason goes to everybody who was coming, in the officer's name."""
+        assert not station_allows(list(STATION_AREAS), method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("GET", "/events/e-1"),
+            ("PATCH", "/events/e-1"),
+            ("DELETE", "/events/e-1/rsvps/u-1"),
+            ("PATCH", "/scheduling/shifts/s-1"),
+            ("DELETE", "/scheduling/shifts/s-1/signup"),
+        ],
+    )
+    def test_the_event_or_shift_itself_still_opens(self, method, path):
+        assert station_allows(["events", "scheduling"], method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
             ("GET", "/nfc-activity/event-taps"),
             ("GET", "/users/property-return-reminders/overdue"),
             ("POST", "/users/property-return-reminders/process"),

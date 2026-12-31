@@ -3570,6 +3570,30 @@ describe('EventDetailPage', () => {
       expect(screen.queryAllByText(/Close out this training event from your own phone/)).toHaveLength(offered ? 0 : 1);
     });
 
+    it.each([
+      [undefined, 1],
+      [{ id: 's-1', name: 'Meeting hall', areas: ['events'] }, 0],
+    ])('offers calling a coming event off away from a shared station only (%o)', async (station, count) => {
+      mockAuthState.user = {
+        id: 'manager-1',
+        permissions: ['events.manage'],
+        ...(station ? { station } : {}),
+      } as unknown as CurrentUser;
+      mockAuthState.checkPermission = vi.fn(() => true);
+      vi.mocked(eventService.getEvent).mockResolvedValue({ ...mockEvent, is_recurring: true });
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue([]);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      const user = userEvent.setup();
+
+      renderWithRouter(<EventDetailPage />);
+
+      await user.click(await screen.findByRole('button', { name: 'More' }));
+      expect(screen.getByRole('button', { name: 'Duplicate Event' })).toBeInTheDocument();
+      for (const name of ['Postpone Event', 'Cancel Event', 'Cancel Entire Series', 'Delete Event']) {
+        expect(screen.queryAllByRole('button', { name })).toHaveLength(count);
+      }
+    });
+
     it('shows a fallback holder the request they were sent', async () => {
       mockAuthState.user = { id: 'secretary-1', permissions: [] } as unknown as CurrentUser;
       // The Secretary was sent the request because the organizer has left.

@@ -594,6 +594,10 @@ describe('EventsPage', () => {
       expect(await screen.findByRole('button', { name: /select events/i })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /import from csv/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /^event settings$/i })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /select events/i }));
+      expect(await screen.findByRole('button', { name: /export csv/i })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /cancel selected/i })).not.toBeInTheDocument();
       mockAuthState.user = null;
     });
 

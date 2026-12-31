@@ -142,6 +142,9 @@ the screen could make them in your name:
 - Writing to members about an event: a notification, a message to the crew, or an email
   asking for help or for open seats. It would go out in your name. The standard
   reminder can still be sent.
+- Cancelling, postponing or deleting an event, and cancelling or deleting a shift. The
+  reason you type goes to everybody who was coming, in your name. You can still change
+  an event or a shift and who is on it.
 - Who may drive a vehicle, who may teach, and what the department's qualifications
   are. The lists still show.
 - Outreach requests from the community, which show the requester's name, contact

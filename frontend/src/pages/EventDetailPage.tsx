@@ -1735,8 +1735,10 @@ export const EventDetailPage: React.FC = () => {
                             </button>
                             {/* Cancelling or deleting a closed event would
                                 contradict the attendance it already credited,
-                                and the API refuses both. */}
-                            {!isAttendanceFinalized && (
+                                and the API refuses both. A shared station calls
+                                nothing off: the reason would reach everybody who
+                                was coming, in this member's name. */}
+                            {!isAttendanceFinalized && !currentUser?.station && (
                               <>
                                 <div className="border-theme-surface-border my-1 border-t" />
                                 <p className={menuGroupClass}>Change status</p>

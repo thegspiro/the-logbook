@@ -127,12 +127,13 @@ const grantedPermissions = vi.hoisted(() => ({ current: null as string[] | null 
 // The signed-in account's is_active: false only for a suspended member whose
 // department lets them sign in.
 const viewerActive = vi.hoisted(() => ({ current: true }));
+const viewerStation = vi.hoisted(() => ({ current: undefined as { id: string } | undefined }));
 
 vi.mock('../../stores/authStore', () => {
   // Callable and carrying getState, as the real store is: consumers that read
   // it outside React (the org-scoped scheduling settings cache) use the latter.
   const state = () => ({
-    user: { id: 'user-1', is_active: viewerActive.current },
+    user: { id: 'user-1', is_active: viewerActive.current, station: viewerStation.current },
     checkPermission: (permission: string) =>
       grantedPermissions.current === null || grantedPermissions.current.includes(permission),
   });
@@ -2105,6 +2106,7 @@ describe('ShiftDetailPanel — a community outreach sheet is an event', () => {
 
   afterEach(() => {
     grantedPermissions.current = null;
+    viewerStation.current = undefined;
   });
 
   it('offers an officer Cancel event, and names an event lead', async () => {
@@ -2127,7 +2129,23 @@ describe('ShiftDetailPanel — a community outreach sheet is an event', () => {
     );
 
     expect(await screen.findByRole('button', { name: 'Cancel shift' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
     expect(screen.getByText('Shift Officer')).toBeInTheDocument();
+  });
+
+  it('leaves calling a shift off out at a shared station', async () => {
+    grantedPermissions.current = ['scheduling.manage'];
+    viewerStation.current = { id: 's-1' };
+    renderWithRouter(
+      <ShiftDetailPanel
+        shift={{ ...tour, is_outreach: false, outreach_title: null, outreach_roles: [] } as never}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel shift' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
   });
 });
 
