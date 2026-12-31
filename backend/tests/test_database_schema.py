@@ -543,6 +543,9 @@ class TestColumnConstraints:
             "sent_at",
             "exported_at",
             "generated_at",
+            # station_pins: a member has one row, stamped each time they set the
+            # PIN; the audit log keeps each of those times.
+            "set_at",
             # training_requirement_overrides: the row is the Chief's grant,
             # server-stamped when given; a created_at would always equal it.
             "granted_at",
