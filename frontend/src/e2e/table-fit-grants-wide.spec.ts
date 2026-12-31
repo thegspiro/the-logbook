@@ -220,7 +220,7 @@ test.describe('Grant expenditures table fits its card', () => {
       await signIn(page, { permissions: PERMISSIONS });
       await page.route('**/api/v1/grants/applications/grant-1', (route) => void route.fulfill(json(grantApplication)));
       await page.goto('/grants/applications/grant-1');
-      await page.getByRole('button', { name: 'Expenditures', exact: true }).click();
+      await page.getByRole('tab', { name: 'Expenditures', exact: true }).click();
 
       const table = page
         .getByRole('table')

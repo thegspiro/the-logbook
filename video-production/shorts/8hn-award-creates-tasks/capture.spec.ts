@@ -390,7 +390,7 @@ test('capture 8hn-award-creates-tasks', async ({ page }) => {
   await centre(page, heading);
   await page.waitForTimeout(300);
 
-  const tab = (name: string) => main.getByRole('button', { name, exact: true });
+  const tab = (name: string) => main.getByRole('tab', { name, exact: true });
   const card = (title: string) => main.locator('.card').filter({ has: page.getByRole('heading', { name: title }) });
 
   await recordShots(page, '8hn-award-creates-tasks', async (shot) => {

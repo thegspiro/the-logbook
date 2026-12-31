@@ -505,7 +505,7 @@ test('capture 8in-grant-application', async ({ page }) => {
       await expect(heading.locator('xpath=following-sibling::span[1]')).toHaveText('Researching');
       await expect(heading.locator('xpath=following-sibling::span[2]')).toHaveText('High');
       await expect(main.getByText(AGENCY, { exact: true })).toBeVisible();
-      const requested = main.locator('div.rounded-lg').filter({ hasText: /^Amount Requested/ });
+      const requested = main.getByRole('listitem').filter({ hasText: /^Amount Requested/ });
       await expect(requested).toHaveText('Amount Requested$42,000');
       await expect(main.getByText(PROJECT, { exact: true })).toBeVisible();
       await page.waitForLoadState('networkidle');

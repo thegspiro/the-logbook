@@ -304,7 +304,7 @@ describe('Dashboard and reports (W69)', () => {
     const user = userEvent.setup();
     renderAt(<GrantsReportsPage />);
 
-    await user.click(await screen.findByRole('button', { name: 'Fundraising' }));
+    await user.click(await screen.findByRole('tab', { name: 'Fundraising' }));
     const table = await screen.findByRole('table');
     expect(within(table).getByText('October 2026')).toBeInTheDocument();
   });

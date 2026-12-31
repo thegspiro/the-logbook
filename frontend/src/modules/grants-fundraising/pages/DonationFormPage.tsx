@@ -26,7 +26,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { fundraisingService } from '../services/api';
 import { PaymentMethod, PledgeStatus } from '../types';
@@ -40,6 +39,8 @@ import { useTimezone } from '@/hooks/useTimezone';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import { useLeaveForm } from '@/modules/finance/hooks/useLeaveForm';
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, donorDisplayName } from '../utils/labels';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { formTrail } from '../utils/formTrail';
 
 const MAX_AMOUNT = 9_999_999_999.99;
 
@@ -369,22 +370,12 @@ const DonationFormPage: React.FC = () => {
   const optional = <span className="text-theme-text-secondary font-normal">(optional)</span>;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <button
-        type="button"
-        onClick={leave}
-        className="text-theme-text-secondary hover:text-theme-text-primary touch:min-h-11 inline-flex items-center gap-2 text-sm"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Donations
-      </button>
-      <div>
-        <h1 className="text-theme-text-primary text-2xl font-bold">{isEdit ? 'Edit Donation' : 'Record Donation'}</h1>
-        <p className="text-theme-text-secondary mt-1 text-sm">
-          A completed gift linked to a campaign or donor counts toward that campaign&apos;s total and the donor&apos;s
-          giving history.
-        </p>
-      </div>
+    <div className="max-w-3xl space-y-6">
+      <AdminPageHeader
+        title={isEdit ? 'Edit Donation' : 'Record Donation'}
+        description="A completed gift linked to a campaign or donor counts toward that campaign's total and the donor's giving history."
+        breadcrumbs={formTrail('Donations', leave)}
+      />
 
       {loadState === 'loading' && (
         <p className="text-theme-text-secondary" role="status">

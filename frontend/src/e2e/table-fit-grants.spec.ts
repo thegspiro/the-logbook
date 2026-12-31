@@ -195,7 +195,7 @@ test.describe('Grant budget table fits its card', () => {
       });
       await page.route('**/api/v1/grants/applications/grant-1', (route) => void route.fulfill(json(grantApplication)));
       await page.goto('/grants/applications/grant-1');
-      await page.getByRole('button', { name: 'Budget', exact: true }).click();
+      await page.getByRole('tab', { name: 'Budget', exact: true }).click();
 
       const table = page
         .getByRole('table')

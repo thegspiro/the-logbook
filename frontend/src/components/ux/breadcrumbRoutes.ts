@@ -101,7 +101,7 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
   '/events': {},
   '/facilities': { permissions: [...FACILITY_ENTRY_PERMISSIONS] },
   '/finance': { permissions: ['finance.view'] },
-  '/grants': { permissions: ['fundraising.view'] },
+  '/grants': { label: 'Grants & Fundraising', permissions: ['fundraising.view'] },
   '/links': { label: 'Short Links', permissions: ['links.view', 'links.manage'] },
   // Published history is read by any signed-in member.
   '/history': {},

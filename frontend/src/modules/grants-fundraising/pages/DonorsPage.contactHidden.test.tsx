@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 
 const mockListDonors = vi.fn();
 
@@ -58,7 +59,7 @@ describe('DonorsPage — withheld contact details', () => {
   it('says contact details are for managers when the server withheld them', async () => {
     mockListDonors.mockResolvedValue([donor({ contactHidden: true })]);
 
-    render(<DonorsPage />);
+    render(<DonorsPage />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText('Managers only')).toBeInTheDocument();
     expect(screen.getByText(/Pat Quinn/)).toBeInTheDocument();
@@ -67,7 +68,7 @@ describe('DonorsPage — withheld contact details', () => {
   it('keeps the dash for a donor that simply has no email', async () => {
     mockListDonors.mockResolvedValue([donor({ contactHidden: false })]);
 
-    render(<DonorsPage />);
+    render(<DonorsPage />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText(/Pat Quinn/)).toBeInTheDocument();
     expect(screen.queryByText('Managers only')).not.toBeInTheDocument();
@@ -76,7 +77,7 @@ describe('DonorsPage — withheld contact details', () => {
   it('shows an email the server did send', async () => {
     mockListDonors.mockResolvedValue([donor({ email: 'pat@example.org' })]);
 
-    render(<DonorsPage />);
+    render(<DonorsPage />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText('pat@example.org')).toBeInTheDocument();
   });
@@ -85,7 +86,7 @@ describe('DonorsPage — withheld contact details', () => {
   // entering donors again who are already in the directory.
   it('says the donors could not be loaded instead of that there are none', async () => {
     mockListDonors.mockRejectedValue(new Error('Server error'));
-    render(<DonorsPage />);
+    render(<DonorsPage />, { wrapper: MemoryRouter });
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);
     expect(screen.queryByText(/No donors yet/)).not.toBeInTheDocument();

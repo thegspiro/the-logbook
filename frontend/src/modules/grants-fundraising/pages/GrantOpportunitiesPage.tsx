@@ -41,6 +41,7 @@ import { useAuthStore } from '../../../stores/authStore';
 import { GRANT_CATEGORY_LABELS } from '../utils/labels';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 const CATEGORY_LABELS: Record<string, string> = GRANT_CATEGORY_LABELS;
 
@@ -195,19 +196,18 @@ export const GrantOpportunitiesPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="page-header gap-4 sm:items-center">
-        <div className="page-header-title">
-          <h1 className="text-theme-text-primary text-2xl font-bold">Grant Opportunities</h1>
-          <p className="text-theme-text-secondary mt-1 text-sm">Browse grant programs and start an application</p>
-        </div>
-        {/* The create route and POST /grants both need fundraising.manage. */}
-        {canManage && (
-          <Link to="/grants/opportunities/new" className="btn-primary inline-flex items-center gap-2">
-            <Plus className="h-4 w-4" />
-            Add Opportunity
-          </Link>
-        )}
-      </div>
+      <AdminPageHeader
+        title="Grant Opportunities"
+        description="Browse grant programs and start an application"
+        actions={
+          /* The create route and POST /grants both need fundraising.manage. */ canManage && (
+            <Link to="/grants/opportunities/new" className="btn-primary inline-flex items-center gap-2">
+              <Plus className="h-4 w-4" />
+              Add Opportunity
+            </Link>
+          )
+        }
+      />
 
       {/* Search and Filters */}
       <div className="flex flex-wrap items-center gap-3">

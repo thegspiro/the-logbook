@@ -7,7 +7,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { ArrowLeft, Plus, Save, Trash2, X } from 'lucide-react';
+import { Plus, Save, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { grantsService } from '../services/api';
 import type { GrantApplication, GrantOpportunity } from '../types';
@@ -33,6 +33,8 @@ import { displayNameOf } from '@/utils/memberName';
 import { isActiveAccount } from '@/constants/enums';
 import { userService } from '@/services/api';
 import type { User } from '@/types/user';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { formTrail } from '../utils/formTrail';
 
 const inputClass = 'form-input';
 const selectClass = inputClass;
@@ -482,6 +484,7 @@ export const GrantApplicationFormPage: React.FC = () => {
   if (loadFailed) {
     return (
       <div className="space-y-4">
+        <AdminPageHeader title="Edit Application" breadcrumbs={formTrail('Applications', leave)} />
         <div className="alert-danger text-sm" role="alert">
           This application could not be loaded, so it cannot be edited. Refresh the page to try again.
         </div>
@@ -497,27 +500,15 @@ export const GrantApplicationFormPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <button
-          type="button"
-          aria-label="Back to applications"
-          onClick={leave}
-          className="text-theme-text-muted hover:bg-theme-surface-hover hover:text-theme-text-primary touch-target-phone rounded-lg p-2 transition-colors"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <div>
-          <h1 className="text-theme-text-primary text-xl font-bold">
-            {isEditing ? 'Edit Application' : 'New Grant Application'}
-          </h1>
-          <p className="text-theme-text-muted text-sm">
-            {isEditing
-              ? 'Update the details of this application'
-              : 'Only the program name and agency are required. You can add the rest later.'}
-          </p>
-        </div>
-      </div>
+      <AdminPageHeader
+        title={isEditing ? 'Edit Application' : 'New Grant Application'}
+        description={
+          isEditing
+            ? 'Update the details of this application'
+            : 'Only the program name and agency are required. You can add the rest later.'
+        }
+        breadcrumbs={formTrail('Applications', leave)}
+      />
 
       <form
         onSubmit={(e) => {

@@ -292,7 +292,7 @@ test('capture 8hs-application-stages', async ({ page }) => {
   await centre(page, heading);
   await page.waitForTimeout(300);
 
-  const tab = (name: string) => main.getByRole('button', { name, exact: true });
+  const tab = (name: string) => main.getByRole('tab', { name, exact: true });
   const status = main.getByRole('combobox', { name: 'Application Status' });
   const submitted = main.locator('#submittedDate');
 

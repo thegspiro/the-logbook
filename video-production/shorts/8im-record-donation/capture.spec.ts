@@ -388,7 +388,7 @@ test('capture 8im-record-donation', async ({ page }) => {
 
   const main = page.getByRole('main');
   const menu = page.getByRole('navigation', { name: 'Side navigation' });
-  const total = main.locator('div.card').filter({ hasText: 'Total received' }).first();
+  const total = main.getByRole('listitem').filter({ hasText: 'Total received' });
   const amount = main.getByRole('spinbutton', { name: /^Amount/ });
   const date = main.getByLabel(/^Date received/);
   const paymentMethod = main.getByRole('combobox', { name: /^Payment method/ });

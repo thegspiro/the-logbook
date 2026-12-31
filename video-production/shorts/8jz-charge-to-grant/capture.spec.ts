@@ -753,7 +753,7 @@ test('capture 8jz-charge-to-grant', async ({ page }) => {
     );
 
     await shot('reserved', async () => {
-      const tab = main.getByRole('button', { name: 'Budget', exact: true });
+      const tab = main.getByRole('tab', { name: 'Budget', exact: true });
       await centre(page, tab);
       await tap(page, tab);
       const row = main.locator('tbody tr').filter({ hasText: 'Thermal imaging cameras' });

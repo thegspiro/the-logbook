@@ -21,6 +21,7 @@ import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serverFieldErrors';
 import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefused';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -400,30 +401,30 @@ export const DonorsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="page-header gap-4 sm:items-center">
-        <div className="page-header-title">
-          <h1 className="text-theme-text-primary text-2xl font-bold">Donors</h1>
-          <p className="text-theme-text-secondary mt-1 text-sm">Look up donors and what each has given</p>
-        </div>
-        {canManage && (
-          <button
-            onClick={() => (showForm ? requestCancel() : setShowForm(true))}
-            className="touch:min-h-11 inline-flex items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-900"
-          >
-            {showForm ? (
-              <>
-                <X className="h-4 w-4" />
-                Cancel
-              </>
-            ) : (
-              <>
-                <Plus className="h-4 w-4" />
-                Add Donor
-              </>
-            )}
-          </button>
-        )}
-      </div>
+      <AdminPageHeader
+        title="Donors"
+        description="Look up donors and what each has given"
+        actions={
+          canManage && (
+            <button
+              onClick={() => (showForm ? requestCancel() : setShowForm(true))}
+              className="touch:min-h-11 inline-flex items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-900"
+            >
+              {showForm ? (
+                <>
+                  <X className="h-4 w-4" />
+                  Cancel
+                </>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" />
+                  Add Donor
+                </>
+              )}
+            </button>
+          )
+        }
+      />
 
       {/* Inline Add Donor Form */}
       {canManage && showForm && (
