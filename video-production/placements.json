@@ -4664,6 +4664,16 @@
       "heading": "## Closing the year"
     }
   ],
+  "8kt-set-the-quorum-number": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Setting how many members make a quorum _(2026-12-31)_"
+    },
+    {
+      "file": "wiki/Module-Meeting-Minutes.md",
+      "heading": "## Roll call and quorum"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

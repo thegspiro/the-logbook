@@ -5349,8 +5349,13 @@ attendance**, then **Save attendance**: "Attendance saved".]**
 `GET /minutes-records/{id}/quorum` runs `QuorumService.calculate_quorum` with
 `quorum_counting_in` from `backend/app/utils/minutes_settings.py`). Changing
 the switches needs **settings.manage**; anyone who manages minutes can read
-them. The quorum rule itself (eight members) is the department's quorum
-configuration and is not shown.
+them. The number of members needed (eight) is set on the same screen, above the
+switches; short 8KT covers it.
+
+**[PRODUCTION NOTE — 2026-12-31. The section now opens with **How many members
+a meeting needs**, set here to eight members, and the switches follow under
+**Who counts**, with one more for Retired Life members. **Save** also sends the
+number, unchanged. The narration still holds.]**
 
 **[PRODUCTION NOTE — 2026-12-19, as filmed (`8dg-who-counts-toward-quorum`).
 **Save** is asserted to PATCH `/organization/settings` with exactly
@@ -22974,3 +22979,63 @@ member's list as **Draft** for good (reported, not changed). The handbook's
 station and owner can still be edited; corrected, with a dated note on how the
 request forms label each year. Narration scored 1.00 on all seven lines; the
 short runs 55 seconds with the end card.]**
+
+---
+
+## SHORT 8KT: Setting How Many Members Make a Quorum
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Setting how many members make a
+quorum", Events & Meetings)
+**Audience:** Secretaries who manage minutes and can change settings
+(**Manage minutes** and **Manage settings**)
+**Added:** 2026-12-31
+
+**[SCREEN: Draft minutes of a business meeting on a phone, twelve members
+present. Under the meeting times: **Quorum: No result**.]**
+
+> "Twelve members came to this meeting, but quorum says No result. Nobody has
+> set how many it needs."
+
+**[SCREEN: **Minutes Settings**; tap the **Quorum** section.]**
+
+> "In minutes settings, open the Quorum section."
+
+**[SCREEN: The **Quorum** list, on "No quorum: it is not calculated". Pick **A
+percentage of current members**.]**
+
+> "Under Quorum, choose a percentage of current members, or a number of
+> members."
+
+**[SCREEN: Type 50.01. The line beneath reads "With 20 current members today,
+11 must attend." Tap **Save**.]**
+
+> "Fifty percent is met by exactly half. So for a majority, type fifty point
+> zero one. Here, that's eleven of twenty. Then tap Save."
+
+**[SCREEN: Back on the draft, tap **Change the number needed**. **The
+department's: 50.01% of current members** is chosen. Tap **Save and count
+again**: "Met (12 of 11 required)".]**
+
+> "Back on the draft, tap Change the number needed, then Save and count again.
+> Now quorum is met."
+
+**[SCREEN: Open it again, choose **A percentage of current members**, type
+66.67, and tap **Save and count again**.]**
+
+> "Does a vote need more, like a change to the bylaws? Give this meeting its own
+> number. Two thirds is sixty-six point six seven."
+
+**[SCREEN: "Not Met (12 of 14 required)", "(this meeting only)".]**
+
+> "Now it needs fourteen, so quorum is not met. Every other meeting keeps the
+> department's number."
+
+**Production:** new footage (`8kt-set-the-quorum-number`). The screens are
+`QuorumCountingPanel` on `MinutesSettingsPage`, and `QuorumResult` with
+`MeetingQuorumDialog` on `MinutesDetailPage`. Asserted: **Save** sends
+`quorum_config: { enabled: true, type: "percentage", threshold: 50.01 }` with
+the four switches unchanged; the first **Save and count again** sends one
+`DELETE /minutes-records/{id}/quorum-config` and the second a `PATCH` of 66.67
+percent. The recount is mocked as `QuorumService.calculate_quorum` does it, with
+the requirement rounded up.

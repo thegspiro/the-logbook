@@ -129,6 +129,9 @@ type is locked once any version is approved (MM7-8).
 <!-- video: 8dg-who-counts-toward-quorum-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8kt-set-the-quorum-number-vertical.mp4 -->
+<!-- /video -->
+
 Each person on the roll is **present**, **late**, **left early**, **excused**,
 **absent** or a **guest**, and, where the department uses proxies,
 **represented by proxy**. Who counts toward quorum is the department's choice

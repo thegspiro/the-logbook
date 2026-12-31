@@ -3872,6 +3872,9 @@ action items) is recorded in the audit log.
 
 ### Setting how many members make a quorum _(2026-12-31)_
 
+<!-- video: 8kt-set-the-quorum-number-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** a settings administrator. Anyone who manages minutes can
 read it.
 

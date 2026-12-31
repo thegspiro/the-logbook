@@ -506,6 +506,7 @@ services.
 | 8kq | Reading a Request's Approval Steps                                                     | Standalone    |
 | 8kr | Reading the Budgets Page                                                               | Standalone    |
 | 8ks | What a Fiscal Year's Status Lets You Do                                                | Standalone    |
+| 8kt | Setting How Many Members Make a Quorum                                                 | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
