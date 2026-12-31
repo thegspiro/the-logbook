@@ -152,7 +152,9 @@ first one made, so it is on the calendar once.
   counts too, whatever it is called. That includes one held in The Logbook or
   brought in from an events CSV, but not a cancelled, draft or restricted event.
 - The roster puts its sign-ups on a meeting or drill event an hours import made,
-  never on one the department held live.
+  never on one that was there before it. A meeting held in The Logbook that the
+  roster also lists gets a second event from the roster: leave that activity out,
+  or delete the extra event.
 - Undoing a step leaves an event another step still uses, or one it did not
   make. An event the hours steps made and the roster used stays on the calendar
   after both are undone; delete it there if it is not wanted.

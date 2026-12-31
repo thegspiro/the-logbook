@@ -8,7 +8,7 @@ second now uses the event the first one made.
 """
 
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Collection, Dict, List, Optional
 from zoneinfo import ZoneInfo
 
@@ -19,6 +19,7 @@ from app.models.event import Event, EventType
 from app.models.historical_import import ImportedRecordKind, ImportedSourceRecord
 from app.models.meeting import Meeting
 from app.models.training import TrainingSession
+from app.utils.edit_window import EDIT_TOLERANCE
 from app.utils.org_timezone import local_date
 
 # The whole name, not a word in it: "Meeting with the architect" and "School
@@ -107,18 +108,22 @@ async def event_already_held(
 def _seconds(value: datetime, other: datetime) -> float:
     """``value`` minus ``other``; MySQL can hand a UTC time back naive."""
     if value.tzinfo is None:
-        value = value.replace(tzinfo=other.tzinfo)
+        value = value.replace(tzinfo=timezone.utc)
+    if other.tzinfo is None:
+        other = other.replace(tzinfo=timezone.utc)
     return (value - other).total_seconds()
 
 
 async def events_the_hours_made(
-    db: AsyncSession, organization_id: str, tz: ZoneInfo
+    db: AsyncSession, organization_id: str, source_system: str, tz: ZoneInfo
 ) -> Dict[EventType, Dict[date, str]]:
     """The events of the meetings and drills the hours imports made, by type
     and department date, for the roster to put its sign-ups on.
 
     Only those: a live event's attendance is the department's own record, and
-    a roster's unconfirmed sign-ups do not belong on it.
+    a roster's unconfirmed sign-ups do not belong on it. One an hours step
+    only used was there before its ledger entry, as the undo tells the two
+    apart. One this system's roster already wrote or used is another activity's.
     """
     made: Dict[EventType, Dict[date, str]] = {}
     for event_type, model, kind in (
@@ -126,7 +131,12 @@ async def events_the_hours_made(
         (EventType.TRAINING, TrainingSession, ImportedRecordKind.TRAINING_SESSION),
     ):
         rows = await db.execute(
-            select(Event.id, Event.start_datetime)
+            select(
+                Event.id,
+                Event.start_datetime,
+                Event.created_at,
+                ImportedSourceRecord.created_at,
+            )
             .join(model, model.event_id == Event.id)
             .join(ImportedSourceRecord, ImportedSourceRecord.record_id == model.id)
             .where(
@@ -138,25 +148,40 @@ async def events_the_hours_made(
                 Event.is_restricted.is_(False),
             )
         )
+        found = [
+            (str(event_id), starts)
+            for event_id, starts, created, entered in rows.all()
+            if abs(_seconds(created, entered)) <= EDIT_TOLERANCE.total_seconds()
+        ]
+        claimed = await events_on_the_roster(
+            db, organization_id, [event_id for event_id, _ in found], source_system
+        )
         made[event_type] = {
-            local_date(starts, tz): str(event_id) for event_id, starts in rows.all()
+            local_date(starts, tz): event_id
+            for event_id, starts in found
+            if event_id not in claimed
         }
     return made
 
 
 async def events_on_the_roster(
-    db: AsyncSession, organization_id: str, event_ids: Collection[str]
+    db: AsyncSession,
+    organization_id: str,
+    event_ids: Collection[str],
+    source_system: Optional[str] = None,
 ) -> set[str]:
-    """Which of these events a staffing roster also wrote or put sign-ups on."""
+    """Which of these events a staffing roster also wrote or put sign-ups on:
+    any roster, or one from ``source_system``."""
     found: set[str] = set()
     ids = sorted(event_ids)
     for start in range(0, len(ids), 500):
-        rows = await db.execute(
-            select(ImportedSourceRecord.record_id).where(
-                ImportedSourceRecord.organization_id == str(organization_id),
-                ImportedSourceRecord.record_kind == ImportedRecordKind.EVENT.value,
-                ImportedSourceRecord.record_id.in_(ids[start : start + 500]),
-            )
+        query = select(ImportedSourceRecord.record_id).where(
+            ImportedSourceRecord.organization_id == str(organization_id),
+            ImportedSourceRecord.record_kind == ImportedRecordKind.EVENT.value,
+            ImportedSourceRecord.record_id.in_(ids[start : start + 500]),
         )
+        if source_system is not None:
+            query = query.where(ImportedSourceRecord.source_system == source_system)
+        rows = await db.execute(query)
         found.update(str(r) for r in rows.scalars().all())
     return found

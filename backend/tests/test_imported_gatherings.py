@@ -7,7 +7,7 @@ that one event is left, that every past one is still made, and that undoing
 one step never takes away what the other wrote.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, time, timedelta, timezone
 
 import pytest
 from sqlalchemy import select
@@ -225,6 +225,71 @@ class TestABusinessMeeting:
 
         await _undo(db_session, service, org, record.id, "meetings", admin)
         assert [e.title for e in await _events(db_session, org)] == ["February session"]
+
+    async def test_a_live_meeting_the_hours_step_used_takes_no_roster_sign_ups(
+        self, db_session
+    ):
+        service, org, admin, record, *_ = await _meeting_world(db_session)
+        starts = datetime.combine(meetings.JAN, time(20), timezone.utc)
+        live = Event(
+            organization_id=org,
+            title="Business Meeting",
+            event_type=EventType.BUSINESS_MEETING,
+            start_datetime=starts,
+            end_datetime=starts + timedelta(hours=2),
+            created_by=admin,
+            created_at=starts,
+        )
+        db_session.add(live)
+        await db_session.commit()
+        live_id = live.id
+        await service.commit_meetings(org, record.id, admin)
+        assert len(await _events(db_session, org)) == 3
+
+        written = await _write_roster(
+            db_session, org, admin, record.id, meetings.JAN, "Business Meeting"
+        )
+
+        assert written["events_created"] == 1
+        assert (
+            await db_session.execute(
+                select(EventRSVP.id).where(EventRSVP.event_id == live_id)
+            )
+        ).first() is None
+
+    async def test_an_activity_decided_later_is_an_event_of_its_own(self, db_session):
+        service, org, admin, record, *_ = await _meeting_world(db_session)
+        await service.commit_meetings(org, record.id, admin)
+        staffing = HistoricalStaffingService(db_session)
+        day = meetings.JAN.isoformat()
+        await staffing.upload(
+            org,
+            record.id,
+            "seats",
+            "s.csv",
+            f"{SEATS}\n2,3,Attendee,103,Cara Lee",
+            admin,
+        )
+        await staffing.upload(
+            org,
+            record.id,
+            "events",
+            "e.csv",
+            "EventID,eDate,StartTime,EndTime,Location,Activity\n"
+            f"1,{day},1930,2100,Hall,Business Meeting\n"
+            f"2,{day},1800,1900,Hall,Department Meeting",
+            admin,
+        )
+        await staffing.update_decisions(
+            org, record.id, m.EVENT_TITLES, {"attendee": m.ATTENDANCE}
+        )
+        roster = HistoricalStaffingCommitService(db_session)
+        for activity, expected in (("Business Meeting", 3), ("Department Meeting", 4)):
+            await staffing.update_decisions(
+                org, record.id, m.ACTIVITIES, {m.activity_key(activity): m.EVENT}
+            )
+            await roster.commit(org, record.id, admin)
+            assert len(await _events(db_session, org)) == expected
 
 
 @pytest.mark.integration

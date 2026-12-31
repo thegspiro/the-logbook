@@ -1484,7 +1484,9 @@ class HistoricalStaffingCommitService:
 
         await self.signups.lock_matching(org_id)
         self._answers = set()
-        self._gatherings = await events_the_hours_made(self.db, org_id, tz)
+        self._gatherings = await events_the_hours_made(
+            self.db, org_id, record.source_system, tz
+        )
         pairing, _, backing = await self._pair_with_hours(record, plan, member_of)
         confirmed = None if decisions.signups_are_attendance else backing.people
         department_seats = await self._department_seats(org_id)
