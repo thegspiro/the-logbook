@@ -6,7 +6,7 @@
  * else the member may be part-way through something, so it says what was
  * scanned and leaves going there to them.
  */
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Modal } from '../../../components/Modal';
 import { useCodeReader } from '../hooks/useCodeReader';
@@ -39,6 +39,17 @@ export const StationItemScan: React.FC = () => {
   const [found, setFound] = useState<Found | null>(null);
   // Only the latest scan may answer: a slow one must not replace it.
   const latest = useRef(0);
+  // Where the member is when the answer comes, which may not be where they scanned.
+  const now = useRef({ pathname, showing: false });
+  useEffect(() => {
+    now.current = { pathname, showing: found !== null };
+  }, [pathname, found]);
+  useEffect(
+    () => () => {
+      latest.current += 1;
+    },
+    []
+  );
 
   const close = useCallback(() => {
     latest.current += 1;
@@ -47,8 +58,10 @@ export const StationItemScan: React.FC = () => {
 
   const lookUp = async (code: string) => {
     const scan = ++latest.current;
+    // Dropped too when another dialog opened since: a scan made now would be.
+    const wanted = () => scan === latest.current && (now.current.showing || !isOverlaySurfaceOpen());
     const show = (answer: Found) => {
-      if (scan === latest.current) setFound(answer);
+      if (wanted()) setFound(answer);
     };
     // Not looked up: these sign a member in, so they stay out of web addresses.
     if (isBadgeCode(code) || isIssuedCardCode(code)) {
@@ -67,8 +80,8 @@ export const StationItemScan: React.FC = () => {
         show({ area });
       } else if (!item) {
         show({ message: `No item has the code “${code}”.` });
-      } else if (opensAtOnce(pathname)) {
-        if (scan !== latest.current) return;
+      } else if (opensAtOnce(now.current.pathname)) {
+        if (!wanted()) return;
         setFound(null);
         void navigate(itemPath(item));
       } else {

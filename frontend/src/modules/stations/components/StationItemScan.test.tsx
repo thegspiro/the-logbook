@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Modal } from '../../../components/Modal';
 import { useScanTarget } from '../../../hooks/useScanTarget';
@@ -34,47 +34,49 @@ const DialogBox = () => {
   return <div ref={box}>issue items</div>;
 };
 
-const show = (path: string) =>
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <StationItemScan />
-      <Routes>
-        <Route path="/station/home" element={<p>home</p>} />
-        <Route path="/inventory/items/:id" element={<p>the item page</p>} />
-        <Route path="/inventory/storage-areas" element={<p>the shelves page</p>} />
-        <Route
-          path="/events"
-          element={
-            <>
-              <button type="button">Sign up</button>
-              <input aria-label="Search" />
-            </>
-          }
-        />
-        <Route path="/inventory/put-away" element={<ScanPage />} />
-        <Route
-          path="/a-form"
-          element={
-            <ScanPage>
-              <Modal isOpen onClose={vi.fn()} title="Edit">
-                a form
-              </Modal>
-            </ScanPage>
-          }
-        />
-        <Route
-          path="/issue"
-          element={
-            <ScanPage>
-              <Modal isOpen onClose={vi.fn()} title="Issue">
-                <DialogBox />
-              </Modal>
-            </ScanPage>
-          }
-        />
-      </Routes>
-    </MemoryRouter>
-  );
+const pages = (path: string, scanning = true) => (
+  <MemoryRouter initialEntries={[path]}>
+    {scanning && <StationItemScan />}
+    <Link to="/events">Events</Link>
+    <Link to="/a-form">A form</Link>
+    <Routes>
+      <Route path="/station/home" element={<p>home</p>} />
+      <Route path="/inventory/items/:id" element={<p>the item page</p>} />
+      <Route path="/inventory/storage-areas" element={<p>the shelves page</p>} />
+      <Route
+        path="/events"
+        element={
+          <>
+            <button type="button">Sign up</button>
+            <input aria-label="Search" />
+          </>
+        }
+      />
+      <Route path="/inventory/put-away" element={<ScanPage />} />
+      <Route
+        path="/a-form"
+        element={
+          <ScanPage>
+            <Modal isOpen onClose={vi.fn()} title="Edit">
+              a form
+            </Modal>
+          </ScanPage>
+        }
+      />
+      <Route
+        path="/issue"
+        element={
+          <ScanPage>
+            <Modal isOpen onClose={vi.fn()} title="Issue">
+              <DialogBox />
+            </Modal>
+          </ScanPage>
+        }
+      />
+    </Routes>
+  </MemoryRouter>
+);
+const show = (path: string) => render(pages(path));
 
 /** Whether the reader's Enter was left for the page to act on. */
 const read = async (code: string, into: Element = document.body) => {
@@ -100,6 +102,50 @@ describe('StationItemScan', () => {
     expect(lookupByCode).toHaveBeenCalledExactlyOnceWith('INV-0042');
     expect(await screen.findByText('the item page')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  describe('when the answer comes after the member moved on', () => {
+    const slowScan = async () => {
+      let answer: (value: ReturnType<typeof hit>) => void = () => undefined;
+      lookupByCode.mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        })
+      );
+      const view = show('/station/home');
+      await read('INV-0042');
+      return {
+        view,
+        arrive: () =>
+          act(async () => {
+            answer(hit());
+            await Promise.resolve();
+          }),
+      };
+    };
+
+    it('asks before leaving the page they are on now', async () => {
+      const { arrive } = await slowScan();
+      fireEvent.click(screen.getByRole('link', { name: 'Events' }));
+      await arrive();
+      expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Open item' })).toBeInTheDocument();
+    });
+
+    it('leaves alone a dialog opened since', async () => {
+      const { arrive } = await slowScan();
+      fireEvent.click(screen.getByRole('link', { name: 'A form' }));
+      await arrive();
+      expect(screen.getByText('a form')).toBeInTheDocument();
+      expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    });
+
+    it('goes nowhere once scanning is off, as in a knowledge test', async () => {
+      const { view, arrive } = await slowScan();
+      view.rerender(pages('/station/home', false));
+      await arrive();
+      expect(screen.getByText('home')).toBeInTheDocument();
+    });
   });
 
   it('says what was scanned elsewhere, and leaves going there to the member', async () => {
@@ -162,7 +208,7 @@ describe('StationItemScan', () => {
     show('/station/home');
     await read('SA-000001');
     expect(await screen.findByText('Bay 2 shelf')).toBeInTheDocument();
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Open storage area' })).toBeNull();
   });
 
   it('never looks a member’s ID card up as an item', async () => {
