@@ -3317,7 +3317,20 @@ class TestEasyPins:
     def test_so_is_the_number_printed_on_the_card(self, number):
         assert is_easy_pin("001042", number)
 
-    @pytest.mark.parametrize("number", [None, "", "FD", "1042"])
+    @pytest.mark.parametrize(
+        ("pin", "number"),
+        [
+            ("202601", "2026-014"),
+            ("026014", "2026-014"),
+            ("201900", "NOFR-2019-0041"),
+            ("190041", "NOFR-2019-0041"),
+            ("104200", "1042"),
+        ],
+    )
+    def test_so_is_any_six_digits_of_it_or_it_filled_up_with_zeros(self, pin, number):
+        assert is_easy_pin(pin, number)
+
+    @pytest.mark.parametrize("number", [None, "", "FD", "1042", "NOFR-2019-0041"])
     def test_an_ordinary_one_is_not(self, number):
         assert not is_easy_pin(PIN, number)
 

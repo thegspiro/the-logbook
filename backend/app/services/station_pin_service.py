@@ -45,10 +45,11 @@ def is_easy_pin(pin: str, membership_number: Optional[str]) -> bool:
     runs = _DIGITS + _DIGITS
     if pin in runs or pin in runs[::-1]:
         return True
-    # Printed on the card. Compared without leading zeros or letters, since a
-    # member would pad or trim it to six digits.
-    printed = re.sub(r"\D", "", membership_number or "").lstrip("0")
-    return bool(printed) and pin.lstrip("0") == printed
+    # Printed on the card, and a member would trim or pad it to six digits.
+    printed = re.sub(r"[^0-9]", "", membership_number or "")
+    return bool(printed) and (
+        pin in printed or pin in (printed.lstrip("0").zfill(6), printed.ljust(6, "0"))
+    )
 
 
 def _peppered(user_id: str, pin: str) -> str:
