@@ -78,7 +78,7 @@ describe('Integrations navigation', () => {
       <SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />
     );
     await user.click(screen.getByRole('button', { name: 'Forms & Comms' }));
-    expect(Boolean(screen.queryByRole('button', { name: 'Integrations' }))).toBe(visible);
+    expect(Boolean(screen.queryByRole('link', { name: 'Integrations' }))).toBe(visible);
     unmount();
 
     renderWithRouter(<TopNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
@@ -136,9 +136,7 @@ describe('the checklist officer can find the console they administer', () => {
     // row is what the child gate withholds. Asserting only the row would pass
     // on a build where the section renders for everybody.
     expect(screen.getByText('Administration')).toBeInTheDocument();
-    // A nav row is a button here, not an anchor -- it navigates through the
-    // router rather than through an href.
-    expect(screen.getByRole('button', { name: /Inventory Administration/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Inventory Administration/ })).toBeInTheDocument();
   });
 
   it('offers Inventory Administration in the top navigation', async () => {
@@ -164,7 +162,7 @@ describe('the checklist officer can find the console they administer', () => {
     renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
 
     expect(screen.queryByText('Administration')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Inventory Administration/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Inventory Administration/ })).not.toBeInTheDocument();
   });
 });
 
@@ -177,11 +175,11 @@ describe('a chief officer who only confirms clearance can find the page for it',
   it('offers Clearance to Staff in the side navigation', async () => {
     const user = userEvent.setup();
     renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
-    // The directory's own entry is a second "Members" button; the group expands.
+    // The directory's own entry is a link; the group is the button that expands.
     const group = screen.getAllByRole('button', { name: /^Members/ }).find((b) => b.hasAttribute('aria-expanded'));
     expect(group, 'no Members group in the Administration section').toBeDefined();
     await user.click(group as HTMLElement);
-    expect(screen.getByRole('button', { name: 'Clearance to Staff' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Clearance to Staff' })).toBeInTheDocument();
   });
 });
 
@@ -199,7 +197,7 @@ describe('the scheduling officer can find the schedule they administer', () => {
     renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
 
     expect(screen.getByText('Administration')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Scheduling Administration/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Scheduling Administration/ })).toBeInTheDocument();
   });
 
   it('offers Scheduling Administration in the top navigation', async () => {
@@ -230,8 +228,8 @@ describe('someone who may only change training visibility can find the settings'
     renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
 
     expect(screen.getByText('Administration')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Training Visibility/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Training Administration/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Training Visibility/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Training Administration/ })).not.toBeInTheDocument();
   });
 
   it('offers Training Visibility in the top navigation', async () => {
@@ -252,8 +250,8 @@ describe('someone who may only change training visibility can find the settings'
     mockCheckPermission.mockImplementation((permission: string) => permission.startsWith('training.'));
     renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
 
-    expect(screen.getByRole('button', { name: /Training Administration/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Training Visibility/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Training Administration/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Training Visibility/ })).not.toBeInTheDocument();
   });
 });
 
@@ -277,7 +275,7 @@ describe('a training officer is not an administrator of the schedule', () => {
   it('is not offered the Scheduling Administration row', () => {
     renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
 
-    expect(screen.queryByRole('button', { name: /Scheduling Administration/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Scheduling Administration/ })).not.toBeInTheDocument();
   });
 });
 
@@ -298,16 +296,16 @@ describe('a check-in station operator can find the station', () => {
     // must open for the row to be reachable.
     expect(screen.getByText('Administration')).toBeInTheDocument();
     const membersGroups = screen.getAllByRole('button', { name: /^Members/ });
-    // The member-facing Members directory is a button too; the group is the
-    // one that expands.
+    // The member-facing Members directory is a link; the group is the button
+    // that expands.
     const group = membersGroups.find((b) => b.hasAttribute('aria-expanded'));
     expect(group, 'no Members group in the Administration section').toBeDefined();
     await user.click(group as HTMLElement);
 
-    expect(screen.getByRole('button', { name: /Check-In Station/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Members Administration/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Scan Member ID/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Waivers/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Check-In Station/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Members Administration/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Scan Member ID/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Waivers/ })).not.toBeInTheDocument();
   });
 
   it('offers Check-In Station in the top navigation, and nothing else in Admin', async () => {
@@ -333,7 +331,7 @@ describe('a check-in station operator can find the station', () => {
     renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
 
     expect(screen.queryByText('Administration')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Check-In Station/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Check-In Station/ })).not.toBeInTheDocument();
   });
 });
 
@@ -354,9 +352,9 @@ describe('an ID card clerk can find the ID Cards page', () => {
     expect(group, 'no Members group in the Administration section').toBeDefined();
     await user.click(group as HTMLElement);
 
-    expect(screen.getByRole('button', { name: /ID Cards/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Check-In Station/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Members Administration/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /ID Cards/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Check-In Station/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Members Administration/ })).not.toBeInTheDocument();
   });
 
   it('offers ID Cards in the top navigation', async () => {

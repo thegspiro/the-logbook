@@ -22,14 +22,16 @@ class StationCreate(BaseModel):
     name: StationName
     areas: Areas
     location_id: Optional[str] = Field(None, max_length=36)
+    card_sign_in: bool = True
 
 
 class StationUpdate(RefusesNull):
-    null_refused = frozenset({"name", "areas"})
+    null_refused = frozenset({"name", "areas", "card_sign_in"})
 
     name: Optional[StationName] = None
     areas: Optional[Areas] = None
     location_id: Optional[str] = Field(None, max_length=36)
+    card_sign_in: Optional[bool] = None
 
 
 class StationConnect(BaseModel):
@@ -51,6 +53,7 @@ class StationResponse(UTCResponseBase):
     location_id: Optional[str] = None
     location_name: Optional[str] = None
     is_active: bool
+    card_sign_in: bool
     # False while a setup code has been accepted but the screen has not
     # collected its secret yet.
     device_connected: bool
@@ -80,11 +83,31 @@ class DeviceStatusResponse(BaseModel):
     # The idle limit of a session here. The Pi's launcher reads it to tell when
     # a page left from before an outage can no longer be in use.
     idle_seconds: int
+    # Whether the screen offers "Use my card instead".
+    card_sign_in: bool = False
 
 
 class SignInCodeResponse(BaseModel):
     code: str
     refresh_in: int
+
+
+class CardSignIn(BaseModel):
+    # Whatever the reader typed: the code on an ID card or a chip's number.
+    card: str = Field(..., min_length=1, max_length=100)
+    pin: str = Field(..., min_length=1, max_length=20)
+
+
+class StationPinSet(BaseModel):
+    pin: str = Field(..., min_length=1, max_length=20)
+
+
+class StationPinResponse(UTCResponseBase):
+    # "none", "on", or "off" after too many wrong tries.
+    state: str
+    set_at: Optional[datetime] = None
+    # False where no station opens with a card, so a PIN would do nothing.
+    stations_take_cards: bool
 
 
 class StationClaim(BaseModel):

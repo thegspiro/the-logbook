@@ -5508,9 +5508,16 @@ see [Seats that need medical clearance](#seats-that-need-medical-clearance-2026-
 
 - **Administrative members** can take only seats marked **Administrative
   access** on the template.
-- **Probationary members are active.** They can sign in and be scheduled. To
-  stop them signing themselves up, tick **Probationary** under **Excluded from
+- **Probationary members are active, and new ones start not cleared to staff**
+  _(2026-12-27)_. A new operational member who is probationary can sign in and
+  take a **training seat**, but not a crew seat until they are cleared. See
+  [Members in Training](./01-membership.md#members-in-training-2026-12-27).
+  Members already on the roster were not changed. To stop probationary members
+  signing themselves up at all, tick **Probationary** under **Excluded from
   Self-Signup**.
+- **A Life member marked Retired takes no shifts** _(2026-12-29)_, whatever is
+  ticked here. An officer cannot assign them either. See
+  [Retired Life members](./01-membership.md#retired-life-members-2026-12-29).
 
 > **What if an officer needs to put an excluded member on a shift?** The
 > screen says admins can still assign them. The Logbook checks eligibility on
@@ -5893,7 +5900,7 @@ assigned, time off is approved, shifts are generated, and staffing is checked.
 | A member's name in the picker ends **— leave requested**                  | They have asked for leave covering the shift's date and it is not decided yet. You can still assign them. If the leave is approved, that assignment is cancelled |
 | An officer assigns an Officer, Captain or Lieutenant to a shift with no shift officer | That member becomes the shift officer automatically, with no notification. This never happens when a member signs themselves up                                                         |
 | The shift officer is changed to someone else                              | Anyone else in the **Officer** seat is moved to **Firefighter**. Nobody is notified                                                                                                                |
-| A probationary member signs up or is assigned                             | Allowed. Probationary members count as active. To stop them signing themselves up, exclude their membership type under **Eligibility** in Scheduling Administration                                        |
+| A probationary member signs up or is assigned | A new one starts not cleared to staff and can take only training seats, until training or an officer clears them _(2026-12-27)_. After that it is allowed. To stop them signing themselves up, exclude their membership type under **Eligibility** in Scheduling Administration |
 | An evening shift today shows as already past                              | It should not. The Logbook dates "today" by your department's time zone, for the open shifts list, the calendars, swap expiry, leave and the compliance report. Ask an administrator to check the department time zone |
 
 ### When time off is approved
@@ -6191,7 +6198,9 @@ have moved, been renamed or work differently.
   through before may now be refused.
 - **Past shifts lock.** Once the roster locks, confirm, decline, withdraw and
   remove are no longer offered.
-- **Probationary members can sign in and be scheduled.**
+- **Probationary members can sign in and be scheduled**, once they are cleared to
+  staff. One added since 2026-12-27 starts not cleared, unless your department
+  turned that off.
 - **Outside-department shifts can wait for approval** _(2026-11-05)_, if your
   department switches on **Require approval for outside-department shifts**.
   It is off after an upgrade, so nothing changes until someone turns it on.

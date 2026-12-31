@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { organizationService } from '../../services/api';
 import api from '../../services/apiClient';
@@ -17,6 +17,10 @@ vi.mock('../../stores/authStore', () => ({
 vi.mock('../../hooks/useNotificationCount', () => ({
   useNotificationCountStore: (selector: (s: { unreadCount: number }) => unknown) => selector({ unreadCount: 0 }),
 }));
+
+const sideMenu = () => within(screen.getByRole('navigation', { name: 'Side navigation' }));
+// Both layouts name their landmark "Main navigation"; the side one is drawn first.
+const topBar = () => within(screen.getAllByRole('navigation', { name: 'Main navigation' })[1] ?? document.body);
 
 describe('Notifications navigation', () => {
   afterEach(() => {
@@ -37,15 +41,14 @@ describe('Notifications navigation', () => {
       </>
     );
 
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Shift Scheduling' })).not.toBeInTheDocument());
-    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Notifications' })).toHaveAttribute('href', '/notifications?tab=inbox');
+    await waitFor(() => expect(sideMenu().queryByRole('link', { name: 'Shift Scheduling' })).not.toBeInTheDocument());
+    expect(sideMenu().getByRole('link', { name: 'Notifications' })).toBeInTheDocument();
+    expect(topBar().getByRole('link', { name: 'Notifications' })).toHaveAttribute('href', '/notifications?tab=inbox');
 
     await act(async () => {
       await organizationService.updateModuleSettings({ notifications: false });
     });
 
-    expect(screen.queryByRole('button', { name: 'Notifications' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Notifications' })).not.toBeInTheDocument();
   });
 });

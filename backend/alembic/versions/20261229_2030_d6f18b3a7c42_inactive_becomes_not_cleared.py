@@ -33,7 +33,7 @@ stay as they are, and so do accounts already queued for suspension: Retired
 does not say whether the department wants them back.
 
 Revision ID: d6f18b3a7c42
-Revises: b2e64f0c9a75
+Revises: 2d8f5a1c7e93
 Create Date: 2026-12-29 20:30:00.000000
 
 """
@@ -49,7 +49,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "d6f18b3a7c42"
-down_revision: Union[str, None] = "b2e64f0c9a75"
+down_revision: Union[str, None] = "2d8f5a1c7e93"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

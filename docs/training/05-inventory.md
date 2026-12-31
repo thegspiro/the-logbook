@@ -2342,6 +2342,21 @@ reason.
 
 ![The Scan Member ID window on an Android phone with the camera controls and, below them, Or tap their ID card](./images/05-139-scan-member-id-tap-card.png)
 
+### Doing inventory work at a shared station _(2026-12-29)_
+
+A [shared station](./08-admin-reports.md#shared-stations-2026-12-29) set up for
+**Inventory** lets a quartermaster sign in with their phone and work on a large
+screen. There you can look up items, issue gear to one member at a time, take
+returns, receive a delivery, do a check and print labels.
+
+These wait for your own phone or computer: approving a write-off, setting or
+waiving a charge, importing or adding many items at once, issuing to several
+members at once, item allowances, the inventory setup, and creating or editing a
+checklist. Files such as exports are not saved at a station either.
+
+The **self-service kiosk** below is different: nobody signs in to it, and it only
+lends and takes back loaner gear.
+
 ### Self-service kiosk
 
 Opening the kiosk needs the **Open self-service checkout kiosk mode**

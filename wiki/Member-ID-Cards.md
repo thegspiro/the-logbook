@@ -133,6 +133,9 @@ issued by the upgrade for every existing member and by default for new ones.
   **Member ID code** box with **Look up member**, for a typed or pasted code
   when there is no camera or a card will not scan; it posts to the same
   endpoint _(2026-12-06)_.
+- The code also signs a member in at a [shared station](Shared-Stations), together
+  with a six-digit PIN they choose. Older badges never do, whatever the switch below
+  says.
 - **Accept old badges** (switch on the Print ID Cards page, officers only) keeps
   the membership-number, short-id and old-QR badges scanning. It is **on** until
   an officer turns it off, so nothing stops working on upgrade; turning it off

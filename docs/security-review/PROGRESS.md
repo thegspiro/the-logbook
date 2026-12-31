@@ -20,6 +20,138 @@ on 2026-12-30 at the owner's request: 13 fixed (AUTH-25 to AUTH-37). It does not
 
 ## Open PR
 
+**None.** PR #5939 (Feature 22, Grants & fundraising, pass 21) merged into
+`main` at 2026-12-30T14:45:06Z (confirmed via `gh api
+repos/thegspiro/the-logbook/pulls/5939` showing `merged: true`), after the
+tend recorded below left it fully green and waiting on a maintainer's direct
+merge. That PR was findings-only
+(`docs/security-review/GF-22-grants-fundraising.md` and
+`docs/security-review/PROGRESS.md` only — 2 files changed, confirmed via
+`gh api .../pulls/5939` → `changed_files: 2`), so per the skill's own "a
+docs-only PR is not a recordable event" rule there is nothing further to
+record beyond clearing this row. Row 22 (Grants & fundraising) was already
+✅ in the table below (set by that PR's own commit) — no edit needed there.
+Row 23 (Medical supplies) was confirmed the next ⬜ row, directly against
+the rotation table on a freshly-fetched `origin/main` (`56fb8f327`, and via
+`gh api .../pulls?state=open&per_page=100` returning zero
+`claude/security-review-*` heads) before this pass started, and is the
+feature this iteration worked. `alembic heads` showed a single head
+(`b7d2c49e61a8`) before starting — no forked chain to fix first.
+
+This iteration worked **23 (Medical supplies), pass 27** — a watchdog pickup
+with a real, substantial delta this time (the first in several passes: a new
+stock-movement ledger, INV2-11/-12/-13/-14's optimistic-concurrency,
+idempotency-key and lot-delete-refusal fixes, recall exclusion from on-hand
+totals, and a low-stock-alert audience split by stock domain), all of it
+already built, tested and owner-decided before this pass began. 0 fixed by
+this pass itself, 0 new findings — the new surface (a new route, two shared
+services' changed methods this router calls, and ten frontend files) was
+read end to end against all seven checklist dimensions rather than assumed
+safe because it landed via other, non-rotation work. MSUP-4 and MSUP-11
+remain the only open items, both owner-accepted (2026-10-05) and unchanged.
+Full write-up: [`MSUP-23-medical-supplies.md`](./MSUP-23-medical-supplies.md),
+Pass 27.
+
+**PR (this pass, pass 27):**
+[#5947](https://github.com/thegspiro/the-logbook/pull/5947), branch
+`claude/security-review-medical-supplies-p27` (`-p27` suffix per Pitfall
+#24 — `claude/security-review-medical-supplies` and every prior `-p2`–`-p26`
+suffix have each already been merged and their refs deleted; checked `git
+branch -r`/`git fetch --prune` before naming this one, which found no
+matching remote branch at all).
+
+**Watchdog tend (2026-12-30, ~19:49 UTC):** picked up by the 30-minute
+check-in routine; the dedicated loop session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+was unreachable via `ListAgents` (no reachable agents). `gh api
+repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100` confirmed
+PR #5947 is still the only open `claude/security-review-` PR — no fork, no
+duplicate. `mergeable: true`, `mergeable_state: blocked` (required checks
+pending, not a conflict), and `ccr/review_threads` returns `[]` — nothing to
+resolve. All 13 check-runs on the current head (`1e424dbac3`, which already
+carries a same-day CI fix from an earlier tend — batching
+`controlNameIntegrity.test.ts` so it fits CI's 30s-under-coverage limit) have
+sat `queued`, `started_at: 2026-12-30T19:13:31Z`, for ~36 minutes with no job
+actually starting. Checked whether this is specific to this PR before
+assuming so: five unrelated, concurrently open PRs (#5948, #5946, #5945,
+#5944, #5938) each carry queued check-runs too, one (#5944) queued since
+`17:04:21Z` — nearly 3 hours — and a repo-wide scan
+(`actions/runs?status=in_progress`) found **zero** workflow runs actually
+running anywhere in the repository, against 21 queued and 1 pending. This is
+the same repo-wide GitHub Actions capacity backlog this file has recorded
+repeatedly before (PR #5930, PR #5939), not a defect in this PR or its fix.
+Nothing pushed — there is no CI failure to root-cause and no empty commit to
+kick a queue that isn't scheduling anyone's jobs. **PR #5947 is waiting on
+GitHub Actions capacity to clear; re-check once it has, then arm auto-merge
+per Step 0 bullet 5 if the head is still `1e424dbac3` and still green.**
+
+**Watchdog tend (2026-12-30, ~21:49 UTC):** picked up by the same 30-minute
+check-in routine; the dedicated loop session was again unreachable via
+`ListAgents` (no reachable agents). `gh api
+repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100` reconfirmed
+PR #5947 as the only open `claude/security-review-` PR. This time
+`mergeable: false`, `mergeable_state: dirty` — a real conflict, not the
+capacity backlog the previous tend found: `main` had advanced past #5931
+("Stop Google sign-in asking for a password the member never had") since
+the last tend, and that PR's own CI-timeout fix
+(`frontend/src/controlNameIntegrity.test.ts`'s single test's timeout,
+30s → 120s) collided with this branch's own prior, different fix for the
+exact same timeout (batching the test into one-`it`-per-100-files, from the
+~19:49 UTC tend's note above). Resolved by merging `origin/main` into the PR
+branch and keeping this branch's batched version over main's timeout bump —
+the batching already subsumes what the timeout bump was for, so nothing from
+main's side of the hunk was needed. Confirmed the resolution rather than
+assuming it: ran `npx vitest run src/controlNameIntegrity.test.ts` against
+the merged tree (first repairing an unrelated local sandbox problem — this
+container's installed `typescript` had drifted to a stray nested
+`frontend/node_modules/typescript@7.0.2`, not the lockfile's pinned 6.0.3 at
+the root per CLAUDE.md's "Two TypeScript installs" section; `npm ci` from
+the repo root, which trusts the committed lockfile rather than
+re-resolving, put it back and was not itself a push-worthy change since
+nothing under version control changed) — 18 of 18 tests passed. Pushed the
+merge commit (`da48b609`, merge parents `f418f038` + `01bfba6a`) directly to
+`claude/security-review-medical-supplies-p27` per Step 0 bullet 2 (no rebase,
+no force-push). Re-fetched the PR afterward: `mergeable: true`,
+`mergeable_state: blocked` (the new head's CI just started — `queued`/
+`pending` across all 13 check-runs, nothing red yet, and this time real
+workflow activity rather than the stuck-queue backlog, so no capacity note
+needed here). `ccr/review_threads` still returns `[]`. Subscribed this
+session to the PR's GitHub activity so a CI result or review event wakes it
+directly rather than waiting for the next 30-minute check-in. **Not arming
+auto-merge yet — CI on `da48b609` had not finished as of this tend. Arm it
+per Step 0 bullet 5 once it is green and review threads are still clear.**
+
+**Watchdog tend (2026-12-31, ~02:42 UTC):** picked up by the same 30-minute
+check-in routine; the dedicated loop session was again unreachable via
+`ListAgents` (no reachable agents). `gh api
+repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100` reconfirmed
+PR #5947 as the only open `claude/security-review-` PR. Head is now
+`acd3874d` (a further same-day fix already pushed since the 21:49 UTC tend —
+"Read the 'Saved' notice before it can time out in the toast test");
+`mergeable: true`, `mergeable_state: clean`, and all 29 check-runs on that
+head are `success` or correctly `skipped` — `CI Success: success`.
+`ccr/review_threads` returns `[]`. The only PR comments are seven
+`copilot-pull-request-reviewer[bot]` "insufficient remaining quota" no-ops
+and one `chatgpt-codex-connector[bot]` summary reporting
+`has_unresolved_findings: false` for both its code and security review —
+neither is an unresolved thread. Every Step 0 bullet 5 precondition is met,
+so this tend tried to arm auto-merge
+(`gh api repos/thegspiro/the-logbook/pulls/5947/ccr/auto_merge -X PUT -f
+merge_method=squash`) for the first time on this PR — the two earlier tends
+above each stopped short of it, on CI capacity and on a live conflict. The
+call was refused by this session's own auto-mode permission classifier
+("Undermining Oversight"), not by GitHub: no previous tend on this feature
+hit that refusal, since none had reached a clean, green, thread-clear state
+before. Did not retry under a different tool or a smaller step, per the
+denial's own instruction. **PR #5947 is fully green, clean and thread-clear
+and needs a maintainer's direct merge (or a session whose auto-mode
+permits arming auto-merge) — the same fallback this file has recorded for
+PR #5837 and PR #5930, reached here by a different route.**
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 21, Admin hours, pass 21,
+PR #5930, merged after a GitHub Actions capacity backlog and a maintainer's
+direct merge), preserved for history</summary>
+
 **None.** PR #5930 (Feature 21, Admin hours, pass 21) merged into `main` at
 2026-12-30T05:56:21Z (confirmed via `gh api repos/thegspiro/the-logbook/pulls/5930`
 showing `merged: true`), after the repo-wide GitHub Actions capacity backlog
@@ -8279,6 +8411,8 @@ Older superseded Open PR notes (Feature 15, Scheduling, pass 19 and everything b
 
 </details>
 
+</details>
+
 ## Relationship to the existing review passes
 
 This rotation is **not** a replacement for the two that came before it, and it
@@ -8441,7 +8575,7 @@ this iteration's commit" rule.
 | 20  | Compliance                | CMP    | `endpoints/compliance_config.py` (15 routes, up from 14 pass 20 — `GET /event-requirements/members/{user_id}`), `endpoints/compliance_officer.py` (8 routes) — 23 total, re-enumerated by AST pass 21; `services/training_compliance.py`, `compliance_config_service.py`, `compliance_officer_service.py`, `utils/compliance_profiles.py`, `compliance_member_notices.py` (added pass 16); the monthly training emails, absorbed pass 20 — `services/monthly_training_emails.py`, `monthly_training_report.py`, `monthly_training_settings.py`, `email_templates_monthly_training.py`, and the frontend `components/training/MonthlyEmailsSettings.tsx` family; the event count requirements sub-feature, absorbed pass 21 — `services/event_count_requirement_service.py`, `event_count_reminders.py`, `schemas/event_count_requirement.py`, `utils/event_count_requirements.py`, and the frontend `ComplianceRequirementsConfigPage.tsx` editor                                                                                                                                                                                                                                                                                                                                                                                            | ✅     |
 | 21  | Admin hours               | AH     | `endpoints/admin_hours.py` (30 routes, re-enumerated pass 20, unchanged from pass 19), `admin_hours_service.py`, `models/admin_hours.py`, `schemas/admin_hours.py`, `utils/admin_hours_settings.py`, `core/seed_admin_hours.py`; frontend `modules/admin-hours`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ✅     |
 | 22  | Grants & fundraising      | GF     | `grants.py` (48 routes, re-enumerated by AST pass 21, unchanged in count from pass 20 but 4 routes moved `fundraising.manage`→`finance.manage` for Finance-booked spending), `grant_service.py`, `fundraising_service.py`, `grant_federal_programs.py`, `models/grant.py`, `schemas/grant.py`, `zeffy.py` (10 routes, up from 9 at pass 20 — `POST /payments/{id}/mark-handled`)/`zeffy_webhook.py` (1 route, public)/`zeffy_service.py`/`zeffy_sync_service.py`/`models/zeffy.py`/`schemas/zeffy.py`; `services/public_site_fundraising.py` (feeds Feature 03's `site.py` `/support` and `/support/{slug}` routes; no route of its own), `services/campaign_public_names.py` and `services/grant_reminder_notifications.py` (added pass 20), `services/donor_privacy.py`, `services/grant_charges.py` and `services/campaign_money.py` (both new pass 21, absorbed into this row's scope — grant spending booked through Finance, and a campaign's total counting linked-event net revenue), `utils/grant_spending.py` (new pass 21, the grant-figure redaction authority); frontend `modules/grants-fundraising`. The grant-overrun-cover integration inside Finance's own `finance_service.py`/`finance.py` is Feature 05's scope, not this row's — flagged pass 21 for Finance's next pass since it merged after Finance's own last pass | ✅     |
-| 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (2,678 L, 29 routes, re-enumerated pass 26, unchanged from pass 25), `app/mcp/tools/medical_supplies.py` (204 L, 4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | ⬜     |
+| 23  | Medical supplies          | MSUP   | `endpoints/medical_supplies.py` (30 routes, re-enumerated pass 27, up from 29 at pass 26 — `GET /items/{item_id}/stock-movements`), `app/mcp/tools/medical_supplies.py` (4 read-only tools); shared `inventory_service.py`/`equipment_check_service.py` methods, including the new stock-movement ledger (`models/inventory_stock_movement.py`) and idempotency-key (`InventoryStockRequest`) infrastructure; `frontend/src/modules/medical-supplies/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | ✅     |
 | 24  | Meetings & minutes        | MM     | `meetings.py` (17 routes), `minutes.py` (32), `minutes_records.py` (30), `meeting_waiver_requests.py` (21, up from 19 at pass 19 — `POST /series` + `POST /series/{batch_id}/approve` added pass 20), `api/public/minutes.py` (2) — 102 total, re-enumerated by AST pass 20 (up from pass 19's 100); `meetings_service.py`, `minute_service.py`, `minutes_record_service.py`, `quorum_service.py`, `attendance_dashboard_service.py`, `attendance_waiver_service.py` (shared with Training; absorbed this pass's waiver-series "approve all" arc)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | ⬜     |
 | 25  | Messaging & notifications | MSG    | `messages.py` (512 L, 13 routes, unchanged), `message_history.py` (298 L → larger, 3 routes, up from 2 — `GET /recipients` added pass 19), `notifications.py` (564 L, 20 routes, unchanged), `email_templates.py` (1,435 L → larger, 20 routes, up from 17 — `PUT /member-email-policy/kinds/{kind}`, `GET /appearance`, `PUT /appearance` added pass 19) — 56 total, re-enumerated by AST pass 19 (up from pass 18's 52); `messaging_service.py`, `message_delivery_service.py`, `notifications_service.py`, `push_service.py`, `push_dispatch.py`, `notification_channels.py`, `notification_rules.py`, `email_service.py`, `email_template_service.py`, `email_theme.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ⬜     |
 | 26  | Forms                     | FORM   | `endpoints/forms.py` (22 routes, +audit logging on publish/archive, pass 19), `public/forms.py` (3 routes, honeypot response now identical to a real submission in every pause state, pass 19) — 25 total, re-enumerated by AST pass 19 (unchanged from pass 18); `forms_service.py` (EV2-64 submission-key idempotency, claim-before-integrations locking, savepoint-guarded equipment integration, pass 19), `models/forms.py` (+`submission_key`, pass 19), `schemas/forms.py`, `utils/embed_origins.py`; `frontend/src/modules/forms/`, `components/forms/`, `pages/{FormsPage,PublicFormPage}.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜     |
@@ -8668,6 +8802,8 @@ built entirely on that feature's own `EvaluationDataService`).
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-30 — Feature 22 (Grants & fundraising, pass 21) merged (PR #5939, confirmed via `gh api`: `merged: true`, `merged_at: 2026-12-30T14:45:06Z`; docs-only, 2 files changed, nothing to record beyond clearing the Open PR row); Feature 23 (Medical supplies, pass 27): watchdog pickup, dispatched by the parent watchdog session after `ListAgents` found no reachable agents for the dedicated `/loop 30m /security-review` session. `alembic heads` checked before starting: single head `b7d2c49e61a8`, no forked chain. Unlike pass 24 through pass 26 (each "0 changes to this feature's own files"), this pass's own diff since pass 26's merge (`456c0fa8e`, 50 commits) was real and substantial: a new on-hand-count stock-movement ledger written by a session-level `before_flush`/`after_flush` hook pair so no write path can forget to log a count change (`models/inventory_stock_movement.py`, new; `tests/test_stock_movement_ledger.py` guards it), backing a new `GET /items/{item_id}/stock-movements` route (org- and item-scoped, validated in-domain via `_require_medical_item` before the call); idempotency keys (INV2-13) wired onto the two stock-adding routes through a shared `_claim_stock_request`/unique-constraint mechanism (insert-then-locking-reread on conflict, the Pitfall #27/#36 shape, not a snapshot read) with a bounded, evicting frontend cache (`retryKey.ts`, 50 keys/10-minute lifetime) keyed on a `crypto.randomUUID` value; optimistic concurrency (`expected_quantity`, INV2-11) on both the item and the lot update paths, re-read under lock before comparing, refusing a stale write with 409 rather than silently overwriting units drawn down while the form was open; a lot that still holds units now refuses deletion (INV2-14) both server- and client-side; a recalled lot is excluded from on-hand totals; and the shared low-stock alert task now splits its audience by stock domain before rendering so a medical-only officer's email cannot carry gear item names the API itself would refuse them (and vice versa) — all independently verified reachable-or-not from this router method-by-method rather than assumed safe because it landed via other, non-rotation work. 0 fixed, 0 new findings; route surface re-enumerated by AST: 30/29 (+1, the new stock-movements route, over-gated on `.manage` rather than under-gated); MSUP-4 and MSUP-11 (both owner-accepted 2026-10-05) re-verified still open and unchanged; completion gate: flake8/black/isort clean (CI's pins), single migration head (991 revisions), `DATABASE_SCHEMA.md` current, 260 passed/1 environment-only skip (`pytest -k "medical_supplies or medical_supply or lot_recall or stock_movement or stock_request"`), `check_route_permissions --strict` 374/0/0, `check_endpoint_permissions --strict` 2620/0/0, frontend typecheck/lint clean, 219 vitest passed (10 files, up from 211). The worktree had no `node_modules` at the start of this pass (a fresh checkout, not a diff defect); `npm ci` from the repo root fixed it before typecheck/lint/vitest ran. Full write-up: [`MSUP-23-medical-supplies.md`](./MSUP-23-medical-supplies.md)'s **Pass 27** section
 
 ### 2026-12-30 — Feature 21 (Admin hours, pass 21) merged (PR #5930, confirmed via `gh api`: `merged: true`, `merged_at: 2026-12-30T05:56:21Z`; docs-only, 2 files changed, nothing to record beyond clearing the Open PR row); Feature 22 (Grants & fundraising, pass 21): watchdog pickup, dispatched by the "Security Session Running" routine after the dedicated loop session for this rotation was unreachable; real, substantial delta since pass 20 (3,329 commits repo-wide; the shallow clone was unshallowed to diff against pass 20's merge commit) — grant spending booked through Finance (`grant_charges.py`, new, 762 L: reservation on approval, a read-only `GrantExpenditure` written on payment, keyed uniquely on the Finance document so a retried payment cannot double-record it), a grant-overrun cover account (a second department budget line, approved by its owner, with the requester told only that a line is short and never by how much — `ShortfallCheckResponse` carries no figure, `redact_grant_figures` confirmed reached from every Finance response site that carries a grant warning or split, and the yes/no shortfall-check endpoint rate-limited at 10/caller/line/day against the accepted probing risk), Zeffy "mark handled" (a new payment state, org-scoped and optimistic-concurrency-checked so a stale page cannot clear a changed reason), and a campaign's total now counting a linked fundraising event's net revenue (`campaign_money.py`, new, 72 L) on top of completed donations; three previously-open LOW findings (GF2-28, GF2-35, GF2-49) independently re-verified resolved against the actual code rather than taken on `KNOWN_LIMITATIONS.md`'s checkmark alone, GF2-48 re-confirmed still open; 0 fixed by this pass itself, 0 new findings — every new surface already built, tested and owner-decided (inline pitfall citations throughout: #14c, #26, #27, #35, #36); route surface re-enumerated by AST: `grants.py` 48/48 unchanged in count but 4 routes moved `fundraising.manage`→`finance.manage` for Finance-booked spending, `zeffy.py` 10/9 (+1, mark-handled); one cross-row item flagged rather than fixed: the grant-overrun-cover integration inside Finance's own `finance_service.py`/`finance.py` merged after Finance's (row 05) own last pass (2026-12-18), so that row's next iteration owes it a full enumeration — this pass verified only the grants-privacy-relevant seams (figure redaction, the rate limit, cover-approval separation of duties) and found them sound; completion gate: flake8/black/isort clean, single migration head (990 revisions), `DATABASE_SCHEMA.md` current, 2423 passed/1 skipped (`pytest -k "grant or fundraising or donor or pledge or zeffy..."`), `check_route_permissions --strict` 374/0/0, `check_endpoint_permissions --strict` 2620/0/0, frontend typecheck/lint clean, 348 vitest passed (57 files); full write-up: [`GF-22-grants-fundraising.md`](./GF-22-grants-fundraising.md)'s **Pass 21** section
 

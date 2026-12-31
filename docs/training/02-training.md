@@ -2124,7 +2124,8 @@ requirement and check the new boxes. A category a requirement already carries
 is always shown, so it can be unticked even if the tier list fails to load.
 
 Requirements saved before 2026-11-06 with **Retired** ticked keep it. Retired
-Life members are not graded on them either way _(2026-12-29)_.
+Life members are not graded on them either way _(2026-12-29)_, so there is
+nothing to change.
 
 ![A new requirement's Member Categories with Applies to all members unticked and Operational members selected: its check mark, and Active, Probationary and Life ticked while Retired, Administrative and Honorary are not](./images/02-135-requirement-operational-members.png)
 

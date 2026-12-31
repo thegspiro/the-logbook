@@ -250,6 +250,42 @@ async def evaluate_mfa_requirement(
     return MfaRequirement(required=False, grace_ends_at=grace_ends_at(started))
 
 
+async def _mfa_enrollment_owed(db: AsyncSession, user: User) -> bool:
+    """Whether ``user`` must set up MFA before anything else.
+
+    The org lookup is skipped entirely for already-enrolled users, and a
+    working passkey counts as enrolled.
+    """
+    if getattr(user, "mfa_enabled", False) or await has_passkey(db, str(user.id)):
+        return False
+    org_row = await db.execute(
+        select(Organization.settings).where(Organization.id == user.organization_id)
+    )
+    org_settings = org_row.scalar_one_or_none() or {}
+    requirement = await evaluate_mfa_requirement(
+        db, user, bool((org_settings.get("security") or {}).get("mfa_required"))
+    )
+    return requirement.required
+
+
+async def owed_before_station(
+    db: AsyncSession, user: User, sign_in_provider: str | None
+) -> str | None:
+    """What ``user`` must do on their own device before a station can open.
+
+    ``get_current_user`` refuses every page to a member who owes one of these,
+    and a station has none of the pages that settle them. A phone meets the
+    same refusals before it can approve a station; a card has no phone.
+    """
+    if sign_in_provider is None and (
+        getattr(user, "must_change_password", False) or is_past_grace(user)
+    ):
+        return "change your password"
+    if await _mfa_enrollment_owed(db, user):
+        return "set up two-factor authentication"
+    return None
+
+
 def _as_utc(value: datetime) -> datetime:
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
 
@@ -635,27 +671,16 @@ async def get_current_user(
     # Enforce MFA: an un-enrolled user who must use it may only reach the
     # enrollment/session paths until they set it up. "Must" is the org-wide
     # switch, or holding a privileged permission once the grace period has run
-    # out. The org lookup is skipped entirely for already-enrolled users, and a
-    # working passkey counts as enrolled.
-    if not getattr(user, "mfa_enabled", False) and not await has_passkey(
-        db, str(user.id)
-    ):
-        org_row = await db.execute(
-            select(Organization.settings).where(Organization.id == user.organization_id)
-        )
-        org_settings = org_row.scalar_one_or_none() or {}
-        requirement = await evaluate_mfa_requirement(
-            db, user, bool((org_settings.get("security") or {}).get("mfa_required"))
-        )
-        if requirement.required:
-            path = request.url.path.rstrip("/")
-            if not any(path.endswith(s) for s in _MFA_ENROLL_ALLOWED_SUFFIXES):
-                raise CodedHTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="MFA enrollment required before continuing.",
-                    error_code=ErrorCode.AUTH_MFA_ENROLLMENT_REQUIRED,
-                    headers={"X-MFA-Enrollment-Required": "true"},
-                )
+    # out.
+    if await _mfa_enrollment_owed(db, user):
+        path = request.url.path.rstrip("/")
+        if not any(path.endswith(s) for s in _MFA_ENROLL_ALLOWED_SUFFIXES):
+            raise CodedHTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="MFA enrollment required before continuing.",
+                error_code=ErrorCode.AUTH_MFA_ENROLLMENT_REQUIRED,
+                headers={"X-MFA-Enrollment-Required": "true"},
+            )
 
     # A suspended member reaches this point only where their department lets
     # them sign in, and then only to see their own records: every change but

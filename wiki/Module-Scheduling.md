@@ -193,6 +193,12 @@ An empty department's board says shifts have not been published yet.
   for every open shift it shows and labels a shift the member cannot take **Not
   eligible** instead of offering Sign Up. A failed lookup leaves the button,
   whose tap-time check still refuses.
+- **A new probationary member starts not cleared to staff** _(2026-12-27)_: an
+  operational one added by hand or converted from an applicant gets an
+  `in_training` hold, which allows training seats only. A completed program the
+  department chose, or an officer, ends it.
+- **A Life member marked Retired is refused every seat** _(2026-12-29)_
+  (`is_retired`), before the class and eligibility rules are read.
 - **Probationary members are active.** `ACTIVE_ACCOUNT_STATUSES = (ACTIVE,
 PROBATIONARY)` backs `User.is_active` and the shift-eligibility check: a
   probationary member signs in, can be assigned, and appears on the platoon

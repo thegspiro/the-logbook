@@ -92,7 +92,7 @@ test.describe('Navigation', () => {
       await openNavigation(page);
       await navItem(page, 'Operations').click();
       await expect(navItem(page, 'My Issued Gear')).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Inventory', exact: true })).toHaveCount(0);
+      await expect(page.locator('aside, nav').getByRole('link', { name: 'Inventory', exact: true })).toHaveCount(0);
       await navItem(page, 'Inventory Administration').click();
 
       await expect(page).toHaveURL(/\/inventory\/admin/, { timeout: 10000 });

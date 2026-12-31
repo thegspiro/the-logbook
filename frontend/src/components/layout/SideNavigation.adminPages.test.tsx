@@ -58,7 +58,7 @@ describe('side navigation — administration pages under /members and /events', 
 
   const currentLabels = () =>
     screen
-      .getAllByRole('button')
+      .getAllByRole('link')
       .filter((entry) => entry.getAttribute('aria-current') === 'page')
       .map((entry) => entry.textContent?.trim() ?? '');
 

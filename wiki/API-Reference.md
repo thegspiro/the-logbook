@@ -623,6 +623,27 @@ GET    /api/v1/users/{user_id}/clearance                 # Cleared or not
 POST   /api/v1/users/{user_id}/clearance/holds           # Mark not cleared (members.confirm_clearance; never oneself)
 POST   /api/v1/users/{user_id}/clearance/holds/{hold_id}/end  # Resolved (members.confirm_clearance)
 PATCH  /api/v1/organization/settings/clearance           # What each reason stops (members.manage, settings.manage or organization.update_settings)
+GET    /api/v1/organization/settings/clearance-lapses    # Which lapses are watched; PATCH changes them (same permissions; more is needed while automatic return is on)
+GET    /api/v1/users/clearance/waiting                   # Waiting, not cleared and warned (members.confirm_clearance)
+POST   /api/v1/users/{user_id}/clearance/holds/{hold_id}/confirm  # Put a lapse into effect (members.confirm_clearance; never oneself)
+POST   /api/v1/users/{user_id}/clearance/holds/{hold_id}/dismiss  # Keep them cleared
+POST   /api/v1/users/{user_id}/clearance/holds/{hold_id}/told     # The officer told the member; their notice starts today
+
+# Retired Life members (members.manage; never oneself)
+POST   /api/v1/users/{user_id}/retirement                # Mark Retired, with an optional retired_on
+DELETE /api/v1/users/{user_id}/retirement                # Bring back; they start not cleared if their class staffs
+
+# Provider sign-in (users.create or members.manage, with step-up; 5 in 5 minutes)
+POST   /api/v1/users/{user_id}/reset-provider-link       # Clear the link to a Google, Microsoft or Authentik account
+POST   /api/v1/auth/password-link                        # Email the signed-in member a link to set a password
+
+# Shared stations (system.manage_stations; the changes marked * need step-up)
+GET    /api/v1/stations                                  # List; GET /stations/areas for the areas to choose from
+POST   /api/v1/stations                                  # Add, from the setup code on the screen *
+PATCH  /api/v1/stations/{station_id}                     # Name, room and areas *
+POST   /api/v1/stations/{station_id}/connect             # Replace the screen *
+POST   /api/v1/stations/{station_id}/turn-off            # POST .../turn-on needs step-up *; DELETE removes the station
+# /api/v1/station-device/* is called by the station itself, /api/v1/station-sign-in/* by the member's phone
 
 # Repair from a failed equipment check (apparatus.maintenance, .edit or .manage)
 POST   /api/v1/equipment-checks/checks/{check_id}/repair # 201 new, 200 when one is already open

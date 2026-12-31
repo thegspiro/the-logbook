@@ -62,7 +62,7 @@ test.describe('Phone held sideways', () => {
   test('the side navigation stays clear of the notch', async ({ page }) => {
     await openRoute(page, '/dashboard', IPHONE_SIDEWAYS);
     const nav = page.getByRole('navigation', { name: 'Main navigation' });
-    const link = await boxOf(nav.getByRole('button', { name: 'Members', exact: true }));
+    const link = await boxOf(nav.getByRole('link', { name: 'Members', exact: true }));
     expect(link.x).toBeGreaterThanOrEqual(IPHONE_SIDEWAYS.insets.left);
 
     // The page starts where the navigation ends: no gap and no overlap.

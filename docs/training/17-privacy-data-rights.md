@@ -125,7 +125,7 @@ You can download a copy of your own records at any time.
 | Equipment assigned to you, your equipment and return requests, keys | Elections: whether and how you voted |
 | Forms you submitted, and suggestions you signed | Sensitive form answers, and suggestions you sent anonymously |
 | Past sign-ups brought in from an old system, and the answer given to each | Officers' notes on those answers |
-| Times you were not cleared to staff, with the reason and the message to you _(2026-12-27)_ | |
+| Times you were not cleared to staff, with the reason and the message to you , and warnings about a lapse _(2026-12-27)_ | |
 | Messages and notifications sent to you | |
 | Your privacy choices | |
 | A **summary** of your audit history (how many entries, first and last date) | The full audit entries themselves |

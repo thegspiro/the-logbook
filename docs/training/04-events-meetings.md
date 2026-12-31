@@ -970,6 +970,12 @@ early. Before, the room dropped a Window event the moment it ended, while
 members using the event's own QR code could still check in. An event whose
 attendance has been finalized leaves the room straight away.
 
+> **A room kiosk is not a shared station.** On a kiosk nobody signs in. On a
+> [shared station](./08-admin-reports.md#shared-stations-2026-12-29) a member signs
+> in with their phone and can then reply to events, sign up and take attendance.
+> Creating, editing, publishing or cancelling an event, and writing to members about
+> one, wait for the officer's own device _(2026-12-29)_.
+
 ### ID-card check-in at a room kiosk
 
 A room's public kiosk display can also accept **member ID card taps**, from an

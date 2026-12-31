@@ -467,6 +467,9 @@ STEPUP_HANDLERS = {
     ("stations.py", "update_station"),
     ("stations.py", "connect_station_device"),
     ("stations.py", "turn_on_station"),
+    # A PIN stands in for the phone at a station, so choosing one is as strong
+    # as changing any other way of signing in.
+    ("stations.py", "set_my_station_pin"),
 }
 
 

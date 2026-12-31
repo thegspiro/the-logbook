@@ -169,3 +169,47 @@ test('setting the browser up as a station clears the tabs left open in it', asyn
 
   await expect(page).toHaveURL(/\/station$/);
 });
+
+for (const viewport of [
+  { name: 'phone-width screen', width: 390, height: 844 },
+  { name: '7-inch touchscreen', width: 800, height: 480 },
+  { name: 'monitor', width: 1280, height: 800 },
+]) {
+  test(`a card and PIN open the station: ${viewport.name}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await mockApi(page);
+    await page.route(
+      '**/api/v1/station-device/status',
+      (route) =>
+        void route.fulfill(json({ state: 'waiting', station_name: "Quartermaster's office", card_sign_in: true }))
+    );
+    await page.route(
+      '**/api/v1/station-device/sign-in-code',
+      (route) => void route.fulfill(json({ code: 'e2e-code', refresh_in: 30 }))
+    );
+    let sent: unknown;
+    await page.route('**/api/v1/station-device/card-sign-in', async (route) => {
+      sent = route.request().postDataJSON();
+      await page.route('**/api/v1/auth/me', (me) => void me.fulfill(json(STATION_USER)));
+      await route.fulfill(json({ user: STATION_USER, return_path: null }));
+    });
+    await page.goto('/station');
+    const useCard = page.getByRole('button', { name: 'Use my card instead' });
+    await expect(useCard).toBeInViewport({ ratio: 1 });
+    await useCard.click();
+    await expect(page.getByRole('heading', { name: 'Scan or tap your ID card' })).toBeVisible();
+
+    await page.keyboard.type('MB-23456789AB');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Enter your PIN' })).toBeInViewport({ ratio: 1 });
+    // Every key within reach without scrolling, and big enough to hit.
+    for (const key of await page.getByRole('group', { name: 'PIN pad' }).getByRole('button').all()) {
+      await expect(key).toBeInViewport({ ratio: 1 });
+      const box = await key.boundingBox();
+      expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+    }
+    for (const digit of '482913') await page.getByRole('button', { name: digit, exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Welcome, Alex' })).toBeVisible();
+    expect(sent).toEqual({ card: 'MB-23456789AB', pin: '482913' });
+  });
+}

@@ -10,11 +10,13 @@ Four groups, by who is calling:
 * ``/station-session`` — a member signed in at a station.
 """
 
+from functools import partial
 from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Cookie,
     Depends,
     HTTPException,
@@ -27,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
     get_current_active_user,
+    owed_before_station,
     require_permission,
     require_stepup,
 )
@@ -52,10 +55,11 @@ from app.core.security_middleware import (
 from app.core.station_areas import STATION_AREAS
 from app.core.stepup_throttle import clear_stepup_failures
 from app.core.utils import safe_error_detail
-from app.models.station import Station
+from app.models.station import Station, StationPin
 from app.models.user import User
 from app.schemas.auth import StepUpRequest
 from app.schemas.station import (
+    CardSignIn,
     ClaimedStationResponse,
     DeviceStatusResponse,
     ReturnPoint,
@@ -66,6 +70,8 @@ from app.schemas.station import (
     StationClaim,
     StationConnect,
     StationCreate,
+    StationPinResponse,
+    StationPinSet,
     StationResponse,
     StationSessionResponse,
     StationUpdate,
@@ -73,6 +79,7 @@ from app.schemas.station import (
 from app.services import passkey_service
 from app.services.auth_service import SignInStation
 from app.services.organization_service import OrganizationService
+from app.services.station_pin_service import StationPinService, forget_station_pin
 from app.services.station_service import (
     APPROVED,
     CLAIM_MINUTES,
@@ -82,8 +89,10 @@ from app.services.station_service import (
     SIGN_IN_CODE_REFRESH_SECONDS,
     SIGN_IN_CODE_SECONDS,
     STATION_DEVICE_COOKIE,
+    OpenedStation,
     StationService,
 )
+from app.utils.security_notifications import notify_security_event
 
 router = APIRouter()
 
@@ -161,6 +170,19 @@ async def _limit_setup(request: Request) -> None:
     )
 
 
+async def _limit_cards(request: Request) -> None:
+    # The PIN's own limit of five stops guessing at one card; this one stops
+    # trying a run of cards, and leaves room for a shift change at several
+    # stations behind one address.
+    await check_rate_limit(
+        request,
+        max_requests=30,
+        window_seconds=60,
+        lockout_seconds=0,
+        scope="station_card",
+    )
+
+
 async def _limit_claims(request: Request) -> None:
     await check_rate_limit(
         request,
@@ -218,6 +240,7 @@ async def _respond(
                 location_id=station.location_id,
                 location_name=rooms.get(str(station.location_id)),
                 is_active=station.is_active,
+                card_sign_in=station.card_sign_in,
                 device_connected=station.device_secret_hash is not None,
                 last_seen_at=station.last_seen_at,
                 last_used_at=station.last_used_at,
@@ -306,6 +329,7 @@ async def register_station(
             name=data.name,
             areas=data.areas,
             location_id=data.location_id or None,
+            card_sign_in=data.card_sign_in,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -325,7 +349,7 @@ async def update_station(
     _stepup: User = Depends(require_stepup),
 ):
     """
-    Rename a station, or change its areas or room.
+    Rename a station, or change its areas or room, or whether it takes cards.
 
     **Permissions required:** system.manage_stations
     """
@@ -344,6 +368,7 @@ async def update_station(
         station,
         changed=sorted(changes),
         areas=station.areas,
+        card_sign_in=station.card_sign_in,
     )
     return await _answer(db, station)
 
@@ -549,6 +574,7 @@ async def get_device_status(
         state=progress if progress in (CLAIMED, APPROVED) else "waiting",
         station_name=station.name,
         idle_seconds=idle_seconds,
+        card_sign_in=station.card_sign_in,
     )
 
 
@@ -621,13 +647,20 @@ async def open_station(
             status_code=status.HTTP_409_CONFLICT,
             detail="That sign-in is over. Scan the code again.",
         )
+    return await _opened_station(db, request, opened, "station_phone")
+
+
+async def _opened_station(
+    db: AsyncSession, request: Request, opened: OpenedStation, method: str
+) -> JSONResponse:
+    station = opened.station
     await _audit_sign_in(
         db,
         request,
         AUDIT_EVENT_LOGIN,
         "info",
         {
-            "method": "station_phone",
+            "method": method,
             "proof": opened.proof_method,
             "station_id": str(station.id),
             "station_name": station.name,
@@ -650,6 +683,83 @@ async def open_station(
     _set_auth_cookies(response, opened.access_token, opened.refresh_token)
     response.delete_cookie(key=COLLECTOR_COOKIE, path=_DEVICE_PATH)
     return response
+
+
+# The same whatever was wrong, so a card somebody found gives nothing away. It
+# has to help a member who has no PIN, or whose PIN was turned off, all the same.
+CARD_REFUSED = (
+    "That card and PIN did not match. After five wrong PINs a card stops working "
+    "here. If you have no PIN, or yours has stopped, sign in with your phone and "
+    "set one under your account's security settings."
+)
+
+
+@router.post("/station-device/card-sign-in", dependencies=[Depends(_limit_cards)])
+async def sign_in_with_card(
+    data: CardSignIn,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    station: Station = Depends(_require_device),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Sign this screen in as the member whose ID card and PIN these are.
+
+    Needs the device cookie of a station that takes cards.
+    """
+    name, organization_id = station.name, str(station.organization_id)
+    outcome = await StationService(db).sign_in_with_card(
+        station,
+        data.card,
+        data.pin,
+        get_client_ip(request),
+        request.headers.get("user-agent"),
+        partial(owed_before_station, db),
+    )
+    if isinstance(outcome, OpenedStation):
+        return await _opened_station(db, request, outcome, "station_card")
+
+    member = outcome.user
+    await _audit_sign_in(
+        db,
+        request,
+        "station_card_refused",
+        "warning",
+        {
+            "station_id": str(station.id),
+            "station_name": name,
+            "card_recognized": member is not None,
+            "card_sign_in_turned_off": outcome.turned_off,
+            "account_must_first": outcome.owes,
+        },
+        user_id=str(member.id) if member else None,
+        organization_id=organization_id,
+        username=member.username if member else None,
+    )
+    if member is not None and outcome.turned_off:
+        await notify_security_event(
+            db,
+            member,
+            subject="Card sign-in was turned off for you",
+            message=(
+                f"Five wrong PINs were entered with your ID card at {name}, so "
+                "your card no longer signs you in at stations. Set a new PIN in "
+                "your security settings to turn it back on. If this was not you, "
+                "check that you still have your card and ask an officer for a new "
+                "one if you do not."
+            ),
+            background_tasks=background_tasks,
+        )
+    await db.commit()
+    # Answered rather than raised: an exception would drop that notice.
+    detail = CARD_REFUSED
+    if outcome.owes is not None:
+        detail = (
+            f"Your PIN is right, but you need to {outcome.owes} first. Sign in to "
+            "The Logbook on your own phone or computer to do that. If you change your "
+            "password, set a new station PIN afterwards."
+        )
+    return JSONResponse({"detail": detail}, status_code=status.HTTP_400_BAD_REQUEST)
 
 
 # ---------------------------------------------------------------------------
@@ -811,6 +921,118 @@ async def end_my_station_session(
         username=current_user.username,
     )
     await db.commit()
+
+
+# ---------------------------------------------------------------------------
+# The member's station PIN, from their own account
+# ---------------------------------------------------------------------------
+
+
+async def _pin_answer(
+    db: AsyncSession, user: User, row: StationPin | None
+) -> StationPinResponse:
+    if row is None:
+        state = "none"
+    else:
+        state = "on" if row.turned_off_at is None else "off"
+    return StationPinResponse(
+        state=state,
+        set_at=row.set_at if row else None,
+        stations_take_cards=await StationService(db).takes_cards(
+            str(user.organization_id)
+        ),
+    )
+
+
+@router.get("/station-sign-in/pin", response_model=StationPinResponse)
+async def get_my_station_pin(
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Whether the caller has a PIN for signing in at stations with their card."""
+    row = await StationPinService(db).get(str(current_user.id))
+    return await _pin_answer(db, current_user, row)
+
+
+@router.put("/station-sign-in/pin", response_model=StationPinResponse)
+async def set_my_station_pin(
+    data: StationPinSet,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+    _stepup: User = Depends(require_stepup),
+):
+    """
+    Set the caller's station PIN, or replace it.
+
+    Needs a recent re-verification, which is also what turns card sign-in back
+    on after too many wrong PINs.
+    """
+    # One confirmation covers ten minutes, and each change hashes, writes to the
+    # audit log and sends a notice.
+    await check_rate_limit(
+        request,
+        max_requests=10,
+        window_seconds=600,
+        lockout_seconds=0,
+        scope="station_pin",
+        account=str(current_user.id),
+        across_addresses=True,
+    )
+    sign_in = getattr(request.state, "sign_in", None)
+    try:
+        row = await StationPinService(db).set(
+            current_user, data.pin, sign_in.provider if sign_in else None
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    await _audit_pin(db, request, current_user, "station_pin_set")
+    await notify_security_event(
+        db,
+        current_user,
+        subject="Your station PIN was set",
+        message=(
+            "A PIN was set on your account for signing in at shared stations with "
+            "your ID card. If this was not you, change your password and tell your "
+            "administrator."
+        ),
+        background_tasks=background_tasks,
+    )
+    answer = await _pin_answer(db, current_user, row)
+    await db.commit()
+    return answer
+
+
+@router.delete("/station-sign-in/pin", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_my_station_pin(
+    request: Request,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Remove the caller's station PIN, so their card opens no station.
+
+    Asks for no re-verification: it only takes a way in away.
+    """
+    if await forget_station_pin(db, str(current_user.id)):
+        await _audit_pin(db, request, current_user, "station_pin_removed")
+    await db.commit()
+
+
+async def _audit_pin(
+    db: AsyncSession, request: Request, user: User, event_type: str
+) -> None:
+    await _audit_sign_in(
+        db,
+        request,
+        event_type,
+        "info",
+        {},
+        user_id=str(user.id),
+        organization_id=str(user.organization_id),
+        username=user.username,
+    )
 
 
 # ---------------------------------------------------------------------------
