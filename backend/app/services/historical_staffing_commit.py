@@ -75,6 +75,7 @@ from app.services.historical_import_service import (
     _member_views,
 )
 from app.services.historical_staffing_service import HistoricalStaffingService
+from app.services.imported_gathering import events_the_hours_made, gathering_type
 from app.services.imported_signup_service import (
     PAIRED_HOURS,
     FlaggedSeat,
@@ -136,6 +137,8 @@ class HistoricalStaffingCommitService:
         self.signups = ImportedSignupService(db)
         #: The event answers the commit under way has written.
         self._answers: set[str] = set()
+        #: The hours imports' meeting and drill events, by type and date.
+        self._gatherings: Dict[EventType, Dict[date, str]] = {}
 
     # ------------------------------------------------------------------
     # Planning
@@ -1481,6 +1484,7 @@ class HistoricalStaffingCommitService:
 
         await self.signups.lock_matching(org_id)
         self._answers = set()
+        self._gatherings = await events_the_hours_made(self.db, org_id, tz)
         pairing, _, backing = await self._pair_with_hours(record, plan, member_of)
         confirmed = None if decisions.signups_are_attendance else backing.people
         department_seats = await self._department_seats(org_id)
@@ -1803,34 +1807,48 @@ class HistoricalStaffingCommitService:
                 counts["events_deleted_since"] += 1
         else:
             title = html.unescape(event.activity).strip() or "Imported event"
-            location = html.unescape(event.location).strip()
-            calendar = Event(
-                id=generate_uuid(),
-                organization_id=org_id,
-                title=title[:_TITLE_MAX],
-                description=note,
-                event_type=EventType.OTHER,
-                location=location[:_LOCATION_MAX] or None,
-                start_datetime=start,
-                end_datetime=end,
-                requires_rsvp=False,
-                send_reminders=False,
-                created_by=str(committed_by),
-                # One time for both: a later close is then an officer's.
-                created_at=now,
-                attendance_finalized_at=None if planned.upcoming else now,
-                attendance_finalized_by=(
-                    None if planned.upcoming else str(committed_by)
-                ),
+            gathering = gathering_type(title)
+            # Taken, not only read: a second activity that day is another event.
+            held = (
+                self._gatherings.get(gathering, {}).pop(event.day, None)
+                if gathering and event.day
+                else None
             )
-            self.db.add(calendar)
-            await self.db.flush()
-            counts["events_created"] += 1
-            if planned.upcoming:
-                counts["upcoming_events_created"] += 1
-            self._enter(
-                record, ledger, event_key, ImportedRecordKind.EVENT, calendar.id
-            )
+            calendar = await self.db.get(Event, held) if held else None
+            if calendar is not None:
+                counts["events_already_on_calendar"] += 1
+                self._enter(
+                    record, ledger, event_key, ImportedRecordKind.EVENT, calendar.id
+                )
+            else:
+                location = html.unescape(event.location).strip()
+                calendar = Event(
+                    id=generate_uuid(),
+                    organization_id=org_id,
+                    title=title[:_TITLE_MAX],
+                    description=note,
+                    event_type=gathering or EventType.OTHER,
+                    location=location[:_LOCATION_MAX] or None,
+                    start_datetime=start,
+                    end_datetime=end,
+                    requires_rsvp=False,
+                    send_reminders=False,
+                    created_by=str(committed_by),
+                    # One time for both: a later close is then an officer's.
+                    created_at=now,
+                    attendance_finalized_at=None if planned.upcoming else now,
+                    attendance_finalized_by=(
+                        None if planned.upcoming else str(committed_by)
+                    ),
+                )
+                self.db.add(calendar)
+                await self.db.flush()
+                counts["events_created"] += 1
+                if planned.upcoming:
+                    counts["upcoming_events_created"] += 1
+                self._enter(
+                    record, ledger, event_key, ImportedRecordKind.EVENT, calendar.id
+                )
 
         attendance = [s for s in planned.seats if s.attendance]
         roles = [s for s in planned.seats if not s.attendance]

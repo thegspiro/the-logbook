@@ -62,6 +62,7 @@ const RESULT_LABELS: Record<string, CountLabel> = {
   seats_added: ['crew seat added', 'crew seats added'],
   seats_updated: ['member re-seated', 'members re-seated'],
   events_created: ['calendar event created', 'calendar events created'],
+  events_already_on_calendar: ['event already on the calendar', 'events already on the calendar'],
   check_ins: ['check-in', 'check-ins'],
   unconfirmed_signups: ['sign-up not confirmed as attended', 'sign-ups not confirmed as attended'],
   signups_backed_by_other_time: ['seat backed by other recorded time', 'seats backed by other recorded time'],

@@ -1245,6 +1245,9 @@ not retry on its own.
   calendar and its draft meeting record. Members on that date's rows are
   present; every other current member who had joined by then is listed
   absent. The hours still import as administrative hours.
+- **One calendar event** _(2026-12-31)_. A meeting that is also on the staffing
+  roster, on the calendar already or in an events CSV is not added to the
+  calendar twice, whichever you import first. The same goes for company drills.
 - **Voting: confirm the meetings before the next election.** _(2026-12-28)_
   The import guesses who was at a meeting from hours members entered
   themselves, so **no imported meeting counts toward voting until someone
