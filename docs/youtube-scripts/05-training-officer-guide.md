@@ -795,6 +795,54 @@ report, the cohort wizard, a skills test scorecard.]**
 
 ---
 
+## CHAPTER 6: Clear Recruits When They Finish School _(added 2026-12-31)_
+
+A separate short video. The setting it uses needs **Manage settings**. The
+handbook page is [Clearance to Staff](../training/22-clearance-to-staff.md).
+
+**[SCREEN: Riley Thompson's profile, **Cleared to staff**: **Not cleared to staff**, **Still in training**.]**
+
+> "Riley is a recruit, so Riley's profile says Not cleared to staff, still in
+> training. The app set that when Riley joined. Riley can take classes, but
+> not a crew seat."
+
+**[SCREEN: **Members Admin → Settings → Clearance to Staff**.]**
+
+> "Finishing recruit school can end that by itself. It's one box, in the
+> Members Admin settings, under Clearance to Staff."
+
+**[SCREEN: **Training programs that clear a member in training**: tick **Recruit Academy, Spring Class**.]**
+
+> "Under Members in training, tick the program that is your recruit school. If
+> you run two schools, tick both. Either one is enough."
+
+**[SCREEN: **Driver Operator**, left unticked.]**
+
+> "Don't tick a driver program. A driver trainee already staffs. And if
+> nothing is ticked, an officer clears each recruit by hand."
+
+**[SCREEN: The program's **Enrollments**, Riley's progress. Mark the last requirement complete.]**
+
+> "Now the program itself. Riley has one thing left, the Firefighter I
+> certification. It's in hand, so mark it complete."
+
+**[SCREEN: The enrollment reads **Completed**, 100%.]**
+
+> "That was the last requirement, so the program is complete, and so is the
+> wait. Riley is emailed right away."
+
+**[SCREEN: Riley's profile again: **Cleared to staff**. Open **Earlier**.]**
+
+> "Riley's profile now says Cleared to staff, and Riley can take a crew seat.
+> The reason is kept under Earlier, with the program that ended it."
+
+**[SCREEN: The same card.]**
+
+> "One limit. If a member completes their own enrollment, it doesn't clear
+> them. An officer has to confirm it."
+
+---
+
 ## Clip Extraction Guide
 
 | Clip                             | Timecode    | Standalone Title                              |

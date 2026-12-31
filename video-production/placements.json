@@ -578,6 +578,12 @@
       "heading": "## Training Sessions & Attendance Credit"
     }
   ],
+  "05-officer-07-recruit-clearance": [
+    {
+      "file": "docs/training/22-clearance-to-staff.md",
+      "heading": "## Recruit School"
+    }
+  ],
   "07-secretary-00-intro": [],
   "07-secretary-01-minutes": [
     {
@@ -4674,6 +4680,16 @@
       "heading": "## Roll call and quorum"
     }
   ],
+  "8ku-why-am-i-not-cleared": [
+    {
+      "file": "docs/training/22-clearance-to-staff.md",
+      "heading": "## What the Member Sees"
+    },
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "## Cleared to Staff _(2026-12-27)_"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
@@ -4732,6 +4748,36 @@
     {
       "file": "wiki/Module-Finance.md",
       "heading": "## Paying from a grant"
+    }
+  ],
+  "04-chief-24-clearance-settings": [
+    {
+      "file": "docs/training/22-clearance-to-staff.md",
+      "heading": "## First Setup"
+    },
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### What Counts Against Clearance _(2026-12-27)_"
+    }
+  ],
+  "04-chief-25-clearance-decide": [
+    {
+      "file": "docs/training/22-clearance-to-staff.md",
+      "heading": "## Deciding About a Member"
+    },
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Deciding Who Is Cleared _(2026-12-27)_"
+    }
+  ],
+  "04-chief-26-senior-life": [
+    {
+      "file": "docs/training/22-clearance-to-staff.md",
+      "heading": "## Senior and Life"
+    },
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Tiers an Officer Confirms"
     }
   ],
   "03-admin-24-wildcard": [

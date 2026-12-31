@@ -2964,6 +2964,9 @@ to confirm. It never repeats a reminder, so running it early does no harm.
 
 ## Cleared to Staff _(2026-12-27)_
 
+<!-- video: 8ku-why-am-i-not-cleared-vertical.mp4 -->
+<!-- /video -->
+
 Whether a member may take a seat on a shift is separate from their status. A
 member who is **not cleared to staff** still signs in, attends events and signs
 up for classes, because a class is often how they get cleared again. They can't
@@ -3033,6 +3036,9 @@ beside their status. It never says why.
 
 ### What Counts Against Clearance _(2026-12-27)_
 
+<!-- video: 04-chief-24-clearance-settings.mp4 -->
+<!-- /video -->
+
 The app can watch for things that lapse, warn the member, and ask an officer
 to decide when they run out of time. **Every one of them starts off.** Until
 your department turns one on, nobody is warned or put forward.
@@ -3089,6 +3095,9 @@ undo a decision an officer already made. Changing the days never brings
 forward a date a member was already given.
 
 ### Deciding Who Is Cleared _(2026-12-27)_
+
+<!-- video: 04-chief-25-clearance-decide.mp4 -->
+<!-- /video -->
 
 Open **Members → Clearance to Staff** in the Administration menu
 (`/members/admin/clearance`). You need the **Confirm whether a member is
@@ -3846,6 +3855,9 @@ actually in the department:
   day served: a stint from 1 January 2000 to 31 December 2019 is 20 years.
 
 ### Tiers an Officer Confirms
+
+<!-- video: 04-chief-26-senior-life.mp4 -->
+<!-- /video -->
 
 _(2026-12-26)_ **Who can do this:** officers who can **Manage member profiles**.
 

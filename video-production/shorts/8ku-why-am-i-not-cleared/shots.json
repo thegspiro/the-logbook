@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KU",
+  "title": "Why Am I Not Cleared to Staff?",
+  "callout": "Your profile → Cleared to staff",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Did an email say you're not cleared to staff? Your profile shows why.",
+      "caption": "Not cleared to staff"
+    },
+    {
+      "id": "why",
+      "say": "Here, the C P R card ran out. The officer's note says what to do about it.",
+      "caption": "What lapsed, and what to do"
+    },
+    {
+      "id": "still",
+      "say": "You can still sign in, take classes and vote. You just can't take a crew seat.",
+      "caption": "You can still sign in"
+    },
+    {
+      "id": "who",
+      "say": "Other members can see that you're not cleared, but never why.",
+      "caption": "Only officers see the reason"
+    },
+    {
+      "id": "book",
+      "say": "So fix what it lists. Find the class under Events, and tap R S V P Now.",
+      "caption": "Events → the class → RSVP Now"
+    },
+    {
+      "id": "done",
+      "say": "You're going. When your new card is on record, the officers are told automatically, and one of them confirms you're cleared.",
+      "caption": "Fixed? The officers are told"
+    }
+  ]
+}

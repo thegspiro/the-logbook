@@ -22984,7 +22984,7 @@ short runs 55 seconds with the end card.]**
 
 ## SHORT 8KT: Setting How Many Members Make a Quorum
 
-**Length:** 45 seconds
+**Length:** 60 seconds
 **Extracted From:** Standalone (the handbook's "Setting how many members make a
 quorum", Events & Meetings)
 **Audience:** Secretaries who manage minutes and can change settings
@@ -23039,3 +23039,39 @@ the four switches unchanged; the first **Save and count again** sends one
 `DELETE /minutes-records/{id}/quorum-config` and the second a `PATCH` of 66.67
 percent. The recount is mocked as `QuorumService.calculate_quorum` does it, with
 the requirement rounded up.
+
+---
+
+## SHORT 8KU: Why Am I Not Cleared to Staff?
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "What the Member Sees",
+Clearance to Staff)
+**Audience:** Every member
+**Added:** 2026-12-31
+
+**[SCREEN: On a phone, your own profile, at **Cleared to staff**: **Not cleared to staff**.]**
+
+> "Did an email say you're not cleared to staff? Your profile shows why."
+
+**[SCREEN: The reason, **Out of compliance**, with the officer's note.]**
+
+> "Here, the CPR card ran out. The officer's note says what to do about it."
+
+**[SCREEN: The lines beneath it.]**
+
+> "You can still sign in, take classes and vote. You just can't take a crew
+> seat."
+
+**[SCREEN: The card again.]**
+
+> "Other members can see that you're not cleared, but never why."
+
+**[SCREEN: The CPR class on the **Events** page. Tap **RSVP Now**.]**
+
+> "So fix what it lists. Find the class under Events, and tap RSVP Now."
+
+**[SCREEN: **Your RSVP** reads **Going**.]**
+
+> "You're going. When your new card is on record, the officers are told
+> automatically, and one of them confirms you're cleared."

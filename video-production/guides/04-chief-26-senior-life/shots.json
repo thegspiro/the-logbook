@@ -1,0 +1,58 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — CHAPTER 9: SET WHAT SENIOR AND LIFE TAKE",
+  "series": "Fire Chief Guide",
+  "chapter": "Chapter 9",
+  "title": "Set What Senior and Life Take",
+  "callout": "Members Admin → Settings → Membership Tiers",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "open",
+      "section": "What it takes",
+      "say": "Senior and Life are membership tiers. What it takes to reach them is set here, in the Members Admin settings, under Membership Tiers."
+    },
+    {
+      "id": "years",
+      "say": "Every tier starts with years of service. For more than years, choose Show details."
+    },
+    {
+      "id": "criteria",
+      "say": "Oakville's Senior members need ten years and a hundred and fifty calls, so type the calls. Total hours works the same way. Leave a box empty, and it isn't asked for."
+    },
+    {
+      "id": "match",
+      "say": "Then choose whether a member needs all of these, or any one. The line beneath puts the whole rule in one sentence."
+    },
+    {
+      "id": "officer",
+      "section": "An officer confirms",
+      "say": "The Logbook works out who qualifies. With this box ticked, an officer still confirms each member. Then save the tiers."
+    },
+    {
+      "id": "waiting",
+      "section": "Confirm a member",
+      "say": "Members who qualify appear under Tier Confirmations. Taylor has twelve years and two hundred and four calls, so choose Confirm."
+    },
+    {
+      "id": "confirm",
+      "say": "Enter the date it was granted, which can be the night of the vote, and confirm. The new tier applies right away."
+    },
+    {
+      "id": "later",
+      "say": "If it isn't time yet, choose Not now. The member is set aside, and you can put them back whenever you like."
+    },
+    {
+      "id": "outro",
+      "say": "A tier isn't clearance to staff. A Life member who still rides needs to be cleared like anyone else."
+    }
+  ]
+}
