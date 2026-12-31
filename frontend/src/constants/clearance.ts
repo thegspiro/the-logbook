@@ -4,6 +4,17 @@
  */
 import type { ClearanceReason } from './enums';
 
+/** What can lapse and count against clearance (clearance_lapses.py). */
+export const ClearanceLapseKind = {
+  CERTIFICATION: 'certification',
+  TRAINING: 'training',
+  ACTIVITY: 'activity',
+  PHYSICAL: 'physical',
+  MEETINGS: 'meetings',
+  DUES: 'dues',
+} as const;
+export type ClearanceLapseKind = (typeof ClearanceLapseKind)[keyof typeof ClearanceLapseKind];
+
 /** What a department can choose to stop for a member who is not cleared. */
 export const ClearanceActivity = {
   SHIFT_SIGNUP: 'shift_signup',

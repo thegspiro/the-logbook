@@ -240,6 +240,21 @@ evaluations conduct, mine and detail; so do print and kiosk pages.
 - The integrity test flags any section header on an `OFFICER_PAGES` route
   without `adminHeader`; `admin-page-headers.spec.ts` covers the 28 pages.
 
+### Grants & Fundraising and Short Links _(2026-12-30)_
+
+Both moved into the Administration menu and now follow the header rule on every
+page, so `/grants` and `/links` are in `ADMIN_ROOTS`. A grant application's four
+key figures and the Donations total are the header's `stats`; its status and
+priority sit beside the agency. The sections of an application and the two
+reports are `AdminPageTabs`.
+
+The full-page grants forms use `formTrail` for their breadcrumbs. The list crumb
+runs the form's own leave check, so unsaved entries are still asked about, and
+the module crumb is plain text because a link there would skip that check.
+
+The linked tiles on the Grants & Fundraising dashboard stay in the page: each
+one opens a list.
+
 ### Header actions on a phone _(2026-12-14, #5242)_
 
 `AdminPageHeader`'s actions container now carries `page-header-actions`, the
@@ -337,18 +352,18 @@ Five settings that lived in three different places are now sections of one
 screen at `/members/admin/settings`, on the same shared settings frame as
 Scheduling's and Organization's settings.
 
-| Section            | Route                                 | What it sets                                | Permission the **endpoint** wants                                                          |
-| ------------------ | ------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Contact Visibility | `/members/admin/settings/visibility`  | What members see of each other              | `settings.manage`, `settings.manage_contact_visibility` or `organization.update_settings`  |
-| Membership IDs     | `/members/admin/settings/ids`         | Numbering and prefixes                      | `settings.edit` or `organization.update_settings`                                          |
-| Operational Ranks  | `/members/admin/settings/ranks`       | The ladder, and who may fill which seat     | `settings.manage` or `members.manage`                                                      |
-| Membership Tiers   | `/members/admin/settings/tiers`       | The ladder, and what each tier confers      | `members.manage`                                                                           |
-| Leave of Absence   | `/members/admin/settings/leave`       | Ending reminders and leave requests         | `members.manage` _(added 2026-11-14)_                                                      |
-| Clearance to Staff | `/members/admin/settings/clearance`   | What a member who is not cleared cannot do  | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-27)_ |
-| Suspension         | `/members/admin/settings/suspension`  | What a suspended member may still do        | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-16)_ |
-| Leaving Members    | `/members/admin/settings/leaving`     | Who is copied when a member is dropped      | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-23)_ |
-| Hours Board        | `/members/admin/settings/hours-board` | The hours board's period, columns and lists | `members.manage` or `settings.manage` _(added 2026-12-16)_                                 |
-| EVOC Levels        | `/members/admin/settings/evoc`        | Driver certification ladder                 | `apparatus.manage`                                                                         |
+| Section            | Route                                 | What it sets                                 | Permission the **endpoint** wants                                                          |
+| ------------------ | ------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Contact Visibility | `/members/admin/settings/visibility`  | What members see of each other               | `settings.manage`, `settings.manage_contact_visibility` or `organization.update_settings`  |
+| Membership IDs     | `/members/admin/settings/ids`         | Numbering and prefixes                       | `settings.edit` or `organization.update_settings`                                          |
+| Operational Ranks  | `/members/admin/settings/ranks`       | The ladder, and who may fill which seat      | `settings.manage` or `members.manage`                                                      |
+| Membership Tiers   | `/members/admin/settings/tiers`       | The ladder, and what each tier confers       | `members.manage`                                                                           |
+| Leave of Absence   | `/members/admin/settings/leave`       | Ending reminders and leave requests          | `members.manage` _(added 2026-11-14)_                                                      |
+| Clearance to Staff | `/members/admin/settings/clearance`   | What counts against clearance, what it stops | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-27)_ |
+| Suspension         | `/members/admin/settings/suspension`  | What a suspended member may still do         | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-16)_ |
+| Leaving Members    | `/members/admin/settings/leaving`     | Who is copied when a member is dropped       | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-23)_ |
+| Hours Board        | `/members/admin/settings/hours-board` | The hours board's period, columns and lists  | `members.manage` or `settings.manage` _(added 2026-12-16)_                                 |
+| EVOC Levels        | `/members/admin/settings/evoc`        | Driver certification ladder                  | `apparatus.manage`                                                                         |
 
 `/members/admin/settings` itself redirects to the first section.
 

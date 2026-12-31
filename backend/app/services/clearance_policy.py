@@ -23,6 +23,10 @@ from app.models.user import Organization
 
 SETTINGS_KEY = "clearance"
 
+#: Where clearance_lapses.py keeps its settings; here so that
+#: organization_service.py can name it without importing that module in a circle.
+LAPSE_SETTINGS_KEY = "clearance_lapses"
+
 
 class ClearanceReason(str, enum.Enum):
     """Every reason a member can be told, including the one read from leave."""

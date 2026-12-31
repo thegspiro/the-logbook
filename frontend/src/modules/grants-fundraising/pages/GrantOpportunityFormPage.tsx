@@ -18,7 +18,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { grantsService } from '../services/api';
 import { DeadlineType, GrantCategory } from '../types';
@@ -27,8 +27,11 @@ import { getErrorMessage } from '@/utils/errorHandling';
 import { FormField } from '@/components/ux/FormField';
 import { mapServerFieldErrors, type ServerFieldSpec } from '@/utils/serverFieldErrors';
 import { blankToNull } from '@/utils/formValues';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { useLeaveForm } from '@/modules/finance/hooks/useLeaveForm';
 import { GRANT_CATEGORY_LABELS } from '../utils/labels';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { formTrail } from '../utils/formTrail';
 
 const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   [DeadlineType.FIXED]: 'Fixed date',
@@ -209,6 +212,8 @@ const GrantOpportunityFormPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const leave = useLeaveForm(dirty, '/grants/opportunities');
+  // The header's Home crumb is a plain link, so it needs the same question.
+  const guardLinks = useLeaveGuard(dirty);
   const [loading, setLoading] = useState(isEditing);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -361,22 +366,13 @@ const GrantOpportunityFormPage: React.FC = () => {
   );
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <button
-        type="button"
-        onClick={leave}
-        className="text-theme-text-secondary hover:text-theme-text-primary touch:min-h-11 inline-flex items-center gap-2 text-sm"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Opportunities
-      </button>
-      <div>
-        <h1 className="text-theme-text-primary text-2xl font-bold">
-          {isEditing ? 'Edit Grant Opportunity' : 'Add Grant Opportunity'}
-        </h1>
-        <p className="text-theme-text-secondary mt-1 text-sm">
-          A grant program the department may apply to. Applications can then be started from it.
-        </p>
+    <div className="max-w-4xl space-y-6">
+      <div onClickCapture={guardLinks}>
+        <AdminPageHeader
+          title={isEditing ? 'Edit Grant Opportunity' : 'Add Grant Opportunity'}
+          description="A grant program the department may apply to. Applications can then be started from it."
+          breadcrumbs={formTrail('Opportunities', leave)}
+        />
       </div>
 
       {loading && (

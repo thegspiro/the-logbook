@@ -16,6 +16,16 @@ const HELD = {
   stops: ['shift_signup', 'training_seats'],
   leave_start: '2026-12-20',
   leave_end: '2027-01-10',
+  lapses: [
+    {
+      id: 'lapse-1',
+      state: 'warned',
+      label: 'Emergency vehicle operator recertification',
+      lapses_on: '2027-01-31',
+      warned_at: '2026-12-01T17:00:00Z',
+      grace_ends_on: '2027-02-14',
+    },
+  ],
   holds: [
     {
       id: 'hold-1',

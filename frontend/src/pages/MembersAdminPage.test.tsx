@@ -10,6 +10,7 @@ vi.mock('../services/api', () => ({
     assignUserRoles: vi.fn(),
     adminResetPassword: vi.fn(),
     adminUnlockAccount: vi.fn(),
+    adminResetProviderLink: vi.fn(),
     adminListPasskeys: vi.fn(),
     adminRemovePasskey: vi.fn(),
   },
@@ -392,6 +393,72 @@ describe('MembersAdminPage — sign-in lockout (workflow review W02-4)', () => {
 
     expect(await rowMenuItem(user, 'Jordan Avery', 'Reset password for Jordan Avery')).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: /^Unlock/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('MembersAdminPage — resetting a provider sign-in', () => {
+  const linked = { ...member, oauth_provider: 'google' };
+
+  beforeEach(() => {
+    vi.mocked(userService.getUsersWithRoles).mockReset();
+    vi.mocked(userService.getUsersWithRoles).mockResolvedValue([linked] as never);
+    vi.mocked(roleService.getRoles).mockReset();
+    vi.mocked(roleService.getRoles).mockResolvedValue([memberRole] as never);
+    vi.mocked(locationsService.getLocations).mockReset();
+    vi.mocked(locationsService.getLocations).mockResolvedValue([] as never);
+    vi.mocked(userService.adminResetProviderLink).mockReset();
+    vi.mocked(userService.adminResetProviderLink).mockResolvedValue({ message: 'ok' });
+    mockToastSuccess.mockReset();
+  });
+
+  it('resets the link once the administrator confirms', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<MembersAdminPage />);
+
+    await user.click(await rowMenuItem(user, 'Jordan Avery', 'Reset Google sign-in for Jordan Avery'));
+    const dialog = await screen.findByRole('dialog', { name: 'Reset Google sign-in for Jordan Avery' });
+    expect(dialog).toHaveTextContent('They will be signed out everywhere.');
+    expect(userService.adminResetProviderLink).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Reset Google sign-in' }));
+
+    await vi.waitFor(() => expect(userService.adminResetProviderLink).toHaveBeenCalledWith('user-1'));
+    await vi.waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith('Google sign-in reset for Jordan Avery'));
+  });
+
+  it('changes nothing when the administrator backs out', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<MembersAdminPage />);
+
+    await user.click(await rowMenuItem(user, 'Jordan Avery', 'Reset Google sign-in for Jordan Avery'));
+    await user.click(await screen.findByRole('button', { name: 'Keep it' }));
+
+    expect(userService.adminResetProviderLink).not.toHaveBeenCalled();
+  });
+
+  it('says why a reset was refused', async () => {
+    const user = userEvent.setup();
+    vi.mocked(userService.adminResetProviderLink).mockRejectedValue({
+      isAxiosError: true,
+      response: {
+        status: 403,
+        data: { detail: 'You cannot reset the account of a user with privileges beyond your own.' },
+      },
+    });
+    renderWithRouter(<MembersAdminPage />);
+
+    await user.click(await rowMenuItem(user, 'Jordan Avery', 'Reset Google sign-in for Jordan Avery'));
+    await user.click(await screen.findByRole('button', { name: 'Reset Google sign-in' }));
+
+    expect(await screen.findByText(/privileges beyond your own/)).toBeInTheDocument();
+  });
+
+  it('is not offered for a member with no provider sign-in', async () => {
+    const user = userEvent.setup();
+    vi.mocked(userService.getUsersWithRoles).mockResolvedValue([member] as never);
+    renderWithRouter(<MembersAdminPage />);
+
+    expect(await rowMenuItem(user, 'Jordan Avery', 'Reset password for Jordan Avery')).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /sign-in for/ })).not.toBeInTheDocument();
   });
 });
 

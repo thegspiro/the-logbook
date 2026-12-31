@@ -82,7 +82,7 @@ describe('GrantDetailPage — compliance task Assigned To', () => {
   it('does not offer a former member as a new assignee', async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole('button', { name: /^Compliance & Follow-Up/ }));
+    await user.click(await screen.findByRole('tab', { name: /^Compliance & Follow-Up/ }));
     await user.click(screen.getByRole('button', { name: /Add Task/ }));
 
     const dialog = within(screen.getByRole('dialog', { name: /Compliance Task/ }));
@@ -93,7 +93,7 @@ describe('GrantDetailPage — compliance task Assigned To', () => {
   it('sends the selected current member id', async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole('button', { name: /^Compliance & Follow-Up/ }));
+    await user.click(await screen.findByRole('tab', { name: /^Compliance & Follow-Up/ }));
     await user.click(screen.getByRole('button', { name: /Add Task/ }));
 
     const dialog = within(screen.getByRole('dialog', { name: /Compliance Task/ }));

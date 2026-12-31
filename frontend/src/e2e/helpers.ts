@@ -6528,6 +6528,100 @@ const routes = ({
       },
     }),
   ],
+  // One member in each group of the Clearance to Staff page.
+  [
+    '**/api/v1/users/clearance/waiting',
+    () => ({
+      members: [
+        {
+          user_id: 'e2e-clear-1',
+          member_name: 'Alexandria Montgomery-Fitzgerald',
+          future_shifts: 3,
+          ready: false,
+          can_decide: true,
+          items: [
+            {
+              hold_id: 'e2e-hold-1',
+              reason: 'out_of_compliance',
+              state: 'proposed',
+              label: 'CPR and AED for the Professional Rescuer',
+              lapses_on: '2026-06-30',
+              warned_at: '2026-04-01T10:00:00Z',
+              grace_ends_on: '2026-07-14',
+              effective_at: null,
+              fixed_at: null,
+            },
+            {
+              hold_id: 'e2e-hold-2',
+              reason: 'out_of_compliance',
+              state: 'warned',
+              label: 'Department meetings',
+              lapses_on: null,
+              warned_at: null,
+              grace_ends_on: null,
+              effective_at: null,
+              fixed_at: null,
+            },
+          ],
+        },
+        {
+          user_id: 'e2e-clear-2',
+          member_name: 'Jordan Reyes',
+          future_shifts: 0,
+          ready: false,
+          can_decide: true,
+          items: [
+            {
+              hold_id: 'e2e-hold-3',
+              reason: 'in_training',
+              state: 'in_effect',
+              label: null,
+              lapses_on: null,
+              warned_at: null,
+              grace_ends_on: null,
+              effective_at: '2026-05-01T10:00:00Z',
+              fixed_at: null,
+            },
+          ],
+        },
+        {
+          user_id: TEST_USER.id,
+          member_name: `${TEST_USER.first_name} ${TEST_USER.last_name}`,
+          future_shifts: 1,
+          ready: false,
+          can_decide: false,
+          items: [
+            {
+              hold_id: 'e2e-hold-4',
+              reason: 'out_of_compliance',
+              state: 'warned',
+              label: 'EMT recertification',
+              lapses_on: '2026-09-30',
+              warned_at: '2026-07-01T10:00:00Z',
+              grace_ends_on: '2026-10-14',
+              effective_at: null,
+              fixed_at: null,
+            },
+          ],
+        },
+      ],
+    }),
+  ],
+  // Which lapses count against clearance, with one of each kind of control on
+  // screen: picked requirements, a plain day count and the meeting share.
+  [
+    '**/api/v1/organization/settings/clearance-lapses',
+    () => ({
+      minimum_notice_days: 14,
+      automatic_return: false,
+      certification: { enabled: true, warn_days: 90, grace_days: 0, requirement_ids: [] },
+      training: { enabled: false, warn_days: 30, grace_days: 30, requirement_ids: [] },
+      activity: { enabled: false, warn_days: 30, grace_days: 30, requirement_ids: [] },
+      physical: { enabled: true, warn_days: 90 },
+      meetings: { enabled: true, min_pct: 50, months: 12, grace_days: 30 },
+      dues: { enabled: false, warn_days: 7, grace_days: 60 },
+    }),
+  ],
   // Leave settings with requests on and a vacant approver position, so the
   // section's picker, rule choice and vacancy warning are all on screen.
   [
@@ -7663,6 +7757,7 @@ const memberRecordRoutes = (): [string, () => unknown][] => [
       can_add: false,
       reasons: [],
       holds: [],
+      lapses: [],
     }),
   ],
   // The parts of the record that save on their own, shared by the member's

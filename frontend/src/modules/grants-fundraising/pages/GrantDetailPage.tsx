@@ -29,7 +29,6 @@ import { FIELD_ERROR_CLASS, FormField } from '@/components/ux/FormField';
 import { useDiscardGuard } from '@/hooks/useDiscardGuard';
 import { mapServerFieldErrors, type ServerFieldSpec } from '@/utils/serverFieldErrors';
 import {
-  ArrowLeft,
   Edit,
   DollarSign,
   Calendar,
@@ -83,20 +82,42 @@ import { blankToNull } from '@/utils/formValues';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { calendarDaysFromToday, formatDate, getTodayLocalDate } from '../../../utils/dateFormatting';
 import { formatCurrency } from '@/utils/currencyFormatting';
-import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useAuthStore } from '../../../stores/authStore';
-import { StatGrid } from '@/components/ux/StatGrid';
 import { EditAccountsDialog } from '@/modules/finance/components/GrantAccountsSection';
 import { FunctionalClassControl } from '@/modules/finance/components/FunctionalClassControl';
 import { grantAccountsService } from '@/modules/finance/services/api';
 import type { FunctionalClass } from '@/modules/finance/types';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { AdminPageTabs } from '@/components/admin/AdminPageTabs';
+import { adminTabPanelProps } from '@/components/admin/adminTabPanel';
+import type { AdminHubCardTab } from '@/components/admin/AdminHubCardTabs';
 
 // =============================================================================
 // Constants
 // =============================================================================
 
 type TabType = 'overview' | 'budget' | 'expenditures' | 'compliance' | 'activity';
+
+const TAB_ID_PREFIX = 'grant';
+
+const DETAIL_TABS: AdminHubCardTab<TabType>[] = [
+  { id: 'overview', label: 'Overview', description: 'The project, its dates and its contacts', icon: Info },
+  { id: 'budget', label: 'Budget', description: 'What the award is budgeted for, and what is left', icon: Wallet },
+  { id: 'expenditures', label: 'Expenditures', description: 'Spending recorded against this grant', icon: Receipt },
+  {
+    id: 'compliance',
+    label: 'Compliance & Follow-Up',
+    description: 'Reports and tasks the funder requires, and when each is due',
+    icon: ClipboardCheck,
+  },
+  {
+    id: 'activity',
+    label: 'Activity Log',
+    description: 'Notes and changes made to this application',
+    icon: MessageSquare,
+  },
+];
 
 const APPLICATION_STATUS_LABELS: Record<string, string> = {
   researching: 'Researching',
@@ -909,20 +930,14 @@ export const GrantDetailPage: React.FC = () => {
 
   if (!application || application.id !== id) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="text-center">
-          <FileText className="text-theme-text-muted mx-auto mb-4 h-16 w-16" />
-          <h2 className="text-theme-text-primary mb-2 text-xl font-bold">Application Not Found</h2>
-          <p className="text-theme-text-muted mb-6">
-            This grant application doesn&apos;t exist or couldn&apos;t be loaded.
-          </p>
-          <Link
-            to="/grants/applications"
-            className="inline-flex items-center justify-center rounded-lg bg-red-800 px-6 py-3 text-center text-sm font-medium text-white hover:bg-red-900"
-          >
-            Back to Applications
-          </Link>
-        </div>
+      <div className="space-y-4">
+        <AdminPageHeader
+          title="Application Not Found"
+          description="This grant application doesn't exist or couldn't be loaded."
+        />
+        <Link to="/grants/applications" className="btn-primary inline-flex items-center justify-center text-center">
+          Back to Applications
+        </Link>
       </div>
     );
   }
@@ -941,125 +956,54 @@ export const GrantDetailPage: React.FC = () => {
   const keyContacts = readKeyContacts(application.keyContacts);
 
   // ---------------------------------------------------------------------------
-  // Tab definitions
-  // ---------------------------------------------------------------------------
-
-  const tabs: { id: TabType; label: string; icon: React.ReactNode }[] = [
-    { id: 'overview', label: 'Overview', icon: <Info className="h-4 w-4" /> },
-    { id: 'budget', label: 'Budget', icon: <Wallet className="h-4 w-4" /> },
-    {
-      id: 'expenditures',
-      label: 'Expenditures',
-      icon: <Receipt className="h-4 w-4" />,
-    },
-    {
-      id: 'compliance',
-      label: 'Compliance & Follow-Up',
-      icon: <ClipboardCheck className="h-4 w-4" />,
-    },
-    {
-      id: 'activity',
-      label: 'Activity Log',
-      icon: <MessageSquare className="h-4 w-4" />,
-    },
-  ];
-
-  // ---------------------------------------------------------------------------
   // Render
   // ---------------------------------------------------------------------------
 
   return (
-    <div className="min-h-screen">
-      {/* ================================================================== */}
-      {/* Header                                                             */}
-      {/* ================================================================== */}
-      <div className="border-theme-surface-border bg-theme-surface border-b">
-        <div className="mx-auto max-w-7xl px-6 py-6">
-          <Breadcrumbs />
-          {/* Back link */}
-          <Link
-            to="/grants/applications"
-            className="text-theme-text-secondary hover:text-theme-text-primary touch:min-h-11 mb-4 inline-flex items-center gap-1.5 text-sm transition-colors"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Applications
-          </Link>
-
-          <div className="page-header gap-4 sm:items-start">
-            <div className="page-header-title">
-              <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-theme-text-primary text-2xl font-bold">{application.grantProgramName}</h1>
-                <span
-                  className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${APPLICATION_STATUS_COLORS[application.applicationStatus] ?? 'bg-theme-surface-secondary text-theme-text-secondary'}`}
-                >
-                  {APPLICATION_STATUS_LABELS[application.applicationStatus] ?? application.applicationStatus}
-                </span>
-                <span
-                  className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${PRIORITY_COLORS[application.priority] ?? 'bg-theme-surface-secondary text-theme-text-secondary'}`}
-                >
-                  {PRIORITY_LABELS[application.priority] ?? application.priority}
-                </span>
-              </div>
-              <p className="text-theme-text-secondary mt-1 text-sm">{application.grantAgency}</p>
-            </div>
-
-            {canManage && (
-              <Link
-                to={`/grants/applications/${application.id}/edit`}
-                className="touch:min-h-11 inline-flex items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-900"
-              >
-                <Edit className="h-4 w-4" />
-                Edit
-              </Link>
-            )}
-          </div>
-
-          {/* Key stats */}
-          <StatGrid columns={4} money gap={4} className="mt-6">
-            <div className="border-theme-surface-border bg-theme-surface-secondary rounded-lg border p-4">
-              <div className="text-theme-text-secondary flex items-center gap-2 text-sm">
-                <DollarSign className="h-4 w-4" />
-                Amount Requested
-              </div>
-              <p className="text-theme-text-primary mt-1 text-xl font-bold">
-                {formatCurrency(application.amountRequested)}
-              </p>
-            </div>
-            <div className="border-theme-surface-border bg-theme-surface-secondary rounded-lg border p-4">
-              <div className="text-theme-text-secondary flex items-center gap-2 text-sm">
-                <DollarSign className="h-4 w-4" />
-                Amount Awarded
-              </div>
-              <p className="mt-1 text-xl font-bold text-emerald-700 dark:text-emerald-600">
-                {formatCurrency(application.amountAwarded)}
-              </p>
-            </div>
-            <div className="border-theme-surface-border bg-theme-surface-secondary rounded-lg border p-4">
-              <div className="text-theme-text-secondary flex items-center gap-2 text-sm">
-                <Target className="h-4 w-4" />
-                Match Amount
-              </div>
-              <p className="text-theme-text-primary mt-1 text-xl font-bold">
-                {formatCurrency(application.matchAmount)}
-              </p>
-            </div>
-            <div className="border-theme-surface-border bg-theme-surface-secondary rounded-lg border p-4">
-              <div className="text-theme-text-secondary flex items-center gap-2 text-sm">
-                <Calendar className="h-4 w-4" />
-                Grant Period
-              </div>
-              <p className="text-theme-text-primary mt-1 text-sm font-semibold">
-                {application.grantStartDate ? formatDate(application.grantStartDate, tz) : '--'} &mdash;{' '}
-                {application.grantEndDate ? formatDate(application.grantEndDate, tz) : '--'}
-              </p>
-            </div>
-          </StatGrid>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title={application.grantProgramName}
+        description={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>{application.grantAgency}</span>
+            <span
+              className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${APPLICATION_STATUS_COLORS[application.applicationStatus] ?? 'bg-theme-surface-secondary text-theme-text-secondary'}`}
+            >
+              {APPLICATION_STATUS_LABELS[application.applicationStatus] ?? application.applicationStatus}
+            </span>
+            <span
+              className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${PRIORITY_COLORS[application.priority] ?? 'bg-theme-surface-secondary text-theme-text-secondary'}`}
+            >
+              {PRIORITY_LABELS[application.priority] ?? application.priority}
+            </span>
+          </span>
+        }
+        stats={[
+          { key: 'requested', label: 'Amount Requested', value: formatCurrency(application.amountRequested) },
+          { key: 'awarded', label: 'Amount Awarded', value: formatCurrency(application.amountAwarded) },
+          { key: 'match', label: 'Match Amount', value: formatCurrency(application.matchAmount) },
+          {
+            key: 'period',
+            label: 'Grant Period',
+            value: `${application.grantStartDate ? formatDate(application.grantStartDate, tz) : '--'} – ${application.grantEndDate ? formatDate(application.grantEndDate, tz) : '--'}`,
+          },
+        ]}
+        actions={
+          canManage && (
+            <Link
+              to={`/grants/applications/${application.id}/edit`}
+              className="btn-primary inline-flex items-center gap-2"
+            >
+              <Edit className="h-4 w-4" />
+              Edit
+            </Link>
+          )
+        }
+      />
 
       {/* Overspend (GF-7): measured on the server, warned about, never blocked */}
       {application.overspentBy != null && Number(application.overspentBy) > 0 && (
-        <div className="mx-auto max-w-7xl px-6 pt-4">
+        <div>
           <div className="alert-warning flex items-start gap-3" role="status">
             <AlertTriangle className="text-theme-alert-warning-icon mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <p className="text-theme-text-primary text-sm">
@@ -1073,7 +1017,7 @@ export const GrantDetailPage: React.FC = () => {
 
       {/* Error display */}
       {error && (
-        <div className="mx-auto max-w-7xl px-6 pt-4">
+        <div>
           <div className="flex items-center gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3">
             <AlertTriangle className="h-5 w-5 text-red-700 dark:text-red-400" />
             <span role="alert" className="text-sm text-red-700 dark:text-red-300">
@@ -1083,33 +1027,15 @@ export const GrantDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* ================================================================== */}
-      {/* Tabs                                                               */}
-      {/* ================================================================== */}
-      <div className="mx-auto max-w-7xl px-6 pt-6">
-        <div className="segmented-group hscroll flex space-x-1">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`touch:min-h-11 flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
-                activeTab === tab.id
-                  ? 'bg-red-800 text-white'
-                  : 'text-theme-text-muted hover:bg-theme-surface-secondary hover:text-theme-text-primary'
-              }`}
-            >
-              {tab.icon}
-              <span>{tab.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+      <AdminPageTabs<TabType>
+        tabs={DETAIL_TABS}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        label="Grant application sections"
+        idPrefix={TAB_ID_PREFIX}
+      />
 
-      {/* ================================================================== */}
-      {/* Tab Content                                                        */}
-      {/* ================================================================== */}
-      <div data-page-main className="mx-auto max-w-7xl px-6 py-6">
+      <div data-page-main {...adminTabPanelProps(TAB_ID_PREFIX, activeTab)}>
         {/* ---------------------------------------------------------------- */}
         {/* Overview Tab                                                     */}
         {/* ---------------------------------------------------------------- */}

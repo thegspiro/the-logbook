@@ -7,6 +7,7 @@ tested against a real database in ``test_not_cleared_shift_paths.py``.
 
 import pytest
 
+from app.services.clearance_watch import WarnedToday
 from app.services.scheduling_service import SchedulingService
 from app.services.staffing_clearance_service import (
     Clearance,
@@ -33,3 +34,14 @@ def _everyone_cleared(monkeypatch):
         return None
 
     monkeypatch.setattr(SchedulingService, "_clearance_refusal", no_refusal)
+
+
+@pytest.fixture
+def _nobody_warned_today(monkeypatch):
+    """The same for the reminder senders, which look up today's clearance
+    warnings. What one replaces is tested in ``test_clearance_watch.py``."""
+
+    async def load(db, org):
+        return WarnedToday()
+
+    monkeypatch.setattr(WarnedToday, "load", load)

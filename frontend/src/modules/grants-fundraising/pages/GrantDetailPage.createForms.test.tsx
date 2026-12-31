@@ -69,7 +69,7 @@ function renderPage() {
 }
 
 async function openTab(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
-  await user.click(await screen.findByRole('button', { name }));
+  await user.click(await screen.findByRole('tab', { name }));
 }
 
 describe('GrantDetailPage create forms', () => {

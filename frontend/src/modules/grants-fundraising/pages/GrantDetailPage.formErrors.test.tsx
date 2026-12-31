@@ -78,7 +78,7 @@ function renderPage() {
 }
 
 async function openDialog(user: ReturnType<typeof userEvent.setup>, tab: RegExp, button: RegExp, name: string) {
-  await user.click(await screen.findByRole('button', { name: tab }));
+  await user.click(await screen.findByRole('tab', { name: tab }));
   await user.click(screen.getByRole('button', { name: button }));
   return screen.getByRole('dialog', { name });
 }
@@ -168,7 +168,7 @@ describe('budget line dialog', () => {
     service.updateBudgetItem.mockRejectedValue(refusal('description', 'String should have at most 500 characters'));
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole('button', { name: /^Budget$/ }));
+    await user.click(await screen.findByRole('tab', { name: /^Budget$/ }));
     await user.click(screen.getByRole('button', { name: 'Edit budget line Portable radios' }));
     const dialog = within(screen.getByRole('dialog', { name: 'Edit Budget Item' }));
 
@@ -267,7 +267,7 @@ describe('note card', () => {
   it('names a blank note on the field and sends nothing', async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole('button', { name: /Activity Log/ }));
+    await user.click(await screen.findByRole('tab', { name: /Activity Log/ }));
 
     const submit = screen.getByRole('button', { name: /^Add Note$/ });
     expect(submit).toBeEnabled();
@@ -283,7 +283,7 @@ describe('note card', () => {
     service.createNote.mockRejectedValue(createMockApiError('Application not found', 404));
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole('button', { name: /Activity Log/ }));
+    await user.click(await screen.findByRole('tab', { name: /Activity Log/ }));
 
     await user.type(screen.getByLabelText(/^Add Note/), 'Called the program officer.');
     await user.click(screen.getByRole('button', { name: /^Add Note$/ }));

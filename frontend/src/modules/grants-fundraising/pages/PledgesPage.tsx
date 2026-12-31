@@ -23,6 +23,7 @@ import { EmptyState } from '@/components/ux/EmptyState';
 import { SkeletonPage } from '@/components/ux/Skeleton';
 import { PledgeDialog } from '../components/PledgeDialog';
 import { PLEDGE_STATUS_COLORS, PLEDGE_STATUS_LABELS, donorDisplayName } from '../utils/labels';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 const STATUS_TABS: { value: string; label: string }[] = [
   { value: '', label: 'All' },
@@ -87,18 +88,18 @@ const PledgesPage: React.FC = () => {
   const campaignNames = useMemo(() => new Map(campaigns.map((c) => [c.id, c.name])), [campaigns]);
 
   const header = (
-    <div className="page-header gap-4 sm:items-center">
-      <div className="page-header-title">
-        <h1 className="text-theme-text-primary text-2xl font-bold">Pledges</h1>
-        <p className="text-theme-text-secondary mt-1 text-sm">Gifts promised and what has come in against them</p>
-      </div>
-      {canManage && (
-        <button type="button" onClick={() => setDialog({})} className="btn-primary inline-flex items-center gap-2">
-          <Plus className="h-4 w-4" />
-          Record Pledge
-        </button>
-      )}
-    </div>
+    <AdminPageHeader
+      title="Pledges"
+      description="Gifts promised and what has come in against them"
+      actions={
+        canManage && (
+          <button type="button" onClick={() => setDialog({})} className="btn-primary inline-flex items-center gap-2">
+            <Plus className="h-4 w-4" />
+            Record Pledge
+          </button>
+        )
+      }
+    />
   );
 
   if (isLoading) {

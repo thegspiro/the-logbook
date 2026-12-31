@@ -23,8 +23,10 @@ import { useConfirm } from '@/contexts/ConfirmContext';
 import { blankToNull } from '@/utils/formValues';
 import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
+import { useLeaveGuard } from '../../../hooks/useLeaveGuard';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serverFieldErrors';
 import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefused';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -297,10 +299,13 @@ const CampaignsPage: React.FC = () => {
 
   // Cancel asks before throwing typed changes away (forms review F-6). With the
   // form closed there is nothing to ask about, so the guard is not armed.
+  const changed = JSON.stringify(formData) !== JSON.stringify(baseline);
   const requestCancel = useDiscardGuard({
-    isDirty: showCreateForm ? JSON.stringify(formData) !== JSON.stringify(baseline) : undefined,
+    isDirty: showCreateForm ? changed : undefined,
     onClose: closeForm,
   });
+  // The header's links leave the page, so they need the same question.
+  const guardLinks = useLeaveGuard(showCreateForm && changed);
 
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -424,30 +429,31 @@ const CampaignsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="page-header gap-4 sm:items-center">
-        <div className="page-header-title">
-          <h1 className="text-theme-text-primary text-2xl font-bold">Fundraising Campaigns</h1>
-          <p className="text-theme-text-secondary mt-1 text-sm">Track each campaign's progress toward its goal</p>
-        </div>
-        {canManage && (
-          <button
-            onClick={() => (showCreateForm ? requestCancel() : setShowCreateForm(true))}
-            className="touch:min-h-11 inline-flex items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-900"
-          >
-            {showCreateForm ? (
-              <>
-                <X className="h-4 w-4" />
-                Cancel
-              </>
-            ) : (
-              <>
-                <Plus className="h-4 w-4" />
-                New Campaign
-              </>
-            )}
-          </button>
-        )}
+      <div onClickCapture={guardLinks}>
+        <AdminPageHeader
+          title="Fundraising Campaigns"
+          description="Track each campaign's progress toward its goal"
+          actions={
+            canManage && (
+              <button
+                onClick={() => (showCreateForm ? requestCancel() : setShowCreateForm(true))}
+                className="touch:min-h-11 inline-flex items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-900"
+              >
+                {showCreateForm ? (
+                  <>
+                    <X className="h-4 w-4" />
+                    Cancel
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" />
+                    New Campaign
+                  </>
+                )}
+              </button>
+            )
+          }
+        />
       </div>
 
       {namesWaitingTotal > 0 && (

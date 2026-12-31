@@ -19,8 +19,10 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import { useAuthStore } from '../../../stores/authStore';
 import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
+import { useLeaveGuard } from '../../../hooks/useLeaveGuard';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serverFieldErrors';
 import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefused';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -229,10 +231,13 @@ export const DonorsPage: React.FC = () => {
   };
   // Cancel asks before throwing typed changes away (forms review F-6). With the
   // form closed there is nothing to ask about, so the guard is not armed.
+  const changed = JSON.stringify(form) !== JSON.stringify(baseline);
   const requestCancel = useDiscardGuard({
-    isDirty: showForm ? JSON.stringify(form) !== JSON.stringify(baseline) : undefined,
+    isDirty: showForm ? changed : undefined,
     onClose: resetForm,
   });
+  // The header's links leave the page, so they need the same question.
+  const guardLinks = useLeaveGuard(showForm && changed);
 
   const showErrors = (next: Partial<Record<DonorField, string>>) => {
     setErrors(next);
@@ -399,30 +404,31 @@ export const DonorsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="page-header gap-4 sm:items-center">
-        <div className="page-header-title">
-          <h1 className="text-theme-text-primary text-2xl font-bold">Donors</h1>
-          <p className="text-theme-text-secondary mt-1 text-sm">Look up donors and what each has given</p>
-        </div>
-        {canManage && (
-          <button
-            onClick={() => (showForm ? requestCancel() : setShowForm(true))}
-            className="touch:min-h-11 inline-flex items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-900"
-          >
-            {showForm ? (
-              <>
-                <X className="h-4 w-4" />
-                Cancel
-              </>
-            ) : (
-              <>
-                <Plus className="h-4 w-4" />
-                Add Donor
-              </>
-            )}
-          </button>
-        )}
+      <div onClickCapture={guardLinks}>
+        <AdminPageHeader
+          title="Donors"
+          description="Look up donors and what each has given"
+          actions={
+            canManage && (
+              <button
+                onClick={() => (showForm ? requestCancel() : setShowForm(true))}
+                className="touch:min-h-11 inline-flex items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-900"
+              >
+                {showForm ? (
+                  <>
+                    <X className="h-4 w-4" />
+                    Cancel
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" />
+                    Add Donor
+                  </>
+                )}
+              </button>
+            )
+          }
+        />
       </div>
 
       {/* Inline Add Donor Form */}

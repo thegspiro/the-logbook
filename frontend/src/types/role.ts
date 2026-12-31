@@ -107,6 +107,8 @@ export interface UserWithRoles {
   mfa_enabled?: boolean | undefined;
   /** Has a registered passkey; sent to members.manage holders only. */
   has_passkey?: boolean | undefined;
+  /** The provider their record is tied to ('google'); sent to members.manage holders only. */
+  oauth_provider?: string | null | undefined;
   /** Set while a sign-in lockout is in force; sent to members.manage holders only. */
   locked_until?: string | null | undefined;
   membership_type?: string | undefined;

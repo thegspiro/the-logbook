@@ -223,6 +223,7 @@ const PATH_LABELS: Record<string, string> = {
   'check-in-station': 'Check-In Station',
   'card-readers': 'Card Readers',
   'id-cards': 'ID Cards',
+  clearance: 'Clearance to Staff',
   history: 'History',
   'id-card': 'ID Card',
 };

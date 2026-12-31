@@ -27,6 +27,9 @@ vi.mock('../../../../hooks/useEnabledModules', () => ({
   }),
 }));
 
+// Has its own file; here it would only add switches.
+vi.mock('./ClearanceLapsesSettings', () => ({ default: () => null }));
+
 import ClearanceSettingsSection from './ClearanceSettingsSection';
 
 const OTHERS = { events: false, reimbursements: false, store_orders: false };
@@ -51,7 +54,7 @@ describe('ClearanceSettingsSection', () => {
   });
 
   it('shows what the department has chosen for each reason', async () => {
-    render(<ClearanceSettingsSection save={save} />);
+    render(<ClearanceSettingsSection save={save} saveDebounced={vi.fn()} />);
 
     expect(await screen.findByRole('switch', { name: 'Out of compliance: Stop training seats' })).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Still in training: Stop training seats' })).not.toBeChecked();
@@ -65,7 +68,7 @@ describe('ClearanceSettingsSection', () => {
 
   it('saves every choice when one changes', async () => {
     const user = userEvent.setup();
-    render(<ClearanceSettingsSection save={save} />);
+    render(<ClearanceSettingsSection save={save} saveDebounced={vi.fn()} />);
 
     await user.click(await screen.findByRole('switch', { name: 'Out of compliance: Stop events' }));
 
@@ -82,7 +85,7 @@ describe('ClearanceSettingsSection', () => {
       clearance: { stops: { ...STOPS, in_training: { ...STOPS.in_training, reimbursements: true } } },
     });
     const user = userEvent.setup();
-    render(<ClearanceSettingsSection save={save} />);
+    render(<ClearanceSettingsSection save={save} saveDebounced={vi.fn()} />);
 
     await user.click(await screen.findByRole('switch', { name: 'Still in training: Stop department store orders' }));
 
@@ -95,7 +98,7 @@ describe('ClearanceSettingsSection', () => {
   it('a retried save sends the choices as they are now', async () => {
     const savers: (() => Promise<unknown>)[] = [];
     const user = userEvent.setup();
-    render(<ClearanceSettingsSection save={(saver) => savers.push(saver)} />);
+    render(<ClearanceSettingsSection save={(saver) => savers.push(saver)} saveDebounced={vi.fn()} />);
 
     await user.click(await screen.findByRole('switch', { name: 'Still in training: Stop events' }));
     await user.click(screen.getByRole('switch', { name: 'Out of compliance: Stop events' }));
@@ -113,7 +116,7 @@ describe('ClearanceSettingsSection', () => {
   it('shows no switches when the choices do not load, and tries again', async () => {
     getSettings.mockRejectedValueOnce(new Error('offline'));
     const user = userEvent.setup();
-    render(<ClearanceSettingsSection save={save} />);
+    render(<ClearanceSettingsSection save={save} saveDebounced={vi.fn()} />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('These settings did not load');
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();

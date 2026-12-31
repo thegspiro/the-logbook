@@ -238,6 +238,18 @@ describe('MembersAdminHub', () => {
     expect(mockCheckPermission).toHaveBeenCalledWith('members.manage_id_cards');
   });
 
+  it('links to the clearance page only for an officer who confirms clearance', async () => {
+    mockCheckPermission.mockImplementation((permission: string) => permission !== 'members.confirm_clearance');
+    const { unmount } = renderAt('');
+    await waitFor(() => expect(screen.getAllByRole('tab').length).toBeGreaterThan(0));
+    expect(screen.queryByRole('button', { name: /Clearance to staff/ })).not.toBeInTheDocument();
+    unmount();
+
+    mockCheckPermission.mockReturnValue(true);
+    renderAt('');
+    expect(await screen.findByRole('button', { name: /Clearance to staff/ })).toBeInTheDocument();
+  });
+
   it('offers no ID card link while cards are turned off', async () => {
     mockCheckPermission.mockReturnValue(true);
     renderAt('');

@@ -2173,6 +2173,32 @@ class MedicalScreeningService:
         dates or results: callers show it to people who may see a
         determination and not the screening behind it.
         """
+        items = await self.duty_items(organization_id, user_ids, as_of)
+        return {
+            member: (
+                DUTY_NOT_APPLICABLE
+                if not graded
+                else (
+                    DUTY_CLEARED
+                    if all(item.is_compliant for item in graded)
+                    else DUTY_NOT_CLEARED
+                )
+            )
+            for member, graded in items.items()
+        }
+
+    async def duty_items(
+        self,
+        organization_id: str,
+        user_ids: Iterable[str],
+        as_of: Optional[date] = None,
+    ) -> Dict[str, List[ComplianceItem]]:
+        """Each member's standing on every duty requirement that applies.
+
+        The grading behind :meth:`duty_clearance`, with the same members, the
+        same day and the same records. It names screenings, so what a caller
+        shows to anyone but the member has to leave the names out.
+        """
         wanted = {str(user_id) for user_id in user_ids if user_id}
         if not wanted:
             return {}
@@ -2193,7 +2219,7 @@ class MedicalScreeningService:
             if r.required_for_duty
         ]
         if not duty:
-            return {member: DUTY_NOT_APPLICABLE for member in members}
+            return {member: [] for member in members}
 
         held_by_member = (
             await self._position_keys(organization_id)
@@ -2219,26 +2245,21 @@ class MedicalScreeningService:
 
         day = as_of or await resolve_org_today(self.db, organization_id)
         birth_months = await self._birth_months(organization_id, duty)
-        states: Dict[str, DutyClearanceState] = {}
+        answers: Dict[str, List[ComplianceItem]] = {}
         for member in members:
             applicable = (
                 _applicable_requirements(duty, held_by_member.get(member, set()))
                 if held_by_member is not None
                 else duty
             )
-            if not applicable:
-                states[member] = DUTY_NOT_APPLICABLE
-                continue
-            _, compliant, _, _ = _grade(
+            graded, _, _, _ = _grade(
                 applicable,
                 by_user.get(member, []),
                 day,
                 birth_months.get(("user", member)),
             )
-            states[member] = (
-                DUTY_CLEARED if compliant == len(applicable) else DUTY_NOT_CLEARED
-            )
-        return states
+            answers[member] = graded
+        return answers
 
     async def get_my_compliance_summary(
         self,

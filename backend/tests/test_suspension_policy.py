@@ -843,6 +843,7 @@ class TestReleasingOneMemberUnderAChangingPolicy:
             (
                 seat,
                 "firefighter",
+                "u1",
                 SimpleNamespace(id=f"s-{seat}", is_outreach=sheet, shift_date=day),
             )
             for seat, sheet, day in (

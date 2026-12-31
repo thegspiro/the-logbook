@@ -223,7 +223,6 @@ export default function ComplianceRequirementsConfigPage() {
   const [thresholdType, setThresholdType] = useState('percentage');
   const [compliantThreshold, setCompliantThreshold] = useState(100);
   const [atRiskThreshold, setAtRiskThreshold] = useState(75);
-  const [gracePeriodDays, setGracePeriodDays] = useState(0);
   const [includeCurrentMonth, setIncludeCurrentMonth] = useState(true);
   const [countExcludedMonth, setCountExcludedMonth] = useState(false);
   const [leaveMonthRule, setLeaveMonthRule] = useState<LeaveMonthRule>(LeaveMonthRule.FULL_MONTH);
@@ -310,7 +309,6 @@ export default function ComplianceRequirementsConfigPage() {
         setThresholdType(data.thresholdType);
         setCompliantThreshold(data.compliantThreshold);
         setAtRiskThreshold(data.atRiskThreshold);
-        setGracePeriodDays(data.gracePeriodDays);
         setIncludeCurrentMonth(data.includeCurrentMonth ?? true);
         setCountExcludedMonth(data.countExcludedMonth ?? false);
         setLeaveMonthRule(data.leaveMonthRule ?? LeaveMonthRule.FULL_MONTH);
@@ -509,7 +507,6 @@ export default function ComplianceRequirementsConfigPage() {
       threshold_type: thresholdType,
       compliant_threshold: compliantThreshold,
       at_risk_threshold: atRiskThreshold,
-      grace_period_days: gracePeriodDays,
       include_current_month: includeCurrentMonth,
       count_excluded_month: countExcludedMonth,
       leave_month_rule: leaveMonthRule,
@@ -1005,38 +1002,6 @@ export default function ComplianceRequirementsConfigPage() {
                   </div>
                 </>
               )}
-
-              {/* Stored but not yet consulted. `compliance_configs.grace_period_days`
-                has no reader anywhere in the backend — its siblings on this
-                screen (`at_risk_threshold`, `include_current_month`) are read
-                by the compliance calculation and this one is not. Labelled
-                rather than removed or silently wired: an officer who sets it
-                and is told nothing believes late work is being forgiven, which
-                is the failure CLAUDE.md pitfall #19 describes. Delete this
-                notice in the change that makes the calculation read it. */}
-              <div>
-                <label className={labelClass} htmlFor="grace-period-days">
-                  Grace Period (days)
-                </label>
-                <input
-                  inputMode="decimal"
-                  id="grace-period-days"
-                  type="number"
-                  className={inputClass}
-                  min={0}
-                  max={365}
-                  value={gracePeriodDays}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => setGracePeriodDays(Number(e.target.value))}
-                  aria-describedby="grace-period-days-help"
-                />
-                <p id="grace-period-days-help" className="text-theme-text-secondary mt-1 text-xs">
-                  Days after a requirement deadline before marking non-compliant.
-                </p>
-                <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-500">
-                  Not in effect yet — this value is saved but no compliance calculation reads it, so a deadline is not
-                  extended by it.
-                </p>
-              </div>
 
               <div role="group" aria-label="Evaluation Period" className="md:col-span-2">
                 <span className={labelClass}>Evaluation Period</span>

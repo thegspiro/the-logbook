@@ -41,6 +41,24 @@ class ClearanceHoldResponse(UTCResponseBase):
     ended_at: Optional[datetime] = None
     ended_by_name: Optional[str] = None
     end_note: Optional[str] = None
+    #: What lapsed, for a hold that came from a lapse.
+    label: Optional[str] = None
+    #: The lapse behind it was fixed; an officer has yet to confirm.
+    fixed_at: Optional[datetime] = None
+
+
+class ClearanceLapseResponse(UTCResponseBase):
+    """Something the member is about to be, or could be, marked for. They are
+    still cleared."""
+
+    id: str
+    state: HoldState
+    #: Generic for a screening unless the viewer may see screenings.
+    label: str
+    lapses_on: Optional[date] = None
+    #: Null means the member has not been told, so it cannot be proposed.
+    warned_at: Optional[datetime] = None
+    grace_ends_on: Optional[date] = None
 
 
 class ClearanceResponse(BaseModel):
@@ -62,6 +80,7 @@ class ClearanceResponse(BaseModel):
     #: Null with ``leave_start`` set means the leave has no end date.
     leave_end: Optional[date] = None
     holds: List[ClearanceHoldResponse] = Field(default_factory=list)
+    lapses: List[ClearanceLapseResponse] = Field(default_factory=list)
 
 
 class ClearanceChangeResponse(BaseModel):
@@ -70,3 +89,37 @@ class ClearanceChangeResponse(BaseModel):
     #: in person when it did not.
     email_sent: bool
     shifts_released: int = 0
+
+
+class ClearanceDecisionNote(BaseModel):
+    note: Optional[str] = Field(default=None, max_length=NOTE_MAX_LENGTH)
+
+
+class ClearanceWaitingItem(UTCResponseBase):
+    """One lapse or hold on the confirming officers' list."""
+
+    hold_id: str
+    reason: HoldReason
+    state: HoldState
+    label: Optional[str] = None
+    lapses_on: Optional[date] = None
+    warned_at: Optional[datetime] = None
+    grace_ends_on: Optional[date] = None
+    effective_at: Optional[datetime] = None
+    fixed_at: Optional[datetime] = None
+
+
+class ClearanceWaitingMember(BaseModel):
+    user_id: str
+    member_name: str
+    #: Shifts they would be taken off if marked not cleared now.
+    future_shifts: int
+    #: Everything that held them is fixed, so an officer can clear them.
+    ready: bool
+    #: False for the viewer's own entry: somebody else decides it.
+    can_decide: bool
+    items: List[ClearanceWaitingItem]
+
+
+class ClearanceWaitingResponse(BaseModel):
+    members: List[ClearanceWaitingMember]

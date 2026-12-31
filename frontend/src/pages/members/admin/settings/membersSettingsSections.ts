@@ -97,9 +97,9 @@ export const MEMBERS_SETTINGS_SECTIONS: MembersSettingsSection[] = [
     key: 'clearance',
     label: 'Clearance to Staff',
     icon: BadgeCheck,
-    description: 'What a member who is not cleared to staff cannot do',
+    description: 'What counts against clearance, how long members have, and what being not cleared stops',
     path: '/members/admin/settings/clearance',
-    // PATCH /organization/settings/clearance
+    // PATCH /organization/settings/clearance and /settings/clearance-lapses
     permissions: ['settings.manage', 'organization.update_settings', 'members.manage'],
   },
   {

@@ -502,11 +502,11 @@ test('capture 8in-grant-application', async ({ page }) => {
     await shot('landed', async () => {
       const heading = main.getByRole('heading', { name: PROGRAM, exact: true });
       await heading.waitFor();
-      await expect(heading.locator('xpath=following-sibling::span[1]')).toHaveText('Researching');
-      await expect(heading.locator('xpath=following-sibling::span[2]')).toHaveText('High');
+      await expect(heading.locator('xpath=../div[1]/span/span[2]')).toHaveText('Researching');
+      await expect(heading.locator('xpath=../div[1]/span/span[3]')).toHaveText('High');
       await expect(main.getByText(AGENCY, { exact: true })).toBeVisible();
-      const requested = main.locator('div.rounded-lg').filter({ hasText: /^Amount Requested/ });
-      await expect(requested).toHaveText('Amount Requested$42,000');
+      const requested = main.getByRole('listitem').filter({ hasText: /^Amount Requested/ });
+      await expect(requested).toHaveText('Amount Requested $42,000.00');
       await expect(main.getByText(PROJECT, { exact: true })).toBeVisible();
       await page.waitForLoadState('networkidle');
       await centre(page, heading);

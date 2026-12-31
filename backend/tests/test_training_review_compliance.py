@@ -27,6 +27,9 @@ from app.services.cert_alert_service import CertAlertService, run_daily_cert_ale
 from app.services.monthly_training_report import MemberMonth, MonthlyReport
 from app.services.training_compliance import MemberCompliance, RequirementEvaluation
 from app.utils.csv_export import UTF8_BOM
+from tests.clearance_support import _nobody_warned_today
+
+__all__ = ["_nobody_warned_today"]
 
 AS_OF = date(2026, 11, 30)
 
@@ -166,6 +169,7 @@ def alert_run(monkeypatch):
 
 
 @pytest.mark.unit
+@pytest.mark.usefixtures("_nobody_warned_today")
 class TestCertificateAlerts:
     async def test_one_day_ago_reads_in_the_singular(self, alert_run):
         ran = await alert_run(-1, None, [("training_officer", "to@example.org")])

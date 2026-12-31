@@ -82,7 +82,7 @@ describe('GrantDetailPage delete compliance task', () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(screen.getByRole('button', { name: /Compliance & Follow-Up/ }));
+    await user.click(screen.getByRole('tab', { name: /Compliance & Follow-Up/ }));
     await user.click(screen.getByRole('button', { name: 'Delete compliance task Quarterly report' }));
     await user.click(await screen.findByRole('button', { name: 'Delete task' }));
 
@@ -93,7 +93,7 @@ describe('GrantDetailPage delete compliance task', () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(screen.getByRole('button', { name: /Compliance & Follow-Up/ }));
+    await user.click(screen.getByRole('tab', { name: /Compliance & Follow-Up/ }));
     await user.click(screen.getByRole('button', { name: 'Delete compliance task Quarterly report' }));
     await user.click(await screen.findByRole('button', { name: 'Keep it' }));
 

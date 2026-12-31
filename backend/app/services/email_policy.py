@@ -197,6 +197,7 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
         required=True,
         audience=_M,
         includes=(
+            "Something you need to staff shifts is lapsing, and by when",
             "You are not cleared to staff, and why",
             "You are cleared to staff again",
             "Shifts you were taken off because of a leave of absence",
@@ -658,6 +659,7 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
         includes=(
             "An applicant withdrew",
             "Property return summary",
+            "Members waiting for a decision on their clearance to staff",
             "Member archived",
             "New store orders",
             "Google Workspace accounts needing attention (administrators)",

@@ -20,7 +20,11 @@ vi.mock('../../../utils/fileDownload', () => ({
 }));
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
 vi.mock('../../../stores/authStore', () => ({
-  useAuthStore: () => ({ checkPermission: (...args: unknown[]) => mockCheckPermission(...args) as unknown }),
+  // The page reads the whole store; the breadcrumb trail reads it through a selector.
+  useAuthStore: (selector?: (state: unknown) => unknown) => {
+    const state = { checkPermission: (...args: unknown[]) => mockCheckPermission(...args) as unknown };
+    return selector ? selector(state) : state;
+  },
 }));
 vi.mock('react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-router')>()),
@@ -139,9 +143,12 @@ describe('LinkStatsPage', () => {
 
   it('says so when the link cannot be loaded', async () => {
     mockStats.mockRejectedValue(new Error('Link not found'));
+    // The trail comes from the address, and links only to what the viewer may open.
+    window.history.pushState({}, '', '/links/link-1');
     renderWithRouter(<LinkStatsPage />);
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Short Links' })).toHaveAttribute('href', '/links');
+    window.history.pushState({}, '', '/');
   });
 });

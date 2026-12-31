@@ -85,7 +85,7 @@ const openTasks = async (page: Page) => {
   // recently registered matching route first, so this goes on after it.
   await page.route(`**/api/v1/grants/applications/${APP}`, (route) => route.fulfill(json(application)));
   await page.goto(`/grants/applications/${APP}`);
-  await page.getByRole('button', { name: 'Compliance & Follow-Up', exact: true }).click();
+  await page.getByRole('tab', { name: 'Compliance & Follow-Up', exact: true }).click();
 };
 
 test.describe('compliance task card on a phone', () => {

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { DollarSign, Search, Filter, Heart, Plus, Pencil } from 'lucide-react';
+import { Search, Filter, Heart, Plus, Pencil } from 'lucide-react';
 import { fundraisingService } from '../services/api';
 import type { Donation, Donor } from '../types';
 import { formatDate } from '../../../utils/dateFormatting';
@@ -9,6 +9,7 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import { useAuthStore } from '../../../stores/authStore';
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, donorDisplayName } from '../utils/labels';
 import { getErrorMessage } from '@/utils/errorHandling';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 const PAYMENT_STATUS_COLORS: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-900 dark:bg-yellow-500/20 dark:text-yellow-300',
@@ -80,34 +81,25 @@ const DonationsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="page-header gap-4 sm:items-center">
-        <div className="page-header-title">
-          <h1 className="text-theme-text-primary text-2xl font-bold">Donations</h1>
-          <p className="text-theme-text-secondary mt-1 text-sm">View donation records and totals</p>
-        </div>
-        {/* The create route and POST /grants/donations both need fundraising.manage. */}
-        {canManage && (
-          <Link to="/grants/donations/new" className="btn-primary inline-flex items-center gap-2">
-            <Plus className="h-4 w-4" />
-            Record Donation
-          </Link>
-        )}
-      </div>
-
-      {/* Summary Card */}
-      <div className="card p-4">
-        <div className="flex items-center gap-3">
-          <div className="rounded-lg bg-green-100 p-2 dark:bg-green-500/20">
-            <DollarSign className="h-5 w-5 text-green-700 dark:text-green-600" />
-          </div>
-          <div>
-            <p className="text-theme-text-secondary text-sm">
-              Total received ({completed.length} completed {completed.length === 1 ? 'gift' : 'gifts'})
-            </p>
-            <p className="text-theme-text-primary text-xl font-bold">{formatCurrency(totalAmount)}</p>
-          </div>
-        </div>
-      </div>
+      <AdminPageHeader
+        title="Donations"
+        description="View donation records and totals"
+        stats={[
+          {
+            key: 'received',
+            label: `Total received (${completed.length} completed ${completed.length === 1 ? 'gift' : 'gifts'})`,
+            value: formatCurrency(totalAmount),
+          },
+        ]}
+        actions={
+          /* The create route and POST /grants/donations both need fundraising.manage. */ canManage && (
+            <Link to="/grants/donations/new" className="btn-primary inline-flex items-center gap-2">
+              <Plus className="h-4 w-4" />
+              Record Donation
+            </Link>
+          )
+        }
+      />
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">

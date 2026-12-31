@@ -11,8 +11,9 @@ often holds medical detail.
 """
 
 import html
+from dataclasses import dataclass
 from datetime import date
-from typing import Any, List, Optional, Sequence
+from typing import Any, List, Mapping, Optional, Sequence
 
 from loguru import logger
 from sqlalchemy import ColumnElement, or_
@@ -20,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.models.notification import NotificationChannel, NotificationLog
+from app.models.staffing_hold import StaffingHold
 from app.models.user import Organization, User
 from app.services.clearance_policy import ClearanceActivity
 from app.services.email_policy import (
@@ -111,6 +113,7 @@ async def send_not_cleared(
     note: str,
     released: Sequence[date],
     stopped: Sequence[ClearanceActivity],
+    lapse: Optional[str] = None,
 ) -> bool:
     """Tell the member they are not cleared. Returns whether the email went.
 
@@ -121,7 +124,8 @@ async def send_not_cleared(
     parts = [
         _paragraph(f"{officer_name} marked you as not cleared to staff."),
         _quoted("Reason", REASON_LABELS[reason]),
-        _quoted(f"What {officer_name} wrote", note),
+        *([_quoted("What lapsed or is not met", lapse)] if lapse else []),
+        *([_quoted(f"What {officer_name} wrote", note)] if note else []),
         _paragraph(_means(stopped)),
     ]
     if released:
@@ -151,6 +155,7 @@ async def send_resolved_meanwhile(
     released: Sequence[date],
     clearance: Clearance,
     leave_end: Optional[date],
+    lapse: Optional[str] = None,
 ) -> bool:
     """Tell the member about a reason another officer resolved while their
     shifts were being given back. Their "You are cleared" email has gone, so
@@ -170,7 +175,8 @@ async def send_resolved_meanwhile(
             f"already been resolved. {outcome}"
         ),
         _quoted("Reason", REASON_LABELS[reason]),
-        _quoted(f"What {officer_name} wrote", note),
+        *([_quoted("What lapsed or is not met", lapse)] if lapse else []),
+        *([_quoted(f"What {officer_name} wrote", note)] if note else []),
     ]
     if released:
         days = ", ".join(_day(day) for day in released)
@@ -236,24 +242,206 @@ async def send_reason_ended(
     return await _send(db, member, subject, "".join(parts), bell=bell)
 
 
-async def _send(
-    db: AsyncSession, member: User, subject: str, body: str, *, bell: str
+@dataclass(frozen=True)
+class ToldLapse:
+    """One lapse as a warning names it."""
+
+    label: str
+    lapsed: bool
+    #: The last day it is, or was, good.
+    good_through: Optional[date]
+    #: The last day before an officer may be asked. None while undated.
+    until: Optional[date]
+
+
+def _lapse_line(lapse: ToldLapse) -> str:
+    if lapse.lapsed:
+        when = (
+            f" (good through {_day(lapse.good_through)})" if lapse.good_through else ""
+        )
+        text = f"{lapse.label}: this has lapsed or is not met{when}."
+    elif lapse.good_through:
+        text = f"{lapse.label}: good through {_day(lapse.good_through)}."
+    else:
+        text = f"{lapse.label}. You are close to that limit."
+    if lapse.until:
+        text += (
+            f" After {_day(lapse.until)} an officer can mark you not cleared "
+            "to staff because of it."
+        )
+    return text
+
+
+async def send_lapse_warning(
+    db: AsyncSession, member: User, lapses: Sequence[ToldLapse]
 ) -> bool:
-    """The bell notice, then the email. Never raises: the change is saved."""
-    org_id = str(member.organization_id)
-    member_id = str(member.id)
-    to_email = member.email
-    preferences = member.notification_preferences
-    path = f"/members/{member_id}"
+    """Warn the member before anything is proposed. Returns whether it went,
+    which is what starts their notice."""
+    lines = "".join(f"<li>{html.escape(_lapse_line(lapse))}</li>" for lapse in lapses)
+    body = (
+        _paragraph("Your department needs these to be current for you to staff shifts:")
+        + f"<ul>{lines}</ul>"
+        + _paragraph(
+            "Nothing has changed yet. You are warned now so that you have time "
+            "to fix it. Not cleared to staff means you cannot take a crew seat, "
+            "and you would be taken off the shifts you already hold."
+        )
+        + _paragraph(
+            "If you have already taken care of this, ask an officer to check "
+            "that it was recorded."
+        )
+    )
+    return await _send(
+        db,
+        member,
+        "Something you need to staff shifts is lapsing",
+        body,
+        bell=(
+            "Something you need to staff shifts has lapsed or soon will. Your "
+            "email says what and by when."
+        ),
+        bell_needs_email=True,
+    )
+
+
+async def send_lapse_fixed(
+    db: AsyncSession,
+    member: User,
+    fixed: Sequence[str],
+    still: Sequence[StaffingHold],
+) -> bool:
+    """Tell the member what they fixed was seen, and what still holds them."""
+    done = _paragraph("This is now taken care of: " + "; ".join(fixed) + ".")
+    if still:
+        left = "".join(
+            "<li>"
+            + html.escape(
+                hold.label or REASON_LABELS[ClearanceReason(hold.reason.value)]
+            )
+            + (
+                " (fixed, and waiting for an officer to confirm)"
+                if hold.fixed_at is not None
+                else ""
+            )
+            + "</li>"
+            for hold in still
+        )
+        return await _send(
+            db,
+            member,
+            "You are still not cleared to staff",
+            done
+            + _paragraph("You are still not cleared to staff because of:")
+            + f"<ul>{left}</ul>",
+            bell=(
+                "One reason you are not cleared to staff is taken care of, but "
+                "something else still holds you. Your profile says what."
+            ),
+        )
+    return await _send(
+        db,
+        member,
+        "You are cleared to staff",
+        done
+        + _paragraph(
+            "Nothing else holds you, so you are cleared to staff and can sign "
+            "up for shifts again. Shifts you were taken off are not put back, "
+            "so check the schedule."
+        ),
+        bell="You are cleared to staff again.",
+    )
+
+
+async def send_waiting_for_officer(
+    db: AsyncSession,
+    officer: User,
+    to_decide: Sequence[str],
+    to_clear: Sequence[str],
+) -> bool:
+    """Tell an officer who is waiting for them. Names only: what lapsed can be
+    medical, and an inbox is not where to disclose it."""
+    parts = []
+    for intro, names in (
+        (
+            "These members were warned, and their grace period has passed. "
+            "Decide whether each should be marked not cleared to staff:",
+            to_decide,
+        ),
+        (
+            "These members have fixed everything that held them. Confirm that "
+            "each is cleared to staff again:",
+            to_clear,
+        ),
+    ):
+        if names:
+            items = "".join(f"<li>{html.escape(name)}</li>" for name in names)
+            parts.append(_paragraph(intro) + f"<ul>{items}</ul>")
+    return await _send(
+        db,
+        officer,
+        "Members waiting for you to confirm their clearance to staff",
+        "".join(parts),
+        bell="Members are waiting for you to confirm their clearance to staff.",
+        kind=EmailKind.MEMBERSHIP_ADMIN,
+        path="/members/admin/clearance",
+        link="Open the list",
+    )
+
+
+async def _send(
+    db: AsyncSession,
+    member: User,
+    subject: str,
+    body: str,
+    *,
+    bell: str,
+    kind: EmailKind = EmailKind.STAFFING_CLEARANCE,
+    path: Optional[str] = None,
+    link: str = "Open your profile",
+    bell_needs_email: bool = False,
+) -> bool:
+    """The bell notice, then the email. Never raises: the change is saved.
+
+    ``bell_needs_email`` is for a message that is tried again tomorrow when the
+    email fails, so the bell is not rung once a day until it gets through.
+    """
+    path = path or f"/members/{member.id}"
+    # Read first: a failed bell rolls back, which expires the member.
+    to = _Recipient(
+        str(member.organization_id),
+        str(member.id),
+        member.email,
+        member.notification_preferences,
+    )
+    if bell_needs_email:
+        sent = await _email(db, to, subject, body, kind, path, link)
+        if sent:
+            await _bell(db, to, subject, bell, path)
+        return sent
+    await _bell(db, to, subject, bell, path)
+    return await _email(db, to, subject, body, kind, path, link)
+
+
+@dataclass(frozen=True)
+class _Recipient:
+    org_id: str
+    member_id: str
+    email: Optional[str]
+    preferences: Optional[Mapping[str, Any]]
+
+
+async def _bell(
+    db: AsyncSession, to: _Recipient, subject: str, message: str, path: str
+) -> None:
     try:
         db.add(
             NotificationLog(
-                organization_id=org_id,
-                recipient_id=member_id,
+                organization_id=to.org_id,
+                recipient_id=to.member_id,
                 channel=NotificationChannel.IN_APP,
                 category=CATEGORY,
                 subject=subject,
-                message=bell,
+                message=message,
                 action_url=path,
                 delivered=True,
             )
@@ -262,22 +450,32 @@ async def _send(
     except Exception as exc:
         # The email still carries the news; a failed bell must not stop it.
         await db.rollback()
-        logger.warning("Clearance bell notice failed for {}: {}", member_id, exc)
+        logger.warning("Clearance bell notice failed for {}: {}", to.member_id, exc)
 
-    if not to_email:
+
+async def _email(
+    db: AsyncSession,
+    to: _Recipient,
+    subject: str,
+    body: str,
+    kind: EmailKind,
+    path: str,
+    link: str,
+) -> bool:
+    if not to.email:
         return False
     try:
         from app.services.email_service import EmailService, wrap_email_body
 
-        org = await db.get(Organization, org_id)
+        org = await db.get(Organization, to.org_id)
         if not member_receives_email(
-            preferences, EmailKind.STAFFING_CLEARANCE, department_required_kinds(org)
+            to.preferences, kind, department_required_kinds(org)
         ):
             return False
         url = html.escape(f"{settings.FRONTEND_URL.rstrip('/')}{path}", quote=True)
-        content = f'{body}<p><a href="{url}">Open your profile</a></p>'
+        content = f'{body}<p><a href="{url}">{link}</a></p>'
         sent, _ = await EmailService(organization=org).send_email(
-            to_emails=[to_email],
+            to_emails=[to.email],
             subject=subject,
             html_body=wrap_email_body(org, subject, content),
             db=db,
@@ -287,6 +485,6 @@ async def _send(
     except Exception as exc:
         # The type only: a delivery error can quote the message it refused.
         logger.warning(
-            "Clearance email failed for {}: {}", member_id, type(exc).__name__
+            "Clearance email failed for {}: {}", to.member_id, type(exc).__name__
         )
         return False

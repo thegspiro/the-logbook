@@ -19,6 +19,7 @@
  *   /members/admin/edit/:userId - Admin member edit page
  *   /members/admin/history/:userId - Member audit history
  *   /members/admin/id-cards - Every NFC ID card, coverage, tap log (members.manage_id_cards)
+ *   /members/admin/clearance - Who a clearance-to-staff decision is waiting on (members.confirm_clearance)
  *   /members/admin/reporting-lines - Org chart drawn from each member's Reports To
  *   /members/admin/advancements - Members waiting for an officer to confirm a tier
  *
@@ -114,6 +115,7 @@ const MemberLabelPrintPage = lazyWithRetry(() => import('../../pages/MemberLabel
 const MemberIdCardPrintPage = lazyWithRetry(() => import('../../pages/MemberIdCardPrintPage'));
 const MyCrewPage = lazyWithRetry(() => import('../../pages/MyCrewPage'));
 const ReportingLinesPage = lazyWithRetry(() => import('./pages/ReportingLinesPage'));
+const ClearancePage = lazyWithRetry(() => import('./pages/ClearancePage'));
 const TierAdvancementsPage = lazyWithRetry(() => import('./pages/TierAdvancementsPage'));
 const HoursBoardPage = lazyWithRetry(() => import('../../pages/members/HoursBoardPage'));
 
@@ -413,6 +415,19 @@ export const getMembershipRoutes = () => {
           <ProtectedRoute requiredPermission="members.manage">
             <Suspense fallback={null}>
               <WaiverManagementPage />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Who may take a crew seat. The confirming grant alone, as the endpoints
+          behind it ask: a deputy who confirms need not manage the roster. */}
+      <Route
+        path="/members/admin/clearance"
+        element={
+          <ProtectedRoute requiredPermission="members.confirm_clearance">
+            <Suspense fallback={null}>
+              <ClearancePage />
             </Suspense>
           </ProtectedRoute>
         }

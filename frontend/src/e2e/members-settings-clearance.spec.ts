@@ -30,4 +30,24 @@ for (const size of [
     expect(saved.stops?.in_training?.training_seats).toBe(false);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
+
+  test(`setting how long a lapse waits, on a ${size.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await signIn(page, { permissions: ['members.view', 'members.manage'] });
+    let saved: { dues?: unknown; minimum_notice_days?: number } = {};
+    await page.route('**/api/v1/organization/settings/clearance-lapses', (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback();
+      saved = route.request().postDataJSON() as typeof saved;
+      return route.fulfill(json(saved));
+    });
+    await page.goto('/members/admin/settings/clearance');
+
+    const dues = page.getByRole('region', { name: 'Dues are unpaid' });
+    await dues.getByRole('switch').click();
+    await dues.getByLabel('Grace period').fill('45');
+
+    await expect.poll(() => saved.dues).toEqual({ enabled: true, warn_days: 7, grace_days: 45 });
+    expect(saved.minimum_notice_days).toBe(14);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
 }

@@ -82,7 +82,7 @@ describe('GrantDetailPage compliance due date', () => {
       </ConfirmProvider>
     );
 
-    await user.click(screen.getByRole('button', { name: /Compliance & Follow-Up/ }));
+    await user.click(screen.getByRole('tab', { name: /Compliance & Follow-Up/ }));
 
     const due = screen.getByText(/^Due: /);
     expect(due).not.toHaveClass('text-red-800');

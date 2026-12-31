@@ -19,6 +19,11 @@ import pytest
 
 from app.services.cert_alert_service import CertAlertService
 from app.services.email_policy import EmailKind
+from tests.clearance_support import _nobody_warned_today
+
+__all__ = ["_nobody_warned_today"]
+
+pytestmark = pytest.mark.usefixtures("_nobody_warned_today")
 
 
 def _one(obj):

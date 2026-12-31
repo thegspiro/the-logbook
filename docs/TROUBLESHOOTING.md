@@ -1299,6 +1299,22 @@ single-use. (There is no in-app "regenerate recovery codes" flow.)
 
 ---
 
+#### Symptom: "Your member record is linked to a different sign-in account"
+
+**Cause**: The member's Google, Microsoft or Authentik account was deleted and
+made again, or the department registered a new Microsoft application. The new
+account has a different id from the one their record is tied to.
+
+**Solutions**:
+
+1. The member can sign in with their Logbook password in the meantime.
+2. An administrator (`users.create` / `members.manage`) opens the member's
+   **⋯** menu on **Member Management** and chooses **Reset Google sign-in** (or
+   Microsoft, or Authentik). The member is signed out everywhere, and their
+   next provider sign-in with the same email address makes a new link.
+
+---
+
 ### Security Configuration (Administrators)
 
 #### Production Environment Requirements

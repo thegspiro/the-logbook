@@ -22,6 +22,7 @@ import ShortLinkQrDialog from '../components/ShortLinkQrDialog';
 import { linksService } from '../services/api';
 import type { ShortLink } from '../types';
 import { LINK_STATE_BADGES, LINK_STATE_LABELS, linkState, shortUrl } from '../utils/shortLinks';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 const LinksPage: React.FC = () => {
   const tz = useTimezone();
@@ -98,25 +99,20 @@ const LinksPage: React.FC = () => {
   if (isLoading) return <SkeletonPage />;
 
   return (
-    <div className="mx-auto max-w-5xl p-4 sm:p-6">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 grow basis-64">
-          <h1 className="text-theme-text-primary flex items-center gap-2 text-2xl font-bold">
-            <Link2 className="h-6 w-6 shrink-0" aria-hidden="true" />
-            Short Links
-          </h1>
-          <p className="text-theme-text-muted mt-1 text-sm">
-            Short addresses on your own site for flyers, signs and social posts, with a count of how often each is used.
-            No visitor&apos;s address is stored.
-          </p>
-        </div>
-        {canManage && (
-          <button type="button" className="btn-primary inline-flex items-center gap-2" onClick={() => openForm(null)}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            New link
-          </button>
-        )}
-      </div>
+    <div className="max-w-5xl p-4 sm:p-6">
+      <AdminPageHeader
+        className="mb-4"
+        title="Short Links"
+        description="Short addresses on your own site for flyers, signs and social posts, with a count of how often each is used. No visitor's address is stored."
+        actions={
+          canManage && (
+            <button type="button" className="btn-primary inline-flex items-center gap-2" onClick={() => openForm(null)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              New link
+            </button>
+          )
+        }
+      />
 
       <form
         role="search"

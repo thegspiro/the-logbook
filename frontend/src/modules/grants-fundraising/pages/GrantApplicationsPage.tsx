@@ -46,6 +46,7 @@ import { useMemberNames } from '../hooks/useMemberNames';
 import { useAuthStore } from '../../../stores/authStore';
 import { awaitsSubmission } from '../utils/labels';
 import type { MemberNames } from '../hooks/useMemberNames';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 
 // =============================================================================
 // Constants
@@ -671,49 +672,49 @@ export const GrantApplicationsPage: React.FC = () => {
     <div className="min-h-screen">
       <div data-page-main className="mx-auto max-w-full px-4 py-6 sm:px-6 lg:px-8">
         {/* Page header */}
-        <div className="page-header gap-4 sm:items-center">
-          <div className="page-header-title">
-            <h1 className="text-theme-text-primary text-2xl font-bold">Grant Applications</h1>
-            <p className="text-theme-text-secondary mt-1 text-sm">Track each application from research to closeout</p>
-          </div>
-          <div className="page-header-actions flex flex-wrap items-center gap-3">
-            {/* View toggle */}
-            <div className="card flex p-0.5">
-              <button
-                type="button"
-                onClick={() => setViewMode('pipeline')}
-                className={`touch:min-h-11 flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                  viewMode === 'pipeline'
-                    ? 'bg-red-800 text-white'
-                    : 'text-theme-text-secondary hover:text-theme-text-primary'
-                }`}
-              >
-                <LayoutGrid className="h-4 w-4" />
-                Pipeline
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('table')}
-                className={`touch:min-h-11 flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                  viewMode === 'table'
-                    ? 'bg-red-800 text-white'
-                    : 'text-theme-text-secondary hover:text-theme-text-primary'
-                }`}
-              >
-                <Table2 className="h-4 w-4" />
-                Table
-              </button>
-            </div>
+        <AdminPageHeader
+          title="Grant Applications"
+          description="Track each application from research to closeout"
+          actions={
+            <>
+              {/* View toggle */}
+              <div className="card flex p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('pipeline')}
+                  className={`touch:min-h-11 flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                    viewMode === 'pipeline'
+                      ? 'bg-red-800 text-white'
+                      : 'text-theme-text-secondary hover:text-theme-text-primary'
+                  }`}
+                >
+                  <LayoutGrid className="h-4 w-4" />
+                  Pipeline
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('table')}
+                  className={`touch:min-h-11 flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                    viewMode === 'table'
+                      ? 'bg-red-800 text-white'
+                      : 'text-theme-text-secondary hover:text-theme-text-primary'
+                  }`}
+                >
+                  <Table2 className="h-4 w-4" />
+                  Table
+                </button>
+              </div>
 
-            {/* New Application: the route and the create both need fundraising.manage. */}
-            {canManage && (
-              <Link to="/grants/applications/new" className="btn-primary inline-flex items-center gap-2 text-sm">
-                <Plus className="h-4 w-4" />
-                New Application
-              </Link>
-            )}
-          </div>
-        </div>
+              {/* New Application: the route and the create both need fundraising.manage. */}
+              {canManage && (
+                <Link to="/grants/applications/new" className="btn-primary inline-flex items-center gap-2 text-sm">
+                  <Plus className="h-4 w-4" />
+                  New Application
+                </Link>
+              )}
+            </>
+          }
+        />
 
         {/* Search & filters */}
         <div className="mt-6 flex flex-wrap items-center gap-3">

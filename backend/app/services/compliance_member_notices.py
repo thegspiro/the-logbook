@@ -106,6 +106,8 @@ from app.utils.org_timezone import org_today
 REMINDER_LOG_CATEGORY = "compliance_deadline_reminder"
 NONCOMPLIANT_LOG_CATEGORY = "compliance_noncompliant_notice"
 MY_TRAINING_PATH = "/training/my-training"
+#: Logged in place of a notice the day's clearance warning already gave.
+COVERED_SUBJECT = "Covered by today's clearance warning"
 
 # A reminder further out than a year is not a reminder; a value outside this
 # range in the stored JSON is ignored rather than trusted.
@@ -446,9 +448,21 @@ async def _remind(
         template_type="compliance_deadline_reminder",
     ):
         return False
+    _record_reminded(db, str(org.id), member, subject, due, today)
+    return True
+
+
+def _record_reminded(
+    db: AsyncSession,
+    org_id: str,
+    member: User,
+    subject: str,
+    due: Sequence[_DueReminder],
+    today: date,
+) -> None:
     _record(
         db,
-        str(org.id),
+        org_id,
         member,
         category=REMINDER_LOG_CATEGORY,
         subject=subject,
@@ -464,7 +478,6 @@ async def _remind(
             ],
         },
     )
-    return True
 
 
 async def _notify_non_compliant(
@@ -511,21 +524,36 @@ async def _notify_non_compliant(
         template_type="compliance_noncompliant_notice",
     ):
         return False
-    _record(
+    _record_noticed(
         db,
         str(org.id),
         member,
-        category=NONCOMPLIANT_LOG_CATEGORY,
-        subject=subject,
-        metadata={
-            "org_date": today.isoformat(),
-            "unmet": sorted(
-                _unmet_key(req, ev, last_met.get((str(member.id), str(req.id))))
-                for req, ev in unmet
-            ),
-        },
+        subject,
+        (
+            _unmet_key(req, ev, last_met.get((str(member.id), str(req.id))))
+            for req, ev in unmet
+        ),
+        today,
     )
     return True
+
+
+def _record_noticed(
+    db: AsyncSession,
+    org_id: str,
+    member: User,
+    subject: str,
+    keys: Iterable[str],
+    today: date,
+) -> None:
+    _record(
+        db,
+        org_id,
+        member,
+        category=NONCOMPLIANT_LOG_CATEGORY,
+        subject=subject,
+        metadata={"org_date": today.isoformat(), "unmet": sorted(keys)},
+    )
 
 
 async def send_member_compliance_notices(db: AsyncSession, org: Organization) -> int:
@@ -569,6 +597,11 @@ async def send_member_compliance_notices(db: AsyncSession, org: Organization) ->
     ]
     logs = await _sent_logs(db, org_id, (str(g.member.id) for g in recipients))
 
+    # Imported here: clearance_watch reads this module's deadline rule.
+    from app.services.clearance_lapses import requirement_cause
+    from app.services.clearance_watch import WarnedToday
+
+    warned = await WarnedToday.load(db, org)
     sent = 0
     for graded in recipients:
         member_logs = logs.get(str(graded.member.id), [])
@@ -585,6 +618,23 @@ async def send_member_compliance_notices(db: AsyncSession, org: Organization) ->
                 if (str(req.id), deadline.isoformat(), offset) in reminded:
                     continue
                 due.append(_DueReminder(req, ev, deadline, offset))
+            replaced = [
+                r
+                for r in due
+                if (str(graded.member.id), requirement_cause(r.requirement.id))
+                in warned.causes
+            ]
+            if replaced:
+                _record_reminded(
+                    db,
+                    org_id,
+                    graded.member,
+                    COVERED_SUBJECT,
+                    replaced,
+                    today,
+                )
+                await db.commit()
+                due = [r for r in due if r not in replaced]
             if due and await _remind(db, org, graded.member, due, today):
                 sent += 1
                 await db.commit()
@@ -600,16 +650,29 @@ async def send_member_compliance_notices(db: AsyncSession, org: Organization) ->
             ]
             noticed = _noticed(member_logs)
             member_id = str(graded.member.id)
-            new_keys = {
-                key
-                for key in (
-                    _unmet_key(req, ev, last_met.get((member_id, str(req.id))))
-                    for req, ev in unmet
+            new_keys: set[str] = set()
+            covered_keys: set[str] = set()
+            listed: list[tuple[TrainingRequirement, RequirementEvaluation]] = []
+            for req, ev in unmet:
+                key = _unmet_key(req, ev, last_met.get((member_id, str(req.id))))
+                covered = (member_id, requirement_cause(req.id)) in warned.causes
+                if not covered:
+                    listed.append((req, ev))
+                if not _already_noticed(key, noticed):
+                    (covered_keys if covered else new_keys).add(key)
+            if covered_keys:
+                # Told today by the clearance warning, so not again tomorrow.
+                _record_noticed(
+                    db,
+                    org_id,
+                    graded.member,
+                    COVERED_SUBJECT,
+                    covered_keys,
+                    today,
                 )
-                if not _already_noticed(key, noticed)
-            }
+                await db.commit()
             if new_keys and await _notify_non_compliant(
-                db, org, graded, unmet, today, last_met
+                db, org, graded, listed, today, last_met
             ):
                 sent += 1
                 await db.commit()

@@ -260,7 +260,7 @@ describe('FundraisingEventsPage', () => {
     renderPage(<FundraisingEventsPage />);
 
     await screen.findByRole('heading', { name: 'Pancake Breakfast' });
-    const card = screen.getByRole('listitem');
+    const card = screen.getAllByRole('listitem').find((item) => within(item).queryByRole('heading')) as HTMLElement;
     expect(within(card).getByText('Completed')).toBeInTheDocument();
     expect(within(card).getByText('$2,500.00')).toBeInTheDocument();
     expect(within(card).getByText('150 of 200')).toBeInTheDocument();

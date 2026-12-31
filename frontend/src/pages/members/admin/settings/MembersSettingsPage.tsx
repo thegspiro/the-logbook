@@ -124,7 +124,7 @@ const MembersSettingsPage: React.FC<MembersSettingsPageProps> = ({ section }) =>
       case 'leave':
         return <LeaveSection save={saveVoid} saveDebounced={saveDebouncedVoid} />;
       case 'clearance':
-        return <ClearanceSettingsSection save={saveVoid} />;
+        return <ClearanceSettingsSection save={saveVoid} saveDebounced={saveDebouncedVoid} />;
       case 'suspension':
         return <SuspensionSection save={saveVoid} />;
       case 'leaving':

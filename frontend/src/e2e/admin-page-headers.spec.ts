@@ -15,6 +15,7 @@ const ADMIN_PERMISSIONS = [
   'settings.manage',
   'members.manage',
   'members.manage_id_cards',
+  'members.confirm_clearance',
   'members.check_in',
   'users.view',
   'users.view_consents',
@@ -53,6 +54,9 @@ const ADMIN_PERMISSIONS = [
   'youth_firesetter.manage',
   'evaluations.configure',
   'evaluations.manage',
+  'fundraising.view',
+  'fundraising.manage',
+  'links.manage',
 ];
 
 /** [path, the <h1> the page must carry] */
@@ -63,6 +67,7 @@ const PAGES: [string, string][] = [
   ['/members/admin', 'Members Administration'],
   ['/members/scan', 'Scan Member ID'],
   ['/members/admin/waivers', 'Waivers'],
+  ['/members/admin/clearance', 'Clearance to Staff'],
   ['/members/admin/reporting-lines', 'Reporting Lines'],
   ['/members/admin/advancements', 'Tier Confirmations'],
   ['/medical-screening', 'Medical Screening'],
@@ -107,6 +112,21 @@ const PAGES: [string, string][] = [
   ['/finance/settings/quickbooks', 'Finance Administration'],
   ['/history/settings', 'Titles and Clearance'],
   ['/governance/legal', 'Legal Documents'],
+  ['/grants', 'Grants & Fundraising'],
+  ['/grants/opportunities', 'Grant Opportunities'],
+  ['/grants/opportunities/new', 'Add Grant Opportunity'],
+  ['/grants/applications', 'Grant Applications'],
+  ['/grants/applications/new', 'New Grant Application'],
+  ['/grants/campaigns', 'Fundraising Campaigns'],
+  ['/grants/donors', 'Donors'],
+  ['/grants/donations', 'Donations'],
+  ['/grants/donations/new', 'Record Donation'],
+  ['/grants/pledges', 'Pledges'],
+  ['/grants/events', 'Fundraising Events'],
+  ['/grants/zeffy', 'Zeffy'],
+  ['/grants/reports', 'Grants & Fundraising Reports'],
+  ['/links', 'Short Links'],
+  ['/links/e2e-link-1', 'Open house flyer'],
   // Record and tertiary pages below the menu's pages (owner rule, 2026-12-14):
   // the record's name is the title, and the trail leads back to its list.
   ['/members/admin/id-cards', 'ID Cards'],
