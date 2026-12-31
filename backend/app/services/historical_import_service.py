@@ -1971,7 +1971,15 @@ class HistoricalImportService:
             .order_by(TrainingRecord.id)
         )
         records = list(result.scalars().all())
-        taken = {str(r.user_id) for r in records if r.source_event_id == event_id}
+        # Read from the event, not only these records: one already on the
+        # calendar has the records its own close-out made.
+        held = await self.db.execute(
+            select(TrainingRecord.user_id).where(
+                TrainingRecord.organization_id == org_id,
+                TrainingRecord.source_event_id == event_id,
+            )
+        )
+        taken = {str(user_id) for user_id in held.scalars().all()}
         attached = 0
         for training_record in records:
             if training_record.source_event_id is not None:

@@ -14,7 +14,13 @@ from sqlalchemy import select
 
 from app.models.event import Event, EventRSVP, EventType
 from app.models.meeting import Meeting
-from app.models.training import TrainingSession
+from app.models.training import (
+    TrainingRecord,
+    TrainingSession,
+    TrainingStatus,
+    TrainingType,
+)
+from app.models.user import User
 from app.services import historical_staffing_mapping as m
 from app.services.event_service import EventService
 from app.services.historical_import_undo import HistoricalImportUndoService
@@ -337,6 +343,61 @@ class TestACompanyDrill:
                 select(TrainingSession.id).where(TrainingSession.organization_id == org)
             )
         ).first() is None
+
+    async def test_a_live_drills_own_records_are_left_alone(self, db_session):
+        service, org, admin, record, active, _ = await _drill_world(db_session)
+        starts = datetime(2016, 5, 2, 23, tzinfo=timezone.utc)
+        live = Event(
+            organization_id=org,
+            title="Company Drill",
+            event_type=EventType.TRAINING,
+            start_datetime=starts,
+            end_datetime=starts + timedelta(hours=2),
+            created_by=admin,
+            created_at=starts,
+        )
+        db_session.add(live)
+        await db_session.flush()
+        # Closing the live drill gave Alice her record already.
+        alice = (
+            await db_session.execute(
+                select(User.id).where(
+                    User.organization_id == org, User.membership_number == "101"
+                )
+            )
+        ).scalar_one()
+        own = TrainingRecord(
+            organization_id=org,
+            user_id=alice,
+            course_name="Company Drill",
+            training_type=TrainingType.CONTINUING_EDUCATION,
+            completion_date=starts.date(),
+            hours_completed=2,
+            credit_hours=2,
+            status=TrainingStatus.COMPLETED,
+            source_event_id=live.id,
+        )
+        db_session.add(own)
+        await db_session.commit()
+        live_id, own_id = live.id, own.id
+
+        async def attached():
+            rows = await db_session.execute(
+                select(TrainingRecord.id).where(
+                    TrainingRecord.source_event_id == live_id
+                )
+            )
+            return set(rows.scalars().all())
+
+        counts = await self._drills(db_session, service, org, admin, record, active)
+        # Bob and Cara; Alice has one for this drill.
+        assert counts["records_attached"] == 2
+        assert len(await attached()) == 3
+
+        await _undo(db_session, service, org, record.id, "drills", admin)
+
+        assert await attached() == {own_id}
+        assert [e.id for e in await _events(db_session, org)] == [live_id]
 
 
 @pytest.mark.integration

@@ -39,7 +39,7 @@ from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Optional, Sequence
 from zoneinfo import ZoneInfo
 
 from loguru import logger
-from sqlalchemy import delete, func, select, union_all, update
+from sqlalchemy import delete, exists, func, or_, select, union_all, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import Base
@@ -1333,12 +1333,29 @@ class HistoricalImportUndoService:
             e.record_id: as_utc(e.created_at)
             for e in await self._ledger(record, ImportedRecordKind.TRAINING_RECORD)
         }
-        for chunk in _chunks(event_ids):
+        session_event_ids = event_ids
+        stored = (record.results or {}).get(STEP_DRILLS) or {}
+        event_ids = await self._events_of_its_own(
+            org_id, event_ids, set(stored.get(DRILL_EVENTS_REUSED) or [])
+        )
+        own = set(event_ids)
+        for chunk in _chunks(session_event_ids):
             attached = (
                 await self.db.execute(
                     select(TrainingRecord.id, TrainingRecord.updated_at).where(
                         TrainingRecord.organization_id == org_id,
                         TrainingRecord.source_event_id.in_(chunk),
+                        # An event that stays keeps the records its own
+                        # close-out made; only imported ones were attached.
+                        or_(
+                            TrainingRecord.source_event_id.in_(own),
+                            exists().where(
+                                ImportedSourceRecord.organization_id == org_id,
+                                ImportedSourceRecord.record_kind
+                                == ImportedRecordKind.TRAINING_RECORD.value,
+                                ImportedSourceRecord.record_id == TrainingRecord.id,
+                            ),
+                        ),
                     )
                 )
             ).all()
@@ -1364,10 +1381,6 @@ class HistoricalImportUndoService:
                     .execution_options(synchronize_session=False)
                 )
 
-        stored = (record.results or {}).get(STEP_DRILLS) or {}
-        event_ids = await self._events_of_its_own(
-            org_id, event_ids, set(stored.get(DRILL_EVENTS_REUSED) or [])
-        )
         from app.services.attendance_waiver_service import void_pending_for_events
 
         self.waiver_notices.extend(
