@@ -11,6 +11,7 @@
 - The event-reminder task reminds current members only, once per run.
 """
 
+import calendar
 import uuid
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -267,8 +268,20 @@ class TestRollingSeries:
 
         org = await _org(db_session)
         user = await _user(db_session, org)
-        year = datetime.now(timezone.utc).year + 1
-        first = datetime(year, 1, 31, 19, 0, tzinfo=timezone.utc)
+        # The next 31st followed by a shorter month. It is at most three months
+        # away, so the task's twelve-month horizon always reaches the five
+        # occurrences checked below. January 31 of next year did not: in
+        # January the horizon stops short of its March.
+        now = datetime.now(timezone.utc)
+        months = [
+            datetime(now.year + m // 12, m % 12 + 1, 1, 19, tzinfo=timezone.utc)
+            for m in range(now.month, now.month + 9)
+        ]
+        ends = [m.replace(day=calendar.monthrange(m.year, m.month)[1]) for m in months]
+        start = next(
+            i for i, end in enumerate(ends) if end.day == 31 and ends[i + 1].day < 31
+        )
+        first, clamped = ends[start], ends[start + 1]
         parent = Event(
             organization_id=org,
             created_by=user,
@@ -284,7 +297,6 @@ class TestRollingSeries:
         )
         db_session.add(parent)
         await db_session.flush()
-        clamped = datetime(year, 2, 28, 19, 0, tzinfo=timezone.utc)
         db_session.add(
             Event(
                 organization_id=org,
@@ -317,12 +329,8 @@ class TestRollingSeries:
             .scalars()
             .all()
         )
-        assert [d.date().isoformat() for d in days[:5]] == [
-            f"{year}-01-31",
-            f"{year}-02-28",
-            f"{year}-03-31",
-            f"{year}-04-30",
-            f"{year}-05-31",
+        assert [d.date() for d in days[:5]] == [
+            end.date() for end in ends[start : start + 5]
         ]
 
 
