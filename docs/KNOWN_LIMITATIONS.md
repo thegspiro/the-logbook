@@ -13798,11 +13798,12 @@ MSG2-13's chosen fix ("remove those statuses from the picker") was built
 frontend-only: `MessageComposeForm.tsx`'s `STATUS_OPTIONS` now offers only
 Active, Probationary and Retired, but `MessagingService._validate_targeting`
 still accepts any `UserStatus` enum value for `target_statuses`, including
-`leave`, `inactive`, `suspended`, `dropped_voluntary`,
-`dropped_involuntary` and `archived`.
+`suspended`, `dropped_voluntary`, `dropped_involuntary`, `deceased` and
+`archived`. (`leave` and `inactive`, the two this was first found with, stopped
+being statuses in PR #5961 the same day, so the API now refuses them.)
 
 A caller with `notifications.manage` who posts directly to `POST /messages`
-with `target_type=statuses, target_statuses=["leave"]` — bypassing the UI,
+with `target_type=statuses, target_statuses=["suspended"]` — bypassing the UI,
 or any integration that has not adopted the trimmed picker — still gets a
 201, and the message is "published" to an audience `_targeted_users`
 resolves to zero members, exactly the silent "posts to nobody, no warning"
