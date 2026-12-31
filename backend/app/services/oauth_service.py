@@ -616,6 +616,18 @@ _SSO_SERVICES: dict[
 }
 
 
+_PROVIDER_NAMES = {
+    "google": "Google",
+    "microsoft": "Microsoft",
+    "authentik": "Authentik",
+}
+
+
+def provider_display_name(provider: Optional[str]) -> str:
+    """The provider's name as members know it."""
+    return _PROVIDER_NAMES.get(provider or "", "single sign-on")
+
+
 def sso_provider_is_live(provider: str) -> bool:
     """Whether the server can actually sign people in through *provider*.
 

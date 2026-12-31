@@ -217,6 +217,16 @@ export const userService = {
     return response.data;
   },
 
+  /**
+   * Clear a member's tie to their Google, Microsoft or Authentik account, when
+   * that account was replaced (admin). Signs them out everywhere; their next
+   * provider sign-in makes a new link.
+   */
+  async adminResetProviderLink(userId: string): Promise<{ message: string }> {
+    const response = await api.post<{ message: string }>(`/users/${userId}/reset-provider-link`);
+    return response.data;
+  },
+
   /** A member's registered passkeys: names and dates only (admin). */
   async adminListPasskeys(userId: string): Promise<PasskeyInfo[]> {
     const response = await api.get<PasskeyInfo[]>(`/users/${userId}/passkeys`);

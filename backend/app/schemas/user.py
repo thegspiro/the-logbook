@@ -752,6 +752,10 @@ class UserWithRolesResponse(UserResponse):
     # offer to remove one from a lost phone. Disclosed to members.manage
     # holders only; None for everyone else.
     has_passkey: Optional[bool] = None
+    # The provider the member's record is tied to ("google", "microsoft",
+    # "authentik"), so the admin screen can offer to clear it. Disclosed to
+    # members.manage holders only; None for everyone else.
+    oauth_provider: Optional[str] = None
     temporary_password: Optional[str] = Field(
         None, description="Auto-generated temporary password (only present on creation)"
     )

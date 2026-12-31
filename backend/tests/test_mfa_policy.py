@@ -425,6 +425,7 @@ STEPUP_HANDLERS = {
     # Account takeover paths
     ("users.py", "admin_reset_password"),
     ("users.py", "admin_reset_mfa"),
+    ("users.py", "admin_reset_provider_link"),
     ("users.py", "admin_remove_passkey"),
     # Destructive member actions
     ("users.py", "delete_user"),

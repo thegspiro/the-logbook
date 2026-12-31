@@ -1494,6 +1494,12 @@ dropped members."
   **Unlock**, **Reset MFA** and **Delete** move into a **⋯** menu, named "More
   actions for _name_". Your own row has no menu. It closes on Escape, a click
   elsewhere, scrolling or a choice; the arrow keys move between items.
+- **Reset Google sign-in** (or Microsoft, or Authentik) is in the **⋯** menu for
+  a member who has signed in that way _(2026-12-31)_. Use it when their account
+  there was deleted and made again and the sign-in page says "Your member record
+  is linked to a different sign-in account". They are signed out everywhere, and
+  their next sign-in with the same email address links the new account. Their
+  password and two-step sign-in stay as they are.
 
   ![Members Administration with Former Members beside Member Management in the Roster tab strip.](./images/01-80-roster-former-members.png)
 

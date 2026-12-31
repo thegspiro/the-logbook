@@ -71,6 +71,12 @@ const FORMER_MEMBER_STATUSES: readonly string[] = [
   UserStatus.DROPPED_INVOLUNTARY,
 ];
 
+const SIGN_IN_PROVIDER_NAMES: Record<string, string> = {
+  google: 'Google',
+  microsoft: 'Microsoft',
+  authentik: 'Authentik',
+};
+
 function isFormerMember(status: string | null | undefined): boolean {
   return !!status && FORMER_MEMBER_STATUSES.includes(status);
 }
@@ -87,6 +93,7 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
   const { formatRank } = useRanks();
   const tz = useTimezone();
   const [unlockingUserId, setUnlockingUserId] = useState<string | null>(null);
+  const [resettingLinkUserId, setResettingLinkUserId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('by-member');
   const [users, setUsers] = useState<UserWithRoles[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
@@ -166,6 +173,15 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
     }
     if (user.mfa_enabled || user.has_passkey) {
       actions.push({ label: 'Reset MFA', ariaLabel: `Reset MFA for ${name}`, onSelect: () => setResetMfaUser(user) });
+    }
+    if (user.oauth_provider) {
+      const provider = SIGN_IN_PROVIDER_NAMES[user.oauth_provider] ?? 'provider';
+      actions.push({
+        label: `Reset ${provider} sign-in`,
+        ariaLabel: `Reset ${provider} sign-in for ${name}`,
+        disabled: resettingLinkUserId === user.id,
+        onSelect: () => void handleResetProviderLink(user, provider),
+      });
     }
     actions.push({
       label: 'Delete',
@@ -441,6 +457,29 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
       setError(detail || 'Unable to reset MFA. Try again.');
     } finally {
       setSavingMfaReset(false);
+    }
+  };
+
+  const handleResetProviderLink = async (user: UserWithRoles, provider: string) => {
+    const name = displayNameOf(user) || user.username;
+    const ok = await confirm({
+      title: `Reset ${provider} sign-in for ${name}`,
+      message: `Use this when ${name}'s ${provider} account was deleted and made again, and sign-in says their record is linked to a different account. They will be signed out everywhere. The next ${provider} account that signs in with their email address is linked in its place. Their password and two-step sign-in stay as they are.`,
+      confirmLabel: `Reset ${provider} sign-in`,
+      cancelLabel: 'Keep it',
+      variant: 'warning',
+    });
+    if (!ok) return;
+    try {
+      setResettingLinkUserId(user.id);
+      setError(null);
+      await userService.adminResetProviderLink(user.id);
+      toast.success(`${provider} sign-in reset for ${name}`);
+      await fetchData();
+    } catch (err: unknown) {
+      setError(getErrorDetail(err) || `Unable to reset ${provider} sign-in. Try again.`);
+    } finally {
+      setResettingLinkUserId(null);
     }
   };
 

@@ -236,7 +236,12 @@ whose email has no account there.
    subject or provider mismatch (identity-takeover guard). The exception is a
    department that changed provider in Settings: a member's first sign-in
    through the new one moves the link, audited as `oauth_link_moved`
-   _(2026-12-30)_
+   _(2026-12-30)_. When a member's account at the provider was deleted and made
+   again, an administrator clears the old link with **Reset Google sign-in**
+   (or Microsoft, or Authentik) in the member's **⋯** menu on **Member
+   Management**. It needs a fresh step-up check, refuses a member with more
+   access than the administrator, signs the member out, tells them by email and
+   is audited as `admin_provider_link_reset` _(2026-12-31)_
 5. On success the backend issues the normal session cookies, logs an
    `oauth_login` audit event (category `authentication`), and redirects to the
    SPA landing page `/auth/callback` (`OAUTH_SUCCESS_REDIRECT`). On failure it
@@ -579,6 +584,7 @@ GET    /api/v1/auth/mfa/status               # Enrollment status + recovery code
 GET    /api/v1/auth/mfa/policy               # Read org-wide MFA requirement (admin)
 PUT    /api/v1/auth/mfa/policy               # Set org-wide MFA requirement (admin)
 POST   /api/v1/users/{user_id}/reset-mfa     # Admin: reset a member's MFA (lost device)
+POST   /api/v1/users/{user_id}/reset-provider-link # Admin: clear a replaced provider account's link
 GET    /api/v1/auth/oauth-config             # Which OAuth providers are enabled (for login page)
 GET    /api/v1/auth/oauth/google             # Initiate Google sign-in (404 if not configured)
 GET    /api/v1/auth/oauth/google/callback    # Google OAuth callback
