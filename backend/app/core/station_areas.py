@@ -272,7 +272,17 @@ _EVERYBODYS_STANDING = re.compile(
     r"|dashboard-summary|effectiveness/.+|expiring-certifications"
     r"|records/member-status"
     r"|reports/compliance-forecast)"
-    r"|/scheduling/reports(/.*)?"
+    r"|/scheduling/(reports(/.*)?|seat-hours)"
+)
+# SEC: Training is read by its whole address, so a page a station leaves out
+# (trainingAdminAreasFor.ts) would still answer whoever typed its address: skill
+# sign-offs waiting with an officer's notes, every member's skill levels, class
+# rosters. What a member reads about themselves stays.
+_HIDDEN_TRAINING_PAGES = re.compile(
+    r"/training/(cohorts(?!/mine$)(/.*)?|competency/(matrices|members)(/.*)?"
+    r"|course-links(/.*)?|double-credit|multi-agency(/.*)?"
+    r"|recertification/pathways(/.*)?|skill-evaluations(/.*)?"
+    r"|submissions/pending/count)"
 )
 # SEC: calling an event or a shift off sends the reason somebody types to everybody
 # who was coming, under the signed-in officer's name, and deleting one takes it out
@@ -563,6 +573,7 @@ def station_allows(areas: Iterable[str], method: str, path: str) -> bool:
             _OFFICE_WORK,
             _MANY_AT_ONCE,
             _EVERYBODYS_STANDING,
+            _HIDDEN_TRAINING_PAGES,
         )
     ):
         return False

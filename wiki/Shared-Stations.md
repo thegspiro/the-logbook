@@ -187,7 +187,8 @@ the screen could make them in your name:
 Lists of how every member stands stay off the screen too: the training dashboard, the
 compliance matrix, expiring certifications, monthly status, the compliance reports and
 the scheduling reports. So do course evaluations, which list members' ratings, scores
-and comments. An officer opens them on their own device. One member's record,
+and comments, and skill sign-offs waiting for an officer. Program progress leaves out
+the notes officers wrote on it. An officer opens these on their own device. One member's record,
 a class list and a shift's crew still open.
 
 Reasons that may be medical stay off a shared screen as well. Training waivers,

@@ -1597,6 +1597,7 @@ async def get_my_enrollments(
     status: str | None = Query(None, description="Filter by status"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Get current user's program enrollments
@@ -1619,7 +1620,7 @@ async def get_my_enrollments(
             status=status,
         )
 
-    if can_view_officer_training_data(current_user):
+    if can_view_officer_training_data(current_user) and not at_station:
         return enrollments
     return [_member_enrollment(enrollment) for enrollment in enrollments]
 
@@ -1632,6 +1633,7 @@ async def get_user_enrollments(
     status: str | None = Query(None, description="Filter by status"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("training.view_all")),
+    at_station: AtStation = False,
 ):
     """
     Get enrollments for a specific user (requires permission)
@@ -1653,6 +1655,8 @@ async def get_user_enrollments(
             status=status,
         )
 
+    if at_station:
+        return [_member_enrollment(enrollment) for enrollment in enrollments]
     return enrollments
 
 
@@ -1661,6 +1665,7 @@ async def get_enrollment_progress(
     enrollment_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Get detailed progress information for an enrollment
@@ -1794,7 +1799,10 @@ async def get_enrollment_progress(
         if str(getattr(rp.status, "value", rp.status)) in done_statuses
     )
 
-    can_view_officer_data = can_view_officer_training_data(current_user)
+    # SEC: an officer's notes on a member are not for whoever uses the screen next.
+    can_view_officer_data = (
+        can_view_officer_training_data(current_user) and not at_station
+    )
     visible_progress = (
         enrollment.requirement_progress
         if can_view_officer_data
@@ -1864,7 +1872,11 @@ async def get_program_enrollments(
 
     return [
         ProgramEnrollmentWithUserResponse(
-            **ProgramEnrollmentResponse.model_validate(enrollment).model_dump(),
+            **(
+                _member_enrollment(enrollment)
+                if at_station
+                else ProgramEnrollmentResponse.model_validate(enrollment)
+            ).model_dump(),
             user_name=user.display_name,
             user_email=None if at_station else user.email,
         )

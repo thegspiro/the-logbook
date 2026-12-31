@@ -39,10 +39,13 @@ from app.models.operational_rank import OperationalRank
 from app.models.skills_testing import SkillTemplate, SkillTest
 from app.models.station import Station, StationCode, StationReturnPoint
 from app.models.training import (
+    EnrollmentStatus,
+    ProgramEnrollment,
     Shift,
     ShiftCompletionReport,
     ShiftTimeOff,
     SubmissionStatus,
+    TrainingProgram,
     TrainingRecord,
     TrainingSubmission,
     TrainingType,
@@ -492,6 +495,29 @@ class TestAreas:
         """An officer is given every member's ratings, scores and comments."""
         assert not station_allows(list(STATION_AREAS), method, V1 + path)
 
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "/training/cohorts",
+            f"/training/cohorts/{A_TEST}",
+            f"/training/cohorts/{A_TEST}/members/{A_TEST}/missed-classes",
+            "/training/competency/matrices",
+            f"/training/competency/members/{A_TEST}",
+            "/training/course-links",
+            "/training/course-links/history",
+            "/training/double-credit",
+            "/training/multi-agency",
+            "/training/recertification/pathways",
+            "/training/skill-evaluations",
+            "/training/skill-evaluations/pending-signoffs",
+            f"/training/skill-evaluations/{A_TEST}",
+            "/training/submissions/pending/count",
+            "/scheduling/seat-hours",
+        ],
+    )
+    def test_a_page_a_station_hides_is_not_read_by_its_address(self, path):
+        assert not station_allows(list(STATION_AREAS), "GET", V1 + path)
+
     def test_a_recall_is_not_lifted_there(self):
         """Lifting one makes the held stock usable again."""
         path = f"{V1}/medical-supplies/recalls/r-1/lift"
@@ -687,7 +713,6 @@ class TestAreas:
         [
             ("GET", "/training/courses"),
             ("GET", "/training/records"),
-            ("GET", "/training/course-links"),
             ("POST", "/training/records/r-1/attachments"),
             ("POST", "/training/submissions"),
             ("POST", "/training/submissions/crew"),
@@ -695,7 +720,9 @@ class TestAreas:
             ("POST", "/training/submissions/s-1/submit"),
             ("DELETE", "/training/submissions/s-1/attachments/a-1"),
             ("GET", "/training/programs/enrollments/me"),
-            ("GET", "/training/cohorts/c-1"),
+            ("GET", "/training/cohorts/mine"),
+            ("GET", "/training/competency/me"),
+            ("GET", "/training/recertification/tasks/me"),
             ("GET", "/training/sessions/by-event/e-1"),
             ("POST", "/training/skills-testing/tests"),
             ("PUT", "/training/skills-testing/tests/t-1"),
@@ -2605,6 +2632,67 @@ class TestAtTheStation:
         assert (await screen.get(attempt)).status_code == 404
         assert (await screen.get(f"{tests}/{test_id}/attempts")).json() == []
         assert (await office.get(attempt)).status_code == 200
+
+    async def test_an_officer_opens_one_members_records_at_a_time(
+        self, client, db_session, department, manager, member
+    ):
+        db_session.add_all(
+            [
+                TrainingRecord(
+                    organization_id=department.id,
+                    user_id=user.id,
+                    course_name=f"Ladders for {user.first_name}",
+                    training_type=TrainingType.CONTINUING_EDUCATION,
+                    hours_completed=2,
+                )
+                for user in (manager, member)
+            ]
+        )
+        await db_session.flush()
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["training"]
+        )
+        await _opened(client, db_session, screen, manager)
+
+        async def whose(browser, query=""):
+            answer = await browser.get(f"/training/records{query}")
+            assert answer.status_code == 200, answer.text
+            return {record["user_id"] for record in answer.json()}
+
+        assert await whose(office) == {manager.id, member.id}
+        assert await whose(screen) == {manager.id}
+        assert await whose(screen, f"?user_id={member.id}") == {member.id}
+
+    async def test_officers_notes_on_a_program_stay_off_it(
+        self, client, db_session, department, manager, member
+    ):
+        program = TrainingProgram(organization_id=department.id, name="Driver")
+        db_session.add(program)
+        await db_session.flush()
+        enrollment = ProgramEnrollment(
+            organization_id=department.id,
+            user_id=member.id,
+            program_id=program.id,
+            status=EnrollmentStatus.COMPLETED,
+            completion_reason="Passed on a second look.",
+        )
+        db_session.add(enrollment)
+        await db_session.flush()
+        screen, _, office = await _registered(
+            client, db_session, manager, areas=["training"]
+        )
+        await _opened(client, db_session, screen, manager)
+
+        for path in (
+            f"/training/programs/enrollments/{enrollment.id}",
+            f"/training/programs/enrollments/user/{member.id}",
+            f"/training/programs/programs/{program.id}/enrollments",
+        ):
+            here, away = await screen.get(path), await office.get(path)
+            assert here.status_code == away.status_code == 200, (here.text, away.text)
+            assert str(enrollment.id) in here.text
+            assert "second look" not in here.text
+            assert "second look" in away.text
 
     async def test_a_training_approval_names_attendees_without_their_email(
         self, client, db_session, manager, member, monkeypatch
