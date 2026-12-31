@@ -339,14 +339,16 @@ describe('TrainingAdminPage', () => {
   it('leaves the review of requests and submissions out at a shared station, which is refused them', async () => {
     useAuthStore.setState({
       user: {
-        ...signedInWith(['training.manage']),
+        ...signedInWith(['training.manage', 'events.manage']),
         station: { id: 's1', name: 'Bay desk', areas: ['training'] },
       },
     });
     window.history.replaceState({}, '', '/training/admin?page=records&tab=submissions');
     renderWithRouter(<TrainingAdminPage />);
 
-    expect(await screen.findByTestId('lazy-component')).toHaveTextContent('Session');
+    expect(await screen.findByTestId('lazy-component')).toHaveTextContent('Shift Report');
+    expect(screen.queryByRole('tab', { name: 'Create Training Session' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create Session' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Waiver Requests' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Submissions to Review' })).not.toBeInTheDocument();
     expect(mockListWaivers).not.toHaveBeenCalled();

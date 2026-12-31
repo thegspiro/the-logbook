@@ -119,7 +119,8 @@ export const STATION_PAGES: Record<string, StationPages> = {
       /^\/events\/admin\/requests(\/|$)/,
       /^\/events\/attendance-requests$/,
       /^\/events\/youth-firesetter$/,
-      /^\/events\/analytics$/,
+      /^\/events\/(new|templates|analytics)$/,
+      /^\/events\/[^/]+\/edit$/,
       /^\/events\/[^/]+\/analytics$/,
     ],
     tiles: [
@@ -131,7 +132,7 @@ export const STATION_PAGES: Record<string, StationPages> = {
       },
       {
         label: 'Manage events',
-        description: 'Create, staff and close out',
+        description: 'Past events, outreach and check-ins',
         path: '/events/admin',
         icon: Settings2,
         anyPermission: ['events.manage'],

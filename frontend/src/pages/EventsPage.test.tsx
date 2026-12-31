@@ -582,22 +582,17 @@ describe('EventsPage', () => {
       expect(settingsLink).toHaveAttribute('href', '/events/admin?tab=settings');
     });
 
-    it('leaves Event Settings and the file import out at a shared station', async () => {
-      const user = userEvent.setup();
+    it('sets no event up at a shared station, and offers no files or calling off', async () => {
       mockAuthState.checkPermission = vi.fn().mockReturnValue(true);
       mockAuthState.user = { station: { id: 's1', name: 'Bay desk', areas: ['events'] } };
       vi.mocked(eventService.getEvents).mockResolvedValue(mockEvents);
       renderWithRouter(<EventsPage />);
 
-      await user.click(await screen.findByRole('button', { name: /more event actions/i }));
-
-      expect(await screen.findByRole('button', { name: /select events/i })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /import from csv/i })).not.toBeInTheDocument();
-      expect(screen.queryByRole('link', { name: /^event settings$/i })).not.toBeInTheDocument();
-
-      await user.click(screen.getByRole('button', { name: /select events/i }));
-      expect(await screen.findByRole('button', { name: /export csv/i })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /cancel selected/i })).not.toBeInTheDocument();
+      expect(await screen.findByText('Monthly Business Meeting')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /create event/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /^edit /i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^duplicate /i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /more event actions/i })).not.toBeInTheDocument();
       mockAuthState.user = null;
     });
 

@@ -671,13 +671,14 @@ describe('EventApparatusCrewCard', () => {
     });
   });
 
-  it('sends nothing to the crew or the membership from a shared station', async () => {
+  it('changes no plan and messages nobody from a shared station', async () => {
     useAuthStore.setState({ user: { station: { id: 's1', name: 'Hall', areas: ['events'] } } as never });
     try {
       mockGetBoard.mockResolvedValue(board({ can_manage: true }));
       renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
 
-      expect(await screen.findByRole('button', { name: /Edit this night/ })).toBeInTheDocument();
+      expect(await screen.findByText(/One night|Night 1 of/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Edit this night/ })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Message crew/ })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Email members/ })).not.toBeInTheDocument();
     } finally {

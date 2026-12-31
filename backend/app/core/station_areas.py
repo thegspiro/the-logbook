@@ -273,7 +273,7 @@ _EVERYBODYS_STANDING = re.compile(
 )
 # SEC: calling an event or a shift off sends the reason somebody types to everybody
 # who was coming, under the signed-in officer's name, and deleting one takes it out
-# of the records without a word. Changing one, and who is on it, stays. A vehicle
+# of the records without a word. A shift can still be changed and staffed. A vehicle
 # leaving the fleet, archived or deleted, does not come back either.
 _CALLING_IT_OFF = (
     _call("POST", rf"/events/{_ID}/(cancel|cancel-series|postpone)"),
@@ -310,13 +310,6 @@ _TRAINING_CHANGES = (
     # Attaching the paperwork to a record. The record itself is ``_QUALIFYING``.
     _call("POST", rf"/training/records/{_ID}/attachments"),
     _call("DELETE", rf"/training/records/{_ID}/attachments/{_ID}"),
-    _call("POST", r"/training/sessions(/(recurring|mandatory-tiers))?"),
-    # Finalizing or reopening one writes or withdraws its attendees' records, so
-    # neither is here, nor on the event it belongs to
-    # (``_refuse_training_credit_at_station``).
-    _call("POST", rf"/training/sessions/by-event/{_ID}"),
-    _call("PATCH", rf"/training/sessions/{_ID}"),
-    _call("PUT", rf"/training/sessions/{_ID}/attendance-requirements"),
     _call("POST", rf"{_SKILL_TEST}(/{_ID}/(complete|cancel))?"),
     _call("PUT", rf"{_SKILL_TEST}/{_ID}"),
     _call("DELETE", rf"{_SKILL_TEST}/{_ID}/discard"),
@@ -348,6 +341,41 @@ _SCHEDULING_CHANGES = (
 _SHIFT_WRITE_UPS = (
     _everything_under("/training/shift-reports"),
     _everything_under("/training/shift-evaluations"),
+)
+
+# SEC: Events is read widely but changed narrowly: replies, attendance, guests and
+# closing an event out. Creating, publishing or editing one tells everybody it
+# concerns under the signed-in officer's name, an edit can reach a whole series, and
+# handing one over leaves another account running it for good. So setting an event
+# up waits for the officer's own device, as do the templates events are made from,
+# the files on them and the rigs planned for them.
+_EVENT = rf"/events/{_ID}"
+_APPARATUS_EVENT = rf"/apparatus-events/events/{_ID}"
+_EVENT_CHANGES = (
+    # A member's own reply, arrival and request to be marked present.
+    _call("POST", rf"{_EVENT}/(rsvp|rsvp-series|self-check-in|attendance-petitions)"),
+    _call("DELETE", rf"{_EVENT}/attendance-petitions/mine"),
+    # Who is coming and who came.
+    _call("POST", rf"{_EVENT}/(check-in|add-attendee|bulk-add-attendees)"),
+    _call("PATCH", rf"{_EVENT}/rsvps/{_ID}/override"),
+    _call("DELETE", rf"{_EVENT}/rsvps/{_ID}"),
+    _call("POST", rf"{_EVENT}/(promote-waitlist|send-reminders|staffing)"),
+    # Visitors, and the code they scan.
+    _call("POST", rf"{_EVENT}/guest-check-in-link(/rotate)?"),
+    _call("PUT", rf"{_EVENT}/guest-headcount"),
+    _call("POST", rf"{_EVENT}/external-attendees"),
+    _call("PATCH", rf"{_EVENT}/external-attendees/{_ID}(/check-in)?"),
+    _call("DELETE", rf"{_EVENT}/external-attendees/{_ID}"),
+    # Closing it out.
+    _call(
+        "POST",
+        rf"{_EVENT}/(record-times|end-event|finalize-attendance|reopen-attendance)",
+    ),
+    _call("PUT", rf"{_EVENT}/outreach-closeout"),
+    # The seats on a rig at an event, one at a time.
+    _call("PUT", rf"{_APPARATUS_EVENT}/seats/{_ID}/assignment"),
+    _call("POST", rf"{_APPARATUS_EVENT}/seats/{_ID}/(claim|release)"),
+    _call("POST", rf"{_APPARATUS_EVENT}/requests/{_ID}/(approve|decline|withdraw)"),
 )
 
 STATION_AREAS: dict[str, StationArea] = {
@@ -391,8 +419,8 @@ STATION_AREAS: dict[str, StationArea] = {
             description="The calendar, sign-ups, attendance and outreach events",
             module=None,
             rules=(
-                _everything_under("/events"),
-                _everything_under("/apparatus-events"),
+                *_read(r"/(events|apparatus-events)(/.*)?"),
+                *_EVENT_CHANGES,
                 _everything_under("/member-audience"),
                 _everything_under("/crr"),
                 *_MEMBERS,
@@ -424,7 +452,6 @@ STATION_AREAS: dict[str, StationArea] = {
                 ),
                 _call("POST", rf"/scheduling/shifts/{_UUID}/assignments"),
                 _call("POST", r"/scheduling/swap-requests"),
-                _call("POST", rf"/meetings/from-event/{_ID}"),
             ),
         ),
         StationArea(
@@ -491,9 +518,6 @@ STATION_AREAS: dict[str, StationArea] = {
                     r"/scheduling/(apparatus-options|settings|shift-settings)",
                     r"/users/membership-tiers/names",
                 ),
-                # Training sessions only, which the endpoint checks
-                # (``require_station_event_type``): the type is in the body.
-                _call("POST", r"/events(/recurring)?/?"),
             ),
         ),
     )

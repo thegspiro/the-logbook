@@ -3564,7 +3564,7 @@ describe('EventDetailPage', () => {
       renderWithRouter(<EventDetailPage />);
 
       await user.click(await screen.findByRole('button', { name: 'More' }));
-      expect(screen.getByRole('button', { name: 'Duplicate Event' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Monitoring Dashboard' })).toBeInTheDocument();
       expect(screen.queryAllByRole('button', { name: 'Finalize Attendance' })).toHaveLength(offered ? 1 : 0);
       expect(screen.queryAllByRole('button', { name: 'Record Times' })).toHaveLength(offered ? 1 : 0);
       expect(screen.queryAllByText(/Close out this training event from your own phone/)).toHaveLength(offered ? 0 : 1);
@@ -3573,14 +3573,18 @@ describe('EventDetailPage', () => {
     it.each([
       [undefined, 1],
       [{ id: 's-1', name: 'Meeting hall', areas: ['events'] }, 0],
-    ])('offers calling a coming event off away from a shared station only (%o)', async (station, count) => {
+    ])('offers setting an event up and calling it off away from a shared station only (%o)', async (station, count) => {
       mockAuthState.user = {
         id: 'manager-1',
         permissions: ['events.manage'],
         ...(station ? { station } : {}),
       } as unknown as CurrentUser;
       mockAuthState.checkPermission = vi.fn(() => true);
-      vi.mocked(eventService.getEvent).mockResolvedValue({ ...mockEvent, is_recurring: true });
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        is_recurring: true,
+        can_manage_organizers: true,
+      });
       vi.mocked(eventService.getEventRSVPs).mockResolvedValue([]);
       vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
       const user = userEvent.setup();
@@ -3588,10 +3592,35 @@ describe('EventDetailPage', () => {
       renderWithRouter(<EventDetailPage />);
 
       await user.click(await screen.findByRole('button', { name: 'More' }));
-      expect(screen.getByRole('button', { name: 'Duplicate Event' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Monitoring Dashboard' })).toBeInTheDocument();
       for (const name of ['Postpone Event', 'Cancel Event', 'Cancel Entire Series', 'Delete Event']) {
         expect(screen.queryAllByRole('button', { name })).toHaveLength(count);
       }
+      for (const name of ['Duplicate Event', 'Create Meeting', 'Save as Template', 'Transfer event']) {
+        expect(screen.queryAllByRole('button', { name })).toHaveLength(count);
+      }
+      expect(screen.queryAllByRole('link', { name: 'Edit' })).toHaveLength(count);
+      expect(screen.queryAllByText('Attachments')).toHaveLength(count);
+    });
+
+    it.each([
+      [undefined, 1],
+      [{ id: 's-1', name: 'Meeting hall', areas: ['events'] }, 0],
+    ])('publishes a draft away from a shared station only (%o)', async (station, count) => {
+      mockAuthState.user = {
+        id: 'manager-1',
+        permissions: ['events.manage'],
+        ...(station ? { station } : {}),
+      } as unknown as CurrentUser;
+      mockAuthState.checkPermission = vi.fn(() => true);
+      vi.mocked(eventService.getEvent).mockResolvedValue({ ...mockEvent, is_draft: true });
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue([]);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByRole('button', { name: 'More' })).toBeInTheDocument();
+      expect(screen.queryAllByRole('button', { name: 'Publish' })).toHaveLength(count);
     });
 
     it('shows a fallback holder the request they were sent', async () => {

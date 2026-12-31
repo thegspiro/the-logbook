@@ -322,10 +322,11 @@ export const EventDetailPage: React.FC = () => {
   // should not also be able to quietly reopen it and move the numbers.
   // A training manager also reopens a Training event (the server decides,
   // CLAUDE.md #29); the grant is read locally too, as it always was.
+  const atStation = Boolean(currentUser?.station);
   // Closing out a training event writes training records, so a shared station
   // leaves its times and close-out to the officer's own device (the server
   // refuses them there).
-  const creditWaits = Boolean(currentUser?.station) && event?.event_type === EventTypeEnum.TRAINING;
+  const creditWaits = atStation && event?.event_type === EventTypeEnum.TRAINING;
   const canCorrectAttendanceTimes = !creditWaits && (canManage || Boolean(event?.can_correct_attendance_times));
   const canReopenAttendance =
     !creditWaits && (checkPermission('events.reopen_attendance') || Boolean(event?.can_reopen_attendance));
@@ -1187,7 +1188,7 @@ export const EventDetailPage: React.FC = () => {
   // the event; the server decides who that is, as for the pair above.
   // Deciding them waits for the reviewer's own device (station_areas.py).
   const canReviewAttendancePetitions =
-    !currentUser?.station && (canManageOrganizers || Boolean(event.can_review_attendance_requests));
+    !atStation && (canManageOrganizers || Boolean(event.can_review_attendance_requests));
   const checkInMembersButton =
     canManageAttendance && !isAttendanceFinalized ? (
       <button
@@ -1202,7 +1203,9 @@ export const EventDetailPage: React.FC = () => {
   // description, location) and refuses only the fields the credited durations
   // came from. Hiding this made a leader reopen attendance just to fix a typo,
   // which unlocks far more than the typo needed.
-  const editEventButton = (
+  // A shared station sets no event up: an edit would tell everybody who answered,
+  // in this member's name (station_areas.py).
+  const editEventButton = atStation ? null : (
     <Link
       to={`/events/${eventId}/edit`}
       className="btn-secondary text-theme-text-secondary inline-flex items-center text-sm font-medium shadow-xs"
@@ -1414,7 +1417,8 @@ export const EventDetailPage: React.FC = () => {
               // Nothing about it can change, but it can be scheduled afresh or
               // cleared away (EV2-14). The API refuses to delete one whose
               // attendance is finalized.
-              canManage && (
+              canManage &&
+              !atStation && (
                 <div className="flex flex-wrap gap-2 sm:justify-end sm:gap-3">
                   <button
                     type="button"
@@ -1441,7 +1445,7 @@ export const EventDetailPage: React.FC = () => {
               // squeezing the event's name into a narrow column beside them.
               <div className="relative flex flex-wrap gap-2 sm:max-w-xl sm:justify-end sm:gap-3">
                 {/* Primary actions — always visible */}
-                {event.is_draft && canManage && (
+                {event.is_draft && canManage && !atStation && (
                   <button
                     onClick={() => {
                       if (!eventId) return;
@@ -1651,7 +1655,7 @@ export const EventDetailPage: React.FC = () => {
                               </>
                             )}
                             <p className={menuGroupClass}>Manage</p>
-                            {!editInHeader && (
+                            {!editInHeader && !atStation && (
                               <button
                                 onClick={() => {
                                   setShowActionsMenu(false);
@@ -1673,16 +1677,18 @@ export const EventDetailPage: React.FC = () => {
                                 Check In Members
                               </button>
                             )}
-                            <button
-                              onClick={() => {
-                                setShowActionsMenu(false);
-                                void handleDuplicateEvent();
-                              }}
-                              disabled={submitting}
-                              className="text-theme-text-secondary hover:bg-theme-surface-hover w-full px-4 py-2.5 text-left text-sm disabled:opacity-50"
-                            >
-                              Duplicate Event
-                            </button>
+                            {!atStation && (
+                              <button
+                                onClick={() => {
+                                  setShowActionsMenu(false);
+                                  void handleDuplicateEvent();
+                                }}
+                                disabled={submitting}
+                                className="text-theme-text-secondary hover:bg-theme-surface-hover w-full px-4 py-2.5 text-left text-sm disabled:opacity-50"
+                              >
+                                Duplicate Event
+                              </button>
+                            )}
                             {!isAttendanceFinalized && !creditWaits && (
                               <button
                                 onClick={() => {
@@ -1703,42 +1709,46 @@ export const EventDetailPage: React.FC = () => {
                             >
                               Monitoring Dashboard
                             </button>
-                            <button
-                              onClick={() => {
-                                setShowActionsMenu(false);
-                                void (async () => {
-                                  if (!eventId) return;
-                                  try {
-                                    await meetingsService.createFromEvent(eventId);
-                                    toast.success('Meeting created from event');
-                                    void navigate(`/minutes`);
-                                  } catch (err) {
-                                    toast.error(getErrorDetail(err) || 'Failed to create meeting');
-                                  }
-                                })();
-                              }}
-                              disabled={submitting}
-                              className="text-theme-text-secondary hover:bg-theme-surface-hover w-full px-4 py-2.5 text-left text-sm disabled:opacity-50"
-                            >
-                              Create Meeting
-                            </button>
-                            <button
-                              onClick={() => {
-                                setShowActionsMenu(false);
-                                setTemplateName(event.title);
-                                setTemplateDescription('');
-                                setShowTemplateModal(true);
-                              }}
-                              className="text-theme-text-secondary hover:bg-theme-surface-hover w-full px-4 py-2.5 text-left text-sm"
-                            >
-                              Save as Template
-                            </button>
+                            {!atStation && (
+                              <>
+                                <button
+                                  onClick={() => {
+                                    setShowActionsMenu(false);
+                                    void (async () => {
+                                      if (!eventId) return;
+                                      try {
+                                        await meetingsService.createFromEvent(eventId);
+                                        toast.success('Meeting created from event');
+                                        void navigate(`/minutes`);
+                                      } catch (err) {
+                                        toast.error(getErrorDetail(err) || 'Failed to create meeting');
+                                      }
+                                    })();
+                                  }}
+                                  disabled={submitting}
+                                  className="text-theme-text-secondary hover:bg-theme-surface-hover w-full px-4 py-2.5 text-left text-sm disabled:opacity-50"
+                                >
+                                  Create Meeting
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setShowActionsMenu(false);
+                                    setTemplateName(event.title);
+                                    setTemplateDescription('');
+                                    setShowTemplateModal(true);
+                                  }}
+                                  className="text-theme-text-secondary hover:bg-theme-surface-hover w-full px-4 py-2.5 text-left text-sm"
+                                >
+                                  Save as Template
+                                </button>
+                              </>
+                            )}
                             {/* Cancelling or deleting a closed event would
                                 contradict the attendance it already credited,
                                 and the API refuses both. A shared station calls
                                 nothing off: the reason would reach everybody who
                                 was coming, in this member's name. */}
-                            {!isAttendanceFinalized && !currentUser?.station && (
+                            {!isAttendanceFinalized && !atStation && (
                               <>
                                 <div className="border-theme-surface-border my-1 border-t" />
                                 <p className={menuGroupClass}>Change status</p>
@@ -1981,13 +1991,15 @@ export const EventDetailPage: React.FC = () => {
                                 Alternate: {event.alternate_organizer_name}
                               </p>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => setShowTransferModal(true)}
-                              className="mt-1 text-sm font-medium text-blue-700 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-                            >
-                              Transfer event
-                            </button>
+                            {!atStation && (
+                              <button
+                                type="button"
+                                onClick={() => setShowTransferModal(true)}
+                                className="mt-1 text-sm font-medium text-blue-700 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                              >
+                                Transfer event
+                              </button>
+                            )}
                           </div>
                         </div>
                       )}
@@ -2170,7 +2182,7 @@ export const EventDetailPage: React.FC = () => {
 
                   {/* Attachments. Shown empty to someone who manages events, who
                       can attach the first file from here. */}
-                  {((event.attachments?.length ?? 0) > 0 || canManage) && (
+                  {((event.attachments?.length ?? 0) > 0 || (canManage && !atStation)) && (
                     <FoldedCard
                       title="Attachments"
                       summary="None yet"
@@ -2181,8 +2193,8 @@ export const EventDetailPage: React.FC = () => {
                         attachments={event.attachments ?? []}
                         eventId={event.id}
                         getAttachmentDownloadUrl={(eid, aid) => eventService.getAttachmentDownloadUrl(eid, aid)}
-                        onUpload={canManage ? handleAttachmentUpload : undefined}
-                        onDelete={canManage ? handleAttachmentDelete : undefined}
+                        onUpload={canManage && !atStation ? handleAttachmentUpload : undefined}
+                        onDelete={canManage && !atStation ? handleAttachmentDelete : undefined}
                       />
                     </FoldedCard>
                   )}
@@ -2460,7 +2472,7 @@ export const EventDetailPage: React.FC = () => {
                       same step, and a missed-event notice is refused before
                       the event has ended. Not at a shared station, where the
                       next person could write to everybody in this member's name. */}
-                  {canManage && !currentUser?.station && !event.is_cancelled && (
+                  {canManage && !atStation && !event.is_cancelled && (
                     <EventNotificationPanel
                       attendanceClosed={isAttendanceFinalized}
                       notificationType={notifications.notificationType}

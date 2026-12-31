@@ -144,12 +144,16 @@ export const EventsAdminHub: React.FC = () => {
       title="Events Administration"
       description={EVENTS_ADMIN_DESCRIPTION}
       actions={actions}
-      primaryAction={{
-        key: 'create',
-        label: 'Create Event',
-        icon: Plus,
-        onClick: () => void navigate('/events/new'),
-      }}
+      primaryAction={
+        atStation
+          ? undefined
+          : {
+              key: 'create',
+              label: 'Create Event',
+              icon: Plus,
+              onClick: () => void navigate('/events/new'),
+            }
+      }
       nav={
         <AdminHubAreaNav
           areas={areas}

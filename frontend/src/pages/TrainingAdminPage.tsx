@@ -261,7 +261,7 @@ export const TrainingAdminPage: React.FC = () => {
       // events.manage. A training manager without it would be led to a notice
       // saying so, so the button is left out for them rather than shown.
       primaryAction={
-        canManageEvents
+        canManageEvents && !atStation
           ? {
               key: 'create-session',
               label: 'Create Session',

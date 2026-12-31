@@ -236,6 +236,8 @@ describe('at a shared station', () => {
       'waiver-requests',
       'waiver-report',
       'submissions',
+      // A session is an event, and creating one tells everybody it is for.
+      'sessions',
       'attestations',
       'qualifications',
       'instructors',
@@ -272,7 +274,7 @@ describe('at a shared station', () => {
   it('opens on the first page left when the one asked for is closed', () => {
     const areas = trainingAdminAreasFor(null, grantsAll, true);
     expect(areas.map((area) => area.id)).not.toContain('dashboard');
-    const landing = { area: 'records', tab: 'sessions' };
+    const landing = { area: 'records', tab: 'shift-reports' };
     expect(resolveTrainingAdminLocation(null, null, areas)).toEqual(landing);
     expect(resolveTrainingAdminLocation('dashboard', 'overview', areas)).toEqual(landing);
     expect(resolveTrainingAdminLocation('compliance', 'annual-report', areas)).toEqual(landing);

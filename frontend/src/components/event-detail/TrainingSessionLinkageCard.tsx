@@ -124,8 +124,10 @@ const TrainingSessionLinkageCard: React.FC<TrainingSessionLinkageCardProps> = ({
   // refuses as a duplicate.
   const [loadFailed, setLoadFailed] = useState(false);
   const tz = useTimezone();
-  // Approving can grant a qualification, so a shared station is refused it.
+  // Approving can grant a qualification, and the details decide what attendance
+  // is credited as, so a shared station is refused both.
   const atStation = useAuthStore((s) => Boolean(s.user?.station));
+  const canEdit = canManage && !atStation;
 
   const linkageData = useTrainingLinkageData(session?.program_id);
   const { categories, requirements, programs, phases, requirementsLoaded } = linkageData;
@@ -207,7 +209,7 @@ const TrainingSessionLinkageCard: React.FC<TrainingSessionLinkageCardProps> = ({
     return (
       <div className={cardClass}>
         {header(
-          canManage && !attendanceFinalized ? (
+          canEdit && !attendanceFinalized ? (
             <Link to={editPath} className={linkClass}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               Add training details
@@ -311,7 +313,7 @@ const TrainingSessionLinkageCard: React.FC<TrainingSessionLinkageCardProps> = ({
     <div className={cardClass}>
       {header(
         // Offered after finalizing too: Counts toward attendance can still change.
-        canManage ? (
+        canEdit ? (
           <Link to={editPath} className={linkClass}>
             <Pencil className="h-4 w-4" aria-hidden="true" />
             Edit training details
@@ -324,7 +326,7 @@ const TrainingSessionLinkageCard: React.FC<TrainingSessionLinkageCardProps> = ({
           <Lock className="text-theme-text-muted mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div className="space-y-2">
             <p className="text-theme-text-secondary text-sm">
-              {canManage
+              {canEdit
                 ? 'Attendance is finalized. Counts toward attendance can still be changed with Edit training details; anything else needs Reopen Attendance first.'
                 : 'Attendance is finalized. Use Reopen Attendance on this event to make corrections.'}
             </p>
@@ -376,7 +378,7 @@ const TrainingSessionLinkageCard: React.FC<TrainingSessionLinkageCardProps> = ({
           </ul>
           <p className="text-theme-text-muted mt-2 text-sm">
             Attendance is credited with the details above.
-            {canManage && !attendanceFinalized && ' To use any of these, enter them with Edit training details.'}
+            {canEdit && !attendanceFinalized && ' To use any of these, enter them with Edit training details.'}
           </p>
         </div>
       )}
@@ -385,7 +387,7 @@ const TrainingSessionLinkageCard: React.FC<TrainingSessionLinkageCardProps> = ({
         requirements={requirements}
         loaded={requirementsLoaded ?? true}
         retiredNames={retiredAttendanceNames}
-        canManage={canManage}
+        canManage={canEdit}
       />
     </div>
   );

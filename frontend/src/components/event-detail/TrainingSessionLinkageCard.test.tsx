@@ -493,6 +493,18 @@ describe('TrainingSessionLinkageCard', () => {
       expect(screen.queryByRole('link', { name: 'Edit training details' })).not.toBeInTheDocument();
     });
 
+    it('leaves editing the details to the officer’s own device at a shared station', async () => {
+      useAuthStore.setState({ user: { station: { id: 's1', name: 'Hall', areas: ['events'] } } as never });
+      try {
+        renderCard({ canManage: true });
+
+        await screen.findByText('CPR / BLS');
+        expect(screen.queryByRole('link', { name: 'Edit training details' })).not.toBeInTheDocument();
+      } finally {
+        useAuthStore.setState({ user: null });
+      }
+    });
+
     it("follows the event's attendance lock, not the session's own flag", async () => {
       // The session reads unfinalized; the event's lock still wins. Counts
       // toward attendance stays editable in the form, so the link stays.

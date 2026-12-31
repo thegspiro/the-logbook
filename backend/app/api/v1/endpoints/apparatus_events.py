@@ -15,15 +15,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import AtStation, require_permission, user_has_permission
+from app.api.dependencies import require_permission, user_has_permission
 from app.core.audit import log_audit_event
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.utils import safe_error_detail
-from app.models.apparatus_event import (
-    ApparatusEventEvocMode,
-    ApparatusEventTemplate,
-)
+from app.models.apparatus_event import ApparatusEventTemplate
 from app.models.user import Organization, User
 from app.schemas.apparatus_event import (
     ApparatusEventTemplateCreate,
@@ -342,27 +339,6 @@ async def _last_crew_message(
 # ---------------------------------------------------------------------------
 
 
-def _refuse_looser_driver_rule(
-    at_station: bool, wanted: ApparatusEventEvocMode, on_file: str | None
-) -> None:
-    """Keep a driver check from being switched off at a screen in a shared room.
-
-    The editors send every field, so a rule that matches what is on file is let
-    by, and going back to enforcing it always is. ``on_file`` is None for
-    something that does not exist, which the caller answers itself.
-    """
-    if (
-        at_station
-        and on_file is not None
-        and wanted.value not in (on_file, ApparatusEventEvocMode.ENFORCE.value)
-    ):
-        raise HTTPException(
-            status_code=403,
-            detail="Relax the driver EVOC rule from your own phone or computer, "
-            "not at a shared station",
-        )
-
-
 @router.get("/templates", response_model=List[ApparatusEventTemplateResponse])
 async def list_templates(
     db: AsyncSession = Depends(get_db),
@@ -389,7 +365,6 @@ async def create_template(
     data: ApparatusEventTemplateCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("apparatus_events.manage")),
-    at_station: AtStation = False,
 ):
     """
     Create an apparatus event template, or a copy of one (``duplicated_from_id``).
@@ -398,9 +373,6 @@ async def create_template(
     """
     service = ApparatusEventService(db)
     organization_id = str(current_user.organization_id)
-    _refuse_looser_driver_rule(
-        at_station, data.evoc_mode, ApparatusEventEvocMode.ENFORCE.value
-    )
     try:
         template = await service.create_template(
             data, organization_id, str(current_user.id)
@@ -462,7 +434,6 @@ async def update_template(
     data: ApparatusEventTemplateUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("apparatus_events.manage")),
-    at_station: AtStation = False,
 ):
     """
     Replace an apparatus event template. Nights already scheduled keep their
@@ -472,11 +443,6 @@ async def update_template(
     """
     service = ApparatusEventService(db)
     organization_id = str(current_user.organization_id)
-    if at_station:
-        on_file = await service.get_template(template_id, organization_id)
-        _refuse_looser_driver_rule(
-            at_station, data.evoc_mode, on_file.evoc_mode if on_file else None
-        )
     try:
         template = await service.update_template(template_id, data, organization_id)
     except ValueError as exc:
@@ -1016,7 +982,6 @@ async def update_night_plan(
     data: NightPlanUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("apparatus_events.manage")),
-    at_station: AtStation = False,
 ):
     """
     Change one night's apparatus and seats without touching its template or the
@@ -1026,11 +991,6 @@ async def update_night_plan(
     """
     viewer = _viewer(current_user)
     service = ApparatusEventService(db)
-    if at_station:
-        plan = await service.get_plan(event_id, viewer.organization_id)
-        _refuse_looser_driver_rule(
-            at_station, data.evoc_mode, plan.evoc_mode if plan else None
-        )
     try:
         conflicts = await service.update_night_plan(
             event_id, data, viewer.organization_id

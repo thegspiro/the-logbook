@@ -66,7 +66,8 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({
   onMySeatChange,
 }) => {
   const { confirm } = useConfirm();
-  // A shared station sends nobody a message: the backend refuses it.
+  // A shared station sends nobody a message and does not change the plan: the
+  // backend refuses both.
   const atStation = useAuthStore((s) => Boolean(s.user?.station));
   const [board, setBoard] = useState<CrewBoard | null>(null);
   const [absent, setAbsent] = useState(false);
@@ -237,7 +238,7 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({
                 Email members
               </button>
             )}
-            {!closed && (
+            {!atStation && !closed && (
               <button type="button" className="btn-secondary btn-sm" onClick={() => setEditing(true)}>
                 <Pencil className="h-4 w-4" aria-hidden="true" />
                 Edit this night

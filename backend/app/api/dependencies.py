@@ -41,7 +41,6 @@ from app.core.station_areas import (
     station_allows,
     station_prints,
 )
-from app.models.event import EventType
 from app.models.training import Shift
 from app.models.user import Organization, User
 from app.services.auth_service import AuthService
@@ -703,16 +702,6 @@ async def get_station_areas(
 # For an address that serves several areas and learns which from the query or
 # the body, where the check on the address in ``get_current_user`` cannot see it.
 StationAreas = Annotated[list[str] | None, Depends(get_station_areas)]
-
-
-def require_station_event_type(areas: list[str] | None, event_type: str) -> None:
-    """Hold a Training station to training sessions, which are events too."""
-    if (
-        areas is not None
-        and "events" not in areas
-        and event_type != EventType.TRAINING.value
-    ):
-        raise _station_refusal()
 
 
 async def get_optional_current_user(

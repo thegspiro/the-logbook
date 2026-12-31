@@ -98,8 +98,8 @@ be changed from your own phone or computer, so a station leaves those pages out.
 Checklists work the same way: you can do a check, count items and print a check
 sheet at an Inventory station, but not create, edit or delete a checklist. You can
 ask for a driver exception at a station, but a chief sees and decides the requests
-from their own phone or computer. The EVOC level a rig requires of its driver, and
-relaxing that check for an event, are also left to your own device.
+from their own phone or computer. The EVOC level a rig requires of its driver is
+also left to your own device.
 Member lists at a station show names, numbers and ranks, without phone numbers,
 email addresses, hire dates or former members. The list of former members
 still holding property and the history of ID card taps are not shown, and a leaving
@@ -142,9 +142,14 @@ the screen could make them in your name:
 - Writing to members about an event: a notification, a message to the crew, or an email
   asking for help or for open seats. It would go out in your name. The standard
   reminder can still be sent.
+- Creating, publishing, editing, copying or handing over an event or a training
+  session, and what goes with it: event templates, attached files, training details,
+  the vehicles planned for it and a meeting made from it. Members are told about a new
+  or changed event in your name, and whoever an event is handed to keeps running it.
+  Replies, sign-ups, seats, check-in, guests and closing out still work.
 - Cancelling, postponing or deleting an event, and cancelling or deleting a shift. The
   reason you type goes to everybody who was coming, in your name. You can still change
-  an event or a shift and who is on it.
+  a shift and who is on it.
 - Putting a vehicle that is out of service back in service, and archiving a vehicle.
   Taking one out of service still works.
 - Who may drive a vehicle, who may teach, and what the department's qualifications

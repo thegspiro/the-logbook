@@ -25,7 +25,6 @@ from app.models.apparatus import (
     ApparatusType,
     EvocLevel,
 )
-from app.models.apparatus_event import EventApparatusPlan
 from app.models.audit import AuditLog
 from app.models.compliance_config import ComplianceConfig
 from app.models.event import Event, EventRSVP, EventType, RSVPStatus
@@ -387,7 +386,6 @@ class TestAreas:
         ("method", "path"),
         [
             ("GET", "/events/e-1"),
-            ("PATCH", "/events/e-1"),
             ("DELETE", "/events/e-1/rsvps/u-1"),
             ("PATCH", "/scheduling/shifts/s-1"),
             ("DELETE", "/scheduling/shifts/s-1/signup"),
@@ -395,6 +393,74 @@ class TestAreas:
     )
     def test_the_event_or_shift_itself_still_opens(self, method, path):
         assert station_allows(["events", "scheduling"], method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("POST", "/events"),
+            ("POST", "/events/recurring"),
+            ("PATCH", "/events/e-1"),
+            ("PATCH", "/events/e-1/update-future"),
+            ("POST", "/events/e-1/publish"),
+            ("POST", "/events/e-1/duplicate"),
+            ("POST", "/events/e-1/transfer"),
+            ("POST", "/events/templates"),
+            ("POST", "/events/templates/starters/drill"),
+            ("PATCH", "/events/templates/t-1"),
+            ("DELETE", "/events/templates/t-1"),
+            ("POST", "/events/e-1/attachments"),
+            ("DELETE", "/events/e-1/attachments/a-1"),
+            ("POST", "/meetings/from-event/e-1"),
+            ("POST", "/apparatus-events/templates"),
+            ("PUT", "/apparatus-events/templates/t-1"),
+            ("DELETE", "/apparatus-events/templates/t-1"),
+            ("POST", "/apparatus-events/templates/t-1/schedule"),
+            ("PUT", "/apparatus-events/events/e-1/plan"),
+            ("DELETE", "/apparatus-events/events/e-1/plan"),
+            ("POST", "/training/sessions"),
+            ("POST", "/training/sessions/recurring"),
+            ("POST", "/training/sessions/by-event/e-1"),
+            ("PATCH", "/training/sessions/t-1"),
+            ("PUT", "/training/sessions/t-1/attendance-requirements"),
+        ],
+    )
+    def test_an_event_is_not_set_up_changed_or_handed_over_there(self, method, path):
+        """Everybody invited is told, and a new organizer keeps the authority."""
+        assert not station_allows(list(STATION_AREAS), method, V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("GET", "/events/templates"),
+            ("GET", "/events/e-1/attachments"),
+            ("POST", "/events/e-1/rsvp"),
+            ("POST", "/events/e-1/rsvp-series"),
+            ("POST", "/events/e-1/self-check-in"),
+            ("POST", "/events/e-1/check-in"),
+            ("POST", "/events/e-1/add-attendee"),
+            ("PATCH", "/events/e-1/rsvps/u-1/override"),
+            ("POST", "/events/e-1/promote-waitlist"),
+            ("POST", "/events/e-1/record-times"),
+            ("POST", "/events/e-1/end-event"),
+            ("POST", "/events/e-1/finalize-attendance"),
+            ("POST", "/events/e-1/reopen-attendance"),
+            ("PUT", "/events/e-1/guest-headcount"),
+            ("PUT", "/events/e-1/outreach-closeout"),
+            ("POST", "/events/e-1/external-attendees"),
+            ("PATCH", "/events/e-1/external-attendees/a-1"),
+            ("PATCH", "/events/e-1/external-attendees/a-1/check-in"),
+            ("DELETE", "/events/e-1/external-attendees/a-1"),
+            ("POST", "/events/e-1/guest-check-in-link"),
+            ("POST", "/events/e-1/guest-check-in-link/rotate"),
+            ("PUT", "/apparatus-events/events/e-1/seats/s-1/assignment"),
+            ("POST", "/apparatus-events/events/e-1/seats/s-1/claim"),
+            ("POST", "/apparatus-events/events/e-1/seats/s-1/release"),
+            ("POST", "/apparatus-events/events/e-1/requests/r-1/approve"),
+            ("POST", "/apparatus-events/events/e-1/requests/r-1/withdraw"),
+        ],
+    )
+    def test_running_an_event_stays_open(self, method, path):
+        assert station_allows(["events"], method, V1 + path)
 
     @pytest.mark.parametrize(
         ("method", "path"),
@@ -616,9 +682,7 @@ class TestAreas:
             ("DELETE", "/training/submissions/s-1/attachments/a-1"),
             ("GET", "/training/programs/enrollments/me"),
             ("GET", "/training/cohorts/c-1"),
-            ("POST", "/training/sessions"),
-            ("POST", "/training/sessions/by-event/e-1"),
-            ("PATCH", "/training/sessions/t-1"),
+            ("GET", "/training/sessions/by-event/e-1"),
             ("POST", "/training/skills-testing/tests"),
             ("PUT", "/training/skills-testing/tests/t-1"),
             ("POST", "/training/skills-testing/tests/t-1/complete"),
@@ -2197,55 +2261,6 @@ class TestAtTheStation:
         assert saved.status_code == 200, saved.text
         assert saved.json()["description"] == "Rear pumper"
 
-        templates = "/apparatus-events/templates"
-        parade = {
-            "name": "Parade",
-            "evoc_mode": "ignore",
-            "units": [
-                {
-                    "apparatus_id": rig.id,
-                    "seats": [{"name": "Driver", "seat_type": "driver"}],
-                }
-            ],
-        }
-        assert (await screen.post(templates, json=parade)).status_code == 403
-        checked = {**parade, "evoc_mode": "enforce"}
-        made = await screen.post(templates, json=checked)
-        assert made.status_code == 201, made.text
-        mine = f"{templates}/{made.json()['id']}"
-        assert (await screen.put(mine, json=parade)).status_code == 403
-        assert (await office.put(mine, json=parade)).status_code == 200
-        assert (await screen.put(mine, json=parade)).status_code == 200
-        assert (await screen.put(mine, json=checked)).status_code == 200
-
-        begins = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(days=9)
-        event = Event(
-            organization_id=org,
-            title="Parade night",
-            event_type=EventType.PUBLIC_EDUCATION,
-            start_datetime=begins,
-            end_datetime=begins + timedelta(hours=2),
-            created_by=lead.id,
-        )
-        db_session.add(event)
-        await db_session.flush()
-        db_session.add(
-            EventApparatusPlan(
-                organization_id=org, event_id=event.id, series_id=str(uuid.uuid4())
-            )
-        )
-        await db_session.flush()
-        night = {
-            "evoc_mode": "ignore",
-            "allow_self_signup": True,
-            "show_on_schedule": True,
-            "units": parade["units"],
-        }
-        plan = f"/apparatus-events/events/{event.id}/plan"
-        assert (await screen.put(plan, json=night)).status_code == 403
-        kept = await screen.put(plan, json={**night, "evoc_mode": "enforce"})
-        assert kept.status_code == 200, kept.text
-
     @pytest.mark.parametrize("areas", [["events"], ["events", "scheduling"]])
     async def test_an_events_station_reaches_only_sign_up_sheets(
         self, client, db_session, department, manager, member, areas
@@ -2293,32 +2308,6 @@ class TestAtTheStation:
         assert [url async for url, refused in calls(sheet) if refused] == []
         open_to_duty = [url async for url, refused in calls(duty) if not refused]
         assert len(open_to_duty) == (8 if "scheduling" in areas else 0), open_to_duty
-
-    @pytest.mark.parametrize("path", ["/events", "/events/recurring"])
-    async def test_a_training_station_creates_training_sessions_only(
-        self, client, db_session, department, manager, path
-    ):
-        begins = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(days=3)
-        event = {
-            "title": "Ladder drill",
-            "start_datetime": begins.isoformat(),
-            "end_datetime": (begins + timedelta(hours=1)).isoformat(),
-            "location": "Drill ground",
-        }
-        if path.endswith("recurring"):
-            event["recurrence_pattern"] = "weekly"
-            event["recurrence_end_date"] = (begins + timedelta(days=8)).isoformat()
-        screen, _, office = await _registered(
-            client, db_session, manager, areas=["training"]
-        )
-        await _opened(client, db_session, screen, manager)
-
-        refused = await screen.post(path, json={**event, "event_type": "fundraiser"})
-        assert refused.status_code == 403, refused.text
-        session = await screen.post(path, json={**event, "event_type": "training"})
-        assert session.status_code == 201, session.text
-        away = await office.post(path, json={**event, "event_type": "fundraiser"})
-        assert away.status_code == 201, away.text
 
     async def test_an_officer_opens_only_their_own_training_submissions(
         self, client, db_session, department, manager, member

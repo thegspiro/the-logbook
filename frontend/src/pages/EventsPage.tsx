@@ -297,6 +297,9 @@ export const EventsPage: React.FC = () => {
   const navigate = useNavigate();
   const { checkPermission, user } = useAuthStore();
   const canManage = checkPermission('events.manage');
+  // A shared station answers and runs events but does not set them up.
+  const atStation = Boolean(user?.station);
+  const canSetUp = canManage && !atStation;
   // Drafts are asked for by anyone who may see some: an events manager sees
   // every draft, a training manager Training drafts (the server decides
   // which, draft_visibility.py).
@@ -306,7 +309,7 @@ export const EventsPage: React.FC = () => {
 
   // Fetch event templates on mount for quick-create dropdown
   useEffect(() => {
-    if (!canManage) return;
+    if (!canSetUp) return;
     let cancelled = false;
     const fetchTemplates = async () => {
       setTemplatesLoading(true);
@@ -325,13 +328,12 @@ export const EventsPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [canManage]);
+  }, [canSetUp]);
 
   // Requests sent to the viewer: their own events and any a fallback step
   // routed to them. Most members get an empty list, so the link appears only
   // for someone with something to decide; a failed load simply leaves it out.
   // A shared station does not open them.
-  const atStation = Boolean(user?.station);
   const [pendingRequestCount, setPendingRequestCount] = useState(0);
   useEffect(() => {
     if (atStation) return;
@@ -768,8 +770,9 @@ export const EventsPage: React.FC = () => {
   const activeFilterCount = (showMyEventsOnly ? 1 : 0) + (sortBy !== 'date' ? 1 : 0);
 
   // With no events to export and no management rights the menu has no rows, so
-  // the trigger would open an empty panel.
-  const hasMoreActions = canManage || sortedEvents.length > 0;
+  // the trigger would open an empty panel. At a shared station every row is
+  // refused: they save a file, call events off or set them up.
+  const hasMoreActions = !atStation && (canManage || sortedEvents.length > 0);
 
   // The empty card's default copy and its only action are both invitations to
   // create an event, so a member looking at a genuinely empty Upcoming list
@@ -965,7 +968,7 @@ export const EventsPage: React.FC = () => {
               which pushed the first event most of a screen below the fold. */}
               <div className="flex items-center gap-2">
                 <NfcTapButton />
-                {canManage && (
+                {canSetUp && (
                   <Link
                     to="/events/admin?tab=create"
                     className="btn-primary btn-auto inline-flex flex-1 items-center justify-center gap-2 sm:flex-none"
@@ -1048,31 +1051,21 @@ export const EventsPage: React.FC = () => {
                           )}
                           {canManage && (
                             <>
-                              {/* Nor add a whole file of events. */}
-                              {!user?.station && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setShowMoreMenu(false);
-                                    setShowImportModal(true);
-                                  }}
-                                  className={MENU_ITEM_CLASS}
-                                >
-                                  <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                  Import from CSV
-                                </button>
-                              )}
-                              {/* A shared station cannot change department settings. */}
-                              {!user?.station && (
-                                <Link
-                                  to="/events/admin?tab=settings"
-                                  onClick={closeMoreMenu}
-                                  className={MENU_ITEM_CLASS}
-                                >
-                                  <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                  Event Settings
-                                </Link>
-                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setShowMoreMenu(false);
+                                  setShowImportModal(true);
+                                }}
+                                className={MENU_ITEM_CLASS}
+                              >
+                                <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                Import from CSV
+                              </button>
+                              <Link to="/events/admin?tab=settings" onClick={closeMoreMenu} className={MENU_ITEM_CLASS}>
+                                <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                Event Settings
+                              </Link>
                             </>
                           )}
                         </div>
@@ -1402,7 +1395,7 @@ export const EventsPage: React.FC = () => {
                         : // An instruction to create, so only for someone who can.
                           // Reachable by a member with "my events only" on, which
                           // narrows the list without changing this branch.
-                          canManage
+                          canSetUp
                           ? 'Get started by creating a new event.'
                           : undefined
                     : typeFilter.startsWith('cat:')
@@ -1410,7 +1403,7 @@ export const EventsPage: React.FC = () => {
                       : `No ${getEventTypeLabel(typeFilter).toLowerCase()} events found.`
               }
               actions={
-                canManage && !showPastEvents
+                canSetUp && !showPastEvents
                   ? [
                       {
                         label: 'Create Event',
@@ -1450,7 +1443,7 @@ export const EventsPage: React.FC = () => {
                   timezone={tz}
                   timezoneAbbr={tzAbbr}
                   now={now}
-                  canManage={canManage}
+                  canManage={canSetUp}
                   selectionMode={selectionMode}
                   isSelected={selectedEvents.has(event.id)}
                   onToggleSelect={toggleEventSelection}
@@ -1520,7 +1513,7 @@ export const EventsPage: React.FC = () => {
             <Download className="h-4 w-4" aria-hidden="true" />
             Export CSV
           </button>
-          {canManage && !atStation && (
+          {canManage && (
             <button
               onClick={() => setShowCancelConfirm(true)}
               disabled={bulkActionLoading || selectedEvents.size === 0}
