@@ -200,9 +200,9 @@ export const EVENTS_ADMIN_TAB_PERMISSIONS: Readonly<Partial<Record<EventsAdminTa
  * (backend/app/core/station_areas.py): the community's requests name the person
  * asking, with their contact details, and the overview lists those requests.
  * Settling an imported sign-up records hours for a member, beside notes that may
- * be medical.
+ * be medical. The history of card taps says who was where, and when.
  */
-const CLOSED_AT_STATION: readonly EventsAdminTab[] = ['requests', 'overview', 'signup_reviews'];
+const CLOSED_AT_STATION: readonly EventsAdminTab[] = ['requests', 'overview', 'signup_reviews', 'card_checkins'];
 
 /** The areas this viewer sees: each one's pages, less those it may not open. */
 export const eventsAdminAreasFor = (
@@ -210,14 +210,16 @@ export const eventsAdminAreasFor = (
   // A shared station cannot change department settings, so it offers none.
   atStation = false
 ): EventsAdminArea[] =>
-  EVENTS_ADMIN_AREAS.filter((area) => !(atStation && area.id === 'settings')).map((area) => ({
-    ...area,
-    destinations: area.destinations.filter((destination) => {
-      if (atStation && CLOSED_AT_STATION.includes(destination.id)) return false;
-      const needed = EVENTS_ADMIN_TAB_PERMISSIONS[destination.id];
-      return needed === undefined || checkPermission(needed);
-    }),
-  }));
+  EVENTS_ADMIN_AREAS.filter((area) => !(atStation && area.id === 'settings'))
+    .map((area) => ({
+      ...area,
+      destinations: area.destinations.filter((destination) => {
+        if (atStation && CLOSED_AT_STATION.includes(destination.id)) return false;
+        const needed = EVENTS_ADMIN_TAB_PERMISSIONS[destination.id];
+        return needed === undefined || checkPermission(needed);
+      }),
+    }))
+    .filter((area) => area.destinations.length > 0);
 
 const DEFAULT_TAB: EventsAdminTab = 'create';
 

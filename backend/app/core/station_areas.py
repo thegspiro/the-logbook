@@ -346,10 +346,8 @@ STATION_AREAS: dict[str, StationArea] = {
                     # A checklist line can name a medical supply.
                     r"/medical-supplies/(categories|summary)",
                     rf"/medical-supplies/items(/{_UUID})?",
-                    r"/users/property-return-reminders/overdue",
                 ),
                 _call("POST", r"/medical-supplies/items/create-if-absent"),
-                _call("POST", r"/users/property-return-reminders/process"),
             ),
             prints=frozenset({"inventory", "storage_areas", "apparatus_check_sheet"}),
         ),
@@ -380,7 +378,6 @@ STATION_AREAS: dict[str, StationArea] = {
                     r"/event-requests/outreach-roles",
                     r"/integrations/connected",
                     r"/dashboard/community-engagement(/events)?",
-                    r"/nfc-activity/event-taps",
                     r"/outreach-goals/?",
                     r"/roles/?",
                     r"/scheduling/apparatus-options",

@@ -101,7 +101,9 @@ ask for a driver exception at a station, but a chief sees and decides the reques
 from their own phone or computer. The EVOC level a rig requires of its driver, and
 relaxing that check for an event, are also left to your own device.
 Member lists at a station show names, numbers and ranks, without phone numbers,
-email addresses, hire dates or former members. An event's guest list leaves out
+email addresses, hire dates or former members. The list of former members
+still holding property and the history of ID card taps are not shown, and a leaving
+member's clearance does not say why they left. An event's guest list leaves out
 guests' contact details and notes. A community risk reduction activity leaves out
 the resident's address, contact details and notes; you can type them in when you
 record a visit, and see them from your own phone or computer. Room display codes, mail and

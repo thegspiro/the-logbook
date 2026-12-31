@@ -93,8 +93,13 @@ describe('at a shared station', () => {
     ]);
   });
 
-  it('leaves out imported sign-ups, which record hours for a member', () => {
+  it('leaves out imported sign-ups, which record hours for a member, and the history of card taps', () => {
     const checkIns = eventsAdminAreasFor(() => true, true).find((area) => area.id === 'check_ins');
-    expect(checkIns?.destinations.map((tab) => tab.id)).toEqual(['analytics', 'card_checkins']);
+    expect(checkIns?.destinations.map((tab) => tab.id)).toEqual(['analytics']);
+  });
+
+  it('leaves out an area with no page left in it', () => {
+    const areas = eventsAdminAreasFor((permission) => permission !== 'analytics.view', true);
+    expect(areas.map((area) => area.id)).toEqual(['events', 'outreach']);
   });
 });

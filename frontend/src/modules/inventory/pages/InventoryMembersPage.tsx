@@ -71,7 +71,9 @@ const InventoryMembersPage: React.FC = () => {
   const tz = useTimezone();
   // Former members' outstanding property is a members.manage list (its
   // endpoints are gated so); a quartermaster without it does not see it.
-  const canManageMembers = useAuthStore((s) => s.checkPermission)('members.manage');
+  // Nor does a shared station, where the server refuses it.
+  const atStation = useAuthStore((s) => Boolean(s.user?.station));
+  const showsFormerMembers = useAuthStore((s) => s.checkPermission)('members.manage') && !atStation;
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedId = searchParams.get('user') ?? '';
 
@@ -162,7 +164,7 @@ const InventoryMembersPage: React.FC = () => {
 
   return (
     <div className="py-6">
-      {canManageMembers && (
+      {showsFormerMembers && (
         <div className={listHidden}>
           <OverduePropertyReturnsPanel tz={tz} hideWhenEmpty />
         </div>

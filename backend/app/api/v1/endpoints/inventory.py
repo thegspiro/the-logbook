@@ -49,6 +49,7 @@ from app.models.inventory import (
     MEDICAL_ITEM_TYPES,
     AssignmentType,
     CheckOutRecord,
+    DepartureClearance,
     EquipmentRequest,
     InventoryCategory,
     InventoryItem,
@@ -4203,6 +4204,18 @@ async def mark_labels_printed(
 # ============================================
 
 
+def _clearance_row(
+    clearance: DepartureClearance, at_station: bool
+) -> DepartureClearanceResponse:
+    """A clearance as sent. A shared station takes the gear back without saying
+    why the member left, which is between them and the officers."""
+    row = DepartureClearanceResponse.model_validate(clearance)
+    if at_station:
+        row.departure_type = None
+        row.notes = None
+    return row
+
+
 @router.post(
     "/clearances",
     response_model=DepartureClearanceResponse,
@@ -4212,6 +4225,7 @@ async def initiate_departure_clearance(
     clearance_data: DepartureClearanceCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
+    at_station: AtStation = False,
 ):
     """
     Initiate a departure clearance for a member who is leaving.
@@ -4254,7 +4268,7 @@ async def initiate_departure_clearance(
         username=current_user.username,
     )
 
-    return clearance
+    return _clearance_row(clearance, at_station)
 
 
 @router.get("/clearances", response_model=dict)
@@ -4264,6 +4278,7 @@ async def list_departure_clearances(
     limit: int = Query(50, ge=1, le=200),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
+    at_station: AtStation = False,
 ):
     """
     List all departure clearances for the organization.
@@ -4280,6 +4295,9 @@ async def list_departure_clearances(
         skip=skip,
         limit=limit,
     )
+    if at_station:
+        for summary in summaries:
+            summary["departure_type"] = None
     return {
         "clearances": summaries,
         "total": total,
@@ -4293,6 +4311,7 @@ async def get_departure_clearance(
     clearance_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
+    at_station: AtStation = False,
 ):
     """
     Get a departure clearance with all line items.
@@ -4326,7 +4345,7 @@ async def get_departure_clearance(
             )
         )
     ).first()
-    response = DepartureClearanceResponse.model_validate(clearance)
+    response = _clearance_row(clearance, at_station)
     if member:
         response.member_name = (
             f"{member.first_name or ''} {member.last_name or ''}".strip() or None
@@ -4339,6 +4358,7 @@ async def get_user_departure_clearance(
     user_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """
     Get the active departure clearance for a specific member.
@@ -4362,7 +4382,7 @@ async def get_user_departure_clearance(
             detail="No active departure clearance found for this member",
         )
 
-    return clearance
+    return _clearance_row(clearance, at_station)
 
 
 def _loss_decided_elsewhere() -> HTTPException:
@@ -4499,7 +4519,7 @@ async def complete_departure_clearance(
         username=current_user.username,
     )
 
-    return clearance
+    return _clearance_row(clearance, at_station)
 
 
 # ============================================

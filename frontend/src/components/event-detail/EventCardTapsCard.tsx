@@ -10,6 +10,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Nfc } from 'lucide-react';
+import { useAuthStore } from '../../stores/authStore';
 import { nfcActivityService } from '../../services/nfcActivityService';
 import { formatNumber } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
@@ -25,6 +26,8 @@ interface EventCardTapsCardProps {
 }
 
 export const EventCardTapsCard: React.FC<EventCardTapsCardProps> = ({ eventId, tz, cardsEnabled }) => {
+  // The server keeps the history of card taps off shared stations.
+  const atStation = useAuthStore((state) => Boolean(state.user?.station));
   const [taps, setTaps] = useState<NfcCardTap[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -48,8 +51,10 @@ export const EventCardTapsCard: React.FC<EventCardTapsCardProps> = ({ eventId, t
   );
 
   useEffect(() => {
-    void load(0);
-  }, [load]);
+    if (!atStation) void load(0);
+  }, [load, atStation]);
+
+  if (atStation) return null;
 
   if (!loading && !error && total === 0 && !cardsEnabled) return null;
 

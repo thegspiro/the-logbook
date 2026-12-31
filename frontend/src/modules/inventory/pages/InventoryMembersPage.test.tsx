@@ -15,14 +15,15 @@ const api = vi.hoisted(() => ({
 }));
 const mockCheckPermission = vi.fn();
 const mockGetOverdueReturns = vi.fn();
+let station: { id: string; name: string; areas: string[] } | null = null;
 
 vi.mock('../../../services/api', () => ({
   inventoryService: api,
   memberStatusService: { getOverduePropertyReturns: () => mockGetOverdueReturns() as unknown },
 }));
 vi.mock('../../../stores/authStore', () => ({
-  useAuthStore: (selector: (s: { checkPermission: (p: string) => boolean }) => unknown) =>
-    selector({ checkPermission: (p: string) => mockCheckPermission(p) as boolean }),
+  useAuthStore: (selector: (s: { user: unknown; checkPermission: (p: string) => boolean }) => unknown) =>
+    selector({ user: { id: 'qm', station }, checkPermission: (p: string) => mockCheckPermission(p) as boolean }),
 }));
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
 vi.mock('../../../hooks/useRanks', () => ({
@@ -133,6 +134,7 @@ describe('InventoryMembersPage', () => {
     api.getMemberSizePreferences.mockResolvedValue(null);
     mockCheckPermission.mockReturnValue(true);
     mockGetOverdueReturns.mockResolvedValue({ members: [] });
+    station = null;
   });
 
   describe('the list', () => {
@@ -406,6 +408,13 @@ describe('InventoryMembersPage', () => {
       mockGetOverdueReturns.mockResolvedValue({ members: [former] });
       renderPage();
       expect(await screen.findByText('Former members still holding property')).toBeInTheDocument();
+    });
+
+    it('are not asked for at a shared station', async () => {
+      station = { id: 's1', name: 'Quartermaster', areas: ['inventory'] };
+      renderPage();
+      await row(/Jane Doe/);
+      expect(mockGetOverdueReturns).not.toHaveBeenCalled();
     });
 
     it('are not asked for without permission to manage members', async () => {

@@ -28,7 +28,12 @@ from app.models.apparatus import (
 from app.models.apparatus_event import EventApparatusPlan
 from app.models.audit import AuditLog
 from app.models.event import Event, EventRSVP, EventType, RSVPStatus
-from app.models.inventory import InventoryCategory, InventoryItem
+from app.models.inventory import (
+    DepartureClearance,
+    DepartureType,
+    InventoryCategory,
+    InventoryItem,
+)
 from app.models.location import Location
 from app.models.skills_testing import SkillTemplate, SkillTest
 from app.models.station import Station, StationCode, StationReturnPoint
@@ -341,6 +346,18 @@ class TestAreas:
     def test_nothing_is_written_to_the_membership_there(self, path):
         """The next person's words would go out under the officer's name."""
         assert not station_allows(list(STATION_AREAS), "POST", V1 + path)
+
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("GET", "/nfc-activity/event-taps"),
+            ("GET", "/users/property-return-reminders/overdue"),
+            ("POST", "/users/property-return-reminders/process"),
+        ],
+    )
+    def test_histories_about_members_stay_off_it(self, method, path):
+        """Who tapped in where and when, and who left still holding what."""
+        assert not station_allows(list(STATION_AREAS), method, V1 + path)
 
     def test_a_reminder_in_set_words_still_goes_out(self):
         path = f"{V1}/events/e-1/send-reminders"
@@ -2534,6 +2551,40 @@ class TestAtTheStation:
         assert (await office.post(address, json=decision)).status_code == 400
         if return_in_hand:
             assert (await screen.post(address, json=return_in_hand)).status_code == 400
+
+    async def test_why_a_member_left_is_not_shown(
+        self, client, db_session, department, manager
+    ):
+        leaver = await _member(db_session, department)
+        clearance = DepartureClearance(
+            id=str(uuid.uuid4()),
+            organization_id=department.id,
+            user_id=leaver.id,
+            departure_type=DepartureType.DROPPED_INVOLUNTARY,
+            notes="Dismissed after the hearing",
+        )
+        db_session.add(clearance)
+        await db_session.flush()
+        screen, _, office = await _registered(client, db_session, manager)
+        await _opened(client, db_session, screen, manager)
+        for path in (
+            f"/inventory/clearances/{clearance.id}",
+            f"/inventory/users/{leaver.id}/clearance",
+        ):
+            here, away = await screen.get(path), await office.get(path)
+            assert here.status_code == away.status_code == 200, (here.text, away.text)
+            assert here.json()["departure_type"] is here.json()["notes"] is None
+            assert away.json()["departure_type"] == "dropped_involuntary"
+            assert away.json()["notes"] == "Dismissed after the hearing"
+        path = "/inventory/clearances"
+        [here] = (await screen.get(path)).json()["clearances"]
+        [away] = (await office.get(path)).json()["clearances"]
+        assert here["departure_type"] is None
+        assert here["member_name"] == away["member_name"] == "Sam Jones"
+        assert away["departure_type"] == "dropped_involuntary"
+        closed = await screen.post(f"{path}/{clearance.id}/complete", json={})
+        assert closed.status_code == 200, closed.text
+        assert closed.json()["departure_type"] is closed.json()["notes"] is None
 
     async def test_an_administrator_brings_no_room_codes_or_server_names(
         self, client, db_session, department, manager
