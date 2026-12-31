@@ -23,15 +23,17 @@ class StationCreate(BaseModel):
     areas: Areas
     location_id: Optional[str] = Field(None, max_length=36)
     card_sign_in: bool = True
+    show_check_in: bool = False
 
 
 class StationUpdate(RefusesNull):
-    null_refused = frozenset({"name", "areas", "card_sign_in"})
+    null_refused = frozenset({"name", "areas", "card_sign_in", "show_check_in"})
 
     name: Optional[StationName] = None
     areas: Optional[Areas] = None
     location_id: Optional[str] = Field(None, max_length=36)
     card_sign_in: Optional[bool] = None
+    show_check_in: Optional[bool] = None
 
 
 class StationConnect(BaseModel):
@@ -54,6 +56,7 @@ class StationResponse(UTCResponseBase):
     location_name: Optional[str] = None
     is_active: bool
     card_sign_in: bool
+    show_check_in: bool
     # False while a setup code has been accepted but the screen has not
     # collected its secret yet.
     device_connected: bool
@@ -85,6 +88,26 @@ class DeviceStatusResponse(BaseModel):
     idle_seconds: int
     # Whether the screen offers "Use my card instead".
     card_sign_in: bool = False
+    # Whether to ask for the room's open events too.
+    show_check_in: bool = False
+
+
+class RoomEventResponse(UTCResponseBase):
+    event_id: str
+    event_name: str
+    start_datetime: datetime
+    end_datetime: datetime
+    # Changes every minute; a scan without a current one cannot check in.
+    check_in_code: str
+    # The room's display code, which a guest's own link carries. Only for an
+    # event that lets guests sign themselves in.
+    guest_display_code: Optional[str] = None
+
+
+class RoomCheckInResponse(BaseModel):
+    events: list[RoomEventResponse]
+    # Nobody is signed in, so the screen has no other way to know it.
+    timezone: Optional[str] = None
 
 
 class SignInCodeResponse(BaseModel):

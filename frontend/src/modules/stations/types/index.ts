@@ -18,6 +18,8 @@ export interface Station {
   is_active: boolean;
   /** Whether members can also sign in here with their ID card and PIN. */
   card_sign_in: boolean;
+  /** Whether the waiting screen also shows its room's event check-in. */
+  show_check_in: boolean;
   device_connected: boolean;
   last_seen_at: string | null;
   last_used_at: string | null;
@@ -31,6 +33,7 @@ export interface StationCreate {
   areas: string[];
   location_id?: string | undefined;
   card_sign_in: boolean;
+  show_check_in: boolean;
 }
 
 export interface StationUpdate {
@@ -38,6 +41,7 @@ export interface StationUpdate {
   areas: string[];
   location_id: string | null;
   card_sign_in: boolean;
+  show_check_in: boolean;
 }
 
 export interface SetupCode {
@@ -54,6 +58,24 @@ export interface DeviceStatus {
   state: 'unregistered' | 'off' | 'waiting' | 'claimed' | 'approved';
   station_name: string | null;
   card_sign_in: boolean;
+  show_check_in: boolean;
+}
+
+export interface RoomEvent {
+  event_id: string;
+  event_name: string;
+  start_datetime: string;
+  end_datetime: string;
+  /** Changes every minute. */
+  check_in_code: string;
+  /** Only for an event whose guests sign themselves in. */
+  guest_display_code: string | null;
+}
+
+export interface RoomCheckIn {
+  events: RoomEvent[];
+  /** The department's: nobody is signed in to take it from. */
+  timezone: string | null;
 }
 
 export interface SignInCode {

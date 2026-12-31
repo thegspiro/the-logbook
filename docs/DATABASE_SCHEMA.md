@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**488 tables · 7430 columns · 1623 foreign keys**
+**488 tables · 7431 columns · 1623 foreign keys**
 
 ---
 
@@ -897,7 +897,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`station_codes`](#station_codes) | `StationCode` | 12 | A code on a station's screen, from being shown to being used once. |
 | [`station_pins`](#station_pins) | `StationPin` | 6 | The PIN a member enters after their ID card. It works only at stations. |
 | [`station_return_points`](#station_return_points) | `StationReturnPoint` | 5 | The page a member was on when a station signed them out for being idle. |
-| [`stations`](#stations) | `Station` | 13 |  |
+| [`stations`](#stations) | `Station` | 14 |  |
 
 ### Stored_File_Scan
 
@@ -12940,6 +12940,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `device_secret_hash` | VARCHAR(64) | yes | UQ |  |  |
 | `is_active` | BOOL | no |  | `1` |  |
 | `card_sign_in` | BOOL | no |  | `1` |  |
+| `show_check_in` | BOOL | no |  | `0` |  |
 | `created_by` | VARCHAR(36) | yes | FK, IDX |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |

@@ -258,3 +258,66 @@ for (const viewport of [
     expect(sent).toEqual({ card: 'MB-23456789AB', pin: '482913' });
   });
 }
+
+for (const viewport of [
+  { name: 'phone-width screen', width: 390, height: 844 },
+  { name: '7-inch touchscreen', width: 800, height: 480 },
+  { name: 'tablet on its side', width: 1024, height: 600 },
+  { name: 'monitor', width: 1280, height: 800 },
+]) {
+  test(`the room's event check-in is beside the sign-in code: ${viewport.name}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await mockApi(page);
+    await page.route(
+      '**/api/v1/station-device/status',
+      (route) =>
+        void route.fulfill(
+          json({ state: 'waiting', station_name: 'Meeting hall', card_sign_in: true, show_check_in: true })
+        )
+    );
+    await page.route(
+      '**/api/v1/station-device/sign-in-code',
+      (route) => void route.fulfill(json({ code: 'e2e-code', refresh_in: 30 }))
+    );
+    await page.route(
+      '**/api/v1/station-device/check-in',
+      (route) =>
+        void route.fulfill(
+          json({
+            timezone: 'America/New_York',
+            events: [
+              {
+                event_id: 'e2e-event-1',
+                event_name: 'Joint hazardous materials awareness evening with the county and mutual aid companies',
+                start_datetime: '2026-11-20T00:00:00Z',
+                end_datetime: '2026-11-20T02:00:00Z',
+                check_in_code: 'e2e-check-in',
+                guest_display_code: 'HALL2345',
+              },
+            ],
+          })
+        )
+    );
+    await page.goto('/station');
+    const checkIn = page.getByRole('region', { name: 'Check in to the event' });
+    const code = checkIn.getByRole('img', { name: /^Check-in code for Joint hazardous/ });
+    const signIn = page.getByRole('region', { name: 'Use this station' }).getByRole('img', { name: 'Sign-in code' });
+    await expect(code).toBeInViewport({ ratio: 1 });
+    // Big enough to scan from a step back.
+    for (const box of [await code.boundingBox(), await signIn.boundingBox()]) {
+      expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(160);
+    }
+    if (viewport.width > 640) {
+      await expect(signIn).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('button', { name: 'I am a guest' })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('button', { name: 'Use my card instead' })).toBeInViewport({ ratio: 1 });
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    if (process.env.SHOT) await page.screenshot({ path: `/tmp/shot-${viewport.width}.png` });
+
+    await page.getByRole('button', { name: 'I am a guest' }).click();
+    await expect(page.getByRole('img', { name: /^Guest sign-in code for Joint/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Show the members’ code' }).click();
+    await expect(code).toBeVisible();
+  });
+}

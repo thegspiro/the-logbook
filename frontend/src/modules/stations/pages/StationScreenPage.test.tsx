@@ -11,6 +11,7 @@ const device = vi.hoisted(() => ({
   startSetup: vi.fn(),
   checkSetup: vi.fn(),
   newSignInCode: vi.fn(),
+  roomCheckIn: vi.fn(),
   open: vi.fn(),
   openWithCard: vi.fn(),
   cancel: vi.fn(),
@@ -42,7 +43,7 @@ vi.mock('../../../hooks/useSessionCheckRetry', () => ({ useSessionCheckRetry: re
 import StationScreenPage from './StationScreenPage';
 
 const is = (state: DeviceStatus['state'], station_name: string | null = 'Bay desk', card_sign_in = false) =>
-  device.status.mockResolvedValue({ state, station_name, card_sign_in });
+  device.status.mockResolvedValue({ state, station_name, card_sign_in, show_check_in: false });
 
 const show = async () => {
   render(
@@ -359,5 +360,87 @@ describe('StationScreenPage with a card', () => {
     expect(pressKeys(document.body, 'MB-23456789AB', 200)).toBe(true);
     expect(read('12')).toBe(true);
     expect(screen.getByRole('img', { name: 'Sign-in code' })).toBeInTheDocument();
+  });
+});
+
+describe("the room's event check-in", () => {
+  const drill = {
+    event_id: 'ev-1',
+    event_name: 'Monthly drill',
+    start_datetime: '2026-11-20T00:00:00Z',
+    end_datetime: '2026-11-20T02:00:00Z',
+    check_in_code: 'abc123',
+    guest_display_code: null as string | null,
+  };
+  const inRoom = (...events: (typeof drill)[]) =>
+    device.roomCheckIn.mockResolvedValue({ events, timezone: 'America/New_York' });
+  const on = (state: DeviceStatus['state'] = 'waiting') =>
+    device.status.mockResolvedValue({ state, station_name: 'Meeting hall', card_sign_in: true, show_check_in: true });
+
+  beforeEach(() => {
+    device.roomCheckIn.mockReset();
+    on();
+    inRoom(drill);
+  });
+
+  it('is beside the sign-in code, in the department’s time', async () => {
+    await show();
+    expect(codeShown('Check-in code for Monthly drill')).toBe(
+      `${window.location.origin}/events/ev-1/check-in?${new URLSearchParams({ code: 'abc123' }).toString()}`
+    );
+    expect(codeShown('Sign-in code')).toContain('/station-sign-in#');
+    expect(screen.getByText('7:00 PM to 9:00 PM')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'I am a guest' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Use my card instead' })).toBeInTheDocument();
+  });
+
+  it('leaves the ordinary screen when no event is on', async () => {
+    inRoom();
+    await show();
+    expect(screen.getByRole('heading', { name: 'Scan with your phone to sign in' })).toBeInTheDocument();
+    inRoom(drill);
+    await wait(30_000);
+    expect(screen.getByRole('img', { name: 'Check-in code for Monthly drill' })).toBeInTheDocument();
+  });
+
+  it('is not asked for at a station that does not show it', async () => {
+    is('waiting');
+    await show();
+    await wait(60_000);
+    expect(device.roomCheckIn).not.toHaveBeenCalled();
+  });
+
+  it('keeps a code through one failed check, and clears it after two', async () => {
+    await show();
+    device.roomCheckIn.mockRejectedValue(new Error('Network Error'));
+    await wait(30_000);
+    expect(screen.getByRole('img', { name: 'Check-in code for Monthly drill' })).toBeInTheDocument();
+    await wait(5_000);
+    expect(screen.queryByRole('img', { name: 'Check-in code for Monthly drill' })).toBeNull();
+    expect(screen.getByRole('img', { name: 'Sign-in code' })).toBeInTheDocument();
+  });
+
+  it('takes turns when two events share the room', async () => {
+    inRoom(drill, { ...drill, event_id: 'ev-2', event_name: 'Budget meeting' });
+    await show();
+    expect(screen.getByRole('img', { name: 'Check-in code for Monthly drill' })).toBeInTheDocument();
+    expect(screen.getByText(/event 1 of 2 here now/)).toBeInTheDocument();
+    await wait(10_000);
+    expect(screen.getByRole('img', { name: 'Check-in code for Budget meeting' })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Check-in code for Monthly drill' })).toBeNull();
+  });
+
+  it('holds the guests’ code still for a minute, then goes back', async () => {
+    inRoom({ ...drill, guest_display_code: 'HALL2345' }, { ...drill, event_id: 'ev-2', event_name: 'Budget meeting' });
+    await show();
+    fireEvent.click(screen.getByRole('button', { name: 'I am a guest' }));
+    await wait(25_000);
+    expect(codeShown('Guest sign-in code for Monthly drill')).toBe(
+      `${window.location.origin}/display/HALL2345/events/ev-1/guest`
+    );
+    expect(screen.queryByRole('img', { name: /^Check-in code/ })).toBeNull();
+    await wait(35_000);
+    expect(screen.queryByRole('img', { name: /^Guest sign-in code/ })).toBeNull();
+    expect(screen.getByRole('img', { name: /^Check-in code/ })).toBeInTheDocument();
   });
 });
