@@ -142,6 +142,14 @@ async def _link_existing_user(
         logger.warning(f"{provider} login: no active organization")
         return None, "no_account"
 
+    # The server's credentials outlive the department's choice: without this,
+    # moving to another sign-in method only hid the button, and the old
+    # provider's address went on signing members in. Before the member lookup,
+    # so the answer does not say whether the address has an account.
+    if chosen_provider(org) != provider:
+        logger.warning(f"{provider} login: not the department's sign-in method")
+        return None, "provider_off"
+
     result = await db.execute(
         select(User)
         .where(User.email_hash.in_(email_fingerprints(email)))

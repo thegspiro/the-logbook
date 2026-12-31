@@ -7,7 +7,7 @@ lap, matching what passes 2 and 3 already did here. Newest pass first.
 
 ---
 
-## Pass 23 (2026-12-30, owner request): 11 fixed, 2 open behind PR #5931
+## Pass 23 (2026-12-30, owner request): 13 fixed
 
 The owner asked for another line-by-line read of every way in: password,
 provider, passkey, second factor, session renewal, lockout and unlock, reset
@@ -32,14 +32,16 @@ Each fix has a test that failed on the code before it.
 | AUTH-34 | LOW      | A tab that renewed just after another tab sent the replaced token, which ends every session                                                                                             | Tabs and the service worker take turns under one Web Lock and read the cookies inside it. No server grace period, per the earlier decision                           |
 | AUTH-35 | LOW      | Five sign-in tries during an outage counted as five wrong passwords, so the screen kept the member waiting after the server was back                                                    | Only a refusal counts; a server's own `Retry-After` is still honoured                                                                                                |
 
-**Open, both in code #5931 is changing:**
+**Fixed in a follow-up, once #5931 had merged:**
 
-- **AUTH-36 (LOW).** A provider the department has switched off still signs
-  members in at its address (`/auth/oauth/{provider}`) while the server's
-  `.env` has it configured. The switch hides the button only.
-- **AUTH-37 (LOW).** A refused provider sign-in (inactive, no account, account
-  conflict, domain not allowed) writes a log line but no audit event, unlike a
-  refused password.
+- **AUTH-36 (MED).** A provider the department had switched off still signed
+  members in at its address while the server's `.env` had it configured, and
+  after #5931 such a session also skipped the department's password rules. The
+  callback now accepts only the provider chosen in Settings, checked before the
+  member lookup. Sessions already open run to their normal end.
+- **AUTH-37 (LOW).** A refused provider sign-in wrote no audit event. It is now
+  a `login_failed` event, as a refused password is, naming the member only when
+  a verified address found one.
 
 AUTH-24 (no OIDC `nonce`) is unchanged.
 

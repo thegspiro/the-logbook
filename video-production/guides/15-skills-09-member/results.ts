@@ -138,6 +138,8 @@ export const TESTS = [
 export const state = { withheld: false };
 
 export async function mockTraining(page: Page) {
+  // The guide and short 15a share this module, and one worker can run both.
+  state.withheld = false;
   await page.route('**/api/v1/training/module-config/config', (route) => json(route, MODULE_CONFIG));
   await page.route('**/api/v1/training/module-config/my-training**', (route) =>
     json(route, { visibility: {}, requirements_detail: [], training_records: [] })

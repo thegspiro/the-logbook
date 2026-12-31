@@ -650,7 +650,7 @@ test('capture 02-setup-06-finish', async ({ page }) => {
   await main.getByRole('heading', { name: 'IT & Backup Contacts', exact: true }).waitFor();
   await expect(page.locator('#it-contact-1-name')).toHaveValue(`${OWNER.first} ${OWNER.last}`);
   await page.locator('#it-contact-1-phone').fill(OWNER.phone);
-  await main.getByRole('link', { name: 'Add Member', exact: true }).click();
+  await main.getByRole('button', { name: 'Add Member', exact: true }).click();
   const second = main
     .locator('div.card-secondary')
     .filter({ has: page.locator('h4', { hasText: 'IT Team Member 2' }) });

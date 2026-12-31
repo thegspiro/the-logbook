@@ -59,6 +59,7 @@ from app.core.security import (
     create_mfa_pending_token,
     decode_token,
     email_fingerprint,
+    email_fingerprints,
     hash_data_sha256,
     verify_password,
 )
@@ -577,6 +578,43 @@ async def _finish_oauth_login(
     return response
 
 
+async def _refuse_oauth_login(
+    db: AsyncSession,
+    request: Request,
+    provider: str,
+    claims: dict,
+    reason: str | None,
+) -> RedirectResponse:
+    """Audit a refused provider sign-in and send the browser back to sign in.
+
+    The member is named only for the two refusals that found one through a
+    verified address. The address itself is not kept, as for a password.
+    """
+    reason = reason or "login_failed"
+    member = None
+    if reason in ("inactive", "account_conflict"):
+        email = claims.get("email") or claims.get("preferred_username") or ""
+        found = await db.execute(
+            select(User.id, User.organization_id)
+            .join(Organization, Organization.id == User.organization_id)
+            .where(Organization.active.is_(True))
+            .where(User.deleted_at.is_(None))
+            .where(User.email_hash.in_(email_fingerprints(email.strip().lower())))
+        )
+        member = found.first()
+    await _audit_refused_sign_in(
+        db,
+        request,
+        AuthFailure(
+            reason,
+            user_id=str(member.id) if member else None,
+            organization_id=str(member.organization_id) if member else None,
+        ),
+        stage=provider,
+    )
+    return _oauth_fail_redirect(reason)
+
+
 @router.get("/oauth/google", dependencies=[Depends(refuse_at_station)])
 async def oauth_google_initiate(db: AsyncSession = Depends(get_db)):
     """
@@ -637,7 +675,7 @@ async def oauth_google_callback(
         return _oauth_fail_redirect("server_error")
 
     if not user:
-        return _oauth_fail_redirect(reason or "login_failed")
+        return await _refuse_oauth_login(db, request, "google", idinfo, reason)
 
     return await _finish_oauth_login(db, user, request, "google", idinfo.get("sub"))
 
@@ -698,7 +736,7 @@ async def oauth_microsoft_callback(
         return _oauth_fail_redirect("server_error")
 
     if not user:
-        return _oauth_fail_redirect(reason or "login_failed")
+        return await _refuse_oauth_login(db, request, "microsoft", claims, reason)
 
     return await _finish_oauth_login(db, user, request, "microsoft", claims.get("sub"))
 
@@ -765,7 +803,7 @@ async def oauth_authentik_callback(
         return _oauth_fail_redirect("server_error")
 
     if not user:
-        return _oauth_fail_redirect(reason or "login_failed")
+        return await _refuse_oauth_login(db, request, "authentik", claims, reason)
 
     return await _finish_oauth_login(db, user, request, "authentik", claims.get("sub"))
 

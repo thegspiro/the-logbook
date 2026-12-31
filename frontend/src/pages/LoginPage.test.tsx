@@ -510,6 +510,17 @@ describe('LoginPage single sign-on (W01-11)', () => {
     sessionStorage.clear();
   });
 
+  it('explains a provider the department has switched off', async () => {
+    mockGet.mockImplementation(answer({ googleEnabled: false, microsoftEnabled: false }));
+    render(
+      <MemoryRouter initialEntries={['/login?error=provider_off']}>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText(/does not use that way of signing in/i)).toBeInTheDocument();
+  });
+
   it('explains a provider that could not be reached', async () => {
     mockGet.mockImplementation(answer({ googleEnabled: false, microsoftEnabled: false, authentikEnabled: true }));
     render(

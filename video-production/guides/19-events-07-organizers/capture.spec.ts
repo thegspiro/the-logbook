@@ -118,7 +118,7 @@ test(`capture ${ID}`, async ({ page }) => {
 
     await shot('can-do', async () => {
       await page.waitForTimeout(1200);
-      const code = main.getByRole('button', {
+      const code = main.getByRole('link', {
         name: 'View QR Code',
         exact: true,
       });

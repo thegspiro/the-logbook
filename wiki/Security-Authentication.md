@@ -241,7 +241,9 @@ whose email has no account there.
    `oauth_login` audit event (category `authentication`), and redirects to the
    SPA landing page `/auth/callback` (`OAUTH_SUCCESS_REDIRECT`). On failure it
    redirects to `OAUTH_FAILURE_REDIRECT` (default `/login`) with an `error=`
-   query param
+   query param. A provider account that is refused is audited as
+   `login_failed`, with the reason and the provider as its stage; the email
+   address is not recorded _(2026-12-30)_
 6. **MFA is enforced on the OAuth path too.** If the matched
    account has TOTP enabled, step 5 does **not** happen: no session cookies are
    issued and no session row is created. The callback instead redirects to
@@ -304,23 +306,24 @@ AUTHENTIK_ALLOWED_DOMAINS=yourdept.org
 The callback redirects to `OAUTH_FAILURE_REDIRECT?error=<code>` for these
 recoverable failures:
 
-| Code                     | Meaning                                                                |
-| ------------------------ | ---------------------------------------------------------------------- |
-| `access_denied`          | The provider returned an error (e.g. user cancelled consent)           |
-| `invalid_state`          | Missing/mismatched `state` vs. the `oauth_state` cookie (CSRF guard)   |
-| `token_exchange_failed`  | Authorization-code exchange with the provider failed                   |
-| `missing_id_token`       | Provider response contained no ID token                                |
-| `invalid_id_token`       | ID token failed cryptographic verification (signature/audience/expiry) |
-| `invalid_issuer`         | ID token issuer is not the expected provider                           |
-| `invalid_tenant`         | Microsoft `tid` claim does not match `AZURE_AD_TENANT_ID`              |
-| `unverified_email`       | IdP did not mark the email as verified (Google, Authentik)             |
-| `provider_unavailable`   | Authentik discovery could not be fetched                               |
-| `provider_misconfigured` | Authentik discovery names another issuer or an off-origin endpoint     |
-| `no_email`               | No email present in the verified claims                                |
-| `domain_not_allowed`     | Email domain not in the configured allowlist                           |
-| `no_account`             | No matching active local user for the verified email                   |
-| `inactive`               | Matched local user is not active                                       |
-| `account_conflict`       | Email already bound to a different IdP subject/provider                |
+| Code                     | Meaning                                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| `access_denied`          | The provider returned an error (e.g. user cancelled consent)                                    |
+| `invalid_state`          | Missing/mismatched `state` vs. the `oauth_state` cookie (CSRF guard)                            |
+| `token_exchange_failed`  | Authorization-code exchange with the provider failed                                            |
+| `missing_id_token`       | Provider response contained no ID token                                                         |
+| `invalid_id_token`       | ID token failed cryptographic verification (signature/audience/expiry)                          |
+| `invalid_issuer`         | ID token issuer is not the expected provider                                                    |
+| `invalid_tenant`         | Microsoft `tid` claim does not match `AZURE_AD_TENANT_ID`                                       |
+| `unverified_email`       | IdP did not mark the email as verified (Google, Authentik)                                      |
+| `provider_unavailable`   | Authentik discovery could not be fetched                                                        |
+| `provider_misconfigured` | Authentik discovery names another issuer or an off-origin endpoint                              |
+| `no_email`               | No email present in the verified claims                                                         |
+| `domain_not_allowed`     | Email domain not in the configured allowlist                                                    |
+| `no_account`             | No matching active local user for the verified email                                            |
+| `inactive`               | Matched local user is not active                                                                |
+| `provider_off`           | The provider works on the server, but the department uses another sign-in method _(2026-12-30)_ |
+| `account_conflict`       | Email already bound to a different IdP subject/provider                                         |
 
 ---
 
