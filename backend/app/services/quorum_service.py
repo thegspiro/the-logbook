@@ -6,11 +6,12 @@ Quorum rules are set at the organization level and can be overridden per meeting
 """
 
 import math
+from datetime import datetime
 from typing import Dict, Optional, Tuple
 from uuid import UUID
 
 from loguru import logger
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, and_, func, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.minute import MeetingMinutes, MinutesStatus
@@ -27,6 +28,21 @@ QUORUM_NO_ROLL = "No attendance recorded"
 
 # (met, present, required, how the bar was reached)
 QuorumResult = Tuple[bool, int, int, Optional[str]]
+
+
+def _retired_by(moment: datetime) -> ColumnElement[bool]:
+    """Whether a member was already marked Retired at ``moment``.
+
+    Asked of the meeting, not of today: marking somebody afterwards, with any
+    date the officer likes, must not change whether that meeting had a quorum.
+    """
+    return and_(
+        User.retired_on.is_not(None),
+        or_(
+            User.retired_recorded_at.is_(None),
+            User.retired_recorded_at <= moment,
+        ),
+    )
 
 
 class QuorumService:
@@ -64,24 +80,27 @@ class QuorumService:
         return config
 
     async def get_active_member_count(
-        self, organization_id: UUID | str, *, count_retired: bool = False
+        self, organization_id: UUID | str, *, retired_by: Optional[datetime] = None
     ) -> int:
-        """The membership a percentage quorum is taken of."""
+        """The membership a percentage quorum is taken of, without the members
+        already Retired at ``retired_by`` when that is given."""
         query = (
             select(func.count(User.id))
             .where(User.organization_id == str(organization_id))
             .where(User.status.in_(ACTIVE_ACCOUNT_STATUSES))
             .where(User.deleted_at.is_(None))
         )
-        if not count_retired:
-            query = query.where(User.retired_on.is_(None))
+        if retired_by is not None:
+            query = query.where(not_(_retired_by(retired_by)))
         return (await self.db.execute(query)).scalar() or 0
 
-    async def _retired_ids(self, organization_id: UUID | str) -> set[str]:
+    async def _retired_ids(
+        self, organization_id: UUID | str, moment: datetime
+    ) -> set[str]:
         rows = await self.db.scalars(
             select(User.id).where(
                 User.organization_id == str(organization_id),
-                User.retired_on.is_not(None),
+                _retired_by(moment),
             )
         )
         return {str(user_id) for user_id in rows}
@@ -250,7 +269,7 @@ class QuorumService:
         left_out = (
             set()
             if counting.retired or not attendees
-            else await self._retired_ids(organization_id)
+            else await self._retired_ids(organization_id, minutes.meeting_date)
         )
         present_count = sum(
             1
@@ -269,7 +288,8 @@ class QuorumService:
             )
         else:  # percentage
             total_active = await self.get_active_member_count(
-                organization_id, count_retired=counting.retired
+                organization_id,
+                retired_by=None if counting.retired else minutes.meeting_date,
             )
             # A percentage threshold is a floor that must be met or exceeded, so
             # the required head-count rounds UP (ceil), never to nearest. Rounding

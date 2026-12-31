@@ -589,13 +589,13 @@ class TestComingBack:
 
 @pytest.mark.integration
 class TestQuorum:
-    async def _measure(self, bench, **minutes_settings):
+    async def _measure(self, bench, *, days_from_now=1, **minutes_settings):
         org = await bench.db.get(Organization, bench.org_id)
         org.settings = {"minutes": minutes_settings}
         minutes = MeetingMinutes(
             organization_id=bench.org_id,
             title="Monthly",
-            meeting_date=datetime(2026, 3, 1, tzinfo=timezone.utc),
+            meeting_date=datetime.now(timezone.utc) + timedelta(days=days_from_now),
             created_by=bench.ids["chief"],
             quorum_type="percentage",
             quorum_threshold=50.0,
@@ -616,6 +616,13 @@ class TestQuorum:
         _met, present, required, basis = await self._measure(bench)
         assert (present, required) == (2, 1)
         assert "50% of 2 active members" in basis
+
+    async def test_a_meeting_before_they_were_marked_still_counts_them(self, bench):
+        """Whatever date the officer enters."""
+        await bench.retire(retired_on="2020-01-01")
+        _met, present, required, basis = await self._measure(bench, days_from_now=-1)
+        assert (present, required) == (3, 2)
+        assert "50% of 3 active members" in basis
 
     async def test_unless_the_department_counts_them(self, bench):
         await bench.retire()

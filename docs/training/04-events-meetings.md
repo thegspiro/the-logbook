@@ -3879,7 +3879,8 @@ Under **Minutes → Settings → Quorum**, a settings administrator chooses:
 
 _(2026-12-29)_ With **Retired Life members count** off, a Life member marked
 [Retired](./01-membership.md#retired-life-members-2026-12-29) who comes to the
-meeting is on the roll call but not in the head-count.
+meeting is on the roll call but not in the head-count. Someone marked
+Retired after a meeting still counts toward that meeting's quorum.
 
 _(2026-11-26)_ A quorum set as a **number of members** is met at that number or
 more, like a percentage. A fractional number rounds up (2.5 needs 3), and the
