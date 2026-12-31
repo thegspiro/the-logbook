@@ -23,7 +23,12 @@ from typing import Dict, Iterable, List, Optional, Sequence
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.staffing_hold import HoldReason, HoldState, StaffingHold
+from app.models.staffing_hold import (
+    NEW_MEMBER_CAUSE,
+    HoldReason,
+    HoldState,
+    StaffingHold,
+)
 from app.models.user import (
     ACTIVE_ACCOUNT_STATUSES,
     CURRENT_MEMBER_STATUSES,
@@ -37,7 +42,11 @@ from app.services.clearance_policy import (
     load_clearance_policy,
 )
 from app.services.suspension_policy import load_suspension_policy
-from app.utils.membership import effective_member_class, is_operational
+from app.utils.membership import (
+    MemberStatus,
+    effective_member_class,
+    is_operational,
+)
 from app.utils.org_timezone import (
     local_date,
     resolve_org_today,
@@ -110,6 +119,11 @@ NOT_CLEARED_SELF = (
     "what to do next."
 )
 
+#: Shown on the member's profile as the reason they start not cleared.
+NEW_MEMBER_NOTE = (
+    "New probationary members start not cleared to staff until their training "
+    "is complete."
+)
 
 NOT_CLEARED_EVENTS = (
     "Your department does not let members attend events while they are not "
@@ -472,6 +486,84 @@ class StaffingClearanceService:
             confirmed_by=str(officer.id),
         )
         self.db.add(hold)
+        await self.db.flush()
+        return hold
+
+    async def start_new_member(self, member: User) -> bool:
+        """Hold a member who was just created until their training is done, if
+        the department starts probationary members that way. Does not commit.
+
+        ``member`` is flushed, which settles their class and standing. Returns
+        whether they start not cleared. No officer decided it, so none is
+        recorded.
+        """
+        if member.member_status != MemberStatus.PROBATIONARY or not self._applies(
+            member
+        ):
+            return False
+        policy = await load_clearance_policy(self.db, member.organization_id)
+        if not policy.new_members_start_not_cleared:
+            return False
+        self.db.add(
+            StaffingHold(
+                organization_id=str(member.organization_id),
+                user_id=str(member.id),
+                reason=HoldReason.IN_TRAINING,
+                state=HoldState.IN_EFFECT,
+                cause=NEW_MEMBER_CAUSE,
+                open_key=StaffingHold.open_key_for(
+                    str(member.id), HoldReason.IN_TRAINING
+                ),
+                note=NEW_MEMBER_NOTE,
+                effective_at=datetime.now(timezone.utc),
+            )
+        )
+        await self.db.flush()
+        return True
+
+    async def finish_training(
+        self,
+        organization_id: str,
+        user_id: str,
+        program_id: str,
+        program_name: str,
+        completed_by: Optional[str] = None,
+    ) -> Optional[StaffingHold]:
+        """End "still in training" because the member completed a program the
+        department says does so. Does not commit.
+
+        Returns the hold that ended, or None when there was nothing to end. A
+        member who marked their own enrollment complete is not cleared by it:
+        the hold is only recorded as fixed, which puts them in front of the
+        confirming officers.
+        """
+        policy = await load_clearance_policy(self.db, organization_id)
+        if str(program_id) not in policy.clearing_program_ids:
+            return None
+        await self._locked_member(organization_id, user_id)
+        hold = await self.db.scalar(
+            select(StaffingHold)
+            .where(
+                StaffingHold.organization_id == str(organization_id),
+                StaffingHold.user_id == str(user_id),
+                StaffingHold.reason == HoldReason.IN_TRAINING,
+                StaffingHold.state == HoldState.IN_EFFECT,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if hold is None:
+            return None
+        now = datetime.now(timezone.utc)
+        hold.fixed_at = now
+        if completed_by is not None and str(completed_by) == str(user_id):
+            hold.officers_told_at = None
+            await self.db.flush()
+            return None
+        hold.state = HoldState.ENDED
+        hold.open_key = None
+        hold.ended_at = now
+        hold.end_note = f"Completed {program_name}"
         await self.db.flush()
         return hold
 

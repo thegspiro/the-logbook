@@ -726,14 +726,17 @@ class TrainingProgramService:
         self,
         enrollment: ProgramEnrollment,
         completion_credit_id: Optional[str] = None,
+        completed_by: Optional[Any] = None,
     ) -> None:
         """Everything that follows an enrollment becoming COMPLETED.
 
         The single list of completion side effects, shared by the automatic
         rollup (``_recalculate_enrollment_progress``) and an officer's manual
         completion (``complete_enrollment_manually``) so the two cannot drift
-        (pitfall #29): the member's completion notice, then the EVOC operator
-        grant for a program linked to an EVOC level. Call it only after the
+        (pitfall #29): the member's completion notice, the EVOC operator
+        grant for a program linked to an EVOC level, then their clearance to
+        staff for a program that ends "still in training". ``completed_by`` is
+        the officer, when one marked it complete by hand. Call it only after the
         ``_claim_completion`` that returned True has been committed.
 
         Best-effort: the completion is already committed, and a notification
@@ -765,6 +768,18 @@ class TrainingProgramService:
             logger.error(f"Failed to send program completion notification: {e}")
         await self._release_training_seats(
             enrollment.program_id, [enrollment.user_id], enrollment.organization_id
+        )
+        await self.db.refresh(enrollment)
+        # Imported here: clearance reads the scheduling side, which reads
+        # training programs.
+        from app.services.clearance_training import clear_on_completion
+
+        await clear_on_completion(
+            self.db,
+            enrollment.organization_id,
+            enrollment.user_id,
+            enrollment.program_id,
+            completed_by,
         )
         await self.db.refresh(enrollment)
 
@@ -5955,6 +5970,7 @@ class TrainingProgramService:
         enrollment_id: UUID | str,
         organization_id: UUID | str,
         reason: str,
+        completed_by: Optional[UUID | str] = None,
     ) -> Tuple[Optional[ProgramEnrollment], Optional[str], int]:
         """An officer marks a member's whole enrollment complete by hand.
 
@@ -6017,7 +6033,7 @@ class TrainingProgramService:
             return None, "This enrollment is already complete", 0
 
         await self.db.commit()
-        await self._after_enrollment_completed(enrollment)
+        await self._after_enrollment_completed(enrollment, completed_by=completed_by)
         await self.db.refresh(enrollment)
         await self._ensure_program_loaded(enrollment)
         return enrollment, None, unmet

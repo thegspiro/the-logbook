@@ -11,12 +11,18 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
+import pytest
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.sql.dml import Update
 
 from app.models.training import EnrollmentStatus, RequirementProgressStatus
 from app.schemas.training_program import RequirementProgressUpdate
 from app.services.training_program_service import TrainingProgramService
+from tests.clearance_support import _training_clears_nobody
+
+__all__ = ["_training_clears_nobody"]
+
+pytestmark = pytest.mark.usefixtures("_training_clears_nobody")
 
 
 def _one(obj):

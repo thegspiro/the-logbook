@@ -310,6 +310,10 @@ export type ClearanceStops = Partial<Record<ClearanceReason, Partial<Record<Clea
 
 export interface ClearanceSettings {
   stops: ClearanceStops;
+  /** A new operational, probationary member starts "still in training". */
+  new_members_start_not_cleared: boolean;
+  /** Completing any one of these training programs ends "still in training". */
+  clearing_program_ids: string[];
 }
 
 /** One IT contact, emailed whenever a member asks to reset their password. */

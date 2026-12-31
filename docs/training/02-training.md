@@ -1534,6 +1534,11 @@ reopen or start a new cycle first. A later recalculation does not undo a hand
 completion, even if the member is below 100%. Starting a new cycle, reopening or
 withdrawing the member clears the note.
 
+**A program can clear a member to staff** _(2026-12-27)_. If your department
+chose the program for it, completing it, by itself or by hand, ends **Still in
+training** and emails the member. See
+[Members in Training](./01-membership.md#members-in-training-2026-12-27).
+
 **A new cycle gets a new deadline** _(2026-12-23)_. **Start new cycle**, and an
 automatic recertification reset, move the target date to the program's next
 reset date or, if it has none, give the program's full time limit again from

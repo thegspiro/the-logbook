@@ -149,7 +149,7 @@ export const ClearanceSection: React.FC<ClearanceSectionProps> = ({ userId, memb
                 <p className="text-theme-text-secondary mt-1 break-words whitespace-pre-line">{hold.note}</p>
               )}
               <p className="text-theme-text-muted mt-1 text-xs">
-                {hold.placed_by_name ?? 'A former member'}
+                {hold.placed_by_name ?? (hold.automatic ? 'Set when they joined' : 'A former member')}
                 {hold.effective_at && `, ${formatDateCustom(hold.effective_at, DAY, tz)}`}
               </p>
               {data.can_change && (
@@ -165,8 +165,7 @@ export const ClearanceSection: React.FC<ClearanceSectionProps> = ({ userId, memb
       {isSelf && !data.cleared && (
         <p className="text-theme-text-secondary mt-3 text-sm">
           You can still sign in and sign up for classes.{' '}
-          {current.length > 0 &&
-            'An officer who confirms clearance has to clear each reason above before you can take a crew seat on a shift.'}
+          {current.length > 0 && 'Each reason above has to be resolved before you can take a crew seat on a shift.'}
           {data.stops.length > 0 && ` For now you also cannot ${listStopped(data.stops)}.`}
         </p>
       )}
@@ -216,7 +215,11 @@ export const ClearanceSection: React.FC<ClearanceSectionProps> = ({ userId, memb
                 )}
                 {hold.note && <p className="break-words whitespace-pre-line">{hold.note}</p>}
                 <p className="text-theme-text-muted text-xs">
-                  Resolved by {hold.ended_by_name ?? 'a former member'}
+                  {hold.ended_by_name
+                    ? `Resolved by ${hold.ended_by_name}`
+                    : hold.fixed_at
+                      ? 'Resolved automatically'
+                      : 'Resolved by a former member'}
                   {hold.end_note && `: ${hold.end_note}`}
                 </p>
               </li>

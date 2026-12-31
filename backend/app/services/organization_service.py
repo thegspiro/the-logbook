@@ -560,7 +560,7 @@ class OrganizationService:
             forms=forms_settings,
             suspension=suspension_settings,
             clearance=ClearanceSettings.model_validate(
-                {"stops": ClearancePolicy.from_settings(settings_dict).as_stops()}
+                ClearancePolicy.from_settings(settings_dict).as_settings()
             ),
             **extra_settings,
         )

@@ -2283,6 +2283,7 @@ async def transfer_prospect(
     # Training officers hear about a skipped automatic enrollment only once
     # the member it names exists. Its own guard: a mail failure is logged and
     # never touches the conversion or the welcome email below.
+    tell_not_cleared = result.pop("_tell_not_cleared", None)
     notify_skip_after_commit = result.pop("_notify_enrollment_skipped", None)
     if notify_skip_after_commit is not None:
         await db.commit()
@@ -2324,6 +2325,9 @@ async def transfer_prospect(
                 f"Post-conversion delivery failed for prospect {prospect_id}"
             )
             await db.rollback()
+    if tell_not_cleared is not None:
+        await db.commit()
+        await tell_not_cleared()
     return result
 
 

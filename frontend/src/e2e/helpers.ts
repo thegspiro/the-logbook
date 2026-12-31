@@ -6524,6 +6524,8 @@ const routes = ({
           officer_decision: { training_seats: true, events: false, reimbursements: false, store_orders: false },
           on_leave: { shift_signup: true, events: false, reimbursements: false, store_orders: false },
         },
+        new_members_start_not_cleared: true,
+        clearing_program_ids: [],
       },
     }),
   ],

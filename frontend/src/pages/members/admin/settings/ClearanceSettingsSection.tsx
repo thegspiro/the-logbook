@@ -9,17 +9,19 @@
  * choices are still sent back unchanged.
  *
  * Writes its own endpoint (`PATCH /organization/settings/clearance`) with every
- * choice every time, as Suspension does.
+ * switch below every time. The training choices share that endpoint and are
+ * saved by their own component.
  */
 
 import React, { useEffect, useRef, useState } from 'react';
 import { organizationService } from '../../../../services/userServices';
 import { staffingClearanceService } from '../../../../services/staffingClearanceService';
-import type { ClearanceStops } from '../../../../types/user';
+import type { ClearanceSettings, ClearanceStops } from '../../../../types/user';
 import { ClearanceActivity } from '../../../../constants/clearance';
 import { CLEARANCE_REASON_LABELS, ClearanceReason } from '../../../../constants/enums';
 import { useEnabledModules } from '../../../../hooks/useEnabledModules';
 import ClearanceLapsesSettings from './ClearanceLapsesSettings';
+import ClearanceTrainingSettings from './ClearanceTrainingSettings';
 import { SettingsPanelHead } from '../../../../components/settings/SettingsPanelHead';
 import { SettingsToggle as Toggle } from '../../../../components/settings/SettingsToggle';
 
@@ -101,6 +103,7 @@ const ClearanceSettingsSection: React.FC<Props> = ({ save, saveDebounced }) => {
   // Null until the choices land. The switches do not all start off, so there
   // is no honest value to draw before then.
   const [stops, setStops] = useState<ClearanceStops | null>(null);
+  const [training, setTraining] = useState<Omit<ClearanceSettings, 'stops'> | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const ref = useRef<ClearanceStops>({});
@@ -110,7 +113,8 @@ const ClearanceSettingsSection: React.FC<Props> = ({ save, saveDebounced }) => {
     setFailed(false);
     void (async () => {
       try {
-        const loaded = (await organizationService.getSettings()).clearance?.stops;
+        const section = (await organizationService.getSettings()).clearance;
+        const loaded = section?.stops;
         if (cancelled) return;
         // The server always sends every choice, defaults included.
         if (!loaded) {
@@ -119,6 +123,10 @@ const ClearanceSettingsSection: React.FC<Props> = ({ save, saveDebounced }) => {
         }
         ref.current = loaded;
         setStops(loaded);
+        setTraining({
+          new_members_start_not_cleared: section.new_members_start_not_cleared,
+          clearing_program_ids: section.clearing_program_ids,
+        });
       } catch {
         if (!cancelled) setFailed(true);
       }
@@ -151,6 +159,13 @@ const ClearanceSettingsSection: React.FC<Props> = ({ save, saveDebounced }) => {
         warnings, but not a decision an officer has already made.
       </p>
       <ClearanceLapsesSettings save={save} saveDebounced={saveDebounced} />
+
+      {training && (
+        <>
+          <h3 className="text-theme-text-primary mt-8 mb-4 text-base font-semibold">Members in training</h3>
+          <ClearanceTrainingSettings initial={training} save={save} />
+        </>
+      )}
 
       <h3 className="text-theme-text-primary mt-8 text-base font-semibold">
         What a member who is not cleared cannot do

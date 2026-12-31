@@ -427,6 +427,14 @@ class AdminUserCreate(MembershipClassificationFields):
     role_ids: List[UUID] = Field(
         default_factory=list, description="Initial roles to assign"
     )
+    already_serving: bool = Field(
+        default=False,
+        description=(
+            "The member comes from an existing roster, so they start cleared "
+            "to staff even when the department starts new probationary members "
+            "not cleared"
+        ),
+    )
     status: Optional[str] = Field(
         None,
         description=(
@@ -774,6 +782,8 @@ class MemberCreateResponse(UserWithRolesResponse):
     """A created member, with what happened in the connected directory."""
 
     directory_account: Optional[MemberDirectoryAccountSummary] = None
+    #: A new probationary member the department starts not cleared to staff.
+    starts_not_cleared: bool = False
 
 
 class MemberEmailChoice(BaseModel):
