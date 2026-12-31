@@ -427,7 +427,7 @@ export const SchedulingNotificationsPanel: React.FC = () => {
 
         {loadingDecline ? (
           <div className="text-theme-text-muted flex items-center gap-2 py-2 text-sm" role="status" aria-live="polite">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading settings...
+            <Loader2 className="h-4 w-4 animate-spin" /> Loading settings…
           </div>
         ) : (
           // Every control here saves the whole section, built from the state the
@@ -526,7 +526,7 @@ export const SchedulingNotificationsPanel: React.FC = () => {
 
         {loadingAssignment ? (
           <div className="text-theme-text-muted flex items-center gap-2 py-2 text-sm">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading settings...
+            <Loader2 className="h-4 w-4 animate-spin" /> Loading settings…
           </div>
         ) : (
           <fieldset disabled={savingAssignment} className="min-w-0 space-y-3">
@@ -591,7 +591,7 @@ export const SchedulingNotificationsPanel: React.FC = () => {
 
         {loadingReminder ? (
           <div className="text-theme-text-muted flex items-center gap-2 py-2 text-sm">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading settings...
+            <Loader2 className="h-4 w-4 animate-spin" /> Loading settings…
           </div>
         ) : (
           <fieldset disabled={savingReminder} className="min-w-0 space-y-3">
@@ -687,7 +687,7 @@ export const SchedulingNotificationsPanel: React.FC = () => {
 
         {loadingEquipAlerts ? (
           <div className="text-theme-text-muted flex items-center gap-2 py-2 text-sm" role="status" aria-live="polite">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading settings...
+            <Loader2 className="h-4 w-4 animate-spin" /> Loading settings…
           </div>
         ) : (
           <fieldset disabled={savingEquipAlerts} className="min-w-0 space-y-3">

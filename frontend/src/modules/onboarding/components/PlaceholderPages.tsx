@@ -28,7 +28,7 @@ export const SecurityCheckPlaceholder: React.FC = () => {
         </p>
         <div className="text-theme-text-muted flex items-center justify-center gap-2">
           <span className="border-theme-surface-border inline-block h-4 w-4 animate-spin rounded-full border-2 border-t-transparent"></span>
-          <span>Redirecting to module selection...</span>
+          <span>Redirecting to module selection…</span>
         </div>
       </main>
     </div>

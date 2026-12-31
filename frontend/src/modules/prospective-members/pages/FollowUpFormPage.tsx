@@ -176,7 +176,7 @@ const FollowUpFormPage: React.FC = () => {
       <Shell>
         <div className="flex justify-center py-20" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" aria-hidden="true" />
-          <span className="sr-only">Loading your form...</span>
+          <span className="sr-only">Loading your form…</span>
         </div>
       </Shell>
     );
@@ -254,7 +254,7 @@ const FollowUpFormPage: React.FC = () => {
         <div className="split-row border-theme-surface-border gap-3 border-t pt-4 sm:items-center">
           <p className="split-row-main text-theme-text-muted text-xs" aria-live="polite">
             {saving
-              ? 'Saving...'
+              ? 'Saving…'
               : saveFailed
                 ? 'Your latest answers are not saved yet. Check your connection and keep this page open, then choose Save and finish later.'
                 : savedAt
@@ -272,7 +272,7 @@ const FollowUpFormPage: React.FC = () => {
               Save and finish later
             </button>
             <button type="submit" disabled={submitting} className="btn-primary">
-              {submitting ? 'Sending...' : 'Submit'}
+              {submitting ? 'Sending…' : 'Submit'}
             </button>
           </div>
         </div>

@@ -289,6 +289,7 @@ const StationSetup: React.FC = () => {
                         ZIP Code
                       </label>
                       <input
+                        spellCheck={false}
                         id={`zip-${row.id}`}
                         className={inputClass}
                         value={row.zipCode}
@@ -347,7 +348,7 @@ const StationSetup: React.FC = () => {
               disabled={isLoading}
               className="btn-primary flex-1 disabled:opacity-50"
             >
-              {isLoading ? 'Saving...' : 'Continue'}
+              {isLoading ? 'Saving…' : 'Continue'}
             </button>
             <button
               onClick={() => void handleSkip()}

@@ -103,7 +103,7 @@ export default function MaintenanceListPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Search maintenance records"
-            placeholder="Search records..."
+            placeholder="Search records…"
             className="form-input placeholder-theme-text-muted py-2.5 pr-4 pl-10"
           />
         </div>

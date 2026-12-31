@@ -102,7 +102,7 @@ export const VerifyReceipt: React.FC<VerifyReceiptProps> = ({ electionId }) => {
           className="form-input-sm flex-1 font-mono"
         />
         <button type="submit" disabled={checking} className="btn-secondary rounded-md px-4 text-sm">
-          {checking ? 'Checking...' : 'Verify'}
+          {checking ? 'Checking…' : 'Verify'}
         </button>
       </form>
 

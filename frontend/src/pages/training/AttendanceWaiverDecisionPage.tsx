@@ -526,7 +526,7 @@ const AttendanceWaiverDecision: React.FC<{ id: string; workflow: AttendanceWaive
               )}
             </FormField>
             <button type="submit" disabled={busy} className="btn-secondary text-sm font-medium disabled:opacity-50">
-              {busy ? 'Sending...' : 'Ask the member'}
+              {busy ? 'Sending…' : 'Ask the member'}
             </button>
           </form>
         )}
@@ -621,7 +621,7 @@ const AttendanceWaiverDecision: React.FC<{ id: string; workflow: AttendanceWaive
               )}
             </FormField>
             <button type="submit" disabled={busy} className="btn-primary text-sm font-medium disabled:opacity-50">
-              {busy ? 'Saving...' : excusesSelf ? 'Excuse myself' : 'Record decision'}
+              {busy ? 'Saving…' : excusesSelf ? 'Excuse myself' : 'Record decision'}
             </button>
           </form>
         )}
@@ -660,7 +660,7 @@ const AttendanceWaiverDecision: React.FC<{ id: string; workflow: AttendanceWaive
               )}
             </FormField>
             <button type="submit" disabled={busy} className="btn-primary text-sm font-medium disabled:opacity-50">
-              {busy ? 'Saving...' : 'Approve on override'}
+              {busy ? 'Saving…' : 'Approve on override'}
             </button>
           </form>
         )}

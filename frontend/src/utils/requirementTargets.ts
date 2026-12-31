@@ -44,5 +44,5 @@ export function countTargetField(type: string): CountTargetField | null {
  */
 export function countTargetError(type: string, name: string, values: TargetValues): string | null {
   if (!COUNT_TARGETS[type] || countTargetFor(type, values)) return null;
-  return `"${name.trim()}" needs a number to count toward, or nobody can ever complete it.`;
+  return `“${name.trim()}” needs a number to count toward, or nobody can ever complete it.`;
 }

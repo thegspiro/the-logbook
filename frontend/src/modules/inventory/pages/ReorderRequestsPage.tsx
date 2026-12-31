@@ -317,7 +317,7 @@ const ReorderFormModal: React.FC<{
       footer={
         <>
           <button type="submit" disabled={saving} className="btn-info btn-md text-center disabled:opacity-50">
-            {saving ? 'Saving...' : editRequest ? 'Update' : 'Create Request'}
+            {saving ? 'Saving…' : editRequest ? 'Update' : 'Create Request'}
           </button>
           <button type="button" onClick={requestClose} className="btn-secondary btn-md">
             Cancel
@@ -599,7 +599,7 @@ const ReorderFormModal: React.FC<{
                 rows={2}
                 value={f.notes}
                 onChange={(e) => up('notes', e.target.value)}
-                placeholder="Additional details..."
+                placeholder="Additional details…"
               />
             )}
           </FormField>
@@ -1139,7 +1139,7 @@ export const ReorderRequestsPage: React.FC = () => {
               spellCheck={false}
               className={`${inp} pl-9`}
               aria-label="Search by item, vendor or order number"
-              placeholder="Search item, vendor or PO..."
+              placeholder="Search item, vendor or PO…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -1174,7 +1174,7 @@ export const ReorderRequestsPage: React.FC = () => {
 
         {/* Table */}
         {loading && requests.length === 0 ? (
-          <div className="text-theme-text-muted py-12 text-center">Loading...</div>
+          <div className="text-theme-text-muted py-12 text-center">Loading…</div>
         ) : loadError ? (
           <LoadErrorAlert message={loadError} onRetry={() => void load()} />
         ) : requests.length === 0 && (search.trim() || statusFilter || urgencyFilter) ? (

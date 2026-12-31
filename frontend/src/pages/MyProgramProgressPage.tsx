@@ -506,7 +506,7 @@ const MyProgramProgressPage: React.FC = () => {
         }}
         title="Leave this program?"
         message={
-          `You'll be removed from "${data.program.name}" and it will no longer appear on your ` +
+          `You'll be removed from “${data.program.name}” and it will no longer appear on your ` +
           `dashboard or send you reminders. Your training records are kept. An officer can ` +
           `re-enroll you later if you need it again.`
         }

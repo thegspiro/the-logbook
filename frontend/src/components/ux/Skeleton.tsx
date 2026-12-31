@@ -71,7 +71,7 @@ export const SkeletonCard: React.FC = () => (
 /** Skeleton for list page loading (stat cards + table rows) */
 export const SkeletonPage: React.FC<{ rows?: number; showStats?: boolean }> = ({ rows = 5, showStats = true }) => (
   <div className="space-y-6" aria-label="Loading content" role="status" aria-live="polite" data-loading-indicator="">
-    <span className="sr-only">Loading...</span>
+    <span className="sr-only">Loading…</span>
     {showStats && (
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
@@ -95,7 +95,7 @@ export const SkeletonPage: React.FC<{ rows?: number; showStats?: boolean }> = ({
 /** Skeleton for event card grid */
 export const SkeletonCardGrid: React.FC<{ count?: number }> = ({ count = 6 }) => (
   <div className="card-grid gap-4" role="status" aria-live="polite" data-loading-indicator="">
-    <span className="sr-only">Loading...</span>
+    <span className="sr-only">Loading…</span>
     {Array.from({ length: count }).map((_, i) => (
       <SkeletonCard key={i} />
     ))}

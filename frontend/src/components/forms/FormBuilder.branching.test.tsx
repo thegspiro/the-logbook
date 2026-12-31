@@ -76,7 +76,7 @@ describe('FormBuilder branching and clearing (workflow review W60)', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Edit Card number' }));
     const dialog = editorDialog();
-    await user.selectOptions(within(dialog).getByLabelText('Show when this field...'), '');
+    await user.selectOptions(within(dialog).getByLabelText('Show when this field…'), '');
     await user.clear(within(dialog).getByLabelText('Placeholder (optional)'));
     await user.click(within(dialog).getByRole('button', { name: 'Update Field' }));
 
@@ -127,7 +127,7 @@ describe('FormBuilder branching and clearing (workflow review W60)', () => {
     renderWithRouter(<FormBuilder formId="form-1" />);
 
     await user.click(await screen.findByRole('button', { name: 'Delete Certified?' }));
-    expect(await screen.findByText(/"Card number"/)).toBeInTheDocument();
+    expect(await screen.findByText(/“Card number”/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Keep it' }));
     expect(deleteField).not.toHaveBeenCalled();
 
@@ -141,13 +141,13 @@ describe('FormBuilder branching and clearing (workflow review W60)', () => {
     renderWithRouter(<FormBuilder formId="form-1" />);
 
     await user.click(await screen.findByRole('button', { name: 'Edit Certified?' }));
-    const options = within(within(editorDialog()).getByLabelText('Show when this field...'))
+    const options = within(within(editorDialog()).getByLabelText('Show when this field…'))
       .getAllByRole('option')
       .map((o) => o.textContent);
     expect(options).toEqual(['No condition (always show)', 'Years of service']);
   });
 
-  it('offers "at least" and "at most" only under a number question', async () => {
+  it('offers “at least” and “at most” only under a number question', async () => {
     const user = userEvent.setup();
     renderWithRouter(<FormBuilder formId="form-1" />);
 
@@ -159,17 +159,17 @@ describe('FormBuilder branching and clearing (workflow review W60)', () => {
         .map((o) => o.textContent);
     expect(ruleLabels()).not.toContain('Is at least');
 
-    await user.selectOptions(within(dialog).getByLabelText('Show when this field...'), 'years');
+    await user.selectOptions(within(dialog).getByLabelText('Show when this field…'), 'years');
     expect(ruleLabels()).toEqual(expect.arrayContaining(['Is at least', 'Is at most']));
   });
 
-  it('refuses an "equals" rule with no answer to compare against', async () => {
+  it('refuses an “equals” rule with no answer to compare against', async () => {
     const user = userEvent.setup();
     renderWithRouter(<FormBuilder formId="form-1" />);
 
     await user.click(await screen.findByRole('button', { name: 'Edit Years of service' }));
     const dialog = editorDialog();
-    await user.selectOptions(within(dialog).getByLabelText('Show when this field...'), 'certified');
+    await user.selectOptions(within(dialog).getByLabelText('Show when this field…'), 'certified');
     await user.selectOptions(within(dialog).getByLabelText('...meets this condition'), 'equals');
     await user.click(within(dialog).getByRole('button', { name: 'Update Field' }));
 

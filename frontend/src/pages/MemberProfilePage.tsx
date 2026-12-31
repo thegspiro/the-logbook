@@ -942,7 +942,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
       <div className="min-h-screen">
         <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex h-64 items-center justify-center">
-            <div className="text-theme-text-muted">Loading...</div>
+            <div className="text-theme-text-muted">Loading…</div>
           </div>
         </div>
       </div>
@@ -1343,7 +1343,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                             disabled={savingAddress}
                             className="btn-info flex-1 rounded-md text-sm font-medium"
                           >
-                            {savingAddress ? 'Saving...' : 'Save'}
+                            {savingAddress ? 'Saving…' : 'Save'}
                           </button>
                           <button
                             onClick={() => setEditingAddress(false)}
@@ -1578,7 +1578,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
               {adminHoursLoading && (
                 <div className="card p-6">
                   <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Administrative Hours</h2>
-                  <div className="text-theme-text-muted py-4 text-center">Loading admin hours...</div>
+                  <div className="text-theme-text-muted py-4 text-center">Loading admin hours…</div>
                 </div>
               )}
             </div>
@@ -1593,7 +1593,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                 <div className="card p-6">
                   <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Assigned Inventory</h2>
                   {inventoryLoading || (inventoryItems === null && !inventoryFailed) ? (
-                    <div className="text-theme-text-muted py-4 text-center">Loading inventory...</div>
+                    <div className="text-theme-text-muted py-4 text-center">Loading inventory…</div>
                   ) : inventoryFailed ? (
                     <p role="alert" className="text-theme-text-secondary text-sm">
                       Couldn&apos;t load {isSelf ? 'your' : "this member's"} equipment.

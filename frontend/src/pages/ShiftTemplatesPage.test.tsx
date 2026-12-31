@@ -139,7 +139,7 @@ describe('ShiftTemplatesPage template delete', () => {
     await user.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledTimes(1));
-    expect(toastSuccess.mock.calls[0]?.[0]).toMatch(/"Day Shift" is still used .* deactivated instead of deleted/);
+    expect(toastSuccess.mock.calls[0]?.[0]).toMatch(/“Day Shift” is still used .* deactivated instead of deleted/);
   });
 
   it('reports a deletion as one, and shows the server reason on failure', async () => {
@@ -163,14 +163,14 @@ describe('ShiftTemplatesPage template delete', () => {
     expect(toastError.mock.calls[0]?.[0]).toContain('Shift template not found');
   });
 
-  it('asks before deleting, and keeps the template on "Keep it"', async () => {
+  it('asks before deleting, and keeps the template on “Keep it”', async () => {
     const user = userEvent.setup();
     renderWithRouter(<ShiftTemplatesPage />);
 
     await user.click(await screen.findByRole('button', { name: 'Delete Day Shift' }));
 
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('Delete "Day Shift"?');
+    expect(dialog).toHaveTextContent('Delete “Day Shift”?');
     await user.click(screen.getByRole('button', { name: 'Keep it' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -206,7 +206,7 @@ describe('ShiftTemplatesPage reactivating a template', () => {
 
     expect(mockUpdateTemplate).toHaveBeenCalledWith('tmpl-1', { is_active: true });
     await waitFor(() => expect(mockGetTemplates).toHaveBeenCalledTimes(2));
-    expect(toastSuccess).toHaveBeenCalledWith('"Day Shift" is active again. Patterns using it generate shifts again.');
+    expect(toastSuccess).toHaveBeenCalledWith('“Day Shift” is active again. Patterns using it generate shifts again.');
   });
 });
 

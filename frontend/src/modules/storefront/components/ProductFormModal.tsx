@@ -337,7 +337,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, prod
       return;
     }
     if (form.requiresVariant && rows.length === 0) {
-      toast.error('Add at least one option, or turn off "requires an option"');
+      toast.error('Add at least one option, or turn off “requires an option”');
       return;
     }
 
@@ -835,6 +835,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, prod
             <div className="flex items-center gap-4">
               {photo.imageUrl ? (
                 <img
+                  loading="lazy"
                   src={photo.imageUrl}
                   alt={product.name}
                   className="bg-theme-surface-secondary h-20 w-20 rounded-lg object-cover"

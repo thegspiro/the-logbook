@@ -366,7 +366,7 @@ function LocationSetupWizard({
       return;
     }
     if (isRoomTaken(roomForm.name)) {
-      toast.error(`This station already has a room named "${roomForm.name.trim()}"`);
+      toast.error(`This station already has a room named “${roomForm.name.trim()}”`);
       return;
     }
     const roomCapacityError = capacityError(roomForm.capacity);
@@ -1381,7 +1381,7 @@ export default function LocationsPage() {
     if (
       !(await confirm({
         title: 'Delete station',
-        message: `Delete "${station.name}" and every room in it? Any of them that events, event templates or apparatus still use is deactivated instead of deleted, so those records keep it. This cannot be undone.`,
+        message: `Delete “${station.name}” and every room in it? Any of them that events, event templates or apparatus still use is deactivated instead of deleted, so those records keep it. This cannot be undone.`,
         confirmLabel: 'Delete station',
         cancelLabel: 'Keep it',
       }))
@@ -1494,7 +1494,7 @@ export default function LocationsPage() {
     if (
       !(await confirm({
         title: 'Delete room',
-        message: `Delete "${room.name}"? If events, event templates or apparatus still use it, it is deactivated instead of deleted, so those records keep it. This cannot be undone.`,
+        message: `Delete “${room.name}”? If events, event templates or apparatus still use it, it is deactivated instead of deleted, so those records keep it. This cannot be undone.`,
         confirmLabel: 'Delete',
         cancelLabel: 'Keep it',
       }))
@@ -1669,8 +1669,8 @@ export default function LocationsPage() {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          aria-label="Search stations or rooms..."
-          placeholder="Search stations or rooms..."
+          aria-label="Search stations or rooms…"
+          placeholder="Search stations or rooms…"
           className="form-input placeholder-theme-text-muted py-2.5 pr-4 pl-10"
         />
       </div>
@@ -1975,7 +1975,7 @@ export default function LocationsPage() {
                       value={stationForm.description}
                       onChange={(e) => setStationField('description', e.target.value)}
                       rows={2}
-                      placeholder="Optional notes about this station..."
+                      placeholder="Optional notes about this station…"
                       className={inputCls + ' resize-none'}
                     />
                   )}
@@ -2117,7 +2117,7 @@ export default function LocationsPage() {
                       value={roomForm.description}
                       onChange={(e) => setRoomField('description', e.target.value)}
                       rows={2}
-                      placeholder="Equipment, amenities, or notes about this room..."
+                      placeholder="Equipment, amenities, or notes about this room…"
                       className={inputCls + ' resize-none'}
                     />
                   )}

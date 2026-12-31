@@ -259,7 +259,7 @@ const EvaluationTemplateBuilderPage: React.FC = () => {
   const deleteTemplate = async () => {
     const ok = await confirm({
       title: 'Delete this template?',
-      message: `"${template?.name ?? ''}" and all of its versions will be deleted. No evaluation has used it.`,
+      message: `“${template?.name ?? ''}” and all of its versions will be deleted. No evaluation has used it.`,
       confirmLabel: 'Delete template',
       cancelLabel: 'Keep it',
       variant: 'danger',

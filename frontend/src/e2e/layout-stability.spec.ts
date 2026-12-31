@@ -253,7 +253,7 @@ test.describe('Check-in monitoring keeps its place when the figures arrive', () 
 
       const card = page.getByText('Checked In', { exact: true }).first();
       const top = async () => Math.round((await card.boundingBox())?.y ?? -1);
-      await expect(page.getByText('Loading monitoring dashboard...')).toBeAttached();
+      await expect(page.getByText('Loading monitoring dashboard…')).toBeAttached();
       await expect(card).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const before = await top();

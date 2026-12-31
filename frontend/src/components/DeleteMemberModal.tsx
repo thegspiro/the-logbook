@@ -150,7 +150,7 @@ export const DeleteMemberModal: React.FC<DeleteMemberModalProps> = ({
       {loadingImpact && (
         <div className="flex items-center justify-center py-8" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
-          <span className="text-theme-text-muted ml-2 text-sm">Checking what this affects...</span>
+          <span className="text-theme-text-muted ml-2 text-sm">Checking what this affects…</span>
         </div>
       )}
 
@@ -233,7 +233,7 @@ export const DeleteMemberModal: React.FC<DeleteMemberModalProps> = ({
                   {deleting ? (
                     <span className="flex items-center gap-2">
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Deactivating...
+                      Deactivating…
                     </span>
                   ) : (
                     'Deactivate Member'
@@ -344,7 +344,7 @@ export const DeleteMemberModal: React.FC<DeleteMemberModalProps> = ({
                   {deleting ? (
                     <span className="flex items-center gap-2">
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Deleting...
+                      Deleting…
                     </span>
                   ) : (
                     'Permanently Delete'

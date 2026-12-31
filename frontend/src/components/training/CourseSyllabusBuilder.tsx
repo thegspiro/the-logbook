@@ -740,7 +740,7 @@ export const CourseSyllabusBuilder: React.FC<CourseSyllabusBuilderProps> = ({ co
       <ConfirmDialog
         isOpen={deleteTarget !== null}
         title="Remove this class?"
-        message={`"${deleteTarget?.title ?? deleteTarget?.class_course_name ?? 'This class'}" will be removed from the syllabus. Cohorts already generated keep their copy of it.`}
+        message={`“${deleteTarget?.title ?? deleteTarget?.class_course_name ?? 'This class'}” will be removed from the syllabus. Cohorts already generated keep their copy of it.`}
         confirmLabel="Remove"
         variant="danger"
         onConfirm={() => void handleDelete()}

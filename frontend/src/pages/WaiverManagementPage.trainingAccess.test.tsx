@@ -96,7 +96,7 @@ describe('WaiverManagementPage when training waivers cannot be listed', () => {
     renderWithRouter(<WaiverManagementPage />);
 
     await vi.waitFor(() => expect(mockListWaivers).toHaveBeenCalled());
-    await vi.waitFor(() => expect(screen.queryByText('Loading waiver data...')).not.toBeInTheDocument());
+    await vi.waitFor(() => expect(screen.queryByText('Loading waiver data…')).not.toBeInTheDocument());
     expect(screen.queryByText(/Training waivers (are not listed|could not be loaded)/)).not.toBeInTheDocument();
   });
 

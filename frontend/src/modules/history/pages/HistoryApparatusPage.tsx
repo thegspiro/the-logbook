@@ -124,7 +124,7 @@ export const HistoryApparatusPage: React.FC = () => {
     if (!full) return;
     const ok = await confirm({
       title: 'Delete apparatus',
-      message: `Delete "${full.name}", its unit numbers and its change history? Photos, documents and events stay in the archive; their links to it go.`,
+      message: `Delete “${full.name}”, its unit numbers and its change history? Photos, documents and events stay in the archive; their links to it go.`,
       confirmLabel: 'Delete',
       cancelLabel: 'Keep it',
       variant: 'danger',

@@ -362,8 +362,8 @@ export const SavedReportsPage: React.FC = () => {
     const ok = await confirm({
       title: 'Delete saved report?',
       message: report.is_scheduled
-        ? `"${report.name}" will be deleted and its scheduled emails will stop.`
-        : `"${report.name}" will be deleted.`,
+        ? `“${report.name}” will be deleted and its scheduled emails will stop.`
+        : `“${report.name}” will be deleted.`,
       confirmLabel: 'Delete report',
       cancelLabel: 'Keep it',
     });

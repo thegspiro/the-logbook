@@ -67,7 +67,7 @@ export const MemberIdScannerModal: React.FC<MemberIdScannerModalProps> = ({ isOp
       try {
         const match = await memberBadgeService.resolve(decoded);
         if (!match) {
-          setError(`No member found for "${decoded}"`);
+          setError(`No member found for “${decoded}”`);
           handledRef.current = false;
         } else if (!match.is_active) {
           // Gear is issued to active members only, as the member picker's own
@@ -233,7 +233,7 @@ export const MemberIdScannerModal: React.FC<MemberIdScannerModalProps> = ({ isOp
           {lookingUp && (
             <div className="flex items-center justify-center gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 p-3">
               <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
-              <p className="text-sm text-blue-600 dark:text-blue-400">Looking up member...</p>
+              <p className="text-sm text-blue-600 dark:text-blue-400">Looking up member…</p>
             </div>
           )}
 

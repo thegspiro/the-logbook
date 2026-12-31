@@ -266,7 +266,7 @@ const EvaluationsPage: React.FC = () => {
   const deletePeriod = async (period: EvaluationPeriod) => {
     const ok = await confirm({
       title: 'Delete review period?',
-      message: `"${period.name}" will be deleted. Nothing has been drafted for it.`,
+      message: `“${period.name}” will be deleted. Nothing has been drafted for it.`,
       confirmLabel: 'Delete period',
       cancelLabel: 'Keep it',
       variant: 'danger',
@@ -458,7 +458,7 @@ const EvaluationsPage: React.FC = () => {
               title="No review periods yet"
               description={
                 canManage
-                  ? 'Open a period such as "2026 Annual Review" for the dates evaluations will cover.'
+                  ? 'Open a period such as “2026 Annual Review” for the dates evaluations will cover.'
                   : 'No review period has been opened yet.'
               }
             />

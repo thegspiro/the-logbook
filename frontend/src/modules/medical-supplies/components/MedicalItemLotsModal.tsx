@@ -349,18 +349,32 @@ export const MedicalItemLotsModal: React.FC<MedicalItemLotsModalProps> = ({ item
               <table className="rwd-table w-full text-sm">
                 <thead>
                   <tr className="border-theme-surface-border border-b">
-                    <th className="text-theme-text-muted px-3 py-2 text-left text-xs font-semibold uppercase">Lot</th>
-                    <th className="text-theme-text-muted px-3 py-2 text-left text-xs font-semibold uppercase">
+                    <th
+                      scope="col"
+                      className="text-theme-text-muted px-3 py-2 text-left text-xs font-semibold uppercase"
+                    >
+                      Lot
+                    </th>
+                    <th
+                      scope="col"
+                      className="text-theme-text-muted px-3 py-2 text-left text-xs font-semibold uppercase"
+                    >
                       Expires
                     </th>
-                    <th className="text-theme-text-muted px-3 py-2 text-right text-xs font-semibold uppercase">
+                    <th
+                      scope="col"
+                      className="text-theme-text-muted px-3 py-2 text-right text-xs font-semibold uppercase"
+                    >
                       On hand
                     </th>
-                    <th className="text-theme-text-muted px-3 py-2 text-left text-xs font-semibold uppercase">
+                    <th
+                      scope="col"
+                      className="text-theme-text-muted px-3 py-2 text-left text-xs font-semibold uppercase"
+                    >
                       Received
                     </th>
                     {canManage && (
-                      <th className="px-3 py-2 text-right">
+                      <th scope="col" className="px-3 py-2 text-right">
                         <span className="sr-only">Actions</span>
                       </th>
                     )}

@@ -537,7 +537,7 @@ export const ElectionsPage: React.FC = () => {
     return (
       <div className="mx-auto max-w-7xl">
         <div className="flex h-64 items-center justify-center" role="status" aria-live="polite">
-          <div className="text-theme-text-muted">Loading elections...</div>
+          <div className="text-theme-text-muted">Loading elections…</div>
         </div>
       </div>
     );
@@ -1067,7 +1067,7 @@ export const ElectionsPage: React.FC = () => {
                                     setShowPositionDropdown(false);
                                   }
                                 }}
-                                placeholder="Select or type a position..."
+                                placeholder="Select or type a position…"
                                 aria-label="Position name"
                                 role="combobox"
                                 aria-autocomplete="list"

@@ -297,14 +297,32 @@ const BudgetVsActual: React.FC<{ years: FiscalYear[]; fiscalYearId: string; onYe
                 <table className="rwd-table rwd-table-wide w-full">
                   <thead className="border-theme-surface-border border-b text-left">
                     <tr>
-                      <th className={thClass}>Budget line</th>
-                      <th className={`${thClass} text-right`}>Original</th>
-                      <th className={`${thClass} text-right`}>Amendments</th>
-                      <th className={`${thClass} text-right`}>Budget</th>
-                      <th className={`${thClass} text-right`}>Spent</th>
-                      {data.includesCommitted && <th className={`${thClass} text-right`}>Committed</th>}
-                      <th className={`${thClass} text-right`}>Remaining</th>
-                      <th className={`${thClass} text-right`}>Used</th>
+                      <th scope="col" className={thClass}>
+                        Budget line
+                      </th>
+                      <th scope="col" className={`${thClass} text-right`}>
+                        Original
+                      </th>
+                      <th scope="col" className={`${thClass} text-right`}>
+                        Amendments
+                      </th>
+                      <th scope="col" className={`${thClass} text-right`}>
+                        Budget
+                      </th>
+                      <th scope="col" className={`${thClass} text-right`}>
+                        Spent
+                      </th>
+                      {data.includesCommitted && (
+                        <th scope="col" className={`${thClass} text-right`}>
+                          Committed
+                        </th>
+                      )}
+                      <th scope="col" className={`${thClass} text-right`}>
+                        Remaining
+                      </th>
+                      <th scope="col" className={`${thClass} text-right`}>
+                        Used
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-theme-surface-border divide-y">
@@ -438,12 +456,24 @@ const AmendmentLog: React.FC<{ years: FiscalYear[]; fiscalYearId: string; onYear
                 <table className="rwd-table rwd-table-wide w-full">
                   <thead className="border-theme-surface-border border-b text-left">
                     <tr>
-                      <th className={thClass}>Entered</th>
-                      <th className={thClass}>Budget line</th>
-                      <th className={`${thClass} text-right`}>Amount</th>
-                      <th className={thClass}>Reason</th>
-                      <th className={thClass}>Approved by</th>
-                      <th className={thClass}>Status</th>
+                      <th scope="col" className={thClass}>
+                        Entered
+                      </th>
+                      <th scope="col" className={thClass}>
+                        Budget line
+                      </th>
+                      <th scope="col" className={`${thClass} text-right`}>
+                        Amount
+                      </th>
+                      <th scope="col" className={thClass}>
+                        Reason
+                      </th>
+                      <th scope="col" className={thClass}>
+                        Approved by
+                      </th>
+                      <th scope="col" className={thClass}>
+                        Status
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-theme-surface-border divide-y">
@@ -599,13 +629,27 @@ const PaymentsRegister: React.FC = () => {
               <table className="rwd-table rwd-table-wide w-full">
                 <thead className="border-theme-surface-border border-b text-left">
                   <tr>
-                    <th className={thClass}>Date</th>
-                    <th className={thClass}>Type</th>
-                    <th className={thClass}>Number</th>
-                    <th className={thClass}>Payee</th>
-                    <th className={thClass}>Description</th>
-                    <th className={thClass}>Budget line</th>
-                    <th className={`${thClass} text-right`}>Amount</th>
+                    <th scope="col" className={thClass}>
+                      Date
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Type
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Number
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Payee
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Description
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Budget line
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      Amount
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-theme-surface-border divide-y">
@@ -703,8 +747,12 @@ const FunctionalExpenses: React.FC = () => {
               <table className="w-full">
                 <thead className="border-theme-surface-border border-b text-left">
                   <tr>
-                    <th className={thClass}>Budget category</th>
-                    <th className={`${thClass} text-right`}>Amount</th>
+                    <th scope="col" className={thClass}>
+                      Budget category
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      Amount
+                    </th>
                   </tr>
                 </thead>
                 {data.classes.map((group) => (
@@ -867,10 +915,18 @@ const ScreeningCosts: React.FC<{ years: FiscalYear[]; fiscalYearId: string; onYe
                   <table className="rwd-table rwd-table-wide w-full">
                     <thead className="border-theme-surface-border border-b text-left">
                       <tr>
-                        <th className={thClass}>Billed in</th>
-                        <th className={`${thClass} text-right`}>Booked</th>
-                        <th className={`${thClass} text-right`}>Due</th>
-                        <th className={`${thClass} text-right`}>Total</th>
+                        <th scope="col" className={thClass}>
+                          Billed in
+                        </th>
+                        <th scope="col" className={`${thClass} text-right`}>
+                          Booked
+                        </th>
+                        <th scope="col" className={`${thClass} text-right`}>
+                          Due
+                        </th>
+                        <th scope="col" className={`${thClass} text-right`}>
+                          Total
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-theme-surface-border divide-y">
@@ -936,10 +992,18 @@ const ScreeningCosts: React.FC<{ years: FiscalYear[]; fiscalYearId: string; onYe
                   <table className="rwd-table w-full">
                     <thead className="border-theme-surface-border border-b text-left">
                       <tr>
-                        <th className={thClass}>Requirement</th>
-                        <th className={thClass}>Billing</th>
-                        <th className={`${thClass} text-right`}>Visits</th>
-                        <th className={`${thClass} text-right`}>Amount</th>
+                        <th scope="col" className={thClass}>
+                          Requirement
+                        </th>
+                        <th scope="col" className={thClass}>
+                          Billing
+                        </th>
+                        <th scope="col" className={`${thClass} text-right`}>
+                          Visits
+                        </th>
+                        <th scope="col" className={`${thClass} text-right`}>
+                          Amount
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-theme-surface-border divide-y">
@@ -1016,12 +1080,24 @@ const FundBalances: React.FC = () => {
               <table className="rwd-table rwd-table-wide w-full">
                 <thead className="border-theme-surface-border border-b text-left">
                   <tr>
-                    <th className={thClass}>Fund</th>
-                    <th className={`${thClass} text-right`}>Received</th>
-                    <th className={`${thClass} text-right`}>Spent</th>
-                    <th className={`${thClass} text-right`}>Committed</th>
-                    <th className={`${thClass} text-right`}>Available</th>
-                    <th className={`${thClass} text-right`}>Awaiting approval</th>
+                    <th scope="col" className={thClass}>
+                      Fund
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      Received
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      Spent
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      Committed
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      Available
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      Awaiting approval
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-theme-surface-border divide-y">
@@ -1128,14 +1204,30 @@ const Advances: React.FC = () => {
               <table className="rwd-table rwd-table-wide w-full">
                 <thead className="border-theme-surface-border border-b text-left">
                   <tr>
-                    <th className={thClass}>Advance</th>
-                    <th className={thClass}>Member</th>
-                    <th className={thClass}>Issued</th>
-                    <th className={thClass}>Due</th>
-                    <th className={`${thClass} text-right`}>Amount</th>
-                    <th className={`${thClass} text-right`}>Accounted for</th>
-                    <th className={`${thClass} text-right`}>Returned</th>
-                    <th className={`${thClass} text-right`}>Outstanding</th>
+                    <th scope="col" className={thClass}>
+                      Advance
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Member
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Issued
+                    </th>
+                    <th scope="col" className={thClass}>
+                      Due
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      Amount
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      Accounted for
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      Returned
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      Outstanding
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-theme-surface-border divide-y">
@@ -1253,13 +1345,27 @@ const LateSubstantiation: React.FC = () => {
                 <table className="rwd-table rwd-table-wide w-full">
                   <thead className="border-theme-surface-border border-b text-left">
                     <tr>
-                      <th className={thClass}>Paid</th>
-                      <th className={thClass}>Member</th>
-                      <th className={thClass}>Expense</th>
-                      <th className={thClass}>Incurred</th>
-                      <th className={thClass}>Submitted</th>
-                      <th className={thClass}>Confirmed by</th>
-                      <th className={`${thClass} text-right`}>Amount</th>
+                      <th scope="col" className={thClass}>
+                        Paid
+                      </th>
+                      <th scope="col" className={thClass}>
+                        Member
+                      </th>
+                      <th scope="col" className={thClass}>
+                        Expense
+                      </th>
+                      <th scope="col" className={thClass}>
+                        Incurred
+                      </th>
+                      <th scope="col" className={thClass}>
+                        Submitted
+                      </th>
+                      <th scope="col" className={thClass}>
+                        Confirmed by
+                      </th>
+                      <th scope="col" className={`${thClass} text-right`}>
+                        Amount
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-theme-surface-border divide-y">
@@ -1374,9 +1480,15 @@ const ExpensesByMember: React.FC = () => {
               <table className="rwd-table w-full">
                 <thead className="border-theme-surface-border border-b text-left">
                   <tr>
-                    <th className={thClass}>Member</th>
-                    <th className={`${thClass} text-right`}>Reports paid</th>
-                    <th className={`${thClass} text-right`}>Reimbursed</th>
+                    <th scope="col" className={thClass}>
+                      Member
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      Reports paid
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      Reimbursed
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-theme-surface-border divide-y">
@@ -1484,11 +1596,21 @@ const DuesDelinquency: React.FC = () => {
                 <table className="rwd-table w-full">
                   <thead className="border-theme-surface-border border-b text-left">
                     <tr>
-                      <th className={thClass}>Member</th>
-                      <th className={thClass}>Oldest due</th>
-                      <th className={`${thClass} text-right`}>Records</th>
-                      <th className={`${thClass} text-right`}>Late fees</th>
-                      <th className={`${thClass} text-right`}>Overdue</th>
+                      <th scope="col" className={thClass}>
+                        Member
+                      </th>
+                      <th scope="col" className={thClass}>
+                        Oldest due
+                      </th>
+                      <th scope="col" className={`${thClass} text-right`}>
+                        Records
+                      </th>
+                      <th scope="col" className={`${thClass} text-right`}>
+                        Late fees
+                      </th>
+                      <th scope="col" className={`${thClass} text-right`}>
+                        Overdue
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-theme-surface-border divide-y">
@@ -1582,11 +1704,21 @@ const PurchasesByVendor: React.FC<{ years: FiscalYear[]; fiscalYearId: string; o
               <table className="rwd-table w-full">
                 <thead className="border-theme-surface-border border-b text-left">
                   <tr>
-                    <th className={thClass}>Vendor</th>
-                    <th className={`${thClass} text-right`}>Requests</th>
-                    <th className={`${thClass} text-right`}>Open</th>
-                    <th className={`${thClass} text-right`}>Paid</th>
-                    <th className={`${thClass} text-right`}>Total</th>
+                    <th scope="col" className={thClass}>
+                      Vendor
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      Requests
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      Open
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      Paid
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      Total
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-theme-surface-border divide-y">

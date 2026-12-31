@@ -183,7 +183,7 @@ const ChangeStatusDialog: React.FC<ChangeStatusDialogProps> = ({ member, tz, onC
             disabled={saving || blocked}
             className="flex-1 rounded-md bg-red-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {saving ? 'Saving...' : 'Update Status'}
+            {saving ? 'Saving…' : 'Update Status'}
           </button>
           <button
             type="button"

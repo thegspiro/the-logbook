@@ -270,7 +270,7 @@ const ReturnRequestsPanel: React.FC = () => {
       {/* Review Modal */}
       {reviewModal.open && reviewModal.request && (
         <div
-          className="fixed inset-0 z-50 overflow-y-auto"
+          className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
           role="dialog"
           aria-modal="true"
           aria-labelledby="return-review-title"
@@ -408,7 +408,7 @@ const ReturnRequestsPanel: React.FC = () => {
                       value={reviewNotes}
                       onChange={(e) => setReviewNotes(e.target.value)}
                       className="form-input"
-                      placeholder={reviewAction === RequestStatus.DENIED ? 'Reason for denial...' : 'Any notes...'}
+                      placeholder={reviewAction === RequestStatus.DENIED ? 'Reason for denial…' : 'Any notes…'}
                     />
                   </div>
                 </div>
@@ -437,7 +437,7 @@ const ReturnRequestsPanel: React.FC = () => {
                     reviewAction === 'denied' ? 'bg-red-800 hover:bg-red-900' : 'bg-green-700 hover:bg-green-800'
                   }`}
                 >
-                  {submitting ? 'Processing...' : SUBMIT_LABELS[reviewAction]}
+                  {submitting ? 'Processing…' : SUBMIT_LABELS[reviewAction]}
                 </button>
               </div>
             </DialogPanel>

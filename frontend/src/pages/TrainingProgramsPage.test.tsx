@@ -600,7 +600,7 @@ describe('TrainingProgramsPage', () => {
 
       await userEvent.click(screen.getByRole('button', { name: 'Reactivate Recruit School 2024' }));
       const dialog = await screen.findByRole('dialog');
-      expect(dialog).toHaveTextContent('Reactivate "Recruit School 2024"?');
+      expect(dialog).toHaveTextContent('Reactivate “Recruit School 2024”?');
       expect(dialog).toHaveTextContent('Members who were withdrawn when it was deactivated are not re-enrolled');
       expect(mockUpdateProgram).not.toHaveBeenCalled();
 

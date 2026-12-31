@@ -545,12 +545,12 @@ const FormBuilder = ({
     const followUpNote =
       followUps.length > 0
         ? ` ${followUps.length === 1 ? 'One question branches' : `${followUps.length} questions branch`} from it (${followUps
-            .map((f) => `"${f.label}"`)
+            .map((f) => `“${f.label}”`)
             .join(', ')}); ${followUps.length === 1 ? 'it' : 'they'} will be shown to everyone instead.`
         : '';
     const confirmed = await confirm({
       title: 'Delete this question?',
-      message: `"${target?.label ?? 'This question'}" will be removed from the form. Answers already submitted keep their value but lose this label.${followUpNote}`,
+      message: `“${target?.label ?? 'This question'}” will be removed from the form. Answers already submitted keep their value but lose this label.${followUpNote}`,
       confirmLabel: 'Delete question',
       cancelLabel: 'Keep it',
     });
@@ -653,7 +653,7 @@ const FormBuilder = ({
     return (
       <div className="bg-theme-surface-secondary rounded-lg p-8 text-center">
         <RefreshCw className="text-theme-text-muted mx-auto mb-2 h-6 w-6 animate-spin" />
-        <p className="text-theme-text-muted text-sm">Loading form builder...</p>
+        <p className="text-theme-text-muted text-sm">Loading form builder…</p>
       </div>
     );
   }
@@ -682,7 +682,7 @@ const FormBuilder = ({
           {saving && (
             <span className="text-theme-text-muted flex items-center gap-1 text-xs">
               <RefreshCw className="h-3 w-3 animate-spin" />
-              Saving...
+              Saving…
             </span>
           )}
         </div>

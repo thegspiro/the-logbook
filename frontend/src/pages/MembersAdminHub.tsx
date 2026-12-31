@@ -45,7 +45,7 @@ const QualificationImport = lazyWithRetry(() => import('./QualificationImport'))
 
 const TabLoading = () => (
   <div className="flex h-64 items-center justify-center">
-    <div className="text-theme-text-muted">Loading...</div>
+    <div className="text-theme-text-muted">Loading…</div>
   </div>
 );
 

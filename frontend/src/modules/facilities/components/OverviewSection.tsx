@@ -520,8 +520,8 @@ function OverviewEditMode({ ed, setEd, errors, facilityTypes, facilityStatuses }
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {lookup('facility_type_id', facilityTypes, 'Select type...')}
-        {lookup('status_id', facilityStatuses, 'Select status...')}
+        {lookup('facility_type_id', facilityTypes, 'Select type…')}
+        {lookup('status_id', facilityStatuses, 'Select status…')}
       </div>
 
       {text('address_line1')}

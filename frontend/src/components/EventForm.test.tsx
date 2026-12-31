@@ -190,11 +190,11 @@ describe('EventForm', () => {
       expect(screen.getByRole('button', { name: /save changes/i })).toBeInTheDocument();
     });
 
-    it('should show Saving... when isSubmitting is true', () => {
+    it('should show Saving… when isSubmitting is true', () => {
       renderWithRouter(<EventForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} isSubmitting={true} />);
 
-      expect(screen.getByRole('button', { name: /saving\.\.\./i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /saving\.\.\./i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /saving…/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /saving…/i })).toBeDisabled();
     });
   });
 

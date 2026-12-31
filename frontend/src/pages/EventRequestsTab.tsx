@@ -993,7 +993,7 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                     className="form-input mt-2 text-sm"
                   >
                     <option value="" disabled>
-                      Select a coordinator...
+                      Select a coordinator…
                     </option>
                     {members.map((m) => (
                       <option key={m.id} value={m.id}>
@@ -1079,7 +1079,7 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                           aria-label="Email template"
                           className="form-input flex-1"
                         >
-                          <option value="">Choose a template...</option>
+                          <option value="">Choose a template…</option>
                           {emailTemplates.map((tpl) => (
                             <option key={tpl.id} value={tpl.id}>
                               {tpl.name}
@@ -1788,7 +1788,7 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                           void handleAddComment(detail.id);
                         }
                       }}
-                      placeholder="Add a comment..."
+                      placeholder="Add a comment…"
                       aria-label="Add a comment"
                       className="form-input flex-1"
                     />

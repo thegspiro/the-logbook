@@ -238,10 +238,18 @@ export const TestingReportPrintPage: React.FC = () => {
               <table style={TABLE}>
                 <thead>
                   <tr>
-                    <th style={HEAD}>Page</th>
-                    <th style={HEAD}>Route</th>
-                    <th style={HEAD}>Tester</th>
-                    <th style={HEAD}>What was found</th>
+                    <th scope="col" style={HEAD}>
+                      Page
+                    </th>
+                    <th scope="col" style={HEAD}>
+                      Route
+                    </th>
+                    <th scope="col" style={HEAD}>
+                      Tester
+                    </th>
+                    <th scope="col" style={HEAD}>
+                      What was found
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -270,10 +278,18 @@ export const TestingReportPrintPage: React.FC = () => {
               <table style={TABLE}>
                 <thead>
                   <tr>
-                    <th style={HEAD}>Page</th>
-                    <th style={HEAD}>Gate</th>
-                    <th style={HEAD}>Tester</th>
-                    <th style={HEAD}>Finding</th>
+                    <th scope="col" style={HEAD}>
+                      Page
+                    </th>
+                    <th scope="col" style={HEAD}>
+                      Gate
+                    </th>
+                    <th scope="col" style={HEAD}>
+                      Tester
+                    </th>
+                    <th scope="col" style={HEAD}>
+                      Finding
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -304,12 +320,24 @@ export const TestingReportPrintPage: React.FC = () => {
             <table style={TABLE}>
               <thead>
                 <tr>
-                  <th style={HEAD}>Area</th>
-                  <th style={HEAD}>Pages</th>
-                  <th style={HEAD}>Checked</th>
-                  <th style={HEAD}>Passed</th>
-                  <th style={HEAD}>Failed</th>
-                  <th style={HEAD}>Blocked</th>
+                  <th scope="col" style={HEAD}>
+                    Area
+                  </th>
+                  <th scope="col" style={HEAD}>
+                    Pages
+                  </th>
+                  <th scope="col" style={HEAD}>
+                    Checked
+                  </th>
+                  <th scope="col" style={HEAD}>
+                    Passed
+                  </th>
+                  <th scope="col" style={HEAD}>
+                    Failed
+                  </th>
+                  <th scope="col" style={HEAD}>
+                    Blocked
+                  </th>
                 </tr>
               </thead>
               <tbody>

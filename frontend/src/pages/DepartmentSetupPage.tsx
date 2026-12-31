@@ -110,7 +110,7 @@ const DepartmentSetupPage: React.FC = () => {
     try {
       await organizationService.acknowledgeSetupChecklistItem(item.key, !item.is_complete);
       await loadChecklist();
-      toast.success(item.is_complete ? `"${item.title}" reopened` : `"${item.title}" marked reviewed`);
+      toast.success(item.is_complete ? `“${item.title}” reopened` : `“${item.title}” marked reviewed`);
     } catch {
       toast.error('Could not update that step. Try again.');
     } finally {

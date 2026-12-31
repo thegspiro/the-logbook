@@ -146,7 +146,7 @@ function lineServerSpecs(count: number): Record<string, ServerFieldSpec> {
 
 const FormSkeleton: React.FC = () => (
   <div className="space-y-6" aria-label="Loading expense report form" role="status" aria-live="polite">
-    <span className="sr-only">Loading...</span>
+    <span className="sr-only">Loading…</span>
     <div className="card p-6">
       {Array.from({ length: 4 }).map((_, i) => (
         <div key={`field-${String(i)}`} className="mb-4 space-y-2">
@@ -605,7 +605,7 @@ const ExpenseReportFormPage: React.FC = () => {
 
           {lineItems.length === 0 ? (
             <p className="text-theme-text-secondary py-8 text-center text-sm">
-              No line items yet. Use &quot;Add Item&quot; to add each expense. After saving, attach a receipt to each
+              No line items yet. Use &ldquo;Add Item&rdquo; to add each expense. After saving, attach a receipt to each
               line — the report cannot be submitted without them. A mileage line can record its trips here instead.
             </p>
           ) : (
@@ -827,7 +827,7 @@ const ExpenseReportFormPage: React.FC = () => {
             className="touch:min-h-11 inline-flex items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900 disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
-            {isSubmitting ? 'Saving...' : 'Save draft'}
+            {isSubmitting ? 'Saving…' : 'Save draft'}
           </button>
         </div>
       </form>

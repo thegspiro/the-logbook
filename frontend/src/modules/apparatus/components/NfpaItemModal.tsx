@@ -236,7 +236,7 @@ export const NfpaItemModal: React.FC<NfpaItemModalProps> = ({ isOpen, onClose, o
       footer={
         <>
           <button type="submit" disabled={saving} className="btn-primary px-6 py-2">
-            {saving ? 'Saving...' : editItem ? 'Save Changes' : 'Add Item'}
+            {saving ? 'Saving…' : editItem ? 'Save Changes' : 'Add Item'}
           </button>
           <button
             type="button"

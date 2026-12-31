@@ -182,7 +182,7 @@ const ApplicantAssignmentsSection: React.FC<ApplicantAssignmentsSectionProps> = 
               onChange={(e) => setMemberId(e.target.value)}
               className="form-input"
             >
-              <option value="">Choose a member...</option>
+              <option value="">Choose a member…</option>
               {sortedMembers.map((member) => (
                 <option key={member.id} value={member.id}>
                   {memberName(member)}

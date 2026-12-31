@@ -59,7 +59,7 @@ describe('RequirementModal', () => {
     await user.dblClick(screen.getByRole('button', { name: 'Create Requirement' }));
 
     expect(onSave).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled();
 
     finish();
     expect(await screen.findByRole('button', { name: 'Create Requirement' })).toBeEnabled();

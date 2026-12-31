@@ -359,7 +359,7 @@ const InventoryMembersPage: React.FC = () => {
                 {selectedId === ''
                   ? 'Choose a member to see what they hold, and to hand out gear or take it back.'
                   : loading || needsIncluding
-                    ? 'Loading this member...'
+                    ? 'Loading this member…'
                     : error
                       ? 'This member did not load.'
                       : 'That member is not in your department’s records.'}

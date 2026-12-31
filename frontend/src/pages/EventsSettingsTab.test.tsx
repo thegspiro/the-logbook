@@ -131,10 +131,10 @@ describe('EventsSettingsTab', () => {
       await screen.findByRole('heading', { name: 'Event Settings' });
 
       updateModuleSettings.mockRejectedValueOnce(new Error('offline'));
-      await user.click(screen.getByTitle('Move "Training" to Other'));
+      await user.click(screen.getByTitle('Move “Training” to Other'));
       await screen.findByRole('button', { name: /retry/ });
 
-      await user.click(screen.getByTitle('Move "Social" to Other'));
+      await user.click(screen.getByTitle('Move “Social” to Other'));
       await waitFor(() => expect(stored.visible_event_types).toEqual(['training', 'other']));
 
       await user.click(await screen.findByRole('button', { name: /retry/ }));
@@ -148,9 +148,9 @@ describe('EventsSettingsTab', () => {
       await screen.findByRole('heading', { name: 'Event Settings' });
 
       updateModuleSettings.mockRejectedValueOnce(new Error('offline'));
-      await user.click(screen.getByTitle('Move "Training" to Other'));
+      await user.click(screen.getByTitle('Move “Training” to Other'));
       await screen.findByRole('button', { name: /retry/ });
-      await user.click(screen.getByTitle('Move "Training" to Other'));
+      await user.click(screen.getByTitle('Move “Training” to Other'));
 
       expect(await screen.findByText('All changes saved')).toBeInTheDocument();
     });
@@ -179,7 +179,7 @@ describe('EventsSettingsTab', () => {
     await user.click(screen.getByRole('button', { name: 'Categories' }));
 
     expect(await screen.findByText('auxiliary_fundraising_dinner')).toHaveClass('break-all', 'min-w-0');
-    expect(screen.getByTitle('Remove "Auxiliary Fundraising Dinner"')).toHaveClass('touch-target-phone', 'shrink-0');
+    expect(screen.getByTitle('Remove “Auxiliary Fundraising Dinner”')).toHaveClass('touch-target-phone', 'shrink-0');
   });
 
   it('names the pipeline reorder controls for assistive technology', async () => {
@@ -189,11 +189,11 @@ describe('EventsSettingsTab', () => {
     await screen.findByRole('heading', { name: 'Event Settings' });
     await openRequestsPage(user, /^Handling/);
 
-    expect(await screen.findByRole('button', { name: 'Move "Review Request" up' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Move "Review Request" down' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Move “Review Request” up' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move “Review Request” down' })).toBeDisabled();
   });
 
-  it('opens on the section a link names, as Outreach Impact\'s "Set goals" does', async () => {
+  it("opens on the section a link names, as Outreach Impact's “Set goals” does", async () => {
     listGoals.mockResolvedValue({
       year: 2026,
       current_year: 2026,
@@ -550,8 +550,8 @@ describe('EventsSettingsTab', () => {
       const user = userEvent.setup();
       await openEmailSection(user);
 
-      await user.click(screen.getByRole('button', { name: 'Delete "Request received"' }));
-      const dialog = await screen.findByRole('dialog', { name: 'Delete email template "Request received"?' });
+      await user.click(screen.getByRole('button', { name: 'Delete “Request received”' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Delete email template “Request received”?' });
       expect(dialog).toHaveTextContent('Emails already sent are unaffected');
       await user.click(screen.getByRole('button', { name: 'Keep it' }));
 
@@ -564,7 +564,7 @@ describe('EventsSettingsTab', () => {
       const user = userEvent.setup();
       await openEmailSection(user);
 
-      await user.click(screen.getByRole('button', { name: 'Delete "Request received"' }));
+      await user.click(screen.getByRole('button', { name: 'Delete “Request received”' }));
       await user.click(await screen.findByRole('button', { name: 'Delete template' }));
 
       await waitFor(() => expect(deleteEmailTemplate).toHaveBeenCalledWith('tpl-9'));
@@ -615,14 +615,14 @@ describe('EventsSettingsTab categories', () => {
     const user = userEvent.setup();
     await openCategories(user);
 
-    await user.click(await screen.findByTitle('Remove "K9"'));
+    await user.click(await screen.findByTitle('Remove “K9”'));
 
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('Events already in this category are kept');
     await user.click(within(dialog).getByRole('button', { name: 'Keep it' }));
     expect(updateModuleSettings).not.toHaveBeenCalled();
 
-    await user.click(screen.getByTitle('Remove "K9"'));
+    await user.click(screen.getByTitle('Remove “K9”'));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(updateModuleSettings).toHaveBeenCalledTimes(1));
   });

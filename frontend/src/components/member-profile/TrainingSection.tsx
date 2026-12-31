@@ -165,7 +165,7 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({
       <CertificationsList requirements={requirements} />
       {trainingsLoading ? (
         <div className="flex h-24 items-center justify-center">
-          <div className="text-theme-text-muted text-sm">Loading training records...</div>
+          <div className="text-theme-text-muted text-sm">Loading training records…</div>
         </div>
       ) : trainingsFailed ? (
         <p role="alert" className="text-theme-text-secondary py-8 text-center text-sm">

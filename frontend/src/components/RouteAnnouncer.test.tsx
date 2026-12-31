@@ -43,7 +43,7 @@ function RecordPage() {
   return (
     <main id="main-content" tabIndex={-1}>
       <h1>{loaded ? 'Pump Training' : 'Event'}</h1>
-      {!loaded && <LoadingSpinner message="Loading event details..." />}
+      {!loaded && <LoadingSpinner message="Loading event details…" />}
       <button type="button" onClick={() => setLoaded(true)}>
         finish loading
       </button>

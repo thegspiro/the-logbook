@@ -241,7 +241,7 @@ export const MemberAuditHistoryPage: React.FC = () => {
       <div className="min-h-screen">
         <div data-page-main className="max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex h-64 items-center justify-center">
-            <div className="text-theme-text-primary">Loading audit history...</div>
+            <div className="text-theme-text-primary">Loading audit history…</div>
           </div>
         </div>
       </div>
@@ -426,7 +426,7 @@ export const MemberAuditHistoryPage: React.FC = () => {
                   disabled={loadingMore}
                   className="btn-info rounded-md text-sm font-medium"
                 >
-                  {loadingMore ? 'Loading...' : 'Load More'}
+                  {loadingMore ? 'Loading…' : 'Load More'}
                 </button>
               </div>
             )}

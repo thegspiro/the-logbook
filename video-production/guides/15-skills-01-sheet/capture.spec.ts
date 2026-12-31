@@ -121,7 +121,7 @@ test('capture 15-skills-01-sheet', async ({ page }) => {
 
   await recordShots(page, '15-skills-01-sheet', async (shot) => {
     await shot('hook', async () => {
-      await centre(page, main.getByRole('textbox', { name: 'Search templates...' }));
+      await centre(page, main.getByRole('textbox', { name: 'Search templates…' }));
     });
     await shot('digital', async () => {
       await centre(page, main.getByText(LIBRARY[4]?.name ?? '', { exact: true }).first());

@@ -101,7 +101,7 @@ const CONTACT_SECRETARY_HINT = "If you think this is a mistake, contact your org
 // ended, because the refused lookup does not say which election it is. The
 // signed-in election page can, after close too (W50-92).
 const RECEIPT_ELSEWHERE_HINT =
-  'To check a vote receipt you saved, sign in and open this election under Elections, then use "Verify a vote receipt".';
+  'To check a vote receipt you saved, sign in and open this election under Elections, then use “Verify a vote receipt”.';
 const REOPENED_PREFIX = 'This election was closed and reopened';
 const BALLOT_CHANGED_PREFIX = 'The ballot changed after this link was sent';
 
@@ -337,7 +337,7 @@ export const BallotVotingPage: React.FC = () => {
       >
         <div className="text-center" role="status" aria-live="polite">
           <div className="mb-4 inline-block h-10 w-10 animate-spin rounded-full border-t-4 border-b-4 border-red-600"></div>
-          <p className="text-theme-text-secondary">Loading your ballot...</p>
+          <p className="text-theme-text-secondary">Loading your ballot…</p>
         </div>
       </main>
     );
@@ -550,9 +550,9 @@ export const BallotVotingPage: React.FC = () => {
             className="max-h-[90dvh] w-full max-w-lg overflow-y-auto"
           >
             <div className="border-theme-surface-border bg-theme-surface-secondary border-b px-6 py-4">
-              <h3 id="confirm-ballot-title" className="text-theme-text-primary text-lg font-bold">
+              <h2 id="confirm-ballot-title" className="text-theme-text-primary text-lg font-bold">
                 Confirm Your Ballot
-              </h3>
+              </h2>
               <p className="text-theme-text-muted mt-1 text-sm">
                 Check your selections. Once you cast your ballot, you cannot change it.
               </p>
@@ -613,7 +613,7 @@ export const BallotVotingPage: React.FC = () => {
                 disabled={submitting}
                 className="mobile-touch-target rounded-md bg-red-800 px-6 py-2 font-semibold text-white hover:bg-red-900 disabled:opacity-50"
               >
-                {submitting ? 'Submitting...' : 'Cast Ballot'}
+                {submitting ? 'Submitting…' : 'Cast Ballot'}
               </button>
             </div>
           </DialogPanel>

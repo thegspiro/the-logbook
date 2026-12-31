@@ -189,7 +189,7 @@ const EventCheckInMonitoringPage: React.FC = () => {
           }
         />
         <StatGrid columns={4} gap={4} className="mb-6">
-          <span className="sr-only">Loading monitoring dashboard...</span>
+          <span className="sr-only">Loading monitoring dashboard…</span>
           {['Checked In', 'Check-In Rate', 'Total RSVPs', 'Avg Check-In Time'].map((label) => (
             <div key={label} className="bg-theme-surface rounded-lg p-6 shadow-md backdrop-blur-xs">
               <div className="text-theme-text-muted mb-1 text-sm font-medium">{label}</div>

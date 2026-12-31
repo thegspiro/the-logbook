@@ -129,7 +129,7 @@ export const PastPositionDialog: React.FC<PastPositionDialogProps> = ({ userId, 
       footer={
         <>
           <button type="submit" className="btn-primary" disabled={saving}>
-            {saving ? 'Saving...' : 'Save'}
+            {saving ? 'Saving…' : 'Save'}
           </button>
           <button type="button" className="btn-secondary" onClick={onClose} disabled={saving}>
             Cancel

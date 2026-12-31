@@ -414,7 +414,7 @@ describe('ComplianceRequirementsConfigPage — deleting a profile', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Profiles' }));
     await userEvent.click(await screen.findByTitle('Delete'));
 
-    const dialog = await screen.findByRole('dialog', { name: 'Delete compliance profile "Active Firefighter"?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Delete compliance profile “Active Firefighter”?' });
     expect(dialog).toHaveTextContent('organization-wide thresholds and requirements');
     await userEvent.click(screen.getByRole('button', { name: 'Keep it' }));
 

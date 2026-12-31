@@ -314,7 +314,7 @@ const HourTrackingSection: React.FC<HourTrackingSectionProps> = ({ settings }) =
               }}
               className="form-input focus:border-theme-accent-blue focus:ring-theme-accent-blue block px-3 text-sm"
             >
-              <option value="">Select event source...</option>
+              <option value="">Select event source…</option>
               <optgroup label="Built-in Event Types">
                 {allSources
                   .filter((s) => s.type === 'event_type')
@@ -344,7 +344,7 @@ const HourTrackingSection: React.FC<HourTrackingSectionProps> = ({ settings }) =
               onChange={(e) => setNewCategoryId(e.target.value)}
               className="form-input focus:border-theme-accent-blue focus:ring-theme-accent-blue block px-3 text-sm focus:ring-1"
             >
-              <option value="">Select admin hours category...</option>
+              <option value="">Select admin hours category…</option>
               {categories.map((cat) => (
                 <option key={cat.id} value={cat.id}>
                   {cat.name}

@@ -277,7 +277,7 @@ const ImpactPlannerPage: React.FC = () => {
     const name = savedPlans.find((p) => p.id === selectedPlanId)?.name ?? 'this plan';
     const agreed = await confirm({
       title: 'Delete saved plan',
-      message: `Delete "${name}"? Everyone who manages inventory loses it, and this cannot be undone.`,
+      message: `Delete “${name}”? Everyone who manages inventory loses it, and this cannot be undone.`,
       confirmLabel: 'Delete',
       cancelLabel: 'Keep it',
     });
@@ -987,7 +987,7 @@ const ImpactPlannerPage: React.FC = () => {
                       <table className="rwd-table rwd-table-narrow w-full text-sm">
                         <thead>
                           <tr className="border-theme-surface-border border-b text-left">
-                            <th className="py-2 pr-3">
+                            <th scope="col" className="py-2 pr-3">
                               <SortableHeader
                                 label="Member"
                                 field="full_name"
@@ -996,7 +996,7 @@ const ImpactPlannerPage: React.FC = () => {
                                 onSort={onSort}
                               />
                             </th>
-                            <th className="px-3 py-2">
+                            <th scope="col" className="px-3 py-2">
                               <SortableHeader
                                 label="Rank / Station"
                                 field="rank"
@@ -1006,7 +1006,7 @@ const ImpactPlannerPage: React.FC = () => {
                               />
                             </th>
                             {result.size_field && (
-                              <th className="px-3 py-2">
+                              <th scope="col" className="px-3 py-2">
                                 <SortableHeader
                                   label="Size"
                                   field="needed_size"
@@ -1017,11 +1017,17 @@ const ImpactPlannerPage: React.FC = () => {
                               </th>
                             )}
                             {resultChecksExisting && (
-                              <th className="text-theme-text-secondary px-3 py-2 text-xs font-semibold tracking-wider uppercase">
+                              <th
+                                scope="col"
+                                className="text-theme-text-secondary px-3 py-2 text-xs font-semibold tracking-wider uppercase"
+                              >
                                 Existing
                               </th>
                             )}
-                            <th className="text-theme-text-secondary py-2 pl-3 text-xs font-semibold tracking-wider uppercase">
+                            <th
+                              scope="col"
+                              className="text-theme-text-secondary py-2 pl-3 text-xs font-semibold tracking-wider uppercase"
+                            >
                               Contact
                             </th>
                           </tr>

@@ -139,7 +139,7 @@ export const CallTypesCard: React.FC<CallTypesCardProps> = ({ types, usage, lock
 
   const removeType = async (type: CallTypeOption) => {
     const ok = await confirm({
-      title: `Delete "${type.label}"?`,
+      title: `Delete “${type.label}”?`,
       message: `No calls are filed under this type, so deleting it loses nothing. Officers will no longer see it at close-out.`,
       confirmLabel: 'Delete',
       cancelLabel: 'Keep it',
@@ -163,7 +163,7 @@ export const CallTypesCard: React.FC<CallTypesCardProps> = ({ types, usage, lock
       const key = t.label.replace(/\s+/g, ' ').toLowerCase();
       const clash = seen.get(key);
       if (clash) {
-        setError(`Two call types are named "${t.label}". Officers see only the name, so it has to be unique.`);
+        setError(`Two call types are named “${t.label}”. Officers see only the name, so it has to be unique.`);
         return;
       }
       seen.set(key, t.slug);
@@ -300,7 +300,7 @@ export const CallTypesCard: React.FC<CallTypesCardProps> = ({ types, usage, lock
       <p className="text-theme-text-muted mt-2 text-xs">
         {activeCount === 0
           ? 'No types are on — close-out will ask for a total only.'
-          : `Officers see ${activeCount} type${activeCount === 1 ? '' : 's'} at close-out, plus "Not categorised".`}
+          : `Officers see ${activeCount} type${activeCount === 1 ? '' : 's'} at close-out, plus “Not categorised”.`}
       </p>
 
       <div className="mt-4 flex flex-wrap items-end gap-2">

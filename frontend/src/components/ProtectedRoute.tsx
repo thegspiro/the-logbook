@@ -42,7 +42,7 @@ const Spinner: React.FC = () => (
         aria-label="Loading"
       />
       <p className="text-theme-text-secondary mt-4" aria-live="polite">
-        Loading...
+        Loading…
       </p>
     </div>
   </div>

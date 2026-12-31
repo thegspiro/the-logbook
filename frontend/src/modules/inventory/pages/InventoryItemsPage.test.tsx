@@ -357,7 +357,7 @@ describe('InventoryItemsPage', () => {
     renderWithRouter(<InventoryItemsPage />);
     await screen.findByText(EMPTY_LIST);
 
-    await user.type(screen.getByPlaceholderText('Search items...'), 'drill');
+    await user.type(screen.getByPlaceholderText('Search items…'), 'drill');
     await waitFor(() => expect(mockGetItems).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'drill' })));
   });
 
@@ -1423,7 +1423,7 @@ describe('InventoryItemsPage — CSV export', () => {
     renderWithRouter(<InventoryItemsPage />);
     await screen.findByText(EMPTY_LIST);
 
-    await user.type(screen.getByLabelText('Search items...'), 'helmet');
+    await user.type(screen.getByLabelText('Search items…'), 'helmet');
     await user.selectOptions(screen.getByLabelText('Filter by status'), 'assigned');
     await user.selectOptions(screen.getByLabelText('Filter by condition'), 'fair');
     await user.selectOptions(screen.getByLabelText('Filter by type'), 'uniform');
@@ -2256,7 +2256,7 @@ describe('InventoryItemsPage — the header and filter bar on a phone', () => {
     const toggle = await screen.findByRole('button', { name: 'Filters (1 active)' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByLabelText('Filter by category')).toHaveClass('max-sm:hidden');
-    expect(screen.getByLabelText('Search items...')).toBeInTheDocument();
+    expect(screen.getByLabelText('Search items…')).toBeInTheDocument();
 
     await user.click(toggle);
     expect(screen.getByRole('button', { name: 'Hide filters (1 active)' })).toHaveAttribute('aria-expanded', 'true');

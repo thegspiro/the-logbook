@@ -246,7 +246,7 @@ describe('IntegrationsPage', () => {
     renderPage();
     await screen.findByText('Slack');
 
-    const searchInput = screen.getByPlaceholderText('Search integrations...');
+    const searchInput = screen.getByPlaceholderText('Search integrations…');
     await user.type(searchInput, 'weather');
     expect(screen.getByText('NWS Weather Alerts')).toBeInTheDocument();
     expect(screen.queryByText('Slack')).not.toBeInTheDocument();
@@ -496,7 +496,7 @@ describe('IntegrationsPage', () => {
     renderPage();
     await screen.findByText('Slack');
 
-    const searchInput = screen.getByPlaceholderText('Search integrations...');
+    const searchInput = screen.getByPlaceholderText('Search integrations…');
     await user.type(searchInput, 'nonexistent-integration-xyz');
     expect(screen.getByText('No integrations match your search')).toBeInTheDocument();
   });
@@ -771,7 +771,7 @@ describe('IntegrationsPage', () => {
 
       expect(
         screen.getByText(
-          'With automatic sync on, a sync also runs every 30 minutes in the sync direction: "Push" sends members, training and events, "Pull" applies Contacts changed since the last sync to members, and "Bidirectional" does both.'
+          'With automatic sync on, a sync also runs every 30 minutes in the sync direction: “Push” sends members, training and events, “Pull” applies Contacts changed since the last sync to members, and “Bidirectional” does both.'
         )
       ).toBeInTheDocument();
     });
@@ -2969,7 +2969,7 @@ describe('IntegrationsPage — app review pass 9', () => {
 
     // Slack's own save is still in flight, and its dialog says so.
     await user.click(within(screen.getByTestId('integration-card-slack')).getByText('Connect'));
-    expect(screen.getByTestId('connect-submit')).toHaveTextContent('Connecting...');
+    expect(screen.getByTestId('connect-submit')).toHaveTextContent('Connecting…');
     expect(screen.getByTestId('connect-submit')).toBeDisabled();
 
     finishConnect({ ...(mockIntegrations[0] ?? {}), status: 'connected', enabled: true });

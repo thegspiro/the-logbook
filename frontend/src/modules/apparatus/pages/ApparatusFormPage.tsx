@@ -794,7 +794,7 @@ export const ApparatusFormPage: React.FC = () => {
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="text-center">
           <div className="border-theme-text-primary mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2"></div>
-          <p className="text-theme-text-secondary">Loading apparatus...</p>
+          <p className="text-theme-text-secondary">Loading apparatus…</p>
         </div>
       </div>
     );
@@ -1198,8 +1198,8 @@ export const ApparatusFormPage: React.FC = () => {
           <div className="card p-6">
             <h2 className="text-theme-text-primary mb-6 font-bold">Notes</h2>
             <div className="space-y-4">
-              {textAreaField('description', 'Brief description of this apparatus...')}
-              {textAreaField('notes', 'Any additional notes...')}
+              {textAreaField('description', 'Brief description of this apparatus…')}
+              {textAreaField('notes', 'Any additional notes…')}
             </div>
           </div>
 
@@ -1220,7 +1220,7 @@ export const ApparatusFormPage: React.FC = () => {
               {isSubmitting ? (
                 <>
                   <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-white"></div>
-                  <span>Saving...</span>
+                  <span>Saving…</span>
                 </>
               ) : (
                 <>

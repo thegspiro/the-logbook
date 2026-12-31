@@ -153,7 +153,7 @@ const EventSelfCheckInPage: React.FC = () => {
   if (loading) {
     return (
       <div className="bg-theme-surface-secondary flex min-h-screen items-center justify-center">
-        <div className="text-theme-text-secondary">Loading event...</div>
+        <div className="text-theme-text-secondary">Loading event…</div>
       </div>
     );
   }
@@ -165,6 +165,7 @@ const EventSelfCheckInPage: React.FC = () => {
           <div className="mb-6 text-center">
             <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-500/20">
               <svg
+                aria-hidden="true"
                 className="h-8 w-8 text-red-600 dark:text-red-400"
                 fill="none"
                 stroke="currentColor"
@@ -193,6 +194,7 @@ const EventSelfCheckInPage: React.FC = () => {
             {/* Info Icon */}
             <div className="mb-6 inline-flex h-20 w-20 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-500/20">
               <svg
+                aria-hidden="true"
                 className="h-12 w-12 text-blue-600 dark:text-blue-400"
                 fill="none"
                 stroke="currentColor"
@@ -250,7 +252,7 @@ const EventSelfCheckInPage: React.FC = () => {
                     disabled={checkingIn}
                     className="btn-primary w-full px-8 py-4 text-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {checkingIn ? 'Checking Out...' : 'Check Out of This Event'}
+                    {checkingIn ? 'Checking Out…' : 'Check Out of This Event'}
                   </button>
 
                   <p className="text-theme-text-muted text-center text-sm">
@@ -282,6 +284,7 @@ const EventSelfCheckInPage: React.FC = () => {
             {/* Success Icon */}
             <div className="mb-6 inline-flex h-20 w-20 items-center justify-center rounded-full bg-green-100 dark:bg-green-500/20">
               <svg
+                aria-hidden="true"
                 className="h-12 w-12 text-green-700 dark:text-green-400"
                 fill="none"
                 stroke="currentColor"
@@ -310,7 +313,13 @@ const EventSelfCheckInPage: React.FC = () => {
               <div className="text-theme-alert-info-text space-y-2">
                 {qrData?.event_type === EventTypeEnum.TRAINING && (
                   <div className="mb-3 flex items-center">
-                    <svg className="mr-2 h-5 w-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg
+                      aria-hidden="true"
+                      className="mr-2 h-5 w-5 text-purple-600"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -415,6 +424,7 @@ const EventSelfCheckInPage: React.FC = () => {
         <div className="mb-8 text-center">
           <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-500/20">
             <svg
+              aria-hidden="true"
               className="h-8 w-8 text-blue-600 dark:text-blue-400"
               fill="none"
               stroke="currentColor"
@@ -470,6 +480,7 @@ const EventSelfCheckInPage: React.FC = () => {
               <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10">
                 <div className="flex items-start">
                   <svg
+                    aria-hidden="true"
                     className="mt-0.5 mr-2 h-5 w-5 shrink-0 text-red-600 dark:text-red-400"
                     fill="currentColor"
                     viewBox="0 0 20 20"
@@ -496,7 +507,7 @@ const EventSelfCheckInPage: React.FC = () => {
                   disabled={checkingIn}
                   className="btn-success w-full px-8 py-4 text-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {checkingIn ? 'Checking In...' : 'Check In to This Event'}
+                  {checkingIn ? 'Checking In…' : 'Check In to This Event'}
                 </button>
 
                 <p className="text-theme-text-muted mt-4 text-center text-sm">
@@ -525,6 +536,7 @@ const EventSelfCheckInPage: React.FC = () => {
           <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-6 dark:border-yellow-500/30 dark:bg-yellow-500/10">
             <div className="flex items-start">
               <svg
+                aria-hidden="true"
                 className="mt-0.5 mr-3 h-6 w-6 shrink-0 text-yellow-700 dark:text-yellow-600"
                 fill="currentColor"
                 viewBox="0 0 20 20"

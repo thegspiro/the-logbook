@@ -185,7 +185,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
             edited('subject');
           }}
           className={plainInputClass}
-          placeholder="Email subject..."
+          placeholder="Email subject…"
           maxLength={500}
           aria-required
           aria-invalid={errors.subject ? true : undefined}
@@ -520,7 +520,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
               edited('text_body');
             }}
             className={`${inputClass} mt-2`}
-            placeholder="Plain text version for email clients that don't support HTML..."
+            placeholder="Plain text version for email clients that don't support HTML…"
             aria-label="Plain-text body"
             aria-invalid={errors.text_body ? true : undefined}
             aria-describedby={errors.text_body ? 'template-text-error' : undefined}

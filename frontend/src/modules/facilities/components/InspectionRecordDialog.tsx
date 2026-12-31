@@ -125,7 +125,7 @@ export default function InspectionRecordDialog({ form, titleId, facilities }: Pr
                     onChange={(e) => setField({ facility_id: e.target.value })}
                     className={inputCls}
                   >
-                    <option value="">Select facility...</option>
+                    <option value="">Select facility…</option>
                     {facilities
                       // An archived facility takes no new records, but one already
                       // there keeps it as its current value.

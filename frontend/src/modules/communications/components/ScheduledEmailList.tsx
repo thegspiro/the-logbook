@@ -57,7 +57,7 @@ const ScheduledEmailList: React.FC = () => {
     return (
       <div className="flex items-center justify-center py-8" role="status" aria-live="polite">
         <RefreshCw className="text-theme-text-secondary h-5 w-5 animate-spin" />
-        <span className="text-theme-text-secondary ml-2 text-sm">Loading scheduled emails...</span>
+        <span className="text-theme-text-secondary ml-2 text-sm">Loading scheduled emails…</span>
       </div>
     );
   }

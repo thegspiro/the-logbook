@@ -144,7 +144,7 @@ export const HistoryAlbumPage: React.FC = () => {
   const remove = async () => {
     const ok = await confirm({
       title: 'Delete album',
-      message: `Delete "${album.name}"? Its photos and documents stay in the archive.`,
+      message: `Delete “${album.name}”? Its photos and documents stay in the archive.`,
       confirmLabel: 'Delete album',
       cancelLabel: 'Keep it',
       variant: 'danger',

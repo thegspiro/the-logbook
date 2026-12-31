@@ -1076,10 +1076,10 @@ test('capture 03-admin-02-members', async ({ page }) => {
       const heading = main.getByText('3 rows will not be imported', { exact: true });
       await expect(heading).toBeVisible();
       await expect(main.getByText(/This is the template's example row/)).toBeVisible();
-      await expect(main.getByText('joinDate "13/45/2019" is not a recognized date', { exact: false })).toBeVisible();
-      await expect(main.getByText('role "FF" does not match any role configured', { exact: false })).toBeVisible();
+      await expect(main.getByText('joinDate “13/45/2019” is not a recognized date', { exact: false })).toBeVisible();
+      await expect(main.getByText('role “FF” does not match any role configured', { exact: false })).toBeVisible();
       await expect(
-        main.getByText(`membershipNumber "${MORGAN.number}" already belongs to Morgan Lee`, { exact: false })
+        main.getByText(`membershipNumber “${MORGAN.number}” already belongs to Morgan Lee`, { exact: false })
       ).toBeVisible();
       await centre(page, main.getByText('Line 5', { exact: true }));
     });
@@ -1167,7 +1167,7 @@ test('capture 03-admin-02-members', async ({ page }) => {
       await main.getByRole('heading', { name: 'Members', level: 1, exact: true }).waitFor();
       await settle(page);
       await expect(main.locator('td[data-label="Member"]')).toHaveCount(8);
-      const search = main.getByRole('textbox', { name: 'Search by name or membership number...' });
+      const search = main.getByRole('textbox', { name: 'Search by name or membership number…' });
       await expect(search).toBeVisible();
       await tap(page, search);
       await search.pressSequentially('OFD-0103', { delay: 120 });

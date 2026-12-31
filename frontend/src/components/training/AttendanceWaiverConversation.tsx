@@ -120,7 +120,7 @@ export const AttendanceWaiverAnswerForm: React.FC<AnswerFormProps> = ({
         )}
       </FormField>
       <button type="submit" disabled={busy} className="btn-primary text-sm font-medium disabled:opacity-50">
-        {busy ? 'Sending...' : 'Send answer'}
+        {busy ? 'Sending…' : 'Send answer'}
       </button>
     </form>
   );

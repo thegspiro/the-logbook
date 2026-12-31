@@ -185,7 +185,7 @@ describe('FormsPage integrations dialog', () => {
     return screen.findByRole('dialog', { name: 'Integrations' });
   };
 
-  it('does not head a switched-off integration "Active", and names what each field fills', async () => {
+  it('does not head a switched-off integration “Active”, and names what each field fills', async () => {
     const dialog = await open(userEvent.setup());
 
     expect(within(dialog).queryByText('Active Integrations')).not.toBeInTheDocument();
@@ -202,7 +202,7 @@ describe('FormsPage integrations dialog', () => {
     await user.selectOptions(within(dialog).getByLabelText(/Email/), 'fld-email');
     await user.click(within(dialog).getByRole('button', { name: 'Add Integration' }));
 
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('"Your name" can fill only one of');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('“Your name” can fill only one of');
     expect(mockAddIntegration).not.toHaveBeenCalled();
   });
 

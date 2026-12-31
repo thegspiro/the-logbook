@@ -465,11 +465,21 @@ const ZeffyPage: React.FC = () => {
             <table className="rwd-table rwd-table-narrow w-full text-sm">
               <thead>
                 <tr className="text-theme-text-secondary text-left text-xs">
-                  <th className="px-1 py-2 lg:px-4">Date</th>
-                  <th className="px-1 py-2 lg:px-4">Payer</th>
-                  <th className="px-1 py-2 lg:px-4">Zeffy campaign</th>
-                  <th className="px-1 py-2 lg:px-4">Amount</th>
-                  <th className="px-1 py-2 lg:px-4">Status</th>
+                  <th scope="col" className="px-1 py-2 lg:px-4">
+                    Date
+                  </th>
+                  <th scope="col" className="px-1 py-2 lg:px-4">
+                    Payer
+                  </th>
+                  <th scope="col" className="px-1 py-2 lg:px-4">
+                    Zeffy campaign
+                  </th>
+                  <th scope="col" className="px-1 py-2 lg:px-4">
+                    Amount
+                  </th>
+                  <th scope="col" className="px-1 py-2 lg:px-4">
+                    Status
+                  </th>
                 </tr>
               </thead>
               <tbody>

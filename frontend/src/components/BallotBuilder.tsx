@@ -429,7 +429,7 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
                     })
                   }
                   disabled={isLocked}
-                  placeholder="Optional description..."
+                  placeholder="Optional description…"
                 />
               </div>
 
@@ -483,7 +483,7 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
                     disabled={isLocked}
                     aria-describedby={needsPosition ? `ballot-item-position-hint-${item.id}` : undefined}
                   >
-                    <option value="">Select position...</option>
+                    <option value="">Select position…</option>
                     {item.position && <option value={item.position}>{item.position}</option>}
                     {availablePositions.map((pos) => (
                       <option key={pos} value={pos}>
@@ -933,7 +933,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
     if (replaced) {
       setShowTemplatePopover(false);
       setPendingSavedTemplateId(null);
-      toast.success(`Applied "${template.name}"`);
+      toast.success(`Applied “${template.name}”`);
     }
   };
 
@@ -1089,7 +1089,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
 
     // Prevent duplicate ballot items for the same position
     if (selectedTemplate.vote_type === VoteType.CANDIDATE_SELECTION && usedPositions.has(name)) {
-      toast.error(`A ballot item for "${name}" already exists.`);
+      toast.error(`A ballot item for “${name}” already exists.`);
       return;
     }
 
@@ -1129,7 +1129,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
 
     // Prevent duplicate ballot items for the same position
     if (customForm.position && usedPositions.has(customForm.position)) {
-      toast.error(`A ballot item for "${customForm.position}" already exists.`);
+      toast.error(`A ballot item for “${customForm.position}” already exists.`);
       return;
     }
 
@@ -1359,7 +1359,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
                                 className={selectClass}
                                 autoFocus
                               >
-                                <option value="">Select position...</option>
+                                <option value="">Select position…</option>
                                 {availablePositions.map((pos) => (
                                   <option key={pos} value={pos}>
                                     {pos}
@@ -1393,7 +1393,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
                         <div className="text-theme-text-muted text-xs">
                           Preview:{' '}
                           <span className="font-medium">
-                            {selectedTemplate.title_template.replace('{name}', templateNameInput || '...')}
+                            {selectedTemplate.title_template.replace('{name}', templateNameInput || '…')}
                           </span>
                         </div>
                         <div className="flex justify-end gap-2">
@@ -1412,7 +1412,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
                             disabled={saving || !templateNameInput.trim()}
                             className="btn-primary rounded-md text-sm"
                           >
-                            {saving ? 'Adding...' : 'Add to Ballot'}
+                            {saving ? 'Adding…' : 'Add to Ballot'}
                           </button>
                         </div>
                       </div>
@@ -1467,7 +1467,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
               disabled={saving || !savedTemplateName.trim()}
               onClick={() => void handleSaveTemplate()}
             >
-              {saving ? 'Saving...' : 'Save Template'}
+              {saving ? 'Saving…' : 'Save Template'}
             </button>
           </div>
         </div>
@@ -1601,7 +1601,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
                     }
                     rows={2}
                     className={inputClass}
-                    placeholder="Optional description..."
+                    placeholder="Optional description…"
                   />
                 </div>
 
@@ -1661,7 +1661,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
                           onChange={(e) => setCustomForm((prev) => withPosition(prev, e.target.value || undefined))}
                           className={selectClass}
                         >
-                          <option value="">Select position...</option>
+                          <option value="">Select position…</option>
                           {availablePositions.map((pos) => (
                             <option key={pos} value={pos}>
                               {pos}
@@ -1761,7 +1761,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
       {saving && (
         <div className="text-theme-text-muted mt-3 flex items-center gap-2 text-xs" role="status" aria-live="polite">
           <Loader2 className="h-3 w-3 animate-spin" />
-          Saving...
+          Saving…
         </div>
       )}
     </div>

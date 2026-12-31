@@ -337,7 +337,7 @@ const SignupReviewList: React.FC<Props> = ({ kind }) => {
             title={EMPTY[view][0]}
             description={
               data.older > 0
-                ? 'Everything here is older than 18 months. Tick "Include older than 18 months" to see it.'
+                ? 'Everything here is older than 18 months. Tick “Include older than 18 months” to see it.'
                 : EMPTY[view][1]
             }
           />

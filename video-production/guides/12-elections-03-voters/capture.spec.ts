@@ -1380,7 +1380,7 @@ test('capture 12-elections-03-voters', async ({ page }) => {
       await tap(page, settingsNav.getByRole('button', { name: /^Test Ballot/ }));
       const select = main.locator('#test-ballot-election');
       await select.waitFor();
-      await expect(select.locator('option')).toHaveText(['Select a draft election...', TITLE]);
+      await expect(select.locator('option')).toHaveText(['Select a draft election…', TITLE]);
       const send = main.getByRole('button', { name: 'Send Test Ballot' });
       await expect(send).toBeDisabled();
       await choose(page, select, NEW_ID);

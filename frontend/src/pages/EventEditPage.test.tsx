@@ -153,7 +153,7 @@ describe('EventEditPage', () => {
 
       renderWithRouter(<EventEditPage />);
 
-      expect(screen.getByText('Loading event...')).toBeInTheDocument();
+      expect(screen.getByText('Loading event…')).toBeInTheDocument();
     });
   });
 

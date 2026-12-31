@@ -529,7 +529,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ onClose }) => {
   let flatIndex = -1;
 
   return (
-    <div className="fixed inset-0 z-60 overflow-y-auto">
+    <div className="fixed inset-0 z-60 overflow-y-auto overscroll-contain">
       <div className="modal-overlay backdrop-blur-xs" onClick={onClose} aria-hidden="true" />
       <div className="relative flex min-h-screen items-start justify-center px-4 pt-[15dvh]">
         <DialogPanel
@@ -551,7 +551,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ onClose }) => {
                 setSelectedIndex(0);
               }}
               onKeyDown={handleKeyDown}
-              placeholder="Search pages, actions..."
+              placeholder="Search pages, actions…"
               className="text-theme-text-primary placeholder-theme-text-muted flex-1 bg-transparent py-3.5 text-sm focus:outline-hidden"
               aria-label="Search commands"
               role="combobox"
@@ -576,7 +576,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ onClose }) => {
           <div ref={listRef} className="max-h-72 overflow-y-auto py-2" role="listbox" id="command-palette-listbox">
             {filteredCommands.length === 0 ? (
               <div className="text-theme-text-muted px-4 py-8 text-center text-sm">
-                No results found for &quot;{query}&quot;
+                No results found for &ldquo;{query}&rdquo;
               </div>
             ) : (
               Array.from(sections.entries()).map(([section, items]) => (

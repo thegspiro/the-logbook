@@ -55,12 +55,12 @@ describe('shiftEvaluationProblems', () => {
     expect(
       shiftEvaluationProblems(form, { header_values: {}, statistics: {}, responses: {}, closing_comments: '' })
     ).toEqual([
-      'Answer "Shift (A, B, C)".',
+      'Answer “Shift (A, B, C)”.',
       'Enter the number of calls.',
       'Enter the number of transports.',
       'Enter the number of refusals.',
-      'Rate "Assist with ALS skills".',
-      'Rate "Vital Signs".',
+      'Rate “Assist with ALS skills”.',
+      'Rate “Vital Signs”.',
     ]);
   });
 
@@ -73,7 +73,7 @@ describe('shiftEvaluationProblems', () => {
           vitals: { rating: 2, not_applicable: false, comment: null },
         },
       })
-    ).toEqual(['Add a comment for "Assist with ALS skills".', 'Add a comment for "Vital Signs".']);
+    ).toEqual(['Add a comment for “Assist with ALS skills”.', 'Add a comment for “Vital Signs”.']);
   });
 
   it('keeps transports and refusals within the calls', () => {

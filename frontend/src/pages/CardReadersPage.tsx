@@ -149,7 +149,7 @@ const CardReadersPage: React.FC = () => {
       enabling &&
       !(await confirm({
         title: 'Turn on badge check-in',
-        message: `Members will be able to tap their ID card at the "${room.name}" kiosk to check in to the event open there, or out if they are already in — with nobody signed in at the kiosk. Turn it on only where a card reader is mounted beside the display.`,
+        message: `Members will be able to tap their ID card at the “${room.name}” kiosk to check in to the event open there, or out if they are already in — with nobody signed in at the kiosk. Turn it on only where a card reader is mounted beside the display.`,
         confirmLabel: 'Turn on',
         cancelLabel: 'Leave it off',
       }))

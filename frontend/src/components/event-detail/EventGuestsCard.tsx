@@ -159,7 +159,7 @@ export const EventGuestsCard: React.FC<EventGuestsCardProps> = ({
                     aria-label={`Sign in ${guest.name}`}
                     className="btn-secondary mt-1 text-xs"
                   >
-                    {signingIn === guest.id ? 'Signing in...' : 'Sign in'}
+                    {signingIn === guest.id ? 'Signing in…' : 'Sign in'}
                   </button>
                 )}
               </div>

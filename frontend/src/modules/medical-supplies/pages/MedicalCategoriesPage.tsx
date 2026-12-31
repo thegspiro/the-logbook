@@ -325,10 +325,10 @@ const MedicalCategoriesPage: React.FC = () => {
       );
       toast.success(
         result.items_moved > 0
-          ? `Deleted "${result.category_name}" and moved ${result.items_moved} ${
+          ? `Deleted “${result.category_name}” and moved ${result.items_moved} ${
               result.items_moved === 1 ? 'supply' : 'supplies'
-            } to "${result.moved_to_name ?? ''}"`
-          : `Deleted "${result.category_name}"`
+            } to “${result.moved_to_name ?? ''}”`
+          : `Deleted “${result.category_name}”`
       );
       closeDelete();
       void load();

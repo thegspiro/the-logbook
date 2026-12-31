@@ -562,7 +562,7 @@ export const ElectionsSettingsPage: React.FC = () => {
                 checked={settings.auto_open_enabled ?? true}
                 onChange={(next) => updateField('auto_open_enabled', next)}
                 label="Scheduled opening"
-                description='Elections flagged "open automatically" open themselves at their start time and email the ballots.'
+                description="Elections flagged “open automatically” open themselves at their start time and email the ballots."
               />
             </div>
           </div>
@@ -586,7 +586,7 @@ export const ElectionsSettingsPage: React.FC = () => {
                 onChange={(e) => setSelectedTestElection(e.target.value)}
                 aria-describedby="test-ballot-help"
               >
-                <option value="">Select a draft election...</option>
+                <option value="">Select a draft election…</option>
                 {elections.map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.title}

@@ -316,7 +316,7 @@ export const MaintenanceRecordModal: React.FC<MaintenanceRecordModalProps> = ({
       footer={
         <>
           <button type="submit" disabled={saving} className="btn-primary px-6 py-2">
-            {saving ? 'Saving...' : editRecord ? 'Save Changes' : 'Add Record'}
+            {saving ? 'Saving…' : editRecord ? 'Save Changes' : 'Add Record'}
           </button>
           <button
             type="button"
@@ -343,7 +343,7 @@ export const MaintenanceRecordModal: React.FC<MaintenanceRecordModalProps> = ({
                 value={f.maintenanceTypeId}
                 onChange={(e) => up('maintenanceTypeId', e.target.value)}
               >
-                <option value="">Select type...</option>
+                <option value="">Select type…</option>
                 {typeChoices.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}

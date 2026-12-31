@@ -26,7 +26,7 @@ interface LoadingOverlayProps {
 }
 
 export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
-  message = 'Processing...',
+  message = 'Processing…',
   isVisible,
   className = '',
 }) => {

@@ -683,7 +683,7 @@ const ApprovalChainsSettingsPage: React.FC = () => {
                 id="new-chain-description"
                 className={inputClass}
                 rows={2}
-                placeholder="When this chain should be used..."
+                placeholder="When this chain should be used…"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               />

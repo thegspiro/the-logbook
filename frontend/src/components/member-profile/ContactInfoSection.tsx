@@ -268,7 +268,7 @@ const ContactInfoSection: React.FC<ContactInfoSectionProps> = ({
               disabled={saving}
               className="btn-info flex-1 rounded-md text-sm font-medium disabled:cursor-not-allowed"
             >
-              {saving ? 'Saving...' : 'Save Changes'}
+              {saving ? 'Saving…' : 'Save Changes'}
             </button>
             <button
               onClick={onCancelEdit}

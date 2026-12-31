@@ -217,10 +217,18 @@ const SectionBlock: React.FC<{
     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
       <thead>
         <tr>
-          <th style={{ ...headerCell, width: '22pt' }}>#</th>
-          <th style={headerCell}>Step</th>
-          <th style={{ ...headerCell, width: '86pt', textAlign: 'center' }}>Result</th>
-          <th style={{ ...headerCell, width: '150pt' }}>Notes</th>
+          <th scope="col" style={{ ...headerCell, width: '22pt' }}>
+            #
+          </th>
+          <th scope="col" style={headerCell}>
+            Step
+          </th>
+          <th scope="col" style={{ ...headerCell, width: '86pt', textAlign: 'center' }}>
+            Result
+          </th>
+          <th scope="col" style={{ ...headerCell, width: '150pt' }}>
+            Notes
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -268,7 +276,7 @@ const SkillSheetPrintPage: React.FC = () => {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-gray-500">Loading skill sheet...</p>
+        <p className="text-gray-500">Loading skill sheet…</p>
       </div>
     );
   }

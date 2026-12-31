@@ -67,7 +67,7 @@ export default function MaintenanceSection({ facilityId, canEdit, canDelete }: P
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Search maintenance records"
-              placeholder="Search records..."
+              placeholder="Search records…"
               className={inputCls + ' pl-9'}
             />
           </div>

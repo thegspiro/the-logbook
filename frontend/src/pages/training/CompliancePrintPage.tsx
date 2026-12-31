@@ -119,7 +119,7 @@ const CompliancePrintPage: React.FC = () => {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-gray-500">Loading compliance data...</p>
+        <p className="text-gray-500">Loading compliance data…</p>
       </div>
     );
   }
@@ -248,10 +248,15 @@ const CompliancePrintPage: React.FC = () => {
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr>
-                      <th style={headerCell}>Member</th>
-                      <th style={{ ...headerCell, textAlign: 'center' }}>Completion</th>
+                      <th scope="col" style={headerCell}>
+                        Member
+                      </th>
+                      <th scope="col" style={{ ...headerCell, textAlign: 'center' }}>
+                        Completion
+                      </th>
                       {section.requirements.map((r) => (
                         <th
+                          scope="col"
                           key={r.id}
                           style={{
                             ...headerCell,

@@ -204,7 +204,7 @@ export const ElectionBallot: React.FC<ElectionBallotProps> = ({ electionId, onVo
   if (loading) {
     return (
       <div className="bg-theme-surface rounded-lg p-6 backdrop-blur-xs">
-        <div className="text-theme-text-muted py-4 text-center">Loading ballot...</div>
+        <div className="text-theme-text-muted py-4 text-center">Loading ballot…</div>
       </div>
     );
   }
@@ -314,7 +314,7 @@ export const ElectionBallot: React.FC<ElectionBallotProps> = ({ electionId, onVo
             aria-describedby="member-ballot-submit-help"
             className="btn-primary"
           >
-            {submitting ? 'Casting...' : ballot.proxy ? `Cast ${proxyName}'s Ballot` : 'Cast Ballot'}
+            {submitting ? 'Casting…' : ballot.proxy ? `Cast ${proxyName}'s Ballot` : 'Cast Ballot'}
           </button>
           {unanswered.length > 0 && (
             <p id="member-ballot-submit-help" className="text-theme-text-muted text-sm" aria-live="polite">

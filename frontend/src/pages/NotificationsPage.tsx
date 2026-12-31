@@ -1056,9 +1056,9 @@ const NotificationsPage: React.FC = () => {
             ) : myNotifications.length === 0 ? (
               <div className="card p-12 text-center">
                 <Inbox className="text-theme-text-muted mx-auto mb-4 h-16 w-16" />
-                <h3 className="text-theme-text-primary mb-2 text-xl font-bold">
+                <h2 className="text-theme-text-primary mb-2 text-xl font-bold">
                   {showRead ? 'No Notifications' : 'No Unread Notifications'}
-                </h3>
+                </h2>
                 <p className="text-theme-text-secondary">
                   {showRead
                     ? "You're all caught up. New notifications will appear here."
@@ -1109,7 +1109,7 @@ const NotificationsPage: React.FC = () => {
                       {loadingMore ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" />
-                          Loading...
+                          Loading…
                         </>
                       ) : (
                         'Load more'
@@ -1141,7 +1141,7 @@ const NotificationsPage: React.FC = () => {
                   id="notif-search"
                   type="text"
                   aria-label="Search notification rules"
-                  placeholder="Search notification rules..."
+                  placeholder="Search notification rules…"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="form-input placeholder-theme-text-muted pr-4 pl-10"
@@ -1158,7 +1158,7 @@ const NotificationsPage: React.FC = () => {
               {!loading && !rulesError && filteredRules.length === 0 && (
                 <div className="card p-12 text-center">
                   <Bell className="text-theme-text-muted mx-auto mb-4 h-16 w-16" />
-                  <h3 className="text-theme-text-primary mb-2 text-xl font-bold">No Notification Rules</h3>
+                  <h2 className="text-theme-text-primary mb-2 text-xl font-bold">No Notification Rules</h2>
                   {/* Most holders of notifications.view cannot create a rule:
                       16 of the 21 seeded positions carrying it -- captains,
                       lieutenants, the treasurer, the secretary, the training
@@ -1197,7 +1197,7 @@ const NotificationsPage: React.FC = () => {
                         </div>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <h3 className="text-theme-text-primary font-semibold">{rule.name}</h3>
+                            <h2 className="text-theme-text-primary font-semibold">{rule.name}</h2>
                             <span className="bg-theme-surface-secondary text-theme-text-muted rounded-sm px-2 py-0.5 text-xs">
                               {formatCategory(rule.category)}
                             </span>
@@ -1293,7 +1293,7 @@ const NotificationsPage: React.FC = () => {
         {activeTab === 'templates' && (
           <div className="card p-12 text-center" role="tabpanel">
             <Mail className="text-theme-text-muted mx-auto mb-4 h-16 w-16" aria-hidden="true" />
-            <h3 className="text-theme-text-primary mb-2 text-xl font-bold">Email Templates</h3>
+            <h2 className="text-theme-text-primary mb-2 text-xl font-bold">Email Templates</h2>
             <p className="text-theme-text-secondary mb-6">
               Edit the emails sent for each notification type. Placeholders fill in details such as the member’s name.
             </p>
@@ -1391,7 +1391,7 @@ const NotificationsPage: React.FC = () => {
             ) : logs.length === 0 ? (
               <div className="card p-12 text-center">
                 <Clock className="text-theme-text-muted mx-auto mb-4 h-16 w-16" />
-                <h3 className="text-theme-text-primary mb-2 text-xl font-bold">No Notifications Found</h3>
+                <h2 className="text-theme-text-primary mb-2 text-xl font-bold">No Notifications Found</h2>
                 <p className="text-theme-text-secondary mb-6">
                   {failedOnly
                     ? 'No failed deliveries.'
@@ -1479,7 +1479,7 @@ const NotificationsPage: React.FC = () => {
                   {loadingMoreLogs ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Loading...
+                      Loading…
                     </>
                   ) : (
                     'Load more'
@@ -1493,7 +1493,7 @@ const NotificationsPage: React.FC = () => {
         {/* Create Rule Modal */}
         {canManage && showCreateModal && (
           <div
-            className="fixed inset-0 z-50 overflow-y-auto"
+            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-rule-title"
@@ -1506,9 +1506,9 @@ const NotificationsPage: React.FC = () => {
               <DialogPanel onClose={closeRuleDialog} className="relative w-full max-w-lg">
                 <div className="px-6 pt-5 pb-4">
                   <div className="mb-4 flex items-center justify-between">
-                    <h3 id="create-rule-title" className="text-theme-text-primary text-lg font-medium">
+                    <h2 id="create-rule-title" className="text-theme-text-primary text-lg font-medium">
                       {editingRule ? 'Edit Notification Rule' : 'Create Notification Rule'}
-                    </h3>
+                    </h2>
                     <button
                       data-dialog-close
                       onClick={closeRuleDialog}

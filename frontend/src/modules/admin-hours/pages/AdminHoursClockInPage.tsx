@@ -184,7 +184,7 @@ const AdminHoursClockInPage: React.FC = () => {
   if (loading) {
     return (
       <div className="bg-theme-surface-secondary flex min-h-screen items-center justify-center">
-        <div className="text-theme-text-secondary">Loading...</div>
+        <div className="text-theme-text-secondary">Loading…</div>
       </div>
     );
   }
@@ -195,7 +195,13 @@ const AdminHoursClockInPage: React.FC = () => {
         <div className="bg-theme-surface rounded-lg p-8 shadow-md">
           <div className="mb-6 text-center">
             <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-500/20">
-              <svg className="h-8 w-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg
+                aria-hidden="true"
+                className="h-8 w-8 text-red-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
               </svg>
             </div>
@@ -217,7 +223,13 @@ const AdminHoursClockInPage: React.FC = () => {
         <div className="bg-theme-surface rounded-lg p-8 shadow-md">
           <div className="text-center">
             <div className="mb-6 inline-flex h-20 w-20 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-500/20">
-              <svg className="h-12 w-12 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg
+                aria-hidden="true"
+                className="h-12 w-12 text-blue-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -265,7 +277,7 @@ const AdminHoursClockInPage: React.FC = () => {
                 disabled={processing}
                 className="btn-primary w-full px-8 py-4 text-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {processing ? 'Clocking Out...' : 'Clock Out'}
+                {processing ? 'Clocking Out…' : 'Clock Out'}
               </button>
               <Link
                 to="/admin-hours"
@@ -288,6 +300,7 @@ const AdminHoursClockInPage: React.FC = () => {
           <div className="text-center">
             <div className="mb-6 inline-flex h-20 w-20 items-center justify-center rounded-full bg-green-100 dark:bg-green-500/20">
               <svg
+                aria-hidden="true"
                 className="h-12 w-12 text-green-700 dark:text-green-600"
                 fill="none"
                 stroke="currentColor"
@@ -339,6 +352,7 @@ const AdminHoursClockInPage: React.FC = () => {
           <div className="text-center">
             <div className="mb-6 inline-flex h-20 w-20 items-center justify-center rounded-full bg-green-100 dark:bg-green-500/20">
               <svg
+                aria-hidden="true"
                 className="h-12 w-12 text-green-700 dark:text-green-600"
                 fill="none"
                 stroke="currentColor"
@@ -389,7 +403,13 @@ const AdminHoursClockInPage: React.FC = () => {
       <div className="bg-theme-surface rounded-lg p-8 shadow-md">
         <div className="mb-8 text-center">
           <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-500/20">
-            <svg className="h-8 w-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg
+              aria-hidden="true"
+              className="h-8 w-8 text-blue-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -430,7 +450,7 @@ const AdminHoursClockInPage: React.FC = () => {
               disabled={processing}
               className="btn-primary mt-4 w-full px-6 py-3 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {processing ? 'Clocking Out...' : `Clock out of ${otherSession.categoryName}`}
+              {processing ? 'Clocking Out…' : `Clock out of ${otherSession.categoryName}`}
             </button>
           </div>
         )}
@@ -460,7 +480,7 @@ const AdminHoursClockInPage: React.FC = () => {
           disabled={processing || Boolean(otherSession)}
           className="btn-success w-full px-8 py-4 text-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {processing ? 'Clocking In...' : 'Clock In'}
+          {processing ? 'Clocking In…' : 'Clock In'}
         </button>
 
         <p className="text-theme-text-muted mt-4 text-center text-sm">

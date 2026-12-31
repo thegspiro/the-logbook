@@ -738,7 +738,7 @@ export const StoreSettingsTab: React.FC<StoreSettingsTabProps> = ({ onChanged })
                   value={form.zelleInstructions}
                   onChange={(e) => update('zelleInstructions', e.target.value)}
                   className="form-input"
-                  placeholder='Look for "Falls Church Fire Dept" when confirming the recipient.'
+                  placeholder="Look for “Falls Church Fire Dept” when confirming the recipient."
                 />
               </div>
             </div>

@@ -307,7 +307,7 @@ function ResourceSection<T extends { id: string }, U extends object>({
                         value={value}
                         onChange={(event) => setValue(event.target.value)}
                       >
-                        <option value="">Select...</option>
+                        <option value="">Select…</option>
                         {field.options?.map((option) => (
                           <option key={option.value} value={option.value}>
                             {option.label}

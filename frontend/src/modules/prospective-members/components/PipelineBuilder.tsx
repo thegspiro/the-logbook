@@ -326,7 +326,7 @@ export const PipelineBuilder: React.FC<PipelineBuilderProps> = ({ pipeline, onPi
       {isSaving && (
         <div className="text-theme-text-muted mt-3 flex items-center gap-2 text-sm" role="status" aria-live="polite">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Saving order...
+          Saving order…
         </div>
       )}
 

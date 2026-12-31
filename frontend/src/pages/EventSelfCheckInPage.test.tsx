@@ -81,7 +81,7 @@ describe('EventSelfCheckInPage', () => {
 
       renderWithRouter(<EventSelfCheckInPage />);
 
-      expect(screen.getByText('Loading event...')).toBeInTheDocument();
+      expect(screen.getByText('Loading event…')).toBeInTheDocument();
     });
   });
 
@@ -323,7 +323,7 @@ describe('EventSelfCheckInPage', () => {
 
       let loadingButton!: HTMLElement;
       await waitFor(() => {
-        loadingButton = screen.getByRole('button', { name: /checking in\.\.\./i });
+        loadingButton = screen.getByRole('button', { name: /checking in…/i });
         expect(loadingButton).toBeInTheDocument();
       });
       expect(loadingButton).toBeDisabled();

@@ -117,7 +117,7 @@ const PipelineSection: React.FC<PipelineSectionProps> = ({
                     type="button"
                     onClick={() => onReorderTask(idx, 'up')}
                     disabled={saving || idx === 0}
-                    aria-label={`Move "${task.label}" up`}
+                    aria-label={`Move “${task.label}” up`}
                     className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone transition-colors disabled:opacity-30"
                   >
                     <ChevronUp className="h-4 w-4" />
@@ -126,7 +126,7 @@ const PipelineSection: React.FC<PipelineSectionProps> = ({
                     type="button"
                     onClick={() => onReorderTask(idx, 'down')}
                     disabled={saving || idx === pipeline.tasks.length - 1}
-                    aria-label={`Move "${task.label}" down`}
+                    aria-label={`Move “${task.label}” down`}
                     className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone transition-colors disabled:opacity-30"
                   >
                     <ChevronDown className="h-4 w-4" />
@@ -140,12 +140,12 @@ const PipelineSection: React.FC<PipelineSectionProps> = ({
                 </div>
               </div>
               <button
-                aria-label={`Remove "${task.label}"`}
+                aria-label={`Remove “${task.label}”`}
                 type="button"
                 onClick={() => onRemoveTask(task.id)}
                 disabled={saving}
                 className="text-theme-text-muted touch-target-phone shrink-0 text-sm transition-colors hover:text-red-600 disabled:opacity-50 dark:hover:text-red-400"
-                title={`Remove "${task.label}"`}
+                title={`Remove “${task.label}”`}
               >
                 <Trash2 className="h-4 w-4" />
               </button>

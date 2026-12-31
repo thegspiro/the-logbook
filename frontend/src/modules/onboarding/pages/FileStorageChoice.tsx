@@ -60,7 +60,7 @@ const FileStorageChoice: React.FC = () => {
 
   // Google Drive Icon
   const GoogleDriveIcon = () => (
-    <svg className="h-10 w-10" viewBox="0 0 87.3 78" xmlns="http://www.w3.org/2000/svg">
+    <svg aria-hidden="true" className="h-10 w-10" viewBox="0 0 87.3 78" xmlns="http://www.w3.org/2000/svg">
       <path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da" />
       <path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47" />
       <path
@@ -78,7 +78,7 @@ const FileStorageChoice: React.FC = () => {
 
   // OneDrive Icon
   const OneDriveIcon = () => (
-    <svg className="h-10 w-10" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+    <svg aria-hidden="true" className="h-10 w-10" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
       <path
         fill="#0078d4"
         d="M30.5 15.5c-5.24 0-9.8 3.05-11.95 7.45-3.55.25-6.55 2.65-7.45 5.95C5.7 29.9 2 34.15 2 39.25c0 5.65 4.6 10.25 10.25 10.25h25.5C43.45 49.5 48 44.95 48 39.25S43.45 29 37.75 29c-.45 0-.9.05-1.35.1-.5-7.45-6.7-13.6-14.4-13.6z"
@@ -345,7 +345,7 @@ const FileStorageChoice: React.FC = () => {
               }`}
               aria-label="Continue to next step"
             >
-              {isSaving ? 'Saving...' : 'Continue'}
+              {isSaving ? 'Saving…' : 'Continue'}
             </button>
           </div>
 

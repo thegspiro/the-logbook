@@ -13,7 +13,7 @@ describe('TemplatePreview', () => {
   it('renders loading state', () => {
     render(<TemplatePreview preview={null} isPreviewing={true} onRefresh={vi.fn()} />);
 
-    expect(screen.getByText('Loading preview...')).toBeInTheDocument();
+    expect(screen.getByText('Loading preview…')).toBeInTheDocument();
   });
 
   it('renders subject line when preview is available', () => {

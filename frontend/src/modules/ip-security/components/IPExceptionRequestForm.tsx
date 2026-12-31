@@ -220,7 +220,7 @@ export const IPExceptionRequestForm: React.FC<IPExceptionRequestFormProps> = ({ 
 
       <button type="submit" disabled={isSaving} className="btn-primary flex items-center gap-2 text-sm font-medium">
         <Send className="h-4 w-4" aria-hidden="true" />
-        {isSaving ? 'Submitting...' : 'Submit Request'}
+        {isSaving ? 'Submitting…' : 'Submit Request'}
       </button>
     </form>
   );

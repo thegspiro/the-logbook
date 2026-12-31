@@ -92,7 +92,7 @@ export const HistoryEventPage: React.FC = () => {
     if (!full) return;
     const ok = await confirm({
       title: 'Delete event',
-      message: `Delete "${full.title}" and its change history? The people, apparatus, photos and documents it links to stay in the archive.`,
+      message: `Delete “${full.title}” and its change history? The people, apparatus, photos and documents it links to stay in the archive.`,
       confirmLabel: 'Delete',
       cancelLabel: 'Keep it',
       variant: 'danger',

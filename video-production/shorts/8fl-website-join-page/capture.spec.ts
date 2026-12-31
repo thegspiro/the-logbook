@@ -366,7 +366,7 @@ test('capture 8fl-website-join-page', async ({ page }) => {
         await choose(page, formSelect, FORM.id);
         await expect(formSelect).toHaveValue(FORM.id);
         await expect(section).toContainText(
-          'Adds a "Tell us you are interested" button under the text. The form opens at the address members sign in at, so that address becomes public.'
+          'Adds a “Tell us you are interested” button under the text. The form opens at the address members sign in at, so that address becomes public.'
         );
       });
 

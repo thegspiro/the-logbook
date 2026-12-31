@@ -509,7 +509,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
   const addItemFromResult = (match: ScanLookupResult) => {
     // Don't add duplicates (check by item ID)
     if (listedIdsRef.current.has(match.item.id)) {
-      setLookupError(`"${match.item.name}" is already in the list`);
+      setLookupError(`“${match.item.name}” is already in the list`);
       setTimeout(() => setLookupError(null), 2000);
       return;
     }
@@ -574,7 +574,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
         return;
       }
       if (!match) {
-        setLookupError(`No item found for "${trimmed}"`);
+        setLookupError(`No item found for “${trimmed}”`);
         setTimeout(() => setLookupError(null), 3000);
         return;
       }
@@ -587,7 +587,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
         'response' in err &&
         (err as { response?: { status?: number } }).response?.status === 404;
       if (is404) {
-        setLookupError(`No item found for "${trimmed}"`);
+        setLookupError(`No item found for “${trimmed}”`);
       } else {
         setLookupError('Could not look up the item. Check your connection and try again.');
       }
@@ -1019,6 +1019,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
                   <div className="relative flex-1">
                     <Search className="text-theme-text-muted absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                     <input
+                      spellCheck={false}
                       ref={inputRef}
                       type="text"
                       value={manualCode}
@@ -1027,7 +1028,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
                       onFocus={() => {
                         if (searchResults.length > 0) setShowDropdown(true);
                       }}
-                      placeholder="Search by name, barcode, serial, or asset tag..."
+                      placeholder="Search by name, barcode, serial, or asset tag…"
                       aria-label="Item to add: name, barcode, serial or asset tag"
                       className="form-input pr-8 pl-9 text-sm focus:border-transparent"
                       autoComplete="off"

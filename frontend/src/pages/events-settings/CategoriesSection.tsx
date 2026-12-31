@@ -72,12 +72,12 @@ const CategoriesSection: React.FC<CategoriesSectionProps> = ({
                 <span className="text-theme-text-muted min-w-0 font-mono text-xs break-all">{cat.value}</span>
               </div>
               <button
-                aria-label={`Remove "${cat.label}"`}
+                aria-label={`Remove “${cat.label}”`}
                 type="button"
                 onClick={() => onRemoveCategory(cat.value)}
                 disabled={saving}
                 className="text-theme-text-muted touch-target-phone shrink-0 text-sm transition-colors hover:text-red-600 disabled:opacity-50 dark:hover:text-red-400"
-                title={`Remove "${cat.label}"`}
+                title={`Remove “${cat.label}”`}
               >
                 <Trash2 className="h-4 w-4" />
               </button>

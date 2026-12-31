@@ -97,10 +97,10 @@ test.describe('Tap targets on a phone held sideways', () => {
 // Each sat in a row as `flex-1` with a zero basis, so the row shrank it instead
 // of wrapping it: some showed only the magnifying glass.
 const SEARCH_FIELDS: { path: string; placeholder: string }[] = [
-  { path: '/training/admin?page=skills-testing&tab=templates', placeholder: 'Search templates...' },
-  { path: '/training/admin?page=skills-testing&tab=tests', placeholder: 'Search tests...' },
-  { path: '/prospective-members', placeholder: 'Search applicants...' },
-  { path: '/locations/qr-codes', placeholder: 'Search rooms or apparatus...' },
+  { path: '/training/admin?page=skills-testing&tab=templates', placeholder: 'Search templates…' },
+  { path: '/training/admin?page=skills-testing&tab=tests', placeholder: 'Search tests…' },
+  { path: '/prospective-members', placeholder: 'Search applicants…' },
+  { path: '/locations/qr-codes', placeholder: 'Search rooms or apparatus…' },
   { path: '/scheduling/admin/settings/outside-apparatus', placeholder: 'e.g. Township Fire Company' },
 ];
 

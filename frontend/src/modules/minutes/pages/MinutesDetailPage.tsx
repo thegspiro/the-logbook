@@ -863,7 +863,7 @@ const MinutesDetail: React.FC = () => {
       <div className="min-h-screen">
         <div className="mx-auto max-w-7xl">
           <div className="text-theme-text-muted py-12 text-center" role="status" aria-live="polite">
-            Loading minutes...
+            Loading minutes…
           </div>
         </div>
       </div>
@@ -1120,7 +1120,7 @@ const MinutesDetail: React.FC = () => {
                 >
                   <BookOpen className="h-4 w-4" aria-hidden="true" />
                   {publishing
-                    ? 'Publishing...'
+                    ? 'Publishing…'
                     : minutes.published_document_id
                       ? 'Re-publish to Documents'
                       : 'Publish to Documents'}
@@ -1424,7 +1424,7 @@ const MinutesDetail: React.FC = () => {
                             disabled={saving}
                             className="rounded-md bg-cyan-700 px-3 py-1.5 text-sm text-white hover:bg-cyan-800 disabled:opacity-50"
                           >
-                            {saving ? 'Saving...' : 'Save'}
+                            {saving ? 'Saving…' : 'Save'}
                           </button>
                           <button
                             onClick={() => void closeSectionEditor()}
@@ -1543,7 +1543,7 @@ const MinutesDetail: React.FC = () => {
                 rows={3}
                 value={motionForm.motion_text}
                 onChange={(e) => setMotionForm({ ...motionForm, motion_text: e.target.value })}
-                placeholder="Motion text..."
+                placeholder="Motion text…"
                 aria-label="Motion text"
                 className="form-input"
               />
@@ -1770,7 +1770,7 @@ const MinutesDetail: React.FC = () => {
                 rows={2}
                 value={actionForm.description}
                 onChange={(e) => setActionForm({ ...actionForm, description: e.target.value })}
-                placeholder="Action item description..."
+                placeholder="Action item description…"
                 aria-label="Action item description"
                 className="form-input"
               />
@@ -1995,7 +1995,7 @@ const MinutesDetail: React.FC = () => {
               </div>
               <div className="max-h-96 overflow-y-auto px-6 py-4">
                 {loadingEvents ? (
-                  <p className="text-theme-text-muted text-sm">Loading events...</p>
+                  <p className="text-theme-text-muted text-sm">Loading events…</p>
                 ) : eventsFailed ? (
                   <p className="text-sm text-red-700 dark:text-red-400" role="alert">
                     The events could not be loaded. Close this and open it again to retry.
@@ -2083,7 +2083,7 @@ const MinutesDetail: React.FC = () => {
                   aria-required="true"
                   value={rejectReason}
                   onChange={(e) => setRejectReason(e.target.value)}
-                  placeholder="Describe what needs to be corrected..."
+                  placeholder="Describe what needs to be corrected…"
                   className="form-input"
                 />
                 <div className="mt-4 flex justify-end gap-3">

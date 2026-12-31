@@ -111,7 +111,7 @@ export default function MaintenanceRecordDialog({ form, titleId, facilities }: P
                     onChange={(e) => setField({ facility_id: e.target.value })}
                     className={inputCls}
                   >
-                    <option value="">Select facility...</option>
+                    <option value="">Select facility…</option>
                     {facilities
                       // An archived facility takes no new records, but one already
                       // there keeps it as its current value.
@@ -133,7 +133,7 @@ export default function MaintenanceRecordDialog({ form, titleId, facilities }: P
                   onChange={(e) => setField({ description: e.target.value })}
                   rows={3}
                   className={inputCls + ' resize-none'}
-                  placeholder="Describe the maintenance work..."
+                  placeholder="Describe the maintenance work…"
                 />
               )}
             </FormField>
@@ -149,7 +149,7 @@ export default function MaintenanceRecordDialog({ form, titleId, facilities }: P
                     onChange={(e) => setField({ maintenance_type_id: e.target.value })}
                     className={inputCls}
                   >
-                    <option value="">Select type...</option>
+                    <option value="">Select type…</option>
                     {typeOptions.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.name}

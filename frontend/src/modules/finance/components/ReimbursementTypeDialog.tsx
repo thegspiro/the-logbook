@@ -599,7 +599,7 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({
       footer={
         <>
           <button type="submit" disabled={saving} className="btn-primary">
-            {saving ? 'Saving...' : isEdit ? 'Save type' : 'Add type'}
+            {saving ? 'Saving…' : isEdit ? 'Save type' : 'Add type'}
           </button>
           <button type="button" onClick={requestClose} className="btn-secondary">
             Cancel

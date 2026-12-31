@@ -76,7 +76,7 @@ const ApplicantInfoSection: React.FC<ApplicantInfoSectionProps> = ({ applicant, 
       >
         <div className="flex items-center gap-2">
           <User className="text-theme-text-secondary h-4 w-4" />
-          <h3 className="text-theme-text-primary text-sm font-semibold">Applicant Information</h3>
+          <h2 className="text-theme-text-primary text-sm font-semibold">Applicant Information</h2>
         </div>
         {expanded ? (
           <ChevronUp className="text-theme-text-muted h-4 w-4" />
@@ -172,7 +172,7 @@ const PipelineProgressSection: React.FC<PipelineProgressSectionProps> = ({ appli
       >
         <div className="flex items-center gap-2">
           <ClipboardList className="text-theme-text-secondary h-4 w-4" />
-          <h3 className="text-theme-text-primary text-sm font-semibold">Pipeline Progress</h3>
+          <h2 className="text-theme-text-primary text-sm font-semibold">Pipeline Progress</h2>
         </div>
         {expanded ? (
           <ChevronUp className="text-theme-text-muted h-4 w-4" />
@@ -365,7 +365,7 @@ const InterviewForm: React.FC<InterviewFormProps> = ({
         <textarea
           id={notesId}
           className={`${inputClass} min-h-[120px]`}
-          placeholder="Record your observations, questions asked, and the applicant's responses..."
+          placeholder="Record your observations, questions asked, and the applicant's responses…"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={6}
@@ -383,7 +383,7 @@ const InterviewForm: React.FC<InterviewFormProps> = ({
           value={recommendation}
           onChange={(e) => setRecommendation(e.target.value as InterviewRecommendation | '')}
         >
-          <option value="">Select a recommendation...</option>
+          <option value="">Select a recommendation…</option>
           {Object.entries(INTERVIEW_RECOMMENDATION_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -401,7 +401,7 @@ const InterviewForm: React.FC<InterviewFormProps> = ({
           <textarea
             id={recommendationNotesId}
             className={`${inputClass} min-h-[80px]`}
-            placeholder="Provide additional context for your recommendation..."
+            placeholder="Provide additional context for your recommendation…"
             value={recommendationNotes}
             onChange={(e) => setRecommendationNotes(e.target.value)}
             rows={3}
@@ -476,7 +476,7 @@ const InterviewCard: React.FC<InterviewCardProps> = ({ interview, applicantId, i
   if (isEditing) {
     return (
       <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-4 dark:border-blue-800 dark:bg-blue-900/10">
-        <h4 className="text-theme-text-primary mb-3 text-sm font-semibold">Edit Interview</h4>
+        <h3 className="text-theme-text-primary mb-3 text-sm font-semibold">Edit Interview</h3>
         <InterviewForm
           applicantId={applicantId}
           existingInterview={interview}
@@ -728,10 +728,10 @@ export const InterviewPage: React.FC = () => {
           {/* Recommendation summary */}
           {Object.keys(recommendationSummary).length > 0 && (
             <div className="card p-4">
-              <h3 className="text-theme-text-primary mb-3 flex items-center gap-2 text-sm font-semibold">
+              <h2 className="text-theme-text-primary mb-3 flex items-center gap-2 text-sm font-semibold">
                 <FileText className="text-theme-text-secondary h-4 w-4" />
                 Recommendation Summary
-              </h3>
+              </h2>
               <div className="space-y-2">
                 {Object.entries(recommendationSummary).map(([rec, count]) => (
                   <div key={rec} className="flex items-center justify-between">
@@ -761,10 +761,10 @@ export const InterviewPage: React.FC = () => {
           {/* New interview form */}
           {showForm && canInterview && (
             <div className="card border-blue-200 p-4 dark:border-blue-800">
-              <h3 className="text-theme-text-primary mb-4 flex items-center gap-2 text-sm font-semibold">
+              <h2 className="text-theme-text-primary mb-4 flex items-center gap-2 text-sm font-semibold">
                 <MessageSquare className="h-4 w-4 text-blue-600" />
                 Submit Interview Feedback
-              </h3>
+              </h2>
               <InterviewForm
                 applicantId={currentApplicant.id}
                 defaultTitle={interviewerTitle}
@@ -779,10 +779,10 @@ export const InterviewPage: React.FC = () => {
 
           {/* Existing interviews */}
           <div>
-            <h3 className="text-theme-text-primary mb-3 flex items-center gap-2 text-sm font-semibold">
+            <h2 className="text-theme-text-primary mb-3 flex items-center gap-2 text-sm font-semibold">
               <ClipboardList className="text-theme-text-secondary h-4 w-4" />
               Interview Records ({interviews.length})
-            </h3>
+            </h2>
 
             {isLoadingInterviews ? (
               <div className="flex h-32 items-center justify-center" role="status" aria-live="polite">

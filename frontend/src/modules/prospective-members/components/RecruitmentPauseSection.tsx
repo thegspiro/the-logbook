@@ -411,6 +411,6 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
  * hint quotes it while the selected mode matches and stays general otherwise.
  */
 function blankMessageHint(status: RecruitmentStatus, mode: RecruitmentPauseMode): string {
-  if (status.mode === mode && !status.message) return `Left blank, the form says: "${status.effective_message}"`;
+  if (status.mode === mode && !status.message) return `Left blank, the form says: “${status.effective_message}”`;
   return 'Left blank, the form shows a built-in notice.';
 }

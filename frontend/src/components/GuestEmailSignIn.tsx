@@ -143,7 +143,7 @@ export const GuestEmailSignIn: React.FC<GuestEmailSignInProps> = ({ apiBase, onS
             onClick={() => void handleConfirm(step.displayName, step.token)}
             className="btn-success w-full px-8 py-4 text-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {busy ? 'Checking you in...' : 'Yes, check me in'}
+            {busy ? 'Checking you in…' : 'Yes, check me in'}
           </button>
           <button
             type="button"
@@ -233,7 +233,7 @@ export const GuestEmailSignIn: React.FC<GuestEmailSignInProps> = ({ apiBase, onS
         disabled={busy || !email.trim()}
         className="btn-success w-full px-8 py-4 text-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {busy ? 'Looking you up...' : 'Continue'}
+        {busy ? 'Looking you up…' : 'Continue'}
       </button>
 
       <p className="text-theme-text-muted text-center text-sm">

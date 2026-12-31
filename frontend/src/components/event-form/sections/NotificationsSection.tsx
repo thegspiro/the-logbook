@@ -106,7 +106,7 @@ export const NotificationsSection: React.FC<NotificationsSectionProps> = ({ mode
             }}
             className="form-input w-full py-2"
           >
-            <option value="">+ Add a reminder...</option>
+            <option value="">+ Add a reminder…</option>
             {[
               { value: 1, label: '1 hour before' },
               { value: 2, label: '2 hours before' },

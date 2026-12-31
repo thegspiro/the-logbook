@@ -138,9 +138,9 @@ test.describe('Authentication', () => {
       await page.locator('#password').fill('testpassword');
       await page.locator('button[type="submit"]').click();
 
-      // The button should show "Signing in..." while loading
+      // The button should show "Signing in…" while loading
       const submitButton = page.locator('button[type="submit"]');
-      await expect(submitButton).toContainText('Signing in...');
+      await expect(submitButton).toContainText('Signing in…');
       await expect(submitButton).toBeDisabled();
     });
 

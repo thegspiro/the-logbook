@@ -991,7 +991,7 @@ const AttestationsSection: React.FC = () => {
               name="notes"
               rows={3}
               className={inputClass}
-              placeholder="Observations, exceptions, recommendations..."
+              placeholder="Observations, exceptions, recommendations…"
             />
           </div>
           {submitError && (
@@ -1001,7 +1001,7 @@ const AttestationsSection: React.FC = () => {
           )}
           <button type="submit" disabled={submitting} className="btn-success flex items-center gap-2 text-sm">
             <CheckCircle className="h-4 w-4" />
-            {submitting ? 'Submitting...' : 'Submit Attestation'}
+            {submitting ? 'Submitting…' : 'Submit Attestation'}
           </button>
         </form>
       )}

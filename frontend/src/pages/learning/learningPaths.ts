@@ -81,7 +81,7 @@ export const learningPaths: LearningPath[] = [
         id: 'dashboard',
         label: 'Read your dashboard top to bottom',
         path: '/dashboard',
-        why: 'The dashboard is the one screen that answers "what do I need to do next" without you going looking for it. On a normal day most members need nothing else.',
+        why: 'The dashboard is the one screen that answers “what do I need to do next” without you going looking for it. On a normal day most members need nothing else.',
         how: [
           'If a Needs you card is at the top, deal with it first: a certification that is expiring or expired (Start Renewal), a department message waiting for your Acknowledge, or applicants waiting on your sign-off. The card is absent when nothing needs you.',
           'A readiness banner sits above the quick actions: Clear to respond, Clear, with conditions, or Not clear to respond. It names what is overdue or expiring (certifications, screenings and seats) and opens the detail.',
@@ -145,7 +145,7 @@ export const learningPaths: LearningPath[] = [
         id: 'directory',
         label: 'Look up who is who',
         path: '/members',
-        why: 'You will be told to "check with the training officer" long before you know who that is. The directory is how you put a name and a number to a role.',
+        why: 'You will be told to “check with the training officer” long before you know who that is. The directory is how you put a name and a number to a role.',
         how: [
           'Open the Member Directory and search for someone you have already met.',
           'Open their profile and see what is shown; this is also what other members see of you.',
@@ -177,8 +177,8 @@ export const learningPaths: LearningPath[] = [
         path: '/dashboard',
         why: 'Almost everything you do here (checking a shift, RSVPing, scanning in) happens in the bay or on the apparatus floor, not at a desk. Installed, it opens like any other app instead of a browser tab you have to find again.',
         how: [
-          'On the dashboard, look for the "Install The Logbook" banner and tap Install.',
-          'On an iPhone there is no install prompt: tap Share in Safari, then choose "Add to Home Screen".',
+          'On the dashboard, look for the “Install The Logbook” banner and tap Install.',
+          'On an iPhone there is no install prompt: tap Share in Safari, then choose “Add to Home Screen”.',
           'Open it from your home screen and sign in once.',
         ],
         screenshots: [
@@ -260,7 +260,7 @@ export const learningPaths: LearningPath[] = [
         id: 'rsvp',
         label: 'RSVP so the officers can plan',
         path: '/events',
-        why: 'Officers plan head counts, food, apparatus, and instructor ratios from your RSVP. A late "no" costs the department more than an early one.',
+        why: 'Officers plan head counts, food, apparatus, and instructor ratios from your RSVP. A late “no” costs the department more than an early one.',
         how: [
           'Events waiting on your answer are gathered in the Needs You band at the top of the list. Answer from the event card with Going or Not Going.',
           'A full event offers Join Waitlist instead. You are moved to Going automatically if a seat opens.',

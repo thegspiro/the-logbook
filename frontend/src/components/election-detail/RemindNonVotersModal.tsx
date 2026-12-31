@@ -121,7 +121,7 @@ const RemindNonVotersModal: React.FC<RemindNonVotersModalProps> = ({
               }
               className="rounded-md bg-amber-700 px-4 py-2 text-white hover:bg-amber-800 disabled:opacity-50"
             >
-              {sending ? 'Sending...' : `Send Reminders (${nonVoterCount})`}
+              {sending ? 'Sending…' : `Send Reminders (${nonVoterCount})`}
             </button>
           </div>
         </div>

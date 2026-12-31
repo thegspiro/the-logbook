@@ -441,7 +441,7 @@ const ApplicationsTable: React.FC<ApplicationsTableProps> = ({ filters, timezone
     return (
       <div className="mt-16 flex flex-col items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-red-500" />
-        <p className="text-theme-text-secondary mt-3 text-sm">Loading applications...</p>
+        <p className="text-theme-text-secondary mt-3 text-sm">Loading applications…</p>
       </div>
     );
   }
@@ -725,7 +725,7 @@ export const GrantApplicationsPage: React.FC = () => {
               spellCheck={false}
               type="text"
               aria-label="Search by program or agency"
-              placeholder="Search by program or agency..."
+              placeholder="Search by program or agency…"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               className="form-input pr-4 pl-10"

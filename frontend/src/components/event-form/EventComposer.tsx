@@ -324,7 +324,7 @@ export const EventComposer: React.FC<EventComposerProps> = ({
         onDetailsStepChange={setOnDetailsStep}
         {...(editing
           ? {
-              submittingLabel: 'Saving...',
+              submittingLabel: 'Saving…',
               failureMessage: 'Failed to update event. Try again.',
               onSubmitUpdate: editing.onSubmitUpdate,
               // A non-Training event changed to Training with nothing kept

@@ -859,7 +859,7 @@ test('capture 02-setup-06-finish', async ({ page }) => {
       await expect(settings).toContainText('Nothing to count here');
       await page.waitForTimeout(3000);
       await tap(page, page.getByRole('button', { name: 'Mark Review Organization Settings as reviewed', exact: true }));
-      await expect(page.getByText('"Review Organization Settings" marked reviewed')).toBeVisible();
+      await expect(page.getByText('“Review Organization Settings” marked reviewed')).toBeVisible();
       await expect(
         page.getByRole('button', { name: 'Mark Review Organization Settings as not reviewed', exact: true })
       ).toBeVisible();

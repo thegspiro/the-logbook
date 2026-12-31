@@ -43,7 +43,7 @@ const EventCancelSeriesModal: React.FC<EventCancelSeriesModalProps> = ({
             disabled={submitting || cancelReason.trim().length < 10}
             className="btn-primary inline-flex w-full justify-center rounded-md text-base font-medium sm:ml-3 sm:w-auto sm:text-sm"
           >
-            {submitting ? 'Cancelling...' : 'Cancel Series'}
+            {submitting ? 'Cancelling…' : 'Cancel Series'}
           </button>
           <button
             type="button"

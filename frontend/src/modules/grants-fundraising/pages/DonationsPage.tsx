@@ -119,7 +119,7 @@ const DonationsPage: React.FC = () => {
             spellCheck={false}
             type="text"
             aria-label="Search donations by donor name or email"
-            placeholder="Search by donor name or email..."
+            placeholder="Search by donor name or email…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="form-input placeholder:text-theme-text-secondary pr-4 pl-10 text-sm focus:border-red-500 focus:ring-1 focus:ring-red-500"

@@ -791,7 +791,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
         <>
           <button type="submit" form="item-form" disabled={saving} className="btn-info btn-md ml-2">
             {saving
-              ? 'Saving...'
+              ? 'Saving…'
               : editItem
                 ? 'Update'
                 : generateVariants
@@ -1231,7 +1231,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                         ))}
                       </optgroup>
                     ))}
-                    <option value={CUSTOM_SIZE_OPTION}>Custom...</option>
+                    <option value={CUSTOM_SIZE_OPTION}>Custom…</option>
                   </select>
                   {itemErrors.errors.standard_size && (
                     <p id="item-standard_size-error" className="mt-1 text-sm text-red-800 dark:text-red-300">

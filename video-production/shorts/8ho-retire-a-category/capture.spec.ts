@@ -391,7 +391,7 @@ test('capture 8ho-retire-a-category', async ({ page }) => {
 
     await shot('confirm', async () => {
       await expect(dialog).toContainText(
-        'Delete "Fuel"? If budget lines in any fiscal year, budget requests or approval chains use it, it is deactivated instead of deleted: they keep it, and new budget lines can\'t choose it. Otherwise it is deleted, which can\'t be undone.'
+        'Delete “Fuel”? If budget lines in any fiscal year, budget requests or approval chains use it, it is deactivated instead of deleted: they keep it, and new budget lines can\'t choose it. Otherwise it is deleted, which can\'t be undone.'
       );
       await page.waitForTimeout(2600);
       await tap(page, dialog.getByRole('button', { name: 'Delete', exact: true }));

@@ -134,9 +134,15 @@ export const DuplicateTemplateDialog: React.FC<DuplicateTemplateDialogProps> = (
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-theme-text-muted text-left text-xs tracking-wide uppercase">
-                    <th className="py-1 font-semibold">Seat</th>
-                    <th className="py-1 font-semibold">Original</th>
-                    <th className="w-28 py-1 font-semibold">This copy</th>
+                    <th scope="col" className="py-1 font-semibold">
+                      Seat
+                    </th>
+                    <th scope="col" className="py-1 font-semibold">
+                      Original
+                    </th>
+                    <th scope="col" className="w-28 py-1 font-semibold">
+                      This copy
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

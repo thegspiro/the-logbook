@@ -1344,8 +1344,8 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         : '';
     const msg =
       totalItems > 0
-        ? `Delete "${label}"${subtreeNote} and ${totalItems} item${totalItems !== 1 ? 's' : ''} total? This cannot be undone.`
-        : `Delete "${label}"${subtreeNote}? This cannot be undone.`;
+        ? `Delete “${label}”${subtreeNote} and ${totalItems} item${totalItems !== 1 ? 's' : ''} total? This cannot be undone.`
+        : `Delete “${label}”${subtreeNote}? This cannot be undone.`;
     if (!(await confirm({ title: 'Delete compartment', message: msg, confirmLabel: 'Delete', cancelLabel: 'Keep it' })))
       return;
 
@@ -1599,7 +1599,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
     if (
       !(await confirm({
         title: 'Delete item',
-        message: `Delete "${label}"? This cannot be undone.`,
+        message: `Delete “${label}”? This cannot be undone.`,
         confirmLabel: 'Delete',
         cancelLabel: 'Keep it',
       }))
@@ -1818,8 +1818,8 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
       markDirty();
       toast.success(
         currentDestination.isInline
-          ? `Moved "${currentItem.name || 'item'}" directly onto the checklist`
-          : `Moved "${currentItem.name || 'item'}" to ${currentDestination.name || 'compartment'}`
+          ? `Moved “${currentItem.name || 'item'}” directly onto the checklist`
+          : `Moved “${currentItem.name || 'item'}” to ${currentDestination.name || 'compartment'}`
       );
       if (currentSource.isInline) await dropEmptyInlineGroup(currentSource.id ?? currentSource.clientKey);
     };
@@ -2638,16 +2638,16 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         for (const item of comp.items) {
           // A dateless Date line is a blocker, not a warning; see dateLineMissingDate.
           if (item.hasExpiration && !item.expirationDate.trim() && !item.datedPerTruck && item.checkType !== 'expiry') {
-            warnings.push(`"${item.name || 'Untitled'}" has expiration enabled but no date set.`);
+            warnings.push(`“${item.name || 'Untitled'}” has expiration enabled but no date set.`);
           }
           const orderProblem = item.checkType === 'count' ? countOrderProblem(item) : null;
           if (orderProblem) {
             warnings.push(
-              `"${item.name || 'Untitled'}": ${orderProblem} They should run Critical Min ≤ Min to Pass ≤ Par.`
+              `“${item.name || 'Untitled'}”: ${orderProblem} They should run Critical Min ≤ Min to Pass ≤ Par.`
             );
           }
           if (item.checkType === 'expiry' && !item.serialNumber && !item.lotNumber) {
-            warnings.push(`"${item.name || 'Untitled'}" is a date/lot check but has no serial or lot number.`);
+            warnings.push(`“${item.name || 'Untitled'}” is a date/lot check but has no serial or lot number.`);
           }
         }
       }
@@ -3308,7 +3308,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         const rows = parsedRows.filter((row) => row.name.trim());
 
         if (rows.length === 0) {
-          toast.error('CSV must have a "Name" column identifying each item');
+          toast.error('CSV must have a “Name” column identifying each item');
           return;
         }
 
@@ -4078,7 +4078,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                               {u}
                             </option>
                           ))}
-                          <option value="__custom__">Custom or none...</option>
+                          <option value="__custom__">Custom or none…</option>
                         </select>
                         {!COUNT_UNIT_PRESETS.includes(item.countUnit as (typeof COUNT_UNIT_PRESETS)[number]) && (
                           <input
@@ -4152,7 +4152,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                             {u}
                           </option>
                         ))}
-                        <option value="__custom__">Custom...</option>
+                        <option value="__custom__">Custom…</option>
                       </select>
                       {!LEVEL_UNIT_PRESETS.includes(item.levelUnit as (typeof LEVEL_UNIT_PRESETS)[number]) && (
                         <input
@@ -5992,7 +5992,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                 id="template-description"
                 className={inputClass}
                 rows={2}
-                placeholder="Describe what this template covers..."
+                placeholder="Describe what this template covers…"
                 value={form.description}
                 onChange={(e) => updateForm({ description: e.target.value })}
               />
@@ -6109,7 +6109,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                 </select>
               </div>
               <p className="text-theme-text-muted mt-1 text-xs">
-                Leave as &quot;All of type&quot; to use this template as the default for all{' '}
+                Leave as &ldquo;All of type&rdquo; to use this template as the default for all{' '}
                 {form.apparatusType ? apparatusTypeLabel(form.apparatusType) : 'apparatus'} units
               </p>
             </div>
@@ -6578,7 +6578,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         className="btn-secondary touch:min-h-11 touch:min-w-11 flex min-h-10 items-center justify-center gap-2 px-3 text-sm font-medium"
       >
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-        <span className="hidden sm:inline">{saving ? 'Saving...' : 'Save draft'}</span>
+        <span className="hidden sm:inline">{saving ? 'Saving…' : 'Save draft'}</span>
       </button>
     </>
   );
@@ -7393,7 +7393,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
                             {entry.entityName && (
                               <span className="text-theme-text-primary font-medium">
                                 {' '}
-                                &quot;{entry.entityName}&quot;
+                                &ldquo;{entry.entityName}&rdquo;
                               </span>
                             )}
                           </div>
@@ -7465,12 +7465,24 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
               <table className="rwd-table rwd-table-narrow w-full text-sm">
                 <thead>
                   <tr className="border-theme-surface-border text-theme-text-secondary border-b text-left">
-                    <th className="pr-3 pb-2">Compartment</th>
-                    <th className="pr-3 pb-2">Item</th>
-                    <th className="pr-3 pb-2">Type</th>
-                    <th className="pr-3 pb-2">Par</th>
-                    <th className="pr-3 pb-2">Min to Pass</th>
-                    <th className="pb-2">Critical Min</th>
+                    <th scope="col" className="pr-3 pb-2">
+                      Compartment
+                    </th>
+                    <th scope="col" className="pr-3 pb-2">
+                      Item
+                    </th>
+                    <th scope="col" className="pr-3 pb-2">
+                      Type
+                    </th>
+                    <th scope="col" className="pr-3 pb-2">
+                      Par
+                    </th>
+                    <th scope="col" className="pr-3 pb-2">
+                      Min to Pass
+                    </th>
+                    <th scope="col" className="pb-2">
+                      Critical Min
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

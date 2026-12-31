@@ -304,7 +304,7 @@ export const TrainingInfoStep: React.FC<TrainingInfoStepProps> = ({
                 onChange={(e) => onPickCourse(courses.find((c) => c.id === e.target.value))}
                 className="form-input py-3"
               >
-                <option value="">Select a course...</option>
+                <option value="">Select a course…</option>
                 {unlistedCourse && (
                   <option value={value.course_id}>
                     {storedCourseName || 'Current course'} (no longer in the Course Library)
@@ -454,7 +454,7 @@ export const TrainingInfoStep: React.FC<TrainingInfoStepProps> = ({
               }}
               className="form-input py-3"
             >
-              <option value="">Select instructor...</option>
+              <option value="">Select instructor…</option>
               {/* Former members are not offered; one this session already
                 names stays listed, marked, so the select still shows them. */}
               {members

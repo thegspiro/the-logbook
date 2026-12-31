@@ -387,7 +387,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
                 aria-label="Notes for this action"
                 value={actionNotes}
                 onChange={(e) => setActionNotes(e.target.value)}
-                placeholder="Add notes for this action..."
+                placeholder="Add notes for this action…"
                 rows={2}
                 className="form-input placeholder-theme-text-muted flex-1 resize-none px-3 text-sm"
               />
@@ -615,7 +615,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
                 aria-label="Notes for this action"
                 value={actionNotes}
                 onChange={(e) => setActionNotes(e.target.value)}
-                placeholder="Add notes for this action..."
+                placeholder="Add notes for this action…"
                 rows={2}
                 className="form-input placeholder-theme-text-muted flex-1 resize-none px-3 text-sm"
               />
@@ -728,7 +728,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
                 aria-label="Notes for reactivation"
                 value={actionNotes}
                 onChange={(e) => setActionNotes(e.target.value)}
-                placeholder="Add notes for reactivation..."
+                placeholder="Add notes for reactivation…"
                 rows={2}
                 className="form-input placeholder-theme-text-muted flex-1 resize-none px-3 text-sm"
               />
@@ -772,7 +772,7 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
                 aria-label="Notes for reactivation"
                 value={actionNotes}
                 onChange={(e) => setActionNotes(e.target.value)}
-                placeholder="Add notes for reactivation..."
+                placeholder="Add notes for reactivation…"
                 rows={2}
                 className="form-input placeholder-theme-text-muted flex-1 resize-none px-3 text-sm"
               />

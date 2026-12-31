@@ -715,8 +715,8 @@ export const LabelPrintPage: React.FC<LabelPrintPageProps> = ({ module, title, b
           <div className="mb-4 flex items-start gap-3 rounded-lg border border-blue-500/30 bg-blue-500/10 p-3">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" />
             <p className="text-xs text-blue-600 dark:text-blue-400">
-              Set <strong>Scale</strong> to <strong>100%</strong> in the print dialog (disable &quot;Fit to page&quot;),
-              margins to <strong>{isThermal ? 'None' : '0.5"/0.19"'}</strong>, and paper to{' '}
+              Set <strong>Scale</strong> to <strong>100%</strong> in the print dialog (disable &ldquo;Fit to
+              page&rdquo;), margins to <strong>{isThermal ? 'None' : '0.5"/0.19"'}</strong>, and paper to{' '}
               <strong>
                 {preset.pageWidth} x {preset.pageHeight}
               </strong>

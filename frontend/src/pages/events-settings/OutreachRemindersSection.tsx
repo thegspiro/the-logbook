@@ -177,7 +177,7 @@ const OutreachRemindersSection: React.FC<OutreachRemindersSectionProps> = ({ set
         id="outreach-closeout-days"
         icon={<ClipboardCheck className="h-5 w-5" aria-hidden="true" />}
         title="Close-out"
-        description='After the event, if its guest headcount or "How it went" has not been recorded.'
+        description="After the event, if its guest headcount or “How it went” has not been recorded."
         enabled={reminders.closeout_enabled}
         days={reminders.closeout_days_after}
         defaultDays={OUTREACH_CLOSEOUT_DEFAULT_DAYS_AFTER}

@@ -270,7 +270,7 @@ export default function ContactsSection({ facilityId, canCreate, canEdit, canDel
     if (
       !(await confirm({
         title: 'Delete contact',
-        message: `Delete "${contact.companyName || contact.contactName}"? This cannot be undone.`,
+        message: `Delete “${contact.companyName || contact.contactName}”? This cannot be undone.`,
         confirmLabel: 'Delete',
         cancelLabel: 'Keep it',
       }))

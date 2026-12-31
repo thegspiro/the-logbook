@@ -119,7 +119,7 @@ export const VoterOverrideManagement: React.FC<VoterOverrideManagementProps> = (
   if (loading) {
     return (
       <div className="bg-theme-surface rounded-lg p-6 backdrop-blur-xs">
-        <div className="text-theme-text-muted py-4 text-center">Loading voter overrides...</div>
+        <div className="text-theme-text-muted py-4 text-center">Loading voter overrides…</div>
       </div>
     );
   }
@@ -188,7 +188,7 @@ export const VoterOverrideManagement: React.FC<VoterOverrideManagementProps> = (
                 onChange={(e) => setReason(e.target.value)}
                 rows={2}
                 className="form-input mt-1 shadow-xs"
-                placeholder="Reason for granting voting eligibility override..."
+                placeholder="Reason for granting voting eligibility override…"
               />
               {reason.trim().length > 0 && reason.trim().length < 10 && (
                 <p className="mt-1 text-xs text-yellow-700 dark:text-yellow-400">
@@ -213,7 +213,7 @@ export const VoterOverrideManagement: React.FC<VoterOverrideManagementProps> = (
                 disabled={submitting || !userId.trim() || reason.trim().length < 10}
                 className="btn-info rounded-md text-sm"
               >
-                {submitting ? 'Adding...' : 'Add Override'}
+                {submitting ? 'Adding…' : 'Add Override'}
               </button>
             </div>
           </div>

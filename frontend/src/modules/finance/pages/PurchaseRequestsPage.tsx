@@ -159,7 +159,7 @@ const PurchaseRequestsPage: React.FC = () => {
           spellCheck={false}
           type="text"
           aria-label="Search purchase requests"
-          placeholder="Search by number, title, or vendor..."
+          placeholder="Search by number, title, or vendor…"
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           className="form-input placeholder:text-theme-text-secondary pr-10 pl-10 text-sm focus:border-red-500 focus:ring-1 focus:ring-red-500"

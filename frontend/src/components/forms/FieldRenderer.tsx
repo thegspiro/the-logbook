@@ -281,7 +281,7 @@ const FieldRenderer = ({
             disabled={disabled}
             {...ariaProps}
           >
-            <option value="">{field.placeholder || 'Select an option...'}</option>
+            <option value="">{field.placeholder || 'Select an option…'}</option>
             {field.options?.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
@@ -382,7 +382,7 @@ const FieldRenderer = ({
                 id={`field-${field.id}`}
                 type="text"
                 className={`${inputClass} pl-10`}
-                placeholder={field.placeholder || 'Search members...'}
+                placeholder={field.placeholder || 'Search members…'}
                 value={memberQuery}
                 onChange={(e) => {
                   void handleMemberSearch(e.target.value);

@@ -177,7 +177,7 @@ export const EquipmentTab: React.FC<EquipmentTabProps> = ({ equipment, loadingTa
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => void handleDelete()}
         title="Remove Equipment"
-        message={`Remove "${deleteTarget?.name ?? ''}" from this apparatus? You can't undo this.`}
+        message={`Remove “${deleteTarget?.name ?? ''}” from this apparatus? You can't undo this.`}
         confirmLabel="Remove equipment"
         variant="danger"
       />

@@ -108,8 +108,8 @@ const MeetingConfig: React.FC<MeetingConfigProps> = ({
         <p className="text-theme-text-muted mt-1 text-xs">
           When this stage activates, the next upcoming event of this type will be auto-linked. Naming an event also
           makes attendance required: applicants cannot be advanced off this stage, by hand or otherwise, until they are
-          checked in at one. Leave this as &quot;None&quot; for a meeting nothing records, such as a one-on-one with the
-          chief.
+          checked in at one. Leave this as &ldquo;None&rdquo; for a meeting nothing records, such as a one-on-one with
+          the chief.
         </p>
         {errors.linked_event_type && (
           <p className="mt-1 text-sm text-red-700 dark:text-red-400">{errors.linked_event_type}</p>
@@ -142,7 +142,7 @@ const MeetingConfig: React.FC<MeetingConfigProps> = ({
             ))}
           </select>
           <p className="text-theme-text-muted mt-1 text-xs">
-            Narrow auto-linking to events with this specific category (e.g., &quot;Information Session&quot;).
+            Narrow auto-linking to events with this specific category (e.g., &ldquo;Information Session&rdquo;).
           </p>
         </div>
       )}
@@ -157,7 +157,7 @@ const MeetingConfig: React.FC<MeetingConfigProps> = ({
           id="stage-meeting-description"
           value={meetingConfig.meeting_description ?? ''}
           onChange={(e) => setConfig({ ...meetingConfig, meeting_description: e.target.value })}
-          placeholder="e.g., Meet with Chief Smith to discuss expectations and department culture..."
+          placeholder="e.g., Meet with Chief Smith to discuss expectations and department culture…"
           rows={2}
           className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary placeholder-theme-text-muted focus:ring-theme-focus-ring w-full resize-none rounded-lg border px-4 py-2.5 focus:ring-2 focus:outline-hidden"
         />
@@ -202,7 +202,7 @@ const MeetingConfig: React.FC<MeetingConfigProps> = ({
                 className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary placeholder-theme-text-muted focus:ring-theme-focus-ring w-full rounded-lg border px-4 py-2.5 focus:ring-2 focus:outline-hidden"
               />
               <p className="text-theme-text-muted mt-1 text-xs">
-                Applicants see a &quot;Schedule&quot; button linking here on their public status page.
+                Applicants see a &ldquo;Schedule&rdquo; button linking here on their public status page.
               </p>
             </div>
           )}

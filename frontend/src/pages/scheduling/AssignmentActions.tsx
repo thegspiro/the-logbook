@@ -94,7 +94,7 @@ export const AssignmentActions: React.FC<AssignmentActionsProps> = ({
             className="btn-primary rounded-md px-2 py-1 text-xs"
             aria-label="Confirm decline"
           >
-            {pendingDeclining ? '...' : 'Yes'}
+            {pendingDeclining ? '…' : 'Yes'}
           </button>
           <button
             onClick={() => setConfirmingDecline(false)}
@@ -126,7 +126,7 @@ export const AssignmentActions: React.FC<AssignmentActionsProps> = ({
             className="btn-primary rounded-md px-2 py-1 text-xs"
             aria-label="Confirm removal"
           >
-            {pendingRemoving ? '...' : 'Yes'}
+            {pendingRemoving ? '…' : 'Yes'}
           </button>
           <button
             onClick={() => setConfirmingRemove(false)}

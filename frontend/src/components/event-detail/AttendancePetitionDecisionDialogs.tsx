@@ -109,7 +109,7 @@ export const AttendancePetitionApproveDialog: React.FC<ApproveDialogProps> = ({
             disabled={busy}
             className="btn-primary inline-flex w-full justify-center rounded-md text-base font-medium sm:ml-3 sm:w-auto sm:text-sm"
           >
-            {busy ? 'Saving...' : 'Approve'}
+            {busy ? 'Saving…' : 'Approve'}
           </button>
           <button
             type="button"

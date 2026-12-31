@@ -279,7 +279,7 @@ export const TrainingEventWizard: React.FC<TrainingEventWizardProps> = ({
   submitLabel = 'Create Training Session',
   recurringSubmitLabel = 'Create Recurring Sessions',
   recurringSubmitShortLabel = 'Create sessions',
-  submittingLabel = 'Creating...',
+  submittingLabel = 'Creating…',
   failureMessage,
   onSubmitUpdate,
   trainingAccess = 'edit',

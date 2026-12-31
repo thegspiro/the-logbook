@@ -598,7 +598,7 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
                       className="form-input"
                     >
                       <option value="">
-                        {formData.category === 'specialty' ? 'Select vehicle...' : 'No specific vehicle (optional)'}
+                        {formData.category === 'specialty' ? 'Select vehicle…' : 'No specific vehicle (optional)'}
                       </option>
                       {apparatusSource === 'default'
                         ? FALLBACK_APPARATUS_TYPES.map((t) => (
@@ -1231,7 +1231,7 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
               Cancel
             </button>
             <button type="submit" disabled={isSubmitting} className="btn-primary px-6">
-              {isSubmitting ? 'Saving...' : 'Save Template'}
+              {isSubmitting ? 'Saving…' : 'Save Template'}
             </button>
           </div>
         </form>

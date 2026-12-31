@@ -880,7 +880,7 @@ const PositionSetup: React.FC = () => {
                     : 'bg-theme-surface text-theme-text-muted cursor-not-allowed'
                 }`}
               >
-                {isSaving ? 'Saving...' : `Continue to ${nextStepName('positions')}`}
+                {isSaving ? 'Saving…' : `Continue to ${nextStepName('positions')}`}
               </button>
             </div>
           </div>

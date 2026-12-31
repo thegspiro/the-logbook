@@ -154,7 +154,7 @@ describe('MessageHistoryList', () => {
       expect(mockList).toHaveBeenCalledWith(expect.any(Object));
     });
 
-    const searchInput = screen.getByPlaceholderText('Search by subject or recipient...');
+    const searchInput = screen.getByPlaceholderText('Search by subject or recipient…');
     await user.type(searchInput, 'welcome');
 
     await waitFor(() => {

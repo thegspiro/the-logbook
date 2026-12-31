@@ -964,7 +964,7 @@ const EmailTemplatesPage: React.FC = () => {
             if (attachmentToDelete) void handleDeleteAttachment(attachmentToDelete);
           }}
           title="Remove Attachment"
-          message={`Remove "${attachmentToDelete?.filename ?? ''}" from this template? It will no longer be sent with these emails.`}
+          message={`Remove “${attachmentToDelete?.filename ?? ''}” from this template? It will no longer be sent with these emails.`}
           confirmLabel="Remove"
           variant="danger"
         />

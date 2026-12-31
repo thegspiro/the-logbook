@@ -340,7 +340,7 @@ describe('sharing a receipt between lines', () => {
       />
     );
 
-    expect(screen.getByText('Also the receipt for "Room"')).toBeInTheDocument();
+    expect(screen.getByText('Also the receipt for “Room”')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Remove the receipt from Parking' }));
 
     await waitFor(() => expect(onRemove).toHaveBeenCalledTimes(1));

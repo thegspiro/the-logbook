@@ -56,7 +56,7 @@ export const ApplicantPhysicalsPage: React.FC = () => {
       <main id="main-content" className={`${SHELL} flex items-center justify-center`}>
         <div role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" aria-hidden="true" />
-          <span className="sr-only">Loading physicals information...</span>
+          <span className="sr-only">Loading physicals information…</span>
         </div>
       </main>
     );

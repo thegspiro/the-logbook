@@ -494,7 +494,7 @@ const StepInfo: React.FC<{
         onChange={(e) => onChange('description', e.target.value)}
         rows={3}
         className="form-input"
-        placeholder="Describe what this program covers and who it's for..."
+        placeholder="Describe what this program covers and who it's for…"
       />
     </div>
 
@@ -732,7 +732,7 @@ const StepPhases: React.FC<{
                     onChange={(e) => onUpdate(phase.id, 'description', e.target.value)}
                     rows={2}
                     className="form-input-sm"
-                    placeholder="Describe what this phase covers..."
+                    placeholder="Describe what this phase covers…"
                   />
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -993,7 +993,7 @@ const StepRequirements: React.FC<{
                         onChange={(e) => onUpdateRequirement(phase.key, req.id, 'description', e.target.value)}
                         rows={2}
                         className="form-input-sm"
-                        placeholder="Describe what this requirement entails..."
+                        placeholder="Describe what this requirement entails…"
                       />
                     </div>
 
@@ -1341,7 +1341,7 @@ const StepMilestones: React.FC<{
                       value={ms.notification_message}
                       onChange={(e) => onUpdateMilestone(phase.key, ms.id, 'notification_message', e.target.value)}
                       className="form-input-sm"
-                      placeholder="Message sent when this milestone is reached..."
+                      placeholder="Message sent when this milestone is reached…"
                     />
                   </div>
                 </div>
@@ -2145,7 +2145,7 @@ const CreatePipelinePage: React.FC = () => {
               {isSubmitting ? (
                 <>
                   <div className="h-4 w-4 animate-spin rounded-full border-b-2 border-white" />
-                  <span>Creating...</span>
+                  <span>Creating…</span>
                 </>
               ) : (
                 <>

@@ -104,7 +104,7 @@ describe('MedicalCategoriesPage delete', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete category' }));
 
     await waitFor(() => expect(mockDeleteCategory).toHaveBeenCalledWith('cat-airway', undefined));
-    expect(toast.success).toHaveBeenCalledWith('Deleted "Airway"');
+    expect(toast.success).toHaveBeenCalledWith('Deleted “Airway”');
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
     expect(mockGetCategories).toHaveBeenCalledTimes(2);
   });
@@ -138,7 +138,7 @@ describe('MedicalCategoriesPage delete', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete category' }));
 
     await waitFor(() => expect(mockDeleteCategory).toHaveBeenCalledWith('cat-airway', 'cat-trauma'));
-    expect(toast.success).toHaveBeenCalledWith('Deleted "Airway" and moved 3 supplies to "Trauma"');
+    expect(toast.success).toHaveBeenCalledWith('Deleted “Airway” and moved 3 supplies to “Trauma”');
   });
 
   it('says so when there is nowhere to move the supplies', async () => {

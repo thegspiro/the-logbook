@@ -402,7 +402,7 @@ const ApparatusSetup: React.FC = () => {
               disabled={isLoading}
               className="btn-primary flex-1 disabled:opacity-50"
             >
-              {isLoading ? 'Saving...' : 'Continue'}
+              {isLoading ? 'Saving…' : 'Continue'}
             </button>
             <button
               onClick={() => void handleSkip()}

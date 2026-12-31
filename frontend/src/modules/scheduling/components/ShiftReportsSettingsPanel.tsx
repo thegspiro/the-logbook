@@ -374,7 +374,7 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
     return (
       <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
         <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
-        <span className="text-theme-text-muted ml-2 text-sm">Loading settings...</span>
+        <span className="text-theme-text-muted ml-2 text-sm">Loading settings…</span>
       </div>
     );
   }
@@ -410,7 +410,7 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
             {loadingTraining ? (
               <div className="flex items-center justify-center py-6" role="status" aria-live="polite">
                 <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
-                <span className="text-theme-text-muted ml-2 text-sm">Loading config...</span>
+                <span className="text-theme-text-muted ml-2 text-sm">Loading config…</span>
               </div>
             ) : !trainingConfig ? (
               <p className="text-theme-text-muted text-sm italic">Configuration is not available.</p>
@@ -601,7 +601,7 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
             {loadingTraining ? (
               <div className="flex items-center justify-center py-6" role="status" aria-live="polite">
                 <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" />
-                <span className="text-theme-text-muted ml-2 text-sm">Loading training config...</span>
+                <span className="text-theme-text-muted ml-2 text-sm">Loading training config…</span>
               </div>
             ) : !trainingConfig ? (
               <p className="text-theme-text-muted text-sm italic">

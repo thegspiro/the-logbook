@@ -401,7 +401,7 @@ const WriteOffsPage: React.FC = () => {
                       setReviewErrors(({ review_notes: _cleared, ...rest }) => rest);
                     }}
                     className="form-input"
-                    placeholder="Document the reason for this decision..."
+                    placeholder="Document the reason for this decision…"
                   />
                 )}
               </FormField>

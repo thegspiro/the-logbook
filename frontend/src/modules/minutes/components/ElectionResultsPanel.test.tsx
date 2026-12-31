@@ -78,7 +78,7 @@ describe('ElectionResultsPanel', () => {
 
   // A ballot item saved without a title or a position is keyed by its id, and
   // the filed tally named the contest by that id (app review, elections).
-  it('names an untitled ballot-item contest "Untitled item", not by its id', async () => {
+  it('names an untitled ballot-item contest “Untitled item”, not by its id', async () => {
     mockList.mockResolvedValue([
       {
         ...filed,
@@ -130,7 +130,7 @@ describe('ElectionResultsPanel', () => {
     renderWithRouter(<ElectionResultsPanel minutesId="m1" canFile={false} canRemoveDrafted={false} />);
 
     const exceptions = await screen.findByTestId('filed-voter-rule-exceptions');
-    expect(exceptions).toHaveTextContent('"Amend Article IV" had custom voter rules. Reason: Bylaws Article XII');
+    expect(exceptions).toHaveTextContent('“Amend Article IV” had custom voter rules. Reason: Bylaws Article XII');
   });
 
   it('says nothing about voter rules for a result filed without them', async () => {

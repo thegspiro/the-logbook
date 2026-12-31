@@ -548,10 +548,18 @@ const OrderDetailDialog: React.FC<OrderDetailDialogProps> = ({ orderId, onClose,
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-theme-text-muted text-left">
-                    <th className="py-1 pr-2 font-medium">Item</th>
-                    <th className="px-2 py-1 text-center font-medium">Qty</th>
-                    <th className="px-2 py-1 text-right font-medium">Price</th>
-                    <th className="py-1 pl-2 text-right font-medium">Total</th>
+                    <th scope="col" className="py-1 pr-2 font-medium">
+                      Item
+                    </th>
+                    <th scope="col" className="px-2 py-1 text-center font-medium">
+                      Qty
+                    </th>
+                    <th scope="col" className="px-2 py-1 text-right font-medium">
+                      Price
+                    </th>
+                    <th scope="col" className="py-1 pl-2 text-right font-medium">
+                      Total
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

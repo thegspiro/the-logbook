@@ -173,7 +173,7 @@ describe('RecruitmentPauseSection', () => {
       renderSection();
 
       expect(
-        await screen.findByText('Left blank, the form says: "We will keep your application on file."')
+        await screen.findByText('Left blank, the form says: “We will keep your application on file.”')
       ).toBeInTheDocument();
     });
   });

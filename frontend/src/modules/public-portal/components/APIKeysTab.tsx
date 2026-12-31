@@ -72,7 +72,7 @@ const CreateKeyModal: React.FC<CreateKeyModalProps> = ({ isOpen, onClose, onCrea
         disabled={isSubmitting}
         className="btn-info rounded-md text-center"
       >
-        {isSubmitting ? 'Creating...' : 'Create API Key'}
+        {isSubmitting ? 'Creating…' : 'Create API Key'}
       </button>
       <button
         type="button"
@@ -338,7 +338,7 @@ const RevokeConfirmModal: React.FC<RevokeConfirmModalProps> = ({ isOpen, keyName
   const footer = (
     <>
       <button onClick={onConfirm} disabled={revoking} className="btn-primary rounded-md text-center">
-        {revoking ? 'Revoking...' : 'Revoke Key'}
+        {revoking ? 'Revoking…' : 'Revoke Key'}
       </button>
       <button
         onClick={onCancel}
@@ -353,7 +353,7 @@ const RevokeConfirmModal: React.FC<RevokeConfirmModalProps> = ({ isOpen, keyName
   return (
     <Modal isOpen={isOpen} onClose={onCancel} title="Revoke API Key?" size="sm" footer={footer}>
       <p className="text-theme-text-secondary mb-4">
-        Anything using <strong>"{keyName}"</strong> loses access immediately.
+        Anything using <strong>&ldquo;{keyName}&rdquo;</strong> loses access immediately.
       </p>
       <p className="text-theme-text-muted text-sm">You can't undo this.</p>
     </Modal>
@@ -451,7 +451,7 @@ export const APIKeysTab: React.FC = () => {
       <>
         <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
           <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-blue-600"></div>
-          <span className="sr-only">Loading API keys...</span>
+          <span className="sr-only">Loading API keys…</span>
         </div>
         {modals}
       </>

@@ -141,7 +141,7 @@ describe('SystemsSection removing a system', () => {
 
     expect(
       await screen.findByText(
-        /Archive "Main HVAC Unit"\? It leaves this facility's systems list, but its record and history are kept\./
+        /Archive “Main HVAC Unit”\? It leaves this facility's systems list, but its record and history are kept\./
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/cannot be undone/)).not.toBeInTheDocument();

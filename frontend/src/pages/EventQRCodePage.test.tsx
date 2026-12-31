@@ -61,7 +61,7 @@ describe('EventQRCodePage', () => {
 
       renderWithRouter(<EventQRCodePage />);
 
-      expect(screen.getByText('Loading QR code...')).toBeInTheDocument();
+      expect(screen.getByText('Loading QR code…')).toBeInTheDocument();
     });
   });
 

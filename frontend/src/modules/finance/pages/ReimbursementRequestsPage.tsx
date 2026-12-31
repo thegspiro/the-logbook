@@ -155,7 +155,7 @@ const ReimbursementRequestsPage: React.FC = () => {
           spellCheck={false}
           type="text"
           aria-label="Search reimbursement requests"
-          placeholder="Search by number, title, member, type or vendor..."
+          placeholder="Search by number, title, member, type or vendor…"
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           className="form-input pr-10 pl-10 text-sm"

@@ -129,7 +129,7 @@ export const EventNotificationPanel: React.FC<EventNotificationPanelProps> = ({
             value={notificationMessage}
             onChange={(e) => onNotificationMessageChange(e.target.value)}
             className="form-input shadow-xs sm:text-sm"
-            placeholder="Add a custom message to include with the notification..."
+            placeholder="Add a custom message to include with the notification…"
           />
         </div>
 
@@ -141,7 +141,7 @@ export const EventNotificationPanel: React.FC<EventNotificationPanelProps> = ({
             className="btn-info btn-md inline-flex w-full items-center justify-center gap-2 font-medium"
           >
             <Send className="h-4 w-4" />
-            {sendingNotification ? 'Sending...' : 'Send Notification'}
+            {sendingNotification ? 'Sending…' : 'Send Notification'}
           </button>
         ) : (
           <div className="rounded-md border border-amber-200 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-900/20">
@@ -155,7 +155,7 @@ export const EventNotificationPanel: React.FC<EventNotificationPanelProps> = ({
                 disabled={sendingNotification}
                 className="btn-info btn-sm inline-flex flex-1 items-center justify-center text-sm font-medium"
               >
-                {sendingNotification ? 'Sending...' : 'Confirm & Send'}
+                {sendingNotification ? 'Sending…' : 'Confirm & Send'}
               </button>
               <button
                 onClick={() => onShowNotifyConfirm(false)}

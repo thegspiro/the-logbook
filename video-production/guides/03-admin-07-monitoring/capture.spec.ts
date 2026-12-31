@@ -1554,7 +1554,7 @@ test('capture 03-admin-07-monitoring', async ({ page }) => {
       await expect
         .poll(() => state.acknowledgements)
         .toEqual([{ key: 'org_settings', acknowledged: 'true', body: null }]);
-      await expect(page.getByText('"Review Organization Settings" marked reviewed')).toBeVisible();
+      await expect(page.getByText('“Review Organization Settings” marked reviewed')).toBeVisible();
       await centre(page, main.getByRole('heading', { name: 'Department Setup', level: 1 }));
       await expect(main.getByText(/^14 \/ 16 steps$/)).toBeVisible();
     });

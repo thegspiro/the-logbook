@@ -150,7 +150,7 @@ const DeleteElectionModal: React.FC<DeleteElectionModalProps> = ({
                   : 'bg-red-800 text-white hover:bg-red-900'
               }`}
             >
-              {deleting ? 'Deleting...' : isDraft ? 'Delete Draft' : 'Permanently Delete Election'}
+              {deleting ? 'Deleting…' : isDraft ? 'Delete Draft' : 'Permanently Delete Election'}
             </button>
           </div>
         </div>

@@ -220,7 +220,7 @@ const LISTED_VALUES = 12;
 const oneOf = (values: readonly string[]): string => {
   const rest = values.length - LISTED_VALUES;
   return rest > 0
-    ? `${values.slice(0, LISTED_VALUES).join(', ')} or another listed under "What each column accepts"`
+    ? `${values.slice(0, LISTED_VALUES).join(', ')} or another listed under “What each column accepts”`
     : values.join(', ');
 };
 
@@ -455,7 +455,7 @@ const validateRow = (data: CSVMemberRow, statuses: ReadonlyMap<string, string>):
     if (!value || EMAIL_PATTERN.test(value)) continue;
     add(
       [column],
-      `${column} "${value}" is not an email address` +
+      `${column} “${value}” is not an email address` +
         (looksLikePhone(value) ? " — that looks like a phone number, so this row's columns are probably shifted" : '')
     );
   }
@@ -465,7 +465,7 @@ const validateRow = (data: CSVMemberRow, statuses: ReadonlyMap<string, string>):
     if (value && !isValidMemberPhone(value)) {
       add(
         [column],
-        `${column} "${value}" is not a phone number — use 7 to 15 digits, with an optional extension, such as 703-555-0101 ext 4`
+        `${column} “${value}” is not a phone number — use 7 to 15 digits, with an optional extension, such as 703-555-0101 ext 4`
       );
     }
   }
@@ -485,8 +485,8 @@ const validateRow = (data: CSVMemberRow, statuses: ReadonlyMap<string, string>):
     add(
       ['username'],
       data.username
-        ? `username "${username}" is under the 3-character minimum`
-        : `username "${username}", derived from email "${data.email}", is under the 3-character minimum — add a username column for this member`
+        ? `username “${username}” is under the 3-character minimum`
+        : `username “${username}”, derived from email “${data.email}”, is under the 3-character minimum — add a username column for this member`
     );
   }
 
@@ -521,7 +521,7 @@ const validateRow = (data: CSVMemberRow, statuses: ReadonlyMap<string, string>):
       add(
         // All four, so a contact that should not be there can be cleared too.
         [...columns],
-        `${label}${name ? ` "${name}"` : ''} is missing ${absent.join(' and ')} — name, relationship and phone are stored together or not at all`
+        `${label}${name ? ` “${name}”` : ''} is missing ${absent.join(' and ')} — name, relationship and phone are stored together or not at all`
       );
     }
   }
@@ -531,7 +531,7 @@ const validateRow = (data: CSVMemberRow, statuses: ReadonlyMap<string, string>):
     ['joinDate', data.joinDate, joinDateToIso],
   ] as const) {
     if (value && toIso(value) === null) {
-      add([column], `${column} "${value}" is not a recognized date — use YYYY-MM-DD or MM/DD/YYYY`);
+      add([column], `${column} “${value}” is not a recognized date — use YYYY-MM-DD or MM/DD/YYYY`);
     }
   }
 
@@ -539,7 +539,7 @@ const validateRow = (data: CSVMemberRow, statuses: ReadonlyMap<string, string>):
   if (membershipType && !(MEMBERSHIP_TYPE_VALUES as readonly string[]).includes(membershipType)) {
     add(
       ['membershipType', 'memberStatus'],
-      `membershipType "${data.membershipType}" is not one of ${MEMBERSHIP_TYPE_HELP} — clear it and use memberStatus for any other standing`
+      `membershipType “${data.membershipType}” is not one of ${MEMBERSHIP_TYPE_HELP} — clear it and use memberStatus for any other standing`
     );
   }
   const memberClass = data.memberClass?.trim().toLowerCase();
@@ -547,8 +547,8 @@ const validateRow = (data: CSVMemberRow, statuses: ReadonlyMap<string, string>):
     add(
       statuses.has(memberClass) ? ['memberClass', 'memberStatus'] : ['memberClass'],
       statuses.has(memberClass)
-        ? `memberClass "${data.memberClass}" is a membership status — put it in the memberStatus column instead`
-        : `memberClass "${data.memberClass}" is not one of operational, administrative or social`
+        ? `memberClass “${data.memberClass}” is a membership status — put it in the memberStatus column instead`
+        : `memberClass “${data.memberClass}” is not one of operational, administrative or social`
     );
   }
   // The create endpoint refuses this pair; the same helper greys out Add
@@ -557,7 +557,7 @@ const validateRow = (data: CSVMemberRow, statuses: ReadonlyMap<string, string>):
     add(
       // Whichever column made the member administrative, beside the rank.
       ['rank', data.memberClass?.trim() ? 'memberClass' : 'membershipType'],
-      `rank "${data.rank}" is set on an administrative member, who holds no operational rank — clear the rank or make the member operational`
+      `rank “${data.rank}” is set on an administrative member, who holds no operational rank — clear the rank or make the member operational`
     );
   }
 
@@ -786,18 +786,18 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
     problems.push(...validateRow(data, statuses));
 
     if (data.role && rankNamedRoles.has(data.role.toLowerCase())) {
-      add(['role', 'rank'], `role "${data.role}" is a rank — put it in the rank column instead`);
+      add(['role', 'rank'], `role “${data.role}” is a rank — put it in the rank column instead`);
     } else if (data.role && unassignableRoles.has(data.role.toLowerCase())) {
       add(
         ['role'],
-        `role "${data.role}" ${CANNOT_ASSIGN_REASON}, so you cannot give it to a member — clear the role column and ask an administrator to assign it`
+        `role “${data.role}” ${CANNOT_ASSIGN_REASON}, so you cannot give it to a member — clear the role column and ask an administrator to assign it`
       );
     } else if (knownRoles && data.role && !knownRoles.has(data.role.toLowerCase())) {
       add(
         ranksByName.has(data.role.toLowerCase()) ? ['role', 'rank'] : ['role'],
         ranksByName.has(data.role.toLowerCase())
-          ? `role "${data.role}" is a rank — put it in the rank column instead`
-          : `role "${data.role}" does not match any role configured under Roles — create it there, or clear the role column and use rank instead` +
+          ? `role “${data.role}” is a rank — put it in the rank column instead`
+          : `role “${data.role}” does not match any role configured under Roles — create it there, or clear the role column and use rank instead` +
               (roleNames.length > 0 ? `. Roles you can use: ${oneOf(roleNames)}` : '')
       );
     }
@@ -806,14 +806,14 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
     if (rank && !canAssign(rank)) {
       add(
         ['rank'],
-        `rank "${data.rank}" ${CANNOT_ASSIGN_REASON}, so you cannot give it to a member — clear the rank column and ask an administrator to set it`
+        `rank “${data.rank}” ${CANNOT_ASSIGN_REASON}, so you cannot give it to a member — clear the rank column and ask an administrator to set it`
       );
     } else if (data.rank && !rank && ranksByName.size > 0) {
       add(
         knownRoles?.has(data.rank.trim().toLowerCase()) ? ['rank', 'role'] : ['rank'],
         knownRoles?.has(data.rank.trim().toLowerCase())
-          ? `rank "${data.rank}" is a role — put it in the role column instead`
-          : `rank "${data.rank}" is not one of this department's ranks` +
+          ? `rank “${data.rank}” is a role — put it in the role column instead`
+          : `rank “${data.rank}” is not one of this department's ranks` +
               (rankNames.length > 0 ? ` — use one of: ${oneOf(rankNames)}` : ' — clear the rank column')
       );
     }
@@ -829,12 +829,12 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
     if (sharing.length > 0) {
       add(
         ['memberStatus'],
-        `memberStatus "${data.memberStatus}" is the name of more than one tier — use the id of the one you mean: ${oneOf(sharing)}`
+        `memberStatus “${data.memberStatus}” is the name of more than one tier — use the id of the one you mean: ${oneOf(sharing)}`
       );
     } else if (MEMBER_CLASS_VALUES.includes(statusWord) && !settled) {
       add(
         ['memberStatus', 'memberClass'],
-        `memberStatus "${data.memberStatus}" is a member class — put it in the memberClass column instead`
+        `memberStatus “${data.memberStatus}” is a member class — put it in the memberClass column instead`
       );
     } else if (data.memberStatus) {
       const status = settled ?? canonicalMemberStatus(data.memberStatus);
@@ -845,7 +845,7 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
       } else {
         add(
           ['memberStatus'],
-          `memberStatus "${data.memberStatus}" is not a membership status or tier here — use one of: ${oneOf(importableStatuses(tiers ?? []))}`
+          `memberStatus “${data.memberStatus}” is not a membership status or tier here — use one of: ${oneOf(importableStatuses(tiers ?? []))}`
         );
       }
     }
@@ -863,7 +863,7 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
         if (owner) {
           add(
             [label],
-            `${label} "${value}" already belongs to ${owner} in this organization — this member is already on the roster`
+            `${label} “${value}” already belongs to ${owner} in this organization — this member is already on the roster`
           );
         }
       }
@@ -876,7 +876,7 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
       if (firstSeen === undefined) {
         seen.set(key, record.line);
       } else {
-        add([label], `${label} "${read(data) ?? ''}" is already used on line ${firstSeen} of this file`);
+        add([label], `${label} “${read(data) ?? ''}” is already used on line ${firstSeen} of this file`);
       }
     }
 
@@ -1576,7 +1576,7 @@ const ImportMembers: React.FC = () => {
           {validating && (
             <div className="mt-4 flex items-center justify-center space-x-2 text-blue-700 dark:text-blue-400">
               <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-blue-700 dark:border-blue-400"></div>
-              <span>Checking file...</span>
+              <span>Checking file…</span>
             </div>
           )}
         </div>
@@ -1742,7 +1742,7 @@ const ImportMembers: React.FC = () => {
                 {importing ? (
                   <>
                     <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-white"></div>
-                    <span>Importing...</span>
+                    <span>Importing…</span>
                   </>
                 ) : (
                   <>

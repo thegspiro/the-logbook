@@ -2988,7 +2988,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
             id={itemNotesFieldId(item.id)}
             rows={2}
             className={`form-input focus:ring-theme-focus-ring px-3 text-sm ${noteMissing ? 'border-theme-alert-danger-icon' : ''}`}
-            placeholder={noteRequired ? "What's wrong with it? (required)" : 'Notes for this item...'}
+            placeholder={noteRequired ? "What's wrong with it? (required)" : 'Notes for this item…'}
             aria-label={noteRequired ? `What's wrong with ${item.name} (required)` : `Notes for ${item.name}`}
             aria-required={noteRequired}
             aria-invalid={noteMissing}
@@ -3301,7 +3301,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
                 id="overall-notes"
                 rows={3}
                 className="form-input focus:ring-theme-focus-ring px-3 text-sm"
-                placeholder="Any overall notes or observations..."
+                placeholder="Any overall notes or observations…"
                 value={overallNotes}
                 onChange={(e) => setOverallNotes(e.target.value)}
               />
@@ -3328,7 +3328,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
                 {submitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    {isOnline ? 'Submitting...' : 'Saving offline...'}
+                    {isOnline ? 'Submitting…' : 'Saving offline…'}
                   </>
                 ) : (
                   <>

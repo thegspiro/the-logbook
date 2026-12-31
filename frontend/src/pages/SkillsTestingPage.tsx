@@ -272,7 +272,7 @@ export const SkillsTestingPage: React.FC = () => {
             // The placeholder vanishes as a member types, so the box is named on
             // its own (forms review F-8).
             aria-label={activeTab === 'available' ? 'Search available tests' : 'Search your results'}
-            placeholder={activeTab === 'available' ? 'Search available tests...' : 'Search your results...'}
+            placeholder={activeTab === 'available' ? 'Search available tests…' : 'Search your results…'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="form-input placeholder:text-theme-text-muted pr-4 pl-10"
@@ -288,7 +288,7 @@ export const SkillsTestingPage: React.FC = () => {
                   className="h-8 w-8 animate-spin rounded-full border-t-2 border-b-2 border-red-500"
                   aria-hidden="true"
                 />
-                <span className="sr-only">Loading...</span>
+                <span className="sr-only">Loading…</span>
               </div>
             ) : templatesError ? (
               <LoadFailedNotice message={templatesError} onRetry={() => void reloadTemplates()} />
@@ -331,7 +331,7 @@ export const SkillsTestingPage: React.FC = () => {
                   className="h-8 w-8 animate-spin rounded-full border-t-2 border-b-2 border-red-500"
                   aria-hidden="true"
                 />
-                <span className="sr-only">Loading...</span>
+                <span className="sr-only">Loading…</span>
               </div>
             ) : testsError ? (
               // Not "You haven't taken any tests yet": nothing says they haven't.

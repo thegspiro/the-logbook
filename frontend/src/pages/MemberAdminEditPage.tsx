@@ -905,7 +905,7 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
         <div data-page-main className="max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex h-64 items-center justify-center">
             <div className="text-theme-text-muted" role="status" aria-live="polite">
-              Loading member data...
+              Loading member data…
             </div>
           </div>
         </div>
@@ -1492,7 +1492,7 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
               </button>
             )}
             <button type="submit" form={FORM_ID} className="btn-info text-sm font-medium" disabled={saving || !isDirty}>
-              {saving ? 'Saving...' : 'Save Changes'}
+              {saving ? 'Saving…' : 'Save Changes'}
             </button>
           </div>
         )}

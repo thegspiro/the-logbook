@@ -681,7 +681,7 @@ export const SettingsPage: React.FC = () => {
   const settingsLoadingNotice = (
     <div className="flex items-center gap-2 py-8" role="status" aria-live="polite">
       <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-blue-700 dark:border-blue-400" />
-      <span className="text-theme-text-muted text-sm">Loading the department&apos;s settings...</span>
+      <span className="text-theme-text-muted text-sm">Loading the department&apos;s settings…</span>
     </div>
   );
   const settingsNotReady =

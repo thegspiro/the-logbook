@@ -1181,12 +1181,12 @@ describe('EventRequestsTab moving from one request page to another', () => {
     const user = userEvent.setup();
     renderRequestPage();
     await screen.findByRole('article', { name: 'Pat Requester' });
-    await user.type(screen.getByPlaceholderText('Add a comment...'), 'Call the scout leader back');
+    await user.type(screen.getByPlaceholderText('Add a comment…'), 'Call the scout leader back');
 
     await user.click(screen.getByRole('link', { name: 'Next request' }));
     await screen.findByRole('article', { name: 'Robin Second' });
 
-    expect(screen.getByPlaceholderText('Add a comment...')).toHaveValue('');
+    expect(screen.getByPlaceholderText('Add a comment…')).toHaveValue('');
   });
 
   it('shows the request at the address when the previous one answers last', async () => {

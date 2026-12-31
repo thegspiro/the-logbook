@@ -364,8 +364,8 @@ const Members: React.FC = () => {
   // visibility off every email here is null, so promising an email search
   // offered one that could never match (workflow review W10).
   const searchPlaceholder = members.some((m) => m.email)
-    ? 'Search by name, membership number, or email...'
-    : 'Search by name or membership number...';
+    ? 'Search by name, membership number, or email…'
+    : 'Search by name or membership number…';
 
   useEffect(() => {
     if (!canSeeSeatHours || !seatFilter.position) {
