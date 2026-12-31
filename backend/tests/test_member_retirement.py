@@ -16,7 +16,7 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
-from sqlalchemy import select, text, update
+from sqlalchemy import event, select, text, update
 
 from app.api.dependencies import get_current_user
 from app.api.v1.endpoints import (
@@ -411,6 +411,35 @@ class TestRetiring:
             assert "Retired" in answer.json()["detail"]
         member = await bench.member()
         assert (member.no_longer_rides, member.compliance_exempt) == (True, True)
+
+    async def test_the_exemption_box_reads_the_member_as_they_are_now(self, bench):
+        """Retired by another request after this one's session read them."""
+        member = await bench.member()
+        await bench.db.execute(
+            text(
+                "UPDATE users SET retired_on = :day, compliance_exempt = 1 "
+                "WHERE id = :id"
+            ),
+            {"day": date.today(), "id": bench.ids["alice"]},
+        )
+        assert member.retired_on is None
+        reads = []
+        connection = (await bench.db.connection()).sync_connection
+
+        def note(conn, cursor, statement, *rest):
+            reads.append(statement)
+
+        event.listen(connection, "before_cursor_execute", note)
+        try:
+            answer = await bench.client.patch(
+                f"/users/{bench.ids['alice']}/compliance-exempt",
+                json={"exempt": False},
+            )
+        finally:
+            event.remove(connection, "before_cursor_execute", note)
+        assert answer.status_code == 400, answer.text
+        assert "marked Retired" in answer.json()["detail"]
+        assert any("FROM users" in r and "FOR UPDATE" in r for r in reads)
 
     async def test_their_standing_stays_life_while_they_are_retired(self, bench):
         await bench.retire()

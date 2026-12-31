@@ -23,7 +23,8 @@ Follow-up still owed  once its date has come      7 days before, and once its
   listing everything due a reminder; and the member themself, unless they
   muted ``EmailKind.TRAINING_REMINDERS`` as for every other screening email.
   An applicant has no page to read the follow-up on, so only the coordinator
-  is told.
+  is told. Nobody is reminded about a member marked Retired, who answers to no
+  requirement; the follow-up stays on their page and the Compliance tab.
 * **What it says** -- a name and a date to the coordinator, a date to the
   member. Never the screening, a result or what the follow-up is: the
   recipient opens the app for that. The subject names nobody. Email only
@@ -344,6 +345,25 @@ async def _members(
     )
 
 
+async def _without_retired(
+    db: AsyncSession, org_id: str, visits: Sequence[OpenVisit]
+) -> List[OpenVisit]:
+    user_ids = {visit.user_id for visit in visits if visit.user_id is not None}
+    if not user_ids:
+        return list(visits)
+    retired = {
+        str(user_id)
+        for user_id in await db.scalars(
+            select(User.id).where(
+                User.organization_id == org_id,
+                User.id.in_(user_ids),
+                User.retired_on.is_not(None),
+            )
+        )
+    }
+    return [visit for visit in visits if visit.user_id not in retired]
+
+
 async def _claim(
     db: AsyncSession, org_id: str, recipient_id: str, reminders: Sequence[Reminder]
 ) -> Optional[List[ScreeningAwaitingReminderSend]]:
@@ -409,7 +429,9 @@ async def send_awaiting_reminders(
     if "medical_screening" not in modules.enabled_modules:
         return 0
     today = today or org_today(org)
-    visits = await MedicalScreeningService(db).open_visits(org_id, today)
+    visits = await _without_retired(
+        db, org_id, await MedicalScreeningService(db).open_visits(org_id, today)
+    )
     # Worked out before anything commits: a commit expires the records.
     sections = coordinator_reminders(visits, today)
     by_member = member_reminders(visits, today)

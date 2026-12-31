@@ -2499,11 +2499,15 @@ async def set_compliance_exemption(
 
     Requires ``members.manage`` permission.
     """
+    # Locked: marking a member Retired ticks this box, and a request that read
+    # them just before could otherwise untick it just after.
     result = await db.execute(
         select(User)
         .where(User.id == str(user_id))
         .where(User.organization_id == current_user.organization_id)
         .where(User.deleted_at.is_(None))
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     member = ensure_found(result.scalar_one_or_none(), "Member")
 

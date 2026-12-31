@@ -327,6 +327,19 @@ class TestReminders:
             mail["html_body"] for mail in _mail(outbox, dept.coordinator)
         )
 
+    @pytest.mark.parametrize("retired", [False, True])
+    async def test_nobody_is_reminded_about_a_retired_member(
+        self, dept, outbox, retired
+    ):
+        await dept.waiting(40, follow_up_needed=NEED, follow_up_due=_today())
+        if retired:
+            dept.member.retired_on = _today() - timedelta(days=1)
+            await dept.db.flush()
+        await dept.remind(_today())
+        sent = 0 if retired else 1
+        assert len(_mail(outbox, dept.member)) == sent
+        assert len(_mail(outbox, dept.coordinator)) == sent
+
     async def test_the_booking_reminder_does_not_go_to_someone_waiting(self, dept):
         await dept.cleared(420)
         await dept.waiting(60)
