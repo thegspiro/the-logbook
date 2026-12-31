@@ -3473,6 +3473,11 @@ title over 200 characters or a location over 300 is named: "title is longer
 than 200 characters". Any other row the database refuses reads "This row could
 not be saved."
 
+_(2026-12-31)_ You can fix the skipped rows and import the same file again. An
+event with the same title, type, start time and location as one already there is
+skipped as "This event is already on the calendar", unless that one was
+cancelled.
+
 ![Import Events from CSV shows the department time zone, Download Template, Cancel and Import](./images/04-142-csv-import-dialog.png)
 
 ### Saved filter presets

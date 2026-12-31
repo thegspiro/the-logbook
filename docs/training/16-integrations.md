@@ -1229,10 +1229,15 @@ not retry on its own.
   day and the time window. The schedule starts at the second Monday, 8 to
   9 PM. On a schedule, a row counts when its times overlap the window; a row
   with no times counts only if it is administrative hours.
-- **Which dates.** Only the last 24 months, and only dates at least three
-  members logged (1 to 50). Dates with too few are listed so you can see what
-  was left out. Dates are the department's calendar dates, and the 24 months
-  count back from today on that calendar _(2026-12-20)_.
+- **Which dates.** The last 24 months, unless you pick more under **How far
+  back**: the last 3, 5 or 10 years, or **Everything in the file**
+  _(2026-12-31)_. Each meeting waits for your secretary to confirm it, so go
+  back only as far as somebody has minutes to check. To add older meetings
+  later, change it and select **Add new meetings**; the ones already made are
+  not made again. Only dates at least three members logged count (1 to 50).
+  Dates with too few are listed so you can see what was left out. Dates are the
+  department's calendar dates, and the time counts back from today on that
+  calendar _(2026-12-20)_.
 - **One evening, one meeting** _(2026-12-20)_. Each row is placed on the
   department date its meeting began, by the row's own start, or by the
   schedule's window when the row has none. One evening makes one meeting,
@@ -1245,6 +1250,9 @@ not retry on its own.
   calendar and its draft meeting record. Members on that date's rows are
   present; every other current member who had joined by then is listed
   absent. The hours still import as administrative hours.
+- **One calendar event** _(2026-12-31)_. A meeting that is also on the staffing
+  roster, on the calendar already or in an events CSV is not added to the
+  calendar twice, whichever you import first. The same goes for company drills.
 - **Voting: confirm the meetings before the next election.** _(2026-12-28)_
   The import guesses who was at a meeting from hours members entered
   themselves, so **no imported meeting counts toward voting until someone

@@ -31,7 +31,6 @@ from typing import (
 )
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from dateutil.relativedelta import relativedelta
 from loguru import logger
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
@@ -88,7 +87,8 @@ from app.services.external_course_mapping import (
     course_category_id,
     normalize_course_title,
 )
-from app.services.historical_import_undo import meeting_content
+from app.services.historical_import_undo import DRILL_EVENTS_REUSED, meeting_content
+from app.services.imported_gathering import event_already_held
 from app.services.imported_signup_service import ImportedSignupService
 from app.services.membership_tier_service import current_stint_start
 from app.services.shift_history_import_service import (
@@ -1727,6 +1727,12 @@ class HistoricalImportService:
         )
         results = record.results if isinstance(record.results, dict) else {}
         training_committed = isinstance(results.get("training"), dict)
+        stored = results.get("drills")
+        result = (
+            {k: v for k, v in stored.items() if k != DRILL_EVENTS_REUSED}
+            if isinstance(stored, dict)
+            else None
+        )
         newest_first = list(reversed(qualifying))
         return {
             "settings": training.to_stored(),
@@ -1756,7 +1762,7 @@ class HistoricalImportService:
             "can_commit": training_committed
             and bool(qualifying)
             and bool(training.drill_requirement_ids),
-            "result": results.get("drills"),
+            "result": result,
         }
 
     async def commit_drills(
@@ -1811,13 +1817,19 @@ class HistoricalImportService:
         )
         counts = {"sessions_created": 0, "sessions_relinked": 0, "records_attached": 0}
         note = f"Imported from {record.source_filename}"
+        before = results.get("drills")
+        reused = set(
+            (before.get(DRILL_EVENTS_REUSED) or []) if isinstance(before, dict) else []
+        )
         for day in qualifying:
             source_id = engine.drill_source_id(day.day)
             session_id = sessions.get(source_id)
             if session_id is None:
-                session = self._drill_session(
+                session, event_reused = await self._drill_session(
                     org_id, day, tz, now, str(committed_by), note
                 )
+                if event_reused:
+                    reused.add(session.event_id)
                 self.db.add(
                     ImportedSourceRecord(
                         id=generate_uuid(),
@@ -1864,6 +1876,7 @@ class HistoricalImportService:
         results["drills"] = {
             **counts,
             "requirement_ids": requirement_ids,
+            DRILL_EVENTS_REUSED: sorted(reused),
             "committed_at": now.isoformat(),
             "committed_by": str(committed_by),
         }
@@ -1877,7 +1890,7 @@ class HistoricalImportService:
         )
         return counts
 
-    def _drill_session(
+    async def _drill_session(
         self,
         org_id: str,
         day: engine.DrillDay,
@@ -1885,8 +1898,9 @@ class HistoricalImportService:
         now: datetime,
         created_by: str,
         note: str,
-    ) -> TrainingSession:
-        """A held drill: a past Training event with its attendance closed."""
+    ) -> Tuple[TrainingSession, bool]:
+        """A held drill: a past Training event with its attendance closed, or
+        the one already on the calendar, and whether it was already there."""
         starts = [
             t for t in (shift_engine.parse_clock(c) for c in day.start_cells) if t
         ]
@@ -1896,23 +1910,29 @@ class HistoricalImportService:
         start = start_local.replace(tzinfo=tz).astimezone(timezone.utc)
         minutes = sorted(day.minutes)
         typical = minutes[len(minutes) // 2] if minutes else 120
-        event = Event(
-            id=generate_uuid(),
-            organization_id=org_id,
-            title="Company Drill",
-            description=note,
-            event_type=EventType.TRAINING,
-            start_datetime=start,
-            end_datetime=start + timedelta(minutes=max(typical, 1)),
-            requires_rsvp=False,
-            send_reminders=False,
-            created_by=created_by,
-            # One time for both: a later close is then an officer's.
-            created_at=now,
-            attendance_finalized_at=now,
-            attendance_finalized_by=created_by,
+        end = start + timedelta(minutes=max(typical, 1))
+        event = await event_already_held(
+            self.db, org_id, EventType.TRAINING, day.day, start, end, tz
         )
-        self.db.add(event)
+        event_reused = event is not None
+        if event is None:
+            event = Event(
+                id=generate_uuid(),
+                organization_id=org_id,
+                title="Company Drill",
+                description=note,
+                event_type=EventType.TRAINING,
+                start_datetime=start,
+                end_datetime=end,
+                requires_rsvp=False,
+                send_reminders=False,
+                created_by=created_by,
+                # One time for both: a later close is then an officer's.
+                created_at=now,
+                attendance_finalized_at=now,
+                attendance_finalized_by=created_by,
+            )
+            self.db.add(event)
         session = TrainingSession(
             id=generate_uuid(),
             organization_id=org_id,
@@ -1927,7 +1947,7 @@ class HistoricalImportService:
             created_by=created_by,
         )
         self.db.add(session)
-        return session
+        return session, event_reused
 
     async def _attach_drill_records(
         self, org_id: str, event_id: str, record_ids: List[str]
@@ -1950,7 +1970,15 @@ class HistoricalImportService:
             .order_by(TrainingRecord.id)
         )
         records = list(result.scalars().all())
-        taken = {str(r.user_id) for r in records if r.source_event_id == event_id}
+        # Read from the event, not only these records: one already on the
+        # calendar has the records its own close-out made.
+        held = await self.db.execute(
+            select(TrainingRecord.user_id).where(
+                TrainingRecord.organization_id == org_id,
+                TrainingRecord.source_event_id == event_id,
+            )
+        )
+        taken = {str(user_id) for user_id in held.scalars().all()}
         attached = 0
         for training_record in records:
             if training_record.source_event_id is not None:
@@ -1986,8 +2014,9 @@ class HistoricalImportService:
                 current[key] = (
                     value.strftime("%H:%M") if isinstance(value, time) else value
                 )
-        if payload.get("min_members") is not None:
-            current["min_members"] = payload["min_members"]
+        for key in ("min_members", "lookback_months"):
+            if payload.get(key) is not None:
+                current[key] = payload[key]
         # Checked on the merged window, since a change may carry one bound:
         # reading stored settings puts a reversed window back to the default,
         # which here would save a time other than the one the user chose.
@@ -2032,7 +2061,7 @@ class HistoricalImportService:
         attend.
         """
         settings = self.meeting_settings(record)
-        earliest = today - relativedelta(months=engine.MEETING_LOOKBACK_MONTHS)
+        earliest = settings.earliest(today)
         rows, routings = await self.route(record)
         raw_by_id = {r.id: r.raw for r in rows}
         members = await self._member_resolver(record)
@@ -2390,6 +2419,7 @@ class HistoricalImportService:
         org_id = record.organization_id
         now = datetime.now(timezone.utc)
         roster = await self._meeting_roster(org_id)
+        department_tz = await resolve_scheduling_timezone(self.db, org_id)
         previous = results.get("meetings")
         snapshots: Dict[str, Any] = (
             dict(previous.get("snapshots") or {}) if isinstance(previous, dict) else {}
@@ -2400,23 +2430,35 @@ class HistoricalImportService:
             span = spans[day.day]
             if span.made_in(made):
                 continue
-            event = Event(
-                id=generate_uuid(),
-                organization_id=org_id,
-                title="Business Meeting",
-                description=note,
-                event_type=EventType.BUSINESS_MEETING,
-                start_datetime=span.starts_at,
-                end_datetime=span.ends_at,
-                requires_rsvp=False,
-                send_reminders=False,
-                created_by=str(committed_by),
-                # One time for both: a later close is then an officer's.
-                created_at=now,
-                attendance_finalized_at=now,
-                attendance_finalized_by=str(committed_by),
+            # The roster, a CSV events import or the calendar may have it.
+            event = await event_already_held(
+                self.db,
+                org_id,
+                EventType.BUSINESS_MEETING,
+                span.meeting_date,
+                span.starts_at,
+                span.ends_at,
+                department_tz,
             )
-            self.db.add(event)
+            event_reused = event is not None
+            if event is None:
+                event = Event(
+                    id=generate_uuid(),
+                    organization_id=org_id,
+                    title="Business Meeting",
+                    description=note,
+                    event_type=EventType.BUSINESS_MEETING,
+                    start_datetime=span.starts_at,
+                    end_datetime=span.ends_at,
+                    requires_rsvp=False,
+                    send_reminders=False,
+                    created_by=str(committed_by),
+                    # One time for both: a later close is then an officer's.
+                    created_at=now,
+                    attendance_finalized_at=now,
+                    attendance_finalized_by=str(committed_by),
+                )
+                self.db.add(event)
             meeting = Meeting(
                 id=generate_uuid(),
                 organization_id=org_id,
@@ -2471,6 +2513,8 @@ class HistoricalImportService:
                 "present": present,
                 "absent": absent,
                 "content": meeting_content(meeting, event),
+                # Undoing the step leaves an event it did not make.
+                "event_reused": event_reused,
             }
             counts["meetings_created"] += 1
             counts["present"] += len(present)

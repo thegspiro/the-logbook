@@ -43,6 +43,10 @@ def _db():
     db = MagicMock()
     db.add = MagicMock()
     db.flush = AsyncMock()
+    # No event is on the calendar yet.
+    db.execute = AsyncMock(
+        return_value=MagicMock(scalar_one_or_none=MagicMock(return_value=None))
+    )
     db.commit = AsyncMock()
     db.begin_nested = MagicMock(side_effect=lambda: _SavepointCM())
     return db

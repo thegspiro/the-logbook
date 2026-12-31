@@ -311,6 +311,8 @@ export interface MeetingSettings {
   start: string;
   end: string;
   min_members: number;
+  /** 24, 36, 60 or 120; 0 is the whole file. */
+  lookback_months: number;
 }
 
 export interface MeetingSettingsUpdate {
@@ -321,6 +323,7 @@ export interface MeetingSettingsUpdate {
   start?: string | undefined;
   end?: string | undefined;
   min_members?: number | undefined;
+  lookback_months?: number | undefined;
 }
 
 export interface MeetingDate {

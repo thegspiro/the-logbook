@@ -10051,6 +10051,31 @@ class EventService:
                 errors.append({"row": idx, "error": too_long})
                 continue
 
+            # Uploading a corrected file again must add only the rows that were
+            # missed, not a second copy of every event the first one made. A
+            # cancelled event may be put back.
+            already = await self.db.execute(
+                select(Event.id)
+                .where(
+                    Event.organization_id == str(organization_id),
+                    Event.title == title,
+                    Event.event_type == EventType(event_type_value),
+                    Event.start_datetime == start_dt,
+                    (
+                        Event.location.is_(None)
+                        if location is None
+                        else Event.location == location
+                    ),
+                    Event.is_cancelled.is_(False),
+                )
+                .limit(1)
+            )
+            if already.scalar_one_or_none() is not None:
+                errors.append(
+                    {"row": idx, "error": "This event is already on the calendar"}
+                )
+                continue
+
             raw_mandatory = row.get("is_mandatory", "").strip().lower()
             is_mandatory = raw_mandatory in ("true", "yes", "1")
 

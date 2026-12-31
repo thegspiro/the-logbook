@@ -10,7 +10,7 @@ event, what becomes of it and of each seat:
   checks its member in, and a seat mapped to an outreach role puts its member
   on the event's outreach signup sheet in that role;
 * an event with no seats becomes a calendar event when the reviewer keeps
-  that option on.
+  that option on and has not left its activity out.
 
 A seat is left out, and counted by reason, when its event has no date, falls
 outside the usual years, or is not in the export; when its activity or title is
@@ -166,7 +166,12 @@ def build_plan(
             continue
         upcoming = event.is_upcoming(now)
         if not seats:
-            if include_unstaffed:
+            # An activity the reviewer left out stays out, seats or none.
+            left_out = (
+                decisions.activity_kinds.get(mapping_rules.activity_key(event.activity))
+                == mapping_rules.SKIP
+            )
+            if include_unstaffed and not left_out:
                 planned.append(
                     PlannedEvent(
                         event=event, kind=mapping_rules.EVENT, upcoming=upcoming

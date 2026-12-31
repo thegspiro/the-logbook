@@ -4,7 +4,8 @@ Pins the rules agreed with the department (2026-12-15):
 
   * meeting rows are found by a yes/no column or, failing one, by the
     department's meeting schedule (second Monday, 8 to 9 PM by default);
-  * only dates within the last 24 months, and only dates at least three
+  * only dates within the look-back (24 months unless the officer goes further,
+    owner decision 2026-12-31), and only dates at least three
     members logged (adjustable), become meetings;
   * each becomes a past Business Meeting event paired with a draft meeting
     record; the members on its rows are present, and every other current
@@ -204,6 +205,49 @@ class TestMeetingPreview:
 
         assert preview["qualifying_dates"] == 4
         assert preview["short_dates"] == []
+
+    async def test_an_import_not_told_otherwise_reads_24_months(self, db_session):
+        service, org, _, record, _, _ = await _meeting_world(db_session)
+
+        preview = await service.meeting_preview(
+            await service.get(org, record.id), today=TODAY
+        )
+
+        assert preview["settings"]["lookback_months"] == 24
+        assert OLD not in [d["date"] for d in preview["dates"]]
+
+    @pytest.mark.parametrize("months", [36, 0])
+    async def test_going_further_back_brings_in_older_dates(self, db_session, months):
+        service, org, _, record, _, _ = await _meeting_world(db_session)
+
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True),
+            {"lookback_months": months},
+        )
+        preview = await service.meeting_preview(
+            await service.get(org, record.id), today=TODAY
+        )
+
+        assert preview["settings"]["lookback_months"] == months
+        assert [d["date"] for d in preview["dates"]] == [APR, FEB, JAN, OLD]
+        assert preview["first_date"] == OLD
+
+    async def test_the_whole_file_leaves_out_a_mistyped_year(self, db_session):
+        rows = ["VID,Date,Start,End,Admin,BusinessMeeting,UniqueID"]
+        for day in ("0001-01-01", "0024-03-11", "2009-03-09"):
+            rows += [f"{v},{day},1930,2100,1.5,1,{v}{day}" for v in (101, 102, 103)]
+        service, org, _, record, _, _ = await _meeting_world(
+            db_session, "\n".join(rows)
+        )
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True), {"lookback_months": 0}
+        )
+
+        preview = await service.meeting_preview(
+            await service.get(org, record.id), today=TODAY
+        )
+
+        assert [d["date"] for d in preview["dates"]] == [date(2009, 3, 9)]
 
     async def test_an_unknown_column_is_refused(self, db_session):
         service, org, _, record, _, _ = await _meeting_world(db_session)
@@ -442,6 +486,27 @@ class TestMeetingCommit:
         assert [(d["date"], d["members"]) for d in preview["dates"]] == [(evening, 4)]
         assert preview["can_commit"] is False
 
+    async def test_an_older_meeting_is_made_and_waits_to_be_confirmed(self, db_session):
+        service, org, admin, record, cara, dan = await _meeting_world(db_session)
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+        before = {m.id for m in await _meetings(db_session, org)}
+
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True), {"lookback_months": 0}
+        )
+        counts = await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        assert counts["meetings_created"] == 1
+        (older,) = [m for m in await _meetings(db_session, org) if m.id not in before]
+        assert older.meeting_date == OLD
+        assert older.attendance_review == AttendanceReview.PENDING
+        event = await db_session.get(Event, older.event_id)
+        assert event.event_type == EventType.BUSINESS_MEETING
+        attendance = await _attendance(db_session, older.id)
+        assert attendance[cara] is True
+        # Dan joined years later, so they are not listed absent.
+        assert dan not in attendance
+
     async def test_nothing_qualifying_is_refused(self, db_session):
         service, org, admin, record, _, _ = await _meeting_world(db_session)
         await service.update_meeting_settings(
@@ -483,6 +548,8 @@ class TestMeetingSettingsSchema:
             {"start": "21:00", "end": "20:00"},
             {"min_members": 0},
             {"min_members": 51},
+            {"lookback_months": 1},
+            {"lookback_months": -24},
         ],
     )
     def test_out_of_range_values_are_refused(self, payload):
@@ -907,7 +974,7 @@ class TestDepartmentTimezone:
     async def test_the_look_back_allows_the_widest_timezone_gap(self, db_session):
         # 23:30 in UTC-12 is 01:30 two dates later in UTC+14: a file date
         # two days before the window opens is the window's first day.
-        first = TODAY - relativedelta(months=engine.MEETING_LOOKBACK_MONTHS)
+        first = TODAY - relativedelta(months=engine.DEFAULT_MEETING_LOOKBACK_MONTHS)
         written = first - timedelta(days=2)
         rows = [
             f"{vid},{written},2330,2359,0.5,1,{vid}" for vid in ("101", "102", "103")
@@ -1046,7 +1113,7 @@ class TestDepartmentTimezone:
     async def test_the_look_back_is_read_on_the_department_date(self, db_session):
         # On the file's first day in the window, 00:30 UTC is the Eastern
         # evening before it, which is outside the 24 months.
-        first = TODAY - relativedelta(months=engine.MEETING_LOOKBACK_MONTHS)
+        first = TODAY - relativedelta(months=engine.DEFAULT_MEETING_LOOKBACK_MONTHS)
         rows = [f"{vid},{first},0030,0200,1.5,1,{vid}" for vid in ("101", "102", "103")]
         service, org, admin, record = await self._utc_file(db_session, rows)
 
