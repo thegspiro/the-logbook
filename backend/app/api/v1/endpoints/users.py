@@ -3656,6 +3656,8 @@ async def admin_remove_passkey(
     name = passkey.name
     await db.delete(passkey)
     await db.flush()
+    # The lost phone could have set the PIN and shown the card's code.
+    await forget_station_pin(db, str(user.id))
     if not user.mfa_enabled and not await passkey_service.list_passkeys(
         db, str(user.id)
     ):

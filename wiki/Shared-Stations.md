@@ -51,7 +51,8 @@ Security → Station PIN**. The Logbook asks you to confirm it is you first.
 - A card that is replaced, or an NFC card marked lost or suspended, stops working at
   once.
 - Changing or resetting your password removes your PIN, and so does an administrator
-  resetting your two-factor or provider sign-in. Set a new one afterwards.
+  resetting your two-factor or provider sign-in, or removing the passkey of a phone you
+  lost. Set a new one afterwards.
 
 A station that is not connected does not ask for a card or a PIN. It goes back to
 its code after a minute if nobody finishes.

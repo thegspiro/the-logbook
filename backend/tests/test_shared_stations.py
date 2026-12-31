@@ -40,6 +40,7 @@ from app.models.inventory import (
 from app.models.location import Location
 from app.models.nfc_tag import NfcTag, NfcTagStatus
 from app.models.operational_rank import OperationalRank
+from app.models.passkey import UserPasskey
 from app.models.skills_testing import SkillTemplate, SkillTest
 from app.models.station import Station, StationCode, StationReturnPoint
 from app.models.training import (
@@ -3702,5 +3703,32 @@ class TestMyStationPin:
             f"/users/{member.id}/{what}",
             json={"new_password": "Different-Horse-42-Staple!"},
         )
+        assert done.status_code == 200, done.text
+        assert await StationPinService(db_session).get(member.id) is None
+
+    async def test_so_does_removing_a_lost_phones_passkey(
+        self, client, db_session, manager, member, monkeypatch
+    ):
+        """Whoever has the phone could have set the PIN and read the card's code."""
+
+        async def notify(*_, **__):
+            return None
+
+        monkeypatch.setattr("app.api.v1.endpoints.users.notify_security_event", notify)
+        passkey = UserPasskey(
+            user_id=member.id,
+            organization_id=member.organization_id,
+            credential_id="bG9zdC1waG9uZQ",
+            credential_id_hash=hashlib.sha256(b"lost-phone").hexdigest(),
+            rp_id="testserver",
+            public_key="cHVibGljLWtleQ",
+            sign_count=0,
+            name="Lost phone",
+        )
+        db_session.add(passkey)
+        await _with_pin(db_session, member)
+        office = client()
+        await _sign_in(db_session, office, manager)
+        done = await office.delete(f"/users/{member.id}/passkeys/{passkey.id}")
         assert done.status_code == 200, done.text
         assert await StationPinService(db_session).get(member.id) is None
