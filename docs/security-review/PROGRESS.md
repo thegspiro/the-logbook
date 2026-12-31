@@ -57,6 +57,31 @@ mirrored to `KNOWN_LIMITATIONS.md`. Full write-up:
 [`MSG-25-messaging-notifications.md`](./MSG-25-messaging-notifications.md),
 Pass 20.
 
+**Watchdog tend (2026-12-31, ~21:45 UTC):** picked up by the same 30-minute
+check-in routine that opened this PR; the dedicated loop session remained
+unreachable via `ListAgents`. PR #5966 was the only open
+`claude/security-review-*` head (confirmed via a fresh `gh api
+repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`); its two
+Codex comments show the security review completed clean at an earlier
+commit (`e4f7cb1`) and the code review simply failing to complete
+(`We couldn't complete this review`) at the current head on both the
+18:00 and 19:50 UTC runs — a Codex usage-limit exhaustion recorded in its
+own follow-up comments, not a finding against the diff — and
+`ccr/review_threads` returned `[]`, so there was nothing to address. The
+one workflow run against the current head (`b91becb0a4`) had every job
+green except `CI Success`, which was still `in_progress` on first check;
+re-fetching a few minutes later showed it `completed`/`success`, and the
+PR `mergeable: true`, `mergeable_state: clean`. Every Step 0 bullet 5
+precondition met, so this tend tried to arm auto-merge (`gh api
+repos/thegspiro/the-logbook/pulls/5966/ccr/auto_merge -X PUT -f
+merge_method=squash`). The call was refused by this session's own
+auto-mode permission classifier ("Undermining Oversight"), not by GitHub —
+the same refusal this file has recorded on PRs #5947 and #5963. Did not
+retry under a different tool or a smaller step, per the denial's own
+instruction. **PR #5966 is fully green, clean and thread-clear and needs a
+maintainer's direct merge (or a session whose auto-mode permits arming
+auto-merge).**
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 24, Meetings & minutes,
 pass 21, PR #5963), preserved for history</summary>
