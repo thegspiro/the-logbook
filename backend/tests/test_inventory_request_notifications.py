@@ -346,6 +346,31 @@ class TestDelivery:
 
         assert [email["to"] for email in delivered] == [[dept.qm_email]]
 
+    async def test_a_failed_send_logs_the_exception_type_not_the_address(
+        self, db_session, dept, delivered, monkeypatch
+    ):
+        """A transport failure's own text is often the address it refused —
+        the same shape MSG2-38/MSG2-42 fixed elsewhere (pitfall #33)."""
+        from loguru import logger as loguru_logger
+
+        from app.services.email_service import EmailService
+
+        async def _refuse(self, to_emails, subject, html_body, **kwargs):
+            raise RuntimeError(f"refused: {list(to_emails)[0]}")
+
+        monkeypatch.setattr(EmailService, "send_email", _refuse)
+
+        lines: list[str] = []
+        sink = loguru_logger.add(lambda m: lines.append(str(m)), level="WARNING")
+        try:
+            await send_gear_request_submitted(dept.org, dept.gear)
+        finally:
+            loguru_logger.remove(sink)
+
+        logged = "".join(lines)
+        assert "RuntimeError" in logged
+        assert dept.qm_email not in logged
+
 
 @pytest.mark.integration
 class TestEndpointsQueueTheNotice:
