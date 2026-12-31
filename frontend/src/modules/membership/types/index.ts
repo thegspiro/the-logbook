@@ -10,7 +10,6 @@ export type {
   Member,
   MemberFormData,
   CSVMemberRow,
-  MemberStats,
   EmergencyContact,
   Address,
   ContactInfo,

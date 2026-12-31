@@ -162,14 +162,14 @@ class TestDeparture:
             db_session, "203.0.113.9"
         )
 
-    async def test_a_member_on_leave_keeps_theirs(self, db_session):
+    async def test_a_suspended_member_keeps_theirs(self, db_session):
         # Still in the department, so nothing is taken from them.
         org = await _org(db_session)
         officer = await _user(db_session, org, permissions=["*"])
         member = await _user(db_session, org)
         approved = await _exception(db_session, org, member, APPROVED)
 
-        await self._drop(db_session, officer, member, "inactive")
+        await self._drop(db_session, officer, member, "suspended")
 
         assert approved.approval_status == APPROVED
 

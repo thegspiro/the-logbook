@@ -298,7 +298,7 @@ class TestWhoIsReminded:
         assert await _sends(db_session, scene.record_id) == [7, 30, 60, 90]
 
     async def test_a_former_member_is_not_emailed(self, db_session, mailer):
-        scene = await _scene(db_session, days_until=5, status="retired")
+        scene = await _scene(db_session, days_until=5, status="deceased")
 
         await ScreeningReminderService(db_session).process_reminders(scene.org_id)
 

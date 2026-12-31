@@ -327,10 +327,10 @@ class TestAdminRoutesAreGated:
         assert seen == self.ROUTES
 
     def test_the_blocked_set_matches_what_a_tap_refuses(self):
-        """Retired and on-leave members keep working cards."""
-        assert UserStatus.RETIRED not in BLOCKED_MEMBER_STATUSES
-        assert UserStatus.LEAVE not in BLOCKED_MEMBER_STATUSES
-        assert UserStatus.PROBATIONARY not in BLOCKED_MEMBER_STATUSES
+        assert BLOCKED_MEMBER_STATUSES == set(UserStatus) - {
+            UserStatus.ACTIVE,
+            UserStatus.PROBATIONARY,
+        }
 
 
 # =============================================================================
@@ -423,7 +423,7 @@ class TestStatusSync:
         assert by_officer.status == NfcTagStatus.SUSPENDED
         assert lost.status == NfcTagStatus.LOST
 
-    async def test_retiring_keeps_the_card_working(self, db_session):
+    async def test_a_deceased_members_card_stops(self, db_session):
         org = await _org(db_session)
         member = await _user(db_session, org, "Retiree")
         card = await _card(db_session, org, member, "04D4D4D4")
@@ -432,10 +432,10 @@ class TestStatusSync:
             db_session,
             organization_id=org.id,
             user_id=member.id,
-            member_status=UserStatus.RETIRED,
+            member_status=UserStatus.DECEASED,
         )
-        assert moved == 0
-        assert card.status == NfcTagStatus.ACTIVE
+        assert moved == 1
+        assert card.status == NfcTagStatus.SUSPENDED
 
     async def test_another_organizations_cards_are_untouched(self, db_session):
         org, other = await _org(db_session), await _org(db_session)
@@ -459,7 +459,7 @@ class TestCoverage:
         carded = await _user(db_session, org, "Carded")
         uncarded = await _user(db_session, org, "Uncarded")
         probie = await _user(db_session, org, "Probie", UserStatus.PROBATIONARY)
-        leaver = await _user(db_session, org, "Leaver", UserStatus.INACTIVE)
+        leaver = await _user(db_session, org, "Leaver", UserStatus.DROPPED_VOLUNTARY)
 
         fresh = await _card(
             db_session, org, carded, "04F1F1F1", last_used_at=datetime.now(timezone.utc)
@@ -489,7 +489,7 @@ class TestCoverage:
 
         former = report["former_member_cards"]
         assert [c["id"] for c in former] == [held.id]
-        assert former[0]["member_status"] == UserStatus.INACTIVE
+        assert former[0]["member_status"] == UserStatus.DROPPED_VOLUNTARY
         assert report["card_counts"]["active"] == 3
 
 

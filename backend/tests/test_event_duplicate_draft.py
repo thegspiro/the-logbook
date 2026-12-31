@@ -144,7 +144,7 @@ class TestDuplicateIsADraft:
         self, db_session
     ):
         org, officer, source = await _source(db_session, is_draft=False)
-        departed = await _user(db_session, org, "dana", UserStatus.INACTIVE)
+        departed = await _user(db_session, org, "dana", UserStatus.DROPPED_VOLUNTARY)
         source.organizer_id = departed.id
         await db_session.flush()
 

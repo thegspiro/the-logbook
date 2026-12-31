@@ -1100,7 +1100,7 @@ class TestListingOneSeries:
 
 async def _retire(db, user_id: str) -> None:
     await db.execute(
-        text("UPDATE users SET status = 'retired' WHERE id = :u"), {"u": user_id}
+        text("UPDATE users SET status = 'deceased' WHERE id = :u"), {"u": user_id}
     )
 
 

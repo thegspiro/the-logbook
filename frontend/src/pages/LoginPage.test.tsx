@@ -479,6 +479,21 @@ describe('LoginPage single sign-on (W01-11)', () => {
     expect(screen.getByLabelText('Password')).toBeInTheDocument();
   });
 
+  it.each([
+    ['suspended', /your membership is suspended/i],
+    ['membership_ended', /your membership has ended/i],
+    ['inactive', /this account is closed/i],
+  ])('says why a sign-in was refused: %s', async (code, message) => {
+    mockGet.mockImplementation(answer({ googleEnabled: true, microsoftEnabled: false, authentikEnabled: false }));
+    render(
+      <MemoryRouter initialEntries={[`/login?error=${code}`]}>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
   it('remembers where the member was going while the provider has the page', async () => {
     mockGet.mockImplementation(answer({ googleEnabled: true, microsoftEnabled: false }));
     render(

@@ -187,21 +187,21 @@ report that lists members' personal data, exactly as a download does.
 
 ## When a Member Leaves or Returns
 
-| What happens in The Logbook                                      | Google account                                                                                                                            |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Status changed to dropped (voluntary or involuntary)             | Suspended                                                                                                                                 |
-| Member deleted (soft or permanent)                               | Suspended                                                                                                                                 |
-| Drop undone, rejoin from dropped, or archived member reactivated | Unsuspended — only if The Logbook suspended it                                                                                            |
-| Retired                                                          | Unchanged, unless the department turns on **Suspend the account when a member retires**: then suspended, and unsuspended when they return |
-| On leave, inactive, suspended in The Logbook                     | Unchanged                                                                                                                                 |
+| What happens in The Logbook                                      | Google account                                                                                                                                    |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status changed to dropped (voluntary or involuntary)             | Suspended                                                                                                                                         |
+| Member deleted (soft or permanent)                               | Suspended                                                                                                                                         |
+| Drop undone, rejoin from dropped, or archived member reactivated | Unsuspended — only if The Logbook suspended it                                                                                                    |
+| Recorded as deceased                                             | Suspended; unsuspended if that is undone                                                                                                          |
+| A Life member marked Retired                                     | Unchanged, unless the department turns on **Suspend the account when a member retires**: then suspended, and unsuspended when the mark is removed |
+| On a leave, not cleared to staff, or suspended in The Logbook    | Unchanged                                                                                                                                         |
 
 **Suspend the account when a member retires** is in the integration's settings
-and is off by default. It applies to members who retire while it is on:
-turning it on does not suspend members already retired, and turning it off
-does not unsuspend any. A retired member who returns to active (or moves to
-inactive) gets their account back whatever the setting says by then, if The
-Logbook suspended it. While it is on, the daily departure check also covers
-retired members.
+and is off by default. It applies to Life members marked **Retired** while it is
+on: turning it on does not suspend members already marked, and turning it off
+does not unsuspend any. A member brought back from Retired gets their account
+back whatever the setting says by then, if The Logbook suspended it. While it is
+on, the daily departure check also covers members marked Retired.
 
 **Name changes.** When a member's first or last name changes, an account The
 Logbook created is renamed to match, right after the change is saved (the

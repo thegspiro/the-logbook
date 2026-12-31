@@ -1,5 +1,30 @@
 # Screenshot currency
 
+## Queued by the new member statuses (2026-12-29)
+
+Inactive and On Leave are no longer statuses, Retired is now Deceased, and tiers
+ask for hours and calls. Nothing was captured with the change.
+
+**Replace (7 images)**
+
+| Guide | Image                           | What is out of date                                                                     |
+| ----- | ------------------------------- | --------------------------------------------------------------------------------------- |
+| 01    | `01-114-roster-former-tile`     | Tiles and status filter: **Not cleared to staff** replaces Inactive and On Leave        |
+| 01    | `01-01-member-directory`        | The same tiles                                                                          |
+| 01    | `01-05-add-member-form`         | Add Member no longer asks for a status                                                  |
+| 01    | `01-29-status-change-modal`     | The box now lists what each status means                                                |
+| 01    | `01-22-member-lifecycle`        | The third number is **Not cleared**                                                     |
+| 01    | `01-51-rejoin-status-dialog`    | The same list of meanings                                                               |
+| 08    | `08-80-members-settings-tiers`  | **Show details**, with total hours and calls inside. Already queued below for its header |
+
+**Create (3)**
+
+| Guide | Screen                                                                                       |
+| ----- | -------------------------------------------------------------------------------------------- |
+| 22    | **Clearance to Staff** settings: what each reason stops, and two lapses turned on            |
+| 22    | The **Clearance to Staff** page with one member in each of its three lists                   |
+| 01    | A tier open on **What it takes to get here**, with hours filled in and **Any one of these**  |
+
 ## Queued by the December 29 – 30 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-29--30-2026).

@@ -161,6 +161,44 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Inactive and On Leave become "not cleared to staff" (2026-12-29)
+
+Nothing blocks a restart, but **members who could not sign in now can**.
+Migration `d6f18b3a7c42` removes three account statuses and adds one:
+
+| Before       | After                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------- |
+| **Inactive** | Active (or Probationary), and not cleared to staff by an officer's decision              |
+| **On Leave** | Active. Not cleared for the dates of the leave on file; with none, an officer's decision |
+| **Retired**  | **Deceased**                                                                             |
+
+- **Check everyone who was on Retired.** The status now means the member has
+  died. For a living member, select **Undo it** on their profile after the
+  upgrade, set their membership status to Life, and mark them **Retired** on
+  their edit page.
+- **After you upgrade,** open **Members → Clearance to Staff** and go through
+  **Not cleared**. Nobody is emailed by the upgrade. Somebody who should not be
+  able to sign in belongs on Suspended or Dropped.
+- **An Inactive member's ID card works again**, and a deceased member's stops.
+- **The API** no longer takes or returns `inactive`, `leave` or `retired` as a
+  member's `status`; `deceased` is new. Refused sign-ins now say why, once the
+  password is right.
+- **Saved settings that named a removed status** are rewritten: message
+  audiences, reimbursement rules, saved reports and the Members page's numbers.
+
+The downgrade puts back members who are still held by the conversion. One an
+officer has cleared since stays Active.
+
+### Senior waits for an officer, and tiers can ask for hours and calls (2026-12-29)
+
+Nothing blocks a restart. Migration `e1c94b70a5d3` ticks **An officer confirms
+each member** on a saved tier with the id `senior`, so the monthly run no longer
+moves anyone onto it. Members who hold it keep it. New ones wait under
+**Administration → Members → Tier Confirmations**. To have it automatic again,
+clear the box under **Members Admin → Settings → Membership Tiers**. That page
+can now also ask for total hours and total calls; no tier does until you set it.
+The downgrade clears the box and drops the hours and calls.
+
 ### Physicals can carry a hard limit and a follow-up (2026-12-30)
 
 Nothing blocks a restart and nobody's clearance changes. Migration
@@ -294,7 +332,8 @@ Clearance to Staff page.
 Migration `b2e64f0c9a75` turns the **Retired** membership status into a mark on
 a Life member. Anyone on that status becomes a Life member marked Retired,
 since the day the status was recorded, with **No longer rides** and **Exempt
-from Compliance** ticked. The account status **Retired** is not touched.
+from Compliance** ticked. The account status
+**Retired** is not the same thing; see [its own entry](#inactive-and-on-leave-become-not-cleared-to-staff-2026-12-29).
 
 - **Percentage quorums can drop.** Retired Life members no longer count toward
   quorum. If your bylaws count them, turn on **Retired Life members count**

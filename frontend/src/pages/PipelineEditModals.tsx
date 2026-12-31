@@ -17,7 +17,7 @@ import { RecencyWindowField } from '../components/training/RecencyWindowField';
 import { ChecklistItemsEditor } from '../components/training/ChecklistItemsEditor';
 import { ProgramEnrollmentRulesFields } from '../components/training/ProgramEnrollmentRulesFields';
 import { ProgramRequirementSettingsFields } from '../components/training/ProgramRequirementSettingsFields';
-import { REQUIREMENT_TYPE_OPTIONS } from '../constants/enums';
+import { REQUIREMENT_TYPE_LABELS } from '../constants/enums';
 import { useCourseLibrary } from '../hooks/useCourseLibrary';
 import { useRequirementLibrary } from '../hooks/useRequirementLibrary';
 import { getErrorMessage } from '../utils/errorHandling';
@@ -47,6 +47,22 @@ import type {
 } from '../types/training';
 import { useTablist } from '../hooks/useTablist';
 import { useConfirm } from '../contexts/ConfirmContext';
+
+/** Order the requirement-type picker offers, commonest first. */
+const REQUIREMENT_TYPE_OPTIONS: { value: string; label: string }[] = [
+  'hours',
+  'shifts',
+  'calls',
+  'courses',
+  'skills_evaluation',
+  'knowledge_test',
+  'checklist',
+  'certification',
+  'evaluated_shifts',
+  'transports',
+  'refusals',
+  'evaluated_calls',
+].map((value) => ({ value, label: REQUIREMENT_TYPE_LABELS[value] ?? value }));
 
 // "Sequential" is deliberately absent: nothing in the system ever enforced an
 // order between requirements, so it behaved exactly like Flexible while telling

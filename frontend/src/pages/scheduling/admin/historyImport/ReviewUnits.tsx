@@ -14,7 +14,6 @@
  */
 
 import React, { useState } from 'react';
-import { HISTORY_IMPORT_RESOLUTION_COLORS } from '../../../../constants/enums';
 import type {
   HistoryImportAnalysis,
   HistoryImportMappingsUpdate,
@@ -23,7 +22,13 @@ import type {
 } from '../../../../modules/scheduling/types/historyImport';
 import { UnitTargetKind } from '../../../../modules/scheduling/types/historyImport';
 import { positionLabel } from '../../../../modules/scheduling/utils/positionLabels';
-import { decisionsLeft, isSettled, RESOLUTION_LABELS, unitLabel } from './historyImportLabels';
+import {
+  HISTORY_IMPORT_RESOLUTION_COLORS,
+  decisionsLeft,
+  isSettled,
+  RESOLUTION_LABELS,
+  unitLabel,
+} from './historyImportLabels';
 import RememberedBadge from './RememberedBadge';
 
 interface ReviewUnitsProps {

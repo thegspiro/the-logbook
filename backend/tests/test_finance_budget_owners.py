@@ -203,7 +203,7 @@ async def dept(db_session: AsyncSession):
         "trainer": await _user(db_session, org_id, "trainer", [training_officer]),
         "chief": await _user(db_session, org_id, "chief", [chief]),
         "former": await _user(
-            db_session, org_id, "former", [training_officer], status="inactive"
+            db_session, org_id, "former", [training_officer], status="dropped_voluntary"
         ),
         "outsider": await _user(db_session, other_org, "outsider", [foreign_pos]),
     }

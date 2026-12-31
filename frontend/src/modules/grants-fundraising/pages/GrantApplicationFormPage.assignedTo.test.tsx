@@ -154,7 +154,7 @@ describe('GrantApplicationFormPage — Assigned To', () => {
     mockGetUsers.mockReset();
     mockGetUsers.mockResolvedValue([
       ...members,
-      { id: 'user-lee', username: 'lpark', first_name: 'Lee', last_name: 'Park', status: 'retired' },
+      { id: 'user-lee', username: 'lpark', first_name: 'Lee', last_name: 'Park', status: 'deceased' },
     ]);
     renderAt('/grants/applications/new');
 

@@ -21,7 +21,9 @@ from app.api.dependencies import user_has_permission
 from app.api.v1.endpoints import member_status as endpoints
 from app.api.v1.endpoints.users import get_member_audit_history
 from app.models.audit import AuditLog
+from app.models.training import Shift, ShiftAttendance
 from app.models.user import (
+    MemberServicePeriod,
     MembershipTierDeferral,
     Organization,
     Position,
@@ -29,9 +31,11 @@ from app.models.user import (
     UserStatus,
 )
 from app.schemas.membership_tier import TierConfirmRequest, TierDeferRequest
-from app.schemas.organization import MembershipTierSettings
+from app.schemas.organization import MembershipTier, MembershipTierSettings
 from app.services.admin_hub_service import AdminHubService
-from app.services.membership_tier_service import MembershipTierService
+from app.services.hours_board_service import HoursBoardService
+from app.services.membership_tier_service import MembershipTierService, reaches_tier
+from app.services.service_totals import ServiceTotals, clear_totals_cache
 
 
 def _tier(tier_id: str, years: int, order: int, confirm: bool = False) -> dict:
@@ -84,10 +88,54 @@ class TestNextRungs:
 
 
 @pytest.mark.unit
+class TestWhatATierAsksFor:
+    """Hours and calls beside the years (owner decision 2026-12-27)."""
+
+    @pytest.mark.parametrize(
+        ("match", "years", "hours", "calls", "reached"),
+        [
+            ("all", 10, 500, 100, True),
+            ("all", 10, 499.75, 100, False),
+            ("all", 10, 500, 99, False),
+            ("all", 9, 900, 900, False),
+            ("any", 10, 0, 0, True),
+            ("any", 0, 500, 0, True),
+            ("any", 0, 0, 100, True),
+            ("any", 9, 499.75, 99, False),
+        ],
+    )
+    def test_all_or_any_of_them(self, match, years, hours, calls, reached):
+        tier = {
+            **SENIOR,
+            "hours_required": 500,
+            "calls_required": 100,
+            "criteria_match": match,
+        }
+        totals = ServiceTotals(hours=hours, calls=calls)
+        assert reaches_tier(tier, years, totals) is reached
+
+    def test_no_years_asked_is_not_a_way_in(self):
+        """Any of "0 years or 500 hours" would otherwise admit everybody."""
+        tier = {
+            **SENIOR,
+            "years_required": 0,
+            "hours_required": 500,
+            "criteria_match": "any",
+        }
+        assert reaches_tier(tier, 30, ServiceTotals(499, 0)) is False
+        assert reaches_tier(tier, 0, ServiceTotals(500, 0)) is True
+
+    @pytest.mark.parametrize("field", ["hours_required", "calls_required"])
+    def test_zero_is_refused_rather_than_read_as_not_asked(self, field):
+        with pytest.raises(ValidationError):
+            MembershipTier(id="senior", name="Senior", **{field: 0})
+
+
+@pytest.mark.unit
 class TestTheSetting:
-    def test_only_life_ships_needing_confirmation(self):
+    def test_senior_and_life_ship_needing_confirmation(self):
         tiers = MembershipTierSettings().tiers
-        assert [t.id for t in tiers if t.requires_confirmation] == ["life"]
+        assert [t.id for t in tiers if t.requires_confirmation] == ["senior", "life"]
 
     def test_a_blank_note_is_no_note(self):
         body = TierConfirmRequest(
@@ -98,6 +146,14 @@ class TestTheSetting:
     def test_a_note_longer_than_the_column_is_refused(self):
         with pytest.raises(ValidationError):
             TierDeferRequest(tier_id="life", note="x" * 501)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_totals():
+    """Totals kept by one test must not answer the next."""
+    clear_totals_cache()
+    yield
+    clear_totals_cache()
 
 
 def _years_ago(years: int) -> date:
@@ -218,7 +274,7 @@ class TestTheWaitingList:
     async def test_former_members_and_other_departments_are_left_out(self, db_session):
         org, officer = await _seed(db_session)
         gone = await _member(db_session, org, "active", 25)
-        gone.status = UserStatus.RETIRED
+        gone.status = UserStatus.DECEASED
         other_org, _ = await _seed(db_session)
         await _member(db_session, other_org, "active", 25)
         await db_session.flush()
@@ -495,3 +551,114 @@ class TestNotNow:
             **_confirm(member, _years_ago(0)), db=db_session, current_user=officer
         )
         assert await self._rows(db_session, member) == []
+
+
+async def _worked(db, org, member, day: date, hours: int, calls: int) -> None:
+    start = datetime(day.year, day.month, day.day, 8, 0, tzinfo=timezone.utc)
+    end = start + timedelta(hours=hours)
+    shift = Shift(
+        id=str(uuid4()),
+        organization_id=org.id,
+        shift_date=day,
+        start_time=start,
+        end_time=end,
+        is_finalized=True,
+    )
+    db.add(shift)
+    db.add(
+        ShiftAttendance(
+            id=str(uuid4()),
+            shift_id=shift.id,
+            user_id=member.id,
+            checked_in_at=start,
+            checked_out_at=end,
+            duration_minutes=hours * 60,
+            call_count=calls,
+        )
+    )
+    await db.flush()
+
+
+@pytest.mark.integration
+class TestHoursAndCalls:
+    LADDER = [
+        ACTIVE,
+        {
+            **SENIOR,
+            "hours_required": 20,
+            "calls_required": 5,
+            "criteria_match": "any",
+            "requires_confirmation": True,
+        },
+    ]
+
+    async def test_enough_hours_puts_a_newer_member_on_the_list(self, db_session):
+        org, officer = await _seed(db_session, tiers=self.LADDER)
+        member = await _member(db_session, org, "active", 3)
+        await _worked(db_session, org, member, _years_ago(2), 12, 1)
+        assert await _waiting(db_session, officer) == {}
+
+        clear_totals_cache()
+        await _worked(db_session, org, member, _years_ago(1), 8, 0)
+
+        listed = (await _waiting(db_session, officer))[member.id]
+        assert (listed.credited_years, listed.credited_hours) == (3, 20.0)
+        assert (listed.hours_required, listed.calls_required) == (20, 5)
+        assert (listed.credited_calls, listed.criteria_match) == (1, "any")
+
+        await endpoints.confirm_tier_advancement(
+            **_confirm(member, _years_ago(0), tier_id="senior"),
+            db=db_session,
+            current_user=officer,
+        )
+        await db_session.refresh(member)
+        assert member.member_status == "senior"
+
+    async def test_the_monthly_run_counts_them_too(self, db_session):
+        automatic = [
+            {**t, "requires_confirmation": False, "criteria_match": "all"}
+            for t in self.LADDER
+        ]
+        org, officer = await _seed(db_session, tiers=automatic)
+        busy = await _member(db_session, org, "active", 12)
+        await _worked(db_session, org, busy, _years_ago(1), 24, 5)
+        # The years alone are not enough when the tier asks for all three.
+        quiet = await _member(db_session, org, "active", 12)
+
+        await MembershipTierService(db_session).advance_all(org.id, officer.id)
+
+        assert busy.member_status == "senior"
+        assert quiet.member_status != "senior"
+
+    async def test_service_that_does_not_count_brings_no_hours(self, db_session):
+        """A member brought back from zero starts their hours there as well."""
+        org, officer = await _seed(db_session, tiers=self.LADDER)
+        member = await _member(db_session, org, "active", 9)
+        await _worked(db_session, org, member, _years_ago(8), 40, 9)
+        for start, end, counts in (
+            (_years_ago(9), _years_ago(7), False),
+            (_years_ago(2), None, True),
+        ):
+            db_session.add(
+                MemberServicePeriod(
+                    organization_id=org.id,
+                    user_id=member.id,
+                    start_date=start,
+                    end_date=end,
+                    counts_toward_service=counts,
+                )
+            )
+        await db_session.flush()
+        assert await _waiting(db_session, officer) == {}
+
+    async def test_a_ladder_that_asks_for_years_alone_reads_no_totals(
+        self, db_session, monkeypatch
+    ):
+        async def refuse(*_args, **_kwargs):
+            raise AssertionError("hours were read for a ladder that never asks")
+
+        monkeypatch.setattr(HoursBoardService, "totals_between", refuse)
+        org, officer = await _seed(db_session)
+        member = await _member(db_session, org, "active", 25)
+        listed = (await _waiting(db_session, officer))[member.id]
+        assert (listed.credited_hours, listed.credited_calls) == (None, None)

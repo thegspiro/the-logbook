@@ -68,11 +68,10 @@ async def _probationary(db_session, org, status, standing="probationary"):
     return member
 
 
-@pytest.mark.parametrize("away", [UserStatus.LEAVE, UserStatus.INACTIVE])
-async def test_returning_from_leave_is_probationary_again(db_session, away):
+async def test_returning_is_probationary_again(db_session):
     org = await _org(db_session)
     officer = await _user(db_session, org)
-    member = await _probationary(db_session, org, away)
+    member = await _probationary(db_session, org, UserStatus.SUSPENDED)
 
     result = await _change(db_session, officer, member, "active")
 
@@ -93,7 +92,7 @@ async def test_an_officer_can_still_move_a_probationary_member_to_active(db_sess
 async def test_a_member_off_probation_returns_active(db_session):
     org = await _org(db_session)
     officer = await _user(db_session, org)
-    member = await _probationary(db_session, org, UserStatus.LEAVE, "regular")
+    member = await _probationary(db_session, org, UserStatus.SUSPENDED, "regular")
 
     result = await _change(db_session, officer, member, "active")
 
@@ -169,12 +168,10 @@ class TestATierThatCountsAsProbationary:
         await db_session.flush()
         assert member.status == UserStatus.ACTIVE
 
-    async def test_a_member_on_the_tier_returns_from_leave_probationary(
-        self, db_session
-    ):
+    async def test_a_member_on_the_tier_returns_probationary(self, db_session):
         org = await self._tiered(db_session)
         officer = await _user(db_session, org)
-        member = await _probationary(db_session, org, UserStatus.LEAVE, "recruit")
+        member = await _probationary(db_session, org, UserStatus.SUSPENDED, "recruit")
 
         result = await _change(db_session, officer, member, "active")
 

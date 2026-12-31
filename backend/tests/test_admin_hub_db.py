@@ -22,6 +22,7 @@ from app.models.medical_screening import (
     ScreeningType,
 )
 from app.models.membership_pipeline import ProspectiveMember, ProspectStatus
+from app.models.staffing_hold import HoldReason, HoldState, StaffingHold
 from app.models.training import (
     TrainingCourse,
     TrainingRecord,
@@ -377,7 +378,7 @@ class TestScreeningsCurrent:
             screening_type=ScreeningType.DRUG_SCREENING,
             completed=TODAY - timedelta(days=3),
         )
-        await _member(db_session, org, status=UserStatus.INACTIVE)
+        await _member(db_session, org, status=UserStatus.DROPPED_VOLUNTARY)
         elsewhere = await _org(db_session)
         await _requirement(db_session, elsewhere, ScreeningType.DRUG_SCREENING)
         await _member(db_session, elsewhere)
@@ -627,7 +628,7 @@ class TestOverdueScreenings:
     async def test_ignores_someone_off_the_roster(self, db_session):
         org = await _org(db_session)
         officer = await _member(db_session, org)
-        departed = await _member(db_session, org, status=UserStatus.INACTIVE)
+        departed = await _member(db_session, org, status=UserStatus.DROPPED_VOLUNTARY)
         await _screening(
             db_session,
             org,
@@ -904,7 +905,7 @@ class TestEveryResolverRuns:
         org = await _org(db_session)
         member = await _member(db_session, org)
         await _member(db_session, org, membership_type="probationary")
-        await _member(db_session, org, status=UserStatus.INACTIVE)
+        await _member(db_session, org, status=UserStatus.DROPPED_VOLUNTARY)
         await _screening(
             db_session,
             org,
@@ -921,6 +922,34 @@ class TestEveryResolverRuns:
         value, _ = await metric.resolve(ctx)
         assert isinstance(value, str)
         assert value != ""
+
+    async def test_not_cleared_counts_the_rosters_badges(self, db_session):
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        held = await _member(db_session, org)
+        # Suspended, so not on the roster as a member who could staff at all.
+        suspended = await _member(db_session, org, status=UserStatus.SUSPENDED)
+        for user in (held, suspended):
+            db_session.add(
+                StaffingHold(
+                    organization_id=str(org.id),
+                    user_id=str(user.id),
+                    reason=HoldReason.OFFICER_DECISION,
+                    state=HoldState.IN_EFFECT,
+                    open_key=StaffingHold.open_key_for(
+                        str(user.id), HoldReason.OFFICER_DECISION
+                    ),
+                    effective_at=datetime.now(timezone.utc),
+                )
+            )
+        await db_session.flush()
+        ctx = await AdminHubService(db_session)._context(member)
+        metric = next(
+            m
+            for m in MODULE_REGISTRY["members"].metrics
+            if m.key == "not_cleared_members"
+        )
+        assert (await metric.resolve(ctx))[0] == "1"
 
     # The availability gates are queries too, and a broken one is worse than a
     # broken metric: it decides whether the metric can be chosen at all.
@@ -1133,7 +1162,7 @@ class TestMetricPreferences:
         org = await _org(db_session)
         chief = await _member(db_session, org, permissions=HUB_ADMIN_PERMISSIONS)
         captain = await _member(db_session, org, permissions=HUB_ADMIN_PERMISSIONS)
-        department = ["active_members", "probationary_members", "inactive_members"]
+        department = ["active_members", "probationary_members", "not_cleared_members"]
         await _save(db_session, "members", chief, department)
 
         mine = ["screening_current", "members_on_leave", "active_members"]
@@ -1152,7 +1181,7 @@ class TestMetricPreferences:
     ):
         org = await _org(db_session)
         chief = await _member(db_session, org, permissions=HUB_ADMIN_PERMISSIONS)
-        department = ["active_members", "probationary_members", "inactive_members"]
+        department = ["active_members", "probationary_members", "not_cleared_members"]
         await _save(db_session, "members", chief, department)
         await _save(
             db_session,

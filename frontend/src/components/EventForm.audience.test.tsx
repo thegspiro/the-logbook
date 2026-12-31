@@ -45,8 +45,8 @@ const POSITIONS = [
 const MEMBERS = [
   { id: 'm-ada', first_name: 'Ada', last_name: 'Lane', username: 'ada', status: 'active' },
   { id: 'm-bo', first_name: 'Bo', last_name: 'Reyes', username: 'bo', status: 'active' },
-  { id: 'm-cy', first_name: 'Cy', last_name: 'Moss', username: 'cy', status: 'leave' },
-  { id: 'm-dee', first_name: 'Dee', last_name: 'Park', username: 'dee', status: 'retired' },
+  { id: 'm-cy', first_name: 'Cy', last_name: 'Moss', username: 'cy', status: 'suspended' },
+  { id: 'm-dee', first_name: 'Dee', last_name: 'Park', username: 'dee', status: 'deceased' },
 ] as unknown as User[];
 
 const submitted = (onSubmit: ReturnType<typeof vi.fn>): EventCreate => onSubmit.mock.calls[0]?.[0] as EventCreate;

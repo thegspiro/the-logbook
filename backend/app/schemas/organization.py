@@ -896,6 +896,27 @@ class MembershipTier(BaseModel):
         le=INT32_MAX,
         description="Minimum credited years of service to reach this tier (time away between stints is not counted)",
     )
+    # Hours and calls beside the years, in the Hours Board's own figures over
+    # the member's whole counted service. Unset means the tier does not ask.
+    hours_required: Optional[int] = Field(
+        default=None,
+        ge=1,
+        le=INT32_MAX,
+        description="Total credited hours to reach this tier; unset to not ask",
+    )
+    calls_required: Optional[int] = Field(
+        default=None,
+        ge=1,
+        le=INT32_MAX,
+        description="Total calls to reach this tier; unset to not ask",
+    )
+    criteria_match: Literal["all", "any"] = Field(
+        default="all",
+        description=(
+            "Whether a member needs all of the years, hours and calls this "
+            "tier asks for, or any one of them"
+        ),
+    )
     sort_order: int = Field(
         default=0,
         description="Display and progression order (lower = earlier tier)",
@@ -962,13 +983,13 @@ class MembershipTierSettings(BaseModel):
     """
     Organization-level membership tier configuration.
 
-    Defines the tiers a member progresses through based on years of service,
+    Defines the tiers a member progresses through based on their service,
     the benefits at each tier, and whether auto-advancement is enabled.
     """
 
     auto_advance: bool = Field(
         default=True,
-        description="Automatically advance members to higher tiers when they meet the years-of-service threshold",
+        description="Automatically advance members to higher tiers when they meet what the tier asks for",
     )
     rejoin_service_credit: RejoinServiceCredit = Field(
         default=RejoinServiceCredit.CONTINUE,
@@ -1015,6 +1036,7 @@ class MembershipTierSettings(BaseModel):
                 years_required=10,
                 sort_order=2,
                 ranks_as="regular",
+                requires_confirmation=True,
                 benefits=MembershipTierBenefits(),
             ),
             MembershipTier(

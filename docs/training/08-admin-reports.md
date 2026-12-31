@@ -103,7 +103,7 @@ Pipeline** and **Set Up Integrations**.
 
 Most steps tick themselves once the work is done (for example, once members
 exist). The member, sign-in and two-step sign-in counts include current
-members only, so members who have left, retired or been removed do not count
+members only, so members who have left, died or been removed do not count
 _(2026-12-13)_. **Enable Multi-Factor Authentication** ticks once every
 administrator has two-step sign-in, not just one member _(2026-12-23)_.
 **Set Up Integrations** counts the integrations shown as active
@@ -963,7 +963,7 @@ never hide the number its own list is measuring.
 
 | Page      | Built-in three                                   |
 | --------- | ------------------------------------------------ |
-| Members   | Active, Probationary, Inactive                   |
+| Members   | Active, Probationary, Not cleared                |
 | Training  | Compliance, Hours this quarter, Active programs  |
 | Inventory | Items tracked, Issued to members, Out for repair |
 | Events    | Upcoming, RSVPs this week, Check-ins logged      |
@@ -1182,7 +1182,7 @@ now.
 
 | Report                                  | Category   | Date Range | What it contains                                                                                                                                            |
 | --------------------------------------- | ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Member Roster**                       | Member     |            | Every member, active and inactive, with email, rank, station, and roles                                                                                     |
+| **Member Roster**                       | Member     |            | Every member, current and former, with email, rank, station, and roles                                                                                      |
 | **Training & Program Progress Summary** | Training   | ✓          | Training hours and course completion by member and course, and training-program progress by requirement — not requirement compliance                        |
 | **Event Attendance**                    | Events     | ✓          | RSVPs, Going, check-ins and attendance rate for each event in the reporting period (see below)                                                              |
 | **Training Progress**                   | Training   |            | Each member's progress through their training programs and requirements                                                                                     |
@@ -3686,7 +3686,7 @@ under the variable list, because they work in every template.
    phone).
 2. **The member linked to the office.** The details follow that member's
    profile, so a new phone number flows through without editing a template. A
-   linked member who has left (deactivated or retired) is skipped, and the
+   linked member who has left (deactivated, dropped or deceased) is skipped, and the
    office falls to step 3 _(2026-12-02; before, they kept signing emails with
    their own email and phone)_. A title, email or phone typed for that member
    is dropped with them _(2026-12-23)_.

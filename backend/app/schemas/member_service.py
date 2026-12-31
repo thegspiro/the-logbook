@@ -16,7 +16,7 @@ class SeparationStatus(str, Enum):
 
     DROPPED_VOLUNTARY = "dropped_voluntary"
     DROPPED_INVOLUNTARY = "dropped_involuntary"
-    RETIRED = "retired"
+    DECEASED = "deceased"
 
 
 class ServicePeriodResponse(BaseModel):

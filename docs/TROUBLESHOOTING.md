@@ -1969,7 +1969,7 @@ The Inventory module manages equipment, assignments, checkout/check-in, and main
 
 #### Membership Tier: Member Not Auto-Advancing
 
-**Symptoms**: A member has enough years of service but is still at a lower tier
+**Symptoms**: A member has enough service but is still at a lower tier
 
 **Causes**:
 
@@ -1977,7 +1977,10 @@ The Inventory module manages equipment, assignments, checkout/check-in, and main
 2. The member's `hire_date` is not set on their profile
 3. The `advance-membership-tiers` endpoint hasn't been called
 4. The member is not in `active` or `probationary` status
-5. An officer must confirm the tier _(2026-12-26)_. The Life tier starts out this way, and the batch scan never moves anyone onto or past it
+5. An officer must confirm the tier _(2026-12-26)_. Senior and Life start out
+   this way, and the monthly run never moves anyone onto or past one: the member
+   is waiting at `/members/admin/advancements` instead
+6. The tier also asks for `hours_required` or `calls_required`
 
 **Solutions**:
 

@@ -1,0 +1,277 @@
+"""Migration d6f18b3a7c42: Inactive and On Leave become clearance, Retired
+becomes Deceased. Run with members present (CLAUDE.md pitfall #35)."""
+
+import importlib.util
+import json
+from datetime import date, timedelta
+from pathlib import Path
+
+import pytest
+import sqlalchemy as sa
+from alembic.operations import Operations
+from alembic.runtime.migration import MigrationContext
+from sqlalchemy import text
+
+pytestmark = pytest.mark.integration
+
+_SCHEMA = "statusconv_mig"
+
+_TABLES = (
+    "CREATE TABLE organizations (id VARCHAR(36) PRIMARY KEY, settings JSON)",
+    "CREATE TABLE users (id VARCHAR(36) PRIMARY KEY, "
+    "organization_id VARCHAR(36), status ENUM('active','inactive','suspended',"
+    "'probationary','leave','retired','dropped_voluntary',"
+    "'dropped_involuntary','archived') NOT NULL DEFAULT 'active', "
+    "member_status VARCHAR(50), status_change_reason TEXT, deleted_at DATETIME)",
+    "CREATE TABLE staffing_holds (id VARCHAR(36) PRIMARY KEY, "
+    "organization_id VARCHAR(36), user_id VARCHAR(36), reason VARCHAR(30), "
+    "state VARCHAR(30), cause VARCHAR(64), open_key VARCHAR(128) UNIQUE, "
+    "note TEXT, effective_at DATETIME)",
+    "CREATE TABLE member_leaves_of_absence (id INT AUTO_INCREMENT PRIMARY KEY, "
+    "user_id VARCHAR(36), active BOOL, start_date DATE, end_date DATE)",
+    "CREATE TABLE member_service_periods (user_id VARCHAR(36), "
+    "separation_status VARCHAR(32))",
+    "CREATE TABLE nfc_tags (id VARCHAR(36) PRIMARY KEY, user_id VARCHAR(36), "
+    "status VARCHAR(20), auto_suspended BOOL, revoked_at DATETIME, "
+    "revoked_reason TEXT)",
+    "CREATE TABLE audit_logs (id INT AUTO_INCREMENT PRIMARY KEY, "
+    "timestamp DATETIME, timestamp_nanos BIGINT, event_type VARCHAR(100), "
+    "event_category VARCHAR(50), severity VARCHAR(20), "
+    "organization_id VARCHAR(36), event_data JSON)",
+    "CREATE TABLE department_messages (id VARCHAR(36), target_statuses JSON)",
+    "CREATE TABLE reimbursement_request_types (id VARCHAR(36), gates JSON)",
+    "CREATE TABLE saved_reports (id VARCHAR(36), report_type VARCHAR(50), "
+    "filters JSON)",
+    "CREATE TABLE admin_hub_metric_preferences (id VARCHAR(36), metric_keys JSON)",
+)
+
+_MEMBERS = (
+    # id, status, standing, reason
+    ("inactive", "inactive", "regular", "$gcm2$old-reason"),
+    ("no-reason", "inactive", "regular", None),
+    ("probie", "inactive", "probationary", "$gcm2$x"),
+    ("tier", "inactive", "Candidate", "$gcm2$x"),
+    ("held", "inactive", "regular", "$gcm2$x"),
+    ("leave-dated", "leave", "regular", "$gcm2$away"),
+    ("leave-over", "leave", "regular", "$gcm2$away"),
+    ("leave-none", "leave", "regular", "$gcm2$away"),
+    ("died", "retired", "life", "$gcm2$x"),
+    ("suspended", "suspended", "regular", "$gcm2$x"),
+    ("dropped", "dropped_voluntary", "regular", None),
+    ("active", "active", "regular", None),
+)
+
+
+def _load():
+    versions = Path(__file__).resolve().parents[1] / "alembic" / "versions"
+    [path] = versions.glob("*_d6f18b3a7c42_*.py")
+    spec = importlib.util.spec_from_file_location("status_conversion", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture
+def conn():
+    """The tables the migration reads, in a schema of their own: it goes by
+    their real names, and the real ones must not be touched."""
+    from app.core.config import settings
+
+    engine = sa.create_engine(settings.SYNC_DATABASE_URL)
+    schema = f"{settings.DB_NAME}_{_SCHEMA}"
+    with engine.begin() as admin:
+        admin.execute(text(f"DROP DATABASE IF EXISTS {schema}"))
+        admin.execute(text(f"CREATE DATABASE {schema} COLLATE utf8mb4_unicode_ci"))
+    own = sa.create_engine(sa.make_url(settings.SYNC_DATABASE_URL).set(database=schema))
+    today = date.today()
+    with own.begin() as connection:
+        for table in _TABLES:
+            connection.execute(text(table))
+        connection.execute(
+            text("INSERT INTO organizations VALUES ('org', :settings)"),
+            {
+                "settings": json.dumps(
+                    {
+                        "membership_tiers": {
+                            "tiers": [
+                                {"id": "candidate", "ranks_as": "probationary"},
+                                {"id": "senior", "ranks_as": "regular"},
+                            ]
+                        }
+                    }
+                )
+            },
+        )
+        for member in _MEMBERS:
+            connection.execute(
+                text("INSERT INTO users VALUES (:i, 'org', :s, :m, :r, NULL)"),
+                dict(zip(("i", "s", "m", "r"), member)),
+            )
+        for user, start, end in (
+            ("leave-dated", today - timedelta(days=3), None),
+            (
+                "leave-over",
+                today - timedelta(days=30),
+                today - timedelta(days=9),
+            ),
+        ):
+            connection.execute(
+                text(
+                    "INSERT INTO member_leaves_of_absence "
+                    "(user_id, active, start_date, end_date) VALUES (:u, 1, :s, :e)"
+                ),
+                {"u": user, "s": start, "e": end},
+            )
+        connection.execute(
+            text(
+                "INSERT INTO staffing_holds VALUES ('mine', 'org', 'held', "
+                "'officer_decision', 'in_effect', '', "
+                "'held:officer_decision:', 'kept', UTC_TIMESTAMP())"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO member_service_periods VALUES "
+                "('died', 'retired'), ('dropped', 'dropped_voluntary')"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO nfc_tags VALUES "
+                "('auto', 'inactive', 'suspended', 1, UTC_TIMESTAMP(), 'x'), "
+                "('by-hand', 'inactive', 'suspended', 0, UTC_TIMESTAMP(), 'x'), "
+                "('died', 'died', 'active', 0, NULL, NULL)"
+            )
+        )
+        for sql, value in (
+            ("department_messages VALUES ('m', :v)", ["inactive", "retired"]),
+            (
+                "reimbursement_request_types VALUES ('g', :v)",
+                {"allowed_statuses": {"value": ["leave"], "mode": "block"}},
+            ),
+            ("saved_reports VALUES ('r', 'member_roster', :v)", {"status": "retired"}),
+            # Another report's "status" is not a member's.
+            ("saved_reports VALUES ('o', 'other', :v)", {"status": "retired"}),
+            (
+                "admin_hub_metric_preferences VALUES ('h', :v)",
+                ["active_members", "inactive_members"],
+            ),
+        ):
+            connection.execute(text(f"INSERT INTO {sql}"), {"v": json.dumps(value)})
+        with Operations.context(MigrationContext.configure(connection)):
+            yield connection
+    own.dispose()
+    with engine.begin() as admin:
+        admin.execute(text(f"DROP DATABASE {schema}"))
+    engine.dispose()
+
+
+def _statuses(conn):
+    return {
+        row[0]: row[1] for row in conn.execute(text("SELECT id, status FROM users"))
+    }
+
+
+def _json(conn, table, column, row_id):
+    value = conn.execute(
+        text(f"SELECT {column} FROM {table} WHERE id = :id"), {"id": row_id}
+    ).scalar_one()
+    return json.loads(value)
+
+
+def test_members_keep_their_access_and_the_reason_they_were_held(conn):
+    from app.core.security import decrypt_data
+
+    module = _load()
+    module.upgrade()
+    module.upgrade()
+
+    assert _statuses(conn) == {
+        "inactive": "active",
+        "no-reason": "active",
+        "probie": "probationary",
+        "tier": "probationary",
+        "held": "active",
+        "leave-dated": "active",
+        "leave-over": "active",
+        "leave-none": "active",
+        "died": "deceased",
+        "suspended": "suspended",
+        "dropped": "dropped_voluntary",
+        "active": "active",
+    }
+    holds = {
+        row.user_id: row
+        for row in conn.execute(text("SELECT * FROM staffing_holds")).fetchall()
+    }
+    assert {user: hold.cause for user, hold in holds.items()} == {
+        "inactive": "converted_inactive",
+        "no-reason": "converted_inactive",
+        "probie": "converted_inactive",
+        "tier": "converted_inactive",
+        # An officer had already placed this one.
+        "held": "",
+        "leave-over": "converted_leave",
+        "leave-none": "converted_leave",
+    }
+    assert holds["inactive"].note == "$gcm2$old-reason"
+    assert holds["held"].note == "kept"
+    assert decrypt_data(holds["no-reason"].note) == module._NOTES["converted_inactive"]
+    assert "Record the leave's dates" in decrypt_data(holds["leave-none"].note)
+    assert holds["inactive"].open_key == "inactive:officer_decision:"
+
+    audited = conn.execute(text("SELECT event_data FROM audit_logs")).scalars().all()
+    assert len(audited) == 9
+    assert {"inactive": "active"}.items() <= {
+        entry["target_user_id"]: entry["new_status"]
+        for entry in map(json.loads, audited)
+    }.items()
+
+
+def test_cards_service_and_saved_settings_follow(conn):
+    _load().upgrade()
+
+    cards = dict(conn.execute(text("SELECT id, status FROM nfc_tags")).fetchall())
+    assert cards == {"auto": "active", "by-hand": "suspended", "died": "suspended"}
+    ends = dict(conn.execute(text("SELECT * FROM member_service_periods")).fetchall())
+    assert ends == {"died": "deceased", "dropped": "dropped_voluntary"}
+
+    # Retired is now the mark on a Life member, which a message can still reach.
+    assert _json(conn, "department_messages", "target_statuses", "m") == ["retired"]
+    assert _json(conn, "reimbursement_request_types", "gates", "g") == {
+        "allowed_statuses": {"value": ["active"], "mode": "block"}
+    }
+    assert _json(conn, "saved_reports", "filters", "r") == {"status": "deceased"}
+    assert _json(conn, "saved_reports", "filters", "o") == {"status": "retired"}
+    assert _json(conn, "admin_hub_metric_preferences", "metric_keys", "h") == [
+        "active_members",
+        "not_cleared_members",
+    ]
+
+
+def test_the_downgrade_puts_back_whoever_is_still_held(conn):
+    module = _load()
+    module.upgrade()
+    conn.execute(
+        text(
+            "UPDATE staffing_holds SET state = 'ended', open_key = NULL "
+            "WHERE user_id = 'no-reason'"
+        )
+    )
+    module.downgrade()
+
+    statuses = _statuses(conn)
+    assert statuses["inactive"] == statuses["probie"] == "inactive"
+    assert statuses["leave-none"] == statuses["leave-over"] == "leave"
+    assert statuses["died"] == "retired"
+    # Cleared since by an officer, held by an officer, or on a dated leave.
+    assert statuses["no-reason"] == statuses["held"] == "active"
+    assert statuses["leave-dated"] == "active"
+    assert statuses["suspended"] == "suspended"
+    ends = dict(conn.execute(text("SELECT * FROM member_service_periods")).fetchall())
+    assert ends["died"] == "retired"
+    cards = dict(conn.execute(text("SELECT id, status FROM nfc_tags")).fetchall())
+    assert cards == {"auto": "suspended", "by-hand": "suspended", "died": "active"}
+    column = conn.execute(text("SHOW COLUMNS FROM users LIKE 'status'")).one()[1]
+    assert "'deceased'" not in column
+    assert "'inactive'" in column

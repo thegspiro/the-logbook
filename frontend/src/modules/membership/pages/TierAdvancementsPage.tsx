@@ -1,5 +1,5 @@
 /**
- * Tier Confirmations — members with the years for a tier an officer confirms.
+ * Tier Confirmations — members who meet a tier an officer confirms.
  *
  * Owner decision 2026-12-26 ("Choose per tier, Life confirmed"): the monthly
  * job never moves anyone onto such a tier. They wait here until an officer
@@ -20,6 +20,7 @@ import { useAuthStore } from '../../../stores/authStore';
 import type { TierAdvancement, TierAdvancements } from '../../../types/user';
 import { formatCalendarDate, formatDate } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { describeTierProgress } from '../../../utils/tierCriteria';
 
 const NOTE_MAX = 500;
 
@@ -176,7 +177,7 @@ const MemberSummary: React.FC<{ member: TierAdvancement }> = ({ member }) => (
       {member.current_tier} now, eligible for {member.tier_name}
     </p>
     <p className="text-theme-text-muted text-xs">
-      {member.credited_years} credited years ({member.tier_name} takes {member.years_required})
+      {describeTierProgress(member)}
       {member.membership_number ? ` · #${member.membership_number}` : ''}
     </p>
   </div>
@@ -248,8 +249,8 @@ const TierAdvancementsPage: React.FC = () => {
               title={data.has_confirmed_tier ? 'Nobody is waiting' : 'No tier needs confirming'}
               description={
                 data.has_confirmed_tier
-                  ? 'A member appears here once their credited years reach a tier an officer confirms.'
-                  : 'To confirm members yourself, open Membership Tiers in Members Settings, show a tier’s rights and choose An officer confirms each member.'
+                  ? 'A member appears here once their service meets a tier an officer confirms.'
+                  : 'To confirm members yourself, open Membership Tiers in Members Settings, show a tier’s details and choose An officer confirms each member.'
               }
             />
           ) : (
@@ -319,7 +320,7 @@ const TierAdvancementsPage: React.FC = () => {
     <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
       <AdminPageHeader
         title="Tier Confirmations"
-        description="Members with the years of service for a tier that an officer confirms, such as Life."
+        description="Members whose service meets a tier that an officer confirms, such as Senior or Life."
       />
       {renderBody()}
       {dialog && data && (

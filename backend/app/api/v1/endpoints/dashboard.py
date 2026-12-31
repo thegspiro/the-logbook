@@ -1885,8 +1885,8 @@ async def get_admin_summary(
 
     # ── Member counts (core — always required) ──
     # Total is everyone still in the department (see CURRENT_MEMBER_STATUSES),
-    # so "inactive" below is the current members who are not active today:
-    # on leave, inactive or suspended, never a dropped or retired one.
+    # so "inactive" below is the suspended members, never a dropped or
+    # deceased one.
     result = await db.execute(
         select(func.count(User.id)).where(
             User.organization_id == org_id,

@@ -122,7 +122,9 @@ async def dept(db_session):
     member = await _user(db_session, org_id, "Sam")
     admin = await _user(db_session, org_id, "Ada")
     direct_reviewer = await _user(db_session, org_id, "Drew")
-    inactive_holder = await _user(db_session, org_id, "Ivan", status="inactive")
+    inactive_holder = await _user(
+        db_session, org_id, "Ivan", status="dropped_voluntary"
+    )
 
     training_pos = await _position(db_session, org_id, "Training Officer")
     admin_pos = await _position(

@@ -541,7 +541,7 @@ school tuition, say. Numbered `RR-2026-0001`.
   by when they leave** (tiers). Leaving before the months start repays
   everything paid so far; after they end, nothing.
 - **Leaving early:** each morning, a member whose status became dropped,
-  retired or archived during a commitment has the request closed (**Closed:
+  deceased or archived during a commitment has the request closed (**Closed:
   member left**): unpaid stages are cancelled and what was set aside is
   released. `finance.manage` holders are emailed what is owed (the member is
   not), and on the request's

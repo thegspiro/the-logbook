@@ -161,7 +161,7 @@ class TestFormerMembers:
     ):
         prepare, run, _ = SWEEPS[sweep]
         enrollment = await prepare(db_session, setup)
-        (await _member(db_session, enrollment)).status = UserStatus.INACTIVE
+        (await _member(db_session, enrollment)).status = UserStatus.DROPPED_VOLUNTARY
         due = enrollment.next_recert_reset_at
         await db_session.flush()
 

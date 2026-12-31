@@ -146,13 +146,11 @@ class UserStatus(str, enum.Enum):
     """User account status"""
 
     ACTIVE = "active"
-    INACTIVE = "inactive"
     SUSPENDED = "suspended"
     PROBATIONARY = "probationary"
-    LEAVE = "leave"
-    RETIRED = "retired"
     DROPPED_VOLUNTARY = "dropped_voluntary"
     DROPPED_INVOLUNTARY = "dropped_involuntary"
+    DECEASED = "deceased"
     ARCHIVED = "archived"
 
 
@@ -161,20 +159,19 @@ class UserStatus(str, enum.Enum):
 # probation, not a former one. Admins set PROBATIONARY from the member's
 # "Change status" menu, and a membership standing that counts as probationary
 # derives to it (``account_status_for_membership``), so leaving it out locked
-# every probie out of the app with "Account is inactive".
+# every probie out of the app.
 ACTIVE_ACCOUNT_STATUSES = (UserStatus.ACTIVE, UserStatus.PROBATIONARY)
 
 # Account statuses of somebody who is still in the department, whether or not
-# they can take part today: on leave, inactive and suspended members are
-# still members. Dropped, retired and archived members have left (owner
-# decision, 2026-12-20; retired here means a life member who has died). This
+# they can take part today: a suspended member is still a member. Dropped,
+# deceased and archived members have left (owner decision, 2026-12-20). This
 # is what "total members" counts on the roster and the dashboard, and the
 # only statuses the member directory lists.
-CURRENT_MEMBER_STATUSES = ACTIVE_ACCOUNT_STATUSES + (
-    UserStatus.INACTIVE,
-    UserStatus.LEAVE,
-    UserStatus.SUSPENDED,
-)
+#
+# Whether a member may staff is a different question, answered by their
+# clearance (app/services/staffing_clearance_service.py): a member on leave or
+# out of compliance is active and signs in (owner decision, 2026-12-27).
+CURRENT_MEMBER_STATUSES = ACTIVE_ACCOUNT_STATUSES + (UserStatus.SUSPENDED,)
 
 
 class MembershipType(str, enum.Enum):

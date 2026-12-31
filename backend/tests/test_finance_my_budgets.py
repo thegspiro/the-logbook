@@ -88,7 +88,7 @@ async def dept(db_session: AsyncSession):
         "chief": await _user(db_session, org_id, "chief", [chief]),
         "member": await _user(db_session, org_id, "alice", [firefighter]),
         "former": await _user(
-            db_session, org_id, "former", [training_officer], status="inactive"
+            db_session, org_id, "former", [training_officer], status="dropped_voluntary"
         ),
         "outsider": await _user(db_session, other_org, "outsider", [foreign_pos]),
         "outsider_admin": await _user(

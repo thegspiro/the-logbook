@@ -59,7 +59,7 @@ position: an officer can only assign what they hold (owner decision,
   its own visibility. The record keeps its own copy of the person's identity.
 - **A member who leaves gets one automatically** _(2026-12-21, owner
   decision)_, while the module is on (`history_member_sync.py`). Changing a
-  member to dropped or retired starts a **draft** linked to their account, with
+  member to dropped or deceased starts a **draft** linked to their account, with
   their name, preferred name, membership number, every recorded stint of
   service to the day, and the title matching their rank if the list has one.
   _(2026-12-26)_ Each office and committee in `member_position_terms` is copied

@@ -13,7 +13,7 @@ export interface UndoDropAvailability {
   detail?: string | null | undefined;
 }
 
-export type UndoDropRestoreStatus = 'active' | 'probationary' | 'inactive' | 'leave';
+export type UndoDropRestoreStatus = 'active' | 'probationary';
 
 export const undoDropService = {
   async getAvailability(userId: string): Promise<UndoDropAvailability> {

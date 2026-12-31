@@ -188,6 +188,22 @@ async def test_resolve_user_inactive():
     assert reason == "inactive"
 
 
+@pytest.mark.parametrize(
+    ("status", "code"),
+    [("suspended", "suspended"), ("dropped_voluntary", "membership_ended")],
+)
+async def test_resolve_user_says_why_the_account_is_closed(status, code, monkeypatch):
+    monkeypatch.setattr(
+        "app.services.oauth_service.may_sign_in", AsyncMock(return_value=False)
+    )
+    svc = GoogleOAuthService(_db_returning(_user(is_active=False, status=status)))
+    resolved, reason = await svc.resolve_user(
+        {"email": "alice@dept.org", "email_verified": True, "sub": "s"}
+    )
+    assert resolved is None
+    assert reason == code
+
+
 async def test_resolve_user_subject_conflict():
     svc = GoogleOAuthService(_db_returning(_user(oauth_subject="OLD")))
     resolved, reason = await svc.resolve_user(

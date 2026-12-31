@@ -155,6 +155,25 @@ describe('TierAdvancementsPage', () => {
     expect(mocks.resume).toHaveBeenCalledWith('u2', 'life');
   });
 
+  it('shows hours and calls beside the years when the tier asks for them', async () => {
+    mocks.list.mockResolvedValue(
+      answer([
+        member('u1', 'Pat Doe', {
+          credited_years: 4,
+          hours_required: 5000,
+          credited_hours: 5210.5,
+          calls_required: 800,
+          credited_calls: 640,
+          criteria_match: 'any',
+        }),
+      ])
+    );
+    renderWithRouter(<TierAdvancementsPage />);
+    expect(
+      await screen.findByText('4 of 20 years · 5,210.5 of 5,000 hours · 640 of 800 calls (any one is enough)')
+    ).toBeInTheDocument();
+  });
+
   it('says so when no tier on the ladder needs confirming', async () => {
     mocks.list.mockResolvedValue(answer([], false));
     renderWithRouter(<TierAdvancementsPage />);

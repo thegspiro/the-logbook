@@ -1605,7 +1605,7 @@ class TestSigningIn:
         screen, _, _ = await _registered(client, db_session, manager)
         phone, _ = await _claimed(client, db_session, screen, member)
         await phone.post("/station-sign-in/approve", json={"password": PASSWORD})
-        member.status = UserStatus.INACTIVE
+        member.status = UserStatus.DROPPED_VOLUNTARY
         await db_session.flush()
         assert (await screen.post("/station-device/open")).status_code == 409
 
@@ -1698,7 +1698,7 @@ class TestAtTheStation:
         member.hire_date = date(2020, 1, 1)
         member.retired_on = date(2026, 1, 31)
         gone = await _member(db_session, department, first_name="Gone")
-        gone.status = UserStatus.RETIRED
+        gone.status = UserStatus.DECEASED
         await db_session.flush()
         screen, _, office = await _registered(
             client, db_session, manager, areas=["events"]

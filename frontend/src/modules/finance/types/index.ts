@@ -2471,8 +2471,6 @@ export type ReimbursementGateMode = (typeof ReimbursementGateMode)[keyof typeof 
 export const REIMBURSEMENT_GATEABLE_STATUSES: { value: string; label: string }[] = [
   { value: 'active', label: 'Active' },
   { value: 'probationary', label: 'Probationary' },
-  { value: 'leave', label: 'On leave' },
-  { value: 'inactive', label: 'Inactive' },
   { value: 'suspended', label: 'Suspended' },
 ];
 

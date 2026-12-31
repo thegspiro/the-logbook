@@ -255,7 +255,11 @@ class TestOfficerCapacity:
     async def test_inactive_member_does_not(self, db_session):
         org = await _org(db_session)
         former = await _member(
-            db_session, org, "Fran", rank="lieutenant", status=UserStatus.INACTIVE
+            db_session,
+            org,
+            "Fran",
+            rank="lieutenant",
+            status=UserStatus.DROPPED_VOLUNTARY,
         )
         assert not await ShiftEligibilityService(db_session).can_serve_as_shift_officer(
             former, org.id
@@ -312,7 +316,9 @@ class TestRecordingCrewTraining:
     async def test_inactive_member_is_refused(self, db_session):
         org = await _org(db_session)
         lieutenant = await _member(db_session, org, "Lee", rank="lieutenant")
-        gone = await _member(db_session, org, "Gil", status=UserStatus.INACTIVE)
+        gone = await _member(
+            db_session, org, "Gil", status=UserStatus.DROPPED_VOLUNTARY
+        )
 
         with pytest.raises(ValueError, match="not active members"):
             await _record(db_session, org, lieutenant, [gone])

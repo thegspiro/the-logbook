@@ -128,20 +128,20 @@ async def test_archived_members_are_not_listed(db_session):
     org = await _org(db_session)
     caller = await _member(db_session, org)
     departed = await _member(db_session, org, status=UserStatus.ARCHIVED)
-    on_leave = await _member(db_session, org, status=UserStatus.LEAVE)
+    suspended = await _member(db_session, org, status=UserStatus.SUSPENDED)
 
     rows = await list_member_directory(db=db_session, current_user=caller)
 
     ids = {str(r.id) for r in rows}
     assert departed.id not in ids
-    assert on_leave.id in ids
+    assert suspended.id in ids
 
 
 @pytest.mark.parametrize(
     "former",
-    [UserStatus.DROPPED_VOLUNTARY, UserStatus.DROPPED_INVOLUNTARY, UserStatus.RETIRED],
+    [UserStatus.DROPPED_VOLUNTARY, UserStatus.DROPPED_INVOLUNTARY, UserStatus.DECEASED],
 )
-async def test_dropped_and_retired_members_are_not_listed(db_session, former):
+async def test_dropped_and_deceased_members_are_not_listed(db_session, former):
     """Only current members are in the directory (owner decision, 2026-12-20).
 
     A dropped member is seen only by those who manage the membership, on
@@ -164,8 +164,6 @@ async def test_every_current_status_is_listed(db_session):
         await _member(db_session, org, status=status)
         for status in (
             UserStatus.PROBATIONARY,
-            UserStatus.INACTIVE,
-            UserStatus.LEAVE,
             UserStatus.SUSPENDED,
         )
     ]

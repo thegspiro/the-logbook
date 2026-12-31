@@ -218,7 +218,7 @@ class TestWhoIsReminded:
         assert counts["skipped_opted_out"] == 1
 
     async def test_a_departed_member_is_not_emailed(self, db_session, mailer):
-        scene = await _scene(db_session, member_kwargs={"status": "retired"})
+        scene = await _scene(db_session, member_kwargs={"status": "deceased"})
 
         await ScreeningAppointmentReminderService(db_session).process_reminders(
             scene.org_id

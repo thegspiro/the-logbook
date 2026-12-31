@@ -3,7 +3,7 @@ Member Service History Service
 
 Length of service, calculated from the stints a member actually served.
 
-A member who leaves the department (dropped or retired) and later rejoins
+A member who leaves the department (dropped) and later rejoins
 should not have the time away counted as service. Each continuous stint is a
 ``MemberServicePeriod`` row; credited service is the sum of the stints that
 count, and a department that restarts a returning member at zero keeps the
@@ -66,13 +66,14 @@ from app.utils.org_timezone import (
 )
 
 # Statuses in which a member is away from the department, so time spent in
-# them is not service. Leave, suspension and inactivity are still membership
-# and keep counting -- a department decision, confirmed when this was built.
+# them is not service. Leave, suspension and not being cleared to staff are
+# still membership and keep counting -- a department decision, confirmed when
+# this was built.
 SEPARATED_STATUSES = frozenset(
     {
         UserStatus.DROPPED_VOLUNTARY,
         UserStatus.DROPPED_INVOLUNTARY,
-        UserStatus.RETIRED,
+        UserStatus.DECEASED,
         UserStatus.ARCHIVED,
     }
 )
@@ -83,7 +84,7 @@ SEPARATION_STATUS_VALUES = frozenset(
     {
         UserStatus.DROPPED_VOLUNTARY.value,
         UserStatus.DROPPED_INVOLUNTARY.value,
-        UserStatus.RETIRED.value,
+        UserStatus.DECEASED.value,
     }
 )
 
@@ -208,7 +209,7 @@ def effective_separation_at(
 def implicit_separation_date(member: Any, today: date, tz: tzinfo) -> date:
     """Best available last day of service for a separated member with no stints.
 
-    ``status_changed_at`` is when they were dropped or retired -- unless they
+    ``status_changed_at`` is when they were dropped -- unless they
     were archived since, which overwrites it with the archive date. That is the
     estimate the reactivation dialog pre-fills and lets the officer correct.
     It is a UTC timestamp, read as its day on the department's calendar

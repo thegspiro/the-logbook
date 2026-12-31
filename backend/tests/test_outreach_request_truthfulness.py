@@ -371,7 +371,7 @@ class TestStatusChanges:
             email=f"g-{org.id[:8]}@example.test",
             first_name="Gone",
             last_name="Member",
-            status=UserStatus.INACTIVE,
+            status=UserStatus.DROPPED_VOLUNTARY,
         )
         db_session.add(gone)
         await db_session.flush()

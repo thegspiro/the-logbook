@@ -221,7 +221,7 @@ class TestWhoIsTold:
     async def test_every_current_event_manager_when_no_coordinator_qualifies(
         self, db_session, org, form, send_email
     ):
-        departed = await _member(db_session, org, "events.manage", status="retired")
+        departed = await _member(db_session, org, "events.manage", status="deceased")
         await _set_default_coordinator(db_session, org, departed)
         first = await _member(db_session, org, "events.manage")
         second = await _member(db_session, org, "events.*")

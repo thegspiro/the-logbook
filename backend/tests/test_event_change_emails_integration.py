@@ -103,7 +103,7 @@ async def test_a_member_who_has_left_is_not_emailed(db_session: AsyncSession):
     org_id = await _org(db_session)
     current = await _user(db_session, org_id)
     probationary = await _user(db_session, org_id, status="probationary")
-    retired = await _user(db_session, org_id, status="retired")
+    retired = await _user(db_session, org_id, status="deceased")
     await db_session.flush()
 
     _, recipients = await EventService(db_session)._event_email_recipients(
@@ -117,7 +117,7 @@ async def test_the_bell_list_keeps_current_members_only(db_session: AsyncSession
     org_id = await _org(db_session)
     other_org = await _org(db_session)
     current = await _user(db_session, org_id)
-    retired = await _user(db_session, org_id, status="retired")
+    retired = await _user(db_session, org_id, status="deceased")
     deleted = await _user(db_session, org_id, deleted=True)
     outsider = await _user(db_session, other_org)
     await db_session.flush()

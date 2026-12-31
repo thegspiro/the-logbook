@@ -136,7 +136,7 @@ class TestTheMatcher:
     async def test_an_inactive_holder_does_not_count(self):
         step = _step(ApproverType.POSITION, "treasurer")
         inactive = _transient_user(
-            positions=[(ORG, "treasurer")], status=UserStatus.INACTIVE
+            positions=[(ORG, "treasurer")], status=UserStatus.DROPPED_VOLUNTARY
         )
         assert not await self._matches(inactive, step)
 
@@ -782,7 +782,9 @@ class TestStepValidation:
         org_id = await _make_org(db_session)
         other_org = await _make_org(db_session)
         admin = await _make_member(db_session, org_id, "finance.configure_approvals")
-        inactive = await _make_member(db_session, org_id, status=UserStatus.INACTIVE)
+        inactive = await _make_member(
+            db_session, org_id, status=UserStatus.DROPPED_VOLUNTARY
+        )
         foreign = await _make_member(db_session, other_org)
         service = FinanceService(db_session)
         chain = await self._chain(service, org_id, admin.id)
@@ -914,7 +916,7 @@ class TestApproverCoverage:
         # was reported "no_approve_permission" before (W63).
         await _make_member(db_session, org_id, slug="captain")
         await _make_member(
-            db_session, org_id, slug="trustee", status=UserStatus.INACTIVE
+            db_session, org_id, slug="trustee", status=UserStatus.DROPPED_VOLUNTARY
         )
         await _make_position(db_session, org_id, "chief", "Chief")
         service = FinanceService(db_session)

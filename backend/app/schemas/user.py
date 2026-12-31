@@ -350,7 +350,7 @@ class MembershipClassificationFields(BaseModel):
         return normalised
 
 
-CREATABLE_MEMBER_STATUSES = frozenset({"active", "inactive", "leave"})
+CREATABLE_MEMBER_STATUSES = frozenset({"active"})
 
 
 class AdminUserCreate(MembershipClassificationFields):
@@ -448,18 +448,18 @@ class AdminUserCreate(MembershipClassificationFields):
     status: Optional[str] = Field(
         None,
         description=(
-            "Initial account status: active (the default), inactive or leave. "
-            "Statuses that end or suspend membership are reached through the "
-            "status change, which records the separation."
+            "Initial account status. Only active, the default: whether the "
+            "member may staff is cleared_to_staff, and statuses that end or "
+            "suspend membership are reached through the status change, which "
+            "records the separation."
         ),
     )
 
     @field_validator("status")
     @classmethod
     def _creatable_status(cls, v: Optional[str]) -> Optional[str]:
-        # W08-1: a member may be added inactive or on leave. Dropped, retired,
-        # archived and suspended are not starting states: each closes or
-        # suspends service, which the status change records (service history,
+        # W08-1: dropped, deceased, archived and suspended are not starting
+        # states: each closes or suspends service, which the status change records (service history,
         # property return) and a create would silently skip.
         if v is None:
             return v

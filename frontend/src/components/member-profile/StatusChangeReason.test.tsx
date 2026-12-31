@@ -19,7 +19,7 @@ vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() 
 
 const RECORD: StatusChangeRecord = {
   user_id: 'u1',
-  status: 'retired',
+  status: 'deceased',
   status_changed_at: '2026-10-01T15:00:00Z',
   status_change_reason: 'Moved out of distrcit',
 };
@@ -82,7 +82,7 @@ describe('StatusChangeReason', () => {
     const { rerender } = renderWithRouter(<StatusChangeReason userId="u1" tz="UTC" refreshKey="active" />);
     await screen.findByText('Moved out of distrcit');
 
-    rerender(<StatusChangeReason userId="u1" tz="UTC" refreshKey="retired" />);
+    rerender(<StatusChangeReason userId="u1" tz="UTC" refreshKey="deceased" />);
 
     await waitFor(() => expect(getStatusChange).toHaveBeenCalledTimes(2));
   });

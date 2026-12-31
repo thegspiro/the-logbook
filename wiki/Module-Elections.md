@@ -167,12 +167,12 @@ they can vote on.
 
 ### Standing Is Two Fields
 
-| Concept             | Field                  | Purpose                                                                                       | Example                                                             |
-| ------------------- | ---------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| **Member class**    | `User.member_class`    | What kind of member somebody is; decides `operational` eligibility                            | operational, administrative, social                                 |
-| **Member status**   | `User.member_status`   | Where they sit on the membership ladder; decides `life` / `probationary`                      | prospective, probationary, regular, life, retired, honorary, junior |
-| **Membership type** | `User.membership_type` | Legacy single classification, **derived** from the pair; also holds an org-configured tier id | active, administrative, life, probationary, senior                  |
-| **Role / Position** | `User.roles`           | Assigned positions; determines system permissions                                             | EMT, Quartermaster, Secretary, Chief                                |
+| Concept             | Field                  | Purpose                                                                                       | Example                                                    |
+| ------------------- | ---------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **Member class**    | `User.member_class`    | What kind of member somebody is; decides `operational` eligibility                            | operational, administrative, social                        |
+| **Member status**   | `User.member_status`   | Where they sit on the membership ladder; decides `life` / `probationary`                      | prospective, probationary, regular, life, honorary, junior |
+| **Membership type** | `User.membership_type` | Legacy single classification, **derived** from the pair; also holds an org-configured tier id | active, administrative, life, probationary, senior         |
+| **Role / Position** | `User.roles`           | Assigned positions; determines system permissions                                             | EMT, Quartermaster, Secretary, Chief                       |
 
 **What each built-in category requires**, per
 `ElectionService._user_has_role_type`:

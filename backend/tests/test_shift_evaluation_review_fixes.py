@@ -730,7 +730,7 @@ class TestALinkNeedsACurrentMember:
         _, entry = await _outside(db_session, scene)
         link = await _link(db_session, scene, entry)
         token = link.token
-        scene.trainee.status = UserStatus.INACTIVE
+        scene.trainee.status = UserStatus.DROPPED_VOLUNTARY
         await db_session.flush()
 
         assert await ShiftEvaluationLinkService(db_session).resolve(token) is None

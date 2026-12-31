@@ -3,6 +3,7 @@ Schemas for the tiers an officer confirms.
 """
 
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -25,7 +26,7 @@ class TierDeferralInfo(UTCResponseBase):
 
 
 class TierAdvancement(BaseModel):
-    """A member with the years for a tier that needs confirming."""
+    """A member who meets a tier that needs confirming."""
 
     user_id: str
     name: str
@@ -35,6 +36,13 @@ class TierAdvancement(BaseModel):
     tier_name: str
     years_required: int
     credited_years: int
+    # What the tier asks for beside the years, and what the member has. The
+    # member's figures are None when the tier asks for neither.
+    hours_required: int | None = None
+    calls_required: int | None = None
+    criteria_match: Literal["all", "any"] = "all"
+    credited_hours: float | None = None
+    credited_calls: int | None = None
     hire_date: date | None = None
     deferral: TierDeferralInfo | None = None
 

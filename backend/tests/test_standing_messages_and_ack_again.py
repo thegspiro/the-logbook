@@ -136,7 +136,7 @@ class TestStandingNoticesFollowTheRoster:
     async def test_a_member_who_left_no_longer_owes_it(self, dept, mailed):
         message_id = await dept.post(is_persistent=True, requires_acknowledgment=True)
         member = await dept.db.get(User, dept.member_id)
-        member.status = UserStatus.INACTIVE
+        member.status = UserStatus.DROPPED_VOLUNTARY
         await dept.db.commit()
 
         await scheduled_tasks.run_sync_standing_messages(dept.db)
@@ -149,7 +149,7 @@ class TestStandingNoticesFollowTheRoster:
         message_id = await dept.post(is_persistent=True, requires_acknowledgment=True)
         await dept.acknowledge(message_id)
         member = await dept.db.get(User, dept.member_id)
-        member.status = UserStatus.INACTIVE
+        member.status = UserStatus.DROPPED_VOLUNTARY
         await dept.db.commit()
 
         await scheduled_tasks.run_sync_standing_messages(dept.db)

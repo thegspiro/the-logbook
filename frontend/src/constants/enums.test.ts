@@ -113,9 +113,8 @@ describe('Enum value conventions', () => {
 
   it('UserStatus contains expected statuses', () => {
     expect(UserStatus.ACTIVE).toBe('active');
-    expect(UserStatus.INACTIVE).toBe('inactive');
     expect(UserStatus.SUSPENDED).toBe('suspended');
-    expect(UserStatus.RETIRED).toBe('retired');
+    expect(UserStatus.DECEASED).toBe('deceased');
   });
 });
 

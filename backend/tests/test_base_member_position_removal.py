@@ -30,7 +30,8 @@ class TestRule:
     def test_refused_for_a_current_member(self):
         for status in (
             UserStatus.ACTIVE,
-            UserStatus.LEAVE,
+            UserStatus.PROBATIONARY,
+            UserStatus.SUSPENDED,
             UserStatus.DROPPED_VOLUNTARY,
         ):
             with pytest.raises(HTTPException) as exc:

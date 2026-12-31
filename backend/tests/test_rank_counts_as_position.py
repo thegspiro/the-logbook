@@ -199,7 +199,7 @@ class TestNobodyElseIs:
     async def test_another_departments_chief_and_a_former_one_are_left_out(
         self, db_session, dept
     ):
-        await dept.member("Gale", rank="fire_chief", status=UserStatus.RETIRED)
+        await dept.member("Gale", rank="fire_chief", status=UserStatus.DECEASED)
         elsewhere = await _department(db_session)
         await elsewhere.member("Reese", rank="fire_chief")
         assert await current_holder_ids(db_session, dept.org.id, ["chief"]) == {

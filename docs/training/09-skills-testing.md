@@ -417,7 +417,7 @@ department.
 | Nothing appears until you type 2 characters             | On purpose there is no way to list the whole roster. You can confirm a name you know; you cannot browse |
 | Only the first 15 matches show                          | The list says **Showing the first 15 matches — type more of the name**. Type more rather than scrolling |
 | You can type first name, surname, or both               | Matching uses the full name, so "john s" finds John Smith. A surname on its own works too               |
-| Only active members appear                              | Inactive and deleted accounts are left out                                                              |
+| Only active members appear                              | Suspended, former and deleted accounts are left out                                                              |
 | A member's **practice** test starts with their own name | Drilling alone takes one tap: your name is filled in for you                                           |
 | Some members cannot use the search                      | It needs the **View training records** or **Manage training records** permission                        |
 

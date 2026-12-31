@@ -43,7 +43,7 @@ async def _seed(db_session):
         ("active", UserStatus.ACTIVE, False, 4.0),
         ("probationary", UserStatus.PROBATIONARY, False, 2.0),
         ("exempt", UserStatus.ACTIVE, True, 10.0),
-        ("former", UserStatus.RETIRED, False, 20.0),
+        ("former", UserStatus.DECEASED, False, 20.0),
     ):
         handle = uuid.uuid4().hex[:10]
         user = User(

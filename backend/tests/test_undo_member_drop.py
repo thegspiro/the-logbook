@@ -116,12 +116,12 @@ async def test_undo_can_restore_another_status(db_session):
 
     await undo_member_drop(
         user_id=uuid.UUID(member.id),
-        request=UndoDropRequest(restore_status="leave"),
+        request=UndoDropRequest(restore_status="probationary"),
         db=db_session,
         current_user=officer,
     )
 
-    assert member.status == UserStatus.LEAVE
+    assert member.status == UserStatus.PROBATIONARY
 
 
 async def test_undo_does_not_restore_a_suspension(db_session):
@@ -165,18 +165,46 @@ async def test_after_the_window_it_is_a_rejoin_instead(db_session):
 async def test_only_a_dropped_member_can_be_undone(db_session):
     org = await _org(db_session)
     officer = await _user(db_session, org)
-    retired = await _user(
+    member = await _user(
         db_session,
         org,
-        status=UserStatus.RETIRED,
+        status=UserStatus.SUSPENDED,
         status_changed_at=datetime.now(timezone.utc),
     )
 
     availability = await get_undo_drop_availability(
-        user_id=uuid.UUID(retired.id), db=db_session, current_user=officer
+        user_id=uuid.UUID(member.id), db=db_session, current_user=officer
     )
 
     assert availability.available is False
+
+
+async def test_a_member_recorded_as_deceased_can_be_put_back_at_any_time(db_session):
+    org = await _org(db_session)
+    officer = await _user(db_session, org)
+    member, period = await _dropped(
+        db_session, org, days_ago=400, status=UserStatus.DECEASED
+    )
+
+    availability = await get_undo_drop_availability(
+        user_id=uuid.UUID(member.id), db=db_session, current_user=officer
+    )
+    assert availability.available is True
+    assert availability.available_until is None
+
+    result = await undo_member_drop(
+        user_id=uuid.UUID(member.id),
+        request=UndoDropRequest(),
+        db=db_session,
+        current_user=officer,
+    )
+
+    assert result.previous_status == "deceased"
+    assert member.status == UserStatus.ACTIVE
+    assert member.status_change_reason == "Recorded as deceased by mistake"
+    # Their service runs on: no gap, and nothing says they left.
+    assert period.end_date is None
+    assert period.separation_status is None
 
 
 async def test_another_organization_cannot_undo_it(db_session):

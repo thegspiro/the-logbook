@@ -541,7 +541,7 @@ const PhotoUseConsentPage: React.FC = () => {
                   checked={includeInactive}
                   onChange={(e) => setIncludeInactive(e.target.checked)}
                 />
-                Include inactive members
+                Include suspended and former members
               </label>
             </div>
 

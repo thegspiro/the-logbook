@@ -273,7 +273,7 @@ class TestWhoIsExpectedToVote:
 
     async def test_a_listed_member_who_left_is_not_counted(self, world: World):
         stays = await world.member("Stays")
-        left = await world.member("Left", status=UserStatus.INACTIVE)
+        left = await world.member("Left", status=UserStatus.DROPPED_VOLUNTARY)
         election = await world.election(eligible_voters=[stays.id, left.id])
         service = ElectionService(world.db)
 
@@ -301,7 +301,7 @@ class TestWhoIsExpectedToVote:
         assert election.reminder_sent_at is not None
 
     async def test_a_send_to_chosen_members_leaves_out_one_who_left(self, world: World):
-        left = await world.member("Left", status=UserStatus.INACTIVE)
+        left = await world.member("Left", status=UserStatus.DROPPED_VOLUNTARY)
         election = await world.election()
         result = await ElectionService(world.db).send_ballot_emails(
             *_ids(election), recipient_user_ids=[left.id]
@@ -390,7 +390,7 @@ class TestAnEndedElection:
 
 class TestFormerMembers:
     async def test_cannot_be_checked_in_or_let_in_or_given_a_proxy(self, world: World):
-        left = await world.member("Left", status=UserStatus.INACTIVE)
+        left = await world.member("Left", status=UserStatus.DROPPED_VOLUNTARY)
         election = await world.election()
         service = ElectionService(world.db)
         refusal = f"{left.full_name} is not a current member"
@@ -422,7 +422,7 @@ class TestFormerMembers:
 
     async def test_are_not_imported_from_the_meeting(self, world: World):
         here = await world.member("Here")
-        left = await world.member("Left", status=UserStatus.INACTIVE)
+        left = await world.member("Left", status=UserStatus.DROPPED_VOLUNTARY)
         meeting = Meeting(
             id=str(uuid.uuid4()),
             organization_id=world.org_id,

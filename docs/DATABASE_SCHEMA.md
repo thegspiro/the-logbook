@@ -16129,7 +16129,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `voting_wait_waived` | BOOL | no |  | `0` |  |
 | `voting_wait_override_reason` | VARCHAR(500) | yes |  |  |  |
 | `membership_type_changed_at` | DATETIME | yes |  |  |  |
-| `status` | ENUM(`active`, `inactive`, `suspended`, `probationary`, `leave`, `retired`, `dropped_voluntary`, `dropped_involuntary`, `archived`) | no | IDX | `active` |  |
+| `status` | ENUM(`active`, `suspended`, `probationary`, `dropped_voluntary`, `dropped_involuntary`, `deceased`, `archived`) | no | IDX | `active` |  |
 | `status_changed_at` | DATETIME | yes |  |  |  |
 | `status_change_reason` | TEXT(16777215) | yes |  |  |  |
 | `archived_at` | DATETIME | yes |  |  |  |

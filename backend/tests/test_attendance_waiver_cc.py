@@ -196,7 +196,7 @@ class TestWhoIsCopied:
 
     async def test_an_inactive_holder_is_not_copied(self, db_session, dept, outbox):
         await db_session.execute(
-            text("UPDATE users SET status = 'retired' WHERE id = :id"),
+            text("UPDATE users SET status = 'deceased' WHERE id = :id"),
             {"id": str(dept.carl.id)},
         )
         request = await _submit(db_session, dept)

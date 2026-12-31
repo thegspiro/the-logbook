@@ -98,7 +98,7 @@ async def test_alert_reaches_the_fire_chief_and_skips_former_members(db_session)
         db_session, org, "chief", await _position(db_session, org, "fire_chief")
     )
     active_captain = await _member(db_session, org, "captain", captain)
-    await _member(db_session, org, "retired", captain, status=UserStatus.RETIRED)
+    await _member(db_session, org, "retired", captain, status=UserStatus.DECEASED)
     checker = await _member(db_session, org, "checker")
 
     assert await _alerted(db_session, org, checker) == sorted(

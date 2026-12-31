@@ -149,7 +149,7 @@ class TestTheMemberItemsCountCurrentMembersOnly:
         org = await _org(db_session)
         await self._member(db_session, org, UserStatus.ACTIVE)
         await self._member(db_session, org, UserStatus.PROBATIONARY)
-        await self._member(db_session, org, UserStatus.RETIRED)
+        await self._member(db_session, org, UserStatus.DECEASED)
         await self._member(db_session, org, UserStatus.DROPPED_VOLUNTARY)
         await self._member(db_session, org, UserStatus.ACTIVE, deleted=True)
 
@@ -214,7 +214,7 @@ class TestTheMfaItemCountsAdministrators:
         admin = await self._administrator(db_session, org)
         await self._member(db_session, org, positions=[admin], mfa=True)
         await self._member(
-            db_session, org, positions=[admin], status=UserStatus.RETIRED
+            db_session, org, positions=[admin], status=UserStatus.DECEASED
         )
         await self._member(db_session, org)
 

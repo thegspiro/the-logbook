@@ -595,7 +595,7 @@ class TestSend:
         assert await svc.send_to_user(org_id, user_id, "x", "y") == 0
         assert received == []
 
-    @pytest.mark.parametrize("status", ["retired", "inactive", "dropped_voluntary"])
+    @pytest.mark.parametrize("status", ["deceased", "suspended", "dropped_voluntary"])
     async def test_a_departed_member_is_not_pushed_to(
         self,
         db_session,

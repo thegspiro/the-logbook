@@ -157,10 +157,10 @@ class TestSummarize:
         # stint from 1 January 2000 to 31 December 2019 is twenty full years,
         # not nineteen years and 364 days (Gabriel, 2026-12-15).
         stints = [
-            _stint(date(2000, 1, 1), date(2019, 12, 31), sep="retired"),
+            _stint(date(2000, 1, 1), date(2019, 12, 31), sep="deceased"),
         ]
         summary = summarize(
-            _member(hire_date=date(2000, 1, 1), status=UserStatus.RETIRED),
+            _member(hire_date=date(2000, 1, 1), status=UserStatus.DECEASED),
             stints,
             TODAY,
             tz=timezone.utc,
@@ -170,9 +170,9 @@ class TestSummarize:
         assert summary.credited_years == 20
 
     def test_a_one_day_stint_counts_one_day(self):
-        stints = [_stint(date(2020, 1, 1), date(2020, 1, 1), sep="retired")]
+        stints = [_stint(date(2020, 1, 1), date(2020, 1, 1), sep="deceased")]
         summary = summarize(
-            _member(status=UserStatus.RETIRED), stints, TODAY, tz=timezone.utc
+            _member(status=UserStatus.DECEASED), stints, TODAY, tz=timezone.utc
         )
         assert summary.credited_days == 1
 
@@ -209,11 +209,9 @@ class TestHelpers:
         [
             (UserStatus.DROPPED_VOLUNTARY, True),
             (UserStatus.DROPPED_INVOLUNTARY, True),
-            (UserStatus.RETIRED, True),
+            (UserStatus.DECEASED, True),
             (UserStatus.ARCHIVED, True),
             (UserStatus.ACTIVE, False),
-            (UserStatus.INACTIVE, False),
-            (UserStatus.LEAVE, False),
             (UserStatus.SUSPENDED, False),
             (UserStatus.PROBATIONARY, False),
             ("not-a-status", False),
@@ -266,7 +264,7 @@ class TestEffectiveSeparationAt:
         assert self._at([closed]) == self.RECORDED
 
     def test_without_a_stint_closed_by_this_status_it_is_the_recording(self):
-        retired = _stint(None, date(2026, 9, 1), sep="retired")
+        retired = _stint(None, date(2026, 9, 1), sep="deceased")
         assert self._at([retired]) == self.RECORDED
         assert self._at([]) == self.RECORDED
 
@@ -338,7 +336,7 @@ class TestValidate:
 
     def test_a_separated_member_may_not_have_an_open_stint(self):
         with pytest.raises(ValueError, match="not currently serving"):
-            self._check([_stint(date(2011, 1, 1))], status=UserStatus.RETIRED)
+            self._check([_stint(date(2011, 1, 1))], status=UserStatus.DECEASED)
 
     def test_hire_linked_stint_needs_a_hire_date(self):
         with pytest.raises(ValueError, match="no hire date"):
@@ -419,14 +417,14 @@ class TestLifecycleHooks:
         await db_session.flush()
 
         await MemberServiceHistoryService(db_session).record_separation(
-            member, UserStatus.RETIRED, date(2026, 1, 1), None
+            member, UserStatus.DECEASED, date(2026, 1, 1), None
         )
         await db_session.flush()
 
         [stint] = await _stints(db_session, member)
         assert (stint.end_date, stint.separation_status) == (
             date(2026, 1, 1),
-            "retired",
+            "deceased",
         )
 
     async def test_an_officer_dated_separation_before_the_stint_is_refused(
@@ -445,7 +443,7 @@ class TestLifecycleHooks:
         with pytest.raises(ValueError, match="current service began"):
             await svc.record_separation(
                 member,
-                UserStatus.RETIRED,
+                UserStatus.DECEASED,
                 date(2021, 12, 31),
                 None,
                 officer_dated=True,
@@ -478,7 +476,7 @@ class TestLifecycleHooks:
         await db_session.flush()
 
         await MemberServiceHistoryService(db_session).record_separation(
-            member, UserStatus.RETIRED, date(2021, 12, 31), None
+            member, UserStatus.DECEASED, date(2021, 12, 31), None
         )
         await db_session.flush()
 
@@ -620,7 +618,7 @@ class TestLifecycleHooks:
             db_session,
             org,
             hire_date=date(1995, 9, 24),
-            status=UserStatus.RETIRED,
+            status=UserStatus.DECEASED,
             status_changed_at=datetime(2020, 9, 24, tzinfo=timezone.utc),
         )
         await db_session.execute(
@@ -647,7 +645,7 @@ class TestLifecycleHooks:
             db_session,
             org,
             hire_date=date(2015, 1, 1),
-            status=UserStatus.RETIRED,
+            status=UserStatus.DECEASED,
             status_changed_at=datetime(2020, 1, 1, tzinfo=timezone.utc),
         )
 
@@ -676,7 +674,7 @@ class TestLifecycleHooks:
             db_session,
             org,
             hire_date=date(2015, 1, 1),
-            status=UserStatus.RETIRED,
+            status=UserStatus.DECEASED,
             status_changed_at=datetime(2020, 1, 1, tzinfo=timezone.utc),
         )
         with pytest.raises(ValueError, match=message):
@@ -691,7 +689,9 @@ class TestLifecycleHooks:
 
     async def test_a_rejoin_with_nothing_on_file_sets_the_hire_date(self, db_session):
         org = await _org(db_session)
-        member = await _user(db_session, org, hire_date=None, status=UserStatus.RETIRED)
+        member = await _user(
+            db_session, org, hire_date=None, status=UserStatus.DECEASED
+        )
 
         await MemberServiceHistoryService(db_session).record_rejoin(
             member, date(2024, 9, 24), RejoinServiceCredit.CONTINUE, None, today=TODAY
@@ -705,7 +705,7 @@ class TestLifecycleHooks:
     async def test_rejoin_refuses_while_a_stint_is_still_open(self, db_session):
         org = await _org(db_session)
         member = await _user(
-            db_session, org, hire_date=date(2015, 1, 1), status=UserStatus.RETIRED
+            db_session, org, hire_date=date(2015, 1, 1), status=UserStatus.DECEASED
         )
         db_session.add(
             MemberServicePeriod(
@@ -1036,7 +1036,7 @@ class TestEndpoints:
                     ServicePeriodItem(
                         start_date=None,
                         end_date=date(2015, 1, 1),
-                        separation_status="retired",
+                        separation_status="deceased",
                         counts_toward_service=False,
                         notes="  ",
                     ),
@@ -1051,7 +1051,7 @@ class TestEndpoints:
 
         assert result.is_recorded is True
         assert result.prior_days == (date(2015, 1, 1) - date(2010, 1, 1)).days + 1
-        assert result.periods[0].separation_status == "retired"
+        assert result.periods[0].separation_status == "deceased"
         assert result.periods[0].notes is None
 
     async def test_replace_reports_a_bad_list_as_400(self, db_session):
@@ -1119,7 +1119,7 @@ class TestEndpoints:
 class TestStatusChangeWritesStints:
     """The status endpoint is where stints come from; drive it end to end."""
 
-    async def test_retire_then_reinstate_restarting(self, db_session):
+    async def test_drop_then_reinstate_restarting(self, db_session):
         from app.api.v1.endpoints.member_status import (
             MemberStatusChangeRequest,
             change_member_status,
@@ -1131,12 +1131,14 @@ class TestStatusChangeWritesStints:
             db_session, org, hire_date=date(2012, 1, 1), member_status="life"
         )
         caller = _caller(org, officer.id)
-        # Retirement and rejoin are dated on the department's calendar.
+        # Drop and rejoin are dated on the department's calendar.
         today = org_today(org)
 
         await change_member_status(
             member.id,
-            MemberStatusChangeRequest(new_status="retired"),
+            MemberStatusChangeRequest(
+                new_status="dropped_voluntary", send_property_return_email=False
+            ),
             BackgroundTasks(),
             db=db_session,
             current_user=caller,
@@ -1144,7 +1146,7 @@ class TestStatusChangeWritesStints:
         [closed] = await _stints(db_session, member)
         assert (closed.end_date, closed.separation_status) == (
             today,
-            "retired",
+            "dropped_voluntary",
         )
 
         with pytest.raises(HTTPException) as exc:
@@ -1158,9 +1160,9 @@ class TestStatusChangeWritesStints:
         assert exc.value.status_code == 400
         assert "must be after" in exc.value.detail
         await db_session.refresh(member)
-        assert member.status == UserStatus.RETIRED
+        assert member.status == UserStatus.DROPPED_VOLUNTARY
 
-        # Back-date the retirement so a rejoin today is after it.
+        # Back-date the drop so a rejoin today is after it.
         closed.end_date = today - timedelta(days=30)
         await db_session.flush()
         await change_member_status(
@@ -1208,15 +1210,15 @@ class TestStatusChangeWritesStints:
 
         result = await change_member_status(
             member.id,
-            MemberStatusChangeRequest(new_status="retired", separation_date=left_on),
+            MemberStatusChangeRequest(new_status="deceased", separation_date=left_on),
             BackgroundTasks(),
             db=db_session,
             current_user=_caller(org, officer.id),
         )
 
-        assert result.new_status == "retired"
+        assert result.new_status == "deceased"
         [closed] = await _stints(db_session, member)
-        assert (closed.end_date, closed.separation_status) == (left_on, "retired")
+        assert (closed.end_date, closed.separation_status) == (left_on, "deceased")
         # The change itself is still dated now, so the undo-drop window and
         # property-return reminders count from when the officer acted.
         await db_session.refresh(member)
@@ -1305,7 +1307,7 @@ class TestStatusChangeWritesStints:
             await change_member_status(
                 member.id,
                 MemberStatusChangeRequest(
-                    new_status="retired",
+                    new_status="deceased",
                     separation_date=org_today(org) + timedelta(days=1),
                 ),
                 BackgroundTasks(),
@@ -1332,7 +1334,7 @@ class TestStatusChangeWritesStints:
             await change_member_status(
                 member.id,
                 MemberStatusChangeRequest(
-                    new_status="retired", separation_date=date(2011, 12, 31)
+                    new_status="deceased", separation_date=date(2011, 12, 31)
                 ),
                 BackgroundTasks(),
                 db=db_session,
@@ -1356,7 +1358,8 @@ class TestStatusChangeWritesStints:
         await change_member_status(
             member.id,
             MemberStatusChangeRequest(
-                new_status="leave", separation_date=org_today(org) + timedelta(days=5)
+                new_status="suspended",
+                separation_date=org_today(org) + timedelta(days=5),
             ),
             BackgroundTasks(),
             db=db_session,
@@ -1376,7 +1379,7 @@ class TestStatusChangeWritesStints:
 
         await change_member_status(
             member.id,
-            MemberStatusChangeRequest(new_status="leave"),
+            MemberStatusChangeRequest(new_status="suspended"),
             BackgroundTasks(),
             db=db_session,
             current_user=_caller(org, officer.id),
@@ -1414,7 +1417,7 @@ class TestHireDateEdit:
                     user_id=member.id,
                     start_date=None,
                     end_date=date(2014, 6, 30),
-                    separation_status="retired",
+                    separation_status="deceased",
                 ),
                 MemberServicePeriod(
                     organization_id=org.id,

@@ -407,10 +407,10 @@ class TestNobodyToDecide:
         )
         assert (result.refusal_code, result.refusal) == ("no_decider", NO_CHIEF)
 
-    async def test_an_inactive_alternate_does_not_count(self, db_session, dept):
+    async def test_a_suspended_alternate_does_not_count(self, db_session, dept):
         await _vacate(db_session, dept.chief_pos)
         await _alternate(db_session, dept)
-        await _set_status(db_session, dept.alt.id, "inactive")
+        await _set_status(db_session, dept.alt.id, "suspended")
         result = await _svc(db_session).eligibility(
             dept.org, dept.president, dept.drill
         )
@@ -455,8 +455,8 @@ class TestTheSetting:
         stored = await _svc(db_session).get_policy(dept.org)
         assert stored.chief_alternate_user_id == dept.alt.id
 
-    async def test_an_inactive_member_is_refused(self, db_session, dept):
-        await _set_status(db_session, dept.alt.id, "inactive")
+    async def test_a_suspended_member_is_refused(self, db_session, dept):
+        await _set_status(db_session, dept.alt.id, "suspended")
         with pytest.raises(ValueError, match="current member"):
             await self._save(db_session, dept, dept.alt.id)
 
@@ -474,7 +474,7 @@ class TestTheSetting:
             "name": dept.alt.display_name,
             "current": True,
         }
-        await _set_status(db_session, dept.alt.id, "inactive")
+        await _set_status(db_session, dept.alt.id, "suspended")
         options = await _svc(db_session).alternate_options(dept.org)
         assert options["alternate"]["current"] is False
         assert dept.alt.id not in {m["id"] for m in options["members"]}

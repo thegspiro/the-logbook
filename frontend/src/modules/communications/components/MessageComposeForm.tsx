@@ -72,8 +72,8 @@ const MESSAGE_FIELD_KEYS: Record<MessageField, readonly string[]> = {
 };
 
 /**
- * Only the statuses a message reaches: it is delivered to current members, so
- * leave and inactive would post it to nobody (MSG2-13). Retired is a Life
+ * Only the statuses a message reaches: it is delivered to members who take
+ * part today, so the others would post it to nobody (MSG2-13). Retired is a Life
  * member who stepped away; their account stays active.
  */
 const STATUS_OPTIONS: { value: string; label: string }[] = [

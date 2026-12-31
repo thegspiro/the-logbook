@@ -262,7 +262,7 @@ describe('CohortWizard', () => {
     mockGetUsers.mockResolvedValue([
       { id: 'u1', first_name: 'Dana', last_name: 'Reyes', email: 'dana@fd.org', status: 'active' },
       { id: 'u2', first_name: 'Pat', last_name: 'Ng', email: 'pat@fd.org', status: 'probationary' },
-      { id: 'u3', first_name: 'Lee', last_name: 'Park', email: 'lee@fd.org', status: 'retired' },
+      { id: 'u3', first_name: 'Lee', last_name: 'Park', email: 'lee@fd.org', status: 'deceased' },
     ]);
     const user = userEvent.setup();
     render(<CohortWizard onComplete={vi.fn()} onCancel={vi.fn()} />);

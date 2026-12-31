@@ -191,7 +191,13 @@ class TestTheConfigIsValidatedByItsOwnModel:
         assert org.settings["membership_tiers"]["tiers"][0]["name"] == "Life Member"
 
     @pytest.mark.parametrize(
-        "loosened", [{"years_required": 1}, {"requires_confirmation": False}]
+        "loosened",
+        [
+            {"years_required": 1},
+            {"requires_confirmation": False},
+            {"hours_required": 10, "criteria_match": "any"},
+            {"calls_required": 10, "criteria_match": "any"},
+        ],
     )
     async def test_who_reaches_a_no_dues_tier_takes_it_too(
         self, db_session: AsyncSession, loosened
@@ -272,6 +278,48 @@ class TestTheConfigIsValidatedByItsOwnModel:
                 _config(*stored, auto_advance=automatic), db_session, coordinator
             )
             assert org.settings["membership_tiers"]["auto_advance"] is automatic
+
+    async def test_hours_that_open_the_way_to_a_no_dues_tier_take_it_too(
+        self, db_session: AsyncSession
+    ):
+        """An automatic tier above one whose hours change is reached sooner."""
+        senior = {**_tier("senior", "Senior", 10, 1), "hours_required": 500}
+        life = _tier("life", "Life", 20, 2, dues_exempt=True)
+        org = await _org(db_session, [_tier("active", "Active"), senior, life])
+        coordinator = await _member(db_session, org, "active")
+        await db_session.refresh(coordinator, ["positions"])
+        easier = _config(
+            _tier("active", "Active"), {**senior, "hours_required": 5}, life
+        )
+
+        with pytest.raises(HTTPException) as refused:
+            await update_membership_tier_config(easier, db_session, coordinator)
+        assert refused.value.status_code == 403
+        assert "advance onto it automatically" in refused.value.detail
+
+        # A new name moves nobody.
+        renamed = _config(
+            _tier("active", "Active"), {**senior, "name": "Senior Member"}, life
+        )
+        await update_membership_tier_config(renamed, db_session, coordinator)
+        assert org.settings["membership_tiers"]["tiers"][1]["name"] == "Senior Member"
+
+    async def test_a_tier_reached_by_hours_alone_needs_no_years(
+        self, db_session: AsyncSession
+    ):
+        org = await _org(db_session)
+        by_hours = {**_tier("life", "Life", 0, 2), "hours_required": 5000}
+        await update_membership_tier_config(
+            _config(
+                _tier("active", "Active", 1, 0),
+                _tier("senior", "Senior", 10, 1),
+                by_hours,
+            ),
+            db_session,
+            _caller(org),
+        )
+        stored = org.settings["membership_tiers"]["tiers"][2]
+        assert (stored["years_required"], stored["hours_required"]) == (0, 5000)
 
     async def test_adding_the_tier_members_already_hold_takes_it_too(
         self, db_session: AsyncSession
