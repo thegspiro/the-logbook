@@ -1434,11 +1434,18 @@ const PipelineDetailPage: React.FC = () => {
   const [enrolledCount, setEnrolledCount] = useState<number | null>(null);
   const [enrollmentsFailed, setEnrollmentsFailed] = useState(false);
   const [loading, setLoading] = useState(true);
+  // The enrollment list answers only to training.view_all or training.manage.
+  // A member without either was sent it anyway, twice, took the 403 as an
+  // empty list, and read "Enrolled 0" on a program people were enrolled in.
+  // A shared station is not sent it at all (station_areas.py).
+  const canViewEnrollments = useAuthStore(
+    (s) => !s.user?.station && (s.checkPermission('training.view_all') || s.checkPermission('training.manage'))
+  );
   // ?tab=enrollments is what the training notifications sent to a mentor link
   // to, so the tab has to be selectable from the URL.
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<DetailTab>(
-    searchParams.get('tab') === 'enrollments' ? 'enrollments' : 'overview'
+    canViewEnrollments && searchParams.get('tab') === 'enrollments' ? 'enrollments' : 'overview'
   );
   const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set());
   const [showEnrollModal, setShowEnrollModal] = useState(false);
@@ -1449,12 +1456,6 @@ const PipelineDetailPage: React.FC = () => {
   const [milestones, setMilestones] = useState<ProgramMilestone[]>([]);
   // The server refuses these changes at a shared station (station_areas.py).
   const canManage = useAuthStore((s) => s.checkPermission('training.manage') && !s.user?.station);
-  // The enrollment list answers only to training.view_all or training.manage.
-  // A member without either was sent it anyway, twice, took the 403 as an
-  // empty list, and read "Enrolled 0" on a program people were enrolled in.
-  const canViewEnrollments = useAuthStore(
-    (s) => s.checkPermission('training.view_all') || s.checkPermission('training.manage')
-  );
 
   // Editor modal + confirm state.
   const [showEditProgram, setShowEditProgram] = useState(false);

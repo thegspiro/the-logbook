@@ -265,6 +265,8 @@ class TestAreas:
             "/training/compliance-matrix",
             "/training/dashboard-summary",
             "/training/expiring-certifications",
+            "/training/programs/programs/p-1/eligibility",
+            "/training/programs/programs/p-1/enrollments",
             "/training/records/member-status",
             "/training/reports/compliance-forecast",
             "/scheduling/reports/member-hours",
@@ -2731,7 +2733,6 @@ class TestAtTheStation:
         for path in (
             f"/training/programs/enrollments/{enrollment.id}",
             f"/training/programs/enrollments/user/{member.id}",
-            f"/training/programs/programs/{program.id}/enrollments",
         ):
             here, away = await screen.get(path), await office.get(path)
             assert here.status_code == away.status_code == 200, (here.text, away.text)
