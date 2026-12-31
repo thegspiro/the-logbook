@@ -59,15 +59,16 @@ abbreviations such as MFA and QR.
 
 1. [First Login](#first-login)
 2. [Signing in with Google or Microsoft](#signing-in-with-google-or-microsoft)
-3. [Changing Your Password](#changing-your-password)
-4. [Understanding the Interface](#understanding-the-interface)
-5. [Navigation Sidebar](#navigation-sidebar)
-6. [Your Dashboard](#your-dashboard)
-7. [Account Settings](#account-settings)
-8. [Sign-In and Session Problems](#sign-in-and-session-problems)
-9. [Getting Help](#getting-help)
-10. [Realistic Example: Your First Day](#realistic-example-your-first-day-on-the-logbook)
-11. [If You Learned an Older Version](#if-you-learned-an-older-version)
+3. [Signing in at a Shared Station](#signing-in-at-a-shared-station-2026-12-29)
+4. [Changing Your Password](#changing-your-password)
+5. [Understanding the Interface](#understanding-the-interface)
+6. [Navigation Sidebar](#navigation-sidebar)
+7. [Your Dashboard](#your-dashboard)
+8. [Account Settings](#account-settings)
+9. [Sign-In and Session Problems](#sign-in-and-session-problems)
+10. [Getting Help](#getting-help)
+11. [Realistic Example: Your First Day](#realistic-example-your-first-day-on-the-logbook)
+12. [If You Learned an Older Version](#if-you-learned-an-older-version)
 
 ---
 
@@ -141,6 +142,46 @@ on your member record."_
 Other messages say the email's domain isn't allowed, the account is already
 linked to a different sign-in, or the account has no email address. Whatever the
 message, contact your administrator.
+
+- _"Your member record is linked to a different sign-in account"_ usually means
+  your Google or Microsoft account was deleted and made again. An officer can
+  [reset the link](./01-membership.md) from the **⋯** menu beside your name
+  _(2026-12-31)_. Until then, sign in with your password.
+- _"Your department does not use that way of signing in"_ means the department
+  has changed its sign-in method. Use the button now on the page
+  _(2026-12-30)_.
+
+---
+
+## Signing in at a Shared Station _(2026-12-29)_
+
+Your department may have a **shared station**: a touchscreen in a room such as
+the quartermaster's office. It waits signed out, showing a QR code. You sign in to
+it with your phone, so you never type a password on it.
+
+1. Point your phone's camera at the code and open the link. In the phone app you
+   can also tap **Add**, then **Scan a station**.
+2. Sign in on your phone if it asks.
+3. Check that your phone names the station in front of you. Then confirm with
+   your passkey or authenticator code. If you have neither, enter your password.
+4. The station opens as you. It shows only the parts of The Logbook it was set up
+   for.
+5. Press **Done** when you finish. That signs you out at once.
+
+If you walk away, the station signs you out after five minutes. Sign in there
+again within 30 minutes and it opens the page you were on. Your phone stays signed
+in the whole time, and its page can sign the station out for you.
+
+Some things wait for your own phone or computer, because the next person could see
+them or use them in your name. Examples are files you would download, reasons for
+leave, and decisions about other members. The full list is in
+[Shared Stations](../../wiki/Shared-Stations.md#areas).
+
+| The station says                  | What to do                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------ |
+| **Not available at this station** | That page is outside what this station opens. Use your own device              |
+| **Not connected**                 | The station has lost its network. Use your own device and tell your IT Manager |
+| **This station is switched off**  | Your IT Manager can switch it back on                                          |
 
 ---
 
@@ -355,20 +396,22 @@ one of them; see
 Officers and administrators also see an **Administration** section below the
 member links. Each person sees only the parts their position allows.
 
-| Menu item                     | What it's for                                                                                                                                                                                            |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Department Setup**          | A step-by-step checklist for setting up the department                                                                                                                                                   |
-| **Members** ▾                 | Prospective (applicants), Pipeline Settings, Members Administration, Scan Member ID, Waivers, Medical Screening                                                                                          |
-| **Events Administration**     | Create events, see event reports and change event settings                                                                                                                                               |
-| **Training Administration**   | Review training submissions, manage requirements and check who is up to date                                                                                                                             |
-| **Scheduling Administration** | Plan shifts, platoons and positions; scheduling reports and settings                                                                                                                                     |
-| **Quartermaster**             | Hand out gear, take it back and answer gear requests; see what each member has been issued _(2026-12-27)_                                                                                                |
-| **Inventory Administration**  | Manage the catalog, stock, equipment checklists and setup                                                                                                                                                |
-| **Department Store**          | The store console: products, order windows and handing out orders. (The **Department Store** link among the member links is the shop itself.)                                                            |
-| **Admin Hours**               | Review and approve administrative hours                                                                                                                                                                  |
-| **Forms & Comms** ▾           | Email Templates, Messages, Suggestion Boxes, Photo Use Consent, Forms, Integrations                                                                                                                      |
-| **Reports**                   | Department reports                                                                                                                                                                                       |
-| **Organization Settings** ▾   | Organization (department-wide settings), Role Management (positions and their permissions), Public Portal (data for a website you host elsewhere), Public Website (a website The Logbook serves for you) |
+| Menu item                     | What it's for                                                                                                                                                                                                                                                                                                                                |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Department Setup**          | A step-by-step checklist for setting up the department                                                                                                                                                                                                                                                                                       |
+| **Members** ▾                 | Prospective (applicants), Pipeline Settings, Members Administration, Scan Member ID, Waivers, Clearance to Staff, Reporting Lines, Tier Confirmations, Medical Screening                                                                                                                                                                     |
+| **Events Administration**     | Create events, see event reports and change event settings                                                                                                                                                                                                                                                                                   |
+| **Training Administration**   | Review training submissions, manage requirements and check who is up to date                                                                                                                                                                                                                                                                 |
+| **Scheduling Administration** | Plan shifts, platoons and positions; scheduling reports and settings                                                                                                                                                                                                                                                                         |
+| **Quartermaster**             | Hand out gear, take it back and answer gear requests; see what each member has been issued _(2026-12-27)_                                                                                                                                                                                                                                    |
+| **Inventory Administration**  | Manage the catalog, stock, equipment checklists and setup                                                                                                                                                                                                                                                                                    |
+| **Department Store**          | The store console: products, order windows and handing out orders. (The **Department Store** link among the member links is the shop itself.)                                                                                                                                                                                                |
+| **Finance Administration**    | Budgets, approvals, dues, reports and finance settings _(2026-12-30)_. Your own dues and requests stay in **Finance**, among the member links                                                                                                                                                                                                |
+| **Grants & Fundraising** ▾    | Grants, campaigns, donors, donations and Zeffy _(moved here 2026-12-30)_                                                                                                                                                                                                                                                                     |
+| **Admin Hours**               | Review and approve administrative hours                                                                                                                                                                                                                                                                                                      |
+| **Forms & Comms** ▾           | Email Templates, Messages, Suggestion Boxes, Photo Use Consent, Forms, Short Links, Integrations                                                                                                                                                                                                                                             |
+| **Reports**                   | Department reports                                                                                                                                                                                                                                                                                                                           |
+| **Organization Settings** ▾   | Organization (department-wide settings), Role Management (positions and their permissions), Public Portal (data for a website you host elsewhere), Public Website (a website The Logbook serves for you), Legal Documents (moved here 2026-12-30), Shared Stations (see [Shared stations](./08-admin-reports.md#shared-stations-2026-12-29)) |
 
 ![The sidebar scrolled to its Administration section with the admin-only links](./images/00-16-sidebar-admin.png)
 
@@ -768,10 +811,9 @@ on your phone or computer.
 - **Forgot your password?** Select **Forgot Password?** on the sign-in page.
   You get an email with a reset link that works for **30 minutes**. When the
   reset is done, the page says **Password Changed**; select **Sign In Now**.
-  The page shows **No Reset Link Was Sent** instead in two cases: your
-  department signs in through Google or Microsoft (reset your password with
-  them), or your department has turned off reset emails (ask an administrator
-  to reset it). If it says **Could Not Check This Link** when you open the link,
+  This works even if your department signs in through Google or Microsoft
+  _(2026-12-30)_. The page shows **No Reset Link Was Sent** instead if your
+  department has turned off its email; ask an administrator to reset it. If it says **Could Not Check This Link** when you open the link,
   The Logbook did not answer. The link may still be good; select **Try again**.
 - **Locked out?** If your correct password keeps being refused, your account
   is probably locked. The message won't say so. See the first row of
@@ -909,6 +951,11 @@ moved or been renamed.
 | Dashboard tabs **My Department** and **Organization**                                         | **Personal** and **My Department**                                                                                                          |
 | **User Settings**                                                                             | **My Account**                                                                                                                              |
 | The **Settings** tab on a phone's bottom bar                                                  | Opens **My Account**, not the department's settings                                                                                         |
+| Finance dashboard, budgets, approvals, dues, reports and settings in the **Finance** menu     | **Administration → Finance Administration** _(2026-12-30)_. **Finance** keeps your own dues, requests and budgets                           |
+| **Grants & Fundraising** and **Short Links** among the member links                           | **Administration → Grants & Fundraising**, and **Administration → Forms & Comms → Short Links** _(2026-12-30)_                              |
+| **Governance → Legal Documents**                                                              | **Administration → Organization Settings → Legal Documents** _(2026-12-30)_                                                                 |
+| **Operations → Inventory**                                                                    | **Administration → Inventory Administration → Catalog → All Items** _(2026-12-30)_                                                          |
+| **Member Visibility Settings**, a tab on My Training                                          | **Training Administration → Settings & Data → Member Visibility** _(2026-12-30)_                                                            |
 
 ![The sidebar as an officer, clipped to the navigation: Operations expanded to My Issued Gear, Inventory, Medical Supplies, My Checklists, Fleet Readiness, Apparatus Inventory, Apparatus and Facilities, and below it the Administration section with Scheduling Administration and Inventory Administration](./images/00-26-sidebar-officer-operations.png)
 

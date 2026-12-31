@@ -5,6 +5,43 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 30 – 31, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-30--31-2026).
+Before upgrading, read [`docs/UPGRADING.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md): new probationary
+members now start unable to take a crew seat, and Life members who were recorded as
+Retired no longer count toward a percentage quorum.
+
+- **Shared stations.** Put a touchscreen in a room, and members sign in to it with
+  their phone. It opens only the areas you choose and signs them out when they finish.
+  It has not yet been tried on a real Raspberry Pi. See
+  [Shared Stations](Shared-Stations).
+- **Warnings before a lapse.** A department can watch certifications, physicals,
+  training, shifts, meeting attendance and dues. The member is warned first, and an
+  officer decides whether they are still cleared to staff. All of it starts off. See the
+  [membership guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/01-membership.md#what-counts-against-clearance-2026-12-27).
+- **New probationary members start not cleared to staff**, and are emailed why. An
+  officer clears them, or finishing a training program you choose does. You can turn
+  this off.
+- **Retired Life members.** Mark a Life member who has stepped away as Retired. They
+  keep Life, their sign-in and their notices, and have no shifts or requirements. Your
+  department decides whether they count toward quorum and whether they vote.
+- **Google, Microsoft and Authentik sign-in.** Members who sign in this way are not
+  asked to change a password. They can set a backup one from **My Account**. If
+  someone's outside account was replaced, an officer can reset the link. Only the
+  provider the department chose works. See [Authentication](Security-Authentication).
+- **The menu.** Finance setup, Grants & Fundraising, Short Links and Legal Documents
+  are now under **Administration**. A member's own dues and requests stay in
+  **Finance**. Course Library and Programs are the same reading page for everyone;
+  officers manage them in **Training Administration**.
+- **Smaller fixes.** Many buttons that open a page are now links, so they can open in
+  a new tab. Screen readers announce error messages. "Saved" notices close by themselves
+  again after an error is dismissed.
+
+**Screenshots:** 31 need replacing, 22 are needed and 4 need checking; see
+[`docs/training/SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
 ## Recent changes: December 29 – 30, 2026
 
 The engineering audit is

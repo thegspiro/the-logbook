@@ -72,6 +72,7 @@ members will use, follow the [production setup](Deployment-Production).
 - **[Environment Variables](Configuration-Environment)** - `.env` settings explained
 - **[Module Configuration](Configuration-Modules)** - Enable/disable modules
 - **[Security Configuration](Configuration-Security)** - Security settings
+- **[Shared Stations](Shared-Stations)** - Department touchscreens that members sign in to with their phone _(2026-12-29)_
 
 ### 💻 Development
 

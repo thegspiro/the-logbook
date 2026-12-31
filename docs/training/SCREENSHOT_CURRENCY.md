@@ -1,5 +1,67 @@
 # Screenshot currency
 
+## Queued by the December 30 – 31 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-30--31-2026).
+Nothing was captured by this pass. The images marked † were opened; the others
+show the same screens and are listed from their captions. The queues below are still
+open as well.
+
+**Replace (31 images)**
+
+| Guide | Image | What is out of date |
+| --- | --- | --- |
+| 02 | `02-45-training-programs` † | **Take this first.** Shows **New Pipeline**, **Import** and the Requirements tab on **Training > Programs**, which is now a read-only list. Photograph the member's page, or move the picture to **Training Administration → Curriculum → Programs** |
+| 02, 08 | `02-66-compliance-thresholds` †, `08-69-compliance-requirements-config` † | A **Grace Period (days)** box that was removed. `02-250-training-done-in-excluded-month` shows the same tab: replace it if the box is in the picture |
+| 00 | `00-16-sidebar-admin`, `00-26-sidebar-officer-operations` † | No **Finance Administration**, **Grants & Fundraising**, **Clearance to Staff** or **Shared Stations** under Administration, and **Inventory** still under Operations. Already queued for **Quartermaster**. Correct the alt text of `00-26` when it is re-shot |
+| 00 | `00-28-top-bar-more-menu` † | **Inventory** still under Operations |
+| 11 | `11-01-finance-dashboard` † | **Finance** open in the member links, and the old header |
+| 12 | `12-18-grants-menu-zeffy` † | The menu among the member links; it is now under Administration |
+| 12 | `12-02-grants-dashboard` †, `12-03-opportunities` †, `12-05-applications-pipeline` †, `12-09-campaign-detail` †, `12-10-donors` †, `12-14-fundraising-reports` † | The old page title, with no breadcrumb |
+| 12 | `12-06-application-budget-tab` †, `12-07-application-compliance-tab`, `12-08-application-activity-log`, `12-29-expenditures-source` | The same, with the four figures as tiles and the sections as plain buttons |
+| 12 | `12-04-create-application`, `12-16-edit-opportunity`, `12-17-donor-business`, `12-22-campaign-public-website`, `12-23-campaign-donor-names`, `12-24-campaign-names-waiting`, `12-28-campaign-remove` | The old page title, where the picture reaches it |
+| 08 | `08-161-short-links-list` †, `08-163-short-link-clicks` † | The old page title |
+| 08 | `19-09-legal-documents` †, `19-16-legal-revision-editor`, `08-77-legal-proposal-as-proposer`, `08-78-legal-revision-history` | The Governance tab row; the page now has the administration header. Correct the alt text of `19-09`, which says Governance |
+
+**Create (22)**
+
+| Guide | Screen |
+| --- | --- |
+| 08 | A shared station waiting: **Scan with your phone to sign in** and its QR code |
+| 08 | A shared station asking to be set up, with its setup code |
+| 08 | **Shared Stations** with one station in use and one switched off |
+| 08 | **Add a station**: the setup code, name and room filled in, two areas ticked |
+| 00 | On a phone, the question naming the station, before confirming |
+| 00 | A station's home page after signing in, with **Done** |
+| 00 | **Not available at this station** |
+| 00 | **My Account → Password** for a member who signs in with Google: **Email me a link to set a password** |
+| 01 | **Clearance to Staff** settings, **What counts against clearance** with certifications on and its days filled in |
+| 01 | The same page, **Members in training** with one program ticked |
+| 01 | **Members → Clearance to Staff**: somebody on each of the three lists |
+| 01 | The **Mark not cleared** window for a lapse, with the shifts the member comes off |
+| 01 | A member's own profile with a warning and the date to fix it by. Use a certification, never a physical |
+| 01 | **Mark as Retired** with a date, on a Life member's **Membership** tab |
+| 01 | The same tab once retired: both boxes ticked and locked, and **Bring back from Retired** |
+| 01 | The member list filtered to **Retired** |
+| 01 | The **⋯** menu with **Reset Google sign-in** |
+| 02 | **Training Administration → Settings & Data → Member Visibility** |
+| 02 | **Training > Programs** as an officer, with **Manage programs** |
+| 04 | **Minutes → Settings → Quorum** with **Retired Life members count** |
+| 10 | Quick Add on a phone with **Scan a station** |
+| 15 | **Conversion Complete** saying the new member starts not cleared to staff |
+
+Use invented members and a made-up address. A QR code or setup code in a picture
+must have expired. Take the station pictures in a browser for now; a photograph of a
+real screen can follow once one has been tested.
+
+**Check (4):** `10-23-quick-add-sheet` (no **Scan a station**), `02-04-course-library`
+and `02-106-course-library-member` (an officer now sees **Manage courses**, and the
+page is otherwise the same for everyone), and `05-01-inventory-items` (which menu it
+was opened from).
+
+**Do not retake for these alone:** curly quotes, "…" in place of three dots, and
+the focus ring showing only for the keyboard (#5940, #5946).
+
 ## Queued by the December 29 – 30 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-29--30-2026).
