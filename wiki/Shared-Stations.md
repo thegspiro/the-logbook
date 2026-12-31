@@ -314,4 +314,5 @@ screen are planned as separate changes.
 | The setup code again, on a station in use   | It was removed, or its browser data was erased. Add it, or use **Replace screen** to keep its settings      |
 | "Not available at this station"             | The page is outside the station's areas. **Edit** the station to add its area                               |
 | "That card and PIN did not match"           | Try the PIN again, or sign in with your phone and check **Station PIN** under your account settings         |
+| "Your PIN is right, but you need to…"       | Sign in to The Logbook on your own phone or computer and do what it says, then use the card again           |
 | "That code has expired or was already used" | It changed or was already used. Scan the one on the screen now                                              |

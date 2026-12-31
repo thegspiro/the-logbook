@@ -10,6 +10,7 @@ Four groups, by who is calling:
 * ``/station-session`` — a member signed in at a station.
 """
 
+from functools import partial
 from typing import Any, Literal
 from uuid import UUID
 
@@ -28,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
     get_current_active_user,
+    owed_before_station,
     require_permission,
     require_stepup,
 )
@@ -712,6 +714,7 @@ async def sign_in_with_card(
         data.pin,
         get_client_ip(request),
         request.headers.get("user-agent"),
+        partial(owed_before_station, db),
     )
     if isinstance(outcome, OpenedStation):
         return await _opened_station(db, request, outcome, "station_card")
@@ -727,6 +730,7 @@ async def sign_in_with_card(
             "station_name": name,
             "card_recognized": member is not None,
             "card_sign_in_turned_off": outcome.turned_off,
+            "account_must_first": outcome.owes,
         },
         user_id=str(member.id) if member else None,
         organization_id=organization_id,
@@ -748,9 +752,13 @@ async def sign_in_with_card(
         )
     await db.commit()
     # Answered rather than raised: an exception would drop that notice.
-    return JSONResponse(
-        {"detail": CARD_REFUSED}, status_code=status.HTTP_400_BAD_REQUEST
-    )
+    detail = CARD_REFUSED
+    if outcome.owes is not None:
+        detail = (
+            f"Your PIN is right, but you need to {outcome.owes} first. Sign in to "
+            "The Logbook on your own phone or computer to do that, then come back."
+        )
+    return JSONResponse({"detail": detail}, status_code=status.HTTP_400_BAD_REQUEST)
 
 
 # ---------------------------------------------------------------------------

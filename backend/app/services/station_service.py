@@ -18,7 +18,7 @@ minutes, and is worth nothing without the permission to register a station.
 """
 
 import secrets
-from collections.abc import Iterable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from datetime import datetime, timedelta, timezone
 from typing import NamedTuple, Optional
 
@@ -111,6 +111,8 @@ class RefusedCard(NamedTuple):
     user: Optional[User] = None
     # Whether this try was the one that turned their card sign-in off.
     turned_off: bool = False
+    # The PIN was right, but their account needs this from them first.
+    owes: Optional[str] = None
 
 
 def _now() -> datetime:
@@ -485,11 +487,14 @@ class StationService:
         pin: str,
         ip_address: Optional[str],
         user_agent: Optional[str],
+        owed: Callable[[User, Optional[str]], Awaitable[Optional[str]]],
     ) -> OpenedStation | RefusedCard:
         """Open the station for the member whose card and PIN these are. Commits.
 
         A refusal does not say why: whoever holds a card they found should not
-        learn whether it is still anybody's, or whether they have a PIN.
+        learn whether it is still anybody's, or whether they have a PIN. After
+        the right PIN it does. ``owed`` answers what the member must do on
+        their own device first, given how their PIN's session signed in.
         """
         device = station.device_secret_hash
         current = await self._lock_station(Station.id == station.id)
@@ -513,6 +518,10 @@ class StationService:
             await self.db.commit()
             return RefusedCard(user, turned_off)
         provider = row.sign_in_provider
+        owes = await owed(user, provider)
+        if owes is not None:
+            await self.db.commit()
+            return RefusedCard(user, owes=owes)
         # A phone that had taken the code on screen is too late.
         await self._drop_codes(station)
         return await self._open(station, user, proof, provider, ip_address, user_agent)

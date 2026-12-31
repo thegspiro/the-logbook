@@ -3542,6 +3542,41 @@ class TestCardSignIn:
         opened = await _present(screen, card)
         assert opened.json()["user"]["must_change_password"] is False
 
+    @pytest.mark.parametrize(
+        "owes", ["a new password", "an expired password", "two-factor"]
+    )
+    async def test_an_account_that_owes_something_first_is_told_what(
+        self, client, db_session, manager, member, department, monkeypatch, owes
+    ):
+        """Every page would be refused, and no station has the page to settle it."""
+        screen, _, _ = await _registered(client, db_session, manager)
+        card = await _with_pin(db_session, member)
+        long_ago = datetime.now(timezone.utc) - timedelta(days=900)
+        if owes == "a new password":
+            member.must_change_password = True
+        elif owes == "an expired password":
+            monkeypatch.setattr(settings, "HIPAA_MAXIMUM_PASSWORD_AGE_DAYS", 90)
+            member.password_changed_at = long_ago
+            member.password_expiry_notified_at = long_ago
+        else:
+            department.settings = {"security": {"mfa_required": True}}
+        await db_session.flush()
+
+        refused = await _present(screen, card)
+        assert refused.status_code == 400
+        what = (
+            "set up two-factor authentication"
+            if owes == "two-factor"
+            else "change your password"
+        )
+        assert what in refused.json()["detail"]
+        assert await _state(screen) == "waiting"
+        opened = select(UserSession).where(UserSession.user_id == member.id)
+        assert (await db_session.scalars(opened)).all() == []
+        # Nobody learns it from the card alone.
+        wrong = await _present(screen, card, "000001")
+        assert what not in wrong.json()["detail"]
+
 
 @pytest.mark.integration
 class TestMyStationPin:
