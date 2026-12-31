@@ -191,7 +191,8 @@ export const RequestsTab: React.FC = () => {
   /**
    * Review a swap, offering the qualification override when the server
    * refuses an exchange with LB-SCHED-002. Resolves false when the officer
-   * declines the override, leaving the request pending.
+   * declines the override, leaving the request pending. A shared station is
+   * refused the override, so there the refusal is all that shows.
    */
   const reviewSwap = async (id: string, review: SwapRequestReview): Promise<boolean> => {
     try {
@@ -199,7 +200,7 @@ export const RequestsTab: React.FC = () => {
       return true;
     } catch (err) {
       const appError = toAppError(err);
-      if (review.status !== 'approved' || appError.code !== EXCHANGE_NOT_QUALIFIED_CODE) throw err;
+      if (atStation || review.status !== 'approved' || appError.code !== EXCHANGE_NOT_QUALIFIED_CODE) throw err;
       const overridden = await confirm({
         title: 'Approve without qualification?',
         message: `${appError.message}. Approving anyway puts them in that seat. The override is recorded on the request and in the audit log.`,

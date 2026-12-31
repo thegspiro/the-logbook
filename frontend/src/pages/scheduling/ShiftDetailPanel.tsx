@@ -1110,7 +1110,8 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
 
   /**
    * Two refusals a scheduling manager may override, each with a required
-   * reason; anyone else sees the refusal.
+   * reason; anyone else sees the refusal, as does a manager at a shared
+   * station, where the server refuses the override.
    *
    * LB-SCHED-004: the seat is one of the department's own and nothing grants
    * it (owner decision, 2026-11-01). The reason is noted on the assignment
@@ -1175,7 +1176,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
           : appError.code === SEAT_REQUIREMENT_NOT_MET_CODE
             ? 'clearance'
             : null;
-      if (kind && canManage && !reasons[kind]) {
+      if (kind && canManage && !atStation && !reasons[kind]) {
         setSeatOverride({ message: appError.message, kind, granted: reasons });
         return;
       }

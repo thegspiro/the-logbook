@@ -3278,8 +3278,26 @@ def _curated_refusal(exc: CodedValueError) -> CodedHTTPException:
     )
 
 
+def _refuse_override_at_station(at_station: bool, requested: bool) -> None:
+    """Keep an officer's exception to a seat's rules off a shared screen.
+
+    SEC: ordinary staffing stays there, but whoever comes next to a screen left
+    signed in could otherwise seat themselves past a clearance or a
+    qualification under the officer's name.
+    """
+    if at_station and requested:
+        raise HTTPException(
+            status_code=403,
+            detail="Make an exception to a seat’s rules from your own phone or "
+            "computer, not at a shared station.",
+        )
+
+
 def _seat_override_requested(
-    current_user: User, requested: bool, reason: str | None
+    current_user: User,
+    requested: bool,
+    reason: str | None,
+    at_station: bool = False,
 ) -> bool:
     """Whether this officer may seat somebody in an ungranted custom seat.
 
@@ -3292,6 +3310,7 @@ def _seat_override_requested(
     """
     if not requested:
         return False
+    _refuse_override_at_station(at_station, requested)
     if not user_has_permission(current_user, "scheduling.manage"):
         raise HTTPException(
             status_code=403,
@@ -3320,7 +3339,10 @@ def _clearance_withheld_from(current_user: User) -> str | None:
 
 
 def _clearance_override_requested(
-    current_user: User, requested: bool, reason: str | None
+    current_user: User,
+    requested: bool,
+    reason: str | None,
+    at_station: bool = False,
 ) -> bool:
     """Whether this officer may seat a member who is not medically cleared.
 
@@ -3330,7 +3352,7 @@ def _clearance_override_requested(
     because the audit event is the only account of why (owner decisions,
     2026-12-14).
     """
-    return _seat_override_requested(current_user, requested, reason)
+    return _seat_override_requested(current_user, requested, reason, at_station)
 
 
 async def _audit_clearance_override(
@@ -3409,6 +3431,7 @@ async def create_assignment(
     assignment: ShiftAssignmentCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """Create a shift assignment.
 
@@ -3431,11 +3454,13 @@ async def create_assignment(
         current_user,
         assignment_data.pop("override_medical_clearance", False),
         assignment_data.pop("override_medical_clearance_reason", None),
+        at_station,
     )
     seat_override = _seat_override_requested(
         current_user,
         assignment_data.pop("override_seat_eligibility", False),
         assignment_data.pop("override_reason", None),
+        at_station,
     )
 
     # An officer seating somebody on an outreach sheet chooses the same roles
@@ -3509,6 +3534,7 @@ async def update_assignment(
     assignment: ShiftAssignmentUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    at_station: AtStation = False,
 ):
     """Update a shift assignment.
 
@@ -3533,11 +3559,13 @@ async def update_assignment(
         current_user,
         update_data.pop("override_medical_clearance", False),
         update_data.pop("override_medical_clearance_reason", None),
+        at_station,
     )
     seat_override = _seat_override_requested(
         current_user,
         update_data.pop("override_seat_eligibility", False),
         update_data.pop("override_reason", None),
+        at_station,
     )
     try:
         result, error = await service.update_assignment(
@@ -3925,8 +3953,10 @@ async def review_swap_request(
     review: ShiftSwapReview,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("scheduling.manage")),
+    at_station: AtStation = False,
 ):
     """Review (approve/deny) a shift swap request"""
+    _refuse_override_at_station(at_station, review.override_qualification)
     service = SchedulingService(db)
     try:
         result, error = await service.review_swap_request(

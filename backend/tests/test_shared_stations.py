@@ -35,6 +35,7 @@ from app.models.inventory import (
     InventoryItem,
 )
 from app.models.location import Location
+from app.models.operational_rank import OperationalRank
 from app.models.skills_testing import SkillTemplate, SkillTest
 from app.models.station import Station, StationCode, StationReturnPoint
 from app.models.training import (
@@ -2308,6 +2309,65 @@ class TestAtTheStation:
         assert [url async for url, refused in calls(sheet) if refused] == []
         open_to_duty = [url async for url, refused in calls(duty) if not refused]
         assert len(open_to_duty) == (8 if "scheduling" in areas else 0), open_to_duty
+
+    async def test_a_seats_rules_are_not_waived_here(
+        self, client, db_session, department, member
+    ):
+        """The next person could seat themselves past a clearance they lack."""
+        lead = await _member(db_session, department, "*")
+        begins = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(days=3)
+        shift = Shift(
+            organization_id=department.id,
+            shift_date=begins.date(),
+            start_time=begins,
+            end_time=begins + timedelta(hours=2),
+        )
+        member.rank = "firefighter"
+        db_session.add_all(
+            [
+                shift,
+                OperationalRank(
+                    organization_id=department.id,
+                    rank_code="firefighter",
+                    display_name="Firefighter",
+                    eligible_positions=["firefighter"],
+                ),
+            ]
+        )
+        await db_session.flush()
+        screen, _, office = await _registered(
+            client, db_session, lead, areas=["scheduling"]
+        )
+        await _opened(client, db_session, screen, lead)
+        seats = f"/scheduling/shifts/{shift.id}/assignments"
+        seat = {"user_id": member.id, "position": "firefighter"}
+        waivers = (
+            {"override_seat_eligibility": True, "override_reason": "Short"},
+            {
+                "override_medical_clearance": True,
+                "override_medical_clearance_reason": "Short",
+            },
+        )
+
+        for waiver in waivers:
+            refused = await screen.post(seats, json={**seat, **waiver})
+            assert refused.status_code == 403, refused.text
+            assert "your own phone or computer" in refused.json()["detail"]
+        made = await screen.post(seats, json=seat)
+        assert made.status_code == 201, made.text
+
+        mine = f"/scheduling/assignments/{made.json()['id']}"
+        for waiver in waivers:
+            assert (await screen.patch(mine, json=waiver)).status_code == 403
+            allowed = await office.patch(mine, json=waiver)
+            assert allowed.status_code == 200, allowed.text
+        kept = await screen.patch(mine, json={"notes": "Bring keys"})
+        assert kept.status_code == 200, kept.text
+
+        trade = f"/scheduling/swap-requests/{uuid.uuid4()}/review"
+        waived = {"status": "approved", "override_qualification": True}
+        assert (await screen.post(trade, json=waived)).status_code == 403
+        assert (await office.post(trade, json=waived)).status_code != 403
 
     async def test_an_officer_opens_only_their_own_training_submissions(
         self, client, db_session, department, manager, member

@@ -150,6 +150,8 @@ the screen could make them in your name:
 - Cancelling, postponing or deleting an event, and cancelling or deleting a shift. The
   reason you type goes to everybody who was coming, in your name. You can still change
   a shift and who is on it.
+- Seating a member who does not meet a seat's medical clearance or qualifications, and
+  approving a trade that would. The station shows why the member was refused.
 - Putting a vehicle that is out of service back in service, and archiving a vehicle.
   Taking one out of service still works.
 - Who may drive a vehicle, who may teach, and what the department's qualifications

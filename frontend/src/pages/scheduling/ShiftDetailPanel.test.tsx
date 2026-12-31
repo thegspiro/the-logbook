@@ -1714,6 +1714,23 @@ describe('ShiftDetailPanel — officer override for an ungranted custom seat', (
     expect(mockCreate.mock.calls[0]?.[1]).not.toHaveProperty('override_seat_eligibility');
   });
 
+  it('shows a manager only the refusal at a shared station', async () => {
+    viewerStation.current = { id: 's-1' };
+    try {
+      mockCreate.mockRejectedValueOnce(refusal);
+      const user = userEvent.setup();
+      await assignPat(user);
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('No rank grants the Rope Team seat'))
+      );
+      expect(screen.queryByRole('textbox', { name: 'Reason' })).not.toBeInTheDocument();
+      expect(mockCreate).toHaveBeenCalledTimes(1);
+    } finally {
+      viewerStation.current = undefined;
+    }
+  });
+
   it('shows the refusal, not the offer, to an assigner without manage', async () => {
     grantedPermissions.current = ['scheduling.assign', 'scheduling.view'];
     mockCreate.mockRejectedValueOnce(refusal);
@@ -1780,6 +1797,23 @@ describe('ShiftDetailPanel — a seat that needs medical clearance', () => {
     await user.selectOptions(screen.getByRole('listbox', { name: 'Select a member' }), 'member-9');
     await user.click(screen.getByRole('button', { name: 'Assign' }));
   };
+
+  it('offers no override of a clearance at a shared station', async () => {
+    viewerStation.current = { id: 's-1' };
+    try {
+      mockCreate.mockRejectedValueOnce(notMet);
+      const user = userEvent.setup();
+      await assignPat(user);
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('does not currently meet a requirement'))
+      );
+      expect(screen.queryByRole('textbox', { name: 'Reason' })).not.toBeInTheDocument();
+      expect(mockCreate).toHaveBeenCalledTimes(1);
+    } finally {
+      viewerStation.current = undefined;
+    }
+  });
 
   it('offers a manager the override, audited only, and retries with it', async () => {
     mockCreate.mockRejectedValueOnce(notMet);

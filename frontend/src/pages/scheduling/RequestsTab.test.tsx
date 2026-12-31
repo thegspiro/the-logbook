@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import toast from 'react-hot-toast';
 import { renderWithRouter } from '../../test/utils';
 import { RequestsTab } from './RequestsTab';
 
@@ -554,6 +555,20 @@ describe('RequestsTab', () => {
           override_qualification: true,
         });
       });
+    });
+
+    it('shows the refusal without the override at a shared station', async () => {
+      session.station = { id: 'station-1', name: 'Watch office', areas: ['scheduling'] };
+      const user = userEvent.setup();
+      renderWithRouter(<RequestsTab />);
+
+      await user.click(await screen.findByRole('button', { name: 'Approve swap for Jane Doe' }));
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('not qualified for the Officer seat'))
+      );
+      expect(screen.queryByRole('button', { name: 'Approve anyway' })).not.toBeInTheDocument();
+      expect(mockReviewSwapRequest).toHaveBeenCalledTimes(1);
     });
 
     it('leaves the request pending when the officer keeps it', async () => {
