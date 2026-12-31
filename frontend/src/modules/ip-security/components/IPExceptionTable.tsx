@@ -8,10 +8,10 @@ import React from 'react';
 import { Check, X, Ban, Clock, Shield } from 'lucide-react';
 import {
   IPExceptionApprovalStatus,
-  IP_EXCEPTION_STATUS_COLORS,
   IP_EXCEPTION_STATUS_LABELS,
   IP_EXCEPTION_USE_CASE_LABELS,
 } from '../../../constants/enums';
+import { IP_EXCEPTION_STATUS_COLORS } from '../../../constants/ipSecurity';
 import { formatDateTime } from '../../../utils/dateFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
 import type { IPException } from '../types';

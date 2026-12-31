@@ -20,7 +20,7 @@ import {
   EndHoldDialog,
 } from '../../../components/member-profile/ClearanceDialogs';
 import { ClearanceLapseDates } from '../../../components/member-profile/ClearanceLapseDates';
-import { CLEARANCE_REASON_LABELS } from '../../../constants/enums';
+import { CLEARANCE_REASON_LABELS } from '../../../constants/clearance';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { staffingClearanceService } from '../../../services/staffingClearanceService';

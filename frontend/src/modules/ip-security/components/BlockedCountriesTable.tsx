@@ -4,7 +4,7 @@
 
 import React from 'react';
 import { Globe, Trash2 } from 'lucide-react';
-import { COUNTRY_RISK_LEVEL_COLORS } from '../../../constants/enums';
+import { COUNTRY_RISK_LEVEL_COLORS } from '../../../constants/ipSecurity';
 import { formatDateTime } from '../../../utils/dateFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
 import type { CountryBlockRule } from '../types';

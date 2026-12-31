@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import { Modal } from '../Modal';
 import { FormField } from '../ux/FormField';
 import { staffingClearanceService } from '../../services/staffingClearanceService';
-import { CLEARANCE_REASON_LABELS } from '../../constants/enums';
+import { CLEARANCE_REASON_LABELS } from '../../constants/clearance';
 import type { ClearanceChange, ClearanceHoldReason } from '../../types/staffingClearance';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { blankToNull } from '../../utils/formValues';

@@ -47,12 +47,10 @@ import DateTimeQuarterHour from '../../components/ux/DateTimeQuarterHour';
 import { useTimezone } from '../../hooks/useTimezone';
 import { useMemberSearch } from '../../hooks/useMemberSearch';
 import { formatDate, formatForDateTimeInput, formatShortDateTime, localToUTC } from '../../utils/dateFormatting';
+import { COHORT_CLASS_STATUS_COLORS, COHORT_MEMBER_STATUS_COLORS, COHORT_STATUS_COLORS } from '../../constants/cohort';
 import {
-  COHORT_CLASS_STATUS_COLORS,
   COHORT_CLASS_STATUS_LABELS,
-  COHORT_MEMBER_STATUS_COLORS,
   COHORT_MEMBER_STATUS_LABELS,
-  COHORT_STATUS_COLORS,
   COHORT_STATUS_LABELS,
   CohortClassStatus,
   CohortMemberStatus,

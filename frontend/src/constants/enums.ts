@@ -956,14 +956,6 @@ export const IP_EXCEPTION_STATUS_LABELS: Record<string, string> = {
   revoked: 'Revoked',
 };
 
-export const IP_EXCEPTION_STATUS_COLORS: Record<string, string> = {
-  pending: 'bg-yellow-500/10 text-yellow-900 dark:text-yellow-300 border-yellow-500/20',
-  approved: 'bg-green-500/10 text-green-900 dark:text-green-300 border-green-500/20',
-  rejected: 'bg-red-500/10 text-red-900 dark:text-red-300 border-red-500/20',
-  expired: 'bg-gray-500/10 text-gray-900 dark:text-gray-300 border-gray-500/20',
-  revoked: 'bg-orange-500/10 text-orange-900 dark:text-orange-300 border-orange-500/20',
-};
-
 // ============================================
 // IP Exception Use Case
 // ============================================
@@ -982,13 +974,6 @@ export const IP_EXCEPTION_USE_CASE_LABELS: Record<string, string> = {
   vpn: 'VPN',
   partner_access: 'Partner Access',
   other: 'Other',
-};
-
-export const COUNTRY_RISK_LEVEL_COLORS: Record<string, string> = {
-  low: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20',
-  medium: 'bg-yellow-500/10 text-yellow-800 dark:text-yellow-400 border-yellow-500/20',
-  high: 'bg-orange-500/10 text-orange-800 dark:text-orange-400 border-orange-500/20',
-  critical: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20',
 };
 
 // ============================================
@@ -1032,14 +1017,6 @@ export const COHORT_STATUS_LABELS: Record<string, string> = {
   cancelled: 'Cancelled',
 };
 
-export const COHORT_STATUS_COLORS: Record<string, string> = {
-  draft: 'bg-gray-500/10 text-gray-900 dark:text-gray-300 border-gray-500/20',
-  scheduled: 'bg-blue-500/10 text-blue-900 dark:text-blue-300 border-blue-500/20',
-  in_progress: 'bg-green-500/10 text-green-900 dark:text-green-300 border-green-500/20',
-  completed: 'bg-purple-500/10 text-purple-900 dark:text-purple-300 border-purple-500/20',
-  cancelled: 'bg-red-500/10 text-red-900 dark:text-red-300 border-red-500/20',
-};
-
 /** Status of a single scheduled class within a cohort. */
 export const CohortClassStatus = {
   SCHEDULED: 'scheduled',
@@ -1047,12 +1024,6 @@ export const CohortClassStatus = {
   CANCELLED: 'cancelled',
 } as const;
 export type CohortClassStatus = (typeof CohortClassStatus)[keyof typeof CohortClassStatus];
-
-export const COHORT_CLASS_STATUS_COLORS: Record<string, string> = {
-  scheduled: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20',
-  completed: 'bg-green-500/10 text-green-800 dark:text-green-400 border-green-500/20',
-  cancelled: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20',
-};
 
 /** Human-readable labels for a cohort class's status. */
 export const COHORT_CLASS_STATUS_LABELS: Record<string, string> = {
@@ -1074,12 +1045,6 @@ export const COHORT_MEMBER_STATUS_LABELS: Record<string, string> = {
   [CohortMemberStatus.ACTIVE]: 'Active',
   [CohortMemberStatus.WITHDRAWN]: 'Withdrawn',
   [CohortMemberStatus.COMPLETED]: 'Completed',
-};
-
-export const COHORT_MEMBER_STATUS_COLORS: Record<string, string> = {
-  active: 'bg-green-500/10 text-green-800 dark:text-green-400 border-green-500/20',
-  withdrawn: 'bg-gray-500/10 text-gray-700 dark:text-gray-400 border-gray-500/20',
-  completed: 'bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20',
 };
 
 /**
