@@ -1310,7 +1310,9 @@ Notification links open the scheduling page with the shift pre-selected;
   disables).
 - **Automatic shift generation** — `auto_generate_enabled` (default `false`)
   and `auto_generate_weeks` (default `4`) keep active patterns generating shifts
-  to a rolling horizon.
+  to a rolling horizon. Saving a new pattern fills it to that horizon at once
+  _(2026-12-31)_; the 04:00 run keeps it topped up, and picks up a pattern that
+  was resumed or that existed when the setting was turned on.
   _(2026-11-20)_ The two cards' typed numbers (hours limit 0–336, window 1–31
   days, weeks ahead 1–52) are checked on their own boxes before saving; a
   cleared hours limit used to save as `0` and switch the advisory off. Each

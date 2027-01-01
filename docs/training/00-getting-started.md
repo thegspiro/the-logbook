@@ -172,16 +172,53 @@ If you walk away, the station signs you out after five minutes. Sign in there
 again within 30 minutes and it opens the page you were on. Your phone stays signed
 in the whole time, and its page can sign the station out for you.
 
+### Without your phone: ID card and PIN _(2026-12-31)_
+
+You can sign in with your ID card and a six-digit **Station PIN** instead, where
+the station takes cards.
+
+**Set your PIN first,** on your own phone or computer:
+
+1. Open **My Account → Security** and find **Station PIN**. It appears only if your
+   department has a station that takes cards.
+2. Select **Set a PIN**, type six digits twice, and select **Save PIN**. The Logbook
+   asks you to confirm it is you. A PIN that repeats, counts up or down, or matches
+   your membership number is refused.
+
+**Then, at the station:**
+
+1. Scan the code on your ID card with the station's reader, or tap your NFC card.
+2. Enter your PIN on the screen. The station opens at the sixth digit.
+
+Five wrong PINs turn your PIN off. Choose a new one under **My Account →
+Security**, or sign in with your phone. Changing or resetting your password also
+removes your PIN, so set a new one afterwards. An older ID card that holds only
+your membership number is not accepted; ask for a new card.
+
+### If the station shows two codes _(2026-12-31)_
+
+While an event is open for check-in, a station in that room may show two codes:
+
+- **Check in to the event** checks you in on your own phone. You are not signed in
+  to the station.
+- **Use this station** signs you in to the station. It does not check you in.
+
+A guest can press **I am a guest** if the event lets guests sign themselves in.
+
+### When something is not available
+
 Some things wait for your own phone or computer, because the next person could see
 them or use them in your name. Examples are files you would download, reasons for
 leave, and decisions about other members. The full list is in
 [Shared Stations](../../wiki/Shared-Stations.md#areas).
 
-| The station says                  | What to do                                                                     |
-| --------------------------------- | ------------------------------------------------------------------------------ |
-| **Not available at this station** | That page is outside what this station opens. Use your own device              |
-| **Not connected**                 | The station has lost its network. Use your own device and tell your IT Manager |
-| **This station is switched off**  | Your IT Manager can switch it back on                                          |
+| The station says                        | What to do                                                                                      |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Not available at this station**       | That page is outside what this station opens. Use your own device                               |
+| **Not connected**                       | The station has lost its network. Use your own device and tell your IT Manager                  |
+| **That card and PIN did not match**     | Try again, or sign in with your phone and check **Station PIN** under **My Account → Security** |
+| **Your PIN is right, but you need to…** | Do what it says on your own phone or computer, then use your card again                         |
+| **This station is switched off**        | Your IT Manager can switch it back on                                                           |
 
 ---
 
@@ -625,6 +662,9 @@ Here you can:
 - change your **password**;
 - turn on **two-step sign-in**, also called multi-factor authentication or
   MFA (on the **Security** tab);
+- set a **Station PIN**, also on the **Security** tab, to sign in at a
+  [shared station](#signing-in-at-a-shared-station-2026-12-29) with your ID card
+  _(2026-12-31)_;
 - make your **privacy choices**: whether your photo may be used, whether you
   may appear on a public roster (nothing uses this one yet; see
   [Privacy and Data Rights](./17-privacy-data-rights.md)), and whether you get

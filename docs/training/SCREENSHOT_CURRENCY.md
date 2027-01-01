@@ -1,5 +1,46 @@
 # Screenshot currency
 
+## Queued by the December 31 – January 1 documentation pass
+
+Source: [CHANGE_AUDIT_2027-01](../CHANGE_AUDIT_2027-01.md#change-audit-december-31-2026--january-1-2027).
+Nothing was captured by this pass. Every image in the Replace list was opened. The
+queues below are still open as well.
+
+**Replace (5 images)**
+
+| Guide | Image | What is out of date |
+| --- | --- | --- |
+| 16 | `16-36-import-business-meetings` | **Take this first.** No **How far back** list, and the text says only the last 24 months |
+| 04 | `04-81-minutes-roll-listing-selector`, `04-77-minutes-accepted-by-later-meeting` | No **Quorum** result above the attendance list. On the draft, **Change the number needed** is beside it |
+| 01 | `01-65-history-event-form`, `01-84-history-station-page` | The open History menu says **Past Members**; it is now **Member Records**. The rest is still right, so these can wait |
+
+**Create (14)**
+
+| Guide | Screen |
+| --- | --- |
+| 04 | **Minutes → Settings → Quorum**: a percentage of 50.01, the line saying how many must attend, and **Who counts** beneath. This also covers the Quorum picture queued below |
+| 04 | Draft minutes: **Change the number needed** open, with a figure for this meeting only |
+| 03 | **Shift Patterns** with automatic generation on: the line "Shifts are added automatically every day" and the smaller **Generate shifts** button |
+| 00 | **My Account → Security → Station PIN**, with the PIN on. Never show a PIN being typed |
+| 00 | A station's **Enter your PIN** pad, with no digits entered |
+| 00 | A waiting station with both codes: **Check in to the event** and **Use this station** |
+| 05 | A station away from its home page just after a scan: the item's name and the button to open it |
+| 01 | A member record's **Overview**, with its tabs and **Edit dates** open |
+| 01 | The **Positions** tab with one position held twice, and **Add a position** open |
+| 01 | The **Events** tab with **Add to an event** open |
+| 01 | **Member Records → Serving now**, with **Start record** |
+| 01 | A serving member's **Positions** tab: **Holds now** and **Held before** |
+| 01 | **Position changes to confirm** on the History page, with a handover of Chief |
+| 01 | **Titles, lists and clearance → Positions to track** |
+
+The **Add a station** picture queued below should show the two new options, **Also take
+an ID card and PIN** and **Show the room's event check-in**.
+
+Use invented members. A code in a picture must have expired.
+
+**Do not retake:** the Shift Patterns pictures (`03-13`, `03-119`, `03-128`, `03-130`,
+`03-131`, `00-37`). They are right for a department with automatic generation off.
+
 ## Queued by the December 30 – 31 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-30--31-2026).

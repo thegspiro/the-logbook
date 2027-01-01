@@ -114,7 +114,7 @@ afterwards. Do not use them as a description of how it works now.
 
 - Change audits, one file a month: `CHANGE_AUDIT_YYYY-MM.md`, with a companion
   `Recent-Changes-YYYY-MM.md` in the wiki. The latest is
-  [December 2026](./CHANGE_AUDIT_2026-12.md).
+  [January 2027](./CHANGE_AUDIT_2027-01.md).
 - [CHANGELOG.md](../CHANGELOG.md) and [changelog/](./changelog/), closed on
   2026-09-08.
 - Reviews and audits: [review-log.md](./review-log.md), [app-review/](./app-review/),

@@ -972,9 +972,14 @@ attendance has been finalized leaves the room straight away.
 
 > **A room kiosk is not a shared station.** On a kiosk nobody signs in. On a
 > [shared station](./08-admin-reports.md#shared-stations-2026-12-29) a member signs
-> in with their phone and can then reply to events, sign up and take attendance.
+> in with their phone or ID card and can then reply to events, sign up and take attendance.
 > Creating, editing, publishing or cancelling an event, and writing to members about
 > one, wait for the officer's own device _(2026-12-29)_.
+>
+> A station can also show the check-in code of an event open in its room
+> _(2026-12-31)_. Scanning **Check in to the event** checks the member in on their
+> own phone and leaves the station signed out. Draft and called-off events, and
+> events only some members can see, never appear there. An IT Manager turns this on for each station.
 
 ### ID-card check-in at a room kiosk
 

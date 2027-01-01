@@ -1,8 +1,8 @@
 # Welcome to The Logbook Wiki
 
-> **Recent changes:** See [December 2026](Recent-Changes-2026-12) for the
+> **Recent changes:** See [January 2027](Recent-Changes-2027-01) for the
 > latest updates, newest first. For earlier release notes, see
-> [November](Recent-Changes-2026-11), [October](Recent-Changes-2026-10),
+> [December](Recent-Changes-2026-12), [November](Recent-Changes-2026-11), [October](Recent-Changes-2026-10),
 > [September](Recent-Changes-2026-09) and [August](Recent-Changes-2026-08).
 
 ![The Logbook](https://img.shields.io/badge/Version-1.0.0--rc.1-blue.svg)
@@ -72,7 +72,7 @@ members will use, follow the [production setup](Deployment-Production).
 - **[Environment Variables](Configuration-Environment)** - `.env` settings explained
 - **[Module Configuration](Configuration-Modules)** - Enable/disable modules
 - **[Security Configuration](Configuration-Security)** - Security settings
-- **[Shared Stations](Shared-Stations)** - Department touchscreens that members sign in to with their phone _(2026-12-29)_
+- **[Shared Stations](Shared-Stations)** - Department touchscreens that members sign in to with their phone, or with an ID card and PIN _(2026-12-31)_
 
 ### 💻 Development
 
@@ -181,7 +181,8 @@ members will use, follow the [production setup](Deployment-Production).
 
 ## 📊 Latest Updates
 
-Each month's changes have their own page: [December](Recent-Changes-2026-12),
+Each month's changes have their own page:
+[January 2027](Recent-Changes-2027-01), [December](Recent-Changes-2026-12),
 [November](Recent-Changes-2026-11), [October](Recent-Changes-2026-10),
 [September](Recent-Changes-2026-09) and [August 2026](Recent-Changes-2026-08).
 February to July 2026 are in the

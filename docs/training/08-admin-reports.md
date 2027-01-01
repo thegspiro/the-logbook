@@ -4315,8 +4315,8 @@ Three more protections:
 ### Shared Stations _(2026-12-29)_
 
 A shared station is a touchscreen the department owns, such as a Raspberry Pi in
-the quartermaster's office. Members sign in to it with their phone. What they see
-is in
+the quartermaster's office. Members sign in to it with their phone, or with their
+ID card and a PIN _(2026-12-31)_. What they see is in
 [Signing in at a Shared Station](./00-getting-started.md#signing-in-at-a-shared-station-2026-12-29).
 
 **Who can do this:** the IT Manager, or anyone given **Set up shared stations and
@@ -4339,13 +4339,20 @@ has it. The Logbook must be on an `https://` address.
    its room.
 4. Under **What it opens**, tick the areas: Inventory, Medical supplies, Events,
    Scheduling, Apparatus or Training. Tick only what that room needs.
-5. Select **Add station**. The screen changes to its sign-in code by itself.
+5. Check the two options below the areas _(2026-12-31)_:
+   - **Also take an ID card and PIN** is on to begin with. It needs a barcode or NFC
+     reader at the station, and each member
+     [sets their own PIN](./00-getting-started.md#without-your-phone-id-card-and-pin-2026-12-31).
+     Untick it for a station that should open only by phone.
+   - **Show the room's event check-in** is off to begin with, and needs a room. It
+     puts the check-in code of an event open in that room beside the sign-in code.
+6. Select **Add station**. The screen changes to its sign-in code by itself.
 
 **To change one later:**
 
 | Button             | What it does                                                                        |
 | ------------------ | ----------------------------------------------------------------------------------- |
-| **Edit**           | Changes the name, room or areas. New areas apply at once                            |
+| **Edit**           | Changes the name, room, areas and the two options above. New areas apply at once    |
 | **Switch off**     | Signs out whoever is there and stops the station. **Switch on** brings it back      |
 | **Replace screen** | Moves the station to another device. The old screen stops working                   |
 | **Remove**         | Deletes the station and signs out whoever is there. The audit log keeps its history |
@@ -4356,6 +4363,9 @@ off does not open at a station.
 > **What if a station is stolen?** Select **Switch off** or **Remove** straight
 > away; it stops working at once. It holds no password. Change the Wi-Fi password
 > too, because the device remembers it.
+
+> **What if somebody keeps guessing a member's PIN?** Five wrong PINs turn it off,
+> and the member is told. The audit log records each card or PIN that was refused.
 
 > **What if members say a station signs them out too soon?** It signs out after 5
 > minutes without a touch, and after 4 hours at most. Whoever runs the server can
@@ -4485,6 +4495,7 @@ The Logbook runs regular jobs on its own. Examples:
 | **Send Event Reminders**              | Sends event reminders to members who replied to an event                                                                                                                                                                                                        |
 | **Clean Up Sessions**                 | Removes expired sign-ins                                                                                                                                                                                                                                        |
 | **Clearance Watch**                   | Daily: warns members about a lapse your department watches, and asks an officer to decide when their time runs out. It does nothing until you turn a lapse on; see [What Counts Against Clearance](./01-membership.md#what-counts-against-clearance-2026-12-27) |
+| **History position changes**          | Hourly, while the History module is on: tells the Historian when a rank or office they follow has changed hands, so they can confirm the dates _(2026-12-31)_. See [Past Members](./01-membership.md#past-members)                                              |
 | **Process Scheduled Emails**          | Sends the membership pipeline's automatic emails (checks every minute)                                                                                                                                                                                          |
 | **Generate Compliance Reports**       | Produces the scheduled compliance reports                                                                                                                                                                                                                       |
 | **Self-Report Attachment Retention**  | Daily: deletes approved or rejected self-reported certificate files older than the department's retention period, where one is set (see [Training](./02-training.md))                                                                                           |

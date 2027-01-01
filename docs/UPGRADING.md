@@ -2522,6 +2522,41 @@ every authentication and public endpoint at once.
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
 
+### Shared stations take ID cards, and can show event check-in (2026-12-31)
+
+Nothing blocks a restart. This matters only if you have a
+[shared station](../wiki/Shared-Stations.md).
+
+- **Every existing station starts taking an ID card and PIN** (`2d8f5a1c7e93`).
+  Nobody can use one until they set a PIN under **My Account → Security**. For a
+  station that should open only by phone, **Edit** it and untick **Also take an ID
+  card and PIN**. The downgrade deletes the PINs, and members set them again.
+- **The room's event check-in is off** (`5b3e9c7d1f48`) until an IT Manager turns
+  it on for a station.
+
+### History: positions held twice, and changes to confirm (2026-12-31)
+
+Nothing blocks a restart. Two migrations run.
+
+- **`b7f41c06d9e5`** lets one position be held more than once in a period of
+  service. **Back up before going below it:** where somebody has several entries for
+  one title in a period, the downgrade keeps the latest and deletes the others.
+- **`c3a86e19f4d2`** starts a dated history of ranks. Everybody's current rank is
+  recorded with no start date, because none was kept. The downgrade drops that
+  history and the Historian's answers.
+- **With History on, holders of `history.manage` are emailed** when a chief rank or
+  an office changes hands. Choose which are followed under **History → Titles, lists
+  and clearance → Positions to track**.
+- **The API**: `PATCH /api/v1/history/events/{id}` now requires
+  `expected_revision_number`, and answers 409 if the event changed since.
+
+### A new shift pattern makes its shifts when it is saved (2026-12-31)
+
+Nothing blocks a restart. With **Automatic shift generation** on, saving a new
+pattern puts its shifts on the calendar at once, out to **Weeks ahead**; before, they
+came with the next 4:00 AM run. To save a pattern without shifts, give it a start
+date beyond the weeks ahead. With the setting off, nothing changes.
+
 ### Google, Microsoft and Authentik sign-in (2026-12-31)
 
 Nothing blocks a restart.

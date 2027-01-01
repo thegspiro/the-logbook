@@ -859,6 +859,11 @@ Outside Apparatus is new (2026-09-27). New footage needed.]**
 > next election. None of these meetings counts toward voting until your
 > secretary compares each one with its minutes, and confirms who was there."
 
+**[PRODUCTION NOTE — 2027-01-01. The step now has a **How far back** list: the last 24
+months (the start value), 3, 5 or 10 years, or **Everything in the file**. At the next
+recording add: "It takes the last twenty-four months. Choose How far back for more,
+but only as far as your secretary has minutes to check."]**
+
 **[SCREEN: A committed step's "Undo this step" button; the "Undo the training records?" confirmation with its counts. ADDED 2026-11-20]**
 
 > "And if a step went in wrong — a subject mapped to the wrong course, a member

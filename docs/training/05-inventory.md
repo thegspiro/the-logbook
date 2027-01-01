@@ -2345,9 +2345,18 @@ reason.
 ### Doing inventory work at a shared station _(2026-12-29)_
 
 A [shared station](./08-admin-reports.md#shared-stations-2026-12-29) set up for
-**Inventory** lets a quartermaster sign in with their phone and work on a large
+**Inventory** lets a quartermaster sign in with their phone or ID card and work on a large
 screen. There you can look up items, issue gear to one member at a time, take
 returns, receive a delivery, do a check and print labels.
+
+**Scan from any page** _(2026-12-31)_. You do not have to tap a box first:
+
+- From the station's home screen or an item's page, the item opens at once.
+- From any other page, the station shows what you scanned and a button to open it,
+  so nothing you were filling in is lost.
+- A page that takes codes, such as issuing, putting away or counting a shelf, gets
+  the scan itself.
+- While another window is open on the screen, a scan does nothing. Close it first.
 
 These wait for your own phone or computer: approving a write-off, setting or
 waiving a charge, importing or adding many items at once, issuing to several
@@ -3212,8 +3221,9 @@ button to start a clearance by hand.
 > but the clearance line stays open. Resolve each line on the clearance instead;
 > it performs the return for you.
 
-> **What if the member retired?** A clearance starts only when a member is
-> dropped. Changing a member to **Retired** does not open one.
+> **What if the member retired or died?** A clearance starts only when a member is
+> dropped. Marking a Life member **Retired**, or recording a member as **Deceased**,
+> does not open one. Take the gear back from the member's own gear list.
 
 ### Clearance Lifecycle
 

@@ -1,5 +1,27 @@
 # Script currency
 
+## 2027-01-01 documentation pass
+
+Covers what merged after #5947, through #5978. The recorded narration was searched
+for what changed and the matching lines were read. Footage was not watched, and
+nothing was recorded. #5968, #5969, #5976 and #5978 had already brought their own
+scripts up to date, and the entries below this one list them. No narration was found
+to be wrong.
+
+**Narration still true, with something to change at the next re-record**
+
+- **Short 8GP (`8gp-department-history`)**: the card and the menu entry it shows as
+  **Past members** now say **Member records** (#5975). Say "member records".
+- **Script 03, the historical import chapter**: the business meetings step has a **How
+  far back** list (#5965). A line to add is in the script's production note.
+
+**Edited:** 03 and 08.
+
+**Candidate new shorts:** setting a station PIN and signing in with your ID card;
+scanning an item at a station; recording a position held twice; confirming a change of
+Chief in History; a new pattern that fills itself. Hold the station ones until a real
+screen has been tested.
+
 ## 2027-01-01 historian series recorded again
 
 All 14 `18-historian` guides were recorded and filmed again on the **Member

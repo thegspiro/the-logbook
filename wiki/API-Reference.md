@@ -640,10 +640,28 @@ POST   /api/v1/auth/password-link                        # Email the signed-in m
 # Shared stations (system.manage_stations; the changes marked * need step-up)
 GET    /api/v1/stations                                  # List; GET /stations/areas for the areas to choose from
 POST   /api/v1/stations                                  # Add, from the setup code on the screen *
-PATCH  /api/v1/stations/{station_id}                     # Name, room and areas *
+PATCH  /api/v1/stations/{station_id}                     # Name, room, areas, card_sign_in (on to start) and show_check_in (off to start) *
 POST   /api/v1/stations/{station_id}/connect             # Replace the screen *
 POST   /api/v1/stations/{station_id}/turn-off            # POST .../turn-on needs step-up *; DELETE removes the station
 # /api/v1/station-device/* is called by the station itself, /api/v1/station-sign-in/* by the member's phone
+GET    /api/v1/station-sign-in/pin                       # The caller's own station PIN: none, on or off; never the PIN
+PUT    /api/v1/station-sign-in/pin                       # Set or replace it (step-up; 10 in 10 minutes); DELETE removes it
+POST   /api/v1/station-device/card-sign-in               # A card and PIN at a station; every refusal before a right PIN reads the same
+GET    /api/v1/station-device/check-in                   # The event open for check-in in the station's room, where show_check_in is on
+
+# One meeting's own quorum (minutes.manage; refused once circulated or approved)
+PATCH  /api/v1/minutes-records/{minutes_id}/quorum-config  # quorum_type and quorum_threshold; DELETE goes back to the department's
+# The department's figure is quorum_config (enabled, type, threshold) on PATCH /api/v1/organization/settings
+
+# Shift patterns (scheduling.manage)
+POST   /api/v1/scheduling/patterns                       # Returns auto_generated when automatic generation made its shifts
+
+# History people (history.manage; the rest of the module is in docs/HISTORY_MODULE.md)
+PUT    /api/v1/history/people/{person_id}/events/{event_id}  # Put them on an event, or change their role; DELETE takes them off
+GET    /api/v1/history/people/serving                    # Members still on the roster, with what they hold
+GET    /api/v1/history/position-changes                  # Waiting for dates; POST .../confirm or .../dismiss answers them
+GET    /api/v1/history/tracked-positions                 # PATCH .../{tracked_id} follows or stops following one
+PATCH  /api/v1/history/events/{event_id}                 # Now requires expected_revision_number; 409 if the event changed since
 
 # Repair from a failed equipment check (apparatus.maintenance, .edit or .manage)
 POST   /api/v1/equipment-checks/checks/{check_id}/repair # 201 new, 200 when one is already open

@@ -45,7 +45,7 @@ Per-module pages are listed in full in `_Sidebar.md`. Added most recently:
 One page per month (`Recent-Changes-YYYY-MM.md`), each holding one section per
 documentation pass, newest first. A pass adds its section at the top of the
 current month's page; a new month starts a new page. The current one is
-**Recent-Changes-2026-12.md**; `_Sidebar.md` links every month.
+**Recent-Changes-2027-01.md**; `_Sidebar.md` links every month.
 
 ### Security
 

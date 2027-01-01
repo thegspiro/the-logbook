@@ -3035,7 +3035,7 @@ a list of only their own dues.
 | Two officers select Generate dues at the same moment               | The second run waits for the first and skips the members it billed. Before 2026-11-27 both could bill every member                                                    |
 | Which members Generate Dues bills                                  | Active members of the membership types the schedule applies to; every active member when none is ticked, or for a schedule not saved since 2026-11-06                 |
 | Changing the dues amount on a schedule                             | Only affects dues generated afterwards. Existing dues keep their original amount                                                                                      |
-| Member status changes to inactive                                  | Existing dues records are not automatically waived or cancelled. An officer should manually waive them if appropriate                                                 |
+| A member is dropped, suspended or recorded as deceased             | Existing dues records are not automatically waived or cancelled. An officer should manually waive them if appropriate                                                 |
 | Late fees                                                          | Added once by a daily check to dues still owing once the last day of the grace period has ended; never for a schedule that is inactive, or not saved since 2026-11-06 |
 | Dues summary with no records                                       | Returns zeroes for all metrics and 0% collection rate                                                                                                                 |
 

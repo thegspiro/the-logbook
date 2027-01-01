@@ -93,12 +93,12 @@ Choose what is tracked under **Titles, lists and clearance → Positions to
 track**. Chief ranks and offices are on to start; other ranks and committees are
 off.
 
-**Members who leave** _(2026-12-21)_. When a member is dropped or retires,
+**Members who leave** _(2026-12-21)_. When a member is dropped or recorded as deceased,
 History starts a draft record for them, linked to their account, with their
 name, badge number, rank and dates of service, and _(2026-12-26)_ the offices
 and committees under **Earlier positions** on their profile, with the dates each
-was held. A second spell in the same office, or one whose title you have
-retired, goes in the period's notes. It never says why they left. The
+was held. A second spell in the same office is an entry of its own
+_(2026-12-31)_; an office whose title you have retired goes in the period's notes. It never says why they left. The
 Member Records list marks it **Added when they left** until you work on it, and
 nobody but the archive's keepers sees it until you publish it. If a record is
 already linked to that account, its service period is ended instead of a second
