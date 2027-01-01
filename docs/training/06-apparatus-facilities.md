@@ -148,7 +148,9 @@ cannot load.
   unit number, its shift templates, standing shifts and upcoming shifts move to
   this record, and the setup record is retired. Nobody comes off a shift, and a
   shift keeps its seats and minimum staffing. Shifts that have started or ended
-  keep the record they ran on. The message after you save says how many moved.
+  keep the record they ran on. Equipment counts your crews recorded for the
+  vehicle on a shared checklist move too, unless this record already has its own
+  count. The message after you save says how many shifts and templates moved.
 - **Status and reason.** Some statuses need a reason. **Out of Service** does,
   out of the box. When you pick one, fill in **Reason** (for example "Pump seal
   leaking, at the shop"). The reason shows next to the status on the vehicle's

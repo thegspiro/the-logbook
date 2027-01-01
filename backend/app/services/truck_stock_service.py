@@ -104,6 +104,18 @@ Position = Union[CheckTemplateItem, PublishedLine, TruckPosition]
 PositionKey = Tuple[str, Optional[str]]
 
 
+def _holds_figures(stock: CheckItemTruckStock) -> bool:
+    """Whether a crew has recorded anything in this row."""
+    return bool(
+        stock.quantity_on_truck is not None
+        or stock.lot_number
+        or stock.expiration_date
+        or stock.restock_needed
+        or stock.lots_recorded
+        or stock.deployed_lots
+    )
+
+
 class TruckStockService:
     """Finds and creates each truck's stock rows for shared checklists."""
 
@@ -298,6 +310,52 @@ class TruckStockService:
             self.db.expunge(row)
         for item in items:
             self.db.expire(item)
+
+    async def move_to_apparatus(
+        self, organization_id: str, from_ids: Iterable[str], apparatus_id: str
+    ) -> int:
+        """Carry a truck's stock to the record that replaces its old ones.
+
+        A position already counted under ``apparatus_id`` keeps that count, and
+        the old row stays where it is. A blank row, which opening a check is
+        enough to create, gives way. Returns how many positions moved.
+        """
+        rows = (
+            await self.db.scalars(
+                select(CheckItemTruckStock)
+                .where(
+                    CheckItemTruckStock.organization_id == organization_id,
+                    CheckItemTruckStock.apparatus_id.in_([*from_ids, apparatus_id]),
+                )
+                .order_by(CheckItemTruckStock.template_item_id, CheckItemTruckStock.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).all()
+        present = {
+            str(r.template_item_id): r for r in rows if r.apparatus_id == apparatus_id
+        }
+        moving: Dict[str, CheckItemTruckStock] = {}
+        for row in rows:
+            item_id = str(row.template_item_id)
+            there = present.get(item_id)
+            if (
+                row.apparatus_id == apparatus_id
+                or not _holds_figures(row)
+                or item_id in moving
+                or (there is not None and _holds_figures(there))
+            ):
+                continue
+            moving[item_id] = row
+        blanks = [present[item_id] for item_id in moving if item_id in present]
+        # Before the move: one truck has one row per position.
+        for blank in blanks:
+            await self.db.delete(blank)
+        await self.db.flush()
+        for row in moving.values():
+            row.apparatus_id = apparatus_id
+        await self.db.flush()
+        return len(moving)
 
     async def dated_items(
         self, organization_id: str, item_ids: Iterable[str]

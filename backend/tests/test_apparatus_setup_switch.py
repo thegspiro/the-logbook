@@ -17,7 +17,16 @@ from sqlalchemy import select
 from app.api.dependencies import get_current_user
 from app.api.v1.endpoints import apparatus as apparatus_endpoint
 from app.core.database import get_db
-from app.models.apparatus import Apparatus, ApparatusStatus, ApparatusType
+from app.models.apparatus import (
+    Apparatus,
+    ApparatusStatus,
+    ApparatusType,
+    CheckItemDeployedLot,
+    CheckItemTruckStock,
+    CheckTemplateCompartment,
+    CheckTemplateItem,
+    EquipmentCheckTemplate,
+)
 from app.models.audit import AuditLog
 from app.models.training import (
     BasicApparatus,
@@ -25,6 +34,7 @@ from app.models.training import (
     ShiftPreWorkSession,
     ShiftTemplate,
     StandingShiftClaim,
+    TrainingModuleConfig,
 )
 from app.models.user import Organization, User
 from app.schemas.apparatus import ApparatusCreate, ApparatusUpdate
@@ -110,6 +120,48 @@ class Dept:
             self.user_id,
         )
         return str(created.id), service.setup_switch
+
+    async def checklist_item(self) -> str:
+        checklist = await self.add(
+            EquipmentCheckTemplate(
+                id=str(uuid.uuid4()),
+                organization_id=self.org_id,
+                name="Ambulance check",
+                apparatus_type="ambulance",
+                check_timing="start_of_shift",
+            )
+        )
+        bag = await self.add(
+            CheckTemplateCompartment(
+                id=str(uuid.uuid4()), template_id=checklist, name="Airway bag"
+            )
+        )
+        return await self.add(
+            CheckTemplateItem(
+                id=str(uuid.uuid4()),
+                compartment_id=bag,
+                name="OPA",
+                check_type="quantity",
+            )
+        )
+
+    async def stock(self, item_id, apparatus_id, **extra) -> str:
+        return await self.add(
+            CheckItemTruckStock(
+                id=str(uuid.uuid4()),
+                organization_id=self.org_id,
+                template_item_id=item_id,
+                apparatus_id=apparatus_id,
+                **extra,
+            )
+        )
+
+    async def save_again(self, apparatus_id):
+        service = ApparatusService(self.db)
+        await service.update_apparatus(
+            apparatus_id, ApparatusUpdate(name="Ambulance"), self.org_id, self.user_id
+        )
+        return service.setup_switch
 
     async def read(self, model, row_id):
         return (
@@ -299,6 +351,86 @@ async def test_saving_it_again_collects_a_shift_made_from_a_form_left_open(dept)
     assert service.setup_switch.shifts == 1
 
 
+async def test_what_was_counted_on_the_truck_goes_with_it(dept):
+    setup = await dept.setup_record()
+    item = await dept.checklist_item()
+    stock = await dept.stock(item, setup, quantity_on_truck=6, lots_recorded=True)
+    lot = await dept.add(
+        CheckItemDeployedLot(
+            id=str(uuid.uuid4()),
+            organization_id=dept.org_id,
+            template_item_id=item,
+            truck_stock_id=stock,
+            lot_number="L-1",
+            quantity=6,
+        )
+    )
+
+    apparatus_id, _ = await dept.create()
+
+    moved = await dept.read(CheckItemTruckStock, stock)
+    assert (moved.apparatus_id, moved.quantity_on_truck) == (apparatus_id, 6)
+    assert (await dept.read(CheckItemDeployedLot, lot)).truck_stock_id == stock
+
+
+async def test_a_count_replaces_a_blank_one_but_not_a_newer_count(dept):
+    """Opening a check writes blank rows, so a row alone is not a count."""
+    apparatus_id, _ = await dept.create()
+    setup = await dept.setup_record()
+    blank_item = await dept.checklist_item()
+    counted_item = await dept.checklist_item()
+    await dept.stock(blank_item, apparatus_id)
+    counted = await dept.stock(counted_item, apparatus_id, quantity_on_truck=2)
+    for item in (blank_item, counted_item):
+        await dept.stock(item, setup, quantity_on_truck=6)
+
+    await dept.save_again(apparatus_id)
+
+    rows = (
+        await dept.db.execute(
+            select(
+                CheckItemTruckStock.template_item_id,
+                CheckItemTruckStock.quantity_on_truck,
+            ).where(CheckItemTruckStock.apparatus_id == apparatus_id)
+        )
+    ).all()
+    assert dict(map(tuple, rows)) == {blank_item: 6, counted_item: 2}
+    assert (await dept.read(CheckItemTruckStock, counted)).quantity_on_truck == 2
+    assert await dept.save_again(apparatus_id) is None
+
+
+async def test_two_setup_records_for_one_truck_do_not_collide(dept):
+    item = await dept.checklist_item()
+    for quantity in (4, 5):
+        setup = await dept.setup_record()
+        await dept.stock(item, setup, quantity_on_truck=quantity)
+
+    apparatus_id, _ = await dept.create()
+
+    moved = await dept.db.scalars(
+        select(CheckItemTruckStock.quantity_on_truck).where(
+            CheckItemTruckStock.apparatus_id == apparatus_id
+        )
+    )
+    assert len(moved.all()) == 1
+
+
+async def test_the_past_shift_entry_list_offers_the_new_record(dept):
+    setup = await dept.setup_record()
+    config = await dept.add(
+        TrainingModuleConfig(
+            id=str(uuid.uuid4()),
+            organization_id=dept.org_id,
+            manual_entry_apparatus_ids=["other", setup],
+        )
+    )
+
+    apparatus_id, _ = await dept.create()
+
+    row = await dept.read(TrainingModuleConfig, config)
+    assert row.manual_entry_apparatus_ids == ["other", apparatus_id]
+
+
 async def test_an_archived_apparatus_takes_nothing_over(dept):
     apparatus_id, _ = await dept.create()
     (await dept.read(Apparatus, apparatus_id)).is_archived = True
@@ -333,6 +465,7 @@ async def test_the_switch_is_audited(dept):
             "templates": 0,
             "shifts": 1,
             "standing_shifts": 0,
+            "stock_positions": 0,
         }
     ]
 

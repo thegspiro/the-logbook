@@ -23,7 +23,9 @@ from app.models.training import (
     ShiftPreWorkSession,
     ShiftTemplate,
     StandingShiftClaim,
+    TrainingModuleConfig,
 )
+from app.services.truck_stock_service import TruckStockService
 from app.utils.positions import normalize_stored_positions
 
 
@@ -54,7 +56,8 @@ async def switch_from_setup_records(
     switch still saves the old id, and the next save here collects it.
 
     A shift that has started keeps the record it ran on. Patterns need nothing:
-    they take the vehicle from their template. Flushes without committing, so
+    they take the vehicle from their template. What crews counted on the truck
+    for a shared equipment checklist goes with it. Flushes without committing, so
     the move lands with the apparatus or not at all.
     """
     if apparatus.is_archived or not _unit_key(apparatus.unit_number):
@@ -126,13 +129,17 @@ async def switch_from_setup_records(
             )
         ).scalars()
     )
+    positions = await TruckStockService(db).move_to_apparatus(
+        organization_id, setup, apparatus_id
+    )
     active = [record for record in setup.values() if record.is_active]
-    if not (active or templates or shifts or claims):
+    if not (active or templates or shifts or claims or positions):
         return None
 
     for claim in claims:
         claim.apparatus_id = apparatus_id
 
+    await _offer_in_past_shift_entry(db, organization_id, setup, apparatus_id)
     for record in active:
         record.is_active = False
     await db.flush()
@@ -151,11 +158,34 @@ async def switch_from_setup_records(
             "templates": switch.templates,
             "shifts": switch.shifts,
             "standing_shifts": switch.standing_shifts,
+            "stock_positions": positions,
         },
         user_id=str(switched_by),
         organization_id=organization_id,
     )
     return switch
+
+
+async def _offer_in_past_shift_entry(
+    db: AsyncSession,
+    organization_id: str,
+    setup: dict[str, BasicApparatus],
+    apparatus_id: str,
+) -> None:
+    """Swap the vehicle in the list of apparatus past shifts can be entered
+    for. A retired record in that list matches nothing the form offers.
+    """
+    config = await db.scalar(
+        select(TrainingModuleConfig).where(
+            TrainingModuleConfig.organization_id == organization_id
+        )
+    )
+    listed = config.manual_entry_apparatus_ids if config else None
+    if config is None or not listed or not setup.keys() & set(listed):
+        return
+    config.manual_entry_apparatus_ids = list(
+        dict.fromkeys(apparatus_id if i in setup else i for i in listed)
+    )
 
 
 def _keep_crew(row: ShiftTemplate | Shift, record: BasicApparatus) -> None:
