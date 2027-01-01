@@ -37,12 +37,11 @@ export function useScanTarget(
   }, [element, active]);
 }
 
-/** Give `code` to whatever takes codes now. False when nothing does. */
-export function sendToScanTarget(code: string): boolean {
+/** What takes codes now, or null when nothing does. */
+export function currentScanTarget(): ((code: string) => void) | null {
   // With a dialog open, only the dialog: the page beneath cannot be used.
   const dialogs = document.querySelectorAll('[role="dialog"], [role="alertdialog"]');
   const inFront = isOverlaySurfaceOpen() ? dialogs[dialogs.length - 1] : document.body;
   const target = targets.filter(({ element }) => element.current && inFront?.contains(element.current)).pop();
-  target?.onCode(code);
-  return target !== undefined;
+  return target?.onCode ?? null;
 }

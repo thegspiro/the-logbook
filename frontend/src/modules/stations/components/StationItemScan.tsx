@@ -11,7 +11,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { Modal } from '../../../components/Modal';
 import { useCodeReader } from '../hooks/useCodeReader';
 import { isOverlaySurfaceOpen } from '../../../hooks/useOverlaySurface';
-import { sendToScanTarget } from '../../../hooks/useScanTarget';
+import { currentScanTarget } from '../../../hooks/useScanTarget';
 import type { InventoryItem, StorageAreaScanHit } from '../../../services/eventServices';
 import { inventoryService } from '../../../services/inventoryService';
 import { useAuthStore } from '../../../stores/authStore';
@@ -63,11 +63,6 @@ export const StationItemScan: React.FC = () => {
     const show = (answer: Found) => {
       if (wanted()) setFound(answer);
     };
-    // Not looked up: these sign a member in, so they stay out of web addresses.
-    if (isBadgeCode(code) || isIssuedCardCode(code)) {
-      show({ message: 'That is a member’s ID card, not an item.' });
-      return;
-    }
     if (code.length > LONGEST_CODE) {
       show({ message: 'That code is too long to be an item’s.' });
       return;
@@ -93,12 +88,21 @@ export const StationItemScan: React.FC = () => {
   };
 
   useCodeReader(true, (code) => {
-    if (!found) {
-      if (sendToScanTarget(code)) return true;
-      // Some other dialog is waiting for an answer.
-      if (isOverlaySurfaceOpen()) return false;
+    const target = found ? null : currentScanTarget();
+    // Some other dialog is waiting for an answer. The code is still taken, or
+    // the reader's Enter would press whichever of its buttons has focus.
+    if (!found && !target && isOverlaySurfaceOpen()) return true;
+    // An earlier scan still being looked up has been overtaken.
+    latest.current += 1;
+    if (isBadgeCode(code) || isIssuedCardCode(code)) {
+      // Never looked up, here or by the page: these sign a member in, so they
+      // stay out of web addresses.
+      setFound({ message: 'That is a member’s ID card, not an item.' });
+    } else if (target) {
+      target(code);
+    } else {
+      void lookUp(code);
     }
-    void lookUp(code);
     return true;
   });
 

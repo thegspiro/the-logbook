@@ -9,9 +9,15 @@ const KEY_GAP_MS = 120;
 /** A lone Enter, or one after a stray key, is a key press and not a code. */
 const SHORTEST_CODE = 2;
 
+/** Inputs that take no typing, so a code read after tapping one is not for it. */
+const PRESSED_NOT_TYPED_IN = ['checkbox', 'radio', 'button', 'submit', 'reset', 'image', 'file', 'color', 'range']
+  .map((type) => `:not([type="${type}"])`)
+  .join('');
+
 const isTextField = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
-  target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') !== null;
+  target.closest(`input${PRESSED_NOT_TYPED_IN}, textarea, select, [contenteditable]:not([contenteditable="false"])`) !==
+    null;
 
 /**
  * Hears a USB or wireless barcode or NFC reader, which works as a keyboard,

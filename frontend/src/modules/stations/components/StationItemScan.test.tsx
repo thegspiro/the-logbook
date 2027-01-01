@@ -39,6 +39,7 @@ const pages = (path: string, scanning = true) => (
     {scanning && <StationItemScan />}
     <Link to="/events">Events</Link>
     <Link to="/a-form">A form</Link>
+    <Link to="/inventory/put-away">Put away</Link>
     <Routes>
       <Route path="/station/home" element={<p>home</p>} />
       <Route path="/inventory/items/:id" element={<p>the item page</p>} />
@@ -132,6 +133,15 @@ describe('StationItemScan', () => {
       expect(screen.getByRole('link', { name: 'Open item' })).toBeInTheDocument();
     });
 
+    it('says nothing once a page has taken the next scan', async () => {
+      const { arrive } = await slowScan();
+      fireEvent.click(screen.getByRole('link', { name: 'Put away' }));
+      await read('INV-0099');
+      await arrive();
+      expect(pageTakes).toHaveBeenCalledExactlyOnceWith('INV-0099');
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
     it('leaves alone a dialog opened since', async () => {
       const { arrive } = await slowScan();
       fireEvent.click(screen.getByRole('link', { name: 'A form' }));
@@ -218,6 +228,14 @@ describe('StationItemScan', () => {
     expect(lookupByCode).not.toHaveBeenCalled();
   });
 
+  it.each(['/inventory/put-away', '/issue'])('keeps an ID card from the item box at %s', async (path) => {
+    show(path);
+    await read('MB-23456789AB');
+    expect(screen.getByText('That is a member’s ID card, not an item.')).toBeInTheDocument();
+    expect(pageTakes).not.toHaveBeenCalled();
+    expect(dialogTakes).not.toHaveBeenCalled();
+  });
+
   it('says so when the lookup fails', async () => {
     lookupByCode.mockRejectedValue(new Error('Network Error'));
     show('/station/home');
@@ -245,7 +263,8 @@ describe('StationItemScan', () => {
     expect(dialogTakes).toHaveBeenCalledExactlyOnceWith('INV-0042');
     unmount();
     show('/a-form');
-    expect(await read('INV-0042')).toBe(true);
+    // Taken, or the reader's Enter would press the button it has focused.
+    expect(await read('INV-0042')).toBe(false);
     expect(pageTakes).not.toHaveBeenCalled();
     expect(lookupByCode).not.toHaveBeenCalled();
   });

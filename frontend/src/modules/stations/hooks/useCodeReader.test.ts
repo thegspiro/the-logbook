@@ -20,6 +20,22 @@ describe('useCodeReader', () => {
     expect(onCode).toHaveBeenCalledExactlyOnceWith('INV-0042');
   });
 
+  it.each(['checkbox', 'radio', 'button'])('hears a code after a %s was tapped', (type) => {
+    renderHook(() => useCodeReader(true, onCode));
+    const box = document.body.appendChild(Object.assign(document.createElement('input'), { type }));
+    pressKeys(box, 'INV-0042', 10);
+    box.remove();
+    expect(onCode).toHaveBeenCalledExactlyOnceWith('INV-0042');
+  });
+
+  it.each(['text', 'search', 'number', 'date'])('leaves a code read into a %s box to it', (type) => {
+    renderHook(() => useCodeReader(true, onCode));
+    const box = document.body.appendChild(Object.assign(document.createElement('input'), { type }));
+    expect(pressKeys(box, 'INV-0042', 10)).toBe(true);
+    box.remove();
+    expect(onCode).not.toHaveBeenCalled();
+  });
+
   it('takes nothing from a person typing, however quickly the page hears it', () => {
     renderHook(() => useCodeReader(true, onCode));
     expect(pressKeys(document.body, 'INV-0042', 200)).toBe(true);
