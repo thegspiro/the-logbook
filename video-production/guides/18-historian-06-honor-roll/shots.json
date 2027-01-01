@@ -27,7 +27,7 @@
     {
       "id": "mark",
       "section": "Mark the record",
-      "say": "Open the person's record, choose Edit, and scroll to Memorial. If they died in the line of duty, tick that box, and they're listed on the Honor Roll."
+      "say": "Open the person's record, choose Edit name and biography, and scroll to Memorial. If they died in the line of duty, tick that box, and they're listed on the Honor Roll."
     },
     {
       "id": "later",

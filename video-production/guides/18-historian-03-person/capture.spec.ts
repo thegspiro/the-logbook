@@ -53,13 +53,12 @@ historianGuide(
       await tap(page, page.getByRole('button', { name: 'Add to the archive' }));
       await page.getByRole('heading', { name: 'Raymond Hollis', level: 1 }).waitFor();
     });
-    const service = page.getByRole('region', { name: 'Edit service' });
+    const service = page.getByRole('form', { name: 'Dates of service' });
     const held = (label: string) => service.getByRole('group', { name: label });
     await shot('service', async () => {
       await beat(1);
-      await tap(page, service.getByRole('button', { name: 'Edit periods of service and titles' }));
-      await beat(1);
-      await tap(page, service.getByRole('button', { name: 'Add a period of service' }));
+      await tap(page, page.getByRole('button', { name: 'Edit dates' }));
+      await held('Joined').waitFor();
       await centre(page, held('Joined'));
     });
     await shot('circa', async () => {
@@ -69,21 +68,31 @@ historianGuide(
       await year(service, 'Joined', '1952');
       await tap(page, held('Joined').getByRole('checkbox', { name: 'Approximate' }));
     });
-    await shot('left', () => year(service, 'Left', '1971'));
+    await shot('left', async () => {
+      await year(service, 'Left', '1971');
+      await ring(service.getByRole('button', { name: 'They left and came back' }));
+      await beat(2.5);
+      await ring(null);
+      await tap(page, service.getByRole('button', { name: 'Save dates' }));
+      await service.waitFor({ state: 'hidden' });
+    });
+    const position = page.getByRole('form', { name: 'Add a position' });
     await shot(
       'held',
       async () => {
-        await type(service.getByRole('searchbox', { name: 'Titles held: find a title' }), 'Chief');
-        await tap(page, service.getByRole('button', { name: 'Chief', exact: true }));
-        await centre(page, held('Chief: held from'));
-        await year(service, 'Chief: held from', '1964');
-        await year(service, 'Chief: held to', '1969');
+        await tap(page, page.getByRole('tab', { name: 'Positions', exact: true }));
+        await tap(page, page.getByRole('button', { name: 'Add a position' }));
+        await type(position.getByRole('searchbox', { name: /find/ }), 'Chief');
+        await tap(page, position.getByRole('button', { name: 'Chief', exact: true }));
+        await centre(page, position.getByRole('group', { name: 'Held from' }));
+        await year(position, 'Held from', '1964');
+        await year(position, 'Held to', '1969');
         await beat(1);
-        await tap(page, service.getByRole('button', { name: 'Save service' }));
-        await service.getByRole('button', { name: 'Save service' }).waitFor({ state: 'hidden' });
+        await tap(page, position.getByRole('button', { name: 'Save position' }));
+        await position.waitFor({ state: 'hidden' });
       },
       async () => {
-        await page.getByRole('link', { name: 'Edit', exact: true }).click();
+        await page.getByRole('link', { name: 'Edit name and biography' }).click();
         await page.getByRole('group', { name: 'Biography' }).waitFor();
         await top(page.getByRole('group', { name: 'Biography' }));
       }

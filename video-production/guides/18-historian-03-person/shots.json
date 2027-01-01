@@ -23,8 +23,8 @@
     {
       "id": "account",
       "section": "Somebody with an account",
-      "say": "Open Past Members, and choose Add person. If they've ever had an account in The Logbook, use Start from the member list. It includes people who've left, marked as former members.",
-      "speak": "Open Past Members, and choose Add person. If they've ever had an account in The [[lˈɒɡ bˌʊk, ]] use Start from the member list. It includes people who've left, marked as former members."
+      "say": "Open Member Records, and choose Add person. If they've ever had an account in The Logbook, use Start from the member list. It includes people who've left, marked as former members.",
+      "speak": "Open Member Records, and choose Add person. If they've ever had an account in The [[lˈɒɡ bˌʊk, ]] use Start from the member list. It includes people who've left, marked as former members."
     },
     {
       "id": "copied",
@@ -42,7 +42,7 @@
     {
       "id": "service",
       "section": "When they served",
-      "say": "Now their service. On their page, choose Edit periods of service and titles, then Add a period of service."
+      "say": "Now their service. On their page, choose Edit dates."
     },
     {
       "id": "circa",
@@ -50,16 +50,16 @@
     },
     {
       "id": "left",
-      "say": "If you know when they left, put that in too. And if they left and came back, add a second period."
+      "say": "If you know when they left, put that in too. And if they left and came back, add a second set of dates."
     },
     {
       "id": "held",
-      "say": "Then add the titles they held, and when they held each one, if you know. Someone who joined in 1952 and made chief in 1964 wasn't chief for nineteen years. These dates keep the timeline honest."
+      "say": "Then open Positions, and add each one they held, with its own dates if you know them. Someone who joined in 1952 and made chief in 1964 wasn't chief for nineteen years. These dates keep the timeline honest."
     },
     {
       "id": "story",
       "section": "Tell their story",
-      "say": "Finally, choose Edit and write a few lines of biography. What did people call them? What were they known for?"
+      "say": "Finally, choose Edit name and biography, and write a few lines. What did people call them? What were they known for?"
     },
     {
       "id": "verified",

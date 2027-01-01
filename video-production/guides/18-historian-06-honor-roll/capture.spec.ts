@@ -27,7 +27,7 @@ historianGuide('18-historian-06-honor-roll', 'the honor roll', '/history/honor-r
     'mark',
     async () => {
       await beat(0.8);
-      await tap(page, main.getByRole('link', { name: 'Edit', exact: true }));
+      await tap(page, main.getByRole('link', { name: 'Edit name and biography' }));
       await memorial.waitFor();
       await settle(page);
       await top(memorial, 160);

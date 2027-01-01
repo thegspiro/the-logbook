@@ -226,6 +226,8 @@ async function mock(page: Page) {
       const path = url.pathname.replace(/^\/api\/v1\/history\//, '');
       const method = req.method();
       if (method !== 'GET') state.writes.push(`${method} ${path}`);
+      // Positions that changed hands and wait for the Historian: none.
+      if (path === 'position-changes' && method === 'GET') return json(route, []);
 
       if (path === 'stations/browse' && method === 'GET') {
         const params = Object.fromEntries(url.searchParams.entries());

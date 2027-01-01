@@ -363,7 +363,7 @@ class Seeder:
         self.api.patch(
             f"/users/{self.users[username]}/status",
             {
-                "new_status": "retired",
+                "new_status": "dropped_voluntary",
                 "reason": "Retired",
                 "separation_date": str(TODAY - timedelta(days=days)),
                 "send_property_return_email": False,
@@ -404,6 +404,7 @@ class Seeder:
         self.historian.put(
             f"/history/people/{made['id']}/periods",
             {
+                "expected_revision_number": made["revision_number"],
                 "edit_kind": "minor",
                 "periods": [
                     {

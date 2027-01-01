@@ -1,36 +1,17 @@
 # Script currency
 
-## 2026-12-31 member records and position changes in History
+## 2027-01-01 historian series recorded again
 
-**Past Members** in the History menu is now **Member Records**, with a **Past
-members** tab. The scripts were read; footage was not watched, and nothing was
-recorded or captured again.
+All 14 `18-historian` guides were recorded and filmed again on the **Member
+Records** pages, with their tabs and separate forms for dates and positions. New
+words in `-03-person`, `-04-import` and `-06-honor-roll`; the written guide has them
+too. The capture scripts of Shorts 8EJ, 8EL, 8FQ, 8FR and 8FS answer the two new
+requests the History pages make; those shorts were not filmed again.
 
-- **`18-historian-03-person` and `-04-import`: re-record.** Both say "Past
-  Members". The written guide has the new words. The first was already waiting
-  to be recorded again for the tabs, so do both at once.
-- **`18-historian-01-job`, Short 8GP**: "past members" is still true as a
-  description; the card on screen reads **Member records**. Re-film only.
 - **No script covers** members still serving, **Position changes to confirm** or
   **Positions to track**. A beat in Script 18 would suit them.
-- **The side menu** in other footage shows the old name. Do not re-record for
-  that alone.
-
-## 2026-12-31 past member record tabs
-
-The person page in History has tabs, and dates of service and positions have
-separate forms. The scripts were read; footage was not watched, and nothing was
-recorded or captured again.
-
-- **`18-historian-03-person`: re-record.** "Choose Edit periods of service and
-  titles, then Add a period of service" names two buttons that are gone. New words
-  are in the production note in `18-historian-guide.md`.
-- **`18-historian-05-families`, `18-historian-10-timeline`**: narration still
-  true. Their capture scripts reach Family links and the held dates on the page
-  as it was, and need the **Family** and **Positions** tabs opened first.
-- **`18-historian-01-job`, `-06-honor-roll`, `-12-publish`, `-14-routine`** show
-  the page or its **Edit** button, now **Edit name and biography**. Their capture
-  scripts need that name before they are run again.
+- **The side menu** in other footage shows **Past Members**, the old name. Do not
+  re-record for that alone.
 
 ## 2026-12-31 capture repairs, for the clearance changes
 

@@ -99,7 +99,7 @@ historianGuide(
         await ring(page.getByRole('button', { name: 'Publish to members' }));
       },
       async () => {
-        await page.getByRole('link', { name: 'Edit', exact: true }).click();
+        await page.getByRole('link', { name: 'Edit name and biography' }).click();
         await page.getByRole('group', { name: 'Historian only' }).waitFor();
         await top(page.getByRole('group', { name: 'Historian only' }));
       }

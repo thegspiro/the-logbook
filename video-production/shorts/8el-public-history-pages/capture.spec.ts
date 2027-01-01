@@ -168,7 +168,8 @@ const RECORDS: Spec[] = [
     state: 'public',
     fields: {
       title: 'Main Street firehouse dedicated',
-      start_date: onThisDay(1926),
+      // A hundred years ago, whatever year this is filmed in.
+      start_date: onThisDay(Number(dayKey(TODAY).slice(0, 4)) - 100),
       start_precision: 'day',
       place: 'Main Street',
     },
@@ -364,6 +365,15 @@ async function mock(page: Page, backend: Backend) {
     state.settings = { ...state.settings, ...body } as Settings;
     return json(route, await view());
   });
+  // Positions to track, another section of History's settings.
+  await page.route('**/api/v1/history/tracked-positions', (route) =>
+    json(route, [
+      { id: 'tp-chief', name: 'Fire Chief', kind: 'rank', is_tracked: true },
+      { id: 'tp-captain', name: 'Captain', kind: 'rank', is_tracked: true },
+      { id: 'tp-president', name: 'President', kind: 'office', is_tracked: true },
+      { id: 'tp-secretary', name: 'Secretary', kind: 'office', is_tracked: true },
+    ])
+  );
   await page.route('**/api/v1/history/public-settings', async (route) => {
     const req = route.request();
     if (req.method() === 'GET') return json(route, state.history);

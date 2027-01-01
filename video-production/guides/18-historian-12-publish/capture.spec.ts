@@ -108,7 +108,7 @@ historianGuide(
         await settle(page);
       },
       async () => {
-        await main.getByRole('link', { name: 'Edit', exact: true }).click();
+        await main.getByRole('link', { name: 'Edit name and biography' }).click();
         await main.getByRole('group', { name: 'What kind of change is this?' }).waitFor();
         await settle(page);
         await centre(page, main.getByRole('group', { name: 'What kind of change is this?' }));

@@ -65,18 +65,17 @@ historianGuide(
       },
       async () => {
         await record('people', /^Raymond "Skip" Hollis/);
-        const service = page.getByRole('region', { name: 'Edit service' });
-        await service.getByRole('button', { name: 'Edit periods of service and titles' }).click();
-        await top(service.getByRole('group', { name: 'Chief: held from', exact: true }), 330);
+        await main.getByRole('tab', { name: 'Positions', exact: true }).click();
+        await main.getByRole('button', { name: /^Edit Chief,/ }).click();
+        await top(main.getByRole('form', { name: 'Edit Chief' }), 120);
+        await settle(page);
       }
     );
     await shot(
       'date',
       async () => {
         await beat(1);
-        await ring(
-          page.getByRole('region', { name: 'Edit service' }).getByRole('group', { name: 'Chief', exact: true })
-        );
+        await ring(main.getByRole('form', { name: 'Edit Chief' }).getByRole('group', { name: 'Held from' }));
       },
       async () => {
         await open('/history/timeline');
