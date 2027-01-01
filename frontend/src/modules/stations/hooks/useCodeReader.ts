@@ -36,7 +36,9 @@ export function useCodeReader(enabled: boolean, onCode: (code: string) => boolea
         typed = '';
         return;
       }
-      const now = performance.now();
+      // When the key was pressed, not when this runs: a page busy drawing hears
+      // keys late, and a code cut in two would be looked up as another one.
+      const now = event.timeStamp;
       if (now - lastKeyAt > KEY_GAP_MS) typed = '';
       lastKeyAt = now;
       if (event.key === 'Enter') {

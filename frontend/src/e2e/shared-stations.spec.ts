@@ -16,6 +16,23 @@ const signInAtStation = async (page: Page) => {
   await page.route('**/api/v1/auth/me', (route) => void route.fulfill(json(STATION_USER)));
 };
 
+/**
+ * A code as a reader sends it: every key in one burst. Keys pressed through
+ * `page.keyboard` are a round trip each, and on a busy machine the gaps grow
+ * to those of a person typing, which the station ignores on purpose.
+ */
+const readCode = (page: Page, code: string) =>
+  page.evaluate(
+    (keys) => {
+      for (const key of keys) {
+        (document.activeElement ?? document.body).dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+        );
+      }
+    },
+    [...code, 'Enter']
+  );
+
 for (const viewport of [
   { name: 'phone-width screen', width: 390, height: 844 },
   { name: '7-inch touchscreen', width: 800, height: 480 },
@@ -79,8 +96,7 @@ test('a scanned item opens from the home screen with no box selected', async ({ 
   );
   await page.goto('/station/home');
   await expect(page.getByRole('heading', { name: 'Welcome, Alex' })).toBeVisible();
-  await page.keyboard.type('INV-0042');
-  await page.keyboard.press('Enter');
+  await readCode(page, 'INV-0042');
   await expect(page).toHaveURL(/\/inventory\/items\/e2e-item-1$/);
 });
 
@@ -229,8 +245,7 @@ for (const viewport of [
     await useCard.click();
     await expect(page.getByRole('heading', { name: 'Scan or tap your ID card' })).toBeVisible();
 
-    await page.keyboard.type('MB-23456789AB');
-    await page.keyboard.press('Enter');
+    await readCode(page, 'MB-23456789AB');
     await expect(page.getByRole('heading', { name: 'Enter your PIN' })).toBeInViewport({ ratio: 1 });
     // Every key within reach without scrolling, and big enough to hit.
     for (const key of await page.getByRole('group', { name: 'PIN pad' }).getByRole('button').all()) {
