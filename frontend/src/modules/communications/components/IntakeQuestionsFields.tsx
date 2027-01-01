@@ -9,7 +9,7 @@
 
 import React from 'react';
 import { FIELD_ERROR_CLASS } from '../../../components/ux/FormField';
-import { SuggestionIntakeQuestionType } from '../../../constants/enums';
+import { SuggestionIntakeQuestionType } from '../../../constants/suggestions';
 import { usePickOptions } from '../hooks/usePickOptions';
 import type { IntakeQuestion } from '../types/suggestions';
 import { intakeInputId, savedQuestions, visibleQuestionIds } from '../utils/suggestionRouting';

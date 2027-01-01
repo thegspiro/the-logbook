@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
+import { pressKeys } from '../../../test/readerKeys';
 import { addCalendarDays, getTodayLocalDate } from '../../../utils/dateFormatting';
 
 const mockStationCheckIn = vi.fn();
@@ -155,6 +156,19 @@ describe('CheckInStationPage', () => {
     });
     // Named in the big result card and again in the session list below it.
     expect(await screen.findAllByText('Dana Ruiz')).not.toHaveLength(0);
+  });
+
+  it('sends the whole serial when the page is busy while the card is read', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<CheckInStationPage />);
+    await screen.findByRole('option', { name: /E4/ });
+    await user.click(screen.getByRole('button', { name: /start the reader/i }));
+    let clock = Date.now();
+    const busy = vi.spyOn(Date, 'now').mockImplementation(() => (clock += 500));
+    pressKeys(window, '04A2245B7C1180', 10);
+    busy.mockRestore();
+    await waitFor(() => expect(mockStationCheckIn).toHaveBeenCalledTimes(1));
+    expect(mockStationCheckIn).toHaveBeenCalledWith(expect.objectContaining({ tag_uid: '04A2245B7C1180' }));
   });
 
   it('ignores keystrokes until the reader is armed', async () => {

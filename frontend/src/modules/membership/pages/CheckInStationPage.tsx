@@ -409,7 +409,9 @@ const CheckInStationPage: React.FC = () => {
       // them page-wide as well would submit each serial twice.
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
 
-      const now = Date.now();
+      // When the key was pressed: a busy page hears keys late, and would cut a
+      // serial in two.
+      const now = event.timeStamp;
       if (now - lastKeyAt > WEDGE_KEY_GAP_MS) buffer = '';
       lastKeyAt = now;
 

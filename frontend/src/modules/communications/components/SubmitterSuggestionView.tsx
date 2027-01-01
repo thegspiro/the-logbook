@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { SUGGESTION_DISPOSITION_COLORS, SUGGESTION_DISPOSITION_LABELS } from '../../../constants/enums';
+import { SUGGESTION_DISPOSITION_COLORS, SUGGESTION_DISPOSITION_LABELS } from '../../../constants/suggestions';
 import { useTimezone } from '../../../hooks/useTimezone';
 import type { SubmitterSuggestionDetail } from '../types/suggestions';
 import { formatSuggestionTime } from '../utils/suggestionTime';

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pressKeys } from '../../../test/readerKeys';
 import { isStationDevice } from '../../../utils/stationDevice';
 import { setStationDevice } from '../setStationDevice';
 import type { DeviceStatus } from '../types';
@@ -355,11 +356,7 @@ describe('StationScreenPage with a card', () => {
 
   it('ignores typing that is too slow or too short to be a card', async () => {
     await show();
-    for (const key of 'MB-23456789AB') {
-      fireEvent.keyDown(document.body, { key });
-      await wait(200);
-    }
-    expect(fireEvent.keyDown(document.body, { key: 'Enter' })).toBe(true);
+    expect(pressKeys(document.body, 'MB-23456789AB', 200)).toBe(true);
     expect(read('12')).toBe(true);
     expect(screen.getByRole('img', { name: 'Sign-in code' })).toBeInTheDocument();
   });

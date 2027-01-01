@@ -15,7 +15,8 @@ import { useSessionCheckRetry } from '../../../hooks/useSessionCheckRetry';
 import { clearSignedOutNotice, readSignedOutNotice, unsyncedDiscardedMessage } from '../../../utils/signedOutNotice';
 import { CardSignIn } from '../components/CardSignIn';
 import { ConnectToWifiButton } from '../components/ConnectToWifiButton';
-import { useCardReader } from '../hooks/useCardReader';
+import { isPlausibleCardSerial } from '../../membership/constants/idCards';
+import { useCodeReader } from '../hooks/useCodeReader';
 import { stationDeviceService } from '../services/api';
 import { setStationDevice } from '../setStationDevice';
 import { STATION_HOME_PATH, isStationPage } from '../stationPages';
@@ -197,11 +198,12 @@ const StationScreenPage: React.FC = () => {
   // somebody's phone, a card would open nothing.
   const cardsWork = screen === 'waiting' && takesCards && signInCode !== null && !visitUnknown;
   if (cardEntry && !cardsWork && !opening) setCardEntry(null);
-  const readCard = useCallback((card: string) => {
+  useCodeReader(cardsWork, (card) => {
+    if (!isPlausibleCardSerial(card)) return false;
     // A second card shown while the first is being checked is ignored.
     if (!openingRef.current) setCardEntry((entry) => ({ card, read: (entry?.read ?? 0) + 1 }));
-  }, []);
-  useCardReader(cardsWork, readCard);
+    return true;
+  });
   const closeCard = useCallback(() => setCardEntry(null), []);
 
   if (user?.station && !opening) return <Navigate to={STATION_HOME_PATH} replace />;

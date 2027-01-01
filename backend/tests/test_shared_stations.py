@@ -916,6 +916,11 @@ class TestAreas:
     def test_paths_outside_the_api_are_closed(self):
         assert not station_allows(["inventory"], "GET", "/inventory/items")
 
+    def test_a_scanned_item_is_looked_up_only_where_inventory_opens(self):
+        lookup = f"{V1}/inventory/lookup"
+        assert station_allows(["inventory"], "GET", lookup)
+        assert not station_allows(["events", "medical_supplies"], "GET", lookup)
+
     def test_a_retired_area_opens_nothing(self):
         assert not station_allows(["gone"], "GET", f"{V1}/inventory/items")
 

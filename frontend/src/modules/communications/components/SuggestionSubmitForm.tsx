@@ -18,7 +18,7 @@ import toast from 'react-hot-toast';
 import { ArrowLeft, ArrowRight, Copy, KeyRound, Loader2, Lightbulb } from 'lucide-react';
 import { EmptyState, FileDropzone } from '../../../components/ux';
 import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
-import { SuggestionAnonymityMode } from '../../../constants/enums';
+import { SuggestionAnonymityMode } from '../../../constants/suggestions';
 import { useFieldErrors, type FieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import { getErrorMessage } from '../../../utils/errorHandling';

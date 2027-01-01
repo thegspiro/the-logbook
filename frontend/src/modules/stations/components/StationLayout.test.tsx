@@ -25,6 +25,8 @@ vi.mock('../../../hooks/useSessionCheckRetry', () => ({ useSessionCheckRetry: vi
 vi.mock('../../../hooks/useKeyboardInset', () => ({ useKeyboardInset: () => 0 }));
 vi.mock('../../../hooks/useEnabledModules', () => ({ useEnabledModules: () => ({ isModuleOn }) }));
 
+vi.mock('./StationItemScan', () => ({ StationItemScan: () => <p>listening for items</p> }));
+
 import { useFocusedTask } from '../../../hooks/useFocusedTask';
 import { StationLayout } from './StationLayout';
 import StationHomePage from '../pages/StationHomePage';
@@ -34,11 +36,11 @@ const OpenTest = () => {
   useFocusedTask(true);
   return <p>test questions</p>;
 };
-const show = (path: string) =>
+const show = (path: string, at = station) =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route element={<StationLayout station={station} />}>
+        <Route element={<StationLayout station={at} />}>
           <Route path="/station/home" element={<StationHomePage />} />
           <Route path="/dashboard" element={<p>dashboard</p>} />
           <Route path="/inventory/items" element={<p>items page</p>} />
@@ -67,6 +69,24 @@ describe('StationLayout', () => {
     expect(screen.getByText('Sam Ortiz')).toBeInTheDocument();
     expect(screen.getByText('signed in at Bay desk')).toBeInTheDocument();
     expect(screen.getByText('items page')).toBeInTheDocument();
+  });
+
+  it('listens for scanned items only where they can be opened', () => {
+    const listens = (path: string, { may = true, on = true, areas = ['inventory'] } = {}) => {
+      auth.state.checkPermission.mockImplementation((p: string) => may && p === 'inventory.view');
+      isModuleOn.mockReturnValue(on);
+      const { unmount } = show(path, { ...station, areas });
+      const heard = screen.queryByText('listening for items') !== null;
+      unmount();
+      return heard;
+    };
+    expect(listens('/inventory/items')).toBe(true);
+    expect(listens('/station/home')).toBe(true);
+    // Leaving an open test may submit it.
+    expect(listens('/inventory/test')).toBe(false);
+    expect(listens('/station/home', { may: false })).toBe(false);
+    expect(listens('/station/home', { on: false })).toBe(false);
+    expect(listens('/station/home', { areas: ['events'] })).toBe(false);
   });
 
   it('offers no way home from an open test, which leaving may submit', () => {

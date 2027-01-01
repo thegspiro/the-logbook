@@ -18,6 +18,7 @@ vi.mock('../../../hooks/useHtml5Scanner', () => ({
   },
 }));
 
+import { currentScanTarget } from '../../../hooks/useScanTarget';
 import { ScanCodeField } from './ScanCodeField';
 
 describe('ScanCodeField', () => {
@@ -30,6 +31,16 @@ describe('ScanCodeField', () => {
   });
 
   const open = () => render(<ScanCodeField viewportId="test-viewport" label="Scan a code" onCode={onCode} />);
+
+  it('takes a code a station heard while something else had focus', () => {
+    const { unmount } = open();
+    act(() => {
+      currentScanTarget()?.('SA-000001');
+    });
+    expect(onCode).toHaveBeenCalledExactlyOnceWith('SA-000001');
+    unmount();
+    expect(currentScanTarget()).toBeNull();
+  });
 
   it('submits what a handheld scanner types, trimmed', async () => {
     const user = userEvent.setup();
