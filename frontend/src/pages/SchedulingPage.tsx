@@ -444,7 +444,11 @@ const SchedulingPage: React.FC = () => {
     const apparatus = apparatusList.find((a) => a.id === shiftForm.apparatus_id);
     const slots = newShiftCrew(selectedTemplate, apparatus).seats;
     const onApparatus = apparatus?.seating_capacity || apparatus?.positions?.length || null;
-    return { slots, hasSpare: onApparatus === null || onApparatus > slots.length };
+    return {
+      slots,
+      hasSpare: onApparatus === null || onApparatus > slots.length,
+      seatsShort: onApparatus === null ? 0 : Math.max(slots.length - onApparatus, 0),
+    };
   }, [apparatusList, selectedTemplate, shiftForm.apparatus_id]);
 
   // A custom time can move the end across midnight, so the end date follows it.
@@ -536,7 +540,8 @@ const SchedulingPage: React.FC = () => {
 
       const selectedApparatus = apparatusList.find((a) => a.id === shiftForm.apparatus_id);
       const crew = newShiftCrew(template, selectedApparatus);
-      const trainingPositions = trainingSeatRequests(shiftForm.training);
+      // No training seat is offered while the crew overfills the apparatus.
+      const trainingPositions = newShiftSeats.seatsShort > 0 ? [] : trainingSeatRequests(shiftForm.training);
 
       // The fallback templates exist only in this file, so their ids name no
       // row the backend could resolve; only a stored template carries the
@@ -1177,6 +1182,7 @@ const SchedulingPage: React.FC = () => {
                       <TrainingShiftFields
                         slots={newShiftSeats.slots}
                         hasSpare={newShiftSeats.hasSpare}
+                        seatsShort={newShiftSeats.seatsShort}
                         apparatusChosen={shiftForm.apparatus_id !== ''}
                         value={shiftForm.training}
                         onChange={(training) => setShiftForm((prev) => ({ ...prev, training }))}

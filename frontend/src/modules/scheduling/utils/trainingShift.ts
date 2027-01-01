@@ -37,6 +37,10 @@ export const defaultTraineeSeat = (slots: readonly PositionSlot[], position: str
   return usable.find((name) => !same(name, 'officer') && !same(name, 'driver')) ?? usable[0] ?? SPARE_SEAT;
 };
 
+/** How many seats a shift is over what its apparatus has, in words. */
+export const seatsShortText = (seatsShort: number): string =>
+  `This shift needs ${seatsShort} more ${seatsShort === 1 ? 'seat' : 'seats'} than the apparatus has, so a trainee cannot be added.`;
+
 /** The choice as the create request carries it, or nothing on an ordinary shift. */
 export const trainingSeatRequests = (choice: TrainingShiftChoice): TrainingSeatRequest[] =>
   choice.position

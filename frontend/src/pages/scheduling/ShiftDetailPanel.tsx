@@ -91,7 +91,8 @@ import type { DutyClearance } from '../../modules/medical-screening/types';
 import { SeatClearanceBadge } from './SeatClearanceBadge';
 import { useEnabledModules } from '../../hooks/useEnabledModules';
 import { PromptDialog } from '../../components/ux/PromptDialog';
-import { POSITION_LABELS, ASSIGNMENT_STATUS_COLORS, AssignmentStatus, ShiftDutyType } from '../../constants/enums';
+import { POSITION_LABELS, AssignmentStatus, ShiftDutyType } from '../../constants/enums';
+import { ASSIGNMENT_STATUS_COLORS } from '../../constants/statusColors';
 import { lateCheckOutMessage } from '../../modules/scheduling/utils/lateCheckOut';
 import { positionLabel, shiftSeatLabel } from '../../modules/scheduling/utils/positionLabels';
 import { endsNextDay, extraTourDaysOf } from '../../modules/scheduling/utils/shiftSpan';
@@ -3000,6 +3001,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   crew={crewAssignments}
                   shiftSeats={apparatusPositions.map((slot) => slot.position)}
                   spareSeats={shift.spare_seats ?? null}
+                  seatsShort={shift.seats_short ?? 0}
                   seatsOnBoard={hasApparatusPositions}
                   canManageSeats={canAssignNow && !isPast && !isRosterLocked && !isCancelled}
                   // The server's own verdict for this viewer: once the member

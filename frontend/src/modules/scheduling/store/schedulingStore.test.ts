@@ -254,6 +254,36 @@ describe('schedulingStore', () => {
       expect(useSchedulingStore.getState().shiftApparatus).toEqual([]);
     });
 
+    it('reads the list again each time, so a vehicle added since is offered', async () => {
+      mockGetApparatusOptions.mockResolvedValueOnce({
+        source: 'basic',
+        options: [{ id: 'basic-1', name: 'Medic 1', unit_number: 'M1', apparatus_type: 'ambulance', source: 'basic' }],
+      });
+      await useSchedulingStore.getState().loadShiftApparatus();
+
+      mockGetApparatusOptions.mockResolvedValueOnce({
+        source: 'apparatus',
+        options: [{ id: 'full-1', name: 'M1', unit_number: 'M1', apparatus_type: 'ambulance', source: 'apparatus' }],
+      });
+      await useSchedulingStore.getState().loadShiftApparatus();
+
+      expect(useSchedulingStore.getState().shiftApparatus.map((a) => a.id)).toEqual(['full-1']);
+    });
+
+    it('keeps the list it has when reading it again fails', async () => {
+      mockGetApparatusOptions.mockResolvedValueOnce({
+        source: 'apparatus',
+        options: [{ id: 'full-1', name: 'M1', unit_number: 'M1', apparatus_type: 'ambulance', source: 'apparatus' }],
+      });
+      await useSchedulingStore.getState().loadShiftApparatus();
+      mockGetApparatusOptions.mockRejectedValueOnce(new Error('network'));
+
+      await useSchedulingStore.getState().loadShiftApparatus();
+
+      expect(mockGetApparatusOptions).toHaveBeenCalledTimes(2);
+      expect(useSchedulingStore.getState().shiftApparatus.map((a) => a.id)).toEqual(['full-1']);
+    });
+
     it('marks itself loaded on failure so it does not retry in a loop', async () => {
       mockGetApparatusOptions.mockRejectedValue(new Error('network'));
 
@@ -329,15 +359,17 @@ describe('schedulingStore', () => {
         membersLoaded: true,
         templatesLoaded: true,
         apparatusLoaded: true,
-        shiftApparatusLoaded: true,
       });
+      mockGetApparatusOptions.mockResolvedValue({ source: 'default', options: [] });
 
       await useSchedulingStore.getState().loadInitialData();
 
       expect(mockGetUsers).not.toHaveBeenCalled();
       expect(mockGetTemplates).not.toHaveBeenCalled();
       expect(mockGetBasicApparatus).not.toHaveBeenCalled();
-      expect(mockGetApparatusOptions).not.toHaveBeenCalled();
+      // The vehicles a shift can go on are the exception: they are read again
+      // each time, so one added since is offered.
+      expect(mockGetApparatusOptions).toHaveBeenCalledTimes(1);
     });
   });
 

@@ -19,11 +19,8 @@ import { Download, FileSpreadsheet } from 'lucide-react';
 import { EmptyState, Pagination } from '../../components/ux';
 import { LoadFailedNotice } from '../../components/training/LoadFailedNotice';
 import { SkeletonCard } from '../../components/ux/Skeleton';
-import {
-  ATTENDANCE_WAIVER_STATUS_COLORS,
-  ATTENDANCE_WAIVER_STATUS_LABELS,
-  AttendanceWaiverStatus,
-} from '../../constants/enums';
+import { ATTENDANCE_WAIVER_STATUS_LABELS, AttendanceWaiverStatus } from '../../constants/enums';
+import { ATTENDANCE_WAIVER_STATUS_COLORS } from '../../constants/statusColors';
 import { useTimezone } from '../../hooks/useTimezone';
 import type { AttendanceWaiverReportFilters, AttendanceWaiverReportRow } from '../../types/attendanceWaiver';
 import type { PageHeaderProps } from '../../components/layout/SectionPageHeader';

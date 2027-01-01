@@ -26,7 +26,8 @@ import {
 } from '../../utils/eventHelpers';
 import { formatTime, formatDateTime } from '../../utils/dateFormatting';
 import { bottomNavInset } from '../../utils/popoverPlacement';
-import { ATTENDANCE_WAIVER_STATUS_COLORS, RSVPStatus as RSVPStatusEnum } from '../../constants/enums';
+import { RSVPStatus as RSVPStatusEnum } from '../../constants/enums';
+import { ATTENDANCE_WAIVER_STATUS_COLORS } from '../../constants/statusColors';
 import { useAuthStore } from '../../stores/authStore';
 import { Collapsible, EmptyState } from '../ux';
 import type { RSVP, RSVPHistory } from '../../types/event';

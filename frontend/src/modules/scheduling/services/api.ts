@@ -192,6 +192,8 @@ export interface ShiftRecord {
    * says how many people it carries, so there is no limit.
    */
   spare_seats?: number | null;
+  /** Seats the shift needs beyond what the apparatus has. Above 0, no training seat can be added. */
+  seats_short?: number;
   min_staffing?: number | null;
   station_id?: string;
   shift_officer_id?: string;

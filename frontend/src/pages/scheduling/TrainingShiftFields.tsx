@@ -17,6 +17,7 @@ import {
   SPARE_SEAT,
   defaultTraineeSeat,
   namesOf,
+  seatsShortText,
   usableSeats,
   type TrainingShiftChoice,
 } from '../../modules/scheduling/utils/trainingShift';
@@ -26,6 +27,8 @@ interface TrainingShiftFieldsProps {
   slots: readonly PositionSlot[];
   /** The apparatus has a seat beyond the crew's, or states no limit. */
   hasSpare: boolean;
+  /** Crew seats the shift would have beyond what the apparatus seats. */
+  seatsShort?: number;
   /** An apparatus is chosen, so an empty `slots` means it names no seats. */
   apparatusChosen: boolean;
   value: TrainingShiftChoice;
@@ -35,6 +38,7 @@ interface TrainingShiftFieldsProps {
 export const TrainingShiftFields: React.FC<TrainingShiftFieldsProps> = ({
   slots,
   hasSpare,
+  seatsShort = 0,
   apparatusChosen,
   value,
   onChange,
@@ -48,6 +52,16 @@ export const TrainingShiftFields: React.FC<TrainingShiftFieldsProps> = ({
         its details.
       </p>
     ) : null;
+  }
+
+  // Every choice of seat would be refused, so none is offered.
+  if (seatsShort > 0) {
+    return (
+      <p className="text-theme-text-muted text-xs">
+        {seatsShortText(seatsShort)} Choose a template or apparatus whose crew fits, or correct the number of seats on
+        the apparatus&rsquo;s record: its Seating Capacity, or its crew positions when none is entered.
+      </p>
+    );
   }
 
   const layout = value.position

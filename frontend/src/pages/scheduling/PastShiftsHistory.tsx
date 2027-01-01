@@ -24,7 +24,7 @@ import type { Assignment } from '../../types/scheduling';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatCalendarDate, formatTime } from '../../utils/dateFormatting';
 import { formatHours, formatHoursExact } from '../../utils/hoursFormatting';
-import { ASSIGNMENT_STATUS_COLORS } from '../../constants/enums';
+import { ASSIGNMENT_STATUS_COLORS } from '../../constants/statusColors';
 import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
 import OutreachTag from '../../modules/scheduling/components/OutreachTag';
 import { outreachTitle } from '../../modules/scheduling/utils/shiftBoard';

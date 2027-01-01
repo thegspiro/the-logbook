@@ -15,7 +15,8 @@ import toast from 'react-hot-toast';
 import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
 import { SkeletonPage } from '../../../components/ux';
 import { useConfirm } from '../../../contexts/ConfirmContext';
-import { HISTORY_IMPORT_STATUS_COLORS, HistoricalRecordType } from '../../../constants/enums';
+import { HistoricalRecordType } from '../../../constants/enums';
+import { HISTORY_IMPORT_STATUS_COLORS } from '../../../constants/statusColors';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { historicalImportService } from '../../../modules/integrations/services/historicalImportApi';
 import type {

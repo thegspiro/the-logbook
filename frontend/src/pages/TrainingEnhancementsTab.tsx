@@ -71,7 +71,8 @@ import type {
   TrainingCourse,
 } from '../types/training';
 import type { User } from '../types/user';
-import { STANDING_TEXT_COLORS, isActiveAccount } from '../constants/enums';
+import { isActiveAccount } from '../constants/enums';
+import { STANDING_TEXT_COLORS } from '../constants/statusColors';
 import { StatGrid } from '../components/ux/StatGrid';
 import { SignatureLinesOption } from '../components/SignatureLinesOption';
 

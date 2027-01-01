@@ -7,7 +7,8 @@
 
 import React, { useState } from 'react';
 import { Check, XCircle, Loader2 } from 'lucide-react';
-import { ASSIGNMENT_STATUS_COLORS, AssignmentStatus } from '../../constants/enums';
+import { AssignmentStatus } from '../../constants/enums';
+import { ASSIGNMENT_STATUS_COLORS } from '../../constants/statusColors';
 
 interface AssignmentActionsProps {
   assignmentId: string;

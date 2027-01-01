@@ -30,11 +30,8 @@ import { CalendarX, ChevronRight } from 'lucide-react';
 import { EmptyState } from '../../components/ux';
 import { LoadFailedNotice } from '../../components/training/LoadFailedNotice';
 import { SkeletonCard } from '../../components/ux/Skeleton';
-import {
-  ATTENDANCE_WAIVER_STATUS_COLORS,
-  ATTENDANCE_WAIVER_STATUS_LABELS,
-  AttendanceWaiverStatus,
-} from '../../constants/enums';
+import { ATTENDANCE_WAIVER_STATUS_LABELS, AttendanceWaiverStatus } from '../../constants/enums';
+import { ATTENDANCE_WAIVER_STATUS_COLORS } from '../../constants/statusColors';
 import type { AttendanceWaiverRequest } from '../../types/attendanceWaiver';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatCalendarDate, formatDateTime } from '../../utils/dateFormatting';

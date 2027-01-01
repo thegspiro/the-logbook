@@ -15,7 +15,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../stores/authStore';
-import { STANDING_TEXT_COLORS } from '../constants/enums';
+import { STANDING_TEXT_COLORS } from '../constants/statusColors';
 import type { Standing } from '../constants/enums';
 import { COMPLIANCE_CONFIG_HREF, COMPLIANCE_CONFIG_PERMISSIONS } from '../components/training/trainingAdminAreas';
 import {
