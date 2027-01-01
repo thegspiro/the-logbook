@@ -69,6 +69,9 @@ the member out of the app.
 
 ## First Setup
 
+<!-- video: 04-chief-24-clearance-settings.mp4 -->
+<!-- /video -->
+
 Allow 20 minutes with the Chief and whoever knows your bylaws. Open **Members
 Admin → Settings → Clearance to Staff**. Every change saves by itself.
 
@@ -162,6 +165,9 @@ requirement" in place of the physical.
 
 ## Deciding About a Member
 
+<!-- video: 04-chief-25-clearance-decide.mp4 -->
+<!-- /video -->
+
 Open **Members → Clearance to Staff** and work down **Waiting for an officer**:
 
 1. Read what lapsed and when they were told.
@@ -180,6 +186,9 @@ cleared only once they meet every requirement.
 
 ## Recruit School
 
+<!-- video: 05-officer-07-recruit-clearance.mp4 -->
+<!-- /video -->
+
 Set it up once, and finishing school clears the recruit:
 
 1. Build the school as a training program, with every class and skill it takes.
@@ -195,6 +204,9 @@ program: a driver trainee already staffs.
 
 ## Senior and Life
 
+<!-- video: 04-chief-26-senior-life.mp4 -->
+<!-- /video -->
+
 These are membership tiers, not clearances. A Life member who rides needs to be
 cleared like anyone else. What it takes to reach them is set under **Members
 Admin → Settings → Membership Tiers**: years, total hours, total calls, and
@@ -203,6 +215,9 @@ on both to start with. See
 [Membership Tiers](./01-membership.md#membership-tiers).
 
 ## What the Member Sees
+
+<!-- video: 8ku-why-am-i-not-cleared-vertical.mp4 -->
+<!-- /video -->
 
 - **An email for every change,** with the reason and what to do next. It can't
   be switched off.

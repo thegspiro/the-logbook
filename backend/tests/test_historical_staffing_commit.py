@@ -345,6 +345,25 @@ class TestWritingTheRoster:
             )
         ).scalar_one() == 0
 
+    async def test_an_activity_left_out_stays_out_when_it_has_no_seats(
+        self, db_session
+    ):
+        org, admin, import_id = await _setup(db_session)
+        await HistoricalStaffingService(db_session).update_decisions(
+            org, import_id, m.ACTIVITIES, {m.activity_key("Hall Rental"): m.SKIP}
+        )
+        service = HistoricalStaffingCommitService(db_session)
+
+        counts = await service.commit(org, import_id, admin)
+
+        assert counts["events_created"] == 2
+        titles = (
+            await db_session.execute(
+                select(Event.title).where(Event.organization_id == org)
+            )
+        ).scalars()
+        assert "Hall Rental" not in set(titles)
+
     async def test_an_unknown_member_must_be_decided_first(self, db_session):
         org, admin, import_id = await _setup(db_session)
         staffing = HistoricalStaffingService(db_session)

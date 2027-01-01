@@ -125,8 +125,9 @@ meeting already held.
 **Exceptions.**
 
 - The meeting's own rule (`quorum_type` + `quorum_threshold`) overrides the
-  department default. With no meeting rule and the default disabled, quorum
-  is reported as met with 0 required.
+  department's, which is set under **Minutes → Settings → Quorum**
+  (`settings.quorum_config`). With neither, quorum is not calculated and the
+  minutes show no result.
 - 67% of 9 members is 6.03, so 7 are required; 6 of 9 (66.7%) is not
   quorum.
 - **Approved minutes are frozen.** Every calculation records the result

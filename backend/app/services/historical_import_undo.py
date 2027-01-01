@@ -39,7 +39,7 @@ from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Optional, Sequence
 from zoneinfo import ZoneInfo
 
 from loguru import logger
-from sqlalchemy import delete, func, select, union_all, update
+from sqlalchemy import delete, exists, func, or_, select, union_all, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import Base
@@ -77,6 +77,7 @@ from app.models.training import (
 )
 from app.models.user import User, UserStatus
 from app.services.file_storage_service import StorageArea
+from app.services.imported_gathering import events_on_the_roster
 from app.services.imported_signup_service import (
     ImportedSignupService,
     answer_untouched,
@@ -103,6 +104,8 @@ STEP_DRILLS = "drills"
 STEP_STAFFING = "staffing"
 STEP_SHIFTS = "shifts"
 STEP_MEETINGS = "meetings"
+# In the drills step's stored result: events it used and did not make.
+DRILL_EVENTS_REUSED = "reused_event_ids"
 
 UNDOABLE_STEPS = (
     STEP_SHIFTS,
@@ -540,12 +543,32 @@ class HistoricalImportUndoService:
         plan._ledger_ids = [e.id for e in ledger if e.record_id not in kept_ids]
         plan.kept.sort(key=lambda k: k.label)
 
+    async def _events_of_its_own(
+        self, org_id: str, event_ids: Sequence[str], reused: set[str]
+    ) -> List[str]:
+        """The events a step may delete: not one it only used, nor one a
+        staffing roster wrote or put sign-ups on."""
+        kept = reused | await events_on_the_roster(self.db, org_id, event_ids)
+        return [e for e in event_ids if e not in kept]
+
     async def _delete_meetings(
-        self, org_id: str, meeting_ids: Sequence[str], undone_by: str
+        self, record: HistoricalImport, meeting_ids: Sequence[str], undone_by: str
     ) -> int:
-        """Delete each meeting, its attendance and its event."""
+        """Delete each meeting, its attendance and its event, unless the event
+        was there before it or the staffing roster's sign-ups are on it."""
+        org_id = record.organization_id
         meetings = await self._load(Meeting, org_id, meeting_ids)
-        event_ids = [str(m.event_id) for m in meetings.values() if m.event_id]
+        stored = (record.results or {}).get(STEP_MEETINGS) or {}
+        snapshots = stored.get("snapshots") or {}
+        event_ids = await self._events_of_its_own(
+            org_id,
+            [str(m.event_id) for m in meetings.values() if m.event_id],
+            {
+                str(m.event_id)
+                for meeting_id, m in meetings.items()
+                if (snapshots.get(meeting_id) or {}).get("event_reused")
+            },
+        )
         if event_ids:
             from app.services.attendance_waiver_service import (
                 void_pending_for_events,
@@ -717,6 +740,19 @@ class HistoricalImportUndoService:
             rows,
             tz,
         )
+        # Nor may it take a meeting's or a drill's event from under it.
+        for held in (Meeting, TrainingSession):
+            await self._keep_occupied(
+                plan,
+                remove,
+                keep,
+                ImportedRecordKind.EVENT,
+                held,
+                held.event_id,
+                set(),
+                rows,
+                tz,
+            )
         await self._keep_occupied(
             plan,
             remove,
@@ -1133,7 +1169,7 @@ class HistoricalImportUndoService:
             counts["positions_restored"] = plan.positions_restored
         elif step == STEP_MEETINGS:
             counts["removed"] = await self._delete_meetings(
-                record.organization_id, plan._remove_ids, undone_by
+                record, plan._remove_ids, undone_by
             )
         else:
             counts["removed"] = await self._delete_shifts(org_id, plan)
@@ -1297,12 +1333,29 @@ class HistoricalImportUndoService:
             e.record_id: as_utc(e.created_at)
             for e in await self._ledger(record, ImportedRecordKind.TRAINING_RECORD)
         }
-        for chunk in _chunks(event_ids):
+        session_event_ids = event_ids
+        stored = (record.results or {}).get(STEP_DRILLS) or {}
+        event_ids = await self._events_of_its_own(
+            org_id, event_ids, set(stored.get(DRILL_EVENTS_REUSED) or [])
+        )
+        own = set(event_ids)
+        for chunk in _chunks(session_event_ids):
             attached = (
                 await self.db.execute(
                     select(TrainingRecord.id, TrainingRecord.updated_at).where(
                         TrainingRecord.organization_id == org_id,
                         TrainingRecord.source_event_id.in_(chunk),
+                        # An event that stays keeps the records its own
+                        # close-out made; only imported ones were attached.
+                        or_(
+                            TrainingRecord.source_event_id.in_(own),
+                            exists().where(
+                                ImportedSourceRecord.organization_id == org_id,
+                                ImportedSourceRecord.record_kind
+                                == ImportedRecordKind.TRAINING_RECORD.value,
+                                ImportedSourceRecord.record_id == TrainingRecord.id,
+                            ),
+                        ),
                     )
                 )
             ).all()
@@ -1347,8 +1400,11 @@ class HistoricalImportUndoService:
         enqueue_pending_file_deletions(
             self.db, org_id, orphaned, PendingDeletionReason.HISTORICAL_IMPORT_UNDONE
         )
-        # The session and its requirement links cascade from the event.
-        return await self._delete_ids(Event, org_id, event_ids)
+        # Its requirement links cascade from the session. Deleted before the
+        # event, which would cascade it, since the event may be staying.
+        removed = await self._delete_ids(TrainingSession, org_id, list(sessions))
+        await self._delete_ids(Event, org_id, event_ids)
+        return removed
 
     # ------------------------------------------------------------------
     # Former members the import created

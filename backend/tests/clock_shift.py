@@ -19,10 +19,12 @@ What moves:
 
 * ``datetime.now()``, ``datetime.utcnow()``, ``datetime.today()`` and
   ``date.today()`` as read by every module under ``backend/`` (the app, the
-  tests, the migrations and scripts) and by PyJWT, which checks token expiry
-  against its own clock. The names ``datetime`` and ``date`` in those modules
-  are replaced, as freezegun does, by subclasses whose ``isinstance`` and
-  ``issubclass`` answer for the real classes and whose constructors return
+  tests, the migrations and scripts), by PyJWT, which checks token expiry
+  against its own clock, and by PyOTP, which makes the authenticator codes the
+  app then checks against the moved one. The names ``datetime`` and ``date``
+  in those modules are replaced, as freezegun does, by subclasses whose
+  ``isinstance`` and ``issubclass`` answer for the real classes and whose
+  constructors return
   real objects, so drivers that dispatch on the exact type are unaffected.
   A comparison by identity (``x is datetime``) cannot hold; write
   ``issubclass(x, datetime)``.
@@ -137,7 +139,7 @@ _shifted_module.date = ShiftedDate
 
 
 def _in_scope(name: str, module: types.ModuleType) -> bool:
-    if name == "jwt" or name.startswith("jwt."):
+    if name.partition(".")[0] in ("jwt", "pyotp"):
         return True
     path = getattr(module, "__file__", None)
     if not path:

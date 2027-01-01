@@ -59,8 +59,6 @@ None of these has a YouTube link. Shorts about a member's own finance pages
 - **`03-admin-02-members`, `07-secretary-05-roster`, `24-membership-01-journey` and
   Short 8F**: a new probationary operational member starts not cleared to staff, and is
   emailed why (#5954).
-- **Short 8DG (`8dg-who-counts-toward-quorum`)**: the Quorum section has one more
-  switch, **Retired Life members count** (#5955).
 - **`07-secretary-05-roster`**: "Other account changes, like on leave or retired."
   Neither is an account status any more (#5961). A leave is recorded with its dates, and
   a Life member who steps back is marked **Retired** on the **Membership** tab (#5955).

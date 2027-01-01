@@ -73,6 +73,7 @@ const preview = (overrides: Partial<MeetingPreview> = {}): MeetingPreview => ({
     start: '20:00',
     end: '21:00',
     min_members: 3,
+    lookback_months: 24,
   },
   headers: detail.headers,
   meeting_rows: 410,
@@ -125,6 +126,20 @@ describe('MeetingsSection', () => {
         result: { meetings_created: 23, present: 300, absent: 120, committed_at: '2026-12-15T19:00:00Z' },
       })
     );
+  });
+
+  it('goes further back when asked, up to the whole file', async () => {
+    const older = preview({ qualifying_dates: 140, first_date: '2009-03-09' });
+    mockSettings.mockResolvedValue({ ...older, settings: { ...older.settings, lookback_months: 0 } });
+    const user = await openSection();
+    const lookback = screen.getByLabelText('How far back');
+    expect(lookback).toHaveDisplayValue('The last 24 months');
+
+    await user.selectOptions(lookback, 'Everything in the file');
+
+    expect(mockSettings).toHaveBeenCalledWith('hist-1', { lookback_months: 0 });
+    expect(await screen.findByText('140 meetings')).toBeInTheDocument();
+    expect(lookback).toHaveDisplayValue('Everything in the file');
   });
 
   it('shows the detected column and what it found', async () => {

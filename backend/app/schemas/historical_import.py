@@ -398,6 +398,8 @@ class MeetingSettingsView(BaseModel):
     start: str
     end: str
     min_members: int
+    # 0 is the whole file.
+    lookback_months: int
 
 
 class MeetingSettingsUpdate(BaseModel):
@@ -410,6 +412,7 @@ class MeetingSettingsUpdate(BaseModel):
     start: Optional[time] = None
     end: Optional[time] = None
     min_members: Optional[int] = Field(None, ge=1, le=50)
+    lookback_months: Optional[Literal[24, 36, 60, 120, 0]] = None
 
     @model_validator(mode="after")
     def _window_is_forward(self) -> "MeetingSettingsUpdate":

@@ -14,6 +14,7 @@ import { formatDateTime } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { minutesService } from '../services/api';
 import type { MeetingMinutes } from '../types/minutes';
+import { MeetingQuorumDialog } from './MeetingQuorumDialog';
 
 interface QuorumResultProps {
   minutes: MeetingMinutes;
@@ -26,6 +27,7 @@ export const QuorumResult: React.FC<QuorumResultProps> = ({ minutes, canEdit, on
   const { confirm } = useConfirm();
   const [proposed, setProposed] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
+  const [choosingFigure, setChoosingFigure] = useState(false);
 
   const clearOverride = async () => {
     const ok = await confirm({
@@ -82,6 +84,12 @@ export const QuorumResult: React.FC<QuorumResultProps> = ({ minutes, canEdit, on
           {count !== null && (required === null ? ` (${count})` : ` (${count} of ${required} required)`)}
         </div>
       )}
+      {minutes.quorum_basis && (
+        <p className="text-theme-text-secondary text-xs break-words">
+          {minutes.quorum_basis}
+          {minutes.quorum_type && ' (this meeting only)'}
+        </p>
+      )}
       {overridden && (
         <p className="text-theme-text-secondary text-xs break-words">
           Set by {minutes.quorum_override_by_name || 'an officer'}
@@ -103,7 +111,18 @@ export const QuorumResult: React.FC<QuorumResultProps> = ({ minutes, canEdit, on
               Use the calculated result
             </button>
           )}
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => setChoosingFigure(true)}
+            className="text-theme-text-secondary touch:min-h-11 text-left text-xs underline"
+          >
+            Change the number needed
+          </button>
         </div>
+      )}
+      {choosingFigure && (
+        <MeetingQuorumDialog minutes={minutes} onClose={() => setChoosingFigure(false)} onChanged={onChanged} />
       )}
       <PromptDialog
         isOpen={proposed !== null}

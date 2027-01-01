@@ -1,0 +1,56 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — CHAPTER 9: CONFIRM OR DISMISS A CLEARANCE CHANGE",
+  "series": "Fire Chief Guide",
+  "chapter": "Chapter 9",
+  "title": "Confirm or Dismiss a Clearance Change",
+  "callout": "Members → Clearance to Staff",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "list",
+      "section": "Who is waiting",
+      "say": "When something lapses, the app never stops a member by itself. It warns them, waits, and then asks an officer. This list is where you decide."
+    },
+    {
+      "id": "casey",
+      "say": "Casey's C P R card ran out. Casey was warned in advance, and the time to fix it is up. Casey is still cleared until you say otherwise."
+    },
+    {
+      "id": "confirm",
+      "section": "Mark not cleared",
+      "say": "Choose Mark not cleared. It tells you how many shifts Casey comes off. Add who can help, then mark and email."
+    },
+    {
+      "id": "profile",
+      "say": "Casey's profile now says Not cleared to staff, and why. Other members see that much, but never the reason. Casey can still sign in, take classes and vote."
+    },
+    {
+      "id": "keep",
+      "section": "Keep them cleared",
+      "say": "Is there a good reason to wait? Choose Keep them cleared, and write down why. That note is kept on record, and it isn't emailed."
+    },
+    {
+      "id": "resolved",
+      "section": "Clear them again",
+      "say": "When the lapse is fixed, the member comes back to this list. Drew's new card is on file, so choose This is resolved, and Drew is emailed."
+    },
+    {
+      "id": "self",
+      "section": "Your own entry",
+      "say": "You can't decide about yourself. Your own entry waits for another officer, so give at least two people this permission."
+    },
+    {
+      "id": "outro",
+      "say": "For anything the app doesn't watch, use Mark not cleared on the member's profile."
+    }
+  ]
+}

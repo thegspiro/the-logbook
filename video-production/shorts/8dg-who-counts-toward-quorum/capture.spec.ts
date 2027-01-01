@@ -12,9 +12,9 @@ import { json } from '../../guides/10-pipelines-01-progress/pipeline';
  * against a department rule of eight members. Minutes Settings › Quorum opens
  * on the server's defaults (late arrivals and early leavers count, proxies
  * off); "Members who left early count" is cleared and Save is asserted to
- * PATCH /organization/settings with exactly
- * { minutes: { quorum_counts_late: true, quorum_counts_left_early: false,
- * proxy_attendance: false } } — every switch the panel owns. Back on the
+ * PATCH /organization/settings with exactly the four switches (late true, left
+ * early false, retired false, proxies false) and the unchanged number of
+ * members (eight) — everything the panel owns. Back on the
  * draft, the stored result still reads Met (9) until the roll is saved again:
  * Edit attendance → Save attendance is asserted to PUT the same eleven lines
  * and then to GET /minutes-records/{id}/quorum, and the page reads
@@ -61,7 +61,12 @@ const entry = ([user_id, name, status]: (typeof ROLL)[number]) => ({
 });
 
 const state = {
-  counting: { quorum_counts_late: true, quorum_counts_left_early: true, proxy_attendance: false },
+  counting: {
+    quorum_counts_late: true,
+    quorum_counts_left_early: true,
+    quorum_counts_retired: false,
+    proxy_attendance: false,
+  },
   patches: [] as unknown[],
   puts: [] as unknown[],
   quorumChecks: 0,
@@ -149,6 +154,9 @@ function settings() {
     executive_effective_public: false,
     attendance_listing: 'all',
     auto_file_election_results: true,
+    quorum_type: 'count',
+    quorum_threshold: REQUIRED,
+    quorum_membership: 14,
     ...state.counting,
   };
 }
@@ -326,7 +334,15 @@ test('capture 8dg-who-counts-toward-quorum', async ({ page }) => {
       await tap(page, save);
       await page.getByText('Quorum setting saved').first().waitFor();
       expect(state.patches).toEqual([
-        { minutes: { quorum_counts_late: true, quorum_counts_left_early: false, proxy_attendance: false } },
+        {
+          minutes: {
+            quorum_counts_late: true,
+            quorum_counts_left_early: false,
+            quorum_counts_retired: false,
+            proxy_attendance: false,
+          },
+          quorum_config: { enabled: true, type: 'count', threshold: REQUIRED },
+        },
       ]);
       await expect(save).toBeDisabled();
       await page.waitForTimeout(600);

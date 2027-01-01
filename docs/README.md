@@ -162,7 +162,7 @@ afterwards. Do not use them as a description of how it works now.
 | Scheduled tasks                               | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#scheduled-tasks-when-they-run-and-running-one-by-hand)                                                         |
 | Membership tier config editor                 | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#membership-editing-tier-requirements)                                                                          |
 | Bulk voter overrides                          | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#voting-bulk-voter-overrides)                                                                                   |
-| Meeting quorum config                         | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#meeting-configuring-quorum)                                                                                    |
+| Meeting quorum config                         | [TROUBLESHOOTING.md](./training/04-events-meetings.md#setting-how-many-members-make-a-quorum-2026-12-31)                                                 |
 | Peer skill eval sign-offs                     | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#training-configuring-peer-skill-evaluation-sign-offs)                                                          |
 | Skills testing / evaluations                  | [SKILLS_TESTING_FEATURE.md](./SKILLS_TESTING_FEATURE.md) and [Skills Testing Guide](./training/09-skills-testing.md)                                     |
 | Skills testing without signal                 | [SKILLS_TESTING_FEATURE.md](./SKILLS_TESTING_FEATURE.md#7-offline--pwa-considerations), [design record](./SKILLS_TESTING_OFFLINE_PLAN.md)                |

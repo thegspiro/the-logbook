@@ -575,7 +575,7 @@ async def get_meeting_preview(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("integrations.historical_import")),
 ):
-    """The business meeting rows by date: which dates in the last 24 months
+    """The business meeting rows by date: which dates in the chosen look-back
     have enough members to become past meetings, and each member's count."""
     service = HistoricalImportService(db)
     try:
@@ -593,7 +593,7 @@ async def update_meeting_settings(
     current_user: User = Depends(require_permission("integrations.historical_import")),
 ):
     """Set how meetings are found: the column marking them, or the meeting
-    schedule, and how many members a date needs."""
+    schedule, how many members a date needs, and how far back to go."""
     org = str(current_user.organization_id)
     service = HistoricalImportService(db)
     try:
@@ -614,8 +614,8 @@ async def commit_meetings(
 ):
     """Make each qualifying date a past Business Meeting event and meeting
     record, the members on its rows present and every other current member
-    listed absent. They count toward voting attendance at once; running it
-    again creates nothing twice."""
+    listed absent. None counts toward voting until a secretary confirms it;
+    running it again creates nothing twice."""
     org = str(current_user.organization_id)
     service = HistoricalImportService(db)
     try:

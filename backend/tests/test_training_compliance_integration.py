@@ -43,6 +43,16 @@ def _today() -> date:
     return datetime.now(timezone.utc).date()
 
 
+def _earlier_this_year(days: int) -> date:
+    """``days`` ago, or January 1 when that would fall in last year.
+
+    A record dated after today is not counted yet, so a fixed month and day in
+    the current year fails every run made before it.
+    """
+    today = _today()
+    return max(today - timedelta(days=days), today.replace(month=1, day=1))
+
+
 @pytest.fixture
 async def setup_org_and_user(db_session: AsyncSession):
     """Insert a minimal organization and user via raw SQL."""
@@ -483,14 +493,14 @@ class TestHoursRequirementCompliance:
             org_id,
             user_id,
             hours_completed=10.0,
-            completion_date=date(_today().year, 3, 15),
+            completion_date=_earlier_this_year(60),
         )
         await _insert_training_record(
             db_session,
             org_id,
             user_id,
             hours_completed=6.0,
-            completion_date=date(_today().year, 5, 10),
+            completion_date=_earlier_this_year(10),
         )
 
         svc = TrainingService(db_session)
@@ -515,14 +525,14 @@ class TestHoursRequirementCompliance:
             org_id,
             user_id,
             hours_completed=18.0,
-            completion_date=date(_today().year, 2, 1),
+            completion_date=_earlier_this_year(60),
         )
         await _insert_training_record(
             db_session,
             org_id,
             user_id,
             hours_completed=12.0,
-            completion_date=date(_today().year, 6, 1),
+            completion_date=_earlier_this_year(10),
         )
 
         svc = TrainingService(db_session)
@@ -549,7 +559,7 @@ class TestHoursRequirementCompliance:
             user_id,
             hours_completed=20.0,
             status="completed",
-            completion_date=date(_today().year, 4, 1),
+            completion_date=_earlier_this_year(60),
         )
         await _insert_training_record(
             db_session,
@@ -557,7 +567,7 @@ class TestHoursRequirementCompliance:
             user_id,
             hours_completed=10.0,
             status="cancelled",
-            completion_date=date(_today().year, 5, 1),
+            completion_date=_earlier_this_year(10),
         )
 
         svc = TrainingService(db_session)
@@ -936,7 +946,7 @@ class TestMultipleRequirements:
             user_id,
             course_name="Pump Ops Drill",
             hours_completed=12.0,
-            completion_date=date(_today().year, 2, 15),
+            completion_date=_earlier_this_year(30),
         )
 
         # Do NOT add a matching certification record — cert is unmet
@@ -1024,7 +1034,7 @@ class TestUserTrainingStats:
             course_name="Ladder Drills",
             training_type="continuing_education",
             hours_completed=8.0,
-            completion_date=date(current_year, 1, 20),
+            completion_date=_earlier_this_year(60),
         )
         await _insert_training_record(
             db_session,
@@ -1033,7 +1043,7 @@ class TestUserTrainingStats:
             course_name="Hose Operations",
             training_type="continuing_education",
             hours_completed=4.0,
-            completion_date=date(current_year, 3, 10),
+            completion_date=_earlier_this_year(10),
         )
 
         # One record from a previous year
@@ -1056,7 +1066,7 @@ class TestUserTrainingStats:
             training_type="continuing_education",
             hours_completed=5.0,
             status="cancelled",
-            completion_date=date(current_year, 2, 1),
+            completion_date=_earlier_this_year(30),
         )
 
         svc = TrainingService(db_session)
@@ -1149,7 +1159,7 @@ class TestRequirementProgressAgreesWithTheGrader:
             org_id,
             user_id,
             hours_completed=2.0,
-            completion_date=date(_today().year, 1, 15),
+            completion_date=_earlier_this_year(10),
         )
 
         progress = await self._progress(db_session, org_id, user_id, req_id)
