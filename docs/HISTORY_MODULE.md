@@ -67,7 +67,8 @@ position: an officer can only assign what they hold (owner decision,
   day they left. A title the list lacks is added. A second spell in the same
   office is an entry of its own; a retired title goes in the period's notes.
   `historical_member_period_titles.position_term_id`
-  records which term a title came from. Terms entered later are not added.
+  records which term a title came from, and `rank_term_id` which time in a rank,
+  so either side can be renamed since. Terms entered later are not added.
   Why or how they left is not copied. Where a linked record already exists its
   open service period is closed instead; service the Historian has already
   written down is left alone. The list and the person's page mark an automatic

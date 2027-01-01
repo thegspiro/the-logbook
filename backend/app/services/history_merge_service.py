@@ -52,6 +52,7 @@ from app.services.history_service import (
     display_name,
     repeated_terms,
     service_years,
+    term_links,
     title_dates,
 )
 
@@ -422,13 +423,14 @@ class HistoryMergeService:
             for link in period.titles:
                 kept = repeats.get(link.id)
                 if kept is not None:
-                    # Still the member's office, whichever row is kept.
+                    # Still the member's office or rank, whichever row is kept.
                     if (
-                        kept.position_term_id is None
-                        and kept.held_from_date == link.held_from_date
+                        kept.held_from_date == link.held_from_date
                         and kept.held_from_precision == link.held_from_precision
                     ):
-                        kept.position_term_id = link.position_term_id
+                        for column, term_id in term_links(link).items():
+                            if getattr(kept, column) is None:
+                                setattr(kept, column, term_id)
                 else:
                     # The dates a title was held move with it; a term the
                     # kept period already has keeps the kept record's dates.
@@ -436,7 +438,7 @@ class HistoryMergeService:
                         HistoricalMemberPeriodTitle(
                             period_id=twin.id,
                             title_id=link.title_id,
-                            position_term_id=link.position_term_id,
+                            **term_links(link),
                             **title_dates(link),
                         )
                     )

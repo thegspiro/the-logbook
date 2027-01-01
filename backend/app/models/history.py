@@ -535,6 +535,16 @@ class HistoricalMemberPeriodTitle(Base):
         ),
         nullable=True,
     )
+    # Likewise the time in a rank it stands for.
+    rank_term_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "member_rank_terms.id",
+            ondelete="SET NULL",
+            name="fk_history_period_titles_rank_term",
+        ),
+        nullable=True,
+    )
 
     period: Mapped["HistoricalMemberServicePeriod"] = relationship(
         "HistoricalMemberServicePeriod", back_populates="titles"

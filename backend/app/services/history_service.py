@@ -52,6 +52,7 @@ from app.models.history import (
     TitleSource,
 )
 from app.models.member_position_term import MemberPositionTerm
+from app.models.member_rank_term import MemberRankTerm
 from app.models.operational_rank import OperationalRank
 from app.models.user import CURRENT_MEMBER_STATUSES, Organization, Position, User
 from app.utils.markdown_render import render_markdown
@@ -274,6 +275,14 @@ TITLE_DATE_FIELDS = (
 )
 
 
+#: The term in the membership a held title was copied from or confirmed for.
+TERM_LINKS = ("position_term_id", "rank_term_id")
+
+
+def term_links(link: HistoricalMemberPeriodTitle) -> dict[str, Optional[str]]:
+    return {column: getattr(link, column) for column in TERM_LINKS}
+
+
 def title_dates(link: HistoricalMemberPeriodTitle) -> dict[str, Any]:
     """A held title's own dates, for copying onto another row."""
     return {field: getattr(link, field) for field in TITLE_DATE_FIELDS}
@@ -286,13 +295,13 @@ def same_term(
 
     They do where they start together, where their known dates overlap, and
     where one has no start to tell them apart by. A term that ends in the year the
-    next begins does not overlap it. Two copied from different offices are two
-    terms whatever their dates.
+    next begins does not overlap it. Two linked to different times in an office or
+    a rank are two terms whatever their dates.
     """
-    if (
-        one.position_term_id
-        and other.position_term_id
-        and one.position_term_id != other.position_term_id
+    theirs = term_links(other)
+    if any(
+        term_id and theirs[column] and term_id != theirs[column]
+        for column, term_id in term_links(one).items()
     ):
         return False
     if one.held_from_date is None and other.held_from_date is None:
@@ -1423,10 +1432,13 @@ class HistoryService:
         person.updated_by = actor_id
         return await self._after_edit(person, edit_kind, edit_note, actor_id)
 
-    async def _offices_still_on_file(
-        self, organization_id: str, term_ids: set[str]
+    async def _terms_still_on_file(
+        self,
+        model: type[MemberPositionTerm] | type[MemberRankTerm],
+        organization_id: str,
+        term_ids: set[str],
     ) -> set[str]:
-        """Which of these offices have not been removed, held until the commit.
+        """Which of these terms have not been removed, held until the commit.
 
         A locking read: a plain one answers from this request's snapshot and
         would still show an office an officer has since removed.
@@ -1434,12 +1446,12 @@ class HistoryService:
         if not term_ids:
             return set()
         found = await self.db.scalars(
-            select(MemberPositionTerm.id)
+            select(model.id)
             .where(
-                MemberPositionTerm.id.in_(term_ids),
-                MemberPositionTerm.organization_id == str(organization_id),
+                model.id.in_(term_ids),
+                model.organization_id == str(organization_id),
             )
-            .order_by(MemberPositionTerm.id)
+            .order_by(model.id)
             .with_for_update(read=True)
         )
         return set(found.all())
@@ -1454,7 +1466,7 @@ class HistoryService:
         actor_id: str,
     ) -> HistoricalMember:
         # The editor names the row each title came from (``held_id``) but not
-        # the office it was copied from. A title keeps its office unless the
+        # the office or rank it was copied from. A title keeps that unless the
         # editor changed the day it was taken up. A caller that names no row is
         # matched on the title and that day, each office to one title only.
         before = {
@@ -1465,28 +1477,26 @@ class HistoryService:
             for values in periods
             for entry in values.get("titles") or []
         }
-        copied_from: dict[tuple[Any, ...], list[str]] = {}
+        copied_from: dict[tuple[Any, ...], list[dict[str, Optional[str]]]] = {}
         for link in before.values():
-            if link.position_term_id and link.id not in named:
+            if any(term_links(link).values()) and link.id not in named:
                 copied_from.setdefault(
                     (link.title_id, link.held_from_date, link.held_from_precision), []
-                ).append(link.position_term_id)
-        offices = await self._offices_still_on_file(
-            person.organization_id,
-            {
-                *(
-                    link.position_term_id
-                    for link in before.values()
-                    if link.position_term_id
-                ),
-                *(
-                    str(entry["position_term_id"])
-                    for values in periods
-                    for entry in values.get("titles") or []
-                    if entry.get("position_term_id")
-                ),
-            },
-        )
+                ).append(term_links(link))
+        linked = [term_links(link) for link in before.values()] + [
+            entry for values in periods for entry in values.get("titles") or []
+        ]
+        on_file = {
+            column: await self._terms_still_on_file(
+                model,
+                person.organization_id,
+                {str(entry[column]) for entry in linked if entry.get(column)},
+            )
+            for column, model in (
+                ("position_term_id", MemberPositionTerm),
+                ("rank_term_id", MemberRankTerm),
+            )
+        }
         for period in list(person.service_periods):
             await self.db.delete(period)
         await self.db.flush()
@@ -1509,24 +1519,26 @@ class HistoryService:
                     )
                     term: dict[str, Any] = {"title_id": began[0], **dates}
                     row = before.pop(entry.get("held_id") or "", None)
-                    office = entry.get("position_term_id")
+                    links = {column: entry.get(column) for column in TERM_LINKS}
+                    given = any(links.values())
                     if row is not None:
                         term["id"] = row.id
                     else:
-                        sent = {**term, "position_term_id": office}
-                        if sent in unnamed and (office or not copied_from.get(began)):
+                        sent = {**term, **links}
+                        if sent in unnamed and (given or not copied_from.get(began)):
                             continue
                         unnamed.append(sent)
-                    if office is None and row is not None:
+                    if not given and row is not None:
                         if began == (
                             row.title_id,
                             row.held_from_date,
                             row.held_from_precision,
                         ):
-                            office = row.position_term_id
-                    elif office is None and copied_from.get(began):
-                        office = copied_from[began].pop(0)
-                    term["position_term_id"] = office if office in offices else None
+                            links = term_links(row)
+                    elif not given and copied_from.get(began):
+                        links = copied_from[began].pop(0)
+                    for column, term_id in links.items():
+                        term[column] = term_id if term_id in on_file[column] else None
                     held.append(term)
             else:
                 for title_id in dict.fromkeys(values.get("title_ids") or []):

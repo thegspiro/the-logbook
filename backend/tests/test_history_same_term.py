@@ -41,11 +41,13 @@ def test_known_dates_tell_terms_apart(one, other, same):
     assert same_term(_term(*other), _term(*one)) is same
 
 
-def test_terms_from_different_offices_are_never_one():
+@pytest.mark.parametrize("column", ["position_term_id", "rank_term_id"])
+def test_terms_from_different_offices_or_ranks_are_never_one(column):
     one, other = _term(1952, None), _term(1952, None)
-    one.position_term_id, other.position_term_id = "office-1", "office-2"
+    setattr(one, column, "term-1")
+    setattr(other, column, "term-2")
     assert same_term(one, other) is False
-    other.position_term_id = None
+    setattr(other, column, None)
     assert same_term(one, other) is True
 
 

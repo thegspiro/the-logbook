@@ -404,6 +404,31 @@ class TestARecordStartedByAnAnswer:
         await _confirm(dept, (group.changes[0].id, None, OFFICIAL))
         assert _held(await _record(dept, dept.owen), "Chief") == [(OFFICIAL, OFFICIAL)]
 
+    async def test_a_rank_renamed_since_ends_the_entry_it_began(self, dept):
+        await _set_rank(dept, dept.owen, "fire_chief", SWITCHED)
+        (group,) = await _waiting(dept)
+        await _confirm(dept, (group.changes[0].id, OFFICIAL, None))
+        await dept.db.execute(
+            update(OperationalRank)
+            .where(
+                OperationalRank.organization_id == dept.org,
+                OperationalRank.rank_code == "fire_chief",
+            )
+            .values(display_name="Chief of Department")
+        )
+        person = await _record(dept, dept.owen)
+        view = await get_person(person.id, db=dept.db, current_user=dept.historian)
+        assert ("Chief of Department", OFFICIAL) in [
+            (h.name, h.since) for h in view.held_now
+        ]
+        ended = date(2026, 8, 3)
+        await _set_rank(dept, dept.owen, "captain", ended)
+        (group,) = await _waiting(dept)
+        await _confirm(dept, (group.changes[0].id, None, ended))
+        owen = await _record(dept, dept.owen)
+        assert _held(owen, "Chief") == [(OFFICIAL, ended)]
+        assert _held(owen, "Chief of Department") == []
+
     async def test_a_last_day_is_not_put_on_a_later_time_begun_that_day(self, dept):
         await _set_rank(dept, dept.helen, None, SWITCHED)
         await _set_rank(dept, dept.helen, "fire_chief", date(2026, 6, 1))
@@ -672,6 +697,33 @@ class TestSomebodyStillServing:
         assert [
             (t.name, t.is_current) for p in view.service_periods for t in p.titles
         ] == [("Chief", True)]
+
+    async def test_an_earlier_time_in_an_office_held_again_is_not_current(self, dept):
+        """Even with no last day, which the Historian chose not to record."""
+        office = await _followed_office(dept, "President")
+        first, again = date(2025, 2, 3), date(2026, 5, 4)
+        await _hold(dept, dept.owen, office, first)
+        (group,) = await _waiting(dept)
+        await _confirm(dept, (group.changes[0].id, first, None))
+        await dept.db.execute(
+            update(MemberPositionTerm)
+            .where(MemberPositionTerm.position_id == office)
+            .values(ended_at=_noon(date(2025, 9, 1)))
+        )
+        await _hold(dept, dept.owen, office, again)
+        await dept.db.refresh(dept.owen, ["positions"])
+        dept.owen.positions.append(await dept.db.get(Position, office))
+        await dept.db.flush()
+        later = next(c for g in await _waiting(dept) for c in g.changes if c.asks_start)
+        await _confirm(dept, (later.id, again, None))
+        person = await _record(dept, dept.owen)
+        view = await get_person(person.id, db=dept.db, current_user=dept.historian)
+        assert {
+            t.held_from_date: t.is_current
+            for p in view.service_periods
+            for t in p.titles
+            if t.name == "President"
+        } == {first: False, again: True}
 
     async def test_a_title_renamed_in_history_is_still_what_they_hold(self, dept):
         office = await _followed_office(dept, "President")

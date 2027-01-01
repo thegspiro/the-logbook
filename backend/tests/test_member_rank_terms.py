@@ -16,7 +16,11 @@ from alembic.operations import Operations
 
 from app.core.config import settings
 from app.models import member_rank_term
-from app.models.history import HistoryTermReview, HistoryTrackedPosition
+from app.models.history import (
+    HistoricalMemberPeriodTitle,
+    HistoryTermReview,
+    HistoryTrackedPosition,
+)
 from app.models.member_rank_term import MemberRankTerm
 from app.models.operational_rank import OperationalRank
 from tests.test_history_module import _org, _user
@@ -130,6 +134,8 @@ def _existing(s) -> None:
             "`rank` VARCHAR(100) NULL) ENGINE=InnoDB",
             f"CREATE TABLE operational_ranks ({key}, organization_id VARCHAR(36), "
             "rank_code VARCHAR(100), display_name VARCHAR(200)) ENGINE=InnoDB",
+            f"CREATE TABLE historical_member_period_titles ({key}) ENGINE=InnoDB",
+            "INSERT INTO historical_member_period_titles VALUES ('t')",
             "INSERT INTO organizations VALUES ('o')",
             "INSERT INTO operational_ranks VALUES ('r', 'o', 'fire_chief', 'Chief')",
             "INSERT INTO users VALUES ('chief', 'o', 'fire_chief'), "
@@ -170,6 +176,33 @@ class TestTheMigration:
         _run(scratch, MIGRATION.downgrade)
         _run(scratch, MIGRATION.downgrade)
         assert not NEW & _tables(scratch)
+
+    def test_a_title_on_a_record_can_be_linked_to_a_time_in_a_rank(self, scratch):
+        _existing(scratch)
+        for _ in range(2):
+            _run(scratch, MIGRATION.upgrade)
+        with scratch.engine.connect() as conn:
+            conn.exec_driver_sql(
+                "UPDATE historical_member_period_titles SET rank_term_id = "
+                "(SELECT id FROM member_rank_terms WHERE user_id = 'chief')"
+            )
+            conn.exec_driver_sql("DELETE FROM member_rank_terms")
+            assert conn.exec_driver_sql(
+                "SELECT id, rank_term_id FROM historical_member_period_titles"
+            ).all() == [("t", None)]
+            (key,) = sa.inspect(conn).get_foreign_keys(
+                HistoricalMemberPeriodTitle.__tablename__
+            )
+            assert key["name"] in {
+                k.constraint.name
+                for k in HistoricalMemberPeriodTitle.__table__.foreign_keys
+            }
+        _run(scratch, MIGRATION.downgrade)
+        with scratch.engine.connect() as conn:
+            assert [
+                c["name"]
+                for c in sa.inspect(conn).get_columns("historical_member_period_titles")
+            ] == ["id"]
 
     def test_the_tables_are_the_models(self, scratch):
         """Every name, so ``create_all`` and the migration build one schema."""

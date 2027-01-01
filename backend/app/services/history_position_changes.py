@@ -51,7 +51,12 @@ from app.services.history_notifications import (
     position_changes_notice,
     send_history_notice,
 )
-from app.services.history_service import service_years, title_key
+from app.services.history_service import (
+    TERM_LINKS,
+    service_years,
+    term_links,
+    title_key,
+)
 from app.services.organization_service import OrganizationService
 from app.utils.org_timezone import local_date, resolve_scheduling_timezone
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
@@ -105,8 +110,6 @@ class PositionChange:
     person_id: Optional[str] = None
     asks_start: bool = False
     asks_end: bool = False
-    #: They took it up again after this, and that first day is answered.
-    taken_up_again: bool = False
 
     @property
     def first(self) -> _Term:
@@ -141,6 +144,15 @@ class PositionChange:
         day = self.ended_on if self.asks_end else self.started_on
         assert day is not None
         return day
+
+    def links(self) -> dict[str, list[str]]:
+        """Its terms by the column a title on the record links to each in, the
+        latest last."""
+        links: dict[str, list[str]] = {column: [] for column in TERM_LINKS}
+        for term in sorted(self.terms, key=lambda t: t.ended_on or date.max):
+            source, _, term_id = term.ref.partition("-")
+            links[f"{source}_term_id"].append(term_id)
+        return links
 
     def asked(self) -> list[tuple[str, str]]:
         """Each asked date as the term it is from and which end of it."""
@@ -201,6 +213,14 @@ def _runs(terms: Iterable[_Term], ended: set[str]) -> list[list[_Term]]:
             runs.append([term])
             reaches = ends
     return runs
+
+
+def _linked_refs(held: HistoricalMemberPeriodTitle) -> set[str]:
+    return {
+        f"{column.removesuffix('_term_id')}-{term_id}"
+        for column, term_id in term_links(held).items()
+        if term_id
+    }
 
 
 def _end_settled(reviews: dict[str, HistoryTermReview]) -> set[str]:
@@ -408,10 +428,8 @@ class HistoryPositionChanges:
 
         waiting = []
         for (_, key), terms in by_holder.items():
-            taken_up_again = False
-            for run in reversed(_runs(terms, ended)):
+            for run in _runs(terms, ended):
                 change = PositionChange(run, names.get(key) or run[-1].name)
-                change.taken_up_again = taken_up_again
                 first, last = change.first, change.last
                 if last.ended_on is not None and last.ended_on == first.started_on:
                     # Given and taken back in a day: a slip, not a term.
@@ -431,7 +449,6 @@ class HistoryPositionChanges:
                         for t in run
                     )
                 )
-                taken_up_again = taken_up_again or not change.asks_start
                 if change.asks_start or change.asks_end:
                     waiting.append(change)
         await self._name_members(organization_id, waiting)
@@ -638,19 +655,12 @@ class HistoryPositionChanges:
                 await sync.position_confirmed(
                     member,
                     change.name,
-                    [
-                        t.ref.removeprefix("position-")
-                        for t in sorted(
-                            change.terms, key=lambda t: t.ended_on or date.max
-                        )
-                        if t.ref.startswith("position-")
-                    ],
+                    change.links(),
                     held_from=(
                         answer.started_on if change.asks_start else change.started_on
                     ),
                     held_to=answer.ended_on if change.asks_end else None,
                     starts=change.asks_start,
-                    taken_up_again=change.taken_up_again,
                     left_out=left_out.get(change.user_id, set()),
                     actor_id=actor_id,
                 )
@@ -940,13 +950,14 @@ class HistoryPositionChanges:
         ranks = await self._rank_names(organization_id)
         for key, name in self._held(member, ranks).items():
             run = open_runs.get(key, [])
-            # By the term it was copied from: the Historian may have renamed
-            # the title since.
-            entries = [
+            refs = {term.ref for term in run}
+            # By the term it was copied from, since either side's name may have
+            # changed; by name only where no term says which time it was.
+            entries = [t for t in unfinished if refs & _linked_refs(t)] + [
                 t
                 for t in unfinished
-                if f"position-{t.position_term_id}" in {term.ref for term in run}
-            ] + [t for t in unfinished if title_key(t.title.name) == title_key(name)]
+                if not _linked_refs(t) and title_key(t.title.name) == title_key(name)
+            ]
             current |= {str(t.id) for t in entries}
             recorded = next((t for t in entries if t.held_from_date), None)
             began = run[0].started_on if run else None

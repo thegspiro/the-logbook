@@ -39,8 +39,10 @@ from app.models.operational_rank import OperationalRank
 from app.models.user import MemberServicePeriod, User
 from app.services.history_service import (
     RECORD_MEMBER,
+    TERM_LINKS,
     HistoryService,
     normalize_partial_date,
+    term_links,
     title_dates,
     title_key,
 )
@@ -78,7 +80,7 @@ def _period_values(period: HistoricalMemberServicePeriod) -> dict[str, Any]:
             {
                 "title_id": t.title_id,
                 "held_id": t.id,
-                "position_term_id": t.position_term_id,
+                **term_links(t),
                 **title_dates(t),
             }
             for t in period.titles
@@ -170,20 +172,20 @@ def _joined(
 def _entry_for(
     periods: list[dict[str, Any]],
     title_id: str,
-    term_ids: list[str],
+    terms: dict[str, list[str]],
     *,
     starts: bool,
     held_to: Optional[date],
-    taken_up_again: bool,
 ) -> Optional[dict[str, Any]]:
     """The entry already on the record for a position whose dates have been
     confirmed: one copied from the same term, or else the latest with no last
-    day. A new term does not take over an entry that has a first day of its
+    day and no term of its own. A new term does not take over an entry that has a first day of its
     own, which is an earlier time in the same position. Nor does a last day go
-    on an entry begun after it, or on that day by somebody who has since taken
-    it up again, which is a later time in it."""
+    on an entry begun after it, which is a later time in it."""
     entries: list[dict[str, Any]] = [t for period in periods for t in period["titles"]]
-    copied = [t for t in entries if t["position_term_id"] in term_ids]
+    copied = [
+        t for t in entries if any(t.get(column) in ids for column, ids in terms.items())
+    ]
     if copied:
         return _joined(periods, copied)
     unfinished = [
@@ -191,9 +193,9 @@ def _entry_for(
         for t in entries
         if str(t["title_id"]) == title_id
         and t["held_to_date"] is None
+        and not any(t.get(column) for column in TERM_LINKS)
         and not (starts and t["held_from_date"])
         and not (held_to and t["held_from_date"] and t["held_from_date"] > held_to)
-        and not (taken_up_again and held_to and t["held_from_date"] == held_to)
     ]
     latest: Optional[dict[str, Any]] = max(
         unfinished, key=lambda t: t["held_from_date"] or date.min, default=None
@@ -350,12 +352,11 @@ class HistoryMemberSync:
         self,
         member: User,
         name: str,
-        term_ids: list[str],
+        terms: dict[str, list[str]],
         *,
         held_from: Optional[date],
         held_to: Optional[date],
         starts: bool,
-        taken_up_again: bool,
         left_out: set[str],
         actor_id: str,
     ) -> str:
@@ -364,8 +365,8 @@ class HistoryMemberSync:
 
         ``starts`` says the first day is one of those dates; otherwise
         ``held_from`` is used only where the record has no entry to end.
-        ``term_ids`` are the position terms it covers, the latest last.
-        ``taken_up_again`` says a later time in the position is on the record.
+        ``terms`` are the position and rank terms it covers, by the column of
+        the title that links to them, the latest last.
         ``left_out`` names the rank and position terms (``rank-<id>``,
         ``position-<id>``) a record started here must not carry.
         """
@@ -385,19 +386,9 @@ class HistoryMemberSync:
         if not periods:
             periods = [_stint_values(None, None)]
             periods[0]["is_ongoing"] = not is_separated(member.status)
-        held = _entry_for(
-            periods,
-            title_id,
-            term_ids,
-            starts=starts,
-            held_to=held_to,
-            taken_up_again=taken_up_again,
-        )
+        held = _entry_for(periods, title_id, terms, starts=starts, held_to=held_to)
         if held is None:
-            held = {
-                "title_id": title_id,
-                "position_term_id": term_ids[-1] if term_ids else None,
-            }
+            held = {"title_id": title_id}
             day = held_from or held_to
             index = len(periods) - 1
             if day is not None:
@@ -407,6 +398,7 @@ class HistoryMemberSync:
                 )
             periods[index]["titles"].append(held)
             starts = held_from is not None
+        held.update({column: ids[-1] for column, ids in terms.items() if ids})
         if starts:
             held.update(
                 held_from_date=held_from,
@@ -499,7 +491,9 @@ class HistoryMemberSync:
         if f"rank-{rank_term}" not in left_out:
             title_id = await self._rank_title_id(member)
             if title_id:
-                periods[-1]["titles"] = [{"title_id": title_id}]
+                periods[-1]["titles"] = [
+                    {"title_id": title_id, "rank_term_id": rank_term}
+                ]
         await self._add_offices(member, periods, actor_id, left_out)
         return await self.history.replace_periods(
             person, periods, edit_kind="minor", edit_note=note, actor_id=actor_id

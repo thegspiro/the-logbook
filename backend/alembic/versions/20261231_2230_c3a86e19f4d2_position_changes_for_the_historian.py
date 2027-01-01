@@ -7,13 +7,18 @@ Three tables:
 - ``history_tracked_positions``: which of them the Historian follows.
 - ``history_term_reviews``: which changes they have been told of and answered.
 
+``historical_member_period_titles.rank_term_id`` links a rank on a record to the
+term it stands for, as ``position_term_id`` does an office. An existing entry has
+no link and is matched by its name.
+
 **Existing rows are settled here (CLAUDE.md pitfall #35).** Every member who
 holds a rank gets one open term with no start: nothing on file says when the
 rank was given, and an invented date would be offered to the Historian as
 fact. A re-run opens nothing twice. The other two tables start empty and are
 filled as they are first needed.
 
-The downgrade drops all three, and the rank history and the answers with them.
+The downgrade drops the three tables and the link, and the rank history and the
+answers with them.
 Nothing else refers to them, so the previous release runs against the
 downgraded database; take a backup (``scripts/backup.sh``) first.
 
@@ -37,6 +42,8 @@ depends_on: Union[str, Sequence[str], None] = None
 RANK_TERMS = "member_rank_terms"
 TRACKED = "history_tracked_positions"
 REVIEWS = "history_term_reviews"
+TITLES = "historical_member_period_titles"
+TITLES_FK = "fk_history_period_titles_rank_term"
 USERS = "users"
 RANKS = "operational_ranks"
 NEEDED = {USERS, RANKS, "organizations", "positions", "member_position_terms"}
@@ -72,6 +79,15 @@ def _fk(table: str, column: str, target: str, ondelete: str) -> sa.Constraint:
         [f"{target}.id"],
         name=f"fk_{table}_{column}_{target}",
         ondelete=ondelete,
+    )
+
+
+def _title_link() -> tuple[bool, bool]:
+    """Whether record titles have the rank link's column, and its key."""
+    inspector = sa.inspect(op.get_bind())
+    return (
+        "rank_term_id" in {c["name"] for c in inspector.get_columns(TITLES)},
+        TITLES_FK in {k["name"] for k in inspector.get_foreign_keys(TITLES)},
     )
 
 
@@ -125,6 +141,19 @@ def upgrade() -> None:
               SELECT 1 FROM {RANK_TERMS} t
               WHERE t.user_id = u.id AND t.ended_at IS NULL)
         """)
+    if TITLES in tables:
+        has_column, has_key = _title_link()
+        if not has_column:
+            op.add_column(TITLES, _key("rank_term_id"))
+        if not has_key:
+            op.create_foreign_key(
+                TITLES_FK,
+                TITLES,
+                RANK_TERMS,
+                ["rank_term_id"],
+                ["id"],
+                ondelete="SET NULL",
+            )
     if TRACKED not in tables:
         op.create_table(
             TRACKED,
@@ -171,5 +200,11 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    if TITLES in _tables():
+        has_column, has_key = _title_link()
+        if has_key:
+            op.drop_constraint(TITLES_FK, TITLES, type_="foreignkey")
+        if has_column:
+            op.drop_column(TITLES, "rank_term_id")
     for table in (REVIEWS, TRACKED, RANK_TERMS):
         op.execute(f"DROP TABLE IF EXISTS `{table}`")
