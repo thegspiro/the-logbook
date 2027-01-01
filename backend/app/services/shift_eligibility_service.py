@@ -58,6 +58,7 @@ from app.services.staffing_clearance_service import (
 )
 from app.services.suspension_policy import SuspensionPolicy
 from app.utils.membership import (
+    MemberClass,
     effective_member_class,
     is_administrative,
     is_operational,
@@ -466,7 +467,10 @@ class ShiftEligibilityService:
         Resolution order:
         1. If a shift is given and it is marked
            ``open_to_all_members``, return all positions defined on
-           that shift (bypasses membership type and rank checks).
+           that shift (bypasses membership type and rank checks). A
+           volunteer signup sheet's seats are open to administrative and
+           social members as well; on any other shift an administrative
+           member gets only the seats marked for them.
         2. Check membership type — if excluded, or the member no longer
            rides, return empty list.
         3. Union of:
@@ -506,6 +510,8 @@ class ShiftEligibilityService:
 
         # ----- Step 1: Check for open-to-all shift -----
         if shift:
+            if self._volunteers_by_class(user, shift):
+                return self._open_to_all_seats(shift)
             if administrative:
                 return self._administrative_shift_positions(shift)
             if shift.open_to_all_members and can_ride:
@@ -714,6 +720,9 @@ class ShiftEligibilityService:
                 # Empty rather than absent: the caller asked about it, and a
                 # missing key would read as "not answered yet".
                 answers[str(shift_id)] = []
+                continue
+            if self._volunteers_by_class(user, answered_shift):
+                answers[str(shift_id)] = self._open_to_all_seats(answered_shift)
                 continue
             if administrative:
                 answers[str(shift_id)] = self._administrative_shift_positions(
@@ -1106,6 +1115,25 @@ class ShiftEligibilityService:
         """
         folded = {str(seat).casefold() for seat in granted}
         return {seat for seat in shift_positions if str(seat).casefold() in folded}
+
+    @staticmethod
+    def _volunteers_by_class(user: User, shift: Shift) -> bool:
+        """Whether a member who does not ride may still take this shift's seats.
+
+        A community outreach sheet is an event staffed by whoever can come, so
+        the rules that keep administrative and social members off a crew do not
+        apply to it. A social member marked "No longer rides" is left out, as
+        ``SchedulingService._is_off_the_crew`` leaves them out of every shift.
+        """
+        if getattr(shift, "is_outreach", False) is not True:
+            return False
+        member_class = effective_member_class(
+            getattr(user, "member_class", None),
+            getattr(user, "membership_type", None),
+        )
+        if member_class == MemberClass.SOCIAL:
+            return getattr(user, "no_longer_rides", False) is not True
+        return member_class == MemberClass.ADMINISTRATIVE
 
     def _administrative_shift_positions(self, shift: Shift) -> List[str]:
         """Return only positions explicitly opened to administrative members."""

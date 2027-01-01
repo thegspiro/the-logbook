@@ -5505,7 +5505,9 @@ child, so think before sharing the printed summary.
 <!-- video: 8dp-volunteer-for-outreach-vertical.mp4 -->
 <!-- /video -->
 
-**Who can do this:** any member, within the sheet's signup rules.
+**Who can do this:** any member, within the sheet's signup rules. That includes
+administrative and social members _(2027-01-01)_, who do not take crew seats on
+duty shifts.
 
 An outreach signup sheet asks what job you will do (tour guide, educator,
 greeter) rather than which seat you ride. On the Events page, an event still
