@@ -1821,6 +1821,50 @@ const Dashboard: React.FC = () => {
     // stale about what is hidden.
     const heldBackOnMobile = timelineCollapsedOnMobile && index >= TIMELINE_ROWS_SHOWN_MOBILE;
 
+    const description = (
+      <>
+        <div className="w-11 shrink-0 text-center sm:w-13">
+          <div className="text-theme-text-muted text-[10px] font-bold tracking-[0.1em] uppercase sm:text-[11px]">
+            {formatCalendarDate(entry.dateOnly, { weekday: 'short' })}
+          </div>
+          <div className="text-theme-text-primary text-lg font-bold tabular-nums sm:text-xl">
+            {formatCalendarDate(entry.dateOnly, { day: 'numeric' })}
+          </div>
+          {/* The list crosses into next month, where a bare "4" is ambiguous. */}
+          {entry.dateOnly.slice(0, 7) !== windowStart.slice(0, 7) && (
+            <div className="text-theme-text-muted text-xs">
+              {formatCalendarDate(entry.dateOnly, { month: 'short' })}
+            </div>
+          )}
+        </div>
+        <div className={`w-1 self-stretch rounded-full ${timelineAccent(entry)}`} aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          {/* The title and the detail wrap on a phone, where they share the
+              row with the date and the Sign Up button: a single truncated
+              line cut "Open Shift · Engine 1" to "Open Shift …", losing the
+              truck, and a two-line clamp still cut it at 360px. One line
+              each once there is room. */}
+          <p className="text-theme-text-primary text-[15px] font-semibold break-words sm:truncate sm:text-base">
+            {entry.title}
+          </p>
+          <p className="text-theme-text-muted text-xs break-words sm:truncate sm:text-sm">{entry.detail}</p>
+        </div>
+
+        {entry.kind === 'my-shift' && (
+          <span className="bg-theme-accent-blue-muted text-theme-accent-blue shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold">
+            Yours
+          </span>
+        )}
+
+        {/* The row stays — the open list still returns a shift that has
+            begun, and hiding one an officer is about to add somebody to is
+            worse than showing it with the reason. */}
+        {entry.kind === 'open-shift' && shift && !expanded && signupClosedReason && (
+          <span className="text-theme-text-muted shrink-0 text-xs sm:text-sm">{signupClosedReason}</span>
+        )}
+      </>
+    );
+
     return (
       <li
         key={entry.key}
@@ -1839,44 +1883,17 @@ const Dashboard: React.FC = () => {
             entry.kind === 'open-shift' ? 'bg-theme-surface-secondary' : ''
           }`}
         >
-          <div className="w-11 shrink-0 text-center sm:w-13">
-            <div className="text-theme-text-muted text-[10px] font-bold tracking-[0.1em] uppercase sm:text-[11px]">
-              {formatCalendarDate(entry.dateOnly, { weekday: 'short' })}
-            </div>
-            <div className="text-theme-text-primary text-lg font-bold tabular-nums sm:text-xl">
-              {formatCalendarDate(entry.dateOnly, { day: 'numeric' })}
-            </div>
-            {/* The list crosses into next month, where a bare "4" is ambiguous. */}
-            {entry.dateOnly.slice(0, 7) !== windowStart.slice(0, 7) && (
-              <div className="text-theme-text-muted text-xs">
-                {formatCalendarDate(entry.dateOnly, { month: 'short' })}
-              </div>
-            )}
-          </div>
-          <div className={`w-1 self-stretch rounded-full ${timelineAccent(entry)}`} aria-hidden="true" />
-          <div className="min-w-0 flex-1">
-            {/* The title and the detail wrap on a phone, where they share the
-                row with the date and the Sign Up button: a single truncated
-                line cut "Open Shift · Engine 1" to "Open Shift …", losing the
-                truck, and a two-line clamp still cut it at 360px. One line
-                each once there is room. */}
-            <p className="text-theme-text-primary text-[15px] font-semibold break-words sm:truncate sm:text-base">
-              {entry.title}
-            </p>
-            <p className="text-theme-text-muted text-xs break-words sm:truncate sm:text-sm">{entry.detail}</p>
-          </div>
-
-          {entry.kind === 'my-shift' && (
-            <span className="bg-theme-accent-blue-muted text-theme-accent-blue shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold">
-              Yours
-            </span>
-          )}
-
-          {/* The row stays — the open list still returns a shift that has
-              begun, and hiding one an officer is about to add somebody to is
-              worse than showing it with the reason. */}
-          {entry.kind === 'open-shift' && shift && !expanded && signupClosedReason && (
-            <span className="text-theme-text-muted shrink-0 text-xs sm:text-sm">{signupClosedReason}</span>
+          {shift ? (
+            // Everything that describes the shift is the link, padded out to
+            // the row's edges; Sign Up stays beside it as its own control.
+            <Link
+              to={`/scheduling?shift=${encodeURIComponent(shift.id)}`}
+              className="hover:bg-theme-surface-hover focus-visible:ring-theme-focus-ring -my-3 -ml-4 flex min-w-0 flex-1 items-center gap-3 self-stretch py-3 pl-4 last:-mr-4 last:pr-4 focus-visible:ring-2 focus-visible:outline-hidden focus-visible:ring-inset sm:-ml-5 sm:gap-4 sm:pl-5 sm:last:-mr-5 sm:last:pr-5"
+            >
+              {description}
+            </Link>
+          ) : (
+            description
           )}
 
           {entry.kind === 'open-shift' && shift && !expanded && !signupClosedReason && (

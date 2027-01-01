@@ -1895,6 +1895,33 @@ describe('Dashboard', () => {
       expect(await screen.findByText('Ladder Ops Drill')).toBeInTheDocument();
     });
 
+    it('opens the details of a shift of mine from its row', async () => {
+      mockGetMyShifts.mockResolvedValue({
+        shifts: [makeShift({ id: 'my-1', shift_date: inWindow(1), apparatus_name: 'Engine 1' })],
+        total: 1,
+      });
+
+      renderWithRouter(<Dashboard />);
+
+      expect(await screen.findByRole('link', { name: /Shift · Engine 1.*Yours/ })).toHaveAttribute(
+        'href',
+        '/scheduling?shift=my-1'
+      );
+    });
+
+    it('opens the details of an open shift from its row, beside its Sign Up button', async () => {
+      mockGetOpenShifts.mockResolvedValue([
+        makeShift({ id: 'open-1', shift_date: inWindow(2), apparatus_name: 'Engine 1' }),
+      ]);
+
+      renderWithRouter(<Dashboard />);
+
+      const link = await screen.findByRole('link', { name: /Open Shift · Engine 1/ });
+      expect(link).toHaveAttribute('href', '/scheduling?shift=open-1');
+      const signUp = await screen.findByRole('button', { name: 'Sign Up' });
+      expect(link).not.toContainElement(signUp);
+    });
+
     // The window used to be seven days, and the fetches behind it were capped
     // at five records applied *before* the window filter. Widening the window
     // without lifting those caps would have made the card worse, not better:

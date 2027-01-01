@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 import SchedulingPage from './SchedulingPage';
 import { schedulingService } from '../modules/scheduling/services/api';
+import type { ApparatusOption } from '../modules/scheduling/services/api';
 import { useSchedulingStore } from '../modules/scheduling/store/schedulingStore';
 
 // Mock scheduling module API
@@ -73,6 +74,12 @@ vi.mock('../services/api', () => ({
 
 // Mock auth store
 const mockCheckPermission = vi.fn();
+
+// Create Shift reads the department's vehicles again each time it opens, so a
+// test that seeds the store's list has to have the server answer the same one.
+const offerApparatus = (options: ApparatusOption[]) => {
+  vi.mocked(schedulingService.getApparatusOptions).mockResolvedValue({ options, source: 'apparatus' });
+};
 vi.mock('../stores/authStore', () => ({
   useAuthStore: () => ({
     checkPermission: mockCheckPermission,
@@ -493,6 +500,9 @@ describe('SchedulingPage', () => {
       mockCheckPermission.mockReturnValue(true);
       // Templates reach the page through the shared store, and the template
       // search box only renders past five of them.
+      offerApparatus([
+        { id: 'a1', unit_number: 'Engine 1', name: 'Engine 1', apparatus_type: 'engine', source: 'apparatus' },
+      ]);
       useSchedulingStore.setState({
         templates: Array.from({ length: 6 }, (_, i) => ({
           id: `t${i}`,
@@ -518,6 +528,7 @@ describe('SchedulingPage', () => {
       // reset re-renders it; unwrapped it emits React's act(...) warning, which
       // would sit in the output of every later run and mask a real one.
       act(() => {
+        offerApparatus([]);
         useSchedulingStore.setState({
           templates: [],
           templatesLoaded: false,
@@ -533,6 +544,7 @@ describe('SchedulingPage', () => {
       const user = userEvent.setup();
       // Without apparatus the form asks for none, so a date and a template
       // are all it needs to submit.
+      offerApparatus([]);
       useSchedulingStore.setState({ shiftApparatus: [] });
       vi.mocked(schedulingService.createShift).mockReset();
       vi.mocked(schedulingService.createShift).mockResolvedValue({ id: 'new' } as never);
@@ -553,6 +565,19 @@ describe('SchedulingPage', () => {
     // stored token: "driver" is Driver/Operator and "ems" is EMT.
     it("names the chosen apparatus's seats by their labels", async () => {
       const user = userEvent.setup();
+      offerApparatus([
+        {
+          id: 'a1',
+          unit_number: 'Engine 1',
+          name: 'Engine 1',
+          apparatus_type: 'engine',
+          source: 'apparatus',
+          positions: [
+            { position: 'driver', required: true },
+            { position: 'ems', required: true },
+          ],
+        },
+      ]);
       useSchedulingStore.setState({
         shiftApparatus: [
           {
@@ -601,6 +626,7 @@ describe('SchedulingPage', () => {
 
     it('puts a server refusal on the field it names, not the API key in a banner', async () => {
       const user = userEvent.setup();
+      offerApparatus([]);
       useSchedulingStore.setState({ shiftApparatus: [] });
       vi.mocked(schedulingService.createShift).mockReset();
       vi.mocked(schedulingService.createShift).mockRejectedValue({
@@ -879,6 +905,8 @@ describe('SchedulingPage', () => {
       id: 'e1',
       name: 'Engine 1',
       unit_number: 'E1',
+      apparatus_type: 'engine',
+      source: 'apparatus' as const,
       positions: [{ position: 'officer', required: true }],
       min_staffing: 3,
     };
@@ -910,10 +938,12 @@ describe('SchedulingPage', () => {
 
     describe('with a vehicle', () => {
       beforeEach(() => {
+        offerApparatus([ENGINE]);
         useSchedulingStore.setState({ shiftApparatus: [ENGINE] as never });
       });
       afterEach(() => {
         act(() => {
+          offerApparatus([]);
           useSchedulingStore.setState({ shiftApparatus: [] });
         });
       });
@@ -968,11 +998,13 @@ describe('SchedulingPage — Create Shift validation', () => {
     mockCheckPermission.mockImplementation((perm: string) => perm === 'scheduling.manage');
     vi.mocked(schedulingService.createShift).mockReset();
     vi.mocked(schedulingService.getBasicApparatus).mockResolvedValue([]);
+    offerApparatus([]);
     useSchedulingStore.setState({ shiftApparatus: [], shiftApparatusLoaded: true });
     window.history.replaceState({}, '', '/scheduling?create=shift');
   });
 
   it('keeps a refusal the server gave one field when a check on another fails', async () => {
+    offerApparatus([{ id: 'app-1', name: 'Engine 1', unit_number: 'E1', apparatus_type: 'engine', source: 'basic' }]);
     useSchedulingStore.setState({
       shiftApparatus: [{ id: 'app-1', name: 'Engine 1', unit_number: 'E1', apparatus_type: 'engine', source: 'basic' }],
       shiftApparatusLoaded: true,

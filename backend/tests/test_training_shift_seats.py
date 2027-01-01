@@ -1507,6 +1507,79 @@ class TestNobodyRidesWithoutASeat:
         assert result is None
         assert "more crew seats than the apparatus has seats" in err
 
+    async def test_a_shift_bigger_than_the_rig_says_how_many_seats_it_is_short(
+        self, db_session, dept, monkeypatch
+    ):
+        """The screen asks this before offering a trainee's seat.
+
+        ``spare_seats`` is 0 both for a full rig, where a trainee can use a crew
+        seat, and for one the crew itself overfills, where every choice is
+        refused.
+        """
+        svc = SchedulingService(db_session)
+        rig = await _rig(db_session, dept, AMBULANCE)
+        for extra, spare, short in ((-1, 1, 0), (0, 0, 0), (1, 0, 1)):
+            crew = [*AMBULANCE, "ems"][: len(AMBULANCE) + extra]
+            shift, err = await _on_rig(svc, dept, rig, crew=crew)
+            assert err is None, err
+            listed = await _riders(svc, dept, shift)
+            assert (listed["spare_seats"], listed["seats_short"]) == (spare, short)
+
+    async def test_a_move_on_a_full_ambulance_converts_the_members_own_seat(
+        self, db_session, dept, monkeypatch
+    ):
+        svc = SchedulingService(db_session)
+        shift, seated = await self._full_ambulance(db_session, dept, svc)
+        self._seats(monkeypatch, svc, shift.apparatus_id, 4)
+
+        moved, err = await svc.move_to_training_seat(seated.id, dept.org, "driver")
+        assert err is None, err
+        assert moved.id == seated.id
+        assert moved.position == "training:driver"
+        await db_session.refresh(shift)
+        assert shift.training_positions == [
+            {"position": "driver", "in_place_of": "ems"}
+        ]
+        left = [slot["position"] for slot in svc._crew_slots_left(shift)]
+        assert sorted(left) == ["driver", "ems", "officer"]
+
+    async def test_a_move_on_a_shift_that_is_too_big_says_so(
+        self, db_session, dept, monkeypatch
+    ):
+        svc = SchedulingService(db_session)
+        shift, seated = await self._full_ambulance(db_session, dept, svc)
+        self._seats(monkeypatch, svc, shift.apparatus_id, 3)
+
+        moved, err = await svc.move_to_training_seat(seated.id, dept.org, "driver")
+        assert moved is None
+        assert "more crew seats than the apparatus has seats" in err
+        await db_session.refresh(shift)
+        assert shift.training_positions is None
+
+    @staticmethod
+    async def _full_ambulance(db_session, dept, svc):
+        rig = await _rig(db_session, dept, AMBULANCE)
+        shift, err = await _on_rig(svc, dept, rig, crew=AMBULANCE)
+        assert err is None, err
+        rows = [
+            ShiftAssignment(
+                id=_uid(),
+                organization_id=dept.org,
+                shift_id=shift.id,
+                user_id=dept.users[name],
+                position=seat,
+            )
+            for name, seat in (
+                ("dana", "driver"),
+                ("olive", "officer"),
+                ("fern", "ems"),
+                ("cody", "ems"),
+            )
+        ]
+        db_session.add_all(rows)
+        await db_session.flush()
+        return shift, rows[-1]
+
     async def test_a_training_seat_can_come_off_a_shift_that_is_too_big(
         self, db_session, dept, monkeypatch
     ):

@@ -401,7 +401,9 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
   },
 
   loadShiftApparatus: async () => {
-    if (get().shiftApparatusLoaded) return;
+    // Read again on every call: a vehicle added to the Apparatus module replaces
+    // the setup list in these options, and a list kept for the life of the page
+    // went on offering only the setup record.
     const generation = accountGeneration;
     try {
       const { options } = await schedulingService.getApparatusOptions();
@@ -441,7 +443,7 @@ export const useSchedulingStore = create<SchedulingState>((set, get) => ({
     if (!state.membersLoaded && !state.membersLoading) promises.push(state.loadMembers());
     if (!state.templatesLoaded && !state.templatesLoading) promises.push(state.loadTemplates());
     if (!state.apparatusLoaded) promises.push(state.loadApparatus());
-    if (!state.shiftApparatusLoaded) promises.push(state.loadShiftApparatus());
+    promises.push(state.loadShiftApparatus());
     if (!state.settingsLoaded) promises.push(state.loadSettings());
     await Promise.all(promises);
   },

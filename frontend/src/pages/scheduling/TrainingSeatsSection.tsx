@@ -9,7 +9,9 @@
  * Nobody rides without a seat (owner decision, 2026-12-22). A spare seat on
  * the apparatus is used first; when there is none the officer picks which crew
  * seat the trainee uses, and who comes off the shift if that seat is taken.
- * How many are spare is the server's answer (`spareSeats`).
+ * How many are spare is the server's answer (`spareSeats`). So is how many the
+ * shift is short (`seatsShort`): the server then refuses every new training
+ * seat, whichever crew seat is given up, so none is offered.
  *
  * Where the shift has a crew board the seats themselves are drawn there, in
  * riding order, and only the controls and trainer notes are drawn here.
@@ -40,6 +42,7 @@ import React, { useId, useState } from 'react';
 import { AlertTriangle, GraduationCap, Loader2, ShieldCheck, UserPlus } from 'lucide-react';
 import type { TrainingSeat, TrainingSeatRequest } from '../../modules/scheduling/services/api';
 import { positionLabel, trainingSeatBase } from '../../modules/scheduling/utils/positionLabels';
+import { seatsShortText } from '../../modules/scheduling/utils/trainingShift';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import type { Assignment } from '../../types/scheduling';
 
@@ -63,6 +66,8 @@ interface TrainingSeatsSectionProps {
   shiftSeats: string[];
   /** Seats on the apparatus nobody is using; null when it states no limit. */
   spareSeats?: number | null;
+  /** Seats the shift needs beyond what the apparatus has. */
+  seatsShort?: number;
   /** The crew board already draws the training seats and who is in them. */
   seatsOnBoard?: boolean;
   /** The viewer may add or remove training seats and move members into them. */
@@ -109,6 +114,7 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
   crew,
   shiftSeats,
   spareSeats = null,
+  seatsShort = 0,
   seatsOnBoard = false,
   canManageSeats,
   canSelfSignUp,
@@ -151,6 +157,13 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
   const offeredSeats = trainableSeats(shiftSeats, trainingSeats);
 
   const hasSeatFor = (position: string) => trainingSeats.some((seat) => sameSeat(seat.position, position));
+  const cannotAdd = seatsShort > 0;
+  // A move adds a training seat unless one is free, so on a shift that is
+  // short of seats only a free one can be moved into.
+  const moveSeats = cannotAdd
+    ? offeredSeats.filter((name) => rows.some(({ seat, occupant }) => !occupant && sameSeat(seat.position, name)))
+    : offeredSeats;
+  const moveTo = moveSeats.includes(moveSeat) ? moveSeat : (moveSeats[0] ?? '');
   const occupiedFor = (position: string) =>
     rows.some(({ seat, occupant }) => occupant && sameSeat(seat.position, position));
 
@@ -227,10 +240,10 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
 
   const submitMove = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!moveMember || saving) return;
+    if (!moveMember || !moveTo || saving) return;
     setSaving(true);
     try {
-      await onMove(moveMember, moveSeat);
+      await onMove(moveMember, moveTo);
       setMoveMember('');
     } finally {
       setSaving(false);
@@ -256,6 +269,20 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
         designated trainer from the moment the training seat is added.
       </p>
 
+      {canManageSeats && cannotAdd && (
+        <div className="alert-warning text-theme-text-primary mb-3 flex items-start gap-2 text-sm" role="status">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <p className="min-w-0">
+            {seatsShortText(seatsShort)}{' '}
+            {shiftSeats.length > 0
+              ? 'Edit the shift to take off a crew seat'
+              : 'Edit the shift to lower the minimum staffing'}
+            , or correct the number of seats on the apparatus&rsquo;s record: its Seating Capacity, or its crew
+            positions when none is entered.
+          </p>
+        </div>
+      )}
+
       {canManageSeats && (
         <fieldset className="mb-3" disabled={saving}>
           <legend className="text-theme-text-secondary mb-1 text-sm font-medium">Make this a training shift</legend>
@@ -270,8 +297,8 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
                   <input
                     type="checkbox"
                     className="form-checkbox"
-                    checked={hasSeatFor(position) || adding === position}
-                    disabled={occupied}
+                    checked={hasSeatFor(position) || (adding === position && !cannotAdd)}
+                    disabled={occupied || (cannotAdd && !hasSeatFor(position))}
                     onChange={(e) => {
                       void toggleSeat(position, e.target.checked);
                     }}
@@ -285,7 +312,7 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
         </fieldset>
       )}
 
-      {canManageSeats && adding && (
+      {canManageSeats && adding && !cannotAdd && (
         <form
           className="card-secondary mb-3 space-y-3 p-3"
           aria-label={`Seat for the ${positionLabel(adding)} trainee`}
@@ -463,7 +490,7 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
         </div>
       )}
 
-      {canManageSeats && crew.length > 0 && (
+      {canManageSeats && crew.length > 0 && moveSeats.length > 0 && (
         <form
           className="mt-3 flex flex-wrap items-end gap-2"
           onSubmit={(event) => {
@@ -497,10 +524,10 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
             <select
               id={seatId}
               className="form-input px-3 text-sm"
-              value={moveSeat}
+              value={moveTo}
               onChange={(e) => setMoveSeat(e.target.value)}
             >
-              {offeredSeats.map((position) => (
+              {moveSeats.map((position) => (
                 <option key={position} value={position}>
                   {positionLabel(position)}
                 </option>

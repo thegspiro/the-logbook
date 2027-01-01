@@ -3000,6 +3000,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   crew={crewAssignments}
                   shiftSeats={apparatusPositions.map((slot) => slot.position)}
                   spareSeats={shift.spare_seats ?? null}
+                  seatsShort={shift.seats_short ?? 0}
                   seatsOnBoard={hasApparatusPositions}
                   canManageSeats={canAssignNow && !isPast && !isRosterLocked && !isCancelled}
                   // The server's own verdict for this viewer: once the member

@@ -1340,6 +1340,7 @@ class SchedulingService:
             shift_slots,
         )
         shift_dict["spare_seats"] = None if balance is None else max(balance, 0)
+        shift_dict["seats_short"] = max(-(balance or 0), 0)
         if aid and aid in apparatus_map:
             a = apparatus_map[aid]
             shift_dict["apparatus_name"] = a.name
@@ -8624,7 +8625,10 @@ class SchedulingService:
             normalize_training_positions(getattr(shift, "training_positions", None))
         )
         if seats and not fewer and balance is not None and balance < 0:
-            if all("in_place_of" in seat for seat in seats):
+            on_spares = sum(name is None for name in given_up_seats(seats, slots))
+            if slots and balance + on_spares < 0:
+                # The crew alone overfills the apparatus, so no choice of
+                # crew seat would help.
                 return (
                     [],
                     "This shift has more crew seats than the apparatus has seats. "

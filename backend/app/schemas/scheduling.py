@@ -337,6 +337,9 @@ class ShiftResponse(UTCResponseBase):
     # Seats on the apparatus used by neither crew nor trainee. None when
     # nothing says how many people it carries, so there is no limit.
     spare_seats: Optional[int] = None
+    # Seats the shift needs beyond what the apparatus has. Above 0, adding any
+    # training seat is refused, whichever crew seat the trainee would use.
+    seats_short: int = 0
     min_staffing: Optional[int] = None
     # The template this shift came from, when it came from one. NULL on ad-hoc
     # shifts and on every shift created before the column existed.

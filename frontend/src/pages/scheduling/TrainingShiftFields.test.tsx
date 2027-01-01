@@ -22,7 +22,7 @@ vi.mock('../../modules/scheduling/services/shiftSettingsApi', () => ({
 
 const crew = (...names: string[]) => names.map((position) => ({ position, required: true }));
 
-const setup = (names: string[], hasSpare: boolean) => {
+const setup = (names: string[], hasSpare: boolean, seatsShort = 0) => {
   const latest = vi.fn<(value: TrainingShiftChoice) => void>();
   const Harness = () => {
     const [value, setValue] = useState(ORDINARY_SHIFT);
@@ -30,6 +30,7 @@ const setup = (names: string[], hasSpare: boolean) => {
       <TrainingShiftFields
         slots={crew(...names)}
         hasSpare={hasSpare}
+        seatsShort={seatsShort}
         apparatusChosen
         value={value}
         onChange={(next) => {
@@ -79,6 +80,12 @@ describe('TrainingShiftFields', () => {
     setup([], false);
     expect(screen.queryByLabelText('Training shift')).not.toBeInTheDocument();
     expect(screen.getByText(/lists no crew positions/)).toBeInTheDocument();
+  });
+
+  it('offers no training seat when the crew is bigger than the apparatus', () => {
+    setup(['officer', 'driver', 'ems', 'ems'], false, 1);
+    expect(screen.queryByLabelText('Training shift')).not.toBeInTheDocument();
+    expect(screen.getByText(/needs 1 more seat than the apparatus has/)).toBeInTheDocument();
   });
 
   it('is an ordinary shift until the officer says otherwise', () => {

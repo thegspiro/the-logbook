@@ -42,6 +42,8 @@ async function mockTimeline(page: Page) {
   // Rescue 1 reads "Not eligible"; Engine 1 offers Sign Up.
   await page.route('**/api/v1/scheduling/eligibility/positions**', (route) => {
     const url = new URL(route.request().url());
+    // Opening Sign Up asks about the one shift, and is answered with a list.
+    if (!url.pathname.endsWith('/bulk')) return route.fulfill(json({ positions: ['firefighter'] }));
     const ids = (url.searchParams.get('shift_ids') ?? '').split(',').filter(Boolean);
     return route.fulfill(json(Object.fromEntries(ids.map((id) => [id, id === 's-rescue' ? [] : ['firefighter']]))));
   });
@@ -89,6 +91,23 @@ for (const viewport of [
         expect(clipped.x, `${String(title)} is cut off sideways`).toBeLessThanOrEqual(1);
         expect(clipped.y, `${String(title)} is cut off below`).toBeLessThanOrEqual(1);
       }
+    });
+
+    test('a tap on a shift row opens that shift, and Sign Up still signs up', async ({ page }) => {
+      await signIn(page, { permissions: ['scheduling.view', 'events.view'] });
+      await mockTimeline(page);
+      await page.goto('/dashboard');
+
+      const rows = page.getByRole('region', { name: 'Next 30 Days' }).getByRole('listitem');
+      const engine = rows.filter({ hasText: 'Engine 1' });
+      await engine.getByRole('button', { name: /Sign Up/ }).click();
+      await expect(engine.getByRole('combobox', { name: 'Position for this shift' })).toBeVisible();
+      await expect(page).toHaveURL(/\/dashboard$/);
+
+      const shiftRequest = page.waitForRequest((request) => request.url().endsWith('/scheduling/shifts/s-rescue'));
+      await rows.filter({ hasText: 'Rescue 1' }).getByText('Not eligible').click();
+      await shiftRequest;
+      await expect(page).toHaveURL(/\/scheduling/);
     });
   });
 }

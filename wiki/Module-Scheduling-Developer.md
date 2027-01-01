@@ -160,6 +160,9 @@ lists the seats; a trainee's assignment is `training:<seat>` with
 never read a trainee as crew. _(2026-12-22)_ An entry's `in_place_of` names
 the crew seat the trainee uses; without it they use a spare seat, and
 `_fitted_training_seats` refuses the change when `seat_balance` finds none.
+`ShiftResponse.seats_short` _(2027-01-01)_ is how many seats the shift needs
+beyond what the apparatus has; above 0 every new training seat is refused, so
+the screens offer none.
 `crew_slots_left` takes given-up seats out of what a crew member can claim.
 `trainee_crew_seats` is the one answer to whether a trainee fills that crew
 seat (they must be cleared for it), read by the shift list, open-shift filter,

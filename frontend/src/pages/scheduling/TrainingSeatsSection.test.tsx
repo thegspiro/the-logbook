@@ -564,3 +564,61 @@ describe('TrainingSeatsSection on a full apparatus', () => {
     expect(screen.getByText('Driver/Operator trainer needed.')).toBeInTheDocument();
   });
 });
+
+// Reported 2027-01-01: four crew seats on an ambulance whose record states fewer.
+// The screen read "no spare seat", and every seat it then offered was refused.
+describe('TrainingSeatsSection on a shift with more crew seats than the apparatus', () => {
+  const AMBULANCE = ['officer', 'driver', 'ems', 'ems'];
+  const NICKY = assignment('a-nicky', 'Nicky Lane', 'ems');
+
+  const short = (overrides: Partial<Props> = {}) =>
+    setup({
+      canManageSeats: true,
+      shiftSeats: AMBULANCE,
+      spareSeats: 0,
+      seatsShort: 1,
+      crew: [NICKY],
+      ...overrides,
+    });
+
+  it('says so and what to correct, before anything is tried', () => {
+    short();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'This shift needs 1 more seat than the apparatus has, so a trainee cannot be added. ' +
+        'Edit the shift to take off a crew seat, or correct the number of seats on the apparatus’s record: its Seating Capacity, or its crew positions when none is entered.'
+    );
+  });
+
+  it('offers no training seat and no move, which the server would refuse', () => {
+    short();
+    for (const box of screen.getAllByRole('checkbox')) expect(box).toBeDisabled();
+    expect(screen.queryByLabelText('The trainee uses')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Move' })).not.toBeInTheDocument();
+  });
+
+  it('still lets a training seat come off, and a member move into the free one', async () => {
+    const { props } = short({ trainingSeats: [{ ...OFFICER_SEAT, in_place_of: 'ems' }] });
+    const seats = within(screen.getByLabelText('Training seat')).getAllByRole('option');
+    expect(seats.map((option) => option.textContent)).toEqual(['Officer']);
+    await userEvent.selectOptions(screen.getByLabelText('Move a crew member into a training seat'), 'a-nicky');
+    await userEvent.click(screen.getByRole('button', { name: 'Move' }));
+    expect(props.onMove).toHaveBeenCalledWith('a-nicky', 'officer');
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Officer training seat' }));
+    expect(props.onSetSeats).toHaveBeenCalledWith([]);
+  });
+
+  it('names the minimum staffing where the shift lists no crew seats', () => {
+    short({ shiftSeats: [], seatsShort: 2 });
+    expect(screen.getByRole('status')).toHaveTextContent(/needs 2 more seats .* lower the minimum staffing/);
+  });
+
+  it('says nothing to a member who cannot change the seats, or on a shift that fits', () => {
+    const { unmount } = short({ canManageSeats: false, trainingSeats: [OFFICER_SEAT] });
+    expect(screen.queryByText(/more seat/)).not.toBeInTheDocument();
+    unmount();
+    short({ seatsShort: 0 });
+    expect(screen.queryByText(/more seat/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Move' })).toBeInTheDocument();
+  });
+});
