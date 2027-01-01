@@ -6,7 +6,10 @@ got the same ``created_at``, their order was random, and the nightly run failed
 on a queue that works.
 """
 
+import subprocess
+import sys
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from sqlalchemy import event, text
@@ -47,3 +50,20 @@ async def test_the_database_clock_is_moved_and_keeps_ticking(db_session, monkeyp
 
     assert timedelta(hours=5) <= first - real < timedelta(hours=5, minutes=1)
     assert first < second
+
+
+@pytest.mark.unit
+def test_the_plugin_loads_the_database_driver_before_it_moves_the_clock():
+    # A fresh interpreter: this one has the driver loaded already. Imported
+    # inside a shifted test, it sent every datetime to the database as text
+    # with its offset, and runs failed or passed on the order of their tests.
+    probe = (
+        "import sys; import tests.clock_shift; "
+        "sys.exit('pymysql.converters' not in sys.modules)"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", probe],
+        cwd=Path(__file__).resolve().parent.parent,
+        timeout=25,
+    )
+    assert result.returncode == 0
