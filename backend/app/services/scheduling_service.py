@@ -7364,9 +7364,15 @@ class SchedulingService:
             if occupied >= len(matching_slots):
                 return "Position was filled after this request was submitted"
 
-            if candidate and is_administrative(
-                getattr(candidate, "member_class", None),
-                getattr(candidate, "membership_type", None),
+            # A signup sheet's seats carry no administrative mark and need none:
+            # the sheet is an event, open to members who do not ride.
+            if (
+                candidate
+                and getattr(shift, "is_outreach", False) is not True
+                and is_administrative(
+                    getattr(candidate, "member_class", None),
+                    getattr(candidate, "membership_type", None),
+                )
             ):
                 administrative_capacity = sum(
                     slot.get("allow_administrative_members") is True

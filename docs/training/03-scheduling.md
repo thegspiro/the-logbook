@@ -5517,7 +5517,9 @@ The seats that need medical clearance are not set here but under **General**;
 see [Seats that need medical clearance](#seats-that-need-medical-clearance-2026-12-14).
 
 - **Administrative members** can take only seats marked **Administrative
-  access** on the template.
+  access** on the template. A volunteer signup sheet for an outreach event is
+  the exception _(2027-01-01)_: administrative and social members can sign up
+  for it, or be assigned to it, like anyone else.
 - **Probationary members are active, and new ones start not cleared to staff**
   _(2026-12-27)_. A new operational member who is probationary can sign in and
   take a **training seat**, but not a crew seat until they are cleared. See
