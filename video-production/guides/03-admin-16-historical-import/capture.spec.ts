@@ -344,7 +344,16 @@ const HELD_MEETINGS = MEETING_DATES.filter((d) => !SHORT_MEETINGS.some((s) => s.
 const MEETING_ROWS = 418;
 
 const meetingPreview = () => ({
-  settings: { mode: 'schedule', column: '', week: 2, weekday: 0, start: '19:00', end: '21:00', min_members: 5 },
+  settings: {
+    mode: 'schedule',
+    column: '',
+    week: 2,
+    weekday: 0,
+    start: '19:00',
+    end: '21:00',
+    min_members: 5,
+    lookback_months: 24,
+  },
   headers: HEADERS,
   meeting_rows: MEETING_ROWS,
   meeting_dates: MEETING_DATES.length,

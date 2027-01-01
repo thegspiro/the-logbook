@@ -20,6 +20,7 @@ import type {
   MinutesPublishingStatus,
   MinutesPublishResult,
   MinutesReminderSettings,
+  QuorumRuleType,
   MinutesSignature,
   SignatureStatus,
   ArchiveSearchResponse,
@@ -237,6 +238,18 @@ export const minutesService = {
   /** Recompute quorum from the saved roll call. */
   async recalculateQuorum(minutesId: string): Promise<void> {
     await api.get(`/minutes-records/${minutesId}/quorum`);
+  },
+
+  /** Give one meeting its own quorum figure; the server counts the roll again. */
+  async setMeetingQuorum(minutesId: string, type: QuorumRuleType, threshold: number): Promise<void> {
+    await api.patch(`/minutes-records/${minutesId}/quorum-config`, undefined, {
+      params: { quorum_type: type, quorum_threshold: threshold },
+    });
+  },
+
+  /** Return a meeting to the department's quorum figure. */
+  async clearMeetingQuorum(minutesId: string): Promise<void> {
+    await api.delete(`/minutes-records/${minutesId}/quorum-config`);
   },
 
   /** Record the quorum result by hand; the reason is printed with the minutes. */

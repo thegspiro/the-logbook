@@ -1642,15 +1642,18 @@ class TestAdoption:
         assert "has not been adopted" in resp.json()["detail"]
         started.assert_not_awaited()
 
-    async def test_a_year_starts_on_its_start_date(self, db_session, dept, started):
+    async def test_a_year_starts_on_its_start_date(
+        self, db_session, dept, started, monkeypatch
+    ):
         await _stage(db_session, dept, "leadership_review")
         await _stage(db_session, dept, "board_review")
         await _year_action(db_session, dept, "adopt", _ADOPTION)
         await _year_action(db_session, dept, "begin-close", year="active")
+        _today_is(monkeypatch, date(2026, 12, 31))
 
         resp = await _year_action(db_session, dept, "activate")
 
-        # FY2027 begins January 1, 2027; the department's today is earlier.
+        # FY2027 begins January 1, 2027.
         assert resp.status_code == 400
         assert "starts on January 1, 2027" in resp.json()["detail"]
         started.assert_not_awaited()

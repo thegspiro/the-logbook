@@ -651,7 +651,10 @@ all read `getEventUrgency`, so they agree.
   time (_zone_)"); before, they were read as UTC, and events imported then
   were not corrected. A title over 200 characters or a location over 300 is
   reported by name ("title is longer than 200 characters"); any other failed
-  row reads "This row could not be saved."
+  row reads "This row could not be saved." _(2026-12-31)_ A row matching an
+  event already there (same title, type, start and location, not cancelled) is
+  skipped as "This event is already on the calendar", so a corrected file can be
+  uploaded again.
 - **Calendar export** — iCal (`.ics`) export, in the user's timezone.
 - **Tap Tag** reads an NFC tag while the app is in the foreground — see
   [NFC Tags](#nfc-tags).

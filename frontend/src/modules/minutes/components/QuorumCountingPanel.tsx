@@ -1,9 +1,9 @@
 /**
- * Who the department counts toward quorum.
+ * How many members a meeting needs, and who the department counts toward it.
  *
  * Bylaws differ on a member who arrived after the call to order, one who left
- * before the vote, a Life member who retired, and proxies, so the department chooses. A member marked
- * present always counts and a guest never does. The server applies these when
+ * before the vote, a Life member who retired, and proxies, so the department
+ * chooses. A member marked present always counts and a guest never does. The server applies these when
  * it calculates quorum (`QuorumService`); this screen only records the choice
  * and shows what the server read back.
  */
@@ -12,7 +12,9 @@ import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { organizationService } from '../../../services/api';
 import { getErrorMessage } from '../../../utils/errorHandling';
-import type { MinutesSettingsPanelProps } from '../types/minutes';
+import type { MinutesSettingsPanelProps, QuorumRuleType } from '../types/minutes';
+import { quorumFigureProblem } from '../utils/quorumRule';
+import { QuorumFigureField } from './QuorumFigureField';
 import { SettingsSaveBar } from './SettingsSaveBar';
 
 interface Choice {
@@ -45,6 +47,8 @@ const OPTIONS: { key: keyof Choice; label: string; help: string }[] = [
   },
 ];
 
+type RuleChoice = 'none' | QuorumRuleType;
+
 export const QuorumCountingPanel: React.FC<MinutesSettingsPanelProps> = ({ settings, canEdit, onSaved }) => {
   const fromServer: Choice = {
     quorum_counts_late: settings.quorum_counts_late,
@@ -53,7 +57,16 @@ export const QuorumCountingPanel: React.FC<MinutesSettingsPanelProps> = ({ setti
     proxy_attendance: settings.proxy_attendance,
   };
   const [value, setValue] = useState<Choice>(fromServer);
+  const savedRule: RuleChoice = settings.quorum_type ?? 'none';
+  const savedFigure = settings.quorum_threshold?.toString() ?? '';
+  const [rule, setRule] = useState<RuleChoice>(savedRule);
+  const [figure, setFigure] = useState(savedFigure);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setRule(savedRule);
+    setFigure(savedFigure);
+  }, [savedRule, savedFigure]);
 
   useEffect(() => {
     setValue({
@@ -69,13 +82,18 @@ export const QuorumCountingPanel: React.FC<MinutesSettingsPanelProps> = ({ setti
     settings.proxy_attendance,
   ]);
 
-  const dirty = OPTIONS.some(({ key }) => value[key] !== fromServer[key]);
+  const valid = rule === 'none' || quorumFigureProblem(rule, figure) === null;
+  const ruleChanged = rule !== savedRule || (rule !== 'none' && figure.trim() !== savedFigure);
+  const dirty = ruleChanged || OPTIONS.some(({ key }) => value[key] !== fromServer[key]);
 
   const save = async () => {
     setSaving(true);
     try {
-      // Every switch this panel owns is sent, so what is saved is what is shown.
-      await organizationService.updateSettings({ minutes: { ...value } });
+      // Everything this panel owns is sent, so what is saved is what is shown.
+      await organizationService.updateSettings({
+        minutes: { ...value },
+        quorum_config: rule === 'none' ? { enabled: false } : { enabled: true, type: rule, threshold: Number(figure) },
+      });
       await onSaved();
       toast.success('Quorum setting saved');
     } catch (err: unknown) {
@@ -92,12 +110,42 @@ export const QuorumCountingPanel: React.FC<MinutesSettingsPanelProps> = ({ setti
         void save();
       }}
     >
+      <fieldset className="mb-6 space-y-4" disabled={!canEdit || saving}>
+        <legend className="text-theme-text-primary mb-2 text-sm font-semibold">How many members a meeting needs</legend>
+        <div>
+          <label htmlFor="quorum-rule" className="form-label">
+            Quorum
+          </label>
+          <select
+            id="quorum-rule"
+            className="form-input max-w-md"
+            value={rule}
+            onChange={(e) => {
+              const next = e.target.value as RuleChoice;
+              setRule(next);
+              // A percentage is not a number of members, so the figure goes.
+              setFigure(next === savedRule ? savedFigure : '');
+            }}
+          >
+            <option value="none">No quorum: it is not calculated</option>
+            <option value="percentage">A percentage of current members</option>
+            <option value="count">A number of members</option>
+          </select>
+          <p className="text-theme-text-secondary mt-1 text-xs">
+            Used for every meeting. An officer can give one meeting its own number on that meeting’s minutes.
+          </p>
+        </div>
+        {rule !== 'none' && (
+          <QuorumFigureField type={rule} value={figure} onChange={setFigure} membership={settings.quorum_membership} />
+        )}
+      </fieldset>
       <fieldset className="space-y-3" disabled={!canEdit || saving}>
-        <legend className="text-theme-text-secondary mb-2 text-sm">
+        <legend className="text-theme-text-primary mb-2 text-sm font-semibold">Who counts</legend>
+        <p className="text-theme-text-secondary text-sm">
           A current member marked present always counts toward quorum and a guest never does. Minutes already adopted
           keep the quorum they were adopted with; a draft is counted again when its quorum is next checked.
           {!canEdit && ' This is changed by a settings administrator.'}
-        </legend>
+        </p>
         {OPTIONS.map(({ key, label, help }) => (
           <label key={key} className="flex items-start gap-3">
             <input
@@ -113,7 +161,7 @@ export const QuorumCountingPanel: React.FC<MinutesSettingsPanelProps> = ({ setti
           </label>
         ))}
       </fieldset>
-      <SettingsSaveBar canEdit={canEdit} dirty={dirty} saving={saving} />
+      <SettingsSaveBar canEdit={canEdit} dirty={dirty} saving={saving} valid={valid} />
     </form>
   );
 };

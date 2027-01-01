@@ -1115,8 +1115,17 @@ class TestYearDueEmails:
         await db.flush()
         return org
 
+    async def _active_year_running(self, db, dept, org):
+        """Keep the fixture's FY2026 from being due for close itself.
+
+        It ends on a fixed December 31, so from the next day it is due too.
+        """
+        active = await db.get(FiscalYear, dept["active"])
+        active.end_date = _midnight(org_today(org) + timedelta(days=30))
+
     async def _start_due(self, db, dept, **extra):
         org = await _org_row(db, dept)
+        await self._active_year_running(db, dept, org)
         fy = await db.get(FiscalYear, dept["draft"])
         fy.planning_stage = BudgetPlanningStage.ADOPTED
         fy.start_date = _midnight(org_today(org))
@@ -1201,6 +1210,7 @@ class TestYearDueEmails:
         self, db_session, dept, mailer
     ):
         org = await _org_row(db_session, dept)
+        await self._active_year_running(db_session, dept, org)
         theirs = await db_session.get(FiscalYear, dept["their_draft"])
         theirs.planning_stage = BudgetPlanningStage.ADOPTED
         theirs.start_date = _midnight(org_today(org))

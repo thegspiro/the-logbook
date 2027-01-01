@@ -392,7 +392,7 @@ the assignee picker; an action item's `assignee_id` must name an active member o
 department, and the server stores that member's name beside it _(W52-6)_.
 
 **Approved minutes are locked, including their quorum settings** _(2026-10-11,
-MM-17)_. `PATCH /{id}/quorum-config` refuses approved minutes (400), as every
+MM-17)_. `PATCH` and `DELETE /{id}/quorum-config` refuse approved minutes (400), as every
 content, motion and action-item edit already did, and `GET /{id}/quorum` on
 approved minutes reports the stored `quorum_met` / `quorum_count` instead of
 recalculating and overwriting them. A correction goes through

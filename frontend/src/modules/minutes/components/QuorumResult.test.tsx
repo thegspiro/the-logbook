@@ -4,12 +4,19 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 
-const { overrideQuorum, clearQuorumOverride } = vi.hoisted(() => ({
-  overrideQuorum: vi.fn(),
-  clearQuorumOverride: vi.fn(),
-}));
+const { overrideQuorum, clearQuorumOverride, setMeetingQuorum, clearMeetingQuorum, getReminderSettings } = vi.hoisted(
+  () => ({
+    setMeetingQuorum: vi.fn(),
+    clearMeetingQuorum: vi.fn(),
+    getReminderSettings: vi.fn(),
+    overrideQuorum: vi.fn(),
+    clearQuorumOverride: vi.fn(),
+  })
+);
 
-vi.mock('../services/api', () => ({ minutesService: { overrideQuorum, clearQuorumOverride } }));
+vi.mock('../services/api', () => ({
+  minutesService: { overrideQuorum, clearQuorumOverride, setMeetingQuorum, clearMeetingQuorum, getReminderSettings },
+}));
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
@@ -40,6 +47,16 @@ describe('QuorumResult', () => {
     overrideQuorum.mockResolvedValue(undefined);
     clearQuorumOverride.mockReset();
     clearQuorumOverride.mockResolvedValue(undefined);
+    setMeetingQuorum.mockReset();
+    setMeetingQuorum.mockResolvedValue(undefined);
+    clearMeetingQuorum.mockReset();
+    clearMeetingQuorum.mockResolvedValue(undefined);
+    getReminderSettings.mockReset();
+    getReminderSettings.mockResolvedValue({
+      quorum_type: 'percentage',
+      quorum_threshold: 50,
+      quorum_membership: 40,
+    });
     onChanged.mockReset();
     onChanged.mockResolvedValue(undefined);
   });
@@ -92,5 +109,51 @@ describe('QuorumResult', () => {
     show(byHand, false);
     expect(screen.getByText(/Set by Pat Reyes/)).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('says how the number was worked out, and when it is this meeting’s own', () => {
+    show({ quorum_basis: '6 members required', quorum_type: 'count', quorum_threshold: 6 }, false);
+    expect(screen.getByText('6 members required (this meeting only)')).toBeInTheDocument();
+  });
+
+  it('gives this meeting its own number', async () => {
+    const user = userEvent.setup();
+    show({});
+
+    await user.click(screen.getByRole('button', { name: 'Change the number needed' }));
+    expect(await screen.findByRole('radio', { name: 'The department’s: 50% of current members' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'A number of members' }));
+    expect(screen.getByRole('button', { name: 'Save and count again' })).toBeDisabled();
+    await user.type(screen.getByLabelText(/Members who must attend/), '27');
+    await user.click(screen.getByRole('button', { name: 'Save and count again' }));
+
+    await waitFor(() => expect(setMeetingQuorum).toHaveBeenCalledWith('m-1', 'count', 27));
+    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('goes back to the department’s number', async () => {
+    const user = userEvent.setup();
+    show({ quorum_type: 'count', quorum_threshold: 27 });
+
+    await user.click(screen.getByRole('button', { name: 'Change the number needed' }));
+    expect(screen.getByLabelText(/Members who must attend/)).toHaveValue('27');
+    await user.click(screen.getByRole('radio', { name: /The department’s/ }));
+    await user.click(screen.getByRole('button', { name: 'Save and count again' }));
+
+    await waitFor(() => expect(clearMeetingQuorum).toHaveBeenCalledWith('m-1'));
+    expect(setMeetingQuorum).not.toHaveBeenCalled();
+  });
+
+  it('keeps the dialog open when the save fails', async () => {
+    clearMeetingQuorum.mockRejectedValue(new Error('Nope'));
+    const user = userEvent.setup();
+    show({});
+
+    await user.click(screen.getByRole('button', { name: 'Change the number needed' }));
+    await user.click(screen.getByRole('button', { name: 'Save and count again' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save and count again' })).toBeEnabled());
+    expect(onChanged).not.toHaveBeenCalled();
   });
 });
