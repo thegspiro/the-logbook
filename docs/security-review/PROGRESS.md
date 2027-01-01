@@ -103,6 +103,24 @@ already on record stands until something changes). **PR #5966 is
 unchanged: fully green, clean and thread-clear, still waiting on a
 maintainer's direct merge.**
 
+**Watchdog tend (2027-01-01, ~03:42 UTC):** the "Security Session Running"
+30-minute trigger, run from a separate session because `ListAgents` again
+found the dedicated session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+unreachable (no reachable agents). Re-verified fresh: PR #5966 remains the
+only open `claude/security-review-*` head (`gh api
+repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`). Head is
+still `92a40034`, unchanged since the ~02:42 UTC tend above (which is the
+commit that recorded that tend itself — no further commits have landed).
+`mergeable: true`, `mergeable_state: clean`; every check run on this head
+is `success` or correctly `skipped`. `ccr/review_threads` still returns
+`[]`, and no issue comment has landed since Codex's 21:48:45 UTC
+usage-limit notice. Nothing here differs from the prior tend, so
+auto-merge was not re-attempted (the denial on record — this session's own
+auto-mode permission classifier refusing to arm auto-merge on its own
+review's PR — stands until something changes). **PR #5966 is unchanged:
+fully green, clean and thread-clear, and has now been waiting roughly six
+hours on a maintainer's direct merge.**
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 24, Meetings & minutes,
 pass 21, PR #5963), preserved for history</summary>
