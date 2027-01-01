@@ -46,7 +46,9 @@ TITLES = "historical_member_period_titles"
 TITLES_FK = "fk_history_period_titles_rank_term"
 USERS = "users"
 RANKS = "operational_ranks"
-NEEDED = {USERS, RANKS, "organizations", "positions", "member_position_terms"}
+ORGANIZATIONS = "organizations"
+POSITIONS = "positions"
+POSITION_TERMS = "member_position_terms"
 
 # A copy: the model's own is free to change.
 _OPEN_MARKER_EXPRESSION = "CASE WHEN ended_at IS NULL THEN 1 ELSE NULL END"
@@ -93,7 +95,7 @@ def _title_link() -> tuple[bool, bool]:
 
 def upgrade() -> None:
     tables = _tables()
-    if not NEEDED <= tables:
+    if not {USERS, RANKS, ORGANIZATIONS, POSITIONS, POSITION_TERMS} <= tables:
         # Nothing to refer to yet: create_all builds the tables from the models.
         return
     if RANK_TERMS not in tables:
@@ -112,7 +114,7 @@ def upgrade() -> None:
                 sa.Computed(_OPEN_MARKER_EXPRESSION, persisted=True),
             ),
             sa.PrimaryKeyConstraint("id", name=f"pk_{RANK_TERMS}"),
-            _fk(RANK_TERMS, "organization_id", "organizations", "CASCADE"),
+            _fk(RANK_TERMS, "organization_id", ORGANIZATIONS, "CASCADE"),
             _fk(RANK_TERMS, "user_id", USERS, "CASCADE"),
             sa.UniqueConstraint(
                 "user_id", "open_marker", name="uq_member_rank_terms_open"
@@ -165,8 +167,8 @@ def upgrade() -> None:
             _moment("tracked_since", nullable=False),
             _made(),
             sa.PrimaryKeyConstraint("id", name=f"pk_{TRACKED}"),
-            _fk(TRACKED, "organization_id", "organizations", "CASCADE"),
-            _fk(TRACKED, "position_id", "positions", "CASCADE"),
+            _fk(TRACKED, "organization_id", ORGANIZATIONS, "CASCADE"),
+            _fk(TRACKED, "position_id", POSITIONS, "CASCADE"),
             sa.UniqueConstraint("position_id", name="uq_history_tracked_position"),
             sa.UniqueConstraint(
                 "organization_id", "rank_code", name="uq_history_tracked_rank"
@@ -187,8 +189,8 @@ def upgrade() -> None:
             _moment("followed_since"),
             _made(),
             sa.PrimaryKeyConstraint("id", name=f"pk_{REVIEWS}"),
-            _fk(REVIEWS, "organization_id", "organizations", "CASCADE"),
-            _fk(REVIEWS, "position_term_id", "member_position_terms", "CASCADE"),
+            _fk(REVIEWS, "organization_id", ORGANIZATIONS, "CASCADE"),
+            _fk(REVIEWS, "position_term_id", POSITION_TERMS, "CASCADE"),
             _fk(REVIEWS, "rank_term_id", RANK_TERMS, "CASCADE"),
             _fk(REVIEWS, "settled_by", USERS, "SET NULL"),
             sa.UniqueConstraint(
