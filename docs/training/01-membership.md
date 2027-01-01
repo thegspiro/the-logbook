@@ -4498,7 +4498,7 @@ History is an optional module, and it is off until an administrator turns it
 on in **Settings → Modules → Additional Modules**.
 
 Once it is on, select **History** in the menu. Its overview leads to
-**Past members**, **Photos and media**, **Documents**, **Timeline**,
+**Member records**, **Photos and media**, **Documents**, **Timeline**,
 **Events**, **Articles**, **Apparatus**, **Stations** and **Honor Roll**.
 You need no permission to
 read published records. Being a signed-in member of the department is
@@ -4506,7 +4506,7 @@ enough.
 
 The **Department History** page shows:
 
-- cards for **Past members**, **Photos and media** _(2026-11-13)_,
+- cards for **Member records**, **Photos and media** _(2026-11-13)_,
   **Documents** _(2026-11-14)_, **Honor Roll**, and **Timeline**,
   **Events** and **Apparatus** _(2026-11-21)_, **Articles**
   _(2026-11-23)_ and **Stations** _(2026-12-07)_, plus **Import a roster** if
@@ -4516,6 +4516,8 @@ The **Department History** page shows:
 - **Today in history** _(2026-11-21)_, entries dated to this day in earlier
   years (it reads _Nothing in the archive happened on this day._ when there
   are none);
+- **Position changes to confirm** _(2026-12-31)_, if you can edit records and a
+  tracked position has changed hands;
 - **Awaiting my clearance**, if a record is waiting for you to review it;
 - **Drafts**, if you can edit records;
 - **Latest articles** _(2026-11-23)_, up to five published articles, when
@@ -4542,7 +4544,8 @@ website** there, but not the titles.
 <!-- video: 18-historian-03-person.mp4 -->
 <!-- /video -->
 
-**Past Members** is the roster of everyone the archive records. Search by
+**Member Records** in the History menu is the roster of everyone the archive
+records. Search by
 name, nickname or badge number. Narrow the list with **Decade served**,
 **Title** and **Memorials only**. Each row shows the person's years of
 service and titles, and **Line of duty** where it applies.
@@ -4557,7 +4560,7 @@ record is started. Offices entered later are not added to it.
 
 **To add a person** (needs `history.manage`):
 
-1. Open **Past Members** and select **Add person**.
+1. Open **Member Records** and select **Add person**.
 2. To copy someone's details from their account, use **Start from the member
    list**. Choose them under **Current or former member** and select **Start
    record**. The name, nickname, badge number, dates of service, rank and
@@ -4592,6 +4595,29 @@ position, enter **Held from** and **Held to** if you know them, and select
 Captain from 2008 to 2010 and from 2014 to 2017. If they served more than once
 and the dates do not show which time it was, you are asked. The pencil and bin
 beside a position change or remove it. Their dates of service do not change.
+
+**Members who are still serving.** On **Member Records**, open **Serving now**
+to see the roster (needs `history.manage`). Select **Start record** beside a
+member to begin their record, then write their biography as you would for anyone
+else. On their **Positions** tab, **Holds now** comes from the membership record
+and cannot be changed here. Use **Add a past position** for what they held
+before. You must enter when they left it; a year is enough.
+
+**When a position changes hands.** When the membership record shows a new Chief
+or President, the History page lists it under **Position changes to confirm**,
+and you are notified.
+
+1. Check **Last day** for the member who left and **First day** for the member
+   who took over. Both start as the day the change was made. Correct them if the
+   official day was different.
+2. Select **Add to history**. Both records are updated, and a draft is started
+   for a member who has none.
+3. Select **Don't record this** if the change does not belong in the archive.
+
+Your answer never changes anybody's access. To choose which positions you are
+asked about, open **Titles, lists and clearance** and use the switches under
+**Positions to track**. Chief ranks and offices start on. Other ranks and
+committees start off.
 
 **Events.** On **Events**, select **Add to an event**. Find the event, say what
 they did there if you like ("Commanded", "Drove Engine 2"), and select **Add to

@@ -10,6 +10,7 @@ const mockListPositions = vi.fn();
 
 vi.mock('../services/api', () => ({
   historyService: {
+    listTrackedPositions: vi.fn(() => Promise.resolve([])),
     listTitles: (...args: unknown[]) => mockListTitles(...args) as unknown,
     updateTitle: (...args: unknown[]) => mockUpdateTitle(...args) as unknown,
     listClearanceSteps: (...args: unknown[]) => mockListSteps(...args) as unknown,

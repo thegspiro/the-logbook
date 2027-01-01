@@ -132,7 +132,7 @@ export const HistoryMergePage: React.FC = () => {
       <Breadcrumbs
         items={[
           { label: 'History', path: '/history' },
-          { label: 'Past members', path: '/history/people' },
+          { label: 'Member records', path: '/history/people' },
           { label: person.display_name, path: `/history/people/${personId}` },
           { label: 'Merge' },
         ]}

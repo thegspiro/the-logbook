@@ -1,5 +1,6 @@
 /**
- * The module's department-wide lists: historical titles (and which of them
+ * The module's department-wide lists: the positions History asks about when
+ * they change hands, historical titles (and which of them
  * reach the timeline), the clearance list a record passes before it is
  * published to the public, and the managed lists of sources, document types,
  * stations, apparatus types and event types; and what the department's own
@@ -18,6 +19,7 @@ import type { ClearanceStep, HistoryTitle } from '../types';
 import { DocumentTypeListEditor } from '../components/DocumentTypeListEditor';
 import { ApparatusTypeListEditor, EventTypeListEditor, StationListEditor } from '../components/HistoryListEditors';
 import { SourceListEditor } from '../components/SourceListEditor';
+import { TrackedPositionsSettings } from '../components/TrackedPositionsSettings';
 import { PublicWebsiteSettings } from '../components/PublicWebsiteSettings';
 
 interface DraftStep {
@@ -301,6 +303,8 @@ export const HistorySettingsPage: React.FC = () => {
           </>
         )}
       </section>
+
+      {canEditTitles && <TrackedPositionsSettings />}
 
       <section aria-labelledby="titles-heading" className="card space-y-3 p-4">
         <h2 id="titles-heading" className="text-theme-text-primary text-lg font-semibold">

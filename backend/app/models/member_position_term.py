@@ -64,7 +64,11 @@ from sqlalchemy.sql import Select
 
 from app.core.database import Base
 from app.core.utils import generate_uuid
-from app.models.history import DatePrecision
+from app.models.history import (
+    DatePrecision,
+    HistoryTermReview,
+    HistoryTrackedPosition,
+)
 from app.models.user import Position, User, user_positions
 
 # The generated column's expression, shared with the migration that creates
@@ -284,6 +288,46 @@ async def close_terms_for_positions(
     )
 
 
+def _keep_followed_terms(conn: Connection, position_ids: list[str]) -> None:
+    """Note on each term of a position about to be deleted that the Historian
+    follows it, so the change is still put to them once the position, and the
+    choice to follow it, are gone."""
+    terms, reviews = MemberPositionTerm, HistoryTermReview
+    followed = conn.execute(
+        select(
+            HistoryTrackedPosition.position_id, HistoryTrackedPosition.tracked_since
+        ).where(
+            HistoryTrackedPosition.position_id.in_(position_ids),
+            HistoryTrackedPosition.is_tracked.is_(True),
+        )
+    ).all()
+    for position in followed:
+        in_it = conn.execute(
+            select(terms.id, terms.organization_id).where(
+                terms.position_id == position.position_id
+            )
+        ).all()
+        if not in_it:
+            continue
+        # IGNORE: one already told of or answered has its row.
+        conn.execute(
+            insert(reviews).prefix_with("IGNORE"),
+            [
+                {
+                    "id": generate_uuid(),
+                    "organization_id": term.organization_id,
+                    "position_term_id": term.id,
+                }
+                for term in in_it
+            ],
+        )
+        conn.execute(
+            update(reviews)
+            .where(reviews.position_term_id.in_([term.id for term in in_it]))
+            .values(followed_since=position.tracked_since)
+        )
+
+
 @event.listens_for(Session, "before_flush")
 def _close_terms_of_deleted_positions(
     session: Session, flush_context: Any, instances: Any
@@ -301,6 +345,7 @@ def _close_terms_of_deleted_positions(
     ]
     if not position_ids:
         return
+    _keep_followed_terms(session.connection(), position_ids)
     terms = MemberPositionTerm
     session.connection().execute(
         update(terms)

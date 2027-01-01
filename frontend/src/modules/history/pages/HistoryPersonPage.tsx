@@ -114,7 +114,7 @@ const PersonRecord: React.FC<{ personId: string }> = ({ personId }) => {
           icon={Landmark}
           title="Person not found"
           description="This record does not exist or has not been published."
-          actions={[{ label: 'Back to past members', onClick: () => void navigate('/history/people') }]}
+          actions={[{ label: 'Back to member records', onClick: () => void navigate('/history/people') }]}
         />
       </div>
     );
@@ -297,7 +297,7 @@ const PersonRecord: React.FC<{ personId: string }> = ({ personId }) => {
       <Breadcrumbs
         items={[
           { label: 'History', path: '/history' },
-          { label: 'Past members', path: '/history/people' },
+          { label: 'Member records', path: '/history/people' },
           { label: person.display_name },
         ]}
       />
@@ -306,6 +306,7 @@ const PersonRecord: React.FC<{ personId: string }> = ({ personId }) => {
           <h1 className="page-header-title text-theme-text-primary text-2xl font-bold">{person.display_name}</h1>
           {full && (
             <div className="mt-1 flex flex-wrap items-center gap-2">
+              {full.held_now && <span className="text-theme-text-secondary text-sm">Serving now</span>}
               <PublicationBadge level={full.publication_level} />
               {full.public_changes_pending && (
                 <span className="text-theme-text-secondary text-sm">Changes awaiting public clearance</span>

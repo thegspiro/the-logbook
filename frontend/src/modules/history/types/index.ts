@@ -116,6 +116,60 @@ export interface TitleRef {
   held_to_date?: string | null;
   held_to_precision?: DatePrecision;
   held_to_circa?: boolean;
+  /** Held today, by the member's own account; listed under what they hold now. */
+  is_current?: boolean;
+}
+
+/** A rank, office or committee from the membership record. */
+export interface PositionHeldNow {
+  name: string;
+  since: string | null;
+  since_precision: DatePrecision;
+  since_circa: boolean;
+}
+
+/** One member's part in a change. A date is asked for where it is news. */
+export interface PositionChange {
+  id: string;
+  member_name: string;
+  person_id: string | null;
+  asks_start: boolean;
+  asks_end: boolean;
+  started_on: string | null;
+  ended_on: string | null;
+}
+
+export type TrackedPositionKind = 'rank' | 'office' | 'committee';
+
+/** What is confirmed together: a handover, or one person's change. */
+export interface PositionChangeGroup {
+  name: string;
+  kind: TrackedPositionKind;
+  changed_on: string;
+  changes: PositionChange[];
+}
+
+export interface ConfirmedPositionChange {
+  id: string;
+  started_on: string | null;
+  ended_on: string | null;
+}
+
+export interface TrackedPosition {
+  id: string;
+  name: string;
+  kind: TrackedPositionKind;
+  is_tracked: boolean;
+}
+
+/** A member on the roster, and their history record if they have one. */
+export interface ServingMember {
+  user_id: string;
+  name: string;
+  positions: string[];
+  person_id: string | null;
+  publication_level: PublicationLevel | null;
+  service_years: string | null;
 }
 
 export interface HistoryTitle {
@@ -289,6 +343,8 @@ export interface HistoricalMemberFullView extends PersonViewBase {
   import_id?: string | null;
   /** Started automatically when the member left, and untouched since. */
   added_on_departure?: boolean;
+  /** What a member still serving holds today; null for anybody else. */
+  held_now?: PositionHeldNow[] | null;
 }
 
 export type HistoricalMemberView = HistoricalMemberFullView | HistoricalMemberMemberView;
@@ -392,6 +448,8 @@ export interface PeopleQuery {
   level?: PublicationLevel | undefined;
   /** Leave drafts out, for those who can see them. */
   published?: boolean | undefined;
+  /** Only those on the roster now, or only the others. */
+  serving?: boolean | undefined;
   limit?: number | undefined;
   offset?: number | undefined;
 }
