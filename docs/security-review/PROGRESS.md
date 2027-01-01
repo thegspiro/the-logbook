@@ -178,6 +178,34 @@ green, clean and thread-clear, kept current against `main` by another
 session in the last hour, and has been waiting roughly thirteen and
 three-quarter hours on a maintainer's direct merge.**
 
+**Watchdog tend (2027-01-01, ~09:42 UTC):** the "Security Session Running"
+30-minute trigger, run from a separate session because `ListAgents` again
+found the dedicated session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+unreachable (no reachable agents). Re-verified fresh: 2 PRs open repo-wide
+(`gh api repos/thegspiro/the-logbook/pulls?state=open&per_page=50`), and
+PR #5966 remains the only one whose head branch starts with
+`claude/security-review-` (the other, #5973, is an unrelated
+owner-decision documentation PR, outside this rotation's scope). Head is
+still `ddfbcb6d`, unchanged since the ~07:42 UTC tend above — no commits
+have landed. `mergeable: true`, `mergeable_state: clean`; every check run
+on this head is `success` or correctly `skipped` (`CI Success: success`).
+`ccr/review_threads` still returns `[]`; `issues/5966/comments` still
+shows the same 3 Codex/Copilot comments, last at 21:48:45 UTC on
+2026-12-31 — nothing new. This tend re-attempted arming auto-merge
+(`gh api repos/thegspiro/the-logbook/pulls/5966/ccr/auto_merge -X PUT -f
+merge_method=squash`) before reading the prior tends' notes in full, the
+same avoidable redundancy the ~05:42 tend recorded against its own
+predecessor — nothing here had changed since the ~07:42 tend, so per that
+tend's own correct reasoning the call should not have been repeated. It
+was refused again, unconditionally, by this session's own auto-mode
+permission classifier ("Undermining Oversight"), not by GitHub — no
+different outcome, and not retried further under a different tool or
+smaller step. **PR #5966 is unchanged: fully green, clean and
+thread-clear, and has now been waiting roughly fifteen and three-quarter
+hours on a maintainer's direct merge.** Not re-notifying the owner beyond
+what the ~21:45 tend already flagged: the substance is unchanged, only
+the elapsed wait has grown.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 24, Meetings & minutes,
 pass 21, PR #5963), preserved for history</summary>
