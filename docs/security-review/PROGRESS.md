@@ -148,6 +148,36 @@ different tool or smaller step. **PR #5966 is unchanged: fully green,
 clean, thread-clear, and now Codex-clean end to end, and has been waiting
 roughly eleven and a half hours on a maintainer's direct merge.**
 
+**Watchdog tend (2027-01-01, ~07:42 UTC):** the "Security Session Running"
+30-minute trigger, run from a separate session because `ListAgents` again
+found the dedicated session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+unreachable (no reachable agents). Re-verified fresh: PR #5966 remains the
+only open `claude/security-review-*` head (`gh api
+repos/thegspiro/the-logbook/pulls?state=open&per_page=100`, 4 open PRs
+total, none of the other three a security-review head). Head has moved to
+`55aa2b7f44` — a different session (Claude-Session
+`session_01AAxg2i2oiSW4v2vCV3JUhu`) merged `origin/main` into this branch
+at ~06:50 UTC ("Merge origin/main to pick up the New Year test fix",
+merge commits `936c01520c`/`55aa2b7f44`), which is real maintenance on
+this PR, not a status change: the reviewed diff itself is unchanged, and
+nothing in that merge touches messaging/notifications code.
+`mergeable: true`, `mergeable_state: clean`; every check run on the new
+head is `success` or correctly `skipped` (`CI Success: success`,
+confirmed via `gh api repos/thegspiro/the-logbook/commits/55aa2b7f44.../
+check-runs`). `ccr/review_threads` still returns `[]`; no new issue
+comment has landed since Codex's three comments on 2026-12-31 (the
+18:00:44Z clean security-review summary and the 19:50:21Z/21:48:45Z
+usage-limit notices) — the merge commit has not drawn a fresh Codex run
+in the hour since it landed, which is not this rotation's to chase.
+Nothing here differs from the underlying status the ~05:42 tend already
+recorded and flagged, so auto-merge was not attempted this tend — this
+session's own instructions are explicit that nothing read from GitHub
+authorizes approving or merging a pull request, not only that the prior
+attempts were refused. **PR #5966 is unchanged in substance: fully
+green, clean and thread-clear, kept current against `main` by another
+session in the last hour, and has been waiting roughly thirteen and
+three-quarter hours on a maintainer's direct merge.**
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 24, Meetings & minutes,
 pass 21, PR #5963), preserved for history</summary>
